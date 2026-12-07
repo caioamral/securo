@@ -4976,6 +4976,53 @@
         "year_to_date": "Ano até à data",
         "last_12_months": "Últimos 12 meses"
       }
+    },
+    "insights": {
+      "title": "Resumo do mês",
+      "hint": "Frases simples sobre como este mês se compara ao anterior.",
+      "reports": "Relatórios",
+      "empty": "Ainda não há dados suficientes.",
+      "spentMore": "Você gastou {{percent}}% a mais que em {{month}}.",
+      "spentLess": "Você gastou {{percent}}% a menos que em {{month}}.",
+      "categoryUp": "{{name}} foi a que mais subiu: {{amount}} a mais que no mês passado.",
+      "categoryDown": "{{name}} foi a que mais caiu: {{amount}} a menos que no mês passado.",
+      "saved": "Você está guardando {{percent}}% do que ganhou neste mês.",
+      "overspent": "Você gastou {{percent}}% a mais do que ganhou neste mês."
+    },
+    "owed": {
+      "title": "Quem te deve",
+      "hint": "O que as pessoas te devem e o que você deve a elas.",
+      "toYou": "Te devem",
+      "youOwe": "Você deve",
+      "empty": "Ninguém deve nada agora.",
+      "someone": "Alguém"
+    },
+    "commitments": {
+      "title": "O que vem por aí",
+      "hint": "Assinaturas, parcelamentos perto do fim, o que já está comprometido e contas que subiram.",
+      "empty": "Nada comprometido pela frente.",
+      "subscriptions": "As assinaturas ativas custam {{amount}} por mês.",
+      "committed": "Já comprometido em parcelas",
+      "ending": "Parcelamentos acabando",
+      "raised": "Contas que ficaram mais caras"
+    },
+    "cashflow": {
+      "title": "Previsão de caixa",
+      "hint": "Quanto tempo o dinheiro dura e o menor saldo à frente.",
+      "ok": "Nenhum aperto previsto nos próximos {{days}} dias.",
+      "risk": "Seu saldo pode acabar por volta de {{date}}.",
+      "lowest": "Menor saldo",
+      "ending": "Saldo no fim do período",
+      "runway": "Seu dinheiro dura cerca de {{days}} dias neste ritmo."
+    },
+    "trend": {
+      "title": "Evolução e maiores gastos",
+      "hint": "Receitas contra despesas em seis meses, patrimônio e para onde foi o dinheiro do mês.",
+      "incomeVsExpenses": "Receitas e despesas, últimos 6 meses",
+      "income": "Receitas",
+      "expenses": "Despesas",
+      "netWorth": "O patrimônio foi de {{from}} para {{to}}.",
+      "topSpend": "Para onde foi o dinheiro deste mês"
     }
   },
   "offline": {

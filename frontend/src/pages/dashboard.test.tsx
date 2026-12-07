@@ -1239,6 +1239,10 @@ describe('Dashboard arranged from the library', () => {
     await screen.findByText(formatCurrency(500, 'USD', 'en-US'))
     expect(regions()).toEqual([
       t('library.widget.overview'),
+      t('widgets.insights.title'),
+      t('widgets.cashflow.title'),
+      t('widgets.commitments.title'),
+      t('widgets.trend.title'),
       t('library.widget.uncategorized'),
       t('dashboard.spendingByCategory'),
       t('dashboard.balanceFlow'),

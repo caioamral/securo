@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { ProjectedTransactionBadge } from '@/components/projected-transaction-badge'
 import { PaybackBadge } from '@/components/payback-badge'
+import { CashflowForecastWidget, CommitmentsWidget, MonthInsightsWidget, OwedToMeWidget, TrendWidget } from '@/components/dashboard-insights-widgets'
 import {
   Select,
   SelectContent,
@@ -942,6 +943,11 @@ export default function DashboardPage() {
 
   // What each widget shows; the grid places them as this person arranged them.
   const widgetContent: Record<string, ReactNode> = {
+    'month-insights': <MonthInsightsWidget scope={widgetScope} />,
+    'cashflow-forecast': <CashflowForecastWidget scope={widgetScope} />,
+    commitments: <CommitmentsWidget scope={widgetScope} />,
+    'owed-to-me': <OwedToMeWidget scope={widgetScope} />,
+    'trend-top-spend': <TrendWidget scope={widgetScope} />,
     'spending-pace': <SpendingPaceWidget scope={widgetScope} />,
     'spending-distribution': <SpendingDistributionWidget scope={widgetScope} />,
     'month-result': <MonthResultWidget scope={widgetScope} />,
