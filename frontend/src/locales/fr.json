@@ -925,6 +925,10 @@
     "investmentAccounts": "Comptes d'investissement"
   },
   "transactions": {
+    "pendingFilter": "Show pending",
+    "pendingFilterShort": "Pending",
+    "pendingCount_one": "{{count}} transaction without a category",
+    "pendingCount_other": "{{count}} transactions without a category",
     "title": "Transactions",
     "mortgageAllocation": "Répartition du paiement du prêt",
     "mortgagePrincipal": "Remboursement du capital",

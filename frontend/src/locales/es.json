@@ -925,6 +925,10 @@
     "investmentAccounts": "Cuentas de inversión"
   },
   "transactions": {
+    "pendingFilter": "Show pending",
+    "pendingFilterShort": "Pending",
+    "pendingCount_one": "{{count}} transaction without a category",
+    "pendingCount_other": "{{count}} transactions without a category",
     "title": "Transacciones",
     "mortgageAllocation": "Desglose del pago del préstamo",
     "mortgagePrincipal": "Amortización de capital",

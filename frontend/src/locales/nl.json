@@ -922,6 +922,10 @@
     "investmentAccounts": "Beleggingsrekeningen"
   },
   "transactions": {
+    "pendingFilter": "Show pending",
+    "pendingFilterShort": "Pending",
+    "pendingCount_one": "{{count}} transaction without a category",
+    "pendingCount_other": "{{count}} transactions without a category",
     "title": "Transacties",
     "mortgageAllocation": "Verdeling leningbetaling",
     "mortgagePrincipal": "Aflossing",

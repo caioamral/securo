@@ -922,6 +922,10 @@
     "investmentAccounts": "投資口座"
   },
   "transactions": {
+    "pendingFilter": "Show pending",
+    "pendingFilterShort": "Pending",
+    "pendingCount_one": "{{count}} transaction without a category",
+    "pendingCount_other": "{{count}} transactions without a category",
     "title": "取引",
     "mortgageAllocation": "ローン返済の内訳",
     "mortgagePrincipal": "元金返済",

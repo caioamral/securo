@@ -338,6 +338,16 @@ export function AppLayout() {
   })
   const overdueFlags = flaggedSummary?.overdue ?? 0
 
+  // Transactions still without a category, counted next to Transactions.
+  // Under the 'transactions' key so categorizing a row refreshes it.
+  const { data: pendingPage } = useQuery({
+    queryKey: ['transactions', 'uncategorized-count'],
+    queryFn: () => transactionsApi.list({ uncategorized: true, limit: 1 }),
+    enabled: hasModule('transactions'),
+    staleTime: 60_000,
+  })
+  const pendingCount = pendingPage?.total ?? 0
+
   const allAccounts = sidebarAccounts(accountsList ?? [])
   // When a collection is active, the sidebar list + total reflect only its
   // accounts (issue #105). null = all accounts.
@@ -591,7 +601,7 @@ export function AppLayout() {
                   title={t(`nav.${item.key}`)}
                   aria-label={t(`nav.${item.key}`)}
                   className={cn(
-                    'flex items-center gap-3 text-[13px] font-medium transition-all rounded-lg px-3 py-2',
+                    'relative flex items-center gap-3 text-[13px] font-medium transition-all rounded-lg px-3 py-2',
                     isActive
                       ? 'bg-primary/[0.08] text-primary border-s-[3px] border-primary ps-[9px]'
                       : 'text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-foreground',
@@ -607,6 +617,18 @@ export function AppLayout() {
                     )}
                   />
                   <span className={cn(desktopSidebarCollapsed && 'lg:hidden')}>{t(`nav.${item.key}`)}</span>
+                  {item.key === 'transactions' && pendingCount > 0 && (
+                    <span
+                      data-testid="nav-pending-count"
+                      title={t('transactions.pendingCount', { count: pendingCount })}
+                      className={cn(
+                        'inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500/15 px-1.5 text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-400',
+                        desktopSidebarCollapsed && 'lg:absolute lg:end-0.5 lg:top-0.5 lg:h-4 lg:min-w-4 lg:px-1 lg:text-[9px]',
+                      )}
+                    >
+                      {pendingCount > 99 ? '99+' : pendingCount}
+                    </span>
+                  )}
                 </Link>
               )
               const overdueBadge = item.key === 'transactions' && overdueFlags > 0 ? (
