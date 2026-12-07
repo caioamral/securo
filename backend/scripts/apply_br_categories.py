@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add a Brazilian category pack (21 groups, 120 categories) to one workspace.
+"""Add a Brazilian category pack (21 groups, 119 categories) to one workspace.
 
 Must run inside the backend container (needs app module access):
     docker compose exec backend python scripts/apply_br_categories.py --email you@example.com

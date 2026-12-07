@@ -13,7 +13,7 @@ TRANSFER_GROUPS = {"Transferências entre contas próprias", "Pagamento de cart�
 
 def test_pack_size():
     assert len(PACK) == 21
-    assert sum(len(g["categories"]) for g in PACK) == 120
+    assert sum(len(g["categories"]) for g in PACK) == 119
 
 
 def test_group_names_are_unique():

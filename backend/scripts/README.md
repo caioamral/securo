@@ -98,7 +98,7 @@ The script uses a fixed RNG seed (`random.Random(42)`), so the same arguments al
 
 # apply_br_categories.py
 
-Adds a Brazilian category pack (21 groups, 120 categories, data in `data/br_categories.json`) to one workspace. Run it inside the backend container:
+Adds a Brazilian category pack (21 groups, 119 categories, data in `data/br_categories.json`) to one workspace. Run it inside the backend container:
 
 ```bash
 docker compose exec backend python scripts/apply_br_categories.py --email you@example.com --dry-run
