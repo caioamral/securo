@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   BarChart3,
   Building2,
+  HandCoins,
   Landmark,
   PiggyBank,
   Receipt,
@@ -26,7 +27,15 @@ import type { ModuleId } from './modules'
  * checkable rather than aspirational.
  */
 export type NavItem =
-  | { type: 'link'; key: string; path: string; icon: React.ElementType; module: ModuleId }
+  | {
+      type: 'link'
+      key: string
+      path: string
+      icon: React.ElementType
+      module: ModuleId
+      // A second way into a module that already has its own link.
+      shortcut?: true
+    }
   | { type: 'separator'; labelKey: string }
 
 export const navItems: NavItem[] = [
@@ -48,6 +57,7 @@ export const navItems: NavItem[] = [
   { type: 'link', key: 'recurring', path: '/recurring', icon: Repeat, module: 'recurring' },
   { type: 'link', key: 'categories', path: '/categories', icon: Tag, module: 'categories' },
   { type: 'link', key: 'payees', path: '/payees', icon: Users, module: 'payees' },
+  { type: 'link', key: 'people', path: '/people', icon: HandCoins, module: 'split_groups', shortcut: true },
   { type: 'link', key: 'splitGroups', path: '/groups', icon: Split, module: 'split_groups' },
   { type: 'link', key: 'rules', path: '/rules', icon: SlidersHorizontal, module: 'rules' },
 ]

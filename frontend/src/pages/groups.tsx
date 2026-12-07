@@ -158,10 +158,6 @@ export default function GroupsPage() {
         action={
           canWrite ? (
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              <Button size="sm" variant="outline" className="h-8 gap-1.5" onClick={() => navigate('/people')}>
-                <Users size={13} />
-                <span>{t('people.title')}</span>
-              </Button>
               <Button size="sm" className="h-8 gap-1.5" onClick={openCreate}>
                 <Plus size={13} />
                 <span>{t('splitGroups.add')}</span>
