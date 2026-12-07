@@ -1788,6 +1788,8 @@
     "summaryFailed": "Impossible de charger les totaux du mois"
   },
   "rules": {
+    "offerFromCorrection": "Always categorize \"{{description}}\" as {{category}}?",
+    "offerCreate": "Create rule",
     "searchPlaceholder": "Rechercher des règles...",
     "filterAllCategories": "Toutes les catégories",
     "filterByCategory": "Filtrer par catégorie",

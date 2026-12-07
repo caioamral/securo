@@ -1805,6 +1805,8 @@
     "summaryFailed": "Не вдалося завантажити підсумки місяця"
   },
   "rules": {
+    "offerFromCorrection": "Always categorize \"{{description}}\" as {{category}}?",
+    "offerCreate": "Create rule",
     "searchPlaceholder": "Пошук правил...",
     "filterAllCategories": "Усі категорії",
     "filterByCategory": "Фільтр за категорією",

@@ -1782,6 +1782,8 @@
     "summaryFailed": "Nem sikerült betölteni a hónap összesítőit"
   },
   "rules": {
+    "offerFromCorrection": "Always categorize \"{{description}}\" as {{category}}?",
+    "offerCreate": "Create rule",
     "searchPlaceholder": "Szabályok keresése...",
     "filterAllCategories": "Minden kategória",
     "filterByCategory": "Szűrés kategória szerint",

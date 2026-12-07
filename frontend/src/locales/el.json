@@ -1782,6 +1782,8 @@
     "summaryFailed": "Δεν ήταν δυνατή η φόρτωση των συνόλων του μήνα"
   },
   "rules": {
+    "offerFromCorrection": "Always categorize \"{{description}}\" as {{category}}?",
+    "offerCreate": "Create rule",
     "searchPlaceholder": "Αναζήτηση κανόνων...",
     "filterAllCategories": "Όλες οι κατηγορίες",
     "filterByCategory": "Φιλτράρισμα κατά κατηγορία",

@@ -1797,6 +1797,8 @@
     "summaryFailed": "לא ניתן לטעון את סיכומי החודש"
   },
   "rules": {
+    "offerFromCorrection": "Always categorize \"{{description}}\" as {{category}}?",
+    "offerCreate": "Create rule",
     "searchPlaceholder": "חיפוש כללים...",
     "filterAllCategories": "כל הקטגוריות",
     "filterByCategory": "סינון לפי קטגוריה",

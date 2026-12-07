@@ -1880,6 +1880,8 @@
     "summaryFailed": "Součty za měsíc se nepodařilo načíst"
   },
   "rules": {
+    "offerFromCorrection": "Always categorize \"{{description}}\" as {{category}}?",
+    "offerCreate": "Create rule",
     "searchPlaceholder": "Hledat pravidla...",
     "filterAllCategories": "Všechny kategorie",
     "filterByCategory": "Filtrovat podle kategorie",

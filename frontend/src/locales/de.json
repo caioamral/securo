@@ -1783,6 +1783,8 @@
     "summaryFailed": "Die Summen des Monats konnten nicht geladen werden"
   },
   "rules": {
+    "offerFromCorrection": "Always categorize \"{{description}}\" as {{category}}?",
+    "offerCreate": "Create rule",
     "searchPlaceholder": "Regeln suchen...",
     "filterAllCategories": "Alle Kategorien",
     "filterByCategory": "Nach Kategorie filtern",

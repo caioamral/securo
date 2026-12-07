@@ -1805,6 +1805,8 @@
     "summaryFailed": "Не удалось загрузить итоги месяца"
   },
   "rules": {
+    "offerFromCorrection": "Always categorize \"{{description}}\" as {{category}}?",
+    "offerCreate": "Create rule",
     "searchPlaceholder": "Поиск правил...",
     "filterAllCategories": "Все категории",
     "filterByCategory": "Фильтр по категории",

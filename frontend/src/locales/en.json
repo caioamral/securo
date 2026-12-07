@@ -1782,6 +1782,8 @@
     "summaryFailed": "Couldn't load this month's totals"
   },
   "rules": {
+    "offerFromCorrection": "Always categorize \"{{description}}\" as {{category}}?",
+    "offerCreate": "Create rule",
     "searchPlaceholder": "Search rules...",
     "filterAllCategories": "All categories",
     "filterByCategory": "Filter by category",

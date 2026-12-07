@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { PaybackBadge } from '@/components/payback-badge'
 import { useDisplayLocale, useDateLocale } from '@/hooks/use-display-locale'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { shouldOfferRule } from '@/lib/rule-offer'
 import { transactions, categories as categoriesApi, categoryGroups as categoryGroupsApi, accounts as accountsApi, recurring, payees as payeesApi, admin, groups as groupsApi, rules as rulesApi, reconciliation as reconciliationApi } from '@/lib/api'
 import { invalidateFinancialQueries } from '@/lib/invalidate-queries'
 import { toast } from 'sonner'
@@ -696,6 +697,15 @@ export default function TransactionsPage() {
     resetForm,
   } = useCreateTransaction({ onDone: () => setDialogOpen(false) })
 
+  // Changing a category offers a rule that keeps doing it (issue-free "learn
+  // from corrections"): set when the save starts, shown once it succeeds.
+  const { data: rulesForOffer = [] } = useQuery({
+    queryKey: ['rules'],
+    queryFn: rulesApi.list,
+    enabled: rulesOn && canWrite,
+  })
+  const ruleOfferRef = useRef<Transaction | null>(null)
+
   const updateMutation = useMutation({
     mutationFn: ({ id, ...data }: TransactionUpdatePayload & { id: string }) =>
       transactions.update(id, data),
@@ -704,8 +714,21 @@ export default function TransactionsPage() {
       setDialogOpen(false)
       setEditingTx(null)
       toast.success(t('transactions.updated'))
+      const offered = ruleOfferRef.current
+      ruleOfferRef.current = null
+      if (offered) {
+        const category = categoriesList?.find((c) => c.id === offered.category_id)?.name ?? ''
+        toast(t('rules.offerFromCorrection', { description: offered.description, category }), {
+          duration: 10000,
+          action: {
+            label: t('rules.offerCreate'),
+            onClick: () => handleCreateRuleFromTransaction(offered),
+          },
+        })
+      }
     },
     onError: (error) => {
+      ruleOfferRef.current = null
       toast.error(extractApiError(error))
     },
   })
@@ -1120,6 +1143,14 @@ export default function TransactionsPage() {
       createTransaction(data, recurringData, installmentData, pendingFiles, action)
       return
     }
+
+    const nextCategory = Object.prototype.hasOwnProperty.call(data, 'category_id')
+      ? (data.category_id as string | null | undefined)
+      : undefined
+    ruleOfferRef.current =
+      rulesOn && canWrite && !editingTx.is_shared && shouldOfferRule(editingTx, nextCategory, rulesForOffer)
+        ? { ...editingTx, category_id: nextCategory as string, description: data.description ?? editingTx.description, payee_id: data.payee_id ?? editingTx.payee_id }
+        : null
 
     const isTransferCategoryChange =
       !!editingTx.transfer_pair_id &&

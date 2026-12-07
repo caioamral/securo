@@ -1782,6 +1782,8 @@
     "summaryFailed": "今月の合計を読み込めませんでした"
   },
   "rules": {
+    "offerFromCorrection": "Always categorize \"{{description}}\" as {{category}}?",
+    "offerCreate": "Create rule",
     "searchPlaceholder": "ルールを検索...",
     "filterAllCategories": "すべてのカテゴリ",
     "filterByCategory": "カテゴリで絞り込む",

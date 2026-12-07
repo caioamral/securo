@@ -1782,6 +1782,8 @@
     "summaryFailed": "无法加载本月汇总"
   },
   "rules": {
+    "offerFromCorrection": "Always categorize \"{{description}}\" as {{category}}?",
+    "offerCreate": "Create rule",
     "searchPlaceholder": "搜索规则...",
     "filterAllCategories": "全部分类",
     "filterByCategory": "按分类筛选",

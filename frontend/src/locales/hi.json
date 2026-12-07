@@ -1782,6 +1782,8 @@
     "summaryFailed": "इस महीने के कुल लोड नहीं हो सके"
   },
   "rules": {
+    "offerFromCorrection": "Always categorize \"{{description}}\" as {{category}}?",
+    "offerCreate": "Create rule",
     "searchPlaceholder": "नियम खोजें...",
     "filterAllCategories": "सभी श्रेणियाँ",
     "filterByCategory": "श्रेणी के अनुसार फ़िल्टर करें",

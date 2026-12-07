@@ -1784,6 +1784,8 @@
     "summaryFailed": "De totalen van deze maand konden niet worden geladen"
   },
   "rules": {
+    "offerFromCorrection": "Always categorize \"{{description}}\" as {{category}}?",
+    "offerCreate": "Create rule",
     "searchPlaceholder": "Regels zoeken...",
     "filterAllCategories": "Alle categorieën",
     "filterByCategory": "Filteren op categorie",

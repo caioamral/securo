@@ -1864,6 +1864,8 @@
     "summaryFailed": "Súčty za mesiac sa nepodarilo načítať"
   },
   "rules": {
+    "offerFromCorrection": "Always categorize \"{{description}}\" as {{category}}?",
+    "offerCreate": "Create rule",
     "searchPlaceholder": "Hľadať pravidlá...",
     "filterAllCategories": "Všetky kategórie",
     "filterByCategory": "Filtrovať podľa kategórie",
