@@ -594,13 +594,13 @@ async def test_a_varying_bill_seen_for_part_of_the_year_costs_its_average_times_
 async def test_two_plans_of_one_brand_keep_a_key_each(session):
     user_id, ws, card, _ = await _card_workspace(session)
     for m in range(1, 9):
-        session.add(_tx(user_id, ws, card, "GOOGLE STORAGE", "9.99", date(2026, m, 3)))
-        session.add(_tx(user_id, ws, card, "GOOGLE YOUTUBE", "41.90", date(2026, m, 20)))
+        session.add(_tx(user_id, ws, card, "SPOTIFY INDIVIDUAL", "21.90", date(2026, m, 3)))
+        session.add(_tx(user_id, ws, card, "SPOTIFY FAMILIA", "34.90", date(2026, m, 20)))
     await session.commit()
 
     result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 8, 25))
 
-    assert sorted(i.key for i in result.items) == ["google:41.90", "google:9.99"]
+    assert sorted(i.key for i in result.items) == ["spotify:21.90", "spotify:34.90"]
 
 
 @pytest.mark.asyncio
@@ -705,3 +705,103 @@ async def test_a_plan_keeps_its_key_when_the_brands_other_plan_stops_qualifying(
 
     # The 59.90 plan still has three charges in the window, then only two.
     assert await plan_key(date(2027, 1, 20)) == await plan_key(date(2027, 2, 1)) == "apple:monthly"
+
+
+def test_brand_key_tells_google_products_apart():
+    assert brand_key("GOOGLE YOUTUBEPREMIUM") == "google youtubepremium"
+    assert brand_key("GOOGLE GOOGLE *YOUTUBE") == "google youtube"
+    assert brand_key("GOOGLE MINIMALIST PHO") == "google minimalist"
+    # Google One sometimes prints a plan code instead of its name.
+    assert brand_key("GOOGLE ONE") == "google one"
+    assert brand_key("GOOGLE G1SK003M") == "google one"
+    assert brand_key("GOOGLE GOOGLE*ONE 14M") == "google one"
+
+
+@pytest.mark.asyncio
+async def test_several_google_subscriptions_on_one_card_are_each_listed(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for month in (9, 10, 11):
+        session.add(_tx(user_id, ws, card, "GOOGLE YOUTUBEPREMIUM", "53.90", date(2026, month, 28)))
+        session.add(_tx(user_id, ws, card, "GOOGLE ONE" if month != 10 else "GOOGLE G1SK003M", "49.99", date(2026, month, 1)))
+        session.add(_tx(user_id, ws, card, "GOOGLE MINIMALIST PHO", "5.49", date(2026, month, 2)))
+        session.add(_tx(user_id, ws, card, "GOOGLE GOOGLE *YOUTUBE", "3.99", date(2026, month, 3)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 7))
+
+    subscriptions = {i.brand: i.last_amount for i in result.items if i.kind == CardRecurringKindEnum.SUBSCRIPTION}
+    assert subscriptions == {
+        "google youtubepremium": Decimal("53.90"),
+        "google one": Decimal("49.99"),
+        "google minimalist": Decimal("5.49"),
+        "google youtube": Decimal("3.99"),
+    }
+
+
+def test_brand_key_keeps_the_ifood_club_fee_apart_from_orders():
+    assert brand_key("IFD*IFOOD CLUB") == "ifood club"
+    assert brand_key("IFD*AQUELE PAO DE ALHO") == "ifood"
+
+
+@pytest.mark.asyncio
+async def test_a_price_that_stepped_once_is_a_subscription_after_three_months(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for month, price in ((9, "29.00"), (10, "65.00"), (11, "65.00")):
+        session.add(_tx(user_id, ws, card, "EFI*CAIO CESAR OLIVEIR", price, date(2026, month, 9)))
+        session.add(_tx(user_id, ws, card, "IFD*IFOOD CLUB", "5.95", date(2026, month, 8)))
+        # Delivery orders: different days and prices every month, never a subscription.
+        for n, day in enumerate((3 + month % 5, 14 + month % 7, 26 - month % 6)):
+            session.add(_tx(user_id, ws, card, f"IFD*LANCHE {n}", str(10 + (day * month) % 90), date(2026, month, day)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 7))
+
+    by_brand = {i.brand: i for i in result.items if i.kind == CardRecurringKindEnum.SUBSCRIPTION}
+    assert sorted(by_brand) == ["efi", "ifood club"]
+    assert (by_brand["efi"].last_amount, by_brand["efi"].previous_amount) == (Decimal("65.00"), Decimal("29.00"))
+    assert by_brand["ifood club"].monthly_cost == Decimal("5.95")
+
+
+@pytest.mark.asyncio
+async def test_a_store_bought_three_months_at_rising_amounts_is_not_a_subscription(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for month, price in ((9, "100.00"), (10, "150.00"), (11, "230.00")):
+        session.add(_tx(user_id, ws, card, "LOJA DO BAIRRO", price, date(2026, month, 9)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 7))
+
+    assert result.items == []
+
+
+@pytest.mark.asyncio
+async def test_two_months_in_a_row_at_the_same_price_are_already_a_subscription(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    session.add(_tx(user_id, ws, card, "NETFLIX.COM", "44.90", date(2026, 10, 12)))
+    session.add(_tx(user_id, ws, card, "NETFLIX.COM", "44.90", date(2026, 11, 12)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 7))
+
+    [item] = result.items
+    assert (item.kind, item.brand, item.monthly_cost, item.is_active) == (
+        CardRecurringKindEnum.SUBSCRIPTION, "netflix", Decimal("44.90"), True,
+    )
+
+
+@pytest.mark.asyncio
+async def test_two_charges_that_do_not_look_like_a_plan_stay_unlisted(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    # Different prices, two months apart, and a store with other amounts besides.
+    session.add(_tx(user_id, ws, card, "SPOTIFY", "21.90", date(2026, 10, 12)))
+    session.add(_tx(user_id, ws, card, "SPOTIFY", "34.90", date(2026, 11, 12)))
+    session.add(_tx(user_id, ws, card, "PADARIA CENTRAL", "22.00", date(2026, 10, 3)))
+    session.add(_tx(user_id, ws, card, "PADARIA CENTRAL", "22.00", date(2026, 11, 3)))
+    session.add(_tx(user_id, ws, card, "PADARIA CENTRAL", "61.40", date(2026, 11, 20)))
+    session.add(_tx(user_id, ws, card, "HBO MAX", "29.90", date(2026, 8, 12)))
+    session.add(_tx(user_id, ws, card, "HBO MAX", "29.90", date(2026, 10, 12)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 7))
+
+    assert result.items == []

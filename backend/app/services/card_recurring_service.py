@@ -59,6 +59,7 @@ _ACQUIRER_PREFIX = re.compile(
 )
 # Delivery apps print their code before each restaurant: every "IFD*" order is iFood.
 _DELIVERY_PREFIX = re.compile(r"^\s*ifd\s*\*", re.IGNORECASE)
+_IFOOD_CLUB = re.compile(r"^\s*ifd\s*\*\s*ifood\s*club", re.IGNORECASE)
 _INSTALLMENT_MARK = re.compile(r"\b(parc(?:ela)?\.?\s*)?(\d{1,2})/(\d{1,2})\b", re.IGNORECASE)
 
 
@@ -108,7 +109,8 @@ T = TypeVar("T")
 def brand_key(description: str) -> str:
     """The first significant word of a card line, lowercased."""
     if _DELIVERY_PREFIX.match(description):
-        return "ifood"
+        # The club's fee is a subscription among the orders, not another order.
+        return "ifood club" if _IFOOD_CLUB.match(description) else "ifood"
     text = _ACQUIRER_PREFIX.sub("", description.strip())
     # A seller code repeated after the "*" adds nothing: MERCADO*MERCADOLIVRE.
     before, star, after = text.partition("*")
@@ -119,6 +121,13 @@ def brand_key(description: str) -> str:
     words = [w for w in re.split(r"[\W_]+", text) if w]
     significant = [w for w in words if len(w) >= 3 and w not in _STOP_WORDS]
     if significant:
+        if significant[0] == "google":
+            # Google bills many separate products under one name (YouTube Premium,
+            # Google One, Minimalist Phone): one brand would add them up as one habit.
+            product = next((w for w in significant[1:] if w != "google"), None)
+            if product:
+                # Google One prints a plan code instead of its name on some bills.
+                return "google one" if product == "one" or product.startswith("g1sk") else f"google {product}"
         if significant[0] in _GENERIC_WORDS and len(significant) > 1:
             return f"{significant[0]} {significant[1]}"
         return significant[0]
@@ -231,6 +240,21 @@ def _is_subscription(rows: list[tuple[Transaction, Decimal]]) -> bool:
     amounts = [float(a) for _, a in rows]
     mean = statistics.mean(amounts)
     return mean > 0 and statistics.pstdev(amounts) / mean < SUBSCRIPTION_MAX_AMOUNT_CV
+
+
+def _two_month_plan(rows: list[tuple[Transaction, Decimal]], today: date, alone: bool) -> bool:
+    """Two charges at the same price in two consecutive months, still billing.
+
+    Three charges are needed to call a pattern; two in a row at the exact same
+    price from one seller are already a subscription at the start. Only when the
+    brand has no other charges (``alone``): a store that is shopped at has others.
+    """
+    if len(rows) != 2 or not alone or len(_sellers(rows)) > 1 or not _billing(rows, today):
+        return False
+    (first, a), (second, b) = sorted(rows, key=lambda r: r[0].date)
+    low, high = SUBSCRIPTION_GAP_DAYS
+    months_apart = (second.date.year - first.date.year) * 12 + second.date.month - first.date.month
+    return months_apart == 1 and low <= (second.date - first.date).days <= high and abs(a - b) <= a * PRICE_RISE_MIN_SHARE
 
 
 def _price_rise(
@@ -392,9 +416,11 @@ async def detect_card_recurring(
             # A brand billed every month whose amount left one band is one
             # subscription, not several stopped plans: at its current price
             # when the price moved, at its average when every bill differs.
+            # One step (29, then 65) is clear after three months; more
+            # changes need half a year to tell a bill from shopping.
             if (
                 len(bill_bands) > 1
-                and _months(bill_rows) >= HABIT_MIN_MONTHS
+                and _months(bill_rows) >= (SUBSCRIPTION_MIN_CHARGES if len(bill_bands) == 2 else HABIT_MIN_MONTHS)
                 and _billed_monthly(bill_rows)
             ):
                 items.append(
@@ -412,7 +438,7 @@ async def detect_card_recurring(
                 continue
             habit_rows, subscription_bands = [], []
             for band in bands:
-                if _is_subscription(band):
+                if _is_subscription(band) or _two_month_plan(band, today, alone=len(rows) == 2):
                     subscription_bands.append(band)
                 else:
                     habit_rows.extend(band)
