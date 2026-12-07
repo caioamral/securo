@@ -8,8 +8,8 @@ Two kinds of rows carry installments:
   number, the total and the purchase date, so the ones still to come are
   projected a month apart from the latest one seen.
 
-Rows of one purchase are grouped by series, or else by card, purchase date,
-installment count, total and brand. A purchase whose installments are all
+Rows of one purchase are grouped by series, or else by card, brand, installment
+count and the date the first installment was charged. A purchase whose installments are all
 charged is left out. Loans come from their contract schedule.
 """
 
@@ -44,20 +44,51 @@ def _month(d: date) -> date:
     return d.replace(day=1)
 
 
+CLUSTER_GAP_DAYS = 40  # billing dates drift a few days from one installment to the next
+
+
 def _purchase_key(tx: Transaction) -> str:
+    """A manual series is its own purchase; the rest are told apart later (_group_purchases)."""
     if tx.installment_series_id:
         return f"series:{tx.installment_series_id}"
-    total = tx.installment_total_amount if tx.installment_total_amount is not None else ""
-    return ":".join(
-        str(part)
-        for part in (
-            tx.account_id,
-            tx.installment_purchase_date or "",
-            tx.total_installments,
-            total,
-            brand_key(tx.description or ""),
-        )
-    )
+    return f"card:{tx.account_id}:{brand_key(tx.description or '')}:{tx.total_installments}"
+
+
+def _first_charge(tx: Transaction) -> date:
+    """When installment 1 of this purchase was charged, going by this row's own number."""
+    return add_months(tx.date, -(int(tx.installment_number or 1) - 1))
+
+
+def _group_purchases(rows: list[Transaction]) -> list[list[Transaction]]:
+    """Rows of one purchase, whatever the bank put in their purchase date or total.
+
+    A sync can describe each installment of one purchase differently (the date of
+    the purchase, the total, the rounding of the first installment), so those are
+    not what ties them together. Rows of one card, brand and count belong to one
+    purchase when counting back from each row's number lands on the same first
+    charge. Two purchases of the same brand and count that began months apart stay
+    two; so do rows that repeat an installment number a month apart.
+    """
+    by_key: dict[str, list[Transaction]] = defaultdict(list)
+    for tx in rows:
+        by_key[_purchase_key(tx)].append(tx)
+
+    purchases: list[list[Transaction]] = []
+    for key, group in by_key.items():
+        if key.startswith("series:"):
+            purchases.append(group)
+            continue
+        clusters: list[tuple[date, list[Transaction]]] = []
+        for tx in sorted(group, key=_first_charge):
+            start = _first_charge(tx)
+            for first, members in clusters:
+                if abs((start - first).days) <= CLUSTER_GAP_DAYS:
+                    members.append(tx)
+                    break
+            else:
+                clusters.append((start, [tx]))
+        purchases.extend(members for _, members in clusters)
+    return purchases
 
 
 def _clean_description(text: str) -> str:
@@ -119,9 +150,7 @@ async def installment_overview(
         )
     ).scalars().all()
 
-    groups: dict[str, list[Transaction]] = defaultdict(list)
-    for tx in rows:
-        groups[_purchase_key(tx)].append(tx)
+    groups = _group_purchases(list(rows))
 
     purchases: list[InstallmentPurchase] = []
     committed: dict[date, Decimal] = defaultdict(Decimal)
@@ -129,7 +158,7 @@ async def installment_overview(
     first_month = add_months(_month(today), 1)
     window = {add_months(first_month, n) for n in range(COMMITTED_MONTHS)}
 
-    for key, group in groups.items():
+    for group in groups:
         # The query keeps only rows that carry both numbers.
         by_number: dict[int, Transaction] = {
             int(tx.installment_number or 0): tx for tx in sorted(group, key=lambda t: t.date)
@@ -162,7 +191,7 @@ async def installment_overview(
         monthly = await amount_in_currency(session, latest, currency)
         purchases.append(
             InstallmentPurchase(
-                key=key,
+                key=f"{latest.account_id}:{brand_key(latest.description or '')}:{total}:{latest.installment_series_id or _first_charge(latest)}",
                 description=_clean_description(latest.description or ""),
                 account_id=latest.account_id,
                 category_id=latest.category_id,
