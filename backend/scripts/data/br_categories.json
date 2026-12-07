@@ -1,0 +1,292 @@
+{
+ "groups": [
+  {
+   "name": "Alimentação",
+   "icon": "utensils-crossed",
+   "color": "#DC4A2A",
+   "treat_as_transfer": false,
+   "categories": [
+    "Supermercado e hortifruti",
+    "Restaurantes, padarias e cafés",
+    "Delivery de alimentos",
+    "Alimentação (geral)"
+   ]
+  },
+  {
+   "name": "Transporte",
+   "icon": "car",
+   "color": "#3B82F6",
+   "treat_as_transfer": false,
+   "categories": [
+    "Combustível",
+    "Táxi e transporte por app",
+    "Transporte público",
+    "Estacionamento e pedágio",
+    "Manutenção e revisão",
+    "Aluguel de veículo",
+    "IPVA e licenciamento",
+    "Seguro do veículo",
+    "Transporte (geral)"
+   ]
+  },
+  {
+   "name": "Moradia",
+   "icon": "house",
+   "color": "#6B6B5F",
+   "treat_as_transfer": false,
+   "categories": [
+    "Aluguel",
+    "Condomínio",
+    "Energia elétrica",
+    "Água e esgoto",
+    "Gás",
+    "Internet, telefone e TV",
+    "IPTU",
+    "Reformas e manutenção",
+    "Móveis e decoração",
+    "Limpeza e utilidades",
+    "Seguro residencial e fiança",
+    "Moradia (geral)"
+   ]
+  },
+  {
+   "name": "Saúde e bem-estar",
+   "icon": "pill",
+   "color": "#E11D48",
+   "treat_as_transfer": false,
+   "categories": [
+    "Farmácia e medicamentos",
+    "Consultas, exames e procedimentos",
+    "Plano de saúde",
+    "Academia e atividade física",
+    "Terapia e saúde mental",
+    "Suplementos",
+    "Seguro de vida",
+    "Saúde e bem-estar (geral)",
+    "Seguro de Vida"
+   ]
+  },
+  {
+   "name": "Lazer e entretenimento",
+   "icon": "gamepad-2",
+   "color": "#F59E0B",
+   "treat_as_transfer": false,
+   "categories": [
+    "Cinema, teatro e shows",
+    "Bares, ingressos e vida noturna",
+    "Streaming de vídeo e música",
+    "Games e apps",
+    "Hobbies e passatempos",
+    "Lazer (geral)",
+    "Aniversário",
+    "Casamento"
+   ]
+  },
+  {
+   "name": "Viagens",
+   "icon": "plane",
+   "color": "#06B6D4",
+   "treat_as_transfer": false,
+   "categories": [
+    "Hospedagem",
+    "Passagens aéreas",
+    "Transporte terrestre em viagem",
+    "Alimentação em viagem",
+    "Passeios, tours e atrações",
+    "Bares e vida noturna em viagem",
+    "Viagens (geral)"
+   ]
+  },
+  {
+   "name": "Compras",
+   "icon": "shopping-bag",
+   "color": "#A855F7",
+   "treat_as_transfer": false,
+   "categories": [
+    "Vestuário e calçados",
+    "Eletrônicos e tecnologia",
+    "Compras online",
+    "Artigos esportivos",
+    "Artigos infantis",
+    "Presentes (dados)",
+    "Livros, papelaria e mídia",
+    "Compras (geral)",
+    "Avaaz",
+    "Shay"
+   ]
+  },
+  {
+   "name": "Educação",
+   "icon": "graduation-cap",
+   "color": "#3B82F6",
+   "treat_as_transfer": false,
+   "categories": [
+    "Mensalidade escolar",
+    "Faculdade e pós-graduação",
+    "Cursos, idiomas e treinamentos",
+    "Material didático",
+    "Educação (geral)"
+   ]
+  },
+  {
+   "name": "Serviços e assinaturas",
+   "icon": "smartphone",
+   "color": "#6B6B5F",
+   "treat_as_transfer": false,
+   "categories": [
+    "Assinaturas digitais",
+    "Serviços profissionais",
+    "Diarista, lavanderia, faxina",
+    "Correios e entregas",
+    "Serviços (geral)"
+   ]
+  },
+  {
+   "name": "Impostos e taxas",
+   "icon": "landmark",
+   "color": "#E11D48",
+   "treat_as_transfer": false,
+   "categories": [
+    "IOF",
+    "Imposto de renda",
+    "Tarifa bancária",
+    "Anuidade de cartão",
+    "Multas e juros de mora",
+    "Impostos e taxas (geral)"
+   ]
+  },
+  {
+   "name": "Pet",
+   "icon": "paw-print",
+   "color": "#DC4A2A",
+   "treat_as_transfer": false,
+   "categories": [
+    "Alimentação pet",
+    "Veterinário",
+    "Pet shop e acessórios",
+    "Pet (geral)"
+   ]
+  },
+  {
+   "name": "Dívidas e financiamentos",
+   "icon": "receipt",
+   "color": "#E11D48",
+   "treat_as_transfer": false,
+   "categories": [
+    "Financiamento imobiliário",
+    "Financiamento de veículo",
+    "Empréstimo pessoal",
+    "Cheque especial",
+    "Cartão de crédito sem fatura conciliada",
+    "Dívidas e financiamentos (geral)"
+   ]
+  },
+  {
+   "name": "Doações, empréstimos ou outras despesas",
+   "icon": "heart-handshake",
+   "color": "#6B6B5F",
+   "treat_as_transfer": false,
+   "categories": [
+    "Doações e caridade",
+    "Apoio familiar",
+    "Empréstimo a alguém",
+    "Pix não identificado",
+    "Outras despesas",
+    "Não sei"
+   ]
+  },
+  {
+   "name": "Beleza",
+   "icon": "scissors",
+   "color": "#A855F7",
+   "treat_as_transfer": false,
+   "categories": [
+    "Produtos de beleza",
+    "Salão, barbearia e estética",
+    "Beleza (geral)"
+   ]
+  },
+  {
+   "name": "Apostas e jogos",
+   "icon": "circle-help",
+   "color": "#E11D48",
+   "treat_as_transfer": false,
+   "categories": [
+    "Apostas e jogos"
+   ]
+  },
+  {
+   "name": "Renda do trabalho",
+   "icon": "briefcase",
+   "color": "#16A34A",
+   "treat_as_transfer": false,
+   "categories": [
+    "Salário",
+    "Retirada da empresa / pró-labore",
+    "Freelance e PJ",
+    "Bônus, comissão e PLR",
+    "Renda do trabalho (geral)"
+   ]
+  },
+  {
+   "name": "Reembolsos e estornos",
+   "icon": "wallet",
+   "color": "#16A34A",
+   "treat_as_transfer": false,
+   "categories": [
+    "Reembolso corporativo",
+    "Estorno de compra",
+    "Reembolso de amigos e família",
+    "Reembolsos (geral)"
+   ]
+  },
+  {
+   "name": "Renda passiva e outras",
+   "icon": "banknote",
+   "color": "#16A34A",
+   "treat_as_transfer": false,
+   "categories": [
+    "Aluguel e hospedagem",
+    "Rendimento de investimento",
+    "Pensão e aposentadoria",
+    "Presentes em dinheiro",
+    "Vendas de usados",
+    "Pensão alimentícia recebida",
+    "Outras receitas (geral)"
+   ]
+  },
+  {
+   "name": "Transferências entre contas próprias",
+   "icon": "arrow-left-right",
+   "color": "#6B6B5F",
+   "treat_as_transfer": true,
+   "categories": [
+    "PIX e TED entre contas próprias",
+    "Resgate de investimento",
+    "Movimentação dentro do investimento",
+    "Empréstimo recebido",
+    "Transferências (geral)"
+   ]
+  },
+  {
+   "name": "Pagamento de cartão",
+   "icon": "credit-card",
+   "color": "#6B6B5F",
+   "treat_as_transfer": true,
+   "categories": [
+    "Pagamento de fatura (conciliada)",
+    "Pagamento de cartão (geral)"
+   ]
+  },
+  {
+   "name": "Investimentos",
+   "icon": "trending-up",
+   "color": "#16A34A",
+   "treat_as_transfer": true,
+   "categories": [
+    "Aplicação em ativos financeiros",
+    "Investimentos não financeiros"
+   ]
+  }
+ ]
+}
