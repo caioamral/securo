@@ -1,0 +1,218 @@
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { Plus } from 'lucide-react'
+
+import { groups as groupsApi } from '@/lib/api'
+import { extractApiError } from '@/lib/api-errors'
+import { localDateString } from '@/lib/date-utils'
+import { formatCurrency } from '@/lib/format'
+import { useDisplayLocale } from '@/hooks/use-display-locale'
+import { usePeople } from '@/hooks/use-people'
+import { useWorkspace } from '@/contexts/workspace-context'
+import type { GroupBalanceLine, GroupMember } from '@/types'
+import { PageHeader } from '@/components/page-header'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+
+/** Who owes you what: every person you split with and the balance between you. */
+export default function PeoplePage() {
+  const { t } = useTranslation()
+  const locale = useDisplayLocale()
+  const queryClient = useQueryClient()
+  const { canWrite } = useWorkspace()
+  const { group, selfMember, people, isLoading, addPerson } = usePeople()
+  const [newName, setNewName] = useState('')
+  const [settling, setSettling] = useState<{ person: GroupMember; line: GroupBalanceLine } | null>(null)
+  const [settleAmount, setSettleAmount] = useState('')
+
+  const { data: balances } = useQuery({
+    queryKey: ['people-balances', group?.id],
+    queryFn: () => groupsApi.balances(group!.id),
+    enabled: !!group,
+  })
+
+  const linesOf = (memberId: string) =>
+    (balances?.lines ?? []).filter((l) => l.member_id === memberId && Math.abs(Number(l.amount)) >= 0.005)
+
+  // Money owed to you, and money you owe, each in the group's currency.
+  const totals = useMemo(() => {
+    let owedToYou = 0
+    let youOwe = 0
+    for (const l of balances?.lines ?? []) {
+      const v = Number(l.amount_in_default_currency)
+      if (v > 0) owedToYou += v
+      else youOwe -= v
+    }
+    return { owedToYou, youOwe }
+  }, [balances])
+  const currency = balances?.default_currency ?? group?.default_currency ?? 'BRL'
+
+  const settle = useMutation({
+    mutationFn: async () => {
+      if (!group || !settling || !selfMember) throw new Error('no group')
+      const amount = Number(settleAmount.replace(',', '.'))
+      if (!(amount > 0)) throw new Error(t('people.settleInvalid', 'Informe um valor maior que zero'))
+      const owesYou = Number(settling.line.amount) > 0
+      return groupsApi.settlements.create(group.id, {
+        from_member_id: owesYou ? settling.person.id : selfMember.id,
+        to_member_id: owesYou ? selfMember.id : settling.person.id,
+        amount,
+        currency: settling.line.currency,
+        date: localDateString(),
+      })
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['people-balances'] })
+      setSettling(null)
+      toast.success(t('people.settled', 'Pagamento registrado'))
+    },
+    onError: (err: unknown) => toast.error(extractApiError(err, t('common.error'))),
+  })
+
+  const add = async () => {
+    const name = newName.trim()
+    if (!name) return
+    try {
+      await addPerson.mutateAsync(name)
+      setNewName('')
+    } catch (err) {
+      toast.error(extractApiError(err, t('common.error')))
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader section={t('people.section', 'Divisão')} title={t('people.title', 'Pessoas')} />
+
+      {isLoading ? (
+        <Skeleton className="h-32 w-full" />
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-border p-4">
+              <div className="text-xs text-muted-foreground">{t('people.owedToYou', 'Te devem')}</div>
+              <div className="mt-1 text-2xl font-semibold tabular-nums text-emerald-600">
+                {formatCurrency(totals.owedToYou, currency, locale)}
+              </div>
+            </div>
+            <div className="rounded-xl border border-border p-4">
+              <div className="text-xs text-muted-foreground">{t('people.youOwe', 'Você deve')}</div>
+              <div className="mt-1 text-2xl font-semibold tabular-nums">
+                {formatCurrency(totals.youOwe, currency, locale)}
+              </div>
+            </div>
+          </div>
+
+          {canWrite && (
+            <div className="flex max-w-md items-center gap-2">
+              <Input
+                placeholder={t('people.newPlaceholder', 'Nova pessoa')}
+                value={newName}
+                maxLength={100}
+                onChange={(e) => setNewName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    void add()
+                  }
+                }}
+              />
+              <Button size="sm" disabled={!newName.trim() || addPerson.isPending} onClick={() => void add()}>
+                <Plus size={14} className="me-1" />
+                {t('people.add', 'Adicionar')}
+              </Button>
+            </div>
+          )}
+
+          {people.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {t('people.empty', 'Ninguém ainda. Adicione uma pessoa aqui ou divida uma transação com ela.')}
+            </p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {people.map((person) => {
+                const lines = linesOf(person.id)
+                return (
+                  <div key={person.id} className="rounded-xl border border-border p-4">
+                    <div className="font-medium">{person.name}</div>
+                    {lines.length === 0 ? (
+                      <div className="mt-2 text-sm text-muted-foreground">{t('people.even', 'Quites')}</div>
+                    ) : (
+                      lines.map((line) => {
+                        const owesYou = Number(line.amount) > 0
+                        const value = Math.abs(Number(line.amount))
+                        return (
+                          <div key={line.currency} className="mt-2 flex items-center justify-between gap-2">
+                            <div>
+                              <span
+                                className={
+                                  owesYou
+                                    ? 'text-lg font-semibold tabular-nums text-emerald-600'
+                                    : 'text-lg font-semibold tabular-nums'
+                                }
+                              >
+                                {formatCurrency(value, line.currency, locale)}
+                              </span>{' '}
+                              <span className="text-xs text-muted-foreground">
+                                {owesYou ? t('people.owesYou', 'te deve') : t('people.youOweThem', 'você deve')}
+                              </span>
+                            </div>
+                            {canWrite && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setSettling({ person, line })
+                                  setSettleAmount(value.toFixed(2))
+                                }}
+                              >
+                                {owesYou ? t('people.received', 'Recebi') : t('people.paid', 'Paguei')}
+                              </Button>
+                            )}
+                          </div>
+                        )
+                      })
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </>
+      )}
+
+      <Dialog open={!!settling} onOpenChange={(open) => !open && setSettling(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>
+              {settling && Number(settling.line.amount) > 0
+                ? t('people.receivedFrom', 'Recebi de {{name}}', { name: settling?.person.name })
+                : t('people.paidTo', 'Paguei para {{name}}', { name: settling?.person.name })}
+            </DialogTitle>
+          </DialogHeader>
+          <Input
+            type="number"
+            inputMode="decimal"
+            step="0.01"
+            min="0"
+            value={settleAmount}
+            onChange={(e) => setSettleAmount(e.target.value)}
+            aria-label={t('people.amount', 'Valor')}
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSettling(null)}>
+              {t('common.cancel')}
+            </Button>
+            <Button disabled={settle.isPending} onClick={() => settle.mutate()}>
+              {t('people.register', 'Registrar')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
