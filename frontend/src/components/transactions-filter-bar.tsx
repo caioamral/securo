@@ -478,6 +478,21 @@ export function TransactionsFilterBar({
             </button>
           )}
 
+          <button
+            type="button"
+            aria-pressed={filterUncategorized}
+            onClick={() => onUncategorizedChange(!filterUncategorized)}
+            className={cn(
+              'inline-flex h-8 items-center gap-1.5 rounded-md border border-border/80 bg-card px-2.5 text-[12px] font-medium text-muted-foreground transition-colors',
+              'hover:bg-muted hover:text-foreground',
+              filterUncategorized && 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
+            )}
+          >
+            <CircleDashed size={13} />
+            <span className="hidden sm:inline">{t('transactions.pendingFilter')}</span>
+            <span className="sm:hidden">{t('transactions.pendingFilterShort')}</span>
+          </button>
+
           <DropdownMenu open={menuOpen} onOpenChange={handleMenuOpenChange}>
             <DropdownMenuTrigger asChild>
               <button

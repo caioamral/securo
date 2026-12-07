@@ -922,6 +922,10 @@
     "ratesError": "汇率更新失败"
   },
   "transactions": {
+    "pendingFilter": "Show pending",
+    "pendingFilterShort": "Pending",
+    "pendingCount_one": "{{count}} transaction without a category",
+    "pendingCount_other": "{{count}} transactions without a category",
     "title": "交易记录",
     "mortgageAllocation": "贷款还款拆分",
     "mortgagePrincipal": "偿还本金",

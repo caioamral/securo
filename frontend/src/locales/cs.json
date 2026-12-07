@@ -952,6 +952,10 @@
     "ratesError": "Kurzy se nepodařilo aktualizovat"
   },
   "transactions": {
+    "pendingFilter": "Show pending",
+    "pendingFilterShort": "Pending",
+    "pendingCount_one": "{{count}} transaction without a category",
+    "pendingCount_other": "{{count}} transactions without a category",
     "title": "Transakce",
     "card": "Karta",
     "mortgageAllocation": "Rozpis splátky úvěru",

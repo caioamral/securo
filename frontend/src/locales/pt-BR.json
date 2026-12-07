@@ -924,6 +924,10 @@
     "ratesError": "Erro ao atualizar taxas de câmbio"
   },
   "transactions": {
+    "pendingFilter": "Filtrar pendentes",
+    "pendingFilterShort": "Pendentes",
+    "pendingCount_one": "{{count}} transação sem categoria",
+    "pendingCount_other": "{{count}} transações sem categoria",
     "title": "Transações",
     "mortgageAllocation": "Detalhamento do pagamento do empréstimo",
     "mortgagePrincipal": "Amortização",

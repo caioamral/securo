@@ -935,6 +935,10 @@
     "ratesError": "עדכון שערי החליפין נכשל"
   },
   "transactions": {
+    "pendingFilter": "Show pending",
+    "pendingFilterShort": "Pending",
+    "pendingCount_one": "{{count}} transaction without a category",
+    "pendingCount_other": "{{count}} transactions without a category",
     "title": "תנועות",
     "mortgageAllocation": "פירוק תשלום הלוואה",
     "mortgagePrincipal": "החזר קרן",
