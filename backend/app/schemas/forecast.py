@@ -129,6 +129,12 @@ class CardRecurringItem(BaseModel):
     amount_varies: bool = False
     currency: str
     is_active: bool
+    # Category of the latest charge, to break the cost down by category.
+    category_id: Optional[uuid.UUID] = None
+    # A fixed-price subscription that recently got dearer: what it cost
+    # before, and the day the new price was first charged.
+    previous_amount: Optional[Decimal] = None
+    price_changed_on: Optional[date] = None
 
 
 class CardRecurringResponse(BaseModel):
