@@ -48,6 +48,8 @@ SUBSCRIPTION_MAX_AMOUNT_CV = 0.15  # coefficient of variation of the amounts
 HABIT_ONLY_ABOVE_PER_MONTH = 3.0  # a brand charged this often is a habit, whatever the bands
 HABIT_MIN_MONTHS = 6
 ACTIVE_WITHIN_DAYS = 45
+PRICE_RISE_WITHIN_DAYS = 90  # a rise older than this is no longer news
+PRICE_RISE_MIN_SHARE = Decimal("0.01")  # cents of rounding are not a new price
 
 # Card networks and payment facilitators print their own code before the
 # merchant: "EBN*SPOTIFY", "DL *UBER", "MP*MELIMAIS", "PG *TRADEMAP".
@@ -231,6 +233,22 @@ def _is_subscription(rows: list[tuple[Transaction, Decimal]]) -> bool:
     return mean > 0 and statistics.pstdev(amounts) / mean < SUBSCRIPTION_MAX_AMOUNT_CV
 
 
+def _price_rise(
+    rows: list[tuple[Transaction, Decimal]], today: date
+) -> tuple[Optional[Decimal], Optional[date]]:
+    """The price before the current one, when the current one is higher and
+    was first charged within ``PRICE_RISE_WITHIN_DAYS``. ``rows`` in date order."""
+    current = rows[-1][1]
+    for n in range(len(rows) - 2, -1, -1):
+        amount = rows[n][1]
+        if abs(amount - current) > current * PRICE_RISE_MIN_SHARE:
+            since = rows[n + 1][0].date
+            if amount < current and (today - since).days <= PRICE_RISE_WITHIN_DAYS:
+                return amount.quantize(Decimal("0.01")), since
+            return None, None
+    return None, None
+
+
 def _item(
     brand: str,
     kind: CardRecurringKindEnum,
@@ -273,6 +291,11 @@ def _item(
         annual = sum((a for _, a in rows), Decimal("0")) * 365 / window_days
         monthly = annual / 12
         key = f"{brand}:habit"
+    previous_amount, price_changed_on = (
+        _price_rise(rows, today)
+        if kind == CardRecurringKindEnum.SUBSCRIPTION and not variable
+        else (None, None)
+    )
     return CardRecurringItem(
         key=key,
         brand=brand,
@@ -289,6 +312,9 @@ def _item(
         amount_varies=kind == CardRecurringKindEnum.SUBSCRIPTION and variable,
         currency=currency,
         is_active=_billing(rows, today),
+        category_id=last_tx.category_id,
+        previous_amount=previous_amount,
+        price_changed_on=price_changed_on,
     )
 
 

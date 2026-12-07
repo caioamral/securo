@@ -4,7 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_async_session
 from app.core.workspace_context import WorkspaceContext, current_workspace
 from app.schemas.forecast import CardRecurringResponse, CashflowForecastResponse, RecurringDetectionResponse
-from app.services import card_recurring_service, cashflow_forecast_service, recurring_detector_service
+from app.schemas.installments import InstallmentOverviewResponse
+from app.services import card_recurring_service, cashflow_forecast_service, installment_overview_service, recurring_detector_service
 
 router = APIRouter(prefix="/api/forecast", tags=["forecast"])
 
@@ -32,6 +33,15 @@ async def get_card_recurring(
 ):
     """Subscriptions and habits on credit cards over the last 12 months."""
     return await card_recurring_service.detect_card_recurring(session=session, workspace_id=ctx.workspace.id)
+
+
+@router.get("/installments", response_model=InstallmentOverviewResponse)
+async def get_installments(
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Purchases paid in installments, what they commit in the next months, and loans."""
+    return await installment_overview_service.installment_overview(session=session, workspace_id=ctx.workspace.id)
 
 
 @router.get("/cashflow", response_model=CashflowForecastResponse)

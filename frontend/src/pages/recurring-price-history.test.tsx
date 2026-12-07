@@ -186,7 +186,7 @@ describe('Recurring price history', () => {
     api.recurring.recentPriceChanges.mockResolvedValue([
       { ...increaseEvent, percent_delta: percent },
     ])
-    renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     const row = await screen.findByTestId('price-change-row')
     // Normalize only Intl's nonbreaking whitespace, not decimal/sign/units.
     expect(row.textContent?.replace(/\s/g, ' ')).toContain(`(${expected})`)
@@ -200,7 +200,7 @@ describe('Recurring price history', () => {
   it('shows an error instead of unnamed recent events when the series list fails', async () => {
     api.recurring.list.mockRejectedValue(new Error('list failed'))
     api.recurring.recentPriceChanges.mockResolvedValue([increaseEvent])
-    renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     expect(await screen.findByText(t('common.error'))).toBeInTheDocument()
     expect(screen.queryByTestId('price-change-row')).not.toBeInTheDocument()
     expect(api.recurring.recentPriceChanges).toHaveBeenCalledWith(20)
@@ -209,7 +209,7 @@ describe('Recurring price history', () => {
 
   it('keeps cached series names usable when a list refetch fails', async () => {
     api.recurring.recentPriceChanges.mockResolvedValue([increaseEvent])
-    const { queryClient } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { queryClient } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     const row = await screen.findByTestId('price-change-row')
     expect(within(row).getByText('Netflix')).toBeInTheDocument()
     api.recurring.list.mockRejectedValue(new Error('refetch failed'))
@@ -222,7 +222,7 @@ describe('Recurring price history', () => {
   it('preserves recent loading and missing-series response behavior', async () => {
     api.recurring.list.mockResolvedValue([])
     api.recurring.recentPriceChanges.mockReturnValue(new Promise(() => {}))
-    const { queryClient } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { queryClient } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     expect(await screen.findByText(t('common.loading'))).toBeInTheDocument()
     queryClient.setQueryData(['recurring', 'recent-price-changes', 20], [increaseEvent])
     expect(await screen.findByTestId('price-change-row')).toBeInTheDocument()
@@ -230,7 +230,7 @@ describe('Recurring price history', () => {
   })
 
   it.each(['recent', 'history'])('preserves the %s request error state', async (request) => {
-    const { user, queryClient } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user, queryClient } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     await screen.findByText('Netflix')
     if (request === 'recent') {
       api.recurring.recentPriceChanges.mockRejectedValue(new Error('recent failed'))
@@ -247,7 +247,7 @@ describe('Recurring price history', () => {
   it('keeps zero and pending history content in the scrollable body', async () => {
     api.recurring.list.mockResolvedValue([{ ...netflix, amount: 0 }])
     api.recurring.priceHistory.mockReturnValue(new Promise(() => {}))
-    const { user, queryClient } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user, queryClient } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     await screen.findByText('Netflix')
     await user.click(historyButton('Netflix'))
     const dialog = await screen.findByRole('dialog')
@@ -274,7 +274,7 @@ describe('Recurring price history', () => {
         ...increaseEvent, current_transaction_id: `history-${index}`,
       })),
     } satisfies RecurringPriceChangeHistory)
-    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     await screen.findByText('Netflix')
     await user.click(historyButton('Netflix'))
     const dialog = await screen.findByRole('dialog')
@@ -293,7 +293,7 @@ describe('Recurring price history', () => {
   it('renders recent price changes with increase and decrease', async () => {
     api.recurring.recentPriceChanges.mockResolvedValue([increaseEvent, decreaseEvent])
 
-    renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
 
     // old -> new, absolute delta and signed percent, localized direction.
     expect(await screen.findByText(`${money(39.9)} → ${money(45.9)}`)).toBeInTheDocument()
@@ -321,7 +321,7 @@ describe('Recurring price history', () => {
       changes: [decreaseEvent],
     } satisfies RecurringPriceChangeHistory)
 
-    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     await screen.findByText('Netflix')
 
     await user.click(historyButton('Gym'))
@@ -338,7 +338,7 @@ describe('Recurring price history', () => {
   })
 
   it('hides Recent when no stable change is returned', async () => {
-    renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
 
     await screen.findByText('Netflix')
     await waitFor(() => expect(screen.queryByText(t('common.loading'))).not.toBeInTheDocument())
@@ -347,7 +347,7 @@ describe('Recurring price history', () => {
   })
 
   it('shows insufficient history explanation', async () => {
-    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     await screen.findByText('Netflix')
 
     await user.click(historyButton('Netflix'))
@@ -363,7 +363,7 @@ describe('Recurring price history', () => {
       eligibility: 'no_qualifying_change',
       changes: [],
     } satisfies RecurringPriceChangeHistory)
-    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     await screen.findByText('Netflix')
     await user.click(historyButton('Netflix'))
     const dialog = await screen.findByRole('dialog')
@@ -376,7 +376,7 @@ describe('Recurring price history', () => {
       { ...increaseEvent, previous_date: '2026-10-01', current_date: '2026-12-01', gap_days: 61 },
     ])
 
-    renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
 
     expect(await screen.findByText(t('recurring.priceChangeGap', { days: 61 }))).toBeInTheDocument()
   })
@@ -385,7 +385,7 @@ describe('Recurring price history', () => {
     // The backend filtered the one-cent move out; the response carries no event.
     api.recurring.recentPriceChanges.mockResolvedValue([])
 
-    renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
 
     await screen.findByText('Netflix')
     await waitFor(() => expect(screen.queryByText(t('common.loading'))).not.toBeInTheDocument())
@@ -396,7 +396,7 @@ describe('Recurring price history', () => {
   })
 
   it('keeps current recurring CRUD actions working', async () => {
-    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     await screen.findByText('Netflix')
 
     // Generate, edit and delete stay reachable alongside the new action.
@@ -422,7 +422,7 @@ describe('Recurring price history', () => {
     privacy.enabled = true
     api.recurring.recentPriceChanges.mockResolvedValue([event])
 
-    renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
 
     // The table amount cells and the price-change row mask exactly alike.
     expect(await screen.findByText('••••• → •••••')).toBeInTheDocument()
@@ -444,7 +444,7 @@ describe('Recurring price history', () => {
       eligibility: 'changes_detected',
       changes: [event],
     } satisfies RecurringPriceChangeHistory)
-    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     await screen.findByText('Netflix')
     await user.click(historyButton(event.direction === 'increase' ? 'Netflix' : 'Gym'))
     const dialog = await screen.findByRole('dialog')
@@ -458,7 +458,7 @@ describe('Recurring price history', () => {
   it('provides accessible history action label', async () => {
     workspace.canWrite = false // read-only workspace: the action must still exist
 
-    renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     await screen.findByText('Netflix')
 
     const buttons = screen.getAllByRole('button', { name: t('recurring.viewPriceHistory') })
@@ -472,7 +472,7 @@ describe('Recurring price history', () => {
     await i18n.changeLanguage('pt-BR')
     api.recurring.recentPriceChanges.mockResolvedValue([increaseEvent])
 
-    renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
 
     // Wait for query content before asserting the populated card heading.
     expect(await screen.findByText('Preço aumentou')).toBeInTheDocument()
@@ -486,7 +486,7 @@ describe('Recurring price history', () => {
 
 describe('Recurring maintainer correction regressions', () => {
   it('hides the entire Recent card after a successful empty response', async () => {
-    const { container, queryClient } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { container, queryClient } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     await screen.findByText('Netflix')
     await waitFor(() => expect(queryClient.getQueryState(
       ['recurring', 'recent-price-changes', 20]
@@ -501,7 +501,7 @@ describe('Recurring maintainer correction regressions', () => {
 
   it('removes a populated Recent card when refetch succeeds empty', async () => {
     api.recurring.recentPriceChanges.mockResolvedValue([increaseEvent])
-    const { queryClient } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { queryClient } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     await screen.findByTestId('price-change-row')
     const heading = screen.getByRole('heading', { name: t('recurring.priceChangesTitle') })
     const card = heading.closest('.bg-card')
@@ -515,7 +515,7 @@ describe('Recurring maintainer correction regressions', () => {
   })
 
   it('refreshes linked price evidence without invalidating the recurring list', async () => {
-    const { user, queryClient } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user, queryClient } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     await screen.findByText('Netflix')
     await user.click(historyButton('Netflix'))
     await screen.findByRole('dialog')
@@ -538,7 +538,7 @@ describe('Recurring maintainer correction regressions', () => {
 
   it('uses the PT-BR "cobranças lançadas" insufficient-history copy', async () => {
     await i18n.changeLanguage('pt-BR')
-    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     await screen.findByText('Netflix')
     await user.click(historyButton('Netflix'))
     const dialog = await screen.findByRole('dialog')
@@ -563,7 +563,7 @@ describe('Recurring maintainer correction regressions', () => {
         recurring_id: netflix.id, eligible_occurrence_count: 3,
         eligibility: 'changes_detected', changes: [event],
       } satisfies RecurringPriceChangeHistory)
-      const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+      const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
       await within(await screen.findByRole('table')).findByText('Netflix')
       if (surface === 'history') await user.click(historyButton('Netflix'))
       const scope = surface === 'history' ? within(await screen.findByRole('dialog')) : screen
@@ -591,7 +591,7 @@ describe('Recurring maintainer correction regressions', () => {
         recurring_id: event.recurring_id, eligible_occurrence_count: 3,
         eligibility: 'changes_detected', changes: [event],
       } satisfies RecurringPriceChangeHistory)
-      const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+      const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
       await within(await screen.findByRole('table')).findByText('Netflix')
       if (surface === 'history') await user.click(historyButton('Netflix'))
       const scope = surface === 'history' ? within(await screen.findByRole('dialog')) : screen
@@ -606,7 +606,7 @@ describe('Recurring maintainer correction regressions', () => {
   it('uses neutral color when Recent cannot resolve the series type', async () => {
     api.recurring.list.mockResolvedValue([])
     api.recurring.recentPriceChanges.mockResolvedValue([increaseEvent])
-    renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     const row = await screen.findByTestId('price-change-row')
     const indicator = within(row).getByText(t('recurring.priceChangeIncrease'))
     expect(indicator).toHaveClass('text-muted-foreground')
@@ -618,7 +618,7 @@ describe('Recurring maintainer correction regressions', () => {
       recurring_id: netflix.id, eligible_occurrence_count: 3,
       eligibility: 'changes_detected', changes: [increaseEvent],
     } satisfies RecurringPriceChangeHistory)
-    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     await screen.findByText('Netflix')
     await user.click(historyButton('Netflix'))
     const dialog = await screen.findByRole('dialog')

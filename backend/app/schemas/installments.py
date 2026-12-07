@@ -1,0 +1,53 @@
+import uuid
+from datetime import date
+from decimal import Decimal
+from typing import Optional
+
+from pydantic import BaseModel, Field
+
+
+class InstallmentPurchase(BaseModel):
+    """One purchase paid in installments that still has some left to pay."""
+
+    key: str
+    description: str
+    account_id: uuid.UUID
+    category_id: Optional[uuid.UUID] = None
+    currency: str
+    # The amount of one installment, in the purchase's own currency.
+    installment_amount: Decimal
+    # Installments charged so far (dated today or earlier) out of the total.
+    paid_installments: int
+    total_installments: int
+    # The month of the last installment.
+    ends_on: date
+    # What is still to be charged, in the workspace currency (None without a rate).
+    remaining_amount: Optional[Decimal] = None
+    monthly_amount: Optional[Decimal] = None
+
+
+class CommittedMonth(BaseModel):
+    month: date  # first day of the month
+    amount: Decimal
+
+
+class LoanOverview(BaseModel):
+    account_id: uuid.UUID
+    name: str
+    currency: str
+    monthly_payment: Optional[float] = None
+    payments_made: Optional[int] = None
+    total_payments: Optional[int] = None
+    payoff_date: Optional[date] = None
+
+
+class InstallmentOverviewResponse(BaseModel):
+    workspace_id: uuid.UUID
+    currency: str
+    purchases: list[InstallmentPurchase]
+    # Installments already due in each of the next months, in the workspace currency.
+    committed_by_month: list[CommittedMonth]
+    remaining_total: Decimal
+    last_ends_on: Optional[date] = None
+    loans: list[LoanOverview] = Field(default_factory=list)
+    unconverted_currencies: list[str] = Field(default_factory=list)
