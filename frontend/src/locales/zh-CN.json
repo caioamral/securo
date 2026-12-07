@@ -4962,6 +4962,53 @@
         "year_to_date": "今年至今",
         "last_12_months": "过去 12 个月"
       }
+    },
+    "insights": {
+      "title": "Month at a glance",
+      "hint": "Plain sentences about how this month compares with last month.",
+      "reports": "Reports",
+      "empty": "Not enough data yet.",
+      "spentMore": "You spent {{percent}}% more than in {{month}}.",
+      "spentLess": "You spent {{percent}}% less than in {{month}}.",
+      "categoryUp": "{{name}} rose the most: {{amount}} more than last month.",
+      "categoryDown": "{{name}} fell the most: {{amount}} less than last month.",
+      "saved": "You are keeping {{percent}}% of what you earned this month.",
+      "overspent": "You have spent {{percent}}% more than you earned this month."
+    },
+    "owed": {
+      "title": "Who owes you",
+      "hint": "What people owe you and what you owe them.",
+      "toYou": "Owed to you",
+      "youOwe": "You owe",
+      "empty": "Nobody owes anything right now.",
+      "someone": "Someone"
+    },
+    "commitments": {
+      "title": "Coming up",
+      "hint": "Subscriptions, installments ending soon, money already committed and bills that went up.",
+      "empty": "Nothing committed ahead.",
+      "subscriptions": "Active subscriptions cost {{amount}} a month.",
+      "committed": "Already committed in installments",
+      "ending": "Installments ending soon",
+      "raised": "Bills that went up"
+    },
+    "cashflow": {
+      "title": "Cash forecast",
+      "hint": "How long your money lasts and the lowest balance ahead.",
+      "ok": "No shortfall expected in the next {{days}} days.",
+      "risk": "Your balance may run out around {{date}}.",
+      "lowest": "Lowest balance",
+      "ending": "Balance at the end",
+      "runway": "Your money lasts about {{days}} days at this pace."
+    },
+    "trend": {
+      "title": "Trend and top spending",
+      "hint": "Income against spending for six months, net worth, and where the month's money goes.",
+      "incomeVsExpenses": "Income and expenses, last 6 months",
+      "income": "Income",
+      "expenses": "Expenses",
+      "netWorth": "Net worth went from {{from}} to {{to}}.",
+      "topSpend": "Where this month's money went"
     }
   },
   "offline": {

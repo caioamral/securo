@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { CalendarClock, CalendarRange, ChartArea, ChartColumnBig, ChartPie, ChartSpline, Sigma, CreditCard, FileClock, Flag, Gauge, HandCoins, Hourglass, LayoutList, Network, PiggyBank, Receipt, Repeat, Scale, Sparkles, Table2, Tags, Target, TrendingUp, Wallet } from 'lucide-react'
+import { CalendarCheck, CalendarClock, CalendarRange, ChartArea, ChartColumnBig, ChartPie, ChartSpline, Sigma, CreditCard, FileClock, Flag, Gauge, HandCoins, Hourglass, Lightbulb, LayoutList, Network, PiggyBank, Receipt, Repeat, Scale, Sparkles, Table2, Tags, Target, TrendingUp, Wallet, Waves } from 'lucide-react'
 
 import type { ModuleId } from '@/lib/modules'
 import type { InstalledPlugin, LocalizedText, PluginReportDefinition, PluginWidgetDefinition } from '@/types'
@@ -121,6 +121,11 @@ export function pluginWidgetEntries(plugins: InstalledPlugin[]): PluginWidgetEnt
 
 export const DASHBOARD_WIDGETS: WidgetEntry[] = [
   { id: 'overview', titleKey: 'library.widget.overview', descriptionKey: 'library.widget.overviewHint', icon: Wallet, span: 12, minSpan: 6 },
+  { id: 'month-insights', titleKey: 'widgets.insights.title', descriptionKey: 'widgets.insights.hint', icon: Lightbulb, span: 6, minSpan: 4 },
+  { id: 'cashflow-forecast', titleKey: 'widgets.cashflow.title', descriptionKey: 'widgets.cashflow.hint', icon: Waves, span: 6, minSpan: 4 },
+  { id: 'commitments', titleKey: 'widgets.commitments.title', descriptionKey: 'widgets.commitments.hint', icon: CalendarCheck, span: 6, minSpan: 4 },
+  { id: 'owed-to-me', titleKey: 'widgets.owed.title', descriptionKey: 'widgets.owed.hint', icon: HandCoins, span: 6, minSpan: 4, requires: 'split_groups' },
+  { id: 'trend-top-spend', titleKey: 'widgets.trend.title', descriptionKey: 'widgets.trend.hint', icon: ChartColumnBig, span: 12, minSpan: 6 },
   { id: 'uncategorized', titleKey: 'library.widget.uncategorized', descriptionKey: 'library.widget.uncategorizedHint', icon: Tags, span: 12, minSpan: 6 },
   { id: 'spending-by-category', titleKey: 'dashboard.spendingByCategory', descriptionKey: 'library.widget.spendingByCategoryHint', icon: ChartColumnBig, span: 6, minSpan: 4, tall: true },
   { id: 'balance-flow', titleKey: 'dashboard.balanceFlow', descriptionKey: 'library.widget.balanceFlowHint', icon: ChartSpline, span: 6, minSpan: 6, tall: true },

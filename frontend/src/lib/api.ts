@@ -7,6 +7,7 @@ import type { NumberFormat, DateFormat } from '@/lib/format'
 import type {
   AppNotificationKind,
   CardRecurringResponse,
+  CashflowForecast,
   InstallmentOverviewResponse,
   AppNotificationList,
   NotificationPreference,
@@ -1613,6 +1614,11 @@ export const recurring = {
   /** Installment purchases still being paid, months ahead, and loans. */
   installments: async (): Promise<InstallmentOverviewResponse> => {
     const { data } = await api.get('/forecast/installments')
+    return data
+  },
+  /** Day-by-day cash projection: runway, lowest balance, shortfall risk. */
+  cashflow: async (horizonDays = 90): Promise<CashflowForecast> => {
+    const { data } = await api.get('/forecast/cashflow', { params: { horizon_days: horizonDays } })
     return data
   },
   // Read-only price-change projections. Explicit methods keep the

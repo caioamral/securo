@@ -3224,3 +3224,22 @@ export interface AppNotificationList {
   total: number
   unread_count: number
 }
+
+export interface CashflowForecastSummary {
+  horizon_days: number
+  start_date: string
+  end_date: string
+  starting_liquid_balance: string
+  projected_ending_balance: string
+  lowest_projected_balance: string
+  lowest_balance_date: string
+  net_cashflow: string
+  runway_days: number | null
+  has_shortfall_risk: boolean
+  first_shortfall_date: string | null
+}
+
+export interface CashflowForecast {
+  workspace_id: string
+  summary: CashflowForecastSummary
+}
