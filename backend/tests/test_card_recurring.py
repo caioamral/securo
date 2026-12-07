@@ -594,13 +594,13 @@ async def test_a_varying_bill_seen_for_part_of_the_year_costs_its_average_times_
 async def test_two_plans_of_one_brand_keep_a_key_each(session):
     user_id, ws, card, _ = await _card_workspace(session)
     for m in range(1, 9):
-        session.add(_tx(user_id, ws, card, "GOOGLE STORAGE", "9.99", date(2026, m, 3)))
-        session.add(_tx(user_id, ws, card, "GOOGLE YOUTUBE", "41.90", date(2026, m, 20)))
+        session.add(_tx(user_id, ws, card, "SPOTIFY INDIVIDUAL", "21.90", date(2026, m, 3)))
+        session.add(_tx(user_id, ws, card, "SPOTIFY FAMILIA", "34.90", date(2026, m, 20)))
     await session.commit()
 
     result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 8, 25))
 
-    assert sorted(i.key for i in result.items) == ["google:41.90", "google:9.99"]
+    assert sorted(i.key for i in result.items) == ["spotify:21.90", "spotify:34.90"]
 
 
 @pytest.mark.asyncio
@@ -705,3 +705,34 @@ async def test_a_plan_keeps_its_key_when_the_brands_other_plan_stops_qualifying(
 
     # The 59.90 plan still has three charges in the window, then only two.
     assert await plan_key(date(2027, 1, 20)) == await plan_key(date(2027, 2, 1)) == "apple:monthly"
+
+
+def test_brand_key_tells_google_products_apart():
+    assert brand_key("GOOGLE YOUTUBEPREMIUM") == "google youtubepremium"
+    assert brand_key("GOOGLE GOOGLE *YOUTUBE") == "google youtube"
+    assert brand_key("GOOGLE MINIMALIST PHO") == "google minimalist"
+    # Google One sometimes prints a plan code instead of its name.
+    assert brand_key("GOOGLE ONE") == "google one"
+    assert brand_key("GOOGLE G1SK003M") == "google one"
+    assert brand_key("GOOGLE GOOGLE*ONE 14M") == "google one"
+
+
+@pytest.mark.asyncio
+async def test_several_google_subscriptions_on_one_card_are_each_listed(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for month in (9, 10, 11):
+        session.add(_tx(user_id, ws, card, "GOOGLE YOUTUBEPREMIUM", "53.90", date(2026, month, 28)))
+        session.add(_tx(user_id, ws, card, "GOOGLE ONE" if month != 10 else "GOOGLE G1SK003M", "49.99", date(2026, month, 1)))
+        session.add(_tx(user_id, ws, card, "GOOGLE MINIMALIST PHO", "5.49", date(2026, month, 2)))
+        session.add(_tx(user_id, ws, card, "GOOGLE GOOGLE *YOUTUBE", "3.99", date(2026, month, 3)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 7))
+
+    subscriptions = {i.brand: i.last_amount for i in result.items if i.kind == CardRecurringKindEnum.SUBSCRIPTION}
+    assert subscriptions == {
+        "google youtubepremium": Decimal("53.90"),
+        "google one": Decimal("49.99"),
+        "google minimalist": Decimal("5.49"),
+        "google youtube": Decimal("3.99"),
+    }

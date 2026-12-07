@@ -119,6 +119,13 @@ def brand_key(description: str) -> str:
     words = [w for w in re.split(r"[\W_]+", text) if w]
     significant = [w for w in words if len(w) >= 3 and w not in _STOP_WORDS]
     if significant:
+        if significant[0] == "google":
+            # Google bills many separate products under one name (YouTube Premium,
+            # Google One, Minimalist Phone): one brand would add them up as one habit.
+            product = next((w for w in significant[1:] if w != "google"), None)
+            if product:
+                # Google One prints a plan code instead of its name on some bills.
+                return "google one" if product == "one" or product.startswith("g1sk") else f"google {product}"
         if significant[0] in _GENERIC_WORDS and len(significant) > 1:
             return f"{significant[0]} {significant[1]}"
         return significant[0]
