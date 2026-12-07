@@ -15,10 +15,10 @@ TODAY = date(2026, 12, 10)
 
 
 def _parcel(user_id, ws, card, description, amount, number, total, charged_on, bought_on, **kw):
+    kw.setdefault("installment_total_amount", Decimal(amount) * total)
     return _tx(
         user_id, ws, card, description, amount, charged_on,
-        installment_number=number, total_installments=total,
-        installment_total_amount=Decimal(amount) * total, installment_purchase_date=bought_on, **kw,
+        installment_number=number, total_installments=total, installment_purchase_date=bought_on, **kw,
     )
 
 
@@ -64,6 +64,34 @@ async def test_a_manual_series_uses_its_own_future_rows(session):
     assert (purchase.paid_installments, purchase.total_installments) == (1, 3)
     assert purchase.ends_on == date(2027, 1, 20)
     assert purchase.remaining_amount == Decimal("600.00")
+
+
+@pytest.mark.asyncio
+async def test_installments_that_a_bank_describes_differently_stay_one_purchase(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    # Nothing but the brand, the count and the charge months tie these rows together:
+    # different purchase dates, totals and cents on the first installment.
+    session.add(_parcel(user_id, ws, card, "VIVARA LOJAVIVAR", "109.32", 1, 7, date(2026, 11, 8), date(2026, 11, 8)))
+    session.add(_parcel(user_id, ws, card, "VIVARA LOJAVIVAR", "109.28", 2, 7, date(2026, 12, 9), date(2026, 10, 30),
+                        installment_total_amount=None))
+    await session.commit()
+
+    [purchase] = (await installment_overview(session, ws.id, reference_date=TODAY)).purchases
+
+    assert (purchase.paid_installments, purchase.total_installments) == (2, 7)
+    assert purchase.ends_on == date(2027, 5, 9)
+
+
+@pytest.mark.asyncio
+async def test_the_same_brand_bought_in_two_different_months_stays_two_purchases(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    session.add(_parcel(user_id, ws, card, "APPLE.COM/BR", "133.25", 5, 12, date(2026, 12, 5), date(2026, 8, 5)))
+    session.add(_parcel(user_id, ws, card, "APPLE.COM/BR", "133.25", 1, 12, date(2026, 12, 5), date(2026, 12, 5)))
+    await session.commit()
+
+    purchases = (await installment_overview(session, ws.id, reference_date=TODAY)).purchases
+
+    assert sorted(p.paid_installments for p in purchases) == [1, 5]
 
 
 @pytest.mark.asyncio
