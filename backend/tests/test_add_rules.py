@@ -14,6 +14,7 @@ from app.schemas.rule import RuleExportPayload
 
 BACKEND = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("add_rules", BACKEND / "scripts" / "add_rules.py")
+assert _spec is not None and _spec.loader is not None
 _module = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_module)
 add_rules = _module.add_rules
