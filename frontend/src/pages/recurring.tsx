@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import React, { useMemo, useState } from 'react'
 import { getAccountName, sortAccountsByDisplayName } from '@/lib/account-utils'
 import { useTranslation } from 'react-i18next'
@@ -46,6 +47,9 @@ import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/page-header'
 import { RecurringMonthSummary } from '@/components/recurring-month-summary'
 import { CardRecurringSection } from '@/components/card-recurring-section'
+import { SubscriptionsOverview } from '@/components/subscriptions-overview'
+import { InstallmentsOverview } from '@/components/installments-overview'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CategorySelect } from '@/components/category-select'
 import { DatePickerInput } from '@/components/ui/date-picker-input'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -138,14 +142,43 @@ function SectionHeader({ title, action }: { title: string; action?: React.ReactN
   )
 }
 
+const RECURRING_TABS = ['subscriptions', 'installments', 'scheduled']
+
 export default function RecurringPage() {
   const { t } = useTranslation()
+  // The open tab lives in the URL (?tab=) so a link or reload keeps it.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requested = searchParams.get('tab') ?? ''
+  const tab = RECURRING_TABS.includes(requested) ? requested : 'subscriptions'
 
   return (
     <div>
       <PageHeader section={t('recurring.title')} title={t('recurring.title')} />
-      <RecurringTab />
-      <CardRecurringSection />
+      <Tabs
+        value={tab}
+        onValueChange={(value) => setSearchParams(value === 'subscriptions' ? {} : { tab: value }, { replace: true })}
+        className="gap-4"
+      >
+        <TabsList>
+          <TabsTrigger value="subscriptions" className="sm:px-4">{t('recurringOverview.tabSubscriptions')}</TabsTrigger>
+          <TabsTrigger value="installments" className="sm:px-4">{t('recurringOverview.tabInstallments')}</TabsTrigger>
+          <TabsTrigger value="scheduled" className="sm:px-4">{t('recurringOverview.tabScheduled')}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="subscriptions" className="space-y-4">
+          <div className="max-w-2xl">
+            <SubscriptionsOverview />
+          </div>
+          <CardRecurringSection />
+        </TabsContent>
+        <TabsContent value="installments">
+          <div className="max-w-2xl">
+            <InstallmentsOverview />
+          </div>
+        </TabsContent>
+        <TabsContent value="scheduled">
+          <RecurringTab />
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

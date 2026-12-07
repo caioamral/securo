@@ -1506,6 +1506,46 @@ export interface CardRecurringItem {
   amount_varies: boolean
   currency: string
   is_active: boolean
+  /** Category of the latest charge. */
+  category_id?: string | null
+  /** After a recent price rise: what it cost before, and since when. */
+  previous_amount?: string | null
+  price_changed_on?: string | null
+}
+
+export interface InstallmentPurchase {
+  key: string
+  description: string
+  account_id: string
+  category_id: string | null
+  currency: string
+  installment_amount: string
+  paid_installments: number
+  total_installments: number
+  ends_on: string
+  remaining_amount: string | null
+  monthly_amount: string | null
+}
+
+export interface LoanOverview {
+  account_id: string
+  name: string
+  currency: string
+  monthly_payment: number | null
+  payments_made: number | null
+  total_payments: number | null
+  payoff_date: string | null
+}
+
+export interface InstallmentOverviewResponse {
+  workspace_id: string
+  currency: string
+  purchases: InstallmentPurchase[]
+  committed_by_month: { month: string; amount: string }[]
+  remaining_total: string
+  last_ends_on: string | null
+  loans: LoanOverview[]
+  unconverted_currencies: string[]
 }
 
 export interface CardRecurringResponse {
