@@ -2927,8 +2927,8 @@
   },
   "people": {
     "section": "Splitting",
-    "title": "People",
-    "groupName": "People",
+    "title": "Splits",
+    "groupName": "Quick splits",
     "me": "Me",
     "backToQuick": "Back to splitting with people",
     "createFailed": "Could not add the person",

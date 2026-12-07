@@ -2897,8 +2897,8 @@
   },
   "people": {
     "section": "Divisão",
-    "title": "Pessoas",
-    "groupName": "Pessoas",
+    "title": "Divisões",
+    "groupName": "Divisões rápidas",
     "me": "Eu",
     "backToQuick": "Voltar para dividir com pessoas",
     "createFailed": "Não foi possível adicionar a pessoa",

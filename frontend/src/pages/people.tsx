@@ -86,7 +86,7 @@ export default function PeoplePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader section={t('people.section', 'Divisão')} title={t('people.title', 'Pessoas')} />
+      <PageHeader section={t('people.section', 'Divisão')} title={t('people.title', 'Divisões')} />
 
       {isLoading ? (
         <Skeleton className="h-32 w-full" />

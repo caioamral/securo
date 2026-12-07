@@ -61,7 +61,11 @@ export function usePeople() {
       const g = await ensureGroup()
       return groupsApi.members.create(g.id, { name: name.trim() })
     },
-    onSuccess: () => {
+    onSuccess: (member) => {
+      // Show the new person at once; the refetch below confirms it.
+      queryClient.setQueryData<Group | null>(PEOPLE_KEY, (g) =>
+        g ? { ...g, members: [...g.members, member] } : g,
+      )
       queryClient.invalidateQueries({ queryKey: PEOPLE_KEY })
       queryClient.invalidateQueries({ queryKey: ['people-balances'] })
     },

@@ -38,31 +38,34 @@ export function TransactionPeopleSplit(props: Props) {
   const { value, isDebit } = props
   const { t } = useTranslation()
   const { group, isLoading } = usePeople()
-  const [useGroupForm, setUseGroupForm] = useState(false)
+  // Which form a debit shows is settled once, when the people are known, so a
+  // person added mid-split (not yet in the cached group) cannot flip it.
+  const [mode, setMode] = useState<'quick' | 'group' | null>(() =>
+    value && value.share_type !== 'percent' ? 'group' : null,
+  )
+  if (mode === null && !isLoading) {
+    const quick = !value || (
+      value.share_type === 'percent' &&
+      group !== null &&
+      value.splits.every((s) => group.members.some((m) => m.id === s.group_member_id))
+    )
+    setMode(quick ? 'quick' : 'group')
+  }
 
-  // A saved split that is not a people split is a group's: show it at once,
-  // and keep it mounted even when it reports an empty value while loading.
-  const startedAsGroup = useRef(!!value && value.share_type !== 'percent')
-  if (isLoading && isDebit && !startedAsGroup.current) return null
+  // An incoming transaction is recorded as a payback, which needs the group form.
+  if (isDebit && mode === null) return null
 
-  const inPeopleGroup = !startedAsGroup.current && (!value || (
-    value.share_type === 'percent' &&
-    value.splits.every((s) => group?.members.some((m) => m.id === s.group_member_id))
-  ))
-  // Without a people group yet, an existing split can only be a group's.
-  const showQuick = isDebit && !useGroupForm && (inPeopleGroup && (group !== null || !value))
-
-  if (!showQuick) {
+  if (!isDebit || mode === 'group') {
     return (
       <div className="space-y-2">
         <TransactionSplitsSection {...props} />
-        {isDebit && useGroupForm && (
+        {isDebit && (
           <button
             type="button"
             className="text-xs text-primary hover:underline"
             onClick={() => {
               props.onChange(null)
-              setUseGroupForm(false)
+              setMode('quick')
             }}
           >
             {t('people.backToQuick', 'Voltar para dividir com pessoas')}
@@ -71,7 +74,10 @@ export function TransactionPeopleSplit(props: Props) {
       </div>
     )
   }
-  return <QuickSplit {...props} onUseGroup={() => setUseGroupForm(true)} />
+  return <QuickSplit {...props} onUseGroup={() => {
+    props.onChange(null)
+    setMode('group')
+  }} />
 }
 
 function QuickSplit({
@@ -128,7 +134,14 @@ function QuickSplit({
     try {
       // The group also needs your own member for a share you keep.
       await ensureGroup()
-      const person = await addPerson.mutateAsync(name)
+      // Typing a name you already have picks that person.
+      const existing = people.find((p) => p.name.trim().toLowerCase() === name.toLowerCase())
+      const person = existing ?? await addPerson.mutateAsync(name)
+      if (rows.some((r) => r.memberId === person.id)) {
+        setPicking(false)
+        setNewName('')
+        return
+      }
       addRow(person.id)
     } catch {
       toast.error(t('people.createFailed', 'Não foi possível adicionar a pessoa'))
