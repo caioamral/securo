@@ -2897,6 +2897,11 @@
     "invalidAmount": "Informe um valor válido, como {{example}}."
   },
   "people": {
+    "delete": "Apagar {{name}}",
+    "deleteTitle": "Apagar pessoa",
+    "deleteDescription": "Apagar {{name}}? Só dá para apagar quem não está em nenhuma transação.",
+    "deleted": "Pessoa apagada",
+    "deleteInUse": "Essa pessoa está em transações ou pagamentos, então não pode ser apagada.",
     "section": "Divisão",
     "title": "Divisões",
     "groupName": "Divisões rápidas",

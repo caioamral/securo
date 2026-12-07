@@ -2897,6 +2897,11 @@
     "invalidAmount": "Saisissez un montant valide, par exemple {{example}}."
   },
   "people": {
+    "delete": "Delete {{name}}",
+    "deleteTitle": "Delete person",
+    "deleteDescription": "Delete {{name}}? Only someone on no transaction can be deleted.",
+    "deleted": "Person deleted",
+    "deleteInUse": "This person is on transactions or payments, so they can't be deleted.",
     "section": "Splitting",
     "title": "Splits",
     "groupName": "Quick splits",

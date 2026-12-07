@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Plus } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 
 import { groups as groupsApi } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
@@ -13,6 +13,7 @@ import { usePeople } from '@/hooks/use-people'
 import { useWorkspace } from '@/contexts/workspace-context'
 import type { GroupBalanceLine, GroupMember } from '@/types'
 import { PageHeader } from '@/components/page-header'
+import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -28,6 +29,27 @@ export default function PeoplePage() {
   const [newName, setNewName] = useState('')
   const [settling, setSettling] = useState<{ person: GroupMember; line: GroupBalanceLine } | null>(null)
   const [settleAmount, setSettleAmount] = useState('')
+  const [deleting, setDeleting] = useState<GroupMember | null>(null)
+
+  // The server refuses while the person is on a split or a payment.
+  const remove = useMutation({
+    mutationFn: (person: GroupMember) => groupsApi.members.delete(group!.id, person.id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['people-group'] })
+      queryClient.invalidateQueries({ queryKey: ['people-balances'] })
+      toast.success(t('people.deleted', 'Pessoa apagada'))
+      setDeleting(null)
+    },
+    onError: (err: unknown) => {
+      const status = (err as { response?: { status?: number } })?.response?.status
+      toast.error(
+        status === 409
+          ? t('people.deleteInUse', 'Essa pessoa está em transações ou pagamentos, então não pode ser apagada.')
+          : t('common.error'),
+      )
+      setDeleting(null)
+    },
+  })
 
   const { data: balances } = useQuery({
     queryKey: ['people-balances', group?.id],
@@ -138,7 +160,19 @@ export default function PeoplePage() {
                 const lines = linesOf(person.id)
                 return (
                   <div key={person.id} className="rounded-xl border border-border p-4">
-                    <div className="font-medium">{person.name}</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="font-medium">{person.name}</div>
+                      {canWrite && lines.length === 0 && (
+                        <button
+                          type="button"
+                          aria-label={t('people.delete', 'Apagar {{name}}', { name: person.name })}
+                          className="text-muted-foreground hover:text-destructive"
+                          onClick={() => setDeleting(person)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
                     {lines.length === 0 ? (
                       <div className="mt-2 text-sm text-muted-foreground">{t('people.even', 'Quites')}</div>
                     ) : (
@@ -185,6 +219,14 @@ export default function PeoplePage() {
         </>
       )}
 
+      <DeleteConfirmationDialog
+        open={!!deleting}
+        title={t('people.deleteTitle', 'Apagar pessoa')}
+        description={t('people.deleteDescription', 'Apagar {{name}}? Só dá para apagar quem não está em nenhuma transação.', { name: deleting?.name })}
+        isPending={remove.isPending}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => deleting && remove.mutate(deleting)}
+      />
       <Dialog open={!!settling} onOpenChange={(open) => !open && setSettling(null)}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
