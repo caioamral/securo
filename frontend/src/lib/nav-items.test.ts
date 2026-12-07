@@ -39,12 +39,12 @@ describe('nav catalog', () => {
   })
 
   it('has a link for every module in the catalog', () => {
-    const covered = navItems.filter((i) => i.type === 'link').map((i) => i.module)
+    const covered = navItems.flatMap((i) => (i.type === 'link' && !i.shortcut ? [i.module] : []))
     expect([...covered].sort()).toEqual([...MODULE_IDS].sort())
   })
 
   it('gives every link a distinct module', () => {
-    const covered = navItems.filter((i) => i.type === 'link').map((i) => i.module)
+    const covered = navItems.flatMap((i) => (i.type === 'link' && !i.shortcut ? [i.module] : []))
     expect(new Set(covered).size).toBe(covered.length)
   })
 })
@@ -63,6 +63,7 @@ describe('visibleNavItems', () => {
       'recurring',
       'categories',
       'payees',
+      'people',
       'splitGroups',
       'rules',
     ])

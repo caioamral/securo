@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/dialog'
 import { GroupForm } from '@/components/group-form'
 import { PageHeader } from '@/components/page-header'
+import { PEOPLE_GROUP_NOTE } from '@/hooks/use-people'
 import { Archive, ChevronRight, Plus, Search, Trash2, Users, X } from 'lucide-react'
 import type { Group, GroupKind } from '@/types'
 
@@ -64,7 +65,10 @@ export default function GroupsPage() {
 
   const { data: list = [], isLoading } = useQuery({
     queryKey: ['groups', { q: searchQuery, status: statusFilter }],
-    queryFn: () => groupsApi.list(statusFilter !== 'active', { q: searchQuery || undefined, status: statusFilter }),
+    queryFn: async () =>
+      // The quick-split people live in a group of their own, shown on /people.
+      (await groupsApi.list(statusFilter !== 'active', { q: searchQuery || undefined, status: statusFilter }))
+        .filter((g) => g.notes !== PEOPLE_GROUP_NOTE),
   })
 
   const createMutation = useMutation({
