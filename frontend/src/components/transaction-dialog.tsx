@@ -52,7 +52,8 @@ import { PayeeFormDialog } from '@/components/payee-form-dialog'
 import { RuleDialog, type RuleDialogInitialData } from '@/components/rule-dialog'
 import { TransactionAttachments } from '@/components/transaction-attachments'
 import type { AttachmentPreview } from '@/components/transaction-attachments'
-import { TransactionSplitsSection, type TransactionSettleInput } from '@/components/transaction-splits-section'
+import { type TransactionSettleInput } from '@/components/transaction-splits-section'
+import { TransactionPeopleSplit } from '@/components/transaction-people-split'
 import { TransactionReimbursementsSection } from '@/components/transaction-reimbursements-section'
 import {
   buildInstallmentSeriesInput,
@@ -2169,7 +2170,8 @@ function TransactionForm({
           settling). Hide the section entirely in that case. */}
       {/* The split reads and saves groups, so it needs that module. */}
       {transaction?.source !== 'settlement' && !splitByCategory && hasModule('split_groups') && (
-        <TransactionSplitsSection
+        <TransactionPeopleSplit
+          isDebit={(transaction?.type ?? type) === 'debit'}
           amount={parseAmountInput(amount, displayLocale) ?? 0}
           currency={currency}
           value={splits}
