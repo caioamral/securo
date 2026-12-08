@@ -4,7 +4,7 @@ It answers "how much will I have to pay the bills?", so it starts from the
 liquid accounts (checking, savings, wallet) and leaves card debt out of the
 balance. A card reaches the accounts the way it does in real life: as its
 bill, on the bill's due date. Each bill still to come is estimated from what
-is already known about the card (ADR 0078):
+is already known about the card (ADR 0079):
 
 - what the card already holds for that bill;
 - the installments still to come that land on it;

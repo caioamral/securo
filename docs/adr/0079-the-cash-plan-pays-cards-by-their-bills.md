@@ -1,4 +1,4 @@
-# 0078. The cash plan pays cards by their bills
+# 0079. The cash plan pays cards by their bills
 
 - Status: Accepted
 - Date: 2026-12-08

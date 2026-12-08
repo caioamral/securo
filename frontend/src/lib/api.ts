@@ -1773,8 +1773,13 @@ export const onboarding = {
   ): Promise<{ question: string | null; suggestions: { label: string; value: string | null }[] }> =>
     (await api.post('/agents/onboarding/follow-up', body)).data,
   /** The assistant's opening message, saved as a new chat (agents on only). */
-  greeting: async (signOff?: string): Promise<{ agent_id: string; conversation_id: string }> =>
-    (await api.post('/agents/onboarding/greeting', signOff ? { sign_off: signOff } : {})).data,
+  greeting: async (signOff?: string, title?: string): Promise<{ agent_id: string; conversation_id: string }> =>
+    (
+      await api.post('/agents/onboarding/greeting', {
+        ...(signOff ? { sign_off: signOff } : {}),
+        ...(title ? { title } : {}),
+      })
+    ).data,
 }
 
 export const dashboard = {
@@ -2740,6 +2745,17 @@ export interface CategorySuggestion {
   confidence: number | null
 }
 
+/** An uncategorized transaction with a description like another's. */
+export interface SimilarTransaction {
+  transaction_id: string
+  description: string
+  payee: string | null
+  date: string
+  amount: string
+  currency: string
+  suggested_category_id: string | null
+}
+
 export interface CategoryRuleHint {
   field: 'payee_id' | 'payee' | 'description'
   value: string
@@ -2760,6 +2776,14 @@ export const categoryFallback = {
     (await api.post('/category-fallback/suggestions/accept', { transaction_ids: transactionIds })).data,
   reject: async (transactionIds: string[]): Promise<{ rejected: number }> =>
     (await api.post('/category-fallback/suggestions/reject', { transaction_ids: transactionIds })).data,
+  /** File each transaction under the category the person chose: the agent's or another. */
+  decide: async (
+    decisions: { transaction_id: string; category_id: string }[],
+  ): Promise<{ changed: number; rule_hints: CategoryRuleHint[] }> =>
+    (await api.post('/category-fallback/suggestions/decide', { decisions })).data,
+  /** The newest similar ones, at most 499, and how many there are in all. */
+  similar: async (transactionId: string): Promise<{ transactions: SimilarTransaction[]; total: number }> =>
+    (await api.get(`/category-fallback/suggestions/${transactionId}/similar`)).data,
 }
 
 // Document reading -- only reachable when info.features.document_ai === true.
