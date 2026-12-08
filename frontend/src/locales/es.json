@@ -5574,6 +5574,7 @@
     "out": "Out",
     "stays": "Queda",
     "typicalAccounts": "Everyday spending from the accounts",
+    "oneOffs": "Left out of the average because it did not repeat: {{names}}",
     "typicalIncome": "Ingresos sin día fijo (promedio de los últimos 90 días)",
     "fromBudget": "Del presupuesto",
     "budgetIncome": "ingreso",

@@ -420,3 +420,29 @@ async def test_a_recurring_income_in_a_budgeted_category_stays_on_its_day(sessio
     assert line.dated == Decimal("1621.00")
     assert line.remaining == Decimal("34379.00")
     assert later.inflow == Decimal("36000.00")
+
+
+@pytest.mark.asyncio
+async def test_spending_that_did_not_repeat_leaves_the_average(session):
+    user_id, ws, checking, _, card = await _workspace(session)
+    loan, food, repair = (_category(user_id, ws, n) for n in ("Personal loan", "Food", "Repair"))
+    session.add_all([loan, food, repair])
+    # Paid off within one month: not a habit.
+    for n in (5, 12, 20):
+        session.add(_tx(user_id, ws, checking, f"LOAN {n}", "5000.00", TODAY - timedelta(days=n), category_id=loan.id))
+    session.add(_card_tx(user_id, ws, card, "GARAGE", "1700.00", TODAY - timedelta(days=40), category_id=repair.id))
+    # Food in two of the three months, part on the card: a habit.
+    session.add(_tx(user_id, ws, checking, "MARKET", "300.00", TODAY - timedelta(days=10), category_id=food.id))
+    session.add(_card_tx(user_id, ws, card, "BAKERY", "150.00", TODAY - timedelta(days=70), category_id=food.id))
+    # Without a category it always counts.
+    session.add(_tx(user_id, ws, checking, "SHOP", "90.00", TODAY - timedelta(days=50)))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    assert plan.daily_typical_spending == (Decimal("390") / TYPICAL_WINDOW_DAYS).quantize(Decimal("0.01"))
+    assert plan.one_off_categories == ["Personal loan", "Repair"]
+    due = add_months(compute_effective_date(TODAY, CLOSE_DAY, DUE_DAY), 2)
+    [bill] = [b for b in plan.bills if b.due_date == due]
+    first, close = close_date_for_bill(add_months(due, -1), CLOSE_DAY), close_date_for_bill(due, CLOSE_DAY)
+    assert bill.typical == (Decimal("150") / TYPICAL_WINDOW_DAYS * (close - first).days).quantize(Decimal("0.01"))
