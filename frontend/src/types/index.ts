@@ -1353,6 +1353,10 @@ export interface ImportPreviewTransaction {
   category_id?: string | null
   force_uncategorized?: boolean
   notes?: string | null
+  /** One installment of a purchase ("11/12"); `date` is then its own month. */
+  installment_number?: number | null
+  total_installments?: number | null
+  installment_purchase_date?: string | null
   /** A split across categories read back from a CSV export. */
   category_lines?: { category_name: string; amount: number }[] | null
 }

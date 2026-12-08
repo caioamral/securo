@@ -2160,6 +2160,7 @@
     "mapPayee": "Coluna da entidade",
     "mapExternalId": "Coluna de ID da transação",
     "mapNotes": "Coluna de notas",
+    "mapInstallment": "Coluna de prestação",
     "title": "Importar",
     "subtitle": "Extrato bancário",
     "processing": "A processar ficheiro…",

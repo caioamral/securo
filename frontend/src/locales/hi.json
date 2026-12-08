@@ -2205,6 +2205,7 @@
     "mapPayee": "प्राप्तकर्ता कॉलम",
     "mapExternalId": "लेन-देन ID कॉलम",
     "mapNotes": "नोट्स कॉलम",
+    "mapInstallment": "किस्त कॉलम",
     "description": "विवरण",
     "errors": {
       "invalid_date": "अमान्य तिथि प्रारूप",

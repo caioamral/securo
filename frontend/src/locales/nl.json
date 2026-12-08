@@ -2200,6 +2200,7 @@
     "mapPayee": "Kolom begunstigde",
     "mapExternalId": "Kolom Transactie-ID",
     "mapNotes": "Kolom Opmerkingen",
+    "mapInstallment": "Termijnkolom",
     "failedRowsWarning": "{{count}} row(s) in this file could not be parsed and were skipped.",
     "viewDetails": "View details",
     "failedRowsTitle": "Unparsed CSV Rows",

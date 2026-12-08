@@ -2205,6 +2205,7 @@
     "mapPayee": "Partner oszlopa",
     "mapExternalId": "Tranzakcióazonosító oszlopa",
     "mapNotes": "Jegyzetek oszlopa",
+    "mapInstallment": "Részlet oszlop",
     "description": "Leírás",
     "errors": {
       "invalid_date": "Érvénytelen dátumformátum",

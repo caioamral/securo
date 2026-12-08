@@ -2225,6 +2225,7 @@
     "mapPayee": "עמודת מוטב",
     "mapExternalId": "עמודת מזהה תנועה",
     "mapNotes": "עמודת הערות",
+    "mapInstallment": "עמודת תשלום",
     "description": "תיאור",
     "errors": {
       "invalid_date": "פורמט תאריך לא תקין",

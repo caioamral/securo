@@ -545,6 +545,11 @@ class ImportCategoryLine(BaseModel):
 class TransactionImport(TransactionBase):
     """TransactionBase extended with import-only fields not exposed in read responses."""
     category_name: Optional[str] = None
+    # One installment of a purchase, as a statement prints it ("11/12"). The
+    # date is then this installment's own month; the purchase date is kept.
+    installment_number: Optional[int] = Field(default=None, ge=1)
+    total_installments: Optional[int] = Field(default=None, ge=2)
+    installment_purchase_date: Optional[_Date] = None
     # Set when a CSV carried a split across categories (`split_group` /
     # `split_index` columns, as the export writes them). The import recreates
     # the parts; a part whose category is missing imports the row unsplit.

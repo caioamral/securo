@@ -2306,6 +2306,7 @@
     "mapPayee": "Kolumna odbiorcy",
     "mapExternalId": "Kolumna ID transakcji",
     "mapNotes": "Kolumna notatek",
+    "mapInstallment": "Kolumna raty",
     "description": "Opis",
     "errors": {
       "invalid_date": "Nieprawidłowy format daty",

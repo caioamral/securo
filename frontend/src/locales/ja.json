@@ -2205,6 +2205,7 @@
     "mapPayee": "取引相手列",
     "mapExternalId": "取引ID列",
     "mapNotes": "メモ列",
+    "mapInstallment": "分割回数の列",
     "description": "摘要",
     "errors": {
       "invalid_date": "無効な日付形式",

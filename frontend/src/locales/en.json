@@ -2205,6 +2205,7 @@
     "mapPayee": "Payee column",
     "mapExternalId": "Transaction ID column",
     "mapNotes": "Notes column",
+    "mapInstallment": "Installment column",
     "description": "Description",
     "errors": {
       "invalid_date": "Invalid Date Format",

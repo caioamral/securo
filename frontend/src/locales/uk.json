@@ -2238,6 +2238,7 @@
     "mapPayee": "Стовпець одержувача",
     "mapExternalId": "Стовпець ID транзакції",
     "mapNotes": "Стовпець приміток",
+    "mapInstallment": "Стовпець розстрочки",
     "description": "Опис",
     "errors": {
       "invalid_date": "Недійсний формат дати",

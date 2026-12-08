@@ -2211,6 +2211,7 @@
     "mapPayee": "Columna de beneficiario",
     "mapExternalId": "Columna de ID de transacción",
     "mapNotes": "Columna de notas",
+    "mapInstallment": "Columna de cuota",
     "description": "Descripción",
     "errors": {
       "invalid_date": "Formato de fecha no válido",

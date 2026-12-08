@@ -2333,6 +2333,7 @@
     "mapPayee": "Stĺpec príjemcu",
     "mapExternalId": "Stĺpec ID transakcie",
     "mapNotes": "Stĺpec poznámky",
+    "mapInstallment": "Stĺpec splátky",
     "description": "Popis",
     "errors": {
       "invalid_date": "Neplatný formát dátumu",
