@@ -1280,6 +1280,8 @@ export interface GroupSettlementPayload {
   // passing transaction_id directly.
   account_id?: string | null
   description?: string | null
+  // false: record the settlement without creating the receiver's credit.
+  create_receiver_transaction?: boolean
 }
 
 export const groups = {

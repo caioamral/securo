@@ -85,6 +85,8 @@ export default function PeoplePage() {
         amount,
         currency: settling.line.currency,
         date: localDateString(),
+        // Marking a balance as received only clears it; no transaction.
+        create_receiver_transaction: false,
       })
     },
     onSuccess: () => {
