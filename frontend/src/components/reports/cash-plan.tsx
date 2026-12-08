@@ -186,7 +186,7 @@ export function CashPlanView() {
                           {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                         </button>
                       </td>
-                      <td className="py-2 text-end tabular-nums text-emerald-700 dark:text-emerald-400">{money(m.inflow)}</td>
+                      <td className="py-2 text-end tabular-nums text-emerald-700 dark:text-emerald-400">{Number(m.typical_income) > 0 && '~'}{money(m.inflow)}</td>
                       <td className="py-2 text-end tabular-nums">~{money(m.outflow)}</td>
                       <td className={cn('py-2 text-end font-semibold tabular-nums', Number(m.balance) < 0 && 'text-rose-600 dark:text-rose-400')}>
                         {money(m.balance)}
@@ -199,6 +199,12 @@ export function CashPlanView() {
                             {bills.map((b) => (
                               <BillBreakdown key={`${b.account_id}-${b.due_date}`} bill={b} money={money} dayOf={dayOf} />
                             ))}
+                            {Number(m.typical_income) > 0 && (
+                              <p className="flex justify-between text-muted-foreground">
+                                <span>{t('cashPlan.typicalIncome')}</span>
+                                <span className="tabular-nums">~{money(m.typical_income)}</span>
+                              </p>
+                            )}
                             <p className="flex justify-between text-muted-foreground">
                               <span>{t('cashPlan.typicalAccounts')}</span>
                               <span className="tabular-nums">~{money(m.typical_spending)}</span>

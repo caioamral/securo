@@ -5780,6 +5780,7 @@
     "out": "Out",
     "stays": "Left",
     "typicalAccounts": "Everyday spending from the accounts",
+    "typicalIncome": "Income without a regular day (average of the last 90 days)",
     "partialMonth": "From tomorrow on: what already happened this month is in today's balance.",
     "monthlyHint": "~ estimated. Card bills add what the card already holds, installments still to come, active subscriptions and the card's typical spending.",
     "billOf": "{{card}} bill, due {{date}}",

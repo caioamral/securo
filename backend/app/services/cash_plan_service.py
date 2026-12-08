@@ -250,6 +250,7 @@ async def build_cash_plan(
     unconverted.update(detected.unconverted_currencies)
     duplicates = await _semimonthly_payroll_duplicates(session, workspace_id, detected.items, monthly_income_days)
     detected_outflow_keys: set[str] = set()
+    detected_inflow_keys: set[str] = set()
     for item in detected.items:
         if item.direction == FlowDirectionEnum.INFLOW and item.normalized_key in duplicates:
             continue
@@ -260,8 +261,11 @@ async def build_cash_plan(
             continue
         if item.status not in (SubscriptionStatusEnum.ACTIVE, SubscriptionStatusEnum.PENDING):
             continue
+        key = recurring_detector_service.merchant_key(item.merchant_name)
         if item.direction == FlowDirectionEnum.OUTFLOW:
-            detected_outflow_keys.add(recurring_detector_service.merchant_key(item.merchant_name))
+            detected_outflow_keys.add(key)
+        else:
+            detected_inflow_keys.add(key)
         kind = CashPlanEventKind.INCOME if item.direction == FlowDirectionEnum.INFLOW else CashPlanEventKind.RECURRING
         # A late one (its day moves, or it has not come yet) is expected tomorrow.
         late = item.next_expected_date <= today
@@ -324,6 +328,40 @@ async def build_cash_plan(
             continue
         spent += value
     daily_typical = (spent / TYPICAL_WINDOW_DAYS).quantize(CENT)
+
+    # What came in without a regular day (profit shares, freelance, rent that
+    # moves): its daily average over the same window, so income that does not
+    # repeat on a clean cadence is not left out while the spending is not.
+    earned_rows = (
+        await session.execute(
+            select(Transaction, reportable.c.amount)
+            .join(reportable, reportable.c.transaction_id == Transaction.id)
+            .where(
+                and_(
+                    Transaction.workspace_id == workspace_id,
+                    Transaction.source != "opening_balance",
+                    Transaction.date >= window_start,
+                    Transaction.date < today,
+                    Transaction.type == "credit",
+                    Transaction.status == "posted",
+                    Transaction.account_id.in_(liquid_ids or {uuid.uuid4()}),
+                )
+            )
+        )
+    ).all()
+    earned = ZERO
+    for tx, amount in earned_rows:
+        name = tx.payee or tx.description
+        if tx.recurring_transaction_id in manual_ids:
+            continue
+        if recurring_detector_service.merchant_key(name) in detected_inflow_keys:
+            continue
+        value = await recurring_detector_service.amount_in_currency(session, tx, currency, Decimal(str(amount)))
+        if value is None:
+            unconverted.add(tx.currency)
+            continue
+        earned += value
+    daily_income = (earned / TYPICAL_WINDOW_DAYS).quantize(CENT)
 
     # 4. The card bills.
     bills: list[CashPlanBill] = []
@@ -458,7 +496,9 @@ async def build_cash_plan(
                 row["outflow"] += e.amount
                 if e.kind == CashPlanEventKind.BILL:
                     row["bills"] += e.amount
-        balance -= daily_typical
+        balance += daily_income - daily_typical
+        row["inflow"] += daily_income
+        row["typical_income"] += daily_income
         row["outflow"] += daily_typical
         row["typical"] += daily_typical
         projected[day] = balance
@@ -479,6 +519,7 @@ async def build_cash_plan(
                 outflow=Decimal(row.get("outflow", ZERO)).quantize(CENT),
                 bills=Decimal(row.get("bills", ZERO)).quantize(CENT),
                 typical_spending=Decimal(row.get("typical", ZERO)).quantize(CENT),
+                typical_income=Decimal(row.get("typical_income", ZERO)).quantize(CENT),
                 balance=projected.get(_month_end(m), available).quantize(CENT),
                 partial=n == 0,
             )
@@ -520,6 +561,7 @@ async def build_cash_plan(
         lowest_date=lowest_date,
         first_negative_date=first_negative,
         daily_typical_spending=daily_typical,
+        daily_typical_income=daily_income,
         days=days,
         months=month_list,
         agenda=agenda,

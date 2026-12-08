@@ -5574,6 +5574,7 @@
     "out": "Out",
     "stays": "Queda",
     "typicalAccounts": "Everyday spending from the accounts",
+    "typicalIncome": "Ingresos sin día fijo (promedio de los últimos 90 días)",
     "partialMonth": "From tomorrow on: what already happened this month is in today's balance.",
     "monthlyHint": "~ estimated. Card bills add what the card already holds, installments still to come, active subscriptions and the card's typical spending.",
     "billOf": "{{card}} bill, due {{date}}",
