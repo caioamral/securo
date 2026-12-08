@@ -8,6 +8,7 @@ import type {
   AppNotificationKind,
   CardRecurringResponse,
   CashflowForecast,
+  CashPlan,
   InstallmentOverviewResponse,
   AppNotificationList,
   NotificationPreference,
@@ -1628,6 +1629,10 @@ export const recurring = {
     return data
   },
   /** Day-by-day cash projection: runway, lowest balance, shortfall risk. */
+  cashPlan: async (months = 6): Promise<CashPlan> => {
+    const { data } = await api.get('/forecast/cash-plan', { params: { months } })
+    return data
+  },
   cashflow: async (horizonDays = 90): Promise<CashflowForecast> => {
     const { data } = await api.get('/forecast/cashflow', { params: { horizon_days: horizonDays } })
     return data

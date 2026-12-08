@@ -148,3 +148,78 @@ class CardRecurringResponse(BaseModel):
     habits_annual: Decimal
     installment_rows_left_out: int
     unconverted_currencies: list[str] = Field(default_factory=list)
+
+
+class CashPlanEventKind(str, Enum):
+    INCOME = "income"
+    RECURRING = "recurring"
+    BILL = "bill"
+
+
+class CashPlanBill(BaseModel):
+    """A card bill paid from the accounts, and what it is made of.
+
+    ``posted`` is what the card already holds for this bill; the rest is
+    estimated: installments still to come, the card's active subscriptions,
+    and its typical spending outside both for the days of the cycle left.
+    """
+
+    account_id: uuid.UUID
+    account_name: str
+    due_date: date
+    amount: Decimal
+    posted: Decimal
+    installments: Decimal
+    subscriptions: Decimal
+    typical: Decimal
+    estimated: bool
+    # The card has no close and due days: its bill is placed on an assumed cycle.
+    cycle_assumed: bool = False
+
+
+class CashPlanEvent(BaseModel):
+    date: date
+    name: str
+    kind: CashPlanEventKind
+    direction: FlowDirectionEnum
+    amount: Decimal
+    estimated: bool = False
+    done: bool = False
+    bill: Optional[CashPlanBill] = None
+
+
+class CashPlanDay(BaseModel):
+    date: date
+    balance: Decimal
+    actual: bool
+
+
+class CashPlanMonth(BaseModel):
+    month: date
+    inflow: Decimal
+    outflow: Decimal
+    bills: Decimal
+    typical_spending: Decimal
+    balance: Decimal
+    # The month already started: its flows count only from tomorrow on.
+    partial: bool = False
+
+
+class CashPlanResponse(BaseModel):
+    workspace_id: uuid.UUID
+    currency: str
+    today: date
+    available_now: Decimal
+    card_debt: Decimal
+    end_of_month: Decimal
+    lowest_balance: Decimal
+    lowest_date: date
+    first_negative_date: Optional[date] = None
+    # Spending from the accounts outside what has a date, a day, on average.
+    daily_typical_spending: Decimal
+    days: list[CashPlanDay]
+    months: list[CashPlanMonth]
+    agenda: list[CashPlanEvent]
+    bills: list[CashPlanBill]
+    cards_without_cycle: list[str] = Field(default_factory=list)
+    unconverted_currencies: list[str] = Field(default_factory=list)

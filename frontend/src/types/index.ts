@@ -3266,3 +3266,56 @@ export interface CashflowForecast {
   workspace_id: string
   summary: CashflowForecastSummary
 }
+
+export interface CashPlanBill {
+  account_id: string
+  account_name: string
+  due_date: string
+  amount: string
+  posted: string
+  installments: string
+  subscriptions: string
+  typical: string
+  estimated: boolean
+  cycle_assumed: boolean
+}
+
+export interface CashPlanEvent {
+  date: string
+  name: string
+  kind: 'income' | 'recurring' | 'bill'
+  direction: 'inflow' | 'outflow'
+  amount: string
+  estimated: boolean
+  done: boolean
+  bill: CashPlanBill | null
+}
+
+export interface CashPlanMonth {
+  month: string
+  inflow: string
+  outflow: string
+  bills: string
+  typical_spending: string
+  balance: string
+  partial: boolean
+}
+
+export interface CashPlan {
+  workspace_id: string
+  currency: string
+  today: string
+  available_now: string
+  card_debt: string
+  end_of_month: string
+  lowest_balance: string
+  lowest_date: string
+  first_negative_date: string | null
+  daily_typical_spending: string
+  days: { date: string; balance: string; actual: boolean }[]
+  months: CashPlanMonth[]
+  agenda: CashPlanEvent[]
+  bills: CashPlanBill[]
+  cards_without_cycle: string[]
+  unconverted_currencies: string[]
+}
