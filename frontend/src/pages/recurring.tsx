@@ -1,4 +1,3 @@
-import { useSearchParams } from 'react-router-dom'
 import React, { useMemo, useState } from 'react'
 import { getAccountName, sortAccountsByDisplayName } from '@/lib/account-utils'
 import { useTranslation } from 'react-i18next'
@@ -150,7 +149,10 @@ export default function RecurringPage() {
   // The open tab lives in the URL (?tab=) so a link or reload keeps it.
   const [searchParams, setSearchParams] = useSearchParams()
   const requested = searchParams.get('tab') ?? ''
-  const tab = RECURRING_TABS.includes(requested) ? requested : 'subscriptions'
+  // A link that filters the scheduled list (?source=detected, from the
+  // notification) opens that list's tab.
+  const fallback = searchParams.has('source') ? 'scheduled' : 'subscriptions'
+  const tab = RECURRING_TABS.includes(requested) ? requested : fallback
 
   return (
     <div>
@@ -214,6 +216,8 @@ function RecurringTab() {
   const showAll = () => {
     const next = new URLSearchParams(searchParams)
     next.delete('source')
+    // This list sits in the scheduled tab, which ?source= alone had opened.
+    next.set('tab', 'scheduled')
     setSearchParams(next, { replace: true })
   }
 

@@ -109,7 +109,7 @@ const money = (value: number) => formatCurrency(value, 'BRL', 'en-US')
 
 describe('Detected recurring records', () => {
   it('labels the records Securo detected and only those', async () => {
-    renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
 
     await screen.findByText('Streaming Plus')
     expect(within(row('Streaming Plus')).getByText(t('recurring.detected'))).toBeInTheDocument()
