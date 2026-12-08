@@ -205,6 +205,8 @@ class CashPlanEvent(BaseModel):
     estimated: bool = False
     done: bool = False
     bill: Optional[CashPlanBill] = None
+    # The category of a dated flow, when it has one.
+    category_id: Optional[uuid.UUID] = None
 
 
 class CashPlanDay(BaseModel):
