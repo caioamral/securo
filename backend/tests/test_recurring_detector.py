@@ -377,3 +377,23 @@ async def test_detector_groups_a_merchant_printed_two_ways(session):
     item = result.items[0]
     assert item.cadence == CadenceEnum.MONTHLY
     assert item.occurrence_count == 6
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("days", [(10, 15, 22), (10, 10, 10)])
+async def test_detector_keeps_one_merchant_s_plans_apart_by_amount(session, days):
+    user_id, ws, account = await _detector_workspace(session, f"Plans WS {days}")
+    prices = ["89.90", "129.90", "59.90"]
+    for month in range(5, 12):
+        for price, day in zip(prices, days):
+            session.add(_posted_tx(user_id, ws.id, account.id, "Petlove", price, date(2026, month, day)))
+    await session.commit()
+
+    result = await detect_recurring_patterns(
+        session, ws.id, min_occurrences=3, reference_date=date(2026, 12, 1)
+    )
+
+    by_amount = sorted(result.items, key=lambda item: item.average_amount)
+    assert [item.average_amount for item in by_amount] == [Decimal(p) for p in sorted(prices, key=Decimal)]
+    assert all(item.cadence == CadenceEnum.MONTHLY for item in by_amount)
+    assert all(item.occurrence_count == 7 for item in by_amount)

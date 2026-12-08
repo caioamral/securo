@@ -24,7 +24,7 @@ import uuid
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Callable, Optional, TypeVar
+from typing import Optional
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,10 +35,9 @@ from app.models.account import Account
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
 from app.schemas.forecast import CardRecurringItem, CardRecurringKindEnum, CardRecurringResponse
-from app.services.recurring_detector_service import amount_in_currency, pnl_transaction_amounts
+from app.services.recurring_detector_service import amount_bands, amount_in_currency, pnl_transaction_amounts
 
 LOOKBACK_DAYS = 365
-BAND_TOLERANCE = Decimal("0.20")  # a price increase up to 20% stays in its band
 SUBSCRIPTION_MIN_CHARGES = 3
 SUBSCRIPTION_GAP_DAYS = (25, 35)  # days between two monthly charges
 SUBSCRIPTION_MONTHLY_GAP_SHARE = 2 / 3  # of the gaps; the rest may be a skipped month
@@ -103,9 +102,6 @@ _GENERIC_WORDS = {
     "supermercado",
 }
 
-T = TypeVar("T")
-
-
 def brand_key(description: str) -> str:
     """The first significant word of a card line, lowercased."""
     if _DELIVERY_PREFIX.match(description):
@@ -132,21 +128,6 @@ def brand_key(description: str) -> str:
             return f"{significant[0]} {significant[1]}"
         return significant[0]
     return words[0] if words else description.strip().lower()
-
-
-def amount_bands(items: list[T], amount: Callable[[T], Decimal] = lambda x: x) -> list[list[T]]:
-    """Group items whose amounts are within BAND_TOLERANCE of their band's median."""
-    bands: list[list[T]] = []
-    for item in sorted(items, key=amount):
-        value = amount(item)
-        for band in bands:
-            median = statistics.median([amount(x) for x in band])
-            if abs(value - median) <= median * BAND_TOLERANCE:
-                band.append(item)
-                break
-        else:
-            bands.append([item])
-    return bands
 
 
 def _months(rows: list[tuple[Transaction, Decimal]]) -> int:
