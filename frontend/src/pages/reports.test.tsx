@@ -20,6 +20,7 @@ const api = vi.hoisted(() => ({
     dataRange: vi.fn(),
     plugin: vi.fn(),
   },
+  recurring: { cashPlan: vi.fn() },
   // Plugins are off unless a test turns them on.
   info: { get: vi.fn() },
   plugins: { installed: vi.fn() },
@@ -42,7 +43,7 @@ const api = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/api', () => ({
-  reports: api.reports, timezones: api.timezones, uiLayouts: api.uiLayouts, info: api.info, plugins: api.plugins,
+  reports: api.reports, timezones: api.timezones, uiLayouts: api.uiLayouts, info: api.info, plugins: api.plugins, recurring: api.recurring,
 }))
 
 vi.mock('@/hooks/use-display-locale', () => ({
@@ -1142,4 +1143,24 @@ it('a link to the default report wins over a saved layout that starts elsewhere'
   expect(screen.queryByRole('heading', { name: t('reports.cashFlow') })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: t('reports.range6m') })).toHaveClass('bg-primary')
   layouts.saved = {}
+})
+
+
+describe('Reports page, Cash tab', () => {
+  it('shows the cash plan and none of the report presets', async () => {
+    api.recurring.cashPlan.mockResolvedValue({
+      workspace_id: 'ws-1', currency: 'BRL', today: '2026-12-08', available_now: '100.00', card_debt: '0',
+      end_of_month: '50.00', lowest_balance: '50.00', lowest_date: '2026-12-31', first_negative_date: null,
+      daily_typical_spending: '1.00', days: [], months: [], agenda: [], bills: [],
+      cards_without_cycle: [], unconverted_currencies: [],
+    })
+    const { user } = renderWithProviders(<ReportsPage />)
+    await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
+
+    await user.click(screen.getByRole('button', { name: t('reports.cashPlan') }))
+
+    expect(await screen.findByTestId('cash-plan-available')).toHaveTextContent('R$100.00')
+    expect(screen.queryByTestId('reports-range-bar')).not.toBeInTheDocument()
+    expect(api.reports.cashFlow).not.toHaveBeenCalled()
+  })
 })

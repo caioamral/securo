@@ -6,9 +6,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_async_session
 from app.core.workspace_context import WorkspaceContext, current_workspace, current_writable_workspace
-from app.schemas.forecast import CardRecurringResponse, CashflowForecastResponse, RecurringDetectionResponse
+from app.schemas.forecast import (
+    CardRecurringResponse,
+    CashflowForecastResponse,
+    CashPlanResponse,
+    RecurringDetectionResponse,
+)
 from app.schemas.installments import InstallmentOverviewResponse
 from app.services import (
+    cash_plan_service,
     card_recurring_service,
     cashflow_forecast_service,
     display_name_service,
@@ -51,6 +57,16 @@ async def get_installments(
 ):
     """Purchases paid in installments, what they commit in the next months, and loans."""
     return await installment_overview_service.installment_overview(session=session, workspace_id=ctx.workspace.id)
+
+
+@router.get("/cash-plan", response_model=CashPlanResponse)
+async def get_cash_plan(
+    months: int = Query(6, ge=1, le=12, description="Months ahead, the current one included"),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """The money in the accounts day by day and month by month, card bills on their due dates."""
+    return await cash_plan_service.build_cash_plan(session=session, workspace_id=ctx.workspace.id, months=months)
 
 
 @router.get("/cashflow", response_model=CashflowForecastResponse)
