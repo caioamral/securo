@@ -352,3 +352,25 @@ async def test_budgeted_spending_usually_on_the_card_goes_to_its_bill(session):
 
 def _end_of(m):
     return add_months(m, 1) - timedelta(days=1)
+
+
+@pytest.mark.asyncio
+async def test_budgeted_income_stands_for_deposits_in_another_category(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    group = CategoryGroup(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Work income")
+    profit = _category(user_id, ws, "Profit share", group)
+    planned = _category(user_id, ws, "Work income (general)", group)
+    session.add_all([group, profit, planned])
+    # The deposits land in another category than the budgeted one, on no regular day.
+    for days_ago, amount in ((8, "36000.00"), (30, "33000.00"), (55, "30000.00")):
+        session.add(_tx(user_id, ws, checking, "MY COMPANY LTDA", amount, TODAY - timedelta(days=days_ago), type="credit", category_id=profit.id))
+    session.add(_budget(user_id, ws, planned, "36000.00"))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    later = plan.months[2]
+    assert later.budget_income == Decimal("36000.00")
+    # The average (33k a month) is inside the budget, not on top of it.
+    assert later.typical_income == Decimal("0.00")
+    assert later.inflow == Decimal("36000.00")

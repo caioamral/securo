@@ -558,6 +558,10 @@ async def build_cash_plan(
     budget_daily_income: dict[date, Decimal] = defaultdict(Decimal)
     budget_daily_spending: dict[date, Decimal] = defaultdict(Decimal)
     budget_lines: dict[date, list[CashPlanBudgetLine]] = defaultdict(list)
+    # Income the budget plans for each month, whole: it stands for income
+    # whatever category the deposits land in, so it takes the place of the
+    # average of what came in outside budgeted categories.
+    planned_income: dict[date, Decimal] = defaultdict(Decimal)
     if any(budget.values()):
         names, income_cats, month_actual, shares = await _budget_history(
             session, workspace_id, currency, today, month_start, liquid_ids | set(cards), unconverted
@@ -568,6 +572,8 @@ async def build_cash_plan(
             days = [first + timedelta(days=i) for i in range((month_end - first).days + 1)]
             for category_id, planned in sorted(budget[m].items(), key=lambda kv: names.get(kv[0], "")):
                 income = category_id in income_cats
+                if income:
+                    planned_income[m] += planned
                 covered = dated.get((m, category_id), ZERO)
                 already = ZERO
                 if m == month_start:
@@ -606,6 +612,11 @@ async def build_cash_plan(
 
     def _without_budgeted(total: Decimal, by_cat: dict, month: date) -> Decimal:
         return (total - sum((by_cat.get(c, ZERO) for c in budgeted_in.get(month, ())), ZERO)) / TYPICAL_WINDOW_DAYS
+
+    def _unplanned_income(month: date) -> Decimal:
+        days_in_month = (_month_end(month) - month).days + 1
+        average = _without_budgeted(earned, earned_by_cat, month)
+        return max(average - planned_income[month] / days_in_month, ZERO)
 
     # 6. The bills themselves.
     if cards:
@@ -686,7 +697,7 @@ async def build_cash_plan(
                 if e.kind == CashPlanEventKind.BILL:
                     row["bills"] += e.amount
         m = day.replace(day=1)
-        income_today = _without_budgeted(earned, earned_by_cat, m) + budget_daily_income[day]
+        income_today = _unplanned_income(m) + budget_daily_income[day]
         spending_today = _without_budgeted(spent, spent_by_cat, m) + budget_daily_spending[day]
         balance += income_today - spending_today
         row["inflow"] += income_today
