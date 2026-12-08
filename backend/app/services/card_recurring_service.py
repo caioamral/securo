@@ -35,6 +35,7 @@ from app.models.account import Account
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
 from app.schemas.forecast import CardRecurringItem, CardRecurringKindEnum, CardRecurringResponse
+from app.services import display_name_service
 from app.services.recurring_detector_service import amount_bands, amount_in_currency, pnl_transaction_amounts
 
 LOOKBACK_DAYS = 365
@@ -459,6 +460,10 @@ async def detect_card_recurring(
                     brand, CardRecurringKindEnum.HABIT, habit_rows, currency, today, LOOKBACK_DAYS
                 )
             )
+
+    names = await display_name_service.names_for(session, workspace_id, display_name_service.CARD_RECURRING)
+    for item in items:
+        item.display_name = names.get(item.key)
 
     # Subscriptions first, the stopped ones at the end of each kind.
     items.sort(

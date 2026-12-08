@@ -33,6 +33,7 @@ from app.schemas.installments import (
     InstallmentPurchase,
     LoanOverview,
 )
+from app.services import display_name_service
 from app.services.card_recurring_service import _INSTALLMENT_MARK, brand_key, installment_from_text
 from app.services.loan_schedule import add_months
 from app.services.recurring_detector_service import amount_in_currency
@@ -248,6 +249,9 @@ async def installment_overview(
             )
         )
 
+    names = await display_name_service.names_for(session, workspace_id, display_name_service.INSTALLMENT)
+    for p in purchases:
+        p.display_name = names.get(p.key)
     purchases.sort(key=lambda p: (-(p.monthly_amount or 0), p.ends_on))
     by_category = _by_category(purchases)
     return InstallmentOverviewResponse(

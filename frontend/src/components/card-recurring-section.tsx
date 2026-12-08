@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { EyeOff, RotateCcw } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { EditableName } from '@/components/editable-name'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -94,7 +95,13 @@ export function CardRecurringSection() {
         className="font-medium text-foreground min-w-0 flex-1 truncate max-sm:basis-full"
         title={item.merchant_names.join(' / ')}
       >
-        {item.merchant_names[0] ?? item.brand}
+        <EditableName
+          scope="card_recurring"
+          itemKey={item.key}
+          original={item.merchant_names[0] ?? item.brand}
+          displayName={item.display_name}
+          className="truncate"
+        />
       </span>
       <span
         data-testid="card-recurring-status"

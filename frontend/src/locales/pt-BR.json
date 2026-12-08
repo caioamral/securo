@@ -3018,8 +3018,12 @@
     "progressNoEnd": "{{paid}} de {{total}}",
     "perMonthSuffix": "/mês",
     "loans": "Financiamentos",
-    "byCategory": "Por categoria",
-    "byCategoryLeft": "{{amount}} restantes"
+    "installmentsPerMonth": "Por mês em parcelamentos",
+    "purchasesCount_one": "{{count}} compra",
+    "purchasesCount_other": "{{count}} compras",
+    "leftToPay": "Falta pagar no total",
+    "editName": "Renomear",
+    "nameError": "Não foi possível salvar o nome."
   },
   "splitGroups": {
     "searchPlaceholder": "Buscar grupos...",

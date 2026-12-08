@@ -113,6 +113,8 @@ class CardRecurringItem(BaseModel):
     # Stable across runs: "brand:monthly" for a brand that is one subscription,
     # "brand:<price>" for each plan of a brand with several, "brand:habit".
     key: str
+    # What the person called it, when they renamed it.
+    display_name: Optional[str] = None
     brand: str
     kind: CardRecurringKindEnum
     merchant_names: list[str]

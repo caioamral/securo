@@ -3048,8 +3048,12 @@
     "progressNoEnd": "{{paid}} of {{total}}",
     "perMonthSuffix": "/mo",
     "loans": "Loans",
-    "byCategory": "По категориям",
-    "byCategoryLeft": "осталось {{amount}}"
+    "installmentsPerMonth": "Per month in installments",
+    "purchasesCount_one": "{{count}} purchase",
+    "purchasesCount_other": "{{count}} purchases",
+    "leftToPay": "Left to pay in total",
+    "editName": "Rename",
+    "nameError": "Could not save the name."
   },
   "splitGroups": {
     "searchPlaceholder": "Поиск групп...",
