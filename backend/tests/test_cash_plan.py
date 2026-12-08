@@ -374,3 +374,49 @@ async def test_budgeted_income_stands_for_deposits_in_another_category(session):
     # The average (33k a month) is inside the budget, not on top of it.
     assert later.typical_income == Decimal("0.00")
     assert later.inflow == Decimal("36000.00")
+
+
+@pytest.mark.asyncio
+async def test_a_month_with_budgeted_income_takes_income_from_the_budget_alone(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    group = CategoryGroup(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Income")
+    work = _category(user_id, ws, "Work income (general)", group)
+    rent = _category(user_id, ws, "Rent received", group)
+    session.add_all([group, work, rent])
+    # Rent comes every month on the same day: a detected pattern, outside the budget.
+    for n in range(1, 5):
+        session.add(_tx(user_id, ws, checking, "TENANT LTDA", "3720.00", add_months(TODAY, -n), type="credit", category_id=rent.id))
+    # A deposit with no regular day, for the average.
+    session.add(_tx(user_id, ws, checking, "SOMEONE", "9000.00", TODAY - timedelta(days=12), type="credit"))
+    session.add(_budget(user_id, ws, work, "36000.00"))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    later = plan.months[2]
+    assert later.inflow == Decimal("36000.00")
+    assert later.typical_income == Decimal("0.00")
+
+
+@pytest.mark.asyncio
+async def test_a_recurring_income_in_a_budgeted_category_stays_on_its_day(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    work = _category(user_id, ws, "Work income (general)")
+    session.add(work)
+    session.add(
+        RecurringTransaction(
+            id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, account_id=checking.id, category_id=work.id,
+            description="Payroll", amount=Decimal("1621.00"), currency="BRL", type="credit", frequency="monthly",
+            day_of_month=5, start_date=MONTH, next_occurrence=add_months(MONTH, 1).replace(day=5), is_active=True,
+        )
+    )
+    session.add(_budget(user_id, ws, work, "36000.00"))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    later = plan.months[2]
+    line = later.budget_lines[0]
+    assert line.dated == Decimal("1621.00")
+    assert line.remaining == Decimal("34379.00")
+    assert later.inflow == Decimal("36000.00")

@@ -274,6 +274,10 @@ async def build_cash_plan(
         ).scalars()
     )
     manual_rules: list[dict] = []
+    # Categories a recurring income is filed under: income, whatever else they hold.
+    income_rule_categories: set[uuid.UUID] = {
+        r.category_id for r in rules if r.type == "credit" and r.category_id is not None
+    }
     monthly_income_days: dict[tuple[uuid.UUID, str], list[tuple[int, Decimal]]] = {}
     for rule in rules:
         direction = FlowDirectionEnum.INFLOW if rule.type == "credit" else FlowDirectionEnum.OUTFLOW
@@ -326,6 +330,7 @@ async def build_cash_plan(
                         kind=CashPlanEventKind.INCOME if direction == FlowDirectionEnum.INFLOW else CashPlanEventKind.RECURRING,
                         direction=direction,
                         amount=amount,
+                        category_id=rule.category_id,
                     )
                 )
         if card_id is None:
@@ -389,6 +394,7 @@ async def build_cash_plan(
                 CashPlanEvent(
                     date=today + timedelta(days=1), name=item.merchant_name, kind=kind,
                     direction=item.direction, amount=item.average_amount, estimated=True,
+                    category_id=item.category_id,
                 )
             )
         estimated = item.status == SubscriptionStatusEnum.PENDING or late
@@ -400,6 +406,7 @@ async def build_cash_plan(
                     CashPlanEvent(
                         date=day, name=item.merchant_name, kind=kind,
                         direction=item.direction, amount=item.average_amount, estimated=estimated,
+                        category_id=item.category_id,
                     )
                 )
             day += timedelta(days=1)
@@ -566,6 +573,7 @@ async def build_cash_plan(
         names, income_cats, month_actual, shares = await _budget_history(
             session, workspace_id, currency, today, month_start, liquid_ids | set(cards), unconverted
         )
+        income_cats |= income_rule_categories
         for m in month_keys:
             month_end = _month_end(m)
             first = today + timedelta(days=1) if m == month_start else m
@@ -614,9 +622,21 @@ async def build_cash_plan(
         return (total - sum((by_cat.get(c, ZERO) for c in budgeted_in.get(month, ())), ZERO)) / TYPICAL_WINDOW_DAYS
 
     def _unplanned_income(month: date) -> Decimal:
-        days_in_month = (_month_end(month) - month).days + 1
-        average = _without_budgeted(earned, earned_by_cat, month)
-        return max(average - planned_income[month] / days_in_month, ZERO)
+        # A month with income in the budget takes its income from the budget
+        # alone: the person has said what they expect to receive.
+        if planned_income[month] > 0:
+            return ZERO
+        return _without_budgeted(earned, earned_by_cat, month)
+
+    # Nor does dated income outside the budget add to it in such a month.
+    events = [
+        e
+        for e in events
+        if e.done
+        or e.direction != FlowDirectionEnum.INFLOW
+        or planned_income[e.date.replace(day=1)] <= 0
+        or e.category_id in budget.get(e.date.replace(day=1), {})
+    ]
 
     # 6. The bills themselves.
     if cards:
