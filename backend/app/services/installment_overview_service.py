@@ -249,6 +249,16 @@ async def installment_overview(
             )
         )
 
+    # Two purchases of one brand in the same number of installments from the
+    # same first charge (three dresses on one day) would share a key, which
+    # React reads as one row shown again and again. The first keeps the plain
+    # key, so a name already given to it stays; the others get a number.
+    seen: dict[str, int] = {}
+    for p in purchases:
+        seen[p.key] = seen.get(p.key, 0) + 1
+        if seen[p.key] > 1:
+            p.key = f"{p.key}#{seen[p.key]}"
+
     names = await display_name_service.names_for(session, workspace_id, display_name_service.INSTALLMENT)
     for p in purchases:
         p.display_name = names.get(p.key)
