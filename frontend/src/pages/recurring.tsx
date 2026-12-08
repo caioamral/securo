@@ -1,9 +1,9 @@
-import { useSearchParams } from 'react-router-dom'
 import React, { useMemo, useState } from 'react'
 import { getAccountName, sortAccountsByDisplayName } from '@/lib/account-utils'
 import { useTranslation } from 'react-i18next'
 import { useDisplayLocale, useDisplayLocaleSettled, useDateLocale } from '@/hooks/use-display-locale'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { categories as categoriesApi, categoryGroups as categoryGroupsApi, recurring as recurringApi, accounts as accountsApi, currencies as currenciesApi } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
 import { localDateString } from '@/lib/date-utils'
@@ -149,7 +149,10 @@ export default function RecurringPage() {
   // The open tab lives in the URL (?tab=) so a link or reload keeps it.
   const [searchParams, setSearchParams] = useSearchParams()
   const requested = searchParams.get('tab') ?? ''
-  const tab = RECURRING_TABS.includes(requested) ? requested : 'subscriptions'
+  // A link that filters the scheduled list (?source=detected, from the
+  // notification) opens that list's tab.
+  const fallback = searchParams.has('source') ? 'scheduled' : 'subscriptions'
+  const tab = RECURRING_TABS.includes(requested) ? requested : fallback
 
   return (
     <div>
@@ -201,6 +204,22 @@ function RecurringTab() {
     queryKey: ['recurring'],
     queryFn: recurringApi.list,
   })
+
+  // `?source=detected` (the notification's link, ADR 0077) shows only the
+  // records Securo created from patterns in the transactions.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const onlyDetected = searchParams.get('source') === 'detected'
+  const shownList = useMemo(
+    () => (onlyDetected ? recurringList?.filter((rt) => rt.source === 'detected') : recurringList),
+    [onlyDetected, recurringList],
+  )
+  const showAll = () => {
+    const next = new URLSearchParams(searchParams)
+    next.delete('source')
+    // This list sits in the scheduled tab, which ?source= alone had opened.
+    next.set('tab', 'scheduled')
+    setSearchParams(next, { replace: true })
+  }
 
   const { data: recentChanges, isPending: recentChangesPending, isError: recentChangesFailed } =
     useQuery({
@@ -332,8 +351,21 @@ function RecurringTab() {
             ) : undefined
           }
         />
-        {recurringList && recurringList.length > 0 && <RecurringMonthSummary />}
-        {recurringList && recurringList.length > 0 ? (
+        {recurringList && recurringList.length > 0 && (
+          <RecurringMonthSummary source={onlyDetected ? 'detected' : undefined} />
+        )}
+        {onlyDetected && (
+          <div
+            className="px-4 sm:px-5 py-2.5 border-b border-border flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
+            data-testid="recurring-detected-filter"
+          >
+            <span>{t('recurring.detectedFilter')}</span>
+            <Button variant="ghost" size="sm" className="h-7" onClick={showAll}>
+              {t('recurring.showAll')}
+            </Button>
+          </div>
+        )}
+        {shownList && shownList.length > 0 ? (
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
@@ -349,12 +381,17 @@ function RecurringTab() {
               </tr>
             </thead>
             <tbody>
-              {recurringList.map((rt) => (
+              {shownList.map((rt) => (
                 <tr key={rt.id} className="border-b border-border last:border-0 hover:bg-muted transition-colors">
                   <td className="py-3 ps-4 sm:ps-5 text-sm font-medium text-foreground">
                     <span className="inline-flex flex-wrap items-center gap-2">
                       {rt.description}
                       {isSplitByCategory(rt) && <CategorySplitBadge tx={rt} />}
+                      {rt.source === 'detected' && (
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full border bg-primary/5 text-primary border-primary/20">
+                          {t('recurring.detected')}
+                        </span>
+                      )}
                     </span>
                   </td>
                   <td className={`py-3 text-xs sm:text-sm font-bold tabular-nums ${rt.type === 'credit' ? 'text-emerald-600' : 'text-rose-500'}`}>
@@ -427,7 +464,9 @@ function RecurringTab() {
             </tbody>
           </table>
         ) : (
-          <p className="text-sm text-muted-foreground text-center py-10">{t('recurring.empty')}</p>
+          <p className="text-sm text-muted-foreground text-center py-10">
+            {onlyDetected && recurringList && recurringList.length > 0 ? t('recurring.detectedEmpty') : t('recurring.empty')}
+          </p>
         )}
       </SectionCard>
 

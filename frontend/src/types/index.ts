@@ -1593,6 +1593,8 @@ export interface RecurringTransaction {
   /** Split across categories: every occurrence starts with these parts. */
   has_category_lines?: boolean
   category_lines?: TransactionCategoryLine[]
+  /** `detected` when Securo created it from a pattern in the transactions (ADR 0077); null when a person made it. */
+  source?: 'detected' | null
 }
 
 // Read-only price-change projections. Derived from linked transaction
@@ -3140,6 +3142,7 @@ export type AppNotificationKind =
   | 'budget_threshold'
   | 'flag_overdue'
   | 'reconciliation_pending'
+  | 'category_suggestions'
   | 'invoice_overdue'
   | 'group_expense'
   | 'group_settlement'
@@ -3147,6 +3150,7 @@ export type AppNotificationKind =
   | 'quota_excess'
   | 'account_closing'
   | 'agent_routine'
+  | 'recurring_detected'
 
 export type QuotaCounter =
   | 'max_personal_workspaces'
@@ -3198,6 +3202,7 @@ export type AppNotification = {
     }
   | { kind: 'flag_overdue'; data: { count: number } }
   | { kind: 'reconciliation_pending'; data: { count: number } }
+  | { kind: 'category_suggestions'; data: { count: number } }
   | {
       kind: 'invoice_overdue'
       data: { invoice_id: string; name: string; date: string; amount: string; currency: string }
@@ -3229,6 +3234,10 @@ export type AppNotification = {
     }
   | { kind: 'account_closing'; data: { closing_on: string } }
   | { kind: 'agent_routine'; data: { routine_id: string; run_id: string; agent_id: string; routine: string; title: string } }
+  | {
+      kind: 'recurring_detected'
+      data: { count: number; recurring_ids: string[]; trigger: 'sync' | 'first_sync' | 'import'; assistant: boolean }
+    }
 )
 
 export interface AppNotificationList {
