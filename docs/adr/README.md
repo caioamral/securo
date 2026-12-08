@@ -93,3 +93,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0077](0077-detected-recurring-records-when-transactions-land.md) | Detected recurring records are created when transactions land |
 | [0078](0078-the-assistants-first-look-at-the-first-data.md) | The assistant comes back with a first look when the first data lands |
 | [0079](0079-the-cash-plan-pays-cards-by-their-bills.md) | The cash plan pays cards by their bills |
+| [0080](0080-the-cash-plan-follows-the-budget.md) | The cash plan follows the budget |

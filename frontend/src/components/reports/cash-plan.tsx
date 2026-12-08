@@ -199,6 +199,33 @@ export function CashPlanView() {
                             {bills.map((b) => (
                               <BillBreakdown key={`${b.account_id}-${b.due_date}`} bill={b} money={money} dayOf={dayOf} />
                             ))}
+                            {(m.budget_lines ?? []).length > 0 && (
+                              <div data-testid="cash-plan-budget">
+                                <p className="font-medium">{t('cashPlan.fromBudget')}</p>
+                                <ul className="mt-1 space-y-1 ps-3 text-muted-foreground">
+                                  {(m.budget_lines ?? []).map((line) => (
+                                    <li key={line.category_id}>
+                                      <p className="flex justify-between">
+                                        <span>
+                                          {line.category_name}{' '}
+                                          <span className="text-[11px]">
+                                            ({line.direction === 'inflow' ? t('cashPlan.budgetIncome') : t('cashPlan.budgetSpending')})
+                                          </span>
+                                        </span>
+                                        <span className="tabular-nums">{money(line.planned)}</span>
+                                      </p>
+                                      <p className="text-[11px]">
+                                        {t('cashPlan.budgetLine', {
+                                          dated: money(line.dated),
+                                          actual: money(line.actual),
+                                          remaining: money(line.remaining),
+                                        })}
+                                      </p>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
                             {Number(m.typical_income) > 0 && (
                               <p className="flex justify-between text-muted-foreground">
                                 <span>{t('cashPlan.typicalIncome')}</span>
@@ -276,6 +303,7 @@ function BillBreakdown({
     [t('cashPlan.billInstallments'), bill.installments],
     [t('cashPlan.billSubscriptions'), bill.subscriptions],
     [t('cashPlan.billTypical'), bill.typical],
+    [t('cashPlan.billBudgeted'), bill.budgeted ?? '0'],
   ]
   return (
     <div data-testid="cash-plan-bill">

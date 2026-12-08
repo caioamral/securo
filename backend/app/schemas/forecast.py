@@ -172,9 +172,28 @@ class CashPlanBill(BaseModel):
     installments: Decimal
     subscriptions: Decimal
     typical: Decimal
+    # The part of a budget for a category usually paid on this card.
+    budgeted: Decimal = Decimal("0")
     estimated: bool
     # The card has no close and due days: its bill is placed on an assumed cycle.
     cycle_assumed: bool = False
+
+
+class CashPlanBudgetLine(BaseModel):
+    """One budgeted category in a month of the cash plan (ADR 0080).
+
+    ``dated`` is what already has a day in it (recurring records, detected
+    patterns, installments, subscriptions), ``actual`` what already came in
+    or went out this month, and ``remaining`` the rest, spread over the days.
+    """
+
+    category_id: uuid.UUID
+    category_name: str
+    direction: FlowDirectionEnum
+    planned: Decimal
+    dated: Decimal
+    actual: Decimal
+    remaining: Decimal
 
 
 class CashPlanEvent(BaseModel):
@@ -203,6 +222,10 @@ class CashPlanMonth(BaseModel):
     # Part of ``inflow`` that is an average of what came in without a clean
     # cadence, not a dated entry.
     typical_income: Decimal = Decimal("0")
+    # What the budget adds for its categories, beyond what has a date.
+    budget_income: Decimal = Decimal("0")
+    budget_spending: Decimal = Decimal("0")
+    budget_lines: list[CashPlanBudgetLine] = []
     balance: Decimal
     # The month already started: its flows count only from tomorrow on.
     partial: bool = False

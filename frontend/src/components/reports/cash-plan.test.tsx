@@ -78,6 +78,36 @@ describe('CashPlanView', () => {
     expect(within(shown).getByText(t('cashPlan.billTypical')).nextSibling).toHaveTextContent('R$382.63')
   })
 
+  it('lists what the budget plans for each category of a month', async () => {
+    const months = plan().months.map((m) =>
+      m.month === '2027-01-01'
+        ? {
+            ...m,
+            budget_lines: [
+              {
+                category_id: 'loans', category_name: 'Loans', direction: 'outflow' as const,
+                planned: '5000.00', dated: '2160.00', actual: '0.00', remaining: '2840.00',
+              },
+            ],
+          }
+        : m,
+    )
+    api.recurring.cashPlan.mockResolvedValue(plan({ months }))
+    const { user } = renderWithProviders(<CashPlanView />)
+    await screen.findByTestId('cash-plan')
+
+    await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
+    await user.click(screen.getByRole('button', { name: /Jan/ }))
+
+    const shown = screen.getByTestId('cash-plan-budget')
+    expect(shown).toHaveTextContent(t('cashPlan.fromBudget'))
+    expect(shown).toHaveTextContent('Loans')
+    expect(shown).toHaveTextContent('R$5,000.00')
+    expect(shown).toHaveTextContent(
+      t('cashPlan.budgetLine', { dated: 'R$2,160.00', actual: 'R$0.00', remaining: 'R$2,840.00' }),
+    )
+  })
+
   it('asks for more months ahead', async () => {
     const { user } = renderWithProviders(<CashPlanView />)
     await screen.findByTestId('cash-plan')
