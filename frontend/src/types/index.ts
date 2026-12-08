@@ -3276,6 +3276,7 @@ export interface CashPlanBill {
   installments: string
   subscriptions: string
   typical: string
+  budgeted?: string
   estimated: boolean
   cycle_assumed: boolean
 }
@@ -3291,6 +3292,16 @@ export interface CashPlanEvent {
   bill: CashPlanBill | null
 }
 
+export interface CashPlanBudgetLine {
+  category_id: string
+  category_name: string
+  direction: 'inflow' | 'outflow'
+  planned: string
+  dated: string
+  actual: string
+  remaining: string
+}
+
 export interface CashPlanMonth {
   month: string
   inflow: string
@@ -3298,6 +3309,9 @@ export interface CashPlanMonth {
   bills: string
   typical_spending: string
   typical_income: string
+  budget_income?: string
+  budget_spending?: string
+  budget_lines?: CashPlanBudgetLine[]
   balance: string
   partial: boolean
 }

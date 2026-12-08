@@ -8,6 +8,10 @@ from httpx import AsyncClient
 
 from app.core.app_clock import app_today
 from app.models.account import Account
+from app.models.budget import Budget
+from app.models.category import Category
+from app.models.category_group import CategoryGroup
+from app.models.recurring_transaction import RecurringTransaction
 from app.models.workspace import Workspace
 from app.schemas.forecast import CashPlanEventKind, FlowDirectionEnum
 from app.services.cash_plan_service import TYPICAL_WINDOW_DAYS, build_cash_plan
@@ -214,3 +218,137 @@ async def test_the_route_reads_only_the_callers_workspace(client: AsyncClient, a
     body = response.json()
     assert len(body["months"]) == 2
     assert Decimal(body["available_now"]) != Decimal("99999.00")
+
+
+# --- The budget (ADR 0080) ---------------------------------------------------
+
+MONTH = TODAY.replace(day=1)
+
+
+def _category(user_id, ws, name, group=None):
+    return Category(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name=name, group_id=group.id if group else None)
+
+
+def _budget(user_id, ws, category, amount, month=MONTH, recurring=True):
+    return Budget(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, category_id=category.id,
+        amount=Decimal(amount), month=month, is_recurring=recurring, currency="BRL",
+    )
+
+
+@pytest.mark.asyncio
+async def test_budgeted_income_with_no_history_takes_its_groups_side(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    group = CategoryGroup(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Work income")
+    paid = _category(user_id, ws, "Salary", group)
+    planned = _category(user_id, ws, "Work income (general)", group)
+    session.add_all([group, paid, planned])
+    session.add(_tx(user_id, ws, checking, "ACME", "500.00", TODAY - timedelta(days=150), type="credit", category_id=paid.id))
+    session.add(_budget(user_id, ws, planned, "36000.00"))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    later = plan.months[2]
+    assert later.budget_income == Decimal("36000.00")
+    line = later.budget_lines[0]
+    assert line.direction == FlowDirectionEnum.INFLOW
+    assert line.remaining == Decimal("36000.00")
+
+
+@pytest.mark.asyncio
+async def test_budgeted_spending_replaces_its_average(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    groceries = _category(user_id, ws, "Groceries")
+    session.add(groceries)
+    for n in range(1, 4):
+        session.add(_tx(user_id, ws, checking, f"MARKET {n}", "3000.00", TODAY - timedelta(days=n * 20), category_id=groceries.id))
+    session.add(_budget(user_id, ws, groceries, "1000.00"))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    later = plan.months[2]
+    assert later.budget_spending == Decimal("1000.00")
+    assert later.typical_spending == Decimal("0.00")
+    assert later.outflow == Decimal("1000.00")
+
+
+@pytest.mark.asyncio
+async def test_a_dated_recurring_record_counts_inside_its_budget(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    debts = _category(user_id, ws, "Loans")
+    session.add(debts)
+    session.add(
+        RecurringTransaction(
+            id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, account_id=checking.id, category_id=debts.id,
+            description="Mortgage", amount=Decimal("2160.00"), currency="BRL", type="debit", frequency="monthly",
+            day_of_month=15, start_date=MONTH, next_occurrence=add_months(MONTH, 1).replace(day=15), is_active=True,
+        )
+    )
+    session.add(_budget(user_id, ws, debts, "5000.00"))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    later = plan.months[2]
+    line = later.budget_lines[0]
+    assert line.dated == Decimal("2160.00")
+    assert line.remaining == Decimal("2840.00")
+    assert later.outflow == Decimal("5000.00")
+
+
+@pytest.mark.asyncio
+async def test_this_month_counts_what_already_went_out(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    fun = _category(user_id, ws, "Leisure")
+    session.add(fun)
+    session.add(_tx(user_id, ws, checking, "BAR", "400.00", MONTH, category_id=fun.id))
+    session.add(_budget(user_id, ws, fun, "1000.00"))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    line = plan.months[0].budget_lines[0]
+    assert line.actual == Decimal("400.00")
+    if TODAY < _end_of(MONTH):
+        assert line.remaining == Decimal("600.00")
+
+
+@pytest.mark.asyncio
+async def test_a_one_month_budget_lands_only_in_that_month(session):
+    user_id, ws, _, _, _ = await _workspace(session)
+    tax = _category(user_id, ws, "Property tax")
+    session.add(tax)
+    march = add_months(MONTH, 3)
+    session.add(_budget(user_id, ws, tax, "1200.00", month=march, recurring=False))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    assert plan.months[3].budget_spending == Decimal("1200.00")
+    assert plan.months[2].budget_spending == Decimal("0.00")
+    assert plan.months[4].budget_spending == Decimal("0.00")
+
+
+@pytest.mark.asyncio
+async def test_budgeted_spending_usually_on_the_card_goes_to_its_bill(session):
+    user_id, ws, _, _, card = await _workspace(session)
+    groceries = _category(user_id, ws, "Groceries")
+    session.add(groceries)
+    session.add(_card_tx(user_id, ws, card, "MARKET", "300.00", TODAY - timedelta(days=10), category_id=groceries.id))
+    session.add(_budget(user_id, ws, groceries, "900.00"))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    assert all(m.budget_spending == Decimal("0.00") for m in plan.months)
+    full_cycle = [b for b in plan.bills if b.due_date >= add_months(MONTH, 3)]
+    assert full_cycle
+    # A whole cycle of the card holds about one month of the budget.
+    assert Decimal("850") <= full_cycle[0].budgeted <= Decimal("950")
+    assert full_cycle[0].typical == Decimal("0.00")
+
+
+def _end_of(m):
+    return add_months(m, 1) - timedelta(days=1)
