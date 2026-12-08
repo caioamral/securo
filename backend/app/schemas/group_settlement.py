@@ -32,6 +32,9 @@ class GroupSettlementCreate(GroupSettlementBase):
     # `transaction_id` directly.
     account_id: Optional[uuid.UUID] = None
     description: Optional[str] = None
+    # False records the settlement only: no credit is created on the
+    # receiver's account (the money is tracked elsewhere, or not at all).
+    create_receiver_transaction: bool = True
 
 
 class GroupSettlementUpdate(BaseModel):

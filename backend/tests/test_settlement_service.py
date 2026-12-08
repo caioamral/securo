@@ -4,6 +4,7 @@ from decimal import Decimal
 
 import bcrypt as _bcrypt
 import pytest
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.account import Account
@@ -400,6 +401,45 @@ async def test_receiver_credit_lands_on_owner_when_self_member_unlinked(
     assert receiver_tx.account_id == owner_account.id
     assert receiver_tx.type == "credit"
     assert receiver_tx.amount == Decimal("20.00")
+
+
+@pytest.mark.asyncio
+async def test_receiver_credit_skipped_when_opted_out(
+    session: AsyncSession, test_user, test_workspace
+):
+    """create_receiver_transaction=False records the settlement (the
+    balance clears) without a credit on the receiver's account."""
+    await _make_account(session, test_user.id)
+    group = await group_service.create_group(
+        session, test_workspace.id, test_user.id, GroupCreate(name="NoTx")
+    )
+    owner_self = await group_service.create_member(
+        session, group.id, test_workspace.id, GroupMemberCreate(name="Me", is_self=True)
+    )
+    friend = await group_service.create_member(
+        session, group.id, test_workspace.id, GroupMemberCreate(name="Friend")
+    )
+    assert owner_self is not None and friend is not None
+
+    before = await session.scalar(select(func.count()).select_from(Transaction))
+    s = await settlement_service.create_settlement(
+        session,
+        group.id,
+        test_workspace.id,
+        test_user.id,
+        GroupSettlementCreate(
+            from_member_id=friend.id,
+            to_member_id=owner_self.id,
+            amount=Decimal("20.00"),
+            currency="USD",
+            date=date.today(),
+            create_receiver_transaction=False,
+        ),
+    )
+    assert s is not None
+    assert s.receiver_transaction_id is None
+    after = await session.scalar(select(func.count()).select_from(Transaction))
+    assert after == before
 
 
 @pytest.mark.asyncio

@@ -310,6 +310,7 @@ async def create_settlement(
     payload = data.model_dump()
     account_id = payload.pop("account_id", None)
     description = payload.pop("description", None)
+    create_receiver_tx = payload.pop("create_receiver_transaction", True)
 
     # Resolve member metadata once — we need names for descriptions
     # and the to_member's linked_user_id for the receiver-side credit.
@@ -365,7 +366,11 @@ async def create_settlement(
     # user and has a checking/savings account, record the cash-in side
     # so their books reflect the actual money received. Not when the
     # receiver linked the transaction that really arrived.
-    if receiver_tx_id is None and receiver_user_id is not None:
+    if (
+        receiver_tx_id is None
+        and receiver_user_id is not None
+        and create_receiver_tx
+    ):
         receiver_desc = description or f"Acerto · {group.name} · {from_name}"
         receiver_tx = await _create_receiver_credit(
             session,
