@@ -3005,7 +3005,9 @@
     "progress": "{{paid}} of {{total}} · ends {{end}}",
     "progressNoEnd": "{{paid}} of {{total}}",
     "perMonthSuffix": "/mo",
-    "loans": "Loans"
+    "loans": "Loans",
+    "byCategory": "По категориям",
+    "byCategoryLeft": "осталось {{amount}}"
   },
   "splitGroups": {
     "searchPlaceholder": "Поиск групп...",

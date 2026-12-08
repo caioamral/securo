@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { recurring as recurringApi } from '@/lib/api'
+import { categories as categoriesApi, recurring as recurringApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -28,6 +28,8 @@ export function InstallmentsOverview() {
     queryFn: () => recurringApi.installments(),
   })
 
+  const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: categoriesApi.list })
+
   const currency = data?.currency ?? 'BRL'
   const money = (v: string | number | null | undefined, cur = currency) =>
     mask(formatCurrency(Number(v ?? 0), cur, locale))
@@ -46,6 +48,8 @@ export function InstallmentsOverview() {
   const months = data.committed_by_month
   const peak = Math.max(1, ...months.map((m) => Number(m.amount)))
   const first = months[0]
+  const byCategory = data.by_category ?? []
+  const categoryPeak = Math.max(1, ...byCategory.map((c) => Number(c.remaining_amount)))
 
   return (
     <div className="space-y-4">
@@ -95,6 +99,37 @@ export function InstallmentsOverview() {
               <p className="pt-1 text-xs text-muted-foreground">{t('recurringOverview.nextMonthsHint')}</p>
             </div>
           </div>
+
+          {byCategory.length > 0 && (
+            <div className="rounded-xl border border-border bg-card p-5 space-y-2">
+              <p className="text-sm font-medium">{t('recurringOverview.byCategory')}</p>
+              {byCategory.map((c) => (
+                <div key={c.category_id ?? 'none'} className="flex items-center justify-between gap-3 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">
+                      {categories.find((x) => x.id === c.category_id)?.name ?? t('recurringOverview.noCategory')}
+                      <span className="font-normal text-muted-foreground"> · {c.purchase_count}</span>
+                    </p>
+                    <div className="mt-1 h-1.5 max-w-xs overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${(Number(c.remaining_amount) / categoryPeak) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className="text-right tabular-nums">
+                    <p className="font-semibold">
+                      {money(c.monthly_amount)}
+                      <span className="text-xs font-normal text-muted-foreground">{t('recurringOverview.perMonthSuffix')}</span>
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {t('recurringOverview.byCategoryLeft', { amount: money(c.remaining_amount) })}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="rounded-xl border border-border bg-card">
             <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">

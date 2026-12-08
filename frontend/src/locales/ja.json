@@ -2966,7 +2966,9 @@
     "progress": "{{paid}} of {{total}} · ends {{end}}",
     "progressNoEnd": "{{paid}} of {{total}}",
     "perMonthSuffix": "/mo",
-    "loans": "Loans"
+    "loans": "Loans",
+    "byCategory": "カテゴリ別",
+    "byCategoryLeft": "残り {{amount}}"
   },
   "splitGroups": {
     "searchPlaceholder": "グループを検索...",

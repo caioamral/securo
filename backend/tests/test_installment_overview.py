@@ -140,3 +140,42 @@ async def test_the_route_lists_a_configured_loan(client: AsyncClient, auth_heade
     assert loan["total_payments"] == 12
     assert loan["monthly_payment"] > 0
     assert date.fromisoformat(loan["payoff_date"]) > app_today() - timedelta(days=1)
+
+
+@pytest.mark.asyncio
+async def test_a_card_line_with_only_a_text_mark_is_an_installment_purchase(session):
+    # Some connectors (C6) send no installment metadata, only "LOJA 03/10".
+    user_id, ws, card, _ = await _card_workspace(session)
+    for n, charged in ((3, date(2026, 10, 5)), (4, date(2026, 11, 5)), (5, date(2026, 12, 5))):
+        session.add(_tx(user_id, ws, card, f"LOJA EXEMPLO {n:02d}/10", "200.00", charged))
+    await session.commit()
+
+    result = await installment_overview(session, ws.id, reference_date=TODAY)
+
+    [purchase] = result.purchases
+    assert purchase.description == "LOJA EXEMPLO"
+    assert (purchase.paid_installments, purchase.total_installments) == (5, 10)
+    assert purchase.remaining_amount == Decimal("1000.00")
+    assert purchase.ends_on == date(2027, 5, 5)
+
+
+@pytest.mark.asyncio
+async def test_remaining_installments_are_summed_by_category(session):
+    from app.models.category import Category
+
+    user_id, ws, card, _ = await _card_workspace(session)
+    cat = Category(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Casa", icon="home", color="#000000")
+    session.add(cat)
+    await session.flush()
+    for name, amount, category in (("SOFA", "300.00", cat.id), ("TENIS", "100.00", cat.id), ("CURSO", "50.00", None)):
+        session.add(_parcel(user_id, ws, card, f"{name} 01/04", amount, 1, 4, date(2026, 12, 3), date(2026, 12, 3), category_id=category))
+    await session.commit()
+
+    result = await installment_overview(session, ws.id, reference_date=TODAY)
+
+    by = {c.category_id: c for c in result.by_category}
+    assert (by[cat.id].purchase_count, by[cat.id].monthly_amount, by[cat.id].remaining_amount) == (
+        2, Decimal("400.00"), Decimal("1200.00"),
+    )
+    assert (by[None].purchase_count, by[None].remaining_amount) == (1, Decimal("150.00"))
+    assert result.by_category[0].category_id == cat.id

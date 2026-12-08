@@ -2989,7 +2989,9 @@
     "progress": "{{paid}} of {{total}} · ends {{end}}",
     "progressNoEnd": "{{paid}} of {{total}}",
     "perMonthSuffix": "/mo",
-    "loans": "Loans"
+    "loans": "Loans",
+    "byCategory": "לפי קטגוריה",
+    "byCategoryLeft": "נותרו {{amount}}"
   },
   "splitGroups": {
     "searchPlaceholder": "חיפוש קבוצות...",

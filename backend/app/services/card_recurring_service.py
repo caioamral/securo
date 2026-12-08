@@ -62,20 +62,24 @@ _IFOOD_CLUB = re.compile(r"^\s*ifd\s*\*\s*ifood\s*club", re.IGNORECASE)
 _INSTALLMENT_MARK = re.compile(r"\b(parc(?:ela)?\.?\s*)?(\d{1,2})/(\d{1,2})\b", re.IGNORECASE)
 
 
-def _has_installment_mark(text: str, charged_on: date) -> bool:
-    """ "03/06" is installment 3 of 6. "28/01" (no installment 28 of 1) and the
+def installment_from_text(text: str, charged_on: date) -> Optional[tuple[int, int]]:
+    """(number, total) of the first installment mark in a card line, or None.
+
+    "03/06" is installment 3 of 6. "28/01" (no installment 28 of 1) and the
     charge's own day/month are dates, unless labelled: "PARCELA 01/03".
 
     ponytail: any other date on the line (05/12 on a charge of 07/12) still
     reads as an installment; bank installment metadata is checked first.
     """
     own_date = (charged_on.day, charged_on.month)
-    return any(
-        1 <= int(n) <= int(total)
-        and int(total) >= 2
-        and (label or (int(n), int(total)) != own_date)
-        for label, n, total in _INSTALLMENT_MARK.findall(text)
-    )
+    for label, n, total in _INSTALLMENT_MARK.findall(text):
+        if 1 <= int(n) <= int(total) and int(total) >= 2 and (label or (int(n), int(total)) != own_date):
+            return int(n), int(total)
+    return None
+
+
+def _has_installment_mark(text: str, charged_on: date) -> bool:
+    return installment_from_text(text, charged_on) is not None
 
 
 _NOISE = re.compile(

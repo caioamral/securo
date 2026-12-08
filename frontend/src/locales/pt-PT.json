@@ -2974,7 +2974,9 @@
     "progress": "{{paid}} de {{total}} · acaba em {{end}}",
     "progressNoEnd": "{{paid}} de {{total}}",
     "perMonthSuffix": "/mês",
-    "loans": "Financiamentos"
+    "loans": "Financiamentos",
+    "byCategory": "Por categoria",
+    "byCategoryLeft": "{{amount}} restantes"
   },
   "splitGroups": {
     "searchPlaceholder": "Pesquisar grupos...",

@@ -26,6 +26,15 @@ class InstallmentPurchase(BaseModel):
     monthly_amount: Optional[Decimal] = None
 
 
+class InstallmentCategory(BaseModel):
+    """What the purchases of one category still commit, in the workspace currency."""
+
+    category_id: Optional[uuid.UUID] = None  # None: purchases without a category
+    purchase_count: int
+    monthly_amount: Decimal
+    remaining_amount: Decimal
+
+
 class CommittedMonth(BaseModel):
     month: date  # first day of the month
     amount: Decimal
@@ -48,6 +57,7 @@ class InstallmentOverviewResponse(BaseModel):
     # Installments already due in each of the next months, in the workspace currency.
     committed_by_month: list[CommittedMonth]
     remaining_total: Decimal
+    by_category: list[InstallmentCategory] = Field(default_factory=list)
     last_ends_on: Optional[date] = None
     loans: list[LoanOverview] = Field(default_factory=list)
     unconverted_currencies: list[str] = Field(default_factory=list)

@@ -19,7 +19,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
@@ -28,11 +28,12 @@ from app.models.transaction import Transaction
 from app.models.workspace import Workspace
 from app.schemas.installments import (
     CommittedMonth,
+    InstallmentCategory,
     InstallmentOverviewResponse,
     InstallmentPurchase,
     LoanOverview,
 )
-from app.services.card_recurring_service import _INSTALLMENT_MARK, brand_key
+from app.services.card_recurring_service import _INSTALLMENT_MARK, brand_key, installment_from_text
 from app.services.loan_schedule import add_months
 from app.services.recurring_detector_service import amount_in_currency
 
@@ -47,16 +48,30 @@ def _month(d: date) -> date:
 CLUSTER_GAP_DAYS = 40  # billing dates drift a few days from one installment to the next
 
 
+def _installment(tx: Transaction) -> Optional[tuple[int, int]]:
+    """(number, total) from the bank's metadata, else from the mark its line prints.
+
+    Some card connectors (C6 among them) send no installment metadata, only
+    "LOJA 03/10" in the description.
+    """
+    if tx.installment_number is not None and tx.total_installments and tx.total_installments > 1:
+        return int(tx.installment_number), int(tx.total_installments)
+    for text in (tx.description, tx.payee):
+        if text and (found := installment_from_text(text, tx.date)):
+            return found
+    return None
+
+
 def _purchase_key(tx: Transaction) -> str:
     """A manual series is its own purchase; the rest are told apart later (_group_purchases)."""
     if tx.installment_series_id:
         return f"series:{tx.installment_series_id}"
-    return f"card:{tx.account_id}:{brand_key(tx.description or '')}:{tx.total_installments}"
+    return f"card:{tx.account_id}:{brand_key(tx.description or '')}:{(_installment(tx) or (0, 0))[1]}"
 
 
 def _first_charge(tx: Transaction) -> date:
     """When installment 1 of this purchase was charged, going by this row's own number."""
-    return add_months(tx.date, -(int(tx.installment_number or 1) - 1))
+    return add_months(tx.date, -((_installment(tx) or (1, 1))[0] - 1))
 
 
 def _group_purchases(rows: list[Transaction]) -> list[list[Transaction]]:
@@ -94,6 +109,22 @@ def _group_purchases(rows: list[Transaction]) -> list[list[Transaction]]:
 def _clean_description(text: str) -> str:
     """The purchase's name without the "08/10" its rows print."""
     return " ".join(_INSTALLMENT_MARK.sub("", text).split()) or text
+
+
+def _by_category(purchases: list[InstallmentPurchase]) -> list[InstallmentCategory]:
+    totals: dict[Optional[uuid.UUID], list] = defaultdict(lambda: [0, Decimal("0"), Decimal("0")])
+    for p in purchases:
+        entry = totals[p.category_id]
+        entry[0] += 1
+        entry[1] += p.monthly_amount or Decimal("0")
+        entry[2] += p.remaining_amount or Decimal("0")
+    return sorted(
+        (
+            InstallmentCategory(category_id=cid, purchase_count=n, monthly_amount=monthly, remaining_amount=left)
+            for cid, (n, monthly, left) in totals.items()
+        ),
+        key=lambda c: -c.remaining_amount,
+    )
 
 
 async def _loans(session: AsyncSession, workspace_id: uuid.UUID) -> list[LoanOverview]:
@@ -137,18 +168,23 @@ async def installment_overview(
     workspace = await session.get(Workspace, workspace_id)
     currency = workspace.default_currency if workspace else "BRL"
 
-    rows = (
+    structured = and_(Transaction.total_installments > 1, Transaction.installment_number.is_not(None))
+    # A card line can carry only a text mark ("LOJA 03/10"): read those too.
+    marked = and_(Account.type == "credit_card", Transaction.description.like("%/%"))
+    found = (
         await session.execute(
-            select(Transaction).where(
+            select(Transaction)
+            .join(Account, Account.id == Transaction.account_id)
+            .where(
                 Transaction.workspace_id == workspace_id,
-                Transaction.total_installments > 1,
-                Transaction.installment_number.is_not(None),
+                or_(structured, marked),
                 Transaction.type == "debit",
                 Transaction.is_ignored.is_(False),
                 Transaction.date >= today - timedelta(days=LOOKBACK_DAYS),
             )
         )
     ).scalars().all()
+    rows = [tx for tx in found if _installment(tx)]
 
     groups = _group_purchases(list(rows))
 
@@ -159,11 +195,11 @@ async def installment_overview(
     window = {add_months(first_month, n) for n in range(COMMITTED_MONTHS)}
 
     for group in groups:
-        # The query keeps only rows that carry both numbers.
+        # Only rows with an installment number were kept.
         by_number: dict[int, Transaction] = {
-            int(tx.installment_number or 0): tx for tx in sorted(group, key=lambda t: t.date)
+            (_installment(tx) or (0, 0))[0]: tx for tx in sorted(group, key=lambda t: t.date)
         }
-        total = max(int(tx.total_installments or 0) for tx in group)
+        total = max((_installment(tx) or (0, 0))[1] for tx in group)
         latest_number = max(by_number)
         latest = by_number[latest_number]
         paid = max((n for n, tx in by_number.items() if tx.date <= today), default=0)
@@ -206,6 +242,7 @@ async def installment_overview(
         )
 
     purchases.sort(key=lambda p: (-(p.monthly_amount or 0), p.ends_on))
+    by_category = _by_category(purchases)
     return InstallmentOverviewResponse(
         workspace_id=workspace_id,
         currency=currency,
@@ -214,6 +251,7 @@ async def installment_overview(
             CommittedMonth(month=m, amount=committed.get(m, Decimal("0")).quantize(Decimal("0.01")))
             for m in sorted(window)
         ],
+        by_category=by_category,
         remaining_total=sum((p.remaining_amount or Decimal("0") for p in purchases), Decimal("0")),
         last_ends_on=max((p.ends_on for p in purchases), default=None),
         loans=await _loans(session, workspace_id),
