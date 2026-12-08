@@ -169,13 +169,10 @@ async def _loans(session: AsyncSession, workspace_id: uuid.UUID) -> list[LoanOve
     return loans
 
 
-async def installment_overview(
-    session: AsyncSession, workspace_id: uuid.UUID, reference_date: Optional[date] = None
-) -> InstallmentOverviewResponse:
-    today = reference_date or app_today()
-    workspace = await session.get(Workspace, workspace_id)
-    currency = workspace.default_currency if workspace else "BRL"
-
+async def _purchase_groups(
+    session: AsyncSession, workspace_id: uuid.UUID, today: date
+) -> list[list[Transaction]]:
+    """The rows of each installment purchase, one list per purchase."""
     structured = and_(Transaction.total_installments > 1, Transaction.installment_number.is_not(None))
     # A card line can carry only a text mark ("LOJA 03/10"): read those too.
     marked = and_(Account.type == "credit_card", Transaction.description.like("%/%"))
@@ -193,8 +190,43 @@ async def installment_overview(
         )
     ).scalars().all()
     rows = [tx for tx in found if _installment(tx)]
+    return _group_purchases(list(rows))
 
-    groups = _group_purchases(list(rows))
+
+async def projected_installment_charges(
+    session: AsyncSession, workspace_id: uuid.UUID, reference_date: Optional[date] = None
+) -> list[tuple[uuid.UUID, date, Transaction]]:
+    """Installments still to come that have no row yet: (account, charge date,
+    the latest row seen, whose amount and currency they repeat).
+
+    A manual series already has a row for each future installment, so it adds
+    nothing here; a synced purchase is projected a month apart from its latest
+    installment, as the overview does.
+    """
+    today = reference_date or app_today()
+    charges: list[tuple[uuid.UUID, date, Transaction]] = []
+    for group in await _purchase_groups(session, workspace_id, today):
+        by_number: dict[int, Transaction] = {
+            (_installment(tx) or (0, 0))[0]: tx for tx in sorted(group, key=lambda t: t.date)
+        }
+        total = max((_installment(tx) or (0, 0))[1] for tx in group)
+        latest_number = max(by_number)
+        latest = by_number[latest_number]
+        for number in range(latest_number + 1, total + 1):
+            due = add_months(latest.date, number - latest_number)
+            if due > today:
+                charges.append((latest.account_id, due, latest))
+    return charges
+
+
+async def installment_overview(
+    session: AsyncSession, workspace_id: uuid.UUID, reference_date: Optional[date] = None
+) -> InstallmentOverviewResponse:
+    today = reference_date or app_today()
+    workspace = await session.get(Workspace, workspace_id)
+    currency = workspace.default_currency if workspace else "BRL"
+
+    groups = await _purchase_groups(session, workspace_id, today)
 
     purchases: list[InstallmentPurchase] = []
     committed: dict[date, Decimal] = defaultdict(Decimal)

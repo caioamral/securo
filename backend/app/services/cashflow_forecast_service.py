@@ -240,6 +240,41 @@ def _is_manual_bill_payment(name_key: str, amount: Decimal, rule: dict) -> bool:
     )
 
 
+async def liquid_and_card_balances(
+    session: AsyncSession, accounts: list[dict], base_currency: str, today: date
+) -> tuple[Decimal, Decimal, set[str]]:
+    """Money in liquid accounts, and card debt kept apart, in ``base_currency``.
+
+    Cards on one consolidated credit line each carry the whole line's debt,
+    so the line is counted once, as on the dashboard. Amounts with no FX rate
+    are left out and their currency returned instead of counted 1:1 (#574).
+    """
+    liquid = Decimal("0.00")
+    card = Decimal("0.00")
+    unconverted: set[str] = set()
+    seen_shared_lines: set[str] = set()
+    for acc in accounts:
+        is_card = acc["type"] == "credit_card"
+        if not is_card and acc["type"] not in _LIQUID_ACCOUNT_TYPES:
+            continue
+        shared_line = acc.get("shared_balance_group") if is_card else None
+        if shared_line:
+            if shared_line in seen_shared_lines:
+                continue
+            seen_shared_lines.add(shared_line)
+        value, _ = await convert_or_none(
+            session, Decimal(str(acc["current_balance"])), acc["currency"], base_currency, today
+        )
+        if value is None:
+            unconverted.add(acc["currency"])
+            continue
+        if is_card:
+            card += value
+        else:
+            liquid += value
+    return liquid.quantize(Decimal("0.01")), card.quantize(Decimal("0.01")), unconverted
+
+
 async def generate_cashflow_forecast(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -266,38 +301,9 @@ async def generate_cashflow_forecast(
     # can put a solvent user at zero; new card purchases still reach the burn.
     # Amounts with no FX rate are left out and reported instead of counted 1:1
     # (#574).
-    starting_liquid_balance = Decimal("0.00")
-    credit_card_balance = Decimal("0.00")
-    unconverted_currencies: set[str] = set()
-    seen_shared_lines: set[str] = set()
-    for acc in accounts:
-        is_card = acc["type"] == "credit_card"
-        if not is_card and acc["type"] not in _LIQUID_ACCOUNT_TYPES:
-            continue
-        # Cards on one consolidated credit line each carry the whole line's
-        # debt, so the line is counted once, as on the dashboard.
-        shared_line = acc.get("shared_balance_group") if is_card else None
-        if shared_line:
-            if shared_line in seen_shared_lines:
-                continue
-            seen_shared_lines.add(shared_line)
-        balance_val, _ = await convert_or_none(
-            session,
-            Decimal(str(acc["current_balance"])),
-            acc["currency"],
-            base_currency,
-            today,
-        )
-        if balance_val is None:
-            unconverted_currencies.add(acc["currency"])
-            continue
-        if is_card:
-            credit_card_balance += balance_val
-        else:
-            starting_liquid_balance += balance_val
-
-    starting_liquid_balance = starting_liquid_balance.quantize(Decimal("0.01"))
-    credit_card_balance = credit_card_balance.quantize(Decimal("0.01"))
+    starting_liquid_balance, credit_card_balance, unconverted_currencies = await liquid_and_card_balances(
+        session, accounts, base_currency, today
+    )
 
     # 2. Fetch manual recurring transactions in workspace
     rec_query = select(RecurringTransaction).where(
