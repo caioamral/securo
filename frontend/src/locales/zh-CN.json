@@ -2966,7 +2966,9 @@
     "progress": "{{paid}} of {{total}} · ends {{end}}",
     "progressNoEnd": "{{paid}} of {{total}}",
     "perMonthSuffix": "/mo",
-    "loans": "Loans"
+    "loans": "Loans",
+    "byCategory": "按类别",
+    "byCategoryLeft": "剩余 {{amount}}"
   },
   "splitGroups": {
     "searchPlaceholder": "搜索群组…",

@@ -1537,12 +1537,20 @@ export interface LoanOverview {
   payoff_date: string | null
 }
 
+export interface InstallmentCategory {
+  category_id: string | null
+  purchase_count: number
+  monthly_amount: string
+  remaining_amount: string
+}
+
 export interface InstallmentOverviewResponse {
   workspace_id: string
   currency: string
   purchases: InstallmentPurchase[]
   committed_by_month: { month: string; amount: string }[]
   remaining_total: string
+  by_category?: InstallmentCategory[]
   last_ends_on: string | null
   loans: LoanOverview[]
   unconverted_currencies: string[]

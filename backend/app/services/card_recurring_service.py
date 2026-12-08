@@ -24,7 +24,7 @@ import uuid
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Callable, Optional, TypeVar
+from typing import Optional
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,10 +35,9 @@ from app.models.account import Account
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
 from app.schemas.forecast import CardRecurringItem, CardRecurringKindEnum, CardRecurringResponse
-from app.services.recurring_detector_service import amount_in_currency, pnl_transaction_amounts
+from app.services.recurring_detector_service import amount_bands, amount_in_currency, pnl_transaction_amounts
 
 LOOKBACK_DAYS = 365
-BAND_TOLERANCE = Decimal("0.20")  # a price increase up to 20% stays in its band
 SUBSCRIPTION_MIN_CHARGES = 3
 SUBSCRIPTION_GAP_DAYS = (25, 35)  # days between two monthly charges
 SUBSCRIPTION_MONTHLY_GAP_SHARE = 2 / 3  # of the gaps; the rest may be a skipped month
@@ -63,20 +62,24 @@ _IFOOD_CLUB = re.compile(r"^\s*ifd\s*\*\s*ifood\s*club", re.IGNORECASE)
 _INSTALLMENT_MARK = re.compile(r"\b(parc(?:ela)?\.?\s*)?(\d{1,2})/(\d{1,2})\b", re.IGNORECASE)
 
 
-def _has_installment_mark(text: str, charged_on: date) -> bool:
-    """ "03/06" is installment 3 of 6. "28/01" (no installment 28 of 1) and the
+def installment_from_text(text: str, charged_on: date) -> Optional[tuple[int, int]]:
+    """(number, total) of the first installment mark in a card line, or None.
+
+    "03/06" is installment 3 of 6. "28/01" (no installment 28 of 1) and the
     charge's own day/month are dates, unless labelled: "PARCELA 01/03".
 
     ponytail: any other date on the line (05/12 on a charge of 07/12) still
     reads as an installment; bank installment metadata is checked first.
     """
     own_date = (charged_on.day, charged_on.month)
-    return any(
-        1 <= int(n) <= int(total)
-        and int(total) >= 2
-        and (label or (int(n), int(total)) != own_date)
-        for label, n, total in _INSTALLMENT_MARK.findall(text)
-    )
+    for label, n, total in _INSTALLMENT_MARK.findall(text):
+        if 1 <= int(n) <= int(total) and int(total) >= 2 and (label or (int(n), int(total)) != own_date):
+            return int(n), int(total)
+    return None
+
+
+def _has_installment_mark(text: str, charged_on: date) -> bool:
+    return installment_from_text(text, charged_on) is not None
 
 
 _NOISE = re.compile(
@@ -102,9 +105,6 @@ _GENERIC_WORDS = {
     "restaurante",
     "supermercado",
 }
-
-T = TypeVar("T")
-
 
 def brand_key(description: str) -> str:
     """The first significant word of a card line, lowercased."""
@@ -132,21 +132,6 @@ def brand_key(description: str) -> str:
             return f"{significant[0]} {significant[1]}"
         return significant[0]
     return words[0] if words else description.strip().lower()
-
-
-def amount_bands(items: list[T], amount: Callable[[T], Decimal] = lambda x: x) -> list[list[T]]:
-    """Group items whose amounts are within BAND_TOLERANCE of their band's median."""
-    bands: list[list[T]] = []
-    for item in sorted(items, key=amount):
-        value = amount(item)
-        for band in bands:
-            median = statistics.median([amount(x) for x in band])
-            if abs(value - median) <= median * BAND_TOLERANCE:
-                band.append(item)
-                break
-        else:
-            bands.append([item])
-    return bands
 
 
 def _months(rows: list[tuple[Transaction, Decimal]]) -> int:

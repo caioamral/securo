@@ -1,11 +1,12 @@
 import calendar
 import math
 import re
+import statistics
 import unicodedata
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Optional
+from typing import Callable, Optional, TypeVar
 
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -56,6 +57,52 @@ MIN_OCCURRENCES_BY_CADENCE = {
     CadenceEnum.SEMI_ANNUAL: 2,
     CadenceEnum.ANNUAL: 2,
 }
+
+
+BAND_TOLERANCE = Decimal("0.20")  # a price increase up to 20% stays in its band
+# More charges a month than this from one merchant means several plans at once.
+CONCURRENT_PLANS_PER_MONTH = 1.2
+
+T = TypeVar("T")
+
+
+def amount_bands(items: list[T], amount: Callable[[T], Decimal] = lambda x: x) -> list[list[T]]:
+    """Group items whose amounts are within BAND_TOLERANCE of their band's median."""
+    bands: list[list[T]] = []
+    for item in sorted(items, key=amount):
+        value = amount(item)
+        for band in bands:
+            median = statistics.median([amount(x) for x in band])
+            if abs(value - median) <= median * BAND_TOLERANCE:
+                band.append(item)
+                break
+        else:
+            bands.append([item])
+    return bands
+
+
+def _charges_per_month(txs: list[Transaction]) -> float:
+    return len(txs) / len({(tx.date.year, tx.date.month) for tx in txs})
+
+
+def split_concurrent_plans(
+    txs: list[Transaction], amounts: dict[uuid.UUID, Decimal], min_occurrences: int
+) -> list[list[Transaction]]:
+    """One merchant billing several plans at once (three pets, three lines)
+    is several recurrences, not one with the average of their prices.
+
+    A merchant charged more than about once a month is split by amount band.
+    The split stands only when every band that repeats is itself about once
+    a month; otherwise (a weekly coffee at varying prices) the merchant
+    stays whole.
+    """
+    if _charges_per_month(txs) <= CONCURRENT_PLANS_PER_MONTH:
+        return [txs]
+    bands = amount_bands(txs, amount=lambda tx: abs(amounts[tx.id]))
+    plans = [band for band in bands if len(band) >= min_occurrences]
+    if len(plans) < 2 or any(_charges_per_month(band) > CONCURRENT_PLANS_PER_MONTH for band in plans):
+        return [txs]
+    return plans
 
 
 DATE_AND_ID_CLEANUP_REGEX = re.compile(r"(\b\d{2}/\d{2}\b|\b\d{4}-\d{2}-\d{2}\b|#\s*\w+|\b\d{4,}\b|\*+)", re.IGNORECASE)
@@ -257,12 +304,19 @@ async def detect_recurring_patterns(
         key = (merchant_key(raw_name), direction)
         clusters.setdefault(key, []).append(tx)
 
+    # A merchant billing several plans at once is one cluster per plan.
+    plan_clusters: list[tuple[FlowDirectionEnum, list[Transaction]]] = [
+        (direction, plan)
+        for (_cluster_key, direction), cluster in clusters.items()
+        for plan in split_concurrent_plans(cluster, reportable_amounts, min_occurrences)
+    ]
+
     detected_items: list[DetectedRecurringItem] = []
     total_monthly_sub_cost = Decimal("0.00")
     total_annual_sub_cost = Decimal("0.00")
     active_subs_count = 0
 
-    for (_cluster_key, direction), tx_list in clusters.items():
+    for direction, tx_list in plan_clusters:
         if len(tx_list) < min_occurrences:
             continue
 

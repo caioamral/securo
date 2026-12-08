@@ -3128,7 +3128,9 @@
     "progress": "{{paid}} of {{total}} · ends {{end}}",
     "progressNoEnd": "{{paid}} of {{total}}",
     "perMonthSuffix": "/mo",
-    "loans": "Loans"
+    "loans": "Loans",
+    "byCategory": "Podle kategorie",
+    "byCategoryLeft": "zbývá {{amount}}"
   },
   "splitGroups": {
     "searchPlaceholder": "Hledat skupiny...",

@@ -4,7 +4,10 @@ import { screen } from '@testing-library/react'
 import { InstallmentsOverview } from '@/components/installments-overview'
 import { renderWithProviders, t } from '@/test/utils'
 
-const api = vi.hoisted(() => ({ recurring: { installments: vi.fn() } }))
+const api = vi.hoisted(() => ({
+  recurring: { installments: vi.fn() },
+  categories: { list: vi.fn().mockResolvedValue([{ id: 'cat-1', name: 'Casa' }]) },
+}))
 vi.mock('@/lib/api', () => api)
 vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
 vi.mock('@/hooks/use-privacy-mode', () => ({
@@ -29,7 +32,12 @@ describe('InstallmentsOverview', () => {
       committed_by_month: [
         { month: '2027-01-01', amount: '2525.00' }, { month: '2027-02-01', amount: '2465.00' },
       ],
-      remaining_total: '16325.00', last_ends_on: '2027-09-10',
+      remaining_total: '16325.00',
+      by_category: [
+        { category_id: 'cat-1', purchase_count: 2, monthly_amount: '1418.00', remaining_amount: '9000.00' },
+        { category_id: null, purchase_count: 1, monthly_amount: '1107.00', remaining_amount: '7325.00' },
+      ],
+      last_ends_on: '2027-09-10',
       loans: [{ account_id: 'l', name: 'Crédito Imobiliário', currency: 'BRL', monthly_payment: 4872, payments_made: 40, total_payments: 235, payoff_date: '2043-04-10' }],
       unconverted_currencies: [],
     })
@@ -40,6 +48,11 @@ describe('InstallmentsOverview', () => {
     expect(screen.getByText(t('recurringOverview.progress', { paid: 8, total: 10, end: 'Feb 2027' }))).toBeInTheDocument()
     expect(screen.getByText('Crédito Imobiliário')).toBeInTheDocument()
     expect(screen.getByText(t('recurringOverview.progress', { paid: 40, total: 235, end: 'Apr 2043' }))).toBeInTheDocument()
+
+    expect(screen.getByText(t('recurringOverview.byCategory'))).toBeInTheDocument()
+    expect(screen.getByText('Casa')).toBeInTheDocument()
+    expect(screen.getByText(t('recurringOverview.byCategoryLeft', { amount: 'R$9,000.00' }))).toBeInTheDocument()
+    expect(screen.getByText(t('recurringOverview.noCategory'))).toBeInTheDocument()
 
     const names = () => screen.getAllByText(/macbook avaaz|punta vidal|fifo pneus/).map((el) => el.textContent)
     expect(names()).toEqual(['macbook avaaz', 'punta vidal', 'fifo pneus'])
