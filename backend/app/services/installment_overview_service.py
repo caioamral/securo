@@ -45,6 +45,10 @@ def _month(d: date) -> date:
     return d.replace(day=1)
 
 
+# Two purchases of one shop and count on the same day (two pharmacy buys in
+# 2x) differ in price; a purchase's own installments differ by cents at most.
+ROUNDING_CENTS = Decimal("0.05")
+PRICE_TOLERANCE = Decimal("0.01")
 CLUSTER_GAP_DAYS = 40  # billing dates drift a few days from one installment to the next
 
 
@@ -93,16 +97,19 @@ def _group_purchases(rows: list[Transaction]) -> list[list[Transaction]]:
         if key.startswith("series:"):
             purchases.append(group)
             continue
-        clusters: list[tuple[date, list[Transaction]]] = []
+        clusters: list[tuple[date, Decimal, list[Transaction]]] = []
         for tx in sorted(group, key=_first_charge):
             start = _first_charge(tx)
-            for first, members in clusters:
-                if abs((start - first).days) <= CLUSTER_GAP_DAYS:
+            amount = abs(Decimal(str(tx.amount)))
+            for first, price, members in clusters:
+                if abs((start - first).days) <= CLUSTER_GAP_DAYS and abs(amount - price) <= max(
+                    ROUNDING_CENTS, price * PRICE_TOLERANCE
+                ):
                     members.append(tx)
                     break
             else:
-                clusters.append((start, [tx]))
-        purchases.extend(members for _, members in clusters)
+                clusters.append((start, amount, [tx]))
+        purchases.extend(members for _, _, members in clusters)
     return purchases
 
 

@@ -56,6 +56,7 @@ const CSV_MAPPING_FIELDS = [
   { key: 'payee', label: 'import.mapPayee' },
   { key: 'external_id', label: 'import.mapExternalId' },
   { key: 'notes', label: 'import.mapNotes' },
+  { key: 'installment', label: 'import.mapInstallment' },
 ] as const
 
 function toReviewTransactions(txns: ImportPreviewTransaction[]): ImportReviewTransaction[] {
@@ -173,6 +174,9 @@ function TransactionImportPanel() {
         fx_rate: rt.fx_rate ?? undefined,
         payee_raw: rt.payee_raw ?? undefined,
         notes: rt.notes ?? undefined,
+        installment_number: rt.installment_number ?? undefined,
+        total_installments: rt.total_installments ?? undefined,
+        installment_purchase_date: rt.installment_purchase_date ?? undefined,
         category_name: rt.category_name ?? undefined,
         category_lines: rt.category_lines ?? undefined,
         excluded: rt.excluded,

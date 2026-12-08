@@ -179,3 +179,24 @@ async def test_remaining_installments_are_summed_by_category(session):
     )
     assert (by[None].purchase_count, by[None].remaining_amount) == (1, Decimal("150.00"))
     assert result.by_category[0].category_id == cat.id
+
+
+@pytest.mark.asyncio
+async def test_two_purchases_of_one_shop_and_count_stay_two(session):
+    # Two pharmacy buys in 2x on the same day, and a price off by a cent between installments.
+    user_id, ws, card, _ = await _card_workspace(session)
+    bought = date(2026, 12, 3)
+    session.add(_parcel(user_id, ws, card, "FARMACIA UBATUBA", "76.48", 1, 2, bought, bought))
+    session.add(_parcel(user_id, ws, card, "FARMACIA UBATUBA", "84.42", 1, 2, bought, bought))
+    for n, charged, amount in ((1, date(2026, 10, 6), "115.79"), (2, date(2026, 11, 6), "115.78")):
+        session.add(_parcel(user_id, ws, card, "GIBA SERV INTELIGENTES", amount, n, 5, charged, date(2026, 10, 6)))
+    await session.commit()
+
+    result = await installment_overview(session, ws.id, reference_date=TODAY)
+
+    by_name = sorted((p.description, p.installment_amount) for p in result.purchases)
+    assert by_name == [
+        ("FARMACIA UBATUBA", Decimal("76.48")),
+        ("FARMACIA UBATUBA", Decimal("84.42")),
+        ("GIBA SERV INTELIGENTES", Decimal("115.78")),
+    ]

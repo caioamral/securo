@@ -2211,6 +2211,7 @@
     "mapPayee": "Colonne du bénéficiaire",
     "mapExternalId": "Colonne d'ID de transaction",
     "mapNotes": "Colonne des notes",
+    "mapInstallment": "Colonne de versement",
     "description": "Description",
     "errors": {
       "invalid_date": "Format de date invalide",

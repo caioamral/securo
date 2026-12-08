@@ -2206,6 +2206,7 @@
     "mapPayee": "Spalte Zahlungsempfänger",
     "mapExternalId": "Spalte Transaktions-ID",
     "mapNotes": "Spalte Notizen",
+    "mapInstallment": "Spalte Rate",
     "description": "Beschreibung",
     "errors": {
       "invalid_date": "Ungültiges Datumsformat",

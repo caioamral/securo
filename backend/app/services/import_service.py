@@ -36,6 +36,7 @@ from app.schemas.transaction_category_line import (
 from app.services import category_line_service, reconciliation_service, recurring_match_service
 from app.services.connection_service import LOCAL_IMPORT_SOURCES
 from app.services.credit_card_service import apply_effective_date
+from app.services.loan_schedule import add_months
 from app.services.category_service import get_assignable_category_ids
 from app.services.rule_engine import apply_rule_actions, evaluate_conditions, merge_notes
 from app.services.rule_service import (
@@ -724,7 +725,7 @@ DATE_FORMAT_MAP = {
 CSV_MAPPABLE_FIELDS = (
     'date', 'description', 'amount', 'type',
     'category', 'currency', 'fx_rate', 'inflow', 'outflow',
-    'payee', 'external_id', 'notes',
+    'payee', 'external_id', 'notes', 'installment',
 )
 
 
@@ -772,6 +773,21 @@ def detect_csv_columns(content: bytes) -> list[str]:
     return [f.strip() for f in (reader.fieldnames or []) if f and f.strip()]
 
 
+_INSTALLMENT_CELL = re.compile(r"^\s*(\d{1,3})\s*(?:/|de)\s*(\d{1,3})\s*$", re.IGNORECASE)
+
+
+def _parse_installment_cell(raw: str | None) -> tuple[int, int] | None:
+    """(number, total) of a statement's installment cell ("11/12"), or None.
+
+    "Única", "-" and "1/1" are one payment.
+    """
+    match = _INSTALLMENT_CELL.match(raw or "")
+    if not match:
+        return None
+    number, total = int(match.group(1)), int(match.group(2))
+    return (number, total) if total >= 2 and 1 <= number <= total else None
+
+
 def _fold_header(name: str) -> str:
     """A lower-cased CSV header with its diacritics stripped ("Descrição" -> "descricao")."""
     decomposed = unicodedata.normalize("NFKD", name)
@@ -807,9 +823,9 @@ def parse_csv(
     fieldnames = [f.lower().strip() if f is not None else "" for f in (reader.fieldnames or [])]
 
     # Map common column names
-    date_cols = ['date', 'data', 'dt', 'transaction_date', 'data_transacao']
+    date_cols = ['date', 'data', 'dt', 'transaction_date', 'data_transacao', 'data de compra']
     desc_cols = ['description', 'descricao', 'desc', 'memo', 'historico', 'lancamento']
-    amount_cols = ['amount', 'valor', 'value', 'quantia']
+    amount_cols = ['amount', 'valor', 'value', 'quantia', 'valor (em r$)']
     type_cols = ['type', 'tipo', 'transaction type', 'transaction_type']
     category_cols = ['category', 'categoria']
     currency_cols = ['currency', 'moeda', 'currency_code']
@@ -817,6 +833,7 @@ def parse_csv(
     payee_cols = ['payee', 'merchant', 'beneficiary', 'beneficiario', 'pagador']
     external_id_cols = [] # External ID must be mapped explicitly
     notes_cols = ['notes', 'nota', 'observacao']
+    installment_cols = ['parcela', 'parcelas', 'installment', 'installments']
     # Written by our own export for a transaction split across categories.
     # Detected only by these exact names: a bank file never has them.
     split_group_col = 'split_group' if 'split_group' in fieldnames else None
@@ -884,6 +901,7 @@ def parse_csv(
     payee_col = resolve_col('payee', payee_cols)
     external_id_col = resolve_col('external_id', external_id_cols)
     notes_col = resolve_col('notes', notes_cols)
+    installment_col = resolve_col('installment', installment_cols)
 
     if not date_col or not desc_col:
         raise ValueError(
@@ -1048,6 +1066,16 @@ def parse_csv(
         txn_external_id = row[external_id_col].strip() if external_id_col and row.get(external_id_col) else None
         txn_notes = row[notes_col].strip() if notes_col and row.get(notes_col) else None
 
+        # A card statement dates every installment with the purchase day, so
+        # the 11th of 12 would read as the same charge as the 10th. Each one
+        # goes to its own month (the first stays on the purchase day), as
+        # Pluggy's installments do, and the purchase date is kept.
+        installment = _parse_installment_cell(row.get(installment_col)) if installment_col else None
+        purchase_date = None
+        if installment:
+            purchase_date = txn_date
+            txn_date = add_months(txn_date, installment[0] - 1)
+
         split_group = (row.get(split_group_col) or "").strip() if split_group_col else ""
         split_index_raw = (row.get(split_index_col) or "").strip() if split_index_col else ""
         if split_group and split_index_raw.isdigit():
@@ -1064,6 +1092,9 @@ def parse_csv(
             payee_raw=txn_payee,
             external_id=txn_external_id,
             notes=txn_notes,
+            installment_number=installment[0] if installment else None,
+            total_installments=installment[1] if installment else None,
+            installment_purchase_date=purchase_date,
         ))
 
     return _collapse_split_groups(transactions, split_keys), failed_rows
@@ -1417,6 +1448,12 @@ class _StatementRows:
         for row in self.rows:
             if row.type != txn_data.type or _cents(row.amount) != _cents(txn_data.amount):
                 continue
+            if (
+                row.installment_number is not None
+                and txn_data.installment_number is not None
+                and row.installment_number != txn_data.installment_number
+            ):
+                continue  # installment 10 of 12 is not installment 9 again
             fields_match = (
                 row.date == txn_data.date
                 and row.id not in matched_existing_ids
@@ -1852,6 +1889,9 @@ async def import_transactions(
             payee_id=import_payee_id,
             category_id=category_id,
             notes=getattr(txn_data, "notes", None),
+            installment_number=txn_data.installment_number,
+            total_installments=txn_data.total_installments,
+            installment_purchase_date=txn_data.installment_purchase_date,
         )
         apply_effective_date(incoming, account)
         preview = await preview_rules_for_transaction(

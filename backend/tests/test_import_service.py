@@ -3970,3 +3970,47 @@ async def test_restoring_an_old_backup_marks_its_ofx_imports_as_utc_dated(
         select(ImportLog.ofx_utc_dates).where(ImportLog.workspace_id == workspace_id)
     )
     assert marker is (not keep_marker)
+
+
+C6_STATEMENT = (
+    "Data de Compra;Nome no Cartão;Final do Cartão;Categoria;Descrição;Parcela;Valor (em R$)\n"
+    "14/01/2026;CAIO;9636;Foto;SHOPEE *LUMILOJA;{n}/12;160.75\n"
+    "28/09/2026;CAIO;9636;Serviços;GOOGLE YOUTUBEPREMIUM;Única;53.90\n"
+)
+
+
+class TestCardStatementInstallmentColumn:
+    """A card statement dates every installment with the purchase day and
+    prints "11/12" in its own column."""
+
+    def test_the_installment_column_dates_each_installment_in_its_own_month(self):
+        content = C6_STATEMENT.format(n=11).encode()
+        txns, failed = parse_csv(content, date_format="DD/MM/YYYY")
+        assert failed == []
+        shopee, youtube = txns
+        assert (shopee.installment_number, shopee.total_installments) == (11, 12)
+        assert shopee.installment_purchase_date == date(2026, 1, 14)
+        assert shopee.date == date(2026, 11, 14)
+        assert (youtube.installment_number, youtube.date) == (None, date(2026, 9, 28))
+
+    @pytest.mark.asyncio
+    async def test_next_months_statement_adds_the_next_installment(
+        self, session: AsyncSession, test_user: User, test_workspace, test_account: Account,
+    ):
+        from sqlalchemy import select
+
+        from app.models.transaction import Transaction
+
+        for n in (10, 11):
+            txns, _ = parse_csv(C6_STATEMENT.format(n=n).encode(), date_format="DD/MM/YYYY")
+            await import_transactions(
+                session, test_workspace.id, test_user.id, test_account.id, txns, "csv",
+            )
+
+        rows = (await session.execute(
+            select(Transaction).where(Transaction.description == "SHOPEE *LUMILOJA")
+        )).scalars().all()
+        assert sorted((r.installment_number, r.date) for r in rows) == [
+            (10, date(2026, 10, 14)), (11, date(2026, 11, 14)),
+        ]
+        assert {r.installment_purchase_date for r in rows} == {date(2026, 1, 14)}

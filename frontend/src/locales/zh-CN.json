@@ -2205,6 +2205,7 @@
     "mapPayee": "交易对象列",
     "mapExternalId": "交易 ID 列",
     "mapNotes": "备注列",
+    "mapInstallment": "分期列",
     "description": "描述",
     "errors": {
       "invalid_date": "日期格式无效",

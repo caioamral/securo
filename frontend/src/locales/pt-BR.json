@@ -2211,6 +2211,7 @@
     "mapPayee": "Coluna da pessoa",
     "mapExternalId": "Coluna de ID da transação",
     "mapNotes": "Coluna de notas",
+    "mapInstallment": "Coluna de parcela",
     "description": "Descrição",
     "errors": {
       "invalid_date": "Formato de data inválido",

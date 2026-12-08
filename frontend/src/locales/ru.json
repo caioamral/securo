@@ -2238,6 +2238,7 @@
     "mapPayee": "Колонка получателя",
     "mapExternalId": "Колонка ID транзакции",
     "mapNotes": "Колонка заметок",
+    "mapInstallment": "Столбец рассрочки",
     "description": "Описание",
     "errors": {
       "invalid_date": "Неверный формат даты",

@@ -2325,6 +2325,7 @@
     "mapPayee": "Sloupec příjemce",
     "mapExternalId": "Sloupec ID transakce",
     "mapNotes": "Sloupec poznámky",
+    "mapInstallment": "Sloupec splátky",
     "description": "Popis",
     "errors": {
       "invalid_date": "Neplatný formát data",
