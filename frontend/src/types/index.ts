@@ -3297,6 +3297,7 @@ export interface CashPlanMonth {
   outflow: string
   bills: string
   typical_spending: string
+  typical_income: string
   balance: string
   partial: boolean
 }
@@ -3312,6 +3313,7 @@ export interface CashPlan {
   lowest_date: string
   first_negative_date: string | null
   daily_typical_spending: string
+  daily_typical_income: string
   days: { date: string; balance: string; actual: boolean }[]
   months: CashPlanMonth[]
   agenda: CashPlanEvent[]

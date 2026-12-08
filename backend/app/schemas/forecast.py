@@ -200,6 +200,9 @@ class CashPlanMonth(BaseModel):
     outflow: Decimal
     bills: Decimal
     typical_spending: Decimal
+    # Part of ``inflow`` that is an average of what came in without a clean
+    # cadence, not a dated entry.
+    typical_income: Decimal = Decimal("0")
     balance: Decimal
     # The month already started: its flows count only from tomorrow on.
     partial: bool = False
@@ -217,6 +220,8 @@ class CashPlanResponse(BaseModel):
     first_negative_date: Optional[date] = None
     # Spending from the accounts outside what has a date, a day, on average.
     daily_typical_spending: Decimal
+    # Income outside what has a date, a day, on average.
+    daily_typical_income: Decimal = Decimal("0")
     days: list[CashPlanDay]
     months: list[CashPlanMonth]
     agenda: list[CashPlanEvent]

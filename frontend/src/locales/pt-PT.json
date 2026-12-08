@@ -5573,6 +5573,7 @@
     "out": "Sai",
     "stays": "Fica",
     "typicalAccounts": "Gasto do dia a dia nas contas",
+    "typicalIncome": "Entradas sem dia fixo (média dos últimos 90 dias)",
     "partialMonth": "A partir de amanhã: o que já aconteceu neste mês está no saldo de hoje.",
     "monthlyHint": "~ estimado. A fatura do cartão soma o que já está nela, as parcelas que faltam, as assinaturas ativas e o gasto típico do cartão.",
     "billOf": "Fatura {{card}}, vence {{date}}",

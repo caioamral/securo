@@ -22,14 +22,15 @@ const plan = (over: Partial<CashPlan> = {}): CashPlan => ({
   available_now: '18411.00', card_debt: '-20864.50', end_of_month: '9439.00',
   lowest_balance: '2100.00', lowest_date: '2026-12-10', first_negative_date: null,
   daily_typical_spending: '120.00',
+  daily_typical_income: '0.00',
   days: [
     { date: '2026-12-07', balance: '15000.00', actual: true },
     { date: '2026-12-08', balance: '18411.00', actual: true },
     { date: '2026-12-09', balance: '18291.00', actual: false },
   ],
   months: [
-    { month: '2026-12-01', inflow: '6000.00', outflow: '15000.00', bills: '5673.17', typical_spending: '2760.00', balance: '9439.00', partial: true },
-    { month: '2027-01-01', inflow: '54888.73', outflow: '29000.00', bills: '3200.00', typical_spending: '3720.00', balance: '35327.73', partial: false },
+    { month: '2026-12-01', inflow: '6000.00', outflow: '15000.00', bills: '5673.17', typical_spending: '2760.00', typical_income: '0.00', balance: '9439.00', partial: true },
+    { month: '2027-01-01', inflow: '54888.73', outflow: '29000.00', bills: '3200.00', typical_spending: '3720.00', typical_income: '0.00', balance: '35327.73', partial: false },
   ],
   agenda: [
     { date: '2026-12-08', name: 'Recebido Shayana', kind: 'income', direction: 'inflow', amount: '2547.00', estimated: false, done: true, bill: null },

@@ -144,6 +144,35 @@ async def test_a_monthly_paycheck_enters_the_months_ahead(session):
 
 
 @pytest.mark.asyncio
+async def test_income_without_a_regular_day_enters_as_a_daily_average(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    # Profit shares from the same sender: every month, but never on the same day.
+    for days_ago, amount in ((8, "36000.00"), (30, "33000.00"), (55, "30000.00")):
+        session.add(_tx(user_id, ws, checking, "MY COMPANY LTDA", amount, TODAY - timedelta(days=days_ago), type="credit"))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    expected = (Decimal("99000.00") / TYPICAL_WINDOW_DAYS).quantize(Decimal("0.01"))
+    assert plan.daily_typical_income == expected
+    later = plan.months[2]
+    assert later.typical_income > Decimal("30000")
+    assert later.inflow == later.typical_income
+
+
+@pytest.mark.asyncio
+async def test_a_detected_paycheck_is_not_counted_again_as_typical_income(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    for n in range(1, 5):
+        session.add(_tx(user_id, ws, checking, "ACME LTDA SALARIO", "10000.00", add_months(TODAY, -n), type="credit"))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    assert plan.daily_typical_income == Decimal("0.00")
+
+
+@pytest.mark.asyncio
 async def test_paying_the_card_is_not_spending_from_the_accounts(session):
     user_id, ws, checking, _, _ = await _workspace(session)
     session.add(_tx(user_id, ws, checking, "Salário", "9000.00", TODAY - timedelta(days=60), type="credit"))
