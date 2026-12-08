@@ -1,0 +1,96 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, within } from '@testing-library/react'
+
+import { CashPlanView } from '@/components/reports/cash-plan'
+import { renderWithProviders, t } from '@/test/utils'
+import type { CashPlan, CashPlanBill } from '@/types'
+
+const api = vi.hoisted(() => ({ recurring: { cashPlan: vi.fn() } }))
+vi.mock('@/lib/api', () => api)
+vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
+vi.mock('@/hooks/use-privacy-mode', () => ({
+  usePrivacyMode: () => ({ mask: (value: string) => value, privacyMode: false, MASK: '••••' }),
+}))
+
+const bill: CashPlanBill = {
+  account_id: 'c6', account_name: 'C6', due_date: '2027-01-10', amount: '3200.00', posted: '1200.00',
+  installments: '1500.00', subscriptions: '117.37', typical: '382.63', estimated: true, cycle_assumed: false,
+}
+
+const plan = (over: Partial<CashPlan> = {}): CashPlan => ({
+  workspace_id: 'ws-1', currency: 'BRL', today: '2026-12-08',
+  available_now: '18411.00', card_debt: '-20864.50', end_of_month: '9439.00',
+  lowest_balance: '2100.00', lowest_date: '2026-12-10', first_negative_date: null,
+  daily_typical_spending: '120.00',
+  days: [
+    { date: '2026-12-07', balance: '15000.00', actual: true },
+    { date: '2026-12-08', balance: '18411.00', actual: true },
+    { date: '2026-12-09', balance: '18291.00', actual: false },
+  ],
+  months: [
+    { month: '2026-12-01', inflow: '6000.00', outflow: '15000.00', bills: '5673.17', typical_spending: '2760.00', balance: '9439.00', partial: true },
+    { month: '2027-01-01', inflow: '54888.73', outflow: '29000.00', bills: '3200.00', typical_spending: '3720.00', balance: '35327.73', partial: false },
+  ],
+  agenda: [
+    { date: '2026-12-08', name: 'Recebido Shayana', kind: 'income', direction: 'inflow', amount: '2547.00', estimated: false, done: true, bill: null },
+    { date: '2026-12-10', name: 'Conta de luz', kind: 'recurring', direction: 'outflow', amount: '195.59', estimated: false, done: false, bill: null },
+  ],
+  bills: [bill],
+  cards_without_cycle: [],
+  unconverted_currencies: [],
+  ...over,
+})
+
+describe('CashPlanView', () => {
+  beforeEach(() => api.recurring.cashPlan.mockResolvedValue(plan()))
+
+  it('shows the money available without card debt, the end of the month and the agenda', async () => {
+    renderWithProviders(<CashPlanView />)
+
+    expect(await screen.findByTestId('cash-plan-available')).toHaveTextContent('R$18,411.00')
+    expect(screen.getByText(t('cashPlan.cardDebt', { amount: 'R$20,864.50' }))).toBeInTheDocument()
+    expect(screen.getByTestId('cash-plan-verdict')).toHaveTextContent(t('cashPlan.staysPositive', { count: 6 }))
+    const agenda = screen.getByTestId('cash-plan-agenda')
+    expect(within(agenda).getByText('Recebido Shayana')).toBeInTheDocument()
+    expect(within(agenda).getByText('Conta de luz')).toBeInTheDocument()
+  })
+
+  it('warns on the day the money runs out', async () => {
+    api.recurring.cashPlan.mockResolvedValue(plan({ first_negative_date: '2027-01-31' }))
+    renderWithProviders(<CashPlanView />)
+
+    expect(await screen.findByTestId('cash-plan-verdict')).toHaveTextContent(t('cashPlan.goesNegative', { date: 'Jan 31' }))
+  })
+
+  it('opens a month into its card bills and what each one is made of', async () => {
+    const { user } = renderWithProviders(<CashPlanView />)
+    await screen.findByTestId('cash-plan')
+
+    await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
+    await user.click(screen.getByRole('button', { name: /Jan/ }))
+
+    const shown = screen.getByTestId('cash-plan-bill')
+    expect(shown).toHaveTextContent(t('cashPlan.billOf', { card: 'C6', date: 'Jan 10' }))
+    expect(shown).toHaveTextContent('~R$3,200.00')
+    expect(within(shown).getByText(t('cashPlan.billInstallments')).nextSibling).toHaveTextContent('R$1,500.00')
+    expect(within(shown).getByText(t('cashPlan.billSubscriptions')).nextSibling).toHaveTextContent('R$117.37')
+    expect(within(shown).getByText(t('cashPlan.billTypical')).nextSibling).toHaveTextContent('R$382.63')
+  })
+
+  it('asks for more months ahead', async () => {
+    const { user } = renderWithProviders(<CashPlanView />)
+    await screen.findByTestId('cash-plan')
+
+    await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
+    await user.click(screen.getByRole('button', { name: t('cashPlan.monthsShort', { count: 12 }) }))
+
+    expect(api.recurring.cashPlan).toHaveBeenLastCalledWith(12)
+  })
+
+  it('names the cards whose bills sit on an assumed cycle', async () => {
+    api.recurring.cashPlan.mockResolvedValue(plan({ cards_without_cycle: ['C6'] }))
+    renderWithProviders(<CashPlanView />)
+
+    expect(await screen.findByText(t('cashPlan.cardsWithoutCycle', { cards: 'C6' }))).toBeInTheDocument()
+  })
+})
