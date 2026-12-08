@@ -108,6 +108,19 @@ describe('CashPlanView', () => {
     )
   })
 
+  it('names the categories left out of the average as one-offs', async () => {
+    api.recurring.cashPlan.mockResolvedValue(plan({ one_off_categories: ['Personal loan', 'Repair'] }))
+    const { user } = renderWithProviders(<CashPlanView />)
+    await screen.findByTestId('cash-plan')
+
+    await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
+    await user.click(screen.getByRole('button', { name: /Jan/ }))
+
+    expect(screen.getByTestId('cash-plan-one-offs')).toHaveTextContent(
+      t('cashPlan.oneOffs', { names: 'Personal loan, Repair' }),
+    )
+  })
+
   it('asks for more months ahead', async () => {
     const { user } = renderWithProviders(<CashPlanView />)
     await screen.findByTestId('cash-plan')

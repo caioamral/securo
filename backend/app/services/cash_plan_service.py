@@ -222,6 +222,16 @@ async def _budget_history(
     return names, income, month_actual, shares
 
 
+HABIT_BLOCKS = 3
+
+
+def _habitual(spent_on: list[date], today: date) -> bool:
+    """Whether spending on these days is a habit: some in at least two of the
+    three 30-day blocks of the averaging window, counted back from today."""
+    block = TYPICAL_WINDOW_DAYS // HABIT_BLOCKS
+    return len({min(((today - d).days - 1) // block, HABIT_BLOCKS - 1) for d in spent_on}) >= 2
+
+
 async def _in(session: AsyncSession, amount: Decimal, from_currency: str, currency: str, on: date) -> Optional[Decimal]:
     value, _ = await convert_or_none(session, amount, from_currency, currency, on, allow_fetch=False)
     return value
@@ -440,6 +450,9 @@ async def build_cash_plan(
     ).all()
     spent = ZERO
     spent_by_cat: dict[Optional[uuid.UUID], Decimal] = defaultdict(Decimal)
+    # The days each category was spent on, accounts and cards together, to
+    # tell a habit from a one-off (see _habitual).
+    spent_on: dict[Optional[uuid.UUID], list[date]] = defaultdict(list)
     for tx, amount in history:
         name = tx.payee or tx.description
         if tx.recurring_transaction_id in manual_ids or _is_bill_payment(name):
@@ -452,7 +465,7 @@ async def build_cash_plan(
             continue
         spent += value
         spent_by_cat[tx.category_id] += value
-    daily_typical = (spent / TYPICAL_WINDOW_DAYS).quantize(CENT)
+        spent_on[tx.category_id].append(tx.date)
 
     # What came in without a regular day (profit shares, freelance, rent that
     # moves): its daily average over the same window, so income that does not
@@ -554,6 +567,29 @@ async def build_cash_plan(
             ):
                 typical_spent[tx.account_id] += value
                 typical_by_cat[tx.account_id][tx.category_id] += value
+                spent_on[tx.category_id].append(tx.date)
+
+    # Spending that did not repeat (a loan paid off, a car repair) is not a
+    # habit: it leaves the averages instead of coming back every month.
+    one_offs = {c for c, on in spent_on.items() if c is not None and not _habitual(on, today)}
+    for category_id in one_offs:
+        spent -= spent_by_cat.pop(category_id, ZERO)
+        for account_id in typical_by_cat:
+            typical_spent[account_id] -= typical_by_cat[account_id].pop(category_id, ZERO)
+    daily_typical = (spent / TYPICAL_WINDOW_DAYS).quantize(CENT)
+    one_off_names = (
+        sorted(
+            (
+                await session.execute(
+                    select(Category.name).where(
+                        Category.workspace_id == workspace_id, Category.id.in_(one_offs)
+                    )
+                )
+            ).scalars()
+        )
+        if one_offs
+        else []
+    )
 
     # 5. The budget. A category with a budget for a month is planned by it
     # instead of by its average (ADR 0080): what has a date in it stays on
@@ -794,6 +830,7 @@ async def build_cash_plan(
         months=month_list,
         agenda=agenda,
         bills=sorted((b for b in bills if b.due_date > today), key=lambda b: b.due_date),
+        one_off_categories=one_off_names,
         cards_without_cycle=sorted(c.name for c in cards.values() if c.assumed),
         unconverted_currencies=sorted(unconverted),
     )

@@ -236,6 +236,11 @@ export function CashPlanView() {
                               <span>{t('cashPlan.typicalAccounts')}</span>
                               <span className="tabular-nums">~{money(m.typical_spending)}</span>
                             </p>
+                            {(data.one_off_categories ?? []).length > 0 && (
+                              <p className="text-muted-foreground" data-testid="cash-plan-one-offs">
+                                {t('cashPlan.oneOffs', { names: data.one_off_categories?.join(', ') })}
+                              </p>
+                            )}
                             {m.partial && <p className="text-muted-foreground">{t('cashPlan.partialMonth')}</p>}
                           </div>
                         </td>
