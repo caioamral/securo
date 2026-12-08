@@ -1495,6 +1495,7 @@ export interface FailedRow {
 /** A brand charged again and again on a credit card (`/api/forecast/card-recurring`). */
 export interface CardRecurringItem {
   key: string
+  display_name?: string | null
   brand: string
   kind: 'subscription' | 'habit'
   merchant_names: string[]
@@ -1519,6 +1520,7 @@ export interface CardRecurringItem {
 
 export interface InstallmentPurchase {
   key: string
+  display_name?: string | null
   description: string
   account_id: string
   category_id: string | null

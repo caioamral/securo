@@ -1,11 +1,20 @@
+from typing import Literal, Optional
+
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_async_session
-from app.core.workspace_context import WorkspaceContext, current_workspace
+from app.core.workspace_context import WorkspaceContext, current_workspace, current_writable_workspace
 from app.schemas.forecast import CardRecurringResponse, CashflowForecastResponse, RecurringDetectionResponse
 from app.schemas.installments import InstallmentOverviewResponse
-from app.services import card_recurring_service, cashflow_forecast_service, installment_overview_service, recurring_detector_service
+from app.services import (
+    card_recurring_service,
+    cashflow_forecast_service,
+    display_name_service,
+    installment_overview_service,
+    recurring_detector_service,
+)
 
 router = APIRouter(prefix="/api/forecast", tags=["forecast"])
 
@@ -58,3 +67,29 @@ async def get_cashflow_forecast(
         horizon_days=horizon_days,
         include_discretionary_burn=include_discretionary,
     )
+
+
+class DisplayNameBody(BaseModel):
+    scope: Literal["installment", "card_recurring"]
+    key: str = Field(min_length=1, max_length=255)
+    # Blank gives the item back the name its statement prints.
+    name: Optional[str] = Field(default=None, max_length=120)
+
+
+class DisplayNameOut(BaseModel):
+    scope: str
+    key: str
+    name: Optional[str] = None
+
+
+@router.put("/display-names", response_model=DisplayNameOut)
+async def put_display_name(
+    body: DisplayNameBody,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Name an installment purchase or a card subscription, or clear its name."""
+    name = await display_name_service.set_name(
+        session, ctx.workspace.id, body.scope, body.key, body.name
+    )
+    return DisplayNameOut(scope=body.scope, key=body.key, name=name)

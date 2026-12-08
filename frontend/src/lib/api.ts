@@ -1616,6 +1616,15 @@ export const recurring = {
     const { data } = await api.get('/forecast/installments')
     return data
   },
+  /** Name an installment purchase or a card subscription; blank clears the name. */
+  setDisplayName: async (
+    scope: 'installment' | 'card_recurring',
+    key: string,
+    name: string | null,
+  ): Promise<{ scope: string; key: string; name: string | null }> => {
+    const { data } = await api.put('/forecast/display-names', { scope, key, name })
+    return data
+  },
   /** Day-by-day cash projection: runway, lowest balance, shortfall risk. */
   cashflow: async (horizonDays = 90): Promise<CashflowForecast> => {
     const { data } = await api.get('/forecast/cashflow', { params: { horizon_days: horizonDays } })

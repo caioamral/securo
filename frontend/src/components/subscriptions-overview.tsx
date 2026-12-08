@@ -7,11 +7,10 @@ import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { categories as categoriesApi, recurring as recurringApi } from '@/lib/api'
+import { EditableName } from '@/components/editable-name'
+import { CategoryBreakdownCard } from '@/components/category-breakdown-card'
 import { formatCurrency } from '@/lib/format'
 import type { CardRecurringItem } from '@/types'
-
-// Same palette order for the bar and its legend.
-const COLORS = ['#a5a1f0', '#a8e6c9', '#f5c98b', '#f2a7b5', '#9ccbf0', '#d6c2a8']
 
 const monthYear = (iso: string, locale: string) =>
   new Date(iso + 'T00:00:00').toLocaleDateString(locale, { month: 'short', year: 'numeric' })
@@ -59,42 +58,21 @@ export function SubscriptionsOverview() {
     )
   }
 
-  const name = (i: CardRecurringItem) => i.merchant_names[0] ?? i.brand
+  const printed = (i: CardRecurringItem) => i.merchant_names[0] ?? i.brand
+  const name = (i: CardRecurringItem) => i.display_name || printed(i)
   const categoryName = (i: CardRecurringItem) => categories.find((c) => c.id === i.category_id)?.name
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-border bg-card p-5 space-y-4">
-        <div>
-          <p className="text-sm text-muted-foreground">{t('recurringOverview.perMonth')}</p>
-          <p className="text-4xl font-bold tabular-nums">~{money(Math.round(monthly))}</p>
-          <span className="mt-2 inline-block rounded-full border border-border px-2 py-0.5 text-xs font-medium">
-            {t('recurringOverview.activeCount', { count: active.length })}
-          </span>
-        </div>
-        <div className="rounded-lg bg-muted/60 p-3">
-          <p className="text-xs text-muted-foreground">{t('recurringOverview.perYear')}</p>
-          <p className="text-xl font-semibold tabular-nums">{money(monthly * 12)}</p>
-        </div>
-        {monthly > 0 && (
-          <div className="space-y-2">
-            <div className="flex h-3 overflow-hidden rounded-full border border-border">
-              {byCategory.map(([cat, value], n) => (
-                <div key={cat} style={{ width: `${(value / monthly) * 100}%`, background: COLORS[n % COLORS.length] }} />
-              ))}
-            </div>
-            {byCategory.map(([cat, value], n) => (
-              <div key={cat} className="flex items-center justify-between text-sm">
-                <span className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-sm" style={{ background: COLORS[n % COLORS.length] }} />
-                  {cat}
-                </span>
-                <span className="font-medium tabular-nums">{money(value)}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <CategoryBreakdownCard
+        label={t('recurringOverview.perMonth')}
+        total={`~${money(Math.round(monthly))}`}
+        chip={t('recurringOverview.activeCount', { count: active.length })}
+        noteLabel={t('recurringOverview.perYear')}
+        note={money(monthly * 12)}
+        slices={byCategory.map(([name, value]) => ({ name, value }))}
+        money={(value) => money(value)}
+      />
 
       {rises.length > 0 && (
         <div className="rounded-xl border border-border bg-card">
@@ -129,7 +107,13 @@ export function SubscriptionsOverview() {
           {active.map((i) => (
             <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-3">
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{name(i)}</p>
+                <EditableName
+                  scope="card_recurring"
+                  itemKey={i.key}
+                  original={printed(i)}
+                  displayName={i.display_name}
+                  className="truncate text-sm font-medium"
+                />
                 {categoryName(i) && <p className="text-xs text-muted-foreground">{categoryName(i)}</p>}
               </div>
               <div className="text-right">

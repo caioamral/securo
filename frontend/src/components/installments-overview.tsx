@@ -7,6 +7,9 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { categories as categoriesApi, recurring as recurringApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
+import { CategoryBreakdownCard } from '@/components/category-breakdown-card'
+import { EditableName } from '@/components/editable-name'
+import type { InstallmentPurchase } from '@/types'
 import { cn } from '@/lib/utils'
 
 type SortBy = 'largest' | 'endsFirst'
@@ -44,12 +47,21 @@ export function InstallmentsOverview() {
       : list.sort((a, b) => a.ends_on.localeCompare(b.ends_on))
   }, [data, sortBy])
 
+  const categoryName = (p: InstallmentPurchase) => categories.find((c) => c.id === p.category_id)?.name
+
   if (!data) return null
   const months = data.committed_by_month
   const peak = Math.max(1, ...months.map((m) => Number(m.amount)))
   const first = months[0]
-  const byCategory = data.by_category ?? []
-  const categoryPeak = Math.max(1, ...byCategory.map((c) => Number(c.remaining_amount)))
+  // What each category takes a month, biggest first, as the subscriptions card does.
+  const byCategory = (data.by_category ?? [])
+    .map((c) => ({
+      name: categories.find((x) => x.id === c.category_id)?.name ?? t('recurringOverview.noCategory'),
+      value: Number(c.monthly_amount),
+    }))
+    .filter((c) => c.value > 0)
+    .sort((a, b) => b.value - a.value)
+  const monthlyTotal = byCategory.reduce((sum, c) => sum + c.value, 0)
 
   return (
     <div className="space-y-4">
@@ -101,34 +113,15 @@ export function InstallmentsOverview() {
           </div>
 
           {byCategory.length > 0 && (
-            <div className="rounded-xl border border-border bg-card p-5 space-y-2">
-              <p className="text-sm font-medium">{t('recurringOverview.byCategory')}</p>
-              {byCategory.map((c) => (
-                <div key={c.category_id ?? 'none'} className="flex items-center justify-between gap-3 text-sm">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">
-                      {categories.find((x) => x.id === c.category_id)?.name ?? t('recurringOverview.noCategory')}
-                      <span className="font-normal text-muted-foreground"> · {c.purchase_count}</span>
-                    </p>
-                    <div className="mt-1 h-1.5 max-w-xs overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full bg-primary"
-                        style={{ width: `${(Number(c.remaining_amount) / categoryPeak) * 100}%` }}
-                      />
-                    </div>
-                  </div>
-                  <div className="text-right tabular-nums">
-                    <p className="font-semibold">
-                      {money(c.monthly_amount)}
-                      <span className="text-xs font-normal text-muted-foreground">{t('recurringOverview.perMonthSuffix')}</span>
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {t('recurringOverview.byCategoryLeft', { amount: money(c.remaining_amount) })}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <CategoryBreakdownCard
+              label={t('recurringOverview.installmentsPerMonth')}
+              total={money(monthlyTotal)}
+              chip={t('recurringOverview.purchasesCount', { count: purchases.length })}
+              noteLabel={t('recurringOverview.leftToPay')}
+              note={money(data.remaining_total)}
+              slices={byCategory}
+              money={(value) => money(value)}
+            />
           )}
 
           <div className="rounded-xl border border-border bg-card">
@@ -158,7 +151,14 @@ export function InstallmentsOverview() {
               {purchases.map((p) => (
                 <li key={p.key} className="flex items-center justify-between gap-4 px-5 py-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{p.description}</p>
+                    <EditableName
+                      scope="installment"
+                      itemKey={p.key}
+                      original={p.description}
+                      displayName={p.display_name}
+                      className="truncate text-sm font-medium"
+                    />
+                    {categoryName(p) && <p className="text-xs text-muted-foreground">{categoryName(p)}</p>}
                     <p className="text-xs text-muted-foreground">
                       {t('recurringOverview.progress', {
                         paid: p.paid_installments,

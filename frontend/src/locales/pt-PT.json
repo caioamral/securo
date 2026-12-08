@@ -3017,8 +3017,12 @@
     "progressNoEnd": "{{paid}} de {{total}}",
     "perMonthSuffix": "/mês",
     "loans": "Financiamentos",
-    "byCategory": "Por categoria",
-    "byCategoryLeft": "{{amount}} restantes"
+    "installmentsPerMonth": "Per month in installments",
+    "purchasesCount_one": "{{count}} purchase",
+    "purchasesCount_other": "{{count}} purchases",
+    "leftToPay": "Left to pay in total",
+    "editName": "Rename",
+    "nameError": "Could not save the name."
   },
   "splitGroups": {
     "searchPlaceholder": "Pesquisar grupos...",

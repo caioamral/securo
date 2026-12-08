@@ -200,3 +200,22 @@ async def test_two_purchases_of_one_shop_and_count_stay_two(session):
         ("FARMACIA UBATUBA", Decimal("84.42")),
         ("GIBA SERV INTELIGENTES", Decimal("115.78")),
     ]
+
+
+@pytest.mark.asyncio
+async def test_a_renamed_purchase_carries_its_display_name(session):
+    from app.services import display_name_service
+
+    user_id, ws, card, _ = await _card_workspace(session)
+    session.add(_parcel(user_id, ws, card, "MP*MERCADOLIVRE 05/10", "1358.00", 5, 10, date(2026, 12, 3), date(2026, 8, 3)))
+    await session.commit()
+    [purchase] = (await installment_overview(session, ws.id, reference_date=TODAY)).purchases
+    assert purchase.display_name is None
+
+    await display_name_service.set_name(session, ws.id, "installment", purchase.key, "  Macbook   da Ana ")
+    [renamed] = (await installment_overview(session, ws.id, reference_date=TODAY)).purchases
+    assert renamed.display_name == "Macbook da Ana"
+
+    await display_name_service.set_name(session, ws.id, "installment", purchase.key, "  ")
+    [cleared] = (await installment_overview(session, ws.id, reference_date=TODAY)).purchases
+    assert cleared.display_name is None

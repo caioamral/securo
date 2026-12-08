@@ -3009,8 +3009,12 @@
     "progressNoEnd": "{{paid}} of {{total}}",
     "perMonthSuffix": "/mo",
     "loans": "Loans",
-    "byCategory": "Ανά κατηγορία",
-    "byCategoryLeft": "απομένουν {{amount}}"
+    "installmentsPerMonth": "Per month in installments",
+    "purchasesCount_one": "{{count}} purchase",
+    "purchasesCount_other": "{{count}} purchases",
+    "leftToPay": "Left to pay in total",
+    "editName": "Rename",
+    "nameError": "Could not save the name."
   },
   "splitGroups": {
     "searchPlaceholder": "Αναζήτηση ομάδων...",

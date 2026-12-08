@@ -11,6 +11,8 @@ class InstallmentPurchase(BaseModel):
 
     key: str
     description: str
+    # What the person called it, when they renamed it.
+    display_name: Optional[str] = None
     account_id: uuid.UUID
     category_id: Optional[uuid.UUID] = None
     currency: str
