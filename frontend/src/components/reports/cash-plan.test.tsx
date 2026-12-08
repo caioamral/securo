@@ -121,6 +121,29 @@ describe('CashPlanView', () => {
     )
   })
 
+  it('breaks the everyday spending and a bill down by category', async () => {
+    const months = plan().months.map((m) =>
+      m.month === '2027-01-01'
+        ? { ...m, typical_lines: [{ category_id: 'food', category_name: 'Food', amount: '900.00' }, { category_id: null, category_name: null, amount: '50.00' }] }
+        : m,
+    )
+    const bills = plan().bills.map((b) => ({
+      ...b,
+      typical_lines: [{ category_id: 'fun', category_name: 'Fun', amount: '382.63' }],
+    }))
+    api.recurring.cashPlan.mockResolvedValue(plan({ months, bills }))
+    const { user } = renderWithProviders(<CashPlanView />)
+    await screen.findByTestId('cash-plan')
+
+    await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
+    await user.click(screen.getByRole('button', { name: /Jan/ }))
+
+    const lines = screen.getByTestId('cash-plan-typical-lines')
+    expect(lines).toHaveTextContent('Food')
+    expect(lines).toHaveTextContent(t('cashPlan.uncategorized'))
+    expect(within(screen.getByTestId('cash-plan-bill')).getByText('Fun')).toBeInTheDocument()
+  })
+
   it('asks for more months ahead', async () => {
     const { user } = renderWithProviders(<CashPlanView />)
     await screen.findByTestId('cash-plan')

@@ -10,7 +10,7 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { recurring as recurringApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { CashPlanBill, CashPlanEvent } from '@/types'
+import type { CashPlanBill, CashPlanCategoryAmount, CashPlanEvent } from '@/types'
 
 type View = 'daily' | 'monthly'
 const MONTH_OPTIONS = [3, 6, 12] as const
@@ -236,6 +236,12 @@ export function CashPlanView() {
                               <span>{t('cashPlan.typicalAccounts')}</span>
                               <span className="tabular-nums">~{money(m.typical_spending)}</span>
                             </p>
+                            {Number(m.typical_spending) > 0 && (
+                              <>
+                                <CategoryLines lines={m.typical_lines} money={money} testId="cash-plan-typical-lines" />
+                                <p className="ps-3 text-[11px] text-muted-foreground">{t('cashPlan.typicalHow')}</p>
+                              </>
+                            )}
                             {(data.one_off_categories ?? []).length > 0 && (
                               <p className="text-muted-foreground" data-testid="cash-plan-one-offs">
                                 {t('cashPlan.oneOffs', { names: data.one_off_categories?.join(', ') })}
@@ -303,12 +309,12 @@ function BillBreakdown({
   dayOf: (iso: string) => string
 }) {
   const { t } = useTranslation()
-  const parts: [string, string][] = [
+  const parts: [string, string, CashPlanCategoryAmount[]?][] = [
     [t('cashPlan.billPosted'), bill.posted],
     [t('cashPlan.billInstallments'), bill.installments],
     [t('cashPlan.billSubscriptions'), bill.subscriptions],
-    [t('cashPlan.billTypical'), bill.typical],
-    [t('cashPlan.billBudgeted'), bill.budgeted ?? '0'],
+    [t('cashPlan.billTypical'), bill.typical, bill.typical_lines],
+    [t('cashPlan.billBudgeted'), bill.budgeted ?? '0', bill.budgeted_lines],
   ]
   return (
     <div data-testid="cash-plan-bill">
@@ -319,14 +325,41 @@ function BillBreakdown({
       <ul className="mt-1 space-y-0.5 ps-3 text-muted-foreground">
         {parts
           .filter(([, value]) => Number(value) !== 0)
-          .map(([label, value]) => (
-            <li key={label} className="flex justify-between">
-              <span>{label}</span>
-              <span className="tabular-nums">{money(value)}</span>
+          .map(([label, value, lines]) => (
+            <li key={label}>
+              <p className="flex justify-between">
+                <span>{label}</span>
+                <span className="tabular-nums">{money(value)}</span>
+              </p>
+              <CategoryLines lines={lines} money={money} />
             </li>
           ))}
       </ul>
     </div>
+  )
+}
+
+// What an estimated figure is made of, category by category.
+function CategoryLines({
+  lines,
+  money,
+  testId,
+}: {
+  lines?: CashPlanCategoryAmount[]
+  money: (v: string) => string
+  testId?: string
+}) {
+  const { t } = useTranslation()
+  if (!lines?.length) return null
+  return (
+    <ul className="ps-3 text-[11px] text-muted-foreground" data-testid={testId}>
+      {lines.map((line) => (
+        <li key={line.category_id ?? 'none'} className="flex justify-between">
+          <span>{line.category_name ?? t('cashPlan.uncategorized')}</span>
+          <span className="tabular-nums">{money(line.amount)}</span>
+        </li>
+      ))}
+    </ul>
   )
 }
 

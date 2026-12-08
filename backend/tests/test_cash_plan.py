@@ -446,3 +446,29 @@ async def test_spending_that_did_not_repeat_leaves_the_average(session):
     [bill] = [b for b in plan.bills if b.due_date == due]
     first, close = close_date_for_bill(add_months(due, -1), CLOSE_DAY), close_date_for_bill(due, CLOSE_DAY)
     assert bill.typical == (Decimal("150") / TYPICAL_WINDOW_DAYS * (close - first).days).quantize(Decimal("0.01"))
+
+
+@pytest.mark.asyncio
+async def test_typical_figures_are_broken_down_by_category(session):
+    user_id, ws, checking, _, card = await _workspace(session)
+    food, fun, groceries = (_category(user_id, ws, n) for n in ("Food", "Fun", "Groceries"))
+    session.add_all([food, fun, groceries])
+    for n in (10, 40, 70):
+        session.add(_tx(user_id, ws, checking, f"MARKET {n}", "300.00", TODAY - timedelta(days=n), category_id=food.id))
+        session.add(_tx(user_id, ws, checking, f"CINEMA {n}", "60.00", TODAY - timedelta(days=n + 1), category_id=fun.id))
+        session.add(_card_tx(user_id, ws, card, f"BAKERY {n}", f"{80 + n}.00", TODAY - timedelta(days=n), category_id=food.id))
+        session.add(_card_tx(user_id, ws, card, f"SUPER {n}", f"{100 + n}.00", TODAY - timedelta(days=n), category_id=groceries.id))
+    session.add(_budget(user_id, ws, groceries, "600.00"))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    later = plan.months[2]
+    assert [line.category_name for line in later.typical_lines] == ["Food", "Fun"]
+    assert abs(sum(line.amount for line in later.typical_lines) - later.typical_spending) <= Decimal("0.02")
+    due = add_months(compute_effective_date(TODAY, CLOSE_DAY, DUE_DAY), 2)
+    [bill] = [b for b in plan.bills if b.due_date == due]
+    assert [line.category_name for line in bill.typical_lines] == ["Food"]
+    assert sum(line.amount for line in bill.typical_lines) == bill.typical
+    assert [line.category_name for line in bill.budgeted_lines] == ["Groceries"]
+    assert abs(sum(line.amount for line in bill.budgeted_lines) - bill.budgeted) <= Decimal("0.02")

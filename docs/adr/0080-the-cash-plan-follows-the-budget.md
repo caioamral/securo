@@ -19,6 +19,7 @@ The cash plan (ADR 0079) projects what has no date, income that arrives on no re
 - **A category a recurring income is filed under is income**, even with no history, alongside the history and the group.
 - **A budgeted category leaves the averages** for the months it is budgeted: the accounts' typical income and spending and each card's typical spending are computed without it. Months and categories with no budget are planned as before.
 - **Spending that did not repeat leaves the averages.** The 90-day window is cut into three 30-day blocks counted back from today; a category counts in the accounts' and the cards' typical spending only if it was spent on in at least two of them. A loan paid off or a car repair would otherwise come back as a third of itself every month for three months. Spending without a category always counts, since nothing tells a habit from a one-off there. The categories left out are returned as `one_off_categories` and named under the month's everyday spending.
+- **Every estimate says what it is made of.** A month's everyday spending and each bill's typical and budgeted parts are returned category by category (`typical_lines`, `budgeted_lines`), largest first, so a figure that looks wrong can be traced to the category behind it.
 - All in `build_cash_plan` (`backend/app/services/cash_plan_service.py`); no new route, no migration. Each month carries `budget_income`, `budget_spending` and `budget_lines` (planned, dated, already, remaining).
 
 ## Consequences

@@ -3267,6 +3267,12 @@ export interface CashflowForecast {
   summary: CashflowForecastSummary
 }
 
+export interface CashPlanCategoryAmount {
+  category_id: string | null
+  category_name: string | null
+  amount: string
+}
+
 export interface CashPlanBill {
   account_id: string
   account_name: string
@@ -3277,6 +3283,8 @@ export interface CashPlanBill {
   subscriptions: string
   typical: string
   budgeted?: string
+  typical_lines?: CashPlanCategoryAmount[]
+  budgeted_lines?: CashPlanCategoryAmount[]
   estimated: boolean
   cycle_assumed: boolean
 }
@@ -3312,6 +3320,7 @@ export interface CashPlanMonth {
   budget_income?: string
   budget_spending?: string
   budget_lines?: CashPlanBudgetLine[]
+  typical_lines?: CashPlanCategoryAmount[]
   balance: string
   partial: boolean
 }

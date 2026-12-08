@@ -156,6 +156,14 @@ class CashPlanEventKind(str, Enum):
     BILL = "bill"
 
 
+class CashPlanCategoryAmount(BaseModel):
+    """One category's part of an estimated figure in the cash plan."""
+
+    category_id: Optional[uuid.UUID] = None
+    category_name: Optional[str] = None
+    amount: Decimal
+
+
 class CashPlanBill(BaseModel):
     """A card bill paid from the accounts, and what it is made of.
 
@@ -174,6 +182,9 @@ class CashPlanBill(BaseModel):
     typical: Decimal
     # The part of a budget for a category usually paid on this card.
     budgeted: Decimal = Decimal("0")
+    # The typical and budgeted parts, category by category.
+    typical_lines: list[CashPlanCategoryAmount] = []
+    budgeted_lines: list[CashPlanCategoryAmount] = []
     estimated: bool
     # The card has no close and due days: its bill is placed on an assumed cycle.
     cycle_assumed: bool = False
@@ -228,6 +239,8 @@ class CashPlanMonth(BaseModel):
     budget_income: Decimal = Decimal("0")
     budget_spending: Decimal = Decimal("0")
     budget_lines: list[CashPlanBudgetLine] = []
+    # ``typical_spending`` category by category.
+    typical_lines: list[CashPlanCategoryAmount] = []
     balance: Decimal
     # The month already started: its flows count only from tomorrow on.
     partial: bool = False

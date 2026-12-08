@@ -5574,6 +5574,8 @@
     "stays": "Fica",
     "typicalAccounts": "Gasto do dia a dia nas contas",
     "oneOffs": "Fora da média por não se repetirem: {{names}}",
+    "typicalHow": "Média por dia dos últimos 90 dias de cada categoria, vezes os dias do mês. Ficam de fora as categorias com orçamento no mês, os gastos pontuais, as parcelas, as assinaturas e as recorrentes.",
+    "uncategorized": "Sem categoria",
     "typicalIncome": "Entradas sem dia fixo (média dos últimos 90 dias)",
     "fromBudget": "Do orçamento",
     "budgetIncome": "receita",
