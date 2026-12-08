@@ -219,3 +219,22 @@ async def test_a_renamed_purchase_carries_its_display_name(session):
     await display_name_service.set_name(session, ws.id, "installment", purchase.key, "  ")
     [cleared] = (await installment_overview(session, ws.id, reference_date=TODAY)).purchases
     assert cleared.display_name is None
+
+
+@pytest.mark.asyncio
+async def test_purchases_alike_in_brand_count_and_day_get_keys_of_their_own(session):
+    # Three dresses from one shop, in 12x, bought on one day: a shared key made
+    # the list repeat one row and lose the others when the order changed.
+    user_id, ws, card, _ = await _card_workspace(session)
+    bought = date(2026, 12, 3)
+    for amount in ("416.66", "250.00", "166.66"):
+        session.add(_parcel(user_id, ws, card, "VESTIDO SHAY", amount, 1, 12, bought, bought))
+    await session.commit()
+
+    result = await installment_overview(session, ws.id, reference_date=TODAY)
+
+    assert len(result.purchases) == 3
+    keys = [p.key for p in result.purchases]
+    assert len(set(keys)) == 3
+    # The first keeps the plain key, so a name already given to it stays.
+    assert sum("#" not in k for k in keys) == 1
