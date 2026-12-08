@@ -170,6 +170,22 @@ async def test_a_subscription_that_stopped_is_not_active(session):
 
 
 @pytest.mark.asyncio
+async def test_three_plans_of_one_brand_at_nearby_prices_are_three_subscriptions(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for m in (9, 10, 11):
+        # Three pets: 45.85 and 39.60 are within one amount band of each other.
+        for day, amount in ((10, "45.85"), (11, "31.92"), (21, "39.60")):
+            session.add(_tx(user_id, ws, card, "PETLOVE SAUD*PETLOVE S", amount, date(2026, m, day)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 8))
+
+    subs = [i for i in result.items if i.kind == CardRecurringKindEnum.SUBSCRIPTION]
+    assert sorted(i.monthly_cost for i in subs) == [Decimal("31.92"), Decimal("39.60"), Decimal("45.85")]
+    assert len({i.key for i in subs}) == 3
+
+
+@pytest.mark.asyncio
 async def test_marketplace_sellers_and_a_regular_store_are_habits_not_subscriptions(session):
     user_id, ws, card, _ = await _card_workspace(session)
     sellers = ["5PRODUTOS", "AJAMIX", "MK4DOLMAS", "LOJAZ", "CASAB", "OUTRA"]

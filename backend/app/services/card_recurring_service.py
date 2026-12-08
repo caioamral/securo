@@ -259,6 +259,35 @@ def _price_rise(
     return None, None
 
 
+def _concurrent_plans(
+    band: list[tuple[Transaction, Decimal]],
+) -> tuple[list[list[tuple[Transaction, Decimal]]], list[tuple[Transaction, Decimal]]]:
+    """Plans of one brand billed on different days at nearby prices (45.85 on
+    the 10th, 39.60 on the 21st), which one amount band holds together and so
+    reads as a brand charged twice a month.
+
+    The band is split at the cents: each exact price that is itself a monthly
+    subscription is a plan. Only when two or more are, so a price that moved
+    stays one band; the charges left over are returned as the rest.
+    """
+    if len(band) / _months(band) <= SUBSCRIPTION_MAX_PER_MONTH:
+        return [], band
+    groups: list[list[tuple[Transaction, Decimal]]] = []
+    for row in sorted(band, key=lambda r: r[1]):
+        for group in groups:
+            median = statistics.median([a for _, a in group])
+            if abs(row[1] - median) <= median * PRICE_RISE_MIN_SHARE:
+                group.append(row)
+                break
+        else:
+            groups.append([row])
+    plans = [g for g in groups if _is_subscription(g)]
+    if len(plans) < 2:
+        return [], band
+    rest = [row for g in groups if g not in plans for row in g]
+    return plans, rest
+
+
 def _item(
     brand: str,
     kind: CardRecurringKindEnum,
@@ -427,7 +456,9 @@ async def detect_card_recurring(
                 if _is_subscription(band) or _two_month_plan(band, today, alone=len(rows) == 2):
                     subscription_bands.append(band)
                 else:
-                    habit_rows.extend(band)
+                    plans, rest = _concurrent_plans(band)
+                    subscription_bands.extend(plans)
+                    habit_rows.extend(rest)
             # A store bought from regularly hits the same price now and then:
             # when the other purchases outnumber the "subscription", it is one habit.
             if (
