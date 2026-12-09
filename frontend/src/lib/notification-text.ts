@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { ArchiveX, CalendarClock, CalendarX, CalendarX2, Flag, Gauge, HandCoins, Link2, PiggyBank, ReceiptText, Repeat, Sparkles, Unplug, Users, type LucideIcon } from 'lucide-react'
+import { ArchiveX, CalendarClock, CalendarX, CalendarX2, Flag, Gauge, HandCoins, Link2, PiggyBank, ReceiptText, Repeat, Sparkles, TrendingUp, Unplug, Users, type LucideIcon } from 'lucide-react'
 import { forwardArrow } from '@/lib/format'
 import type { AppNotification, AppNotificationKind, QuotaCounterExcess } from '@/types'
 
@@ -7,6 +7,7 @@ export const NOTIFICATION_ICONS: Record<AppNotificationKind, LucideIcon> = {
   connection_error: Unplug,
   recurring_failed: CalendarX2,
   budget_threshold: PiggyBank,
+  budget_pace: TrendingUp,
   flag_overdue: Flag,
   reconciliation_pending: Link2,
   category_suggestions: Sparkles,
@@ -73,6 +74,21 @@ export function describeNotification(
         }),
       }
     }
+    case 'budget_pace':
+      return {
+        title: t('notifications.budgetPace.title', { name: item.data.name }),
+        detail:
+          item.data.allowance !== null && Number(item.data.allowance) > 0
+            ? t('notifications.budgetPace.detail', {
+                projected: money(item.data.projected, item.data.currency),
+                budget: money(item.data.budget, item.data.currency),
+                allowance: money(item.data.allowance, item.data.currency),
+              })
+            : t('notifications.budgetPace.detailNoRoom', {
+                projected: money(item.data.projected, item.data.currency),
+                budget: money(item.data.budget, item.data.currency),
+              }),
+      }
     case 'flag_overdue':
       return {
         title: t('notifications.flag.title', { number: item.data.count }),
@@ -165,6 +181,8 @@ export function notificationTarget(item: AppNotification): string {
       return '/recurring'
     case 'budget_threshold':
       return '/budgets'
+    case 'budget_pace':
+      return '/reports?tab=budget_report'
     case 'flag_overdue':
       return '/transactions?flagged=overdue'
     case 'reconciliation_pending':

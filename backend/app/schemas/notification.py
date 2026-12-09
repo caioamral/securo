@@ -8,6 +8,7 @@ NotificationKind = Literal[
     "connection_error",
     "recurring_failed",
     "budget_threshold",
+    "budget_pace",
     "flag_overdue",
     "reconciliation_pending",
     "category_suggestions",

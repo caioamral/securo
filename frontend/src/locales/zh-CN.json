@@ -5376,6 +5376,10 @@
       "category_suggestions": {
         "label": "智能体建议的分类",
         "hint": "智能体为没有规则匹配的交易建议了分类。"
+      },
+      "budget_pace": {
+        "label": "预算节奏",
+        "hint": "按当前节奏,某个类别将超出预算。"
       }
     },
     "group": {
@@ -5394,6 +5398,11 @@
     },
     "routine": {
       "detail": "例行任务：{{name}}"
+    },
+    "budgetPace": {
+      "title": "{{name}}:超出节奏",
+      "detail": "预计收于 ~{{projected}} / {{budget}} · 每天最多{{allowance}}",
+      "detailNoRoom": "预计收于 ~{{projected}} / {{budget}} · 没有余量"
     }
   },
   "accessLog": {
@@ -5704,9 +5713,43 @@
       "doneTitle": "已入账（{{count}}）",
       "billOf": "账单 {{month}}",
       "reportingDate": "计入 {{date}}",
-      "historyHint": "点击某个月份即可查看构成该金额的交易。"
+      "historyHint": "点击某个月份即可查看构成该金额的交易。",
+      "paceCloses": "预计收于 {{amount}}",
+      "scheduledCloses": "加上已安排的预计收于 {{amount}}",
+      "paceHow": "目前{{actual}} + 每天{{daily}} × {{days}}天 + 已安排{{scheduled}}",
+      "scheduledHow": "目前{{actual}} + 已安排{{scheduled}}",
+      "allowance": "要不超预算:接下来{{days}}天每天最多{{amount}}",
+      "noRoom": "接下来{{days}}天预算没有余量"
     },
-    "openHint": "点击类别，查看预算以及构成实际金额的交易。"
+    "openHint": "点击类别，查看预算以及构成实际金额的交易。",
+    "usedOfMonth": "预算的{{percent}}% · 本月的{{elapsed}}%",
+    "closesAt": "预计收于",
+    "closesOver": "超出预算{{amount}}",
+    "closesUnder": "低于预算{{amount}}",
+    "outflowByOverrun": "支出 · 超支最多的在前",
+    "colDifference": "差额",
+    "outflowAtRisk": "支出 · 有风险的在前",
+    "colCloses": "预计收于",
+    "colPerDay": "每天",
+    "noProjection": "无预测",
+    "noProjectionHint": "一次性购买",
+    "scheduledHint": "已安排 {{amount}}",
+    "leftOver": "剩余 {{amount}}",
+    "perDayUpTo": "每天最多 {{amount}}",
+    "perDayNone": "没有余量",
+    "atPace": "节奏 每天{{amount}}",
+    "legendDone": "实际",
+    "legendPace": "按当前节奏的预测",
+    "legendOver": "预测超出预算",
+    "legendBudget": "预算",
+    "colAverage": "6个月平均",
+    "heatLegend": "超出预算:",
+    "heat": {
+      "low": "5%以内",
+      "mid": "5–20%",
+      "high": "超过20%"
+    },
+    "averageHint": "* 本月进行中 · 平均值只计算已结束的月份"
   },
   "incomeConsumption": {
     "intro": "你是否量入为出？情况在变好还是变差？这里刷卡消费按消费当天计算，分期消费在当天按全额计算。",
