@@ -7,7 +7,7 @@ import pytest
 from httpx import AsyncClient
 
 from app.core.app_clock import app_today
-from app.services.installment_overview_service import installment_overview
+from app.services.installment_overview_service import installment_overview, projected_installment_charges
 from app.services.loan_schedule import add_months
 from tests.test_card_recurring import _card_workspace, _tx
 
@@ -107,6 +107,44 @@ async def test_a_paid_off_purchase_and_other_workspaces_are_left_out(session):
     assert result.purchases == []
     assert result.remaining_total == 0
     assert result.last_ends_on is None
+
+
+@pytest.mark.asyncio
+async def test_a_purchase_whose_installments_stopped_coming_was_paid_off(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    bought = date(2026, 6, 5)
+    # A TV in 10: installments 1 to 3 came, then the bank charged the rest at
+    # once and no installment came again, while the card kept being used.
+    for n, charged in ((1, date(2026, 6, 5)), (2, date(2026, 7, 5)), (3, date(2026, 8, 5))):
+        session.add(_parcel(user_id, ws, card, f"TV LOJA {n:02d}/10", "300.00", n, 10, charged, bought))
+    session.add(_tx(user_id, ws, card, "MERCADO", "180.00", date(2026, 12, 2)))
+    # A purchase still running next to it stays.
+    for n, charged in ((4, date(2026, 11, 8)), (5, date(2026, 12, 8))):
+        session.add(_parcel(user_id, ws, card, f"SOFA {n:02d}/6", "500.00", n, 6, charged, date(2026, 8, 8)))
+    await session.commit()
+
+    result = await installment_overview(session, ws.id, reference_date=TODAY)
+
+    assert [p.description for p in result.purchases] == ["SOFA"]
+    assert result.remaining_total == Decimal("500.00")
+    # The card bills ahead (the cash plan) no longer wait for the TV's installments.
+    ahead = await projected_installment_charges(session, ws.id, reference_date=TODAY)
+    assert [(row.description, on) for _, on, row in ahead] == [("SOFA 05/6", date(2027, 1, 8))]
+
+
+@pytest.mark.asyncio
+async def test_a_card_that_stopped_syncing_keeps_its_purchases(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    # Nothing at all came from the card since September: the sync stopped,
+    # not the purchase, so its installments are still ahead.
+    for n, charged in ((1, date(2026, 8, 5)), (2, date(2026, 9, 5))):
+        session.add(_parcel(user_id, ws, card, f"TV LOJA {n:02d}/10", "300.00", n, 10, charged, date(2026, 8, 5)))
+    await session.commit()
+
+    result = await installment_overview(session, ws.id, reference_date=TODAY)
+
+    [purchase] = result.purchases
+    assert purchase.description == "TV LOJA"
 
 
 @pytest.mark.asyncio

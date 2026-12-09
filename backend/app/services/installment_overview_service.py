@@ -10,7 +10,10 @@ Two kinds of rows carry installments:
 
 Rows of one purchase are grouped by series, or else by card, brand, installment
 count and the date the first installment was charged. A purchase whose installments are all
-charged is left out. Loans come from their contract schedule.
+charged is left out, and so is one that stopped short: a synced purchase whose
+next installments did not come for ``SETTLED_AFTER_MONTHS`` while its card kept
+charging other things was paid off early or cancelled. Loans come from their
+contract schedule.
 """
 
 import uuid
@@ -19,7 +22,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
@@ -40,6 +43,9 @@ from app.services.recurring_detector_service import amount_in_currency
 
 LOOKBACK_DAYS = 3 * 365  # card installments rarely run longer than this
 COMMITTED_MONTHS = 6
+# A synced purchase with no new installment for this many months, while its
+# card kept charging other things, was paid off early or cancelled.
+SETTLED_AFTER_MONTHS = 2
 
 
 def _month(d: date) -> date:
@@ -190,7 +196,44 @@ async def _purchase_groups(
         )
     ).scalars().all()
     rows = [tx for tx in found if _installment(tx)]
-    return _group_purchases(list(rows))
+    groups = _group_purchases(list(rows))
+    synced = {tx.account_id for group in groups for tx in group if not tx.installment_series_id}
+    last_charge: dict[uuid.UUID, date] = {}
+    if synced:
+        last_charge = {
+            account_id: on
+            for account_id, on in (
+                await session.execute(
+                    select(Transaction.account_id, func.max(Transaction.date))
+                    .where(
+                        Transaction.workspace_id == workspace_id,
+                        Transaction.account_id.in_(synced),
+                        Transaction.date <= today,
+                    )
+                    .group_by(Transaction.account_id)
+                )
+            ).all()
+        }
+    return [group for group in groups if not _stopped_short(group, today, last_charge)]
+
+
+def _stopped_short(group: list[Transaction], today: date, last_charge: dict[uuid.UUID, date]) -> bool:
+    """A synced purchase whose installments stopped coming before the last:
+    the bank charged the rest at once (paid off early) or cancelled it.
+
+    It counts as stopped only once the card charged something else after the
+    installments that did not come were due, so a card that stopped syncing
+    keeps its purchases.
+    """
+    if any(tx.installment_series_id for tx in group):
+        return False  # a manual series has a row for every installment
+    numbers = [(_installment(tx) or (0, 0)) for tx in group]
+    if max(n for n, _ in numbers) >= max(total for _, total in numbers):
+        return False
+    latest = max(tx.date for tx in group)
+    missed_by = add_months(latest, SETTLED_AFTER_MONTHS)
+    card_seen = last_charge.get(group[0].account_id)
+    return missed_by < today and card_seen is not None and card_seen > missed_by
 
 
 async def projected_installment_charges(
