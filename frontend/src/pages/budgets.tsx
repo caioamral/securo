@@ -232,14 +232,14 @@ export default function BudgetsPage() {
     const card = parsedCardFor(categoryId)
     return accounts === null || card === null ? null : Math.round((accounts + card) * 100) / 100
   }
-  const planFor = (categoryId: string) => {
+  const planFor = (categoryId: string, recurringOverride?: boolean) => {
     const amount = parsedDraftFor(categoryId)
     if (amount === null) return []
     return planBudgetChange({
       categoryId,
       amount,
       cardAmount: parsedCardFor(categoryId) ?? 0,
-      recurring: recurringFor(categoryId),
+      recurring: recurringOverride ?? recurringFor(categoryId),
       current: budgetByCategory.get(categoryId),
       series: (budgetSeries ?? []).filter((budget) => budget.category_id === categoryId),
       month: monthParam,
@@ -263,6 +263,18 @@ export default function BudgetsPage() {
   const dirtyCategoryIds = new Set([...Object.keys(drafts), ...Object.keys(cardDrafts), ...Object.keys(current.recurring)])
   const operations = allCategories.flatMap((category) => dirtyCategoryIds.has(category.id) ? planFor(category.id) : [])
   const changedCategories = new Set(allCategories.filter((category) => dirtyCategoryIds.has(category.id) && planFor(category.id).length > 0).map((category) => category.id))
+  // A limit edited without touching the repeat switch asks its scope on save:
+  // only this month, or this month and the ones after.
+  const askScopeFor = allCategories.filter((category) => {
+    if (!dirtyCategoryIds.has(category.id) || category.id in current.recurring) return false
+    const amount = parsedDraftFor(category.id)
+    return amount !== null && amount > 0 && planFor(category.id).length > 0
+  })
+  const planWithScope = (followingMonths: boolean) =>
+    allCategories.flatMap((category) => {
+      if (!dirtyCategoryIds.has(category.id)) return []
+      return planFor(category.id, askScopeFor.some((asked) => asked.id === category.id) ? followingMonths : undefined)
+    })
   const invalidCategories = new Set(allCategories.filter((category) => parsedDraftFor(category.id) === null).map((category) => category.id))
   const totalBudget = allCategories.reduce((sum, category) => sum + (parsedDraftFor(category.id) ?? 0), 0)
   const rowFor = (suggestion: BudgetSuggestion) =>
@@ -286,6 +298,7 @@ export default function BudgetsPage() {
   const toggleRecurring = (categoryId: string) =>
     updateDrafts((state) => ({ recurring: { ...state.recurring, [categoryId]: !recurringFor(categoryId) } }))
 
+  const [scopeOpen, setScopeOpen] = useState(false)
   const saveMutation = useMutation({
     mutationFn: async (planned: BudgetOperation[]) => {
       // Sequential: a delete must land before the create that replaces it.
@@ -600,7 +613,7 @@ export default function BudgetsPage() {
                 <Button variant="outline" size="sm" disabled={operations.length === 0 || saveMutation.isPending} onClick={() => setDraftState(emptyDrafts())}>
                   {t('common.cancel')}
                 </Button>
-                <Button size="sm" disabled={operations.length === 0 || invalidCategories.size > 0 || saveMutation.isPending} onClick={() => saveMutation.mutate(operations)}>
+                <Button size="sm" disabled={operations.length === 0 || invalidCategories.size > 0 || saveMutation.isPending} onClick={() => (askScopeFor.length > 0 ? setScopeOpen(true) : saveMutation.mutate(operations))}>
                   {t('common.save')}
                 </Button>
               </div>
@@ -608,6 +621,25 @@ export default function BudgetsPage() {
           </div>
         </div>
       )}
+
+      <Dialog open={scopeOpen} onOpenChange={setScopeOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('budgets.scopeTitle')}</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            {t('budgets.scopeDescription', { month: monthTitle, categories: askScopeFor.map((category) => category.name).join(', ') })}
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setScopeOpen(false); saveMutation.mutate(planWithScope(false)) }}>
+              {t('budgets.scopeThisMonth')}
+            </Button>
+            <Button onClick={() => { setScopeOpen(false); saveMutation.mutate(planWithScope(true)) }}>
+              {t('budgets.scopeFollowing')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Render after the fixed Save bar so its backdrop also covers those controls. */}
       {drillDownCategoryId !== null && (
