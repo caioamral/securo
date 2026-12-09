@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { Toaster } from 'sonner'
 
-import { monthLabel, monthRange } from '@/lib/month-utils'
+import { monthLabel } from '@/lib/month-utils'
 
 import BudgetsPage from '@/pages/budgets'
 import { renderWithProviders, t } from '@/test/utils'
