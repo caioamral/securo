@@ -22,14 +22,20 @@ from app.models.category import Category
 from app.models.category_group import CategoryGroup
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
+from app.models.recurring_transaction import RecurringTransaction
 from app.schemas.forecast import (
+    BudgetDetailExpected,
+    BudgetDetailMonth,
+    BudgetDetailTransaction,
     BudgetPaymentMix,
+    BudgetReportCategoryDetail,
     BudgetReportLine,
     BudgetReportMonth,
     BudgetReportResponse,
     FlowDirectionEnum,
 )
-from app.services import account_service, recurring_detector_service
+from app.services import account_service, budget_service, recurring_detector_service
+from app.services.recurring_transaction_service import get_occurrences_in_range
 from app.services.cash_plan_service import (
     _is_bill_payment,
     budget_by_month,
@@ -39,9 +45,56 @@ from app.services.cashflow_forecast_service import _LIQUID_ACCOUNT_TYPES
 from app.services.loan_schedule import add_months
 
 ZERO = Decimal("0")
+# Months before the one opened, to tell a usual month from an odd one.
+DETAIL_HISTORY_MONTHS = 6
 CENT = Decimal("0.01")
 # How a category is usually paid: the last 90 days, as the cash plan's averages.
 MIX_WINDOW_DAYS = 90
+
+
+async def _done(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    currency: str,
+    liquid_ids: set[uuid.UUID],
+    card_ids: set[uuid.UUID],
+    start: date,
+    end: date,
+    unconverted: set[str],
+    category_id: Optional[uuid.UUID] = None,
+) -> list[tuple[Transaction, Decimal, bool]]:
+    """What was done between ``start`` and ``end``: each transaction that
+    counts, signed (in minus out) in ``currency``, and whether it was on a
+    card. Card bill payments are left out, and so is what has no rate."""
+    if not (liquid_ids or card_ids) or start > end:
+        return []
+    reportable = recurring_detector_service.pnl_transaction_amounts(workspace_id)
+    query = (
+        select(Transaction, reportable.c.amount)
+        .join(reportable, reportable.c.transaction_id == Transaction.id)
+        .where(
+            Transaction.workspace_id == workspace_id,
+            Transaction.account_id.in_(liquid_ids | card_ids),
+            Transaction.source != "opening_balance",
+            Transaction.status == "posted",
+            Transaction.category_id.isnot(None),
+            Transaction.date >= start,
+            Transaction.date <= end,
+        )
+        .order_by(Transaction.date, Transaction.created_at)
+    )
+    if category_id is not None:
+        query = query.where(Transaction.category_id == category_id)
+    out: list[tuple[Transaction, Decimal, bool]] = []
+    for tx, amount in (await session.execute(query)).all():
+        if _is_bill_payment(tx.payee or tx.description):
+            continue
+        value = await recurring_detector_service.amount_in_currency(session, tx, currency, Decimal(str(amount)))
+        if value is None:
+            unconverted.add(tx.currency)
+            continue
+        out.append((tx, value if tx.type == "credit" else -value, tx.account_id in card_ids))
+    return out
 
 
 async def build_budget_report(
@@ -82,37 +135,16 @@ async def build_budget_report(
     mix: dict[tuple[uuid.UUID, bool], Decimal] = defaultdict(Decimal)
     mix_from = today - timedelta(days=MIX_WINDOW_DAYS)
     start = min(month_keys[0], mix_from)
-    if (liquid_ids or card_ids) and start <= today:
-        reportable = recurring_detector_service.pnl_transaction_amounts(workspace_id)
-        rows = (
-            await session.execute(
-                select(Transaction, reportable.c.amount)
-                .join(reportable, reportable.c.transaction_id == Transaction.id)
-                .where(
-                    Transaction.workspace_id == workspace_id,
-                    Transaction.account_id.in_(liquid_ids | card_ids),
-                    Transaction.source != "opening_balance",
-                    Transaction.status == "posted",
-                    Transaction.category_id.isnot(None),
-                    Transaction.date >= start,
-                    Transaction.date <= today,
-                )
-            )
-        ).all()
-        for tx, amount in rows:
-            if _is_bill_payment(tx.payee or tx.description):
-                continue
-            value = await recurring_detector_service.amount_in_currency(session, tx, currency, Decimal(str(amount)))
-            if value is None:
-                unconverted.add(tx.currency)
-                continue
-            signed = value if tx.type == "credit" else -value
-            on_card = tx.account_id in card_ids
-            m = tx.date.replace(day=1)
-            if month_keys[0] <= m <= month_keys[-1] and tx.date <= today:
-                done[(m, tx.category_id, on_card)] += signed
-            if mix_from < tx.date <= today:
-                mix[(tx.category_id, on_card)] += signed
+    for tx, signed, on_card in await _done(
+        session, workspace_id, currency, liquid_ids, card_ids, start, today, unconverted
+    ):
+        m = tx.date.replace(day=1)
+        category_id = tx.category_id
+        assert category_id is not None  # the query reads categorized rows only
+        if month_keys[0] <= m <= month_keys[-1]:
+            done[(m, category_id, on_card)] += signed
+        if mix_from < tx.date:
+            mix[(category_id, on_card)] += signed
 
     month_list: list[BudgetReportMonth] = []
     for m in month_keys:
@@ -178,4 +210,164 @@ async def build_budget_report(
 
     return BudgetReportResponse(
         workspace_id=workspace_id, currency=currency, today=today, months=month_list, payment_mix=payment_mix
+    )
+
+
+class CategoryNotFound(LookupError):
+    pass
+
+
+async def build_category_detail(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    category_id: uuid.UUID,
+    month: Optional[date] = None,
+    reference_date: Optional[date] = None,
+) -> BudgetReportCategoryDetail:
+    """One category in one month of the report, opened to explain the gap
+    between budget and actual: where the budget came from, the recurring
+    transactions it expected and whether they came, every transaction that
+    made up what was done, and the same category in the months before."""
+    category = (
+        await session.execute(
+            select(Category).where(Category.id == category_id, Category.workspace_id == workspace_id)
+        )
+    ).scalar_one_or_none()
+    if category is None:
+        raise CategoryNotFound(category_id)
+
+    today = reference_date or app_today()
+    first = (month or today).replace(day=1)
+    following = add_months(first, 1)
+    report = await build_budget_report(
+        session, workspace_id, month=first, months=DETAIL_HISTORY_MONTHS + 1, reference_date=today
+    )
+    currency = report.currency
+    by_month = {
+        m.month: next((line for line in m.lines if line.category_id == category_id), None) for m in report.months
+    }
+    line = by_month[first]
+    known = line or next((x for x in by_month.values() if x is not None), None)
+    if known is not None:
+        income = known.direction == FlowDirectionEnum.INFLOW
+    else:
+        accounts = await account_service.get_accounts(session, workspace_id)
+        ids = {a["id"] for a in accounts if a["type"] in _LIQUID_ACCOUNT_TYPES or a["type"] == "credit_card"}
+        _, income_cats, _ = await budget_history(
+            session, workspace_id, currency, today, today.replace(day=1), ids, ids, set()
+        )
+        income = category_id in income_cats
+    sign = Decimal(1) if income else Decimal(-1)
+
+    budget_row = (await budget_service.resolved_budgets(session, workspace_id, first)).get(str(category_id))
+    budget_kind = None
+    budget_since = None
+    if line is not None and line.planned is not None and budget_row is not None:
+        budget_kind = "recurring" if budget_row.is_recurring else "month"
+        budget_since = budget_row.month if budget_row.is_recurring else None
+
+    accounts = await account_service.get_accounts(session, workspace_id)
+    names = {a["id"]: a["name"] for a in accounts}
+    liquid_ids = {a["id"] for a in accounts if a["type"] in _LIQUID_ACCOUNT_TYPES}
+    card_ids = {a["id"] for a in accounts if a["type"] == "credit_card"}
+    end = min(following - timedelta(days=1), today)
+    done = await _done(session, workspace_id, currency, liquid_ids, card_ids, first, end, set(), category_id)
+    transactions = [
+        BudgetDetailTransaction(
+            id=tx.id,
+            date=tx.date,
+            description=tx.description,
+            payee=tx.payee,
+            account_id=tx.account_id,
+            account_name=names.get(tx.account_id, ""),
+            on_card=on_card,
+            amount=(signed * sign).quantize(CENT),
+            original_amount=Decimal(str(tx.amount)),
+            original_currency=tx.currency,
+            recurring_transaction_id=tx.recurring_transaction_id,
+            installment_number=tx.installment_number,
+            total_installments=tx.total_installments,
+        )
+        for tx, signed, on_card in done
+    ]
+
+    linked: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
+    for item in transactions:
+        if item.recurring_transaction_id is not None:
+            linked[item.recurring_transaction_id].append(item.id)
+    expected: list[BudgetDetailExpected] = []
+    recurring = (
+        await session.execute(
+            select(RecurringTransaction).where(
+                RecurringTransaction.workspace_id == workspace_id,
+                RecurringTransaction.category_id == category_id,
+                RecurringTransaction.is_active.is_(True),
+            )
+        )
+    ).scalars()
+    for rec in recurring:
+        dates = get_occurrences_in_range(
+            rec.start_date,
+            rec.frequency,
+            rec.end_date,
+            first,
+            following,
+            intended_day=rec.day_of_month,
+            weekend_adjustment=rec.weekend_adjustment or "none",
+        )
+        if not dates:
+            continue
+        amount = await budget_service.amount_in_currency(
+            session, Decimal(str(rec.amount)), rec.currency, currency, first
+        )
+        tx_ids = linked.get(rec.id, [])
+        for n, due in enumerate(dates):
+            # The n-th occurrence is met by the n-th transaction linked to
+            # it; any more linked that month go with the last one.
+            met = tx_ids[n:] if n == len(dates) - 1 else tx_ids[n : n + 1]
+            if met:
+                status = "done"
+            elif due < today:
+                status = "late"
+            else:
+                status = "upcoming"
+            expected.append(
+                BudgetDetailExpected(
+                    recurring_id=rec.id,
+                    description=rec.description,
+                    date=due,
+                    amount=abs(amount).quantize(CENT),
+                    on_card=rec.account_id in card_ids,
+                    status=status,
+                    transaction_ids=met,
+                )
+            )
+    expected.sort(key=lambda item: (item.date, item.description))
+
+    history: list[BudgetDetailMonth] = []
+    for m in sorted(by_month):
+        past = by_month[m]
+        if m < first:
+            history.append(
+                BudgetDetailMonth(month=m, planned=past.planned if past else None, actual=past.actual if past else ZERO)
+            )
+
+    return BudgetReportCategoryDetail(
+        category_id=category_id,
+        category_name=category.name,
+        currency=currency,
+        today=today,
+        month=first,
+        partial=first == today.replace(day=1),
+        direction=FlowDirectionEnum.INFLOW if income else FlowDirectionEnum.OUTFLOW,
+        planned=line.planned if line is not None else None,
+        card_planned=line.card_planned if line is not None else ZERO,
+        budget_kind=budget_kind,
+        budget_since=budget_since,
+        actual_accounts=line.actual_accounts if line is not None else ZERO,
+        actual_card=line.actual_card if line is not None else ZERO,
+        actual=line.actual if line is not None else ZERO,
+        expected=expected,
+        transactions=transactions,
+        history=history,
     )

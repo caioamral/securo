@@ -3422,6 +3422,53 @@ export interface BudgetPaymentMix {
   card_monthly: string
 }
 
+export interface BudgetDetailTransaction {
+  id: string
+  date: string
+  description: string
+  payee: string | null
+  account_id: string
+  account_name: string
+  on_card: boolean
+  /** In the report's currency; positive adds to the category, negative is a refund. */
+  amount: string
+  original_amount: string
+  original_currency: string
+  recurring_transaction_id: string | null
+  installment_number: number | null
+  total_installments: number | null
+}
+
+export interface BudgetDetailExpected {
+  recurring_id: string
+  description: string
+  date: string
+  amount: string
+  on_card: boolean
+  status: 'done' | 'late' | 'upcoming'
+  transaction_ids: string[]
+}
+
+export interface BudgetReportCategoryDetail {
+  category_id: string
+  category_name: string
+  currency: string
+  today: string
+  month: string
+  partial: boolean
+  direction: 'inflow' | 'outflow'
+  planned: string | null
+  card_planned: string
+  budget_kind: 'recurring' | 'month' | null
+  budget_since: string | null
+  actual_accounts: string
+  actual_card: string
+  actual: string
+  expected: BudgetDetailExpected[]
+  transactions: BudgetDetailTransaction[]
+  history: { month: string; planned: string | null; actual: string }[]
+}
+
 export interface BudgetReport {
   workspace_id: string
   currency: string

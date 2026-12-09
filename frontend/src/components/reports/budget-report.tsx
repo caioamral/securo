@@ -2,6 +2,7 @@ import { useContext, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
+import { BudgetCategoryDetailDialog } from '@/components/reports/budget-category-detail'
 import { WorkspaceContext } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -12,6 +13,7 @@ import type { BudgetReportLine, BudgetReportMonth } from '@/types'
 
 type View = 'month' | 'months'
 type Money = (v: string | number | null | undefined) => string
+type Open = (categoryId: string, month: string) => void
 
 const asDate = (iso: string) => new Date(iso.slice(0, 10) + 'T00:00:00')
 
@@ -34,6 +36,8 @@ export function BudgetReportView() {
   const current = useContext(WorkspaceContext)?.current
   const [view, setView] = useState<View>('month')
   const [month, setMonth] = useState<string | null>(null)
+  const [opened, setOpened] = useState<{ categoryId: string; month: string } | null>(null)
+  const open: Open = (categoryId, m) => setOpened({ categoryId, month: m })
 
   const months = view === 'month' ? 1 : 6
   const { data, isLoading, isError } = useQuery({
@@ -93,11 +97,22 @@ export function BudgetReportView() {
       ) : isError || !data ? (
         <p className="py-10 text-center text-sm text-muted-foreground">{t('reports.loadError')}</p>
       ) : view === 'month' ? (
-        <MonthView month={data.months[data.months.length - 1]} money={money} today={data.today} dateLocale={dateLocale} />
+        <MonthView month={data.months[data.months.length - 1]} money={money} today={data.today} dateLocale={dateLocale} onOpen={open} />
       ) : (
-        <MonthsView months={data.months} money={money} monthOf={(iso) => monthOf(iso, { month: 'short' })} />
+        <MonthsView months={data.months} money={money} monthOf={(iso) => monthOf(iso, { month: 'short' })} onOpen={open} />
       )}
-      <p className="text-xs text-muted-foreground">{t('budgetReport.how')}</p>
+      {opened && (
+        <BudgetCategoryDetailDialog
+          categoryId={opened.categoryId}
+          month={opened.month}
+          money={money}
+          dateLocale={dateLocale}
+          onClose={() => setOpened(null)}
+        />
+      )}
+      <p className="text-xs text-muted-foreground">
+        {t('budgetReport.how')} {t('budgetReport.openHint')}
+      </p>
     </div>
   )
 }
@@ -112,7 +127,19 @@ function Stat({ label, value, hint, negative }: { label: string; value: string; 
   )
 }
 
-function MonthView({ month, money, today, dateLocale }: { month: BudgetReportMonth; money: Money; today: string; dateLocale: string }) {
+function MonthView({
+  month,
+  money,
+  today,
+  dateLocale,
+  onOpen,
+}: {
+  month: BudgetReportMonth
+  money: Money
+  today: string
+  dateLocale: string
+  onOpen: Open
+}) {
   const { t } = useTranslation()
   const planned = month.lines.filter((line) => line.planned !== null)
   const inflow = planned.filter((line) => line.direction === 'inflow')
@@ -137,9 +164,15 @@ function MonthView({ month, money, today, dateLocale }: { month: BudgetReportMon
           <p className="py-6 text-center text-muted-foreground">{t('budgetReport.empty')}</p>
         ) : (
           <div className="space-y-5">
-            {inflow.length > 0 && <Table title={t('budgetReport.inflow')} restLabel={t('budgetReport.restIn')} lines={inflow} money={money} />}
-            {outflow.length > 0 && <Table title={t('budgetReport.outflow')} restLabel={t('budgetReport.restOut')} lines={outflow} money={money} />}
-            {unbudgeted.length > 0 && <Table title={t('budgetReport.unbudgetedTitle')} lines={unbudgeted} money={money} />}
+            {inflow.length > 0 && (
+              <Table title={t('budgetReport.inflow')} restLabel={t('budgetReport.restIn')} lines={inflow} money={money} onOpen={(id) => onOpen(id, month.month)} />
+            )}
+            {outflow.length > 0 && (
+              <Table title={t('budgetReport.outflow')} restLabel={t('budgetReport.restOut')} lines={outflow} money={money} onOpen={(id) => onOpen(id, month.month)} />
+            )}
+            {unbudgeted.length > 0 && (
+              <Table title={t('budgetReport.unbudgetedTitle')} lines={unbudgeted} money={money} onOpen={(id) => onOpen(id, month.month)} />
+            )}
           </div>
         )}
       </div>
@@ -147,7 +180,19 @@ function MonthView({ month, money, today, dateLocale }: { month: BudgetReportMon
   )
 }
 
-function Table({ title, restLabel, lines, money }: { title: string; restLabel?: string; lines: BudgetReportLine[]; money: Money }) {
+function Table({
+  title,
+  restLabel,
+  lines,
+  money,
+  onOpen,
+}: {
+  title: string
+  restLabel?: string
+  lines: BudgetReportLine[]
+  money: Money
+  onOpen: (categoryId: string) => void
+}) {
   const { t } = useTranslation()
   return (
     <div data-testid="budget-report-table">
@@ -165,7 +210,12 @@ function Table({ title, restLabel, lines, money }: { title: string; restLabel?: 
           const percent = planned ? Math.round((actual / planned) * 100) : null
           const over = percent !== null && percent > 100 && line.direction === 'outflow'
           return (
-            <li key={line.category_id} className="grid grid-cols-[1fr_6.5rem_6.5rem_6.5rem_3rem] items-start gap-2 py-1.5">
+            <li key={line.category_id}>
+              <button
+                type="button"
+                onClick={() => onOpen(line.category_id)}
+                className="-mx-2 grid w-[calc(100%+1rem)] grid-cols-[1fr_6.5rem_6.5rem_6.5rem_3rem] items-start gap-2 rounded-md px-2 py-1.5 text-start hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+              >
               <div className="min-w-0">
                 <p className="font-medium">{line.category_name}</p>
                 <p className="text-[11px] text-muted-foreground" data-testid="budget-report-sources">
@@ -194,6 +244,7 @@ function Table({ title, restLabel, lines, money }: { title: string; restLabel?: 
                 {planned === null ? '' : money(planned - actual)}
               </span>
               <span className="text-end tabular-nums text-muted-foreground">{percent === null ? '—' : `${percent}%`}</span>
+              </button>
             </li>
           )
         })}
@@ -210,7 +261,17 @@ function sources(line: BudgetReportLine, money: Money, t: (key: string, opts?: R
 }
 
 /** Six months side by side: each category's actual over its budget, month by month. */
-function MonthsView({ months, money, monthOf }: { months: BudgetReportMonth[]; money: Money; monthOf: (iso: string) => string }) {
+function MonthsView({
+  months,
+  money,
+  monthOf,
+  onOpen,
+}: {
+  months: BudgetReportMonth[]
+  money: Money
+  monthOf: (iso: string) => string
+  onOpen: Open
+}) {
   const { t } = useTranslation()
   const rows = new Map<string, { name: string; direction: string; budgeted: boolean; cells: Map<string, BudgetReportLine> }>()
   for (const m of months) {
@@ -256,11 +317,18 @@ function MonthsView({ months, money, monthOf }: { months: BudgetReportMonth[]; m
                 const planned = line?.planned === null || line?.planned === undefined ? null : Number(line.planned)
                 const over = planned !== null && row.direction === 'outflow' && Number(line?.actual ?? 0) > planned
                 return (
-                  <td key={m.month} className="py-1.5 text-end tabular-nums">
-                    <span className={cn(over && 'text-rose-600 dark:text-rose-400')}>{line ? money(line.actual) : '—'}</span>
-                    <span className="block text-[11px] text-muted-foreground">
-                      {planned === null ? t('budgetReport.noBudget') : t('budgetReport.of', { amount: money(planned) })}
-                    </span>
+                  <td key={m.month} className="py-1 text-end tabular-nums">
+                    <button
+                      type="button"
+                      onClick={() => onOpen(id, m.month)}
+                      aria-label={t('budgetReport.detail.openMonth', { category: row.name, month: monthOf(m.month) })}
+                      className="w-full rounded-md px-1 py-0.5 text-end hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+                    >
+                      <span className={cn(over && 'text-rose-600 dark:text-rose-400')}>{line ? money(line.actual) : '—'}</span>
+                      <span className="block text-[11px] text-muted-foreground">
+                        {planned === null ? t('budgetReport.noBudget') : t('budgetReport.of', { amount: money(planned) })}
+                      </span>
+                    </button>
                   </td>
                 )
               })}

@@ -3,9 +3,9 @@ import { screen, within } from '@testing-library/react'
 
 import { BudgetReportView } from '@/components/reports/budget-report'
 import { renderWithProviders, t } from '@/test/utils'
-import type { BudgetReport, BudgetReportMonth } from '@/types'
+import type { BudgetReport, BudgetReportCategoryDetail, BudgetReportMonth } from '@/types'
 
-const api = vi.hoisted(() => ({ recurring: { budgetReport: vi.fn() } }))
+const api = vi.hoisted(() => ({ recurring: { budgetReport: vi.fn(), budgetReportCategory: vi.fn() } }))
 vi.mock('@/lib/api', () => api)
 vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
 vi.mock('@/hooks/use-privacy-mode', () => ({
@@ -36,7 +36,32 @@ const report = (months: BudgetReportMonth[]): BudgetReport => ({
   workspace_id: 'ws-1', currency: 'USD', today: '2026-12-09', months, payment_mix: [],
 })
 
+const detail: BudgetReportCategoryDetail = {
+  category_id: 'food', category_name: 'Groceries', currency: 'USD', today: '2026-12-09', month: '2026-12-01',
+  partial: true, direction: 'outflow', planned: '900.00', card_planned: '600.00', budget_kind: 'recurring',
+  budget_since: '2026-06-01', actual_accounts: '350.00', actual_card: '700.00', actual: '1050.00',
+  expected: [
+    { recurring_id: 'r1', description: 'Market club', date: '2026-12-02', amount: '300.00', on_card: false, status: 'done', transaction_ids: ['t1'] },
+    { recurring_id: 'r2', description: 'Box delivery', date: '2026-12-20', amount: '120.00', on_card: true, status: 'upcoming', transaction_ids: [] },
+  ],
+  transactions: [
+    {
+      id: 't1', date: '2026-12-02', description: 'MARKET CLUB', payee: null, account_id: 'a1', account_name: 'Checking',
+      on_card: false, amount: '350.00', original_amount: '350.00', original_currency: 'USD', recurring_transaction_id: 'r1',
+      installment_number: null, total_installments: null,
+    },
+    {
+      id: 't2', date: '2026-12-05', description: 'BIG STORE', payee: null, account_id: 'a2', account_name: 'Visa',
+      on_card: true, amount: '700.00', original_amount: '700.00', original_currency: 'USD', recurring_transaction_id: null,
+      installment_number: 2, total_installments: 3,
+    },
+  ],
+  history: [{ month: '2026-11-01', planned: '900.00', actual: '800.00' }],
+}
+
 beforeEach(() => {
+  api.recurring.budgetReportCategory.mockReset()
+  api.recurring.budgetReportCategory.mockResolvedValue(detail)
   api.recurring.budgetReport.mockReset()
   api.recurring.budgetReport.mockImplementation(async (_month?: string, months = 1) =>
     report(Array.from({ length: months }, (_, i) => month(`2026-${String(12 - months + 1 + i).padStart(2, '0')}-01`, { partial: i === months - 1 }))),
@@ -72,5 +97,27 @@ describe('Budget vs. actual', () => {
     expect(api.recurring.budgetReport).toHaveBeenLastCalledWith('2026-11-01', 6)
     expect(within(table).getAllByRole('columnheader')).toHaveLength(7)
     expect(within(table).getAllByText('Groceries')).toHaveLength(1)
+  })
+
+  it('opens a category to the budget, the recurring it expected and the transactions behind the actual', async () => {
+    const { user } = renderWithProviders(<BudgetReportView />)
+    await screen.findAllByTestId('budget-report-table')
+
+    await user.click(screen.getByText('Groceries'))
+    const dialog = await screen.findByTestId('budget-category-detail')
+    expect(api.recurring.budgetReportCategory).toHaveBeenCalledWith('food', '2026-12-01')
+    await within(dialog).findByTestId('budget-detail-transactions')
+
+    const compare = within(dialog).getByTestId('budget-detail-compare')
+    expect(within(compare).getByText(t('budgetReport.detail.card')).closest('tr')).toHaveTextContent('$600.00$700.00+$100.00')
+    const breakdown = within(dialog).getByTestId('budget-detail-breakdown')
+    expect(breakdown).toHaveTextContent(`${t('budgetReport.detail.expectedTotal', { count: 2 })}$420.00`)
+    expect(breakdown).toHaveTextContent(`${t('budgetReport.detail.othersTotal', { count: 1 })}$700.00`)
+    expect(within(dialog).getByTestId('budget-detail-expected')).toHaveTextContent(t('budgetReport.detail.paidDifferent', { amount: '$350.00' }))
+    expect(within(dialog).getByText('BIG STORE').closest('li')).toHaveTextContent(t('budgetReport.detail.notExpected'))
+    expect(within(dialog).getByRole('link', { name: t('budgetReport.detail.openStatement') })).toHaveAttribute(
+      'href',
+      '/transactions?category_id=food&from=2026-12-01&to=2026-12-09',
+    )
   })
 })
