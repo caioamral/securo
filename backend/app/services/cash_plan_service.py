@@ -38,6 +38,7 @@ from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
 from app.schemas.forecast import (
+    CashPlanCategoryAmount,
     CardRecurringKindEnum,
     CashPlanBill,
     CashPlanBudgetLine,
@@ -223,6 +224,8 @@ async def _budget_history(
 
 
 HABIT_BLOCKS = 3
+# A one-off leaves the averages only from this share of the window's spending.
+ONE_OFF_SHARE = Decimal("0.02")
 
 
 def _habitual(spent_on: list[date], today: date) -> bool:
@@ -262,8 +265,10 @@ async def build_cash_plan(
     events: list[CashPlanEvent] = []
     # Charges still to come on each card, by kind: (charged on, amount).
     card_charges: dict[uuid.UUID, dict[str, list[tuple[date, Decimal]]]] = defaultdict(
-        lambda: {"installments": [], "subscriptions": [], "budget": []}
+        lambda: {"installments": [], "subscriptions": []}
     )
+    # A budget's share on each card: (day, amount, category).
+    card_budget: dict[uuid.UUID, list[tuple[date, Decimal, uuid.UUID]]] = defaultdict(list)
     # Charges with a date that land on a category, by month: what a budget
     # for that category already covers.
     dated: dict[tuple[date, uuid.UUID], Decimal] = defaultdict(Decimal)
@@ -569,27 +574,33 @@ async def build_cash_plan(
                 typical_by_cat[tx.account_id][tx.category_id] += value
                 spent_on[tx.category_id].append(tx.date)
 
-    # Spending that did not repeat (a loan paid off, a car repair) is not a
-    # habit: it leaves the averages instead of coming back every month.
-    one_offs = {c for c, on in spent_on.items() if c is not None and not _habitual(on, today)}
+    # Large spending that did not repeat (a loan paid off, a car repair) is
+    # not a habit: it leaves the averages instead of coming back every month.
+    # Small ones stay: each alone is a one-off, together they are the "there
+    # is always something" of every month.
+    window_total: dict[Optional[uuid.UUID], Decimal] = defaultdict(Decimal, spent_by_cat)
+    for by_cat in typical_by_cat.values():
+        for c, v in by_cat.items():
+            window_total[c] += v
+    big = sum(window_total.values(), ZERO) * ONE_OFF_SHARE
+    one_offs = {
+        c
+        for c, on in spent_on.items()
+        if c is not None and not _habitual(on, today) and window_total[c] >= big
+    }
+    one_off_amounts: dict[Optional[uuid.UUID], Decimal] = {c: window_total[c] for c in one_offs}
     for category_id in one_offs:
         spent -= spent_by_cat.pop(category_id, ZERO)
         for account_id in typical_by_cat:
             typical_spent[account_id] -= typical_by_cat[account_id].pop(category_id, ZERO)
     daily_typical = (spent / TYPICAL_WINDOW_DAYS).quantize(CENT)
-    one_off_names = (
-        sorted(
-            (
-                await session.execute(
-                    select(Category.name).where(
-                        Category.workspace_id == workspace_id, Category.id.in_(one_offs)
-                    )
-                )
-            ).scalars()
-        )
-        if one_offs
-        else []
-    )
+    category_names: dict[uuid.UUID, str] = {
+        c_id: name
+        for c_id, name in (
+            await session.execute(select(Category.id, Category.name).where(Category.workspace_id == workspace_id))
+        ).all()
+    }
+    one_off_names = sorted(category_names.get(c, "") for c in one_offs)
 
     # 5. The budget. A category with a budget for a month is planned by it
     # instead of by its average (ADR 0080): what has a date in it stays on
@@ -649,13 +660,30 @@ async def build_cash_plan(
                 on_cards = {a: v / total for a, v in by_account.items() if a in cards} if total > 0 else {}
                 for card_id, share in on_cards.items():
                     for d in days:
-                        card_charges[card_id]["budget"].append((d, per_day * share))
+                        card_budget[card_id].append((d, per_day * share, category_id))
                 from_accounts = per_day * (1 - sum(on_cards.values(), ZERO))
                 for d in days:
                     budget_daily_spending[d] += from_accounts
 
     def _without_budgeted(total: Decimal, by_cat: dict, month: date) -> Decimal:
         return (total - sum((by_cat.get(c, ZERO) for c in budgeted_in.get(month, ())), ZERO)) / TYPICAL_WINDOW_DAYS
+
+    def _lines(by_cat: dict, month: date, days: int) -> list[CashPlanCategoryAmount]:
+        # What makes up an average over ``days`` days, category by category,
+        # largest first: so the screen can say where a typical figure comes from.
+        skip = budgeted_in.get(month, set())
+        return _named(
+            {c: v * days / TYPICAL_WINDOW_DAYS for c, v in by_cat.items() if c not in skip and v > 0}
+        )
+
+    def _named(amounts: dict[Optional[uuid.UUID], Decimal]) -> list[CashPlanCategoryAmount]:
+        return [
+            CashPlanCategoryAmount(
+                category_id=c, category_name=category_names.get(c) if c else None, amount=v.quantize(CENT)
+            )
+            for c, v in sorted(amounts.items(), key=lambda kv: -kv[1])
+            if v.quantize(CENT) > 0
+        ]
 
     def _unplanned_income(month: date) -> Decimal:
         # A month with income in the budget takes its income from the budget
@@ -693,6 +721,8 @@ async def build_cash_plan(
                         amount = min(held, max(debt_left, ZERO))
                         debt_left -= amount
                     parts = (ZERO, ZERO, ZERO, ZERO)
+                    typical_lines: list[CashPlanCategoryAmount] = []
+                    budgeted_lines: list[CashPlanCategoryAmount] = []
                 else:
                     days_left = max((close - max(today + timedelta(days=1), first_day)).days, 0)
                     daily_card = _without_budgeted(
@@ -702,9 +732,15 @@ async def build_cash_plan(
                         sum((v for d, v in card_charges[account_id]["installments"] if card.due_for(d) == due), ZERO),
                         sum((v for d, v in card_charges[account_id]["subscriptions"] if card.due_for(d) == due), ZERO),
                         daily_card * days_left,
-                        sum((v for d, v in card_charges[account_id]["budget"] if card.due_for(d) == due), ZERO),
+                        sum((v for d, v, _ in card_budget[account_id] if card.due_for(d) == due), ZERO),
                     )
                     amount = held + sum(parts, ZERO)
+                    typical_lines = _lines(typical_by_cat[account_id], close.replace(day=1), days_left)
+                    on_bill: dict[Optional[uuid.UUID], Decimal] = defaultdict(Decimal)
+                    for d, v, c in card_budget[account_id]:
+                        if card.due_for(d) == due:
+                            on_bill[c] += v
+                    budgeted_lines = _named(on_bill)
                 bill = CashPlanBill(
                     account_id=account_id,
                     account_name=card.name,
@@ -715,6 +751,8 @@ async def build_cash_plan(
                     subscriptions=parts[1].quantize(CENT),
                     typical=parts[2].quantize(CENT),
                     budgeted=parts[3].quantize(CENT),
+                    typical_lines=typical_lines,
+                    budgeted_lines=budgeted_lines,
                     estimated=not done and close > today,
                     cycle_assumed=card.assumed,
                 )
@@ -761,6 +799,7 @@ async def build_cash_plan(
         row["budget_income"] += budget_daily_income[day]
         row["outflow"] += spending_today
         row["typical"] += spending_today - budget_daily_spending[day]
+        row["days"] += 1
         row["budget_spending"] += budget_daily_spending[day]
         projected[day] = balance
         if balance < lowest:
@@ -781,6 +820,7 @@ async def build_cash_plan(
                 bills=Decimal(row.get("bills", ZERO)).quantize(CENT),
                 typical_spending=Decimal(row.get("typical", ZERO)).quantize(CENT),
                 typical_income=Decimal(row.get("typical_income", ZERO)).quantize(CENT),
+                typical_lines=_lines(spent_by_cat, m, int(row.get("days", 0))),
                 budget_income=Decimal(row.get("budget_income", ZERO)).quantize(CENT),
                 budget_spending=Decimal(row.get("budget_spending", ZERO)).quantize(CENT),
                 budget_lines=budget_lines.get(m, []),
@@ -831,6 +871,7 @@ async def build_cash_plan(
         agenda=agenda,
         bills=sorted((b for b in bills if b.due_date > today), key=lambda b: b.due_date),
         one_off_categories=one_off_names,
+        one_off_lines=_named(one_off_amounts),
         cards_without_cycle=sorted(c.name for c in cards.values() if c.assumed),
         unconverted_currencies=sorted(unconverted),
     )
