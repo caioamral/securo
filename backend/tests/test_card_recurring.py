@@ -821,3 +821,59 @@ async def test_two_charges_that_do_not_look_like_a_plan_stay_unlisted(session):
     result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 7))
 
     assert result.items == []
+
+
+TODAY = date(2026, 12, 9)
+
+
+async def _filler(session, user_id, ws, card, months, per_month=12):
+    """Ordinary spending: the card's usual activity in each of these months."""
+    for year, month in months:
+        for n in range(per_month):
+            session.add(_tx(user_id, ws, card, f"LOJA {n} CENTRO", f"{20 + n}.00", date(year, month, 1 + n)))
+
+
+@pytest.mark.asyncio
+async def test_charges_a_sync_left_pending_still_count_as_a_subscription(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for month in (8, 9, 10, 11):
+        tx = _tx(user_id, ws, card, "CLUBE LIVELO BARUERI", "44.90", date(2026, month, 6))
+        tx.status = "pending"
+        session.add(tx)
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=TODAY)
+
+    [livelo] = [i for i in result.items if i.brand == "clube"]
+    assert livelo.kind == CardRecurringKindEnum.SUBSCRIPTION and livelo.is_active
+    assert livelo.occurrence_count == 4
+
+
+@pytest.mark.asyncio
+async def test_a_month_the_bank_sent_nothing_for_does_not_break_a_subscription(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    # The card shows its usual spending every month but September, which holds one line.
+    await _filler(session, user_id, ws, card, [(2026, m) for m in (6, 7, 8, 10, 11)])
+    session.add(_tx(user_id, ws, card, "LOJA SETEMBRO", "10.00", date(2026, 9, 29)))
+    for month in (8, 10, 11):
+        session.add(_tx(user_id, ws, card, "PRODUCTGURUS SAO PAULO", "15.00", date(2026, month, 3)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=TODAY)
+
+    [item] = [i for i in result.items if i.brand == "productgurus"]
+    assert item.kind == CardRecurringKindEnum.SUBSCRIPTION and item.is_active
+
+
+@pytest.mark.asyncio
+async def test_a_skipped_month_on_a_card_that_was_busy_still_breaks_it(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    # Same charges, but September looks like every other month: it was really skipped.
+    await _filler(session, user_id, ws, card, [(2026, m) for m in (6, 7, 8, 9, 10, 11)])
+    for month in (8, 10, 11):
+        session.add(_tx(user_id, ws, card, "PRODUCTGURUS SAO PAULO", "15.00", date(2026, month, 3)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=TODAY)
+
+    assert not [i for i in result.items if i.brand == "productgurus"]

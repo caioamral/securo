@@ -21,7 +21,7 @@ name, which ``recurring_detector_service`` handles.
 import re
 import statistics
 import uuid
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
@@ -153,7 +153,59 @@ def _sellers(rows: list[tuple[Transaction, Decimal]]) -> set[str]:
     } - {""}
 
 
-def _billed_monthly(rows: list[tuple[Transaction, Decimal]]) -> bool:
+# A month in which a card shows under a quarter of its usual charges is a hole
+# in what the bank sent, not a month nothing was billed.
+THIN_MONTH_SHARE = 0.25
+
+
+def thin_months(counts: dict[tuple[uuid.UUID, int, int], int]) -> frozenset:
+    """The (account, year, month) holes in a card's history.
+
+    Only months between a card's first and last month count, and the month
+    in progress never does: a young card or a month just begun is not a hole.
+    """
+    by_account: dict[uuid.UUID, dict[tuple[int, int], int]] = defaultdict(dict)
+    for (account_id, year, month), n in counts.items():
+        by_account[account_id][(year, month)] = n
+    thin: set[tuple[uuid.UUID, int, int]] = set()
+    for account_id, months in by_account.items():
+        ordered = sorted(months)
+        if len(ordered) < 4:
+            continue
+        usual = statistics.median(months[m] for m in ordered[1:-1])
+        for year, month in ordered[1:-1]:
+            if months[(year, month)] < usual * THIN_MONTH_SHARE:
+                thin.add((account_id, year, month))
+        # A month with no charge at all never reaches `months`: it is thin too.
+        y, m = ordered[0]
+        while (y, m) < ordered[-1]:
+            if (y, m) not in months and (y, m) != ordered[0]:
+                thin.add((account_id, y, m))
+            y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return frozenset(thin)
+
+
+def _gap_days(a: Transaction, b: Transaction, thin: frozenset) -> int:
+    """Days between two charges, a hole in the history between them taken out.
+
+    Charges in August and October with nothing from September on the card are
+    one month apart each, not two months apart: the bank sent no September.
+    """
+    days = (b.date - a.date).days
+    y, m = a.date.year, a.date.month
+    holes = 0
+    while True:
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+        if (y, m) >= (b.date.year, b.date.month):
+            break
+        if (a.account_id, y, m) in thin:
+            holes += 1
+        else:
+            return days  # a real month between them: the gap stands
+    return days - 30 * holes if holes else days
+
+
+def _billed_monthly(rows: list[tuple[Transaction, Decimal]], thin: frozenset = frozenset()) -> bool:
     """Charged about once a month, by one seller.
 
     Most gaps fall in SUBSCRIPTION_GAP_DAYS (a skipped month may be left)
@@ -166,7 +218,7 @@ def _billed_monthly(rows: list[tuple[Transaction, Decimal]]) -> bool:
     if len(_sellers(rows)) > 1:
         return False
     rows = sorted(rows, key=lambda r: r[0].date)
-    gaps = [(rows[i][0].date - rows[i - 1][0].date).days for i in range(1, len(rows))]
+    gaps = [_gap_days(rows[i - 1][0], rows[i][0], thin) for i in range(1, len(rows))]
     low, high = SUBSCRIPTION_GAP_DAYS
     if min(gaps) < SUBSCRIPTION_MIN_GAP_DAYS:
         return False
@@ -220,8 +272,8 @@ def _billing(rows: list[tuple[Transaction, Decimal]], today: date) -> bool:
     return (today - max(tx.date for tx, _ in rows)).days <= ACTIVE_WITHIN_DAYS
 
 
-def _is_subscription(rows: list[tuple[Transaction, Decimal]]) -> bool:
-    if not _billed_monthly(rows):
+def _is_subscription(rows: list[tuple[Transaction, Decimal]], thin: frozenset = frozenset()) -> bool:
+    if not _billed_monthly(rows, thin):
         return False
     amounts = [float(a) for _, a in rows]
     mean = statistics.mean(amounts)
@@ -261,6 +313,7 @@ def _price_rise(
 
 def _concurrent_plans(
     band: list[tuple[Transaction, Decimal]],
+    thin: frozenset = frozenset(),
 ) -> tuple[list[list[tuple[Transaction, Decimal]]], list[tuple[Transaction, Decimal]]]:
     """Plans of one brand billed on different days at nearby prices (45.85 on
     the 10th, 39.60 on the 21st), which one amount band holds together and so
@@ -281,7 +334,7 @@ def _concurrent_plans(
                 break
         else:
             groups.append([row])
-    plans = [g for g in groups if _is_subscription(g)]
+    plans = [g for g in groups if _is_subscription(g, thin)]
     if len(plans) < 2:
         return [], band
     rest = [row for g in groups if g not in plans for row in g]
@@ -392,7 +445,10 @@ async def detect_card_recurring(
             Transaction.workspace_id == workspace_id,
             Account.type == "credit_card",
             Transaction.type == "debit",
-            Transaction.status == "posted",
+            # A card's charges not yet billed are charges: a sync can leave
+            # months of history as pending, and a subscription seen for two
+            # months out of five would never be found.
+            Transaction.status.in_(("posted", "pending")),
             Transaction.source != "opening_balance",
             Transaction.date >= start,
             Transaction.date <= today,
@@ -402,7 +458,11 @@ async def detect_card_recurring(
     installments_left_out = 0
     unconverted: set[str] = set()
     by_brand: dict[str, list[tuple[Transaction, Decimal]]] = defaultdict(list)
-    for tx, reportable_amount, card_currency in result.all():
+    found = result.all()
+    thin = thin_months(
+        Counter((tx.account_id, tx.date.year, tx.date.month) for tx, _, _ in found)
+    )
+    for tx, reportable_amount, card_currency in found:
         description = tx.payee or tx.description or ""
         # The mark can be on the bank's line when the payee was renamed.
         if tx.total_installments or any(
@@ -436,7 +496,7 @@ async def detect_card_recurring(
             if (
                 len(bill_bands) > 1
                 and _months(bill_rows) >= (SUBSCRIPTION_MIN_CHARGES if len(bill_bands) == 2 else HABIT_MIN_MONTHS)
-                and _billed_monthly(bill_rows)
+                and _billed_monthly(bill_rows, thin)
             ):
                 items.append(
                     _item(
@@ -453,10 +513,10 @@ async def detect_card_recurring(
                 continue
             habit_rows, subscription_bands = [], []
             for band in bands:
-                if _is_subscription(band) or _two_month_plan(band, today, alone=len(rows) == 2):
+                if _is_subscription(band, thin) or _two_month_plan(band, today, alone=len(rows) == 2):
                     subscription_bands.append(band)
                 else:
-                    plans, rest = _concurrent_plans(band)
+                    plans, rest = _concurrent_plans(band, thin)
                     subscription_bands.extend(plans)
                     habit_rows.extend(rest)
             # A store bought from regularly hits the same price now and then:
