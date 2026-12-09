@@ -48,6 +48,16 @@ COMMITTED_MONTHS = 6
 SETTLED_AFTER_MONTHS = 2
 
 
+def _due(tx: Transaction) -> date:
+    """The day an installment is paid: the due date of the bill it lands in.
+
+    A card charge dated Dec 7 that closes into the January bill is paid in
+    January, so it still counts as owed until then. `effective_date` is that
+    day (the row's own date on accounts without a bill).
+    """
+    return tx.effective_date or tx.date
+
+
 def _month(d: date) -> date:
     return d.replace(day=1)
 
@@ -280,12 +290,12 @@ async def installment_overview(
     for group in groups:
         # Only rows with an installment number were kept.
         by_number: dict[int, Transaction] = {
-            (_installment(tx) or (0, 0))[0]: tx for tx in sorted(group, key=lambda t: t.date)
+            (_installment(tx) or (0, 0))[0]: tx for tx in sorted(group, key=_due)
         }
         total = max((_installment(tx) or (0, 0))[1] for tx in group)
         latest_number = max(by_number)
         latest = by_number[latest_number]
-        paid = max((n for n, tx in by_number.items() if tx.date <= today), default=0)
+        paid = max((n for n, tx in by_number.items() if _due(tx) <= today), default=0)
         if paid >= total:
             continue
 
@@ -293,10 +303,10 @@ async def installment_overview(
         # else a month after the previous one, at the latest amount.
         remaining = Decimal("0")
         converted_all = True
-        ends_on = latest.date
+        ends_on = _due(latest)
         for number in range(paid + 1, total + 1):
             tx = by_number.get(number)
-            due = tx.date if tx else add_months(latest.date, number - latest_number)
+            due = _due(tx) if tx else add_months(_due(latest), number - latest_number)
             ends_on = max(ends_on, due)
             value = await amount_in_currency(session, tx or latest, currency)
             if value is None:

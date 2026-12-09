@@ -276,3 +276,30 @@ async def test_purchases_alike_in_brand_count_and_day_get_keys_of_their_own(sess
     assert len(set(keys)) == 3
     # The first keeps the plain key, so a name already given to it stays.
     assert sum("#" not in k for k in keys) == 1
+
+
+@pytest.mark.asyncio
+async def test_an_installment_charged_in_december_that_is_due_in_january_is_still_owed(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    bought = date(2026, 1, 7)
+    # Installments 10 and 11 were paid on their bills; the 12th, charged on Dec 7,
+    # closes into the bill due in January.
+    for n, charged, due in (
+        (10, date(2026, 10, 7), date(2026, 11, 7)),
+        (11, date(2026, 11, 7), date(2026, 12, 7)),
+        (12, date(2026, 12, 7), date(2027, 1, 7)),
+    ):
+        tx = _parcel(user_id, ws, card, "ALEXANDRINA BRIDAL BOU", "416.66", n, 12, charged, bought)
+        tx.effective_date = due
+        session.add(tx)
+    await session.commit()
+
+    result = await installment_overview(session, ws.id, reference_date=TODAY)
+
+    [purchase] = result.purchases  # not finished: the last bill is still to be paid
+    assert (purchase.paid_installments, purchase.total_installments) == (11, 12)
+    assert purchase.ends_on == date(2027, 1, 7)
+    assert purchase.remaining_amount == Decimal("416.66")
+    committed = {m.month: m.amount for m in result.committed_by_month}
+    assert committed[date(2027, 1, 1)] == Decimal("416.66")
+    assert result.last_ends_on == date(2027, 1, 7)
