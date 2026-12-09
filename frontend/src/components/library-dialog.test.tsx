@@ -204,10 +204,10 @@ describe('LibraryDialog', () => {
       plugin_id: 'maria/casa', name: { en: 'Home' }, themes: [],
       reports: [{ key: 'pets', name: { en: 'Pet spending' }, description: { en: 'What the pets cost.' }, measure: 'expenses', group_by: 'month', chart: 'bar' }],
     }]
-    state.saved = { reports: [{ id: 'net_worth' }] }
+    state.saved = { reports: [{ id: 'cash_flow' }] }
     const { user } = open('reports')
     await user.click(await screen.findByRole('button', { name: t('library.addTo.reports', { name: 'Pet spending' }) }))
-    await waitFor(() => expect(state.saves.at(-1)?.ids).toEqual(['net_worth', 'plugin:maria/casa:pets']))
+    await waitFor(() => expect(state.saves.at(-1)?.ids).toEqual(['cash_flow', 'plugin:maria/casa:pets']))
     const row = screen.getByText('Pet spending').closest('li')!
     expect(within(row).getByText('What the pets cost.')).toBeInTheDocument()
     expect(within(row).getByText(t('library.fromPlugin', { name: 'Home' }))).toBeInTheDocument()
@@ -234,14 +234,14 @@ describe('LibraryDialog', () => {
 
   it("keeps a plugin's saved report when the plugins can't be read", async () => {
     state.installed = null
-    state.saved = { reports: [{ id: 'net_worth' }, { id: 'income_expenses' }, { id: 'plugin:maria/casa:pets' }] }
+    state.saved = { reports: [{ id: 'cash_flow' }, { id: 'income_expenses' }, { id: 'plugin:maria/casa:pets' }] }
     const { user } = open('reports')
     const remove = await screen.findByRole('button', { name: t('library.removeFrom.reports', { name: t('reports.incomeExpenses') }) })
     // Only once the read has failed: before that, nothing is known either way.
     await waitFor(() => expect(state.pluginReadFailed).toBe(true))
     await new Promise((settle) => setTimeout(settle, 20))
     await user.click(remove)
-    await waitFor(() => expect(state.saves.at(-1)?.ids).toEqual(['net_worth', 'plugin:maria/casa:pets']))
+    await waitFor(() => expect(state.saves.at(-1)?.ids).toEqual(['cash_flow', 'plugin:maria/casa:pets']))
     state.installed = []
   })
 
@@ -249,20 +249,20 @@ describe('LibraryDialog', () => {
     // A failed read of the flags looks like plugins off; it isn't known to be.
     state.pluginsEnabled = false
     state.flagsFailed = true
-    state.saved = { reports: [{ id: 'net_worth' }, { id: 'income_expenses' }, { id: 'plugin:maria/casa:pets' }] }
+    state.saved = { reports: [{ id: 'cash_flow' }, { id: 'income_expenses' }, { id: 'plugin:maria/casa:pets' }] }
     const { user } = open('reports')
     await user.click(await screen.findByRole('button', { name: t('library.removeFrom.reports', { name: t('reports.incomeExpenses') }) }))
-    await waitFor(() => expect(state.saves.at(-1)?.ids).toEqual(['net_worth', 'plugin:maria/casa:pets']))
+    await waitFor(() => expect(state.saves.at(-1)?.ids).toEqual(['cash_flow', 'plugin:maria/casa:pets']))
   })
 
   it("keeps a plugin's saved report while the feature flags are still unread", async () => {
     // Paused offline: not loading, no error, and no flags either.
     state.pluginsEnabled = false
     state.flagsUnknown = true
-    state.saved = { reports: [{ id: 'net_worth' }, { id: 'income_expenses' }, { id: 'plugin:maria/casa:pets' }] }
+    state.saved = { reports: [{ id: 'cash_flow' }, { id: 'income_expenses' }, { id: 'plugin:maria/casa:pets' }] }
     const { user } = open('reports')
     await user.click(await screen.findByRole('button', { name: t('library.removeFrom.reports', { name: t('reports.incomeExpenses') }) }))
-    await waitFor(() => expect(state.saves.at(-1)?.ids).toEqual(['net_worth', 'plugin:maria/casa:pets']))
+    await waitFor(() => expect(state.saves.at(-1)?.ids).toEqual(['cash_flow', 'plugin:maria/casa:pets']))
   })
 
   it('picks light, dark or system (#1203)', async () => {
