@@ -8,6 +8,8 @@ import { categoryFallback, type CategoryFallback, type CategoryFallbackMode } fr
 import { extractApiError } from '@/lib/api-errors'
 import { Segmented } from '@/components/invoice-ui'
 import { Button } from '@/components/ui/button'
+import { CategorySelect } from '@/components/category-select'
+import { categories as categoriesApi, categoryGroups as categoryGroupsApi } from '@/lib/api'
 
 const SELECT_CLASS =
   'h-8 min-w-[12rem] rounded-md border border-border bg-background px-2 text-sm text-foreground focus:outline-none focus-visible:ring-ring/30 focus-visible:ring-[2px] disabled:opacity-60'
@@ -23,6 +25,9 @@ export function CategoryFallbackRow({ canWrite }: { canWrite: boolean }) {
   // A run takes a little while in the background: poll until it settles.
   const [polling, setPolling] = useState(false)
 
+  const { data: categoryList = [] } = useQuery({ queryKey: ['categories'], queryFn: categoriesApi.list, enabled: canWrite })
+  const { data: groupList = [] } = useQuery({ queryKey: ['categoryGroups'], queryFn: categoryGroupsApi.list, enabled: canWrite })
+
   const { data } = useQuery({
     queryKey: ['category-fallback'],
     queryFn: () => categoryFallback.get(),
@@ -37,7 +42,7 @@ export function CategoryFallbackRow({ canWrite }: { canWrite: boolean }) {
   }, [polling])
 
   const save = useMutation({
-    mutationFn: (body: { agent_id: string | null; mode: CategoryFallbackMode }) => categoryFallback.update(body),
+    mutationFn: (body: Parameters<typeof categoryFallback.update>[0]) => categoryFallback.update(body),
     onSuccess: (next) => queryClient.setQueryData(['category-fallback'], next),
     onError: (err) => toast.error(extractApiError(err) || t('categoryFallback.saveError')),
   })
@@ -61,8 +66,16 @@ export function CategoryFallbackRow({ canWrite }: { canWrite: boolean }) {
   const running = polling && data.older > 0
 
   const usingAgent = data.agent_id !== null
-  const update = (patch: Partial<Pick<CategoryFallback, 'agent_id' | 'mode'>>) =>
-    save.mutate({ agent_id: data.agent_id, mode: data.mode, ...patch })
+  const update = (
+    patch: Partial<Pick<CategoryFallback, 'agent_id' | 'mode' | 'min_confidence' | 'unknown_category_id'>>,
+  ) =>
+    save.mutate({
+      agent_id: data.agent_id,
+      mode: data.mode,
+      min_confidence: data.min_confidence,
+      unknown_category_id: data.unknown_category_id,
+      ...patch,
+    })
 
   const chooseAgent = () => {
     const first = data.agents[0]
@@ -158,6 +171,45 @@ export function CategoryFallbackRow({ canWrite }: { canWrite: boolean }) {
                 />
                 )}
               </div>
+            </div>
+          )}
+
+          {usingAgent && canWrite && data.agent_is_mine && data.mode === 'apply' && (
+            <div className="space-y-2" data-testid="category-fallback-confidence">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  {t('categoryFallback.minConfidence')}
+                  <select
+                    className={SELECT_CLASS}
+                    value={data.min_confidence}
+                    disabled={save.isPending}
+                    onChange={(e) => update({ min_confidence: Number(e.target.value) })}
+                    aria-label={t('categoryFallback.minConfidence')}
+                  >
+                    <option value={0}>{t('categoryFallback.minConfidenceAny')}</option>
+                    {[70, 80, 90, 95].map((n) => (
+                      <option key={n} value={n}>
+                        {t('categoryFallback.minConfidenceValue', { value: n })}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  {t('categoryFallback.unknownCategory')}
+                  <CategorySelect
+                    value={data.unknown_category_id ?? ''}
+                    onChange={(value) => update({ unknown_category_id: value || null })}
+                    categories={categoryList.filter((c) => !c.is_hidden)}
+                    groups={groupList}
+                    placeholder={t('categoryFallback.unknownCategoryNone')}
+                    allowNone
+                    creatable
+                    disabled={save.isPending}
+                    className="h-8 min-w-[12rem]"
+                  />
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">{t('categoryFallback.confidenceHint')}</p>
             </div>
           )}
 

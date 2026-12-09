@@ -96,3 +96,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0080](0080-the-cash-plan-follows-the-budget.md) | The cash plan follows the budget |
 | [0081](0081-budget-against-actual-by-accounts-and-cards.md) | Budget against actual, accounts and cards apart |
 | [0082](0082-income-against-consumption.md) | Income against consumption, looking back |
+| [0083](0083-the-agent-applies-only-what-it-is-sure-of.md) | The agent applies only what it is sure of |

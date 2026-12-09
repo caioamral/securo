@@ -2109,7 +2109,13 @@
     "onlyThisOne": "Len túto",
     "moreSimilar": "a ďalších {{count}}",
     "similarError": "Podobné transakcie sa nepodarilo vyhľadať. Nič sa neuložilo; skúste to znova.",
-    "partlyFiled": "Uložené: {{count}}, ale niektoré podobné sa nepodarilo uložiť. Skúste to znova."
+    "partlyFiled": "Uložené: {{count}}, ale niektoré podobné sa nepodarilo uložiť. Skúste to znova.",
+    "minConfidence": "Minimum confidence",
+    "minConfidenceAny": "Any (apply every answer)",
+    "minConfidenceValue": "{{value}}% or more",
+    "unknownCategory": "Category when unsure",
+    "unknownCategoryNone": "Leave for me to review",
+    "confidenceHint": "An answer with less confidence than this is not applied: the transaction goes to the category above, so you can review those later. Confidence is the agent's own estimate, not a guarantee."
   },
   "categories": {
     "title": "Kategórie",

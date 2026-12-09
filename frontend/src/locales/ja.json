@@ -2005,7 +2005,13 @@
     "onlyThisOne": "これだけ",
     "moreSimilar": "ほか {{count}} 件",
     "similarError": "似た取引を検索できませんでした。何も保存されていません。もう一度お試しください。",
-    "partlyFiled": "{{count}} 件を保存しましたが、似た取引の一部は保存できませんでした。もう一度お試しください。"
+    "partlyFiled": "{{count}} 件を保存しましたが、似た取引の一部は保存できませんでした。もう一度お試しください。",
+    "minConfidence": "Minimum confidence",
+    "minConfidenceAny": "Any (apply every answer)",
+    "minConfidenceValue": "{{value}}% or more",
+    "unknownCategory": "Category when unsure",
+    "unknownCategoryNone": "Leave for me to review",
+    "confidenceHint": "An answer with less confidence than this is not applied: the transaction goes to the category above, so you can review those later. Confidence is the agent's own estimate, not a guarantee."
   },
   "categories": {
     "title": "カテゴリ",

@@ -2011,7 +2011,13 @@
     "onlyThisOne": "Solo questa",
     "moreSimilar": "e altre {{count}}",
     "similarError": "Impossibile cercare transazioni simili. Non è stato salvato nulla; riprova.",
-    "partlyFiled": "{{count}} salvate, ma alcune simili non sono state salvate. Riprova."
+    "partlyFiled": "{{count}} salvate, ma alcune simili non sono state salvate. Riprova.",
+    "minConfidence": "Minimum confidence",
+    "minConfidenceAny": "Any (apply every answer)",
+    "minConfidenceValue": "{{value}}% or more",
+    "unknownCategory": "Category when unsure",
+    "unknownCategoryNone": "Leave for me to review",
+    "confidenceHint": "An answer with less confidence than this is not applied: the transaction goes to the category above, so you can review those later. Confidence is the agent's own estimate, not a guarantee."
   },
   "categories": {
     "title": "Categorie",

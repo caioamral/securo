@@ -53,6 +53,8 @@ async def _read(session: AsyncSession, ctx: WorkspaceContext) -> CategoryFallbac
     out = CategoryFallbackRead(
         agent_id=row.agent_id if row else None,
         mode="apply" if row and row.mode == "apply" else "suggest",
+        min_confidence=row.min_confidence if row else 0,
+        unknown_category_id=row.unknown_category_id if row else None,
         agents=[FallbackAgent(id=a.id, name=a.name, model=a.model) for a in agents],
         waiting=await fallback.count_waiting(session, ctx.workspace.id),
         older=(
@@ -92,10 +94,16 @@ async def update_fallback(
 ):
     try:
         await fallback.save_settings(
-            session, ctx.workspace.id, ctx.user.id, agent_id=data.agent_id, mode=data.mode
+            session,
+            ctx.workspace.id,
+            ctx.user.id,
+            agent_id=data.agent_id,
+            mode=data.mode,
+            min_confidence=data.min_confidence,
+            unknown_category_id=data.unknown_category_id,
         )
     except LookupError:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent or category not found")
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     return await _read(session, ctx)

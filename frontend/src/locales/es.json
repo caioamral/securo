@@ -2011,7 +2011,13 @@
     "onlyThisOne": "Solo esta",
     "moreSimilar": "y {{count}} más",
     "similarError": "No se pudieron buscar transacciones parecidas. No se guardó nada; inténtalo de nuevo.",
-    "partlyFiled": "Se guardaron {{count}}, pero algunas parecidas no se pudieron guardar. Inténtalo de nuevo."
+    "partlyFiled": "Se guardaron {{count}}, pero algunas parecidas no se pudieron guardar. Inténtalo de nuevo.",
+    "minConfidence": "Minimum confidence",
+    "minConfidenceAny": "Any (apply every answer)",
+    "minConfidenceValue": "{{value}}% or more",
+    "unknownCategory": "Category when unsure",
+    "unknownCategoryNone": "Leave for me to review",
+    "confidenceHint": "An answer with less confidence than this is not applied: the transaction goes to the category above, so you can review those later. Confidence is the agent's own estimate, not a guarantee."
   },
   "categories": {
     "title": "Categorías",

@@ -2007,7 +2007,13 @@
     "onlyThisOne": "Alleen deze",
     "moreSimilar": "en nog {{count}}",
     "similarError": "Kon niet naar vergelijkbare transacties zoeken. Er is niets opgeslagen; probeer het opnieuw.",
-    "partlyFiled": "{{count}} opgeslagen, maar sommige vergelijkbare konden niet worden opgeslagen. Probeer het opnieuw."
+    "partlyFiled": "{{count}} opgeslagen, maar sommige vergelijkbare konden niet worden opgeslagen. Probeer het opnieuw.",
+    "minConfidence": "Minimum confidence",
+    "minConfidenceAny": "Any (apply every answer)",
+    "minConfidenceValue": "{{value}}% or more",
+    "unknownCategory": "Category when unsure",
+    "unknownCategoryNone": "Leave for me to review",
+    "confidenceHint": "An answer with less confidence than this is not applied: the transaction goes to the category above, so you can review those later. Confidence is the agent's own estimate, not a guarantee."
   },
   "categories": {
     "title": "Categorieën",

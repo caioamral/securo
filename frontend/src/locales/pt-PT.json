@@ -2010,7 +2010,13 @@
     "onlyThisOne": "Só esta",
     "moreSimilar": "e mais {{count}}",
     "similarError": "Não foi possível procurar transações semelhantes. Nada foi guardado; tente de novo.",
-    "partlyFiled": "{{count}} guardadas, mas algumas semelhantes não puderam ser guardadas. Tente de novo."
+    "partlyFiled": "{{count}} guardadas, mas algumas semelhantes não puderam ser guardadas. Tente de novo.",
+    "minConfidence": "Confiança mínima",
+    "minConfidenceAny": "Qualquer (aplicar toda resposta)",
+    "minConfidenceValue": "{{value}}% ou mais",
+    "unknownCategory": "Categoria quando houver dúvida",
+    "unknownCategoryNone": "Deixar para eu revisar",
+    "confidenceHint": "Uma resposta com confiança menor que essa não é aplicada: a transação vai para a categoria acima, e você revisa depois. A confiança é a estimativa do próprio agente, não uma garantia."
   },
   "categories": {
     "title": "Categorias",

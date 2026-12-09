@@ -172,10 +172,20 @@ async def save_settings(
     *,
     agent_id: Optional[uuid.UUID],
     mode: str,
+    min_confidence: int = 0,
+    unknown_category_id: Optional[uuid.UUID] = None,
 ) -> CategoryFallbackSettings:
     mode = (mode or "suggest").strip().lower()
     if mode not in MODES:
         raise ValueError(f"Unknown mode: {mode}")
+    if not 0 <= min_confidence <= 100:
+        raise ValueError("The minimum confidence is 0 to 100")
+    if unknown_category_id is not None:
+        # One the agent could never pick itself would be a quiet way to file
+        # things under a category that changes balances.
+        usable = {c.id for c in await _assignable_categories(session, workspace_id)}
+        if unknown_category_id not in usable:
+            raise LookupError("Category not found")
     if agent_id is not None:
         allowed = {a.id for a in await selectable_agents(session, workspace_id, user_id)}
         if agent_id not in allowed:
@@ -188,6 +198,8 @@ async def save_settings(
         row.enabled_at = datetime.now(timezone.utc)
     row.agent_id = agent_id
     row.mode = mode
+    row.min_confidence = min_confidence
+    row.unknown_category_id = unknown_category_id
     row.updated_by_user_id = user_id
     await session.commit()
     await session.refresh(row)
@@ -346,7 +358,11 @@ _SYSTEM = (
     "You categorize personal finance transactions. You get a numbered list of "
     "categories and a numbered list of transactions. For each transaction pick "
     "the one category that fits best, by its number, or null when none fits or "
-    "you cannot tell. Never invent a category. Answer with JSON only, no prose: "
+    "you cannot tell. Never invent a category. Give a confidence from 0 to 100 "
+    "that is honest: 90 or more only when the description clearly names the "
+    "kind of place or purchase, less when it is generic (a payment processor, "
+    "a bare person's name, an acronym you cannot place) or could fit several "
+    "categories. Answer with JSON only, no prose: "
     '{"results": [{"t": <transaction number>, "c": <category number or null>, '
     '"confidence": <0-100>}]}'
 )
@@ -452,6 +468,8 @@ class RunResult:
     suggested: int = 0
     applied: int = 0
     unanswered: int = 0
+    # Filed under the "don't know" category, below the minimum confidence.
+    unknown: int = 0
     error: Optional[str] = None
     detail: dict = field(default_factory=dict)
 
@@ -462,6 +480,7 @@ class RunResult:
             "suggested": self.suggested,
             "applied": self.applied,
             "unanswered": self.unanswered,
+            "unknown": self.unknown,
             "error": self.error,
         }
 
@@ -660,8 +679,13 @@ async def run(
         _Row(t.id, t.description, t.payee, t.type, t.amount, t.currency, t.date)
         for t in (await session.execute(q.order_by(Transaction.date.desc()).limit(RUN_LIMIT))).scalars()
     ]
-    categories = [_Cat(c.id, c.name) for c in await _assignable_categories(session, workspace_id)]
     mode = settings.mode
+    min_confidence = settings.min_confidence or 0
+    unknown_id = settings.unknown_category_id if mode == "apply" else None
+    # The "don't know" category is where the unsure go: the model never picks it.
+    categories = [
+        _Cat(c.id, c.name) for c in await _assignable_categories(session, workspace_id) if c.id != unknown_id
+    ]
     settings.last_run_at = datetime.now(timezone.utc)
     if not await _held(session, workspace_id):
         await session.rollback()
@@ -737,10 +761,21 @@ async def run(
             cat_n, confidence = parsed.get(i, (None, None))
             category = categories[cat_n - 1] if cat_n else None
             result.read += 1
-            if category is not None and mode == "apply":
-                # Written by `_apply`, with the category, or not at all.
-                to_apply.setdefault(category.id, []).append((row.id, confidence))
-                continue
+            if mode == "apply":
+                sure = category is not None and (confidence or 0) >= min_confidence
+                if sure:
+                    # Written by `_apply`, with the category, or not at all.
+                    to_apply.setdefault(category.id, []).append((row.id, confidence))
+                    continue
+                if unknown_id is not None:
+                    to_apply.setdefault(unknown_id, []).append((row.id, confidence))
+                    result.unknown += 1
+                    continue
+                if category is not None and min_confidence:
+                    # Too unsure to set, and no "don't know" category to set
+                    # instead: it waits for a person with the agent's guess.
+                    to_suggest.append((row.id, category.id, confidence))
+                    continue
             to_suggest.append((row.id, category.id if category else None, confidence))
         written = await _write_suggestions(session, workspace_id, to_suggest, answerer.agent_id)
         if written is None:
