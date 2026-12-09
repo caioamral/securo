@@ -684,3 +684,93 @@ async def test_each_month_reads_as_a_cash_sheet(session):
         "Eating out", Decimal("0"), Decimal("45.00"), Decimal("0"),
     )
     assert all(line.kind != "unplanned" for line in later.sheet)
+
+
+@pytest.mark.asyncio
+async def test_names_follow_the_payee_as_renamed(session):
+    from app.models.payee import Payee
+
+    user_id, ws, checking, _, _ = await _workspace(session)
+    today = date(2026, 12, 9)
+    therapist = Payee(id=uuid.uuid4(), workspace_id=ws.id, name="Dra. Silva")
+    friend = Payee(id=uuid.uuid4(), workspace_id=ws.id, name="João")
+    session.add_all([therapist, friend])
+    # A monthly payment the bank names by the person's CPF.
+    for n in range(1, 5):
+        session.add(_tx(user_id, ws, checking, "160.216.298-09", "660.00", add_months(date(2026, 12, 10), -n), payee_id=therapist.id))
+    # A large sum this month, listed item by item.
+    session.add(_tx(user_id, ws, checking, "104.345.029-79", "2547.00", date(2026, 12, 8), type="credit", payee_id=friend.id))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=today)
+
+    assert [e.name for e in plan.agenda if e.date == date(2026, 12, 10)] == ["Dra. Silva"]
+    [income] = [line for line in plan.months[0].done_lines if line.direction == FlowDirectionEnum.INFLOW]
+    assert [i.name for i in income.items] == ["João"]
+
+
+@pytest.mark.asyncio
+async def test_money_going_both_ways_with_one_person_has_no_date(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    today = date(2026, 12, 9)
+    # A friend who pays back and is paid, about once a month each way.
+    for n in range(1, 5):
+        session.add(_tx(user_id, ws, checking, "ANA CLARA", "80.00", add_months(date(2026, 12, 19), -n), type="credit"))
+        session.add(_tx(user_id, ws, checking, "ANA CLARA", "50.00", add_months(date(2026, 12, 24), -n)))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=today)
+
+    assert not [e for e in plan.agenda if e.name == "ANA CLARA" and not e.done]
+
+
+@pytest.mark.asyncio
+async def test_payments_that_only_average_to_a_month_have_no_date(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    today = date(2026, 12, 9)
+    # Four transfers in five months, two of them days apart.
+    for on in (date(2026, 8, 10), date(2026, 9, 12), date(2026, 9, 15), date(2026, 11, 8)):
+        session.add(_tx(user_id, ws, checking, "BETO", "80.00", on, type="credit"))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=today)
+
+    assert not [e for e in plan.agenda if e.name == "BETO"]
+
+
+@pytest.mark.asyncio
+async def test_a_bill_paid_to_a_bank_by_name_is_read_by_category(session):
+    user_id, ws, checking, _, card = await _workspace(session)
+    card.name = "C6 Carbon"
+    today = date(2026, 12, 9)
+    food = _category(user_id, ws, "Food")
+    session.add(food)
+    session.add(_card_tx(user_id, ws, card, "BAKERY", "700.00", date(2026, 11, 5), category_id=food.id))
+    session.add(_card_tx(user_id, ws, card, "SHOP", "300.00", date(2026, 11, 6)))
+    # Paid under the bank's name, a different amount than the bill (part of
+    # it), and no credit of that amount on the card.
+    session.add(_tx(user_id, ws, checking, "Fatura BANCO C6 S.A.", "600.00", date(2026, 12, 5)))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=today)
+
+    [bill] = [line for line in plan.months[0].done_lines if line.kind == "bill"]
+    assert bill.name == "C6 Carbon"
+    assert [(line.category_name, line.amount) for line in bill.lines] == [
+        ("Food", Decimal("700.00")),
+        (None, Decimal("300.00")),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_bill_paid_without_a_name_is_found_by_its_amount(session):
+    user_id, ws, checking, _, card = await _workspace(session)
+    today = date(2026, 12, 9)
+    session.add(_card_tx(user_id, ws, card, "SHOP", "1000.00", date(2026, 11, 6)))
+    session.add(_tx(user_id, ws, checking, "PAGAMENTO FATURA", "1000.00", date(2026, 12, 9)))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=today)
+
+    [bill] = [line for line in plan.months[0].done_lines if line.kind == "bill"]
+    assert bill.name == "Card"
