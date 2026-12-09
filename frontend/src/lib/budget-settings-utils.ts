@@ -29,9 +29,17 @@ export function budgetDisplayAmount(budget: Budget): number {
   return Number(budget.amount_primary ?? budget.amount)
 }
 
+/** The part of a budget paid on a card (ADR 0080), in the display currency like the limit. */
+export function budgetDisplayCard(budget: Budget): number {
+  const amount = Number(budget.amount)
+  const card = Number(budget.card_amount ?? 0)
+  if (!(amount > 0) || !(card > 0)) return 0
+  return Math.round(card * (budgetDisplayAmount(budget) / amount) * 100) / 100
+}
+
 export type BudgetOperation =
-  | { type: 'create'; data: { category_id: string; amount: number; month: string; is_recurring: boolean } }
-  | { type: 'update'; id: string; data: { amount: number; effective_month?: string } }
+  | { type: 'create'; data: { category_id: string; amount: number; card_amount?: number; month: string; is_recurring: boolean } }
+  | { type: 'update'; id: string; data: { amount: number; card_amount?: number; effective_month?: string } }
   | { type: 'delete'; id: string }
 
 /** Empty or zero removes a budget; invalid and negative values are rejected. */
@@ -61,6 +69,7 @@ function nextMonth(month: string): string {
 export function planBudgetChange({
   categoryId,
   amount,
+  cardAmount,
   recurring,
   current,
   series = current ? [current] : [],
@@ -68,6 +77,8 @@ export function planBudgetChange({
 }: {
   categoryId: string
   amount: number
+  /** The part of `amount` paid on a card; left out, the stored part is kept. */
+  cardAmount?: number
   recurring: boolean
   current: Budget | undefined
   series?: Budget[]
@@ -75,7 +86,35 @@ export function planBudgetChange({
 }): BudgetOperation[] {
   // What the editor shows, so an untouched limit plans no change.
   const currentAmount = current ? budgetDisplayAmount(current) : 0
-  if (amount > 0 && currentAmount === amount && current?.is_recurring === recurring) return []
+  const cardUnchanged = cardAmount === undefined || (current ? budgetDisplayCard(current) : 0) === cardAmount
+  if (amount > 0 && currentAmount === amount && current?.is_recurring === recurring && cardUnchanged) return []
+  const operations = planLimitChange({ categoryId, amount, recurring, current, series, month, currentAmount })
+  if (cardAmount === undefined || amount === 0) return operations
+  // The new limit carries its card part; the calls that end a series (zero) do not.
+  return operations.map((operation) =>
+    operation.type !== 'delete' && operation.data.amount === amount
+      ? ({ ...operation, data: { ...operation.data, card_amount: cardAmount } } as BudgetOperation)
+      : operation,
+  )
+}
+
+function planLimitChange({
+  categoryId,
+  amount,
+  recurring,
+  current,
+  series,
+  month,
+  currentAmount,
+}: {
+  categoryId: string
+  amount: number
+  recurring: boolean
+  current: Budget | undefined
+  series: Budget[]
+  month: string
+  currentAmount: number
+}): BudgetOperation[] {
 
   if (amount === 0) {
     // Clearing means no budget from the selected month onward. Keep a zero

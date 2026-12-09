@@ -1629,6 +1629,15 @@
     "suggestError": "Suggesties konden niet worden geladen. Probeer het zo opnieuw.",
     "hiddenCategory": "Verborgen",
     "average": "meestal {{amount}}",
+    "splitDescription": "Geef per categorie op wat je verwacht: het deel dat de rekeningen betalen (contant, overboeking, pin) en het deel op een kaart.",
+    "accountsShort": "Rekeningen",
+    "cardShort": "Kaart",
+    "accountsFor": "{{category}}: betaald van de rekeningen",
+    "cardFor": "{{category}}: betaald met kaart",
+    "paidAllCard": "meestal alles met kaart",
+    "paidAllAccounts": "meestal alles van de rekeningen",
+    "paidSplit": "meestal {{card}}% met kaart · {{accounts}}% van de rekeningen",
+    "compareLink": "Vergelijk met wat er gebeurde in Rapporten → Budget vs. werkelijk",
     "copyAction": "Vorige maand kopiëren",
     "copyTitle": "Budgetten kopiëren",
     "copyDescription": "Kopieer de budgetten van een bronmaand naar {{month}}.",
@@ -2782,7 +2791,8 @@
     "intervalHintWeekly": "Wekelijks",
     "intervalHintMonthly": "Maandelijks",
     "intervalHintYearly": "Jaarlijks",
-    "cashPlan": "Cash"
+    "cashPlan": "Cash",
+    "budgetReport": "Budget vs. werkelijk"
   },
   "payees": {
     "noPayeeFound": "Geen begunstigde gevonden.",
@@ -4925,7 +4935,8 @@
       "cashFlowHint": "Waar je saldo naartoe gaat.",
       "moneyMapHint": "Hoe inkomsten verdeeld worden over uitgaven en sparen.",
       "statementHint": "Inkomsten en uitgaven per categorie, maand voor maand.",
-      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill."
+      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill.",
+      "budgetReportHint": "Het budget van elke categorie tegenover wat er gebeurde, van de rekeningen en met kaart, per maand."
     },
     "dragToMove": "Sleep om {{name}} te verplaatsen",
     "widthOf": "Breedte van {{name}}",
@@ -5594,5 +5605,33 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "budgetReport": {
+    "viewMonth": "Maand",
+    "viewMonths": "Laatste 6 maanden",
+    "plannedOut": "Gebudgetteerde uitgaven",
+    "actual": "Werkelijk",
+    "actualUntil": "Werkelijk tot {{date}}",
+    "usedShare": "{{percent}}% van het budget",
+    "unbudgeted": "Buiten het budget",
+    "unbudgetedHint": "in categorieën zonder budget",
+    "empty": "Geen budget en niets uitgegeven deze maand.",
+    "inflow": "Inkomsten",
+    "outflow": "Uitgaven",
+    "unbudgetedTitle": "Zonder budget (toch uitgegeven)",
+    "restIn": "Nog te ontvangen",
+    "restOut": "Over",
+    "colPlanned": "Budget",
+    "colActual": "Werkelijk",
+    "plannedSplit": "budget: {{accounts}} van de rekeningen · {{card}} met kaart",
+    "fromAccounts": "{{amount}} van de rekeningen",
+    "onCard": "{{amount}} met kaart",
+    "nothingYet": "nog niets",
+    "category": "Categorie",
+    "totalOut": "Totaal uitgegeven",
+    "of": "van {{amount}}",
+    "inTag": "inkomst",
+    "noBudget": "geen budget",
+    "how": "Werkelijk is alles in de categorie die maand: wat van de rekeningen ging en wat met een kaart is uitgegeven, op de aankoopdatum. Kaartbetalingen en overboekingen tussen rekeningen tellen niet. Het budget stel je in op de pagina Budgetten."
   }
 }

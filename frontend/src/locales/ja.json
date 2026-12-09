@@ -1627,6 +1627,15 @@
     "suggestError": "候補を読み込めませんでした。しばらくしてからもう一度お試しください。",
     "hiddenCategory": "非表示",
     "average": "通常 {{amount}}",
+    "splitDescription": "各カテゴリの見込みを入力します：口座から支払う分（現金・振込・デビット）とカードで支払う分。",
+    "accountsShort": "口座",
+    "cardShort": "カード",
+    "accountsFor": "{{category}}：口座から支払い",
+    "cardFor": "{{category}}：カードで支払い",
+    "paidAllCard": "通常はすべてカード",
+    "paidAllAccounts": "通常はすべて口座から",
+    "paidSplit": "通常 カード{{card}}% · 口座{{accounts}}%",
+    "compareLink": "レポート → 予算と実績 で比較できます",
     "copyAction": "前月をコピー",
     "copyTitle": "予算をコピー",
     "copyDescription": "コピー元の月の予算を{{month}}にコピーします。",
@@ -2780,7 +2789,8 @@
     "intervalHintWeekly": "週別",
     "intervalHintMonthly": "月別",
     "intervalHintYearly": "年別",
-    "cashPlan": "Cash"
+    "cashPlan": "Cash",
+    "budgetReport": "予算と実績"
   },
   "payees": {
     "noPayeeFound": "取引相手が見つかりません。",
@@ -4923,7 +4933,8 @@
       "cashFlowHint": "残高の見通し。",
       "moneyMapHint": "収入が支出と貯蓄にどう分かれるか。",
       "statementHint": "カテゴリ別の収入と支出を月ごとに表示します。",
-      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill."
+      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill.",
+      "budgetReportHint": "各カテゴリの予算と実績を、口座とカードに分けて月ごとに比較します。"
     },
     "dragToMove": "ドラッグして{{name}}を移動",
     "widthOf": "{{name}}の幅",
@@ -5592,5 +5603,33 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "budgetReport": {
+    "viewMonth": "月",
+    "viewMonths": "過去6か月",
+    "plannedOut": "予算の支出",
+    "actual": "実績",
+    "actualUntil": "{{date}}までの実績",
+    "usedShare": "予算の{{percent}}%",
+    "unbudgeted": "予算外",
+    "unbudgetedHint": "予算のないカテゴリ",
+    "empty": "今月は予算も支出もありません。",
+    "inflow": "収入",
+    "outflow": "支出",
+    "unbudgetedTitle": "予算なし（それでも支出）",
+    "restIn": "入金予定",
+    "restOut": "残り",
+    "colPlanned": "予算",
+    "colActual": "実績",
+    "plannedSplit": "予算：口座 {{accounts}} · カード {{card}}",
+    "fromAccounts": "口座から {{amount}}",
+    "onCard": "カードで {{amount}}",
+    "nothingYet": "まだなし",
+    "category": "カテゴリ",
+    "totalOut": "支出合計",
+    "of": "/ {{amount}}",
+    "inTag": "収入",
+    "noBudget": "予算なし",
+    "how": "実績はその月のカテゴリのすべてです：口座から出た分とカードで使った分（購入日）。カードの支払いと口座間の振替は含みません。予算は予算ページで設定します。"
   }
 }

@@ -1632,6 +1632,15 @@
     "suggestError": "Não foi possível carregar as sugestões. Tente novamente dentro de momentos.",
     "hiddenCategory": "Oculta",
     "average": "normalmente {{amount}}",
+    "splitDescription": "Indique o que espera em cada categoria: a parte paga pelas contas (numerário, MB Way, débito, referências) e a parte que vai no cartão.",
+    "accountsShort": "Contas",
+    "cardShort": "Cartão",
+    "accountsFor": "{{category}}: pago pelas contas",
+    "cardFor": "{{category}}: pago no cartão",
+    "paidAllCard": "costuma ir toda no cartão",
+    "paidAllAccounts": "costuma sair toda pelas contas",
+    "paidSplit": "costuma pagar {{card}}% no cartão · {{accounts}}% pelas contas",
+    "compareLink": "Compare com o que aconteceu em Relatórios → Orçado × Realizado",
     "copyAction": "Copiar mês anterior",
     "copyTitle": "Copiar orçamentos",
     "copyDescription": "Copie os orçamentos de um mês de origem para {{month}}.",
@@ -2788,7 +2797,8 @@
     "intervalHintWeekly": "Semanal",
     "intervalHintMonthly": "Mensal",
     "intervalHintYearly": "Anual",
-    "cashPlan": "Caixa"
+    "cashPlan": "Caixa",
+    "budgetReport": "Orçamentado × Realizado"
   },
   "payees": {
     "noPayeeFound": "Nenhuma entidade encontrada.",
@@ -4937,7 +4947,8 @@
       "cashFlowHint": "Para onde o seu saldo se dirige.",
       "moneyMapHint": "Como a receita se reparte entre despesas e poupança.",
       "statementHint": "Receitas e despesas por categoria, mês a mês.",
-      "cashPlanHint": "O dinheiro nas suas contas para pagar o que vence: dia a dia neste mês e mês a mês à frente, cada cartão como a sua fatura."
+      "cashPlanHint": "O dinheiro nas suas contas para pagar o que vence: dia a dia neste mês e mês a mês à frente, cada cartão como a sua fatura.",
+      "budgetReportHint": "O orçamento de cada categoria contra o que aconteceu, pelas contas e no cartão, mês a mês."
     },
     "dragToMove": "Arraste para mover {{name}}",
     "widthOf": "Largura de {{name}}",
@@ -5617,5 +5628,33 @@
     "tagAverage": "média",
     "tagUnplanned": "fora do orçamento",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "budgetReport": {
+    "viewMonth": "Mês",
+    "viewMonths": "Últimos 6 meses",
+    "plannedOut": "Saídas orçamentadas",
+    "actual": "Realizado",
+    "actualUntil": "Realizado até {{date}}",
+    "usedShare": "{{percent}}% do orçamentado",
+    "unbudgeted": "Fora do orçamento",
+    "unbudgetedHint": "em categorias sem orçamento",
+    "empty": "Sem orçamento e nada gasto neste mês.",
+    "inflow": "Entradas",
+    "outflow": "Saídas",
+    "unbudgetedTitle": "Sem orçamento (gasto na mesma)",
+    "restIn": "Falta entrar",
+    "restOut": "Resta",
+    "colPlanned": "Orçamentado",
+    "colActual": "Realizado",
+    "plannedSplit": "orçamento: {{accounts}} pelas contas · {{card}} no cartão",
+    "fromAccounts": "{{amount}} pelas contas",
+    "onCard": "{{amount}} no cartão",
+    "nothingYet": "nada ainda",
+    "category": "Categoria",
+    "totalOut": "Total gasto",
+    "of": "de {{amount}}",
+    "inTag": "entrada",
+    "noBudget": "sem orçamento",
+    "how": "Realizado é tudo da categoria no mês: o que saiu das contas e o que foi gasto no cartão, na data da compra. Pagamentos de cartão e transferências entre contas não contam. O orçamento é configurado na página de Orçamentos."
   }
 }

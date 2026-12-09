@@ -1633,6 +1633,15 @@
     "suggestError": "No se pudieron cargar las sugerencias. Inténtalo de nuevo en un momento.",
     "hiddenCategory": "Oculta",
     "average": "normalmente {{amount}}",
+    "splitDescription": "Indica lo que esperas en cada categoría: la parte que pagan las cuentas (efectivo, transferencia, débito) y la parte que va a la tarjeta.",
+    "accountsShort": "Cuentas",
+    "cardShort": "Tarjeta",
+    "accountsFor": "{{category}}: pagado desde las cuentas",
+    "cardFor": "{{category}}: pagado con tarjeta",
+    "paidAllCard": "suele ir todo a la tarjeta",
+    "paidAllAccounts": "suele salir todo de las cuentas",
+    "paidSplit": "suele pagarse {{card}}% con tarjeta · {{accounts}}% desde las cuentas",
+    "compareLink": "Compara con lo ocurrido en Informes → Presupuestado vs. real",
     "copyAction": "Copiar mes anterior",
     "copyTitle": "Copiar presupuestos",
     "copyDescription": "Copia los presupuestos de un mes de origen a {{month}}.",
@@ -2789,7 +2798,8 @@
     "intervalHintWeekly": "Semanal",
     "intervalHintMonthly": "Mensual",
     "intervalHintYearly": "Anual",
-    "cashPlan": "Caja"
+    "cashPlan": "Caja",
+    "budgetReport": "Presupuestado vs. real"
   },
   "payees": {
     "noPayeeFound": "No se encontró ningún beneficiario.",
@@ -4938,7 +4948,8 @@
       "cashFlowHint": "Hacia dónde va tu saldo.",
       "moneyMapHint": "Cómo se reparten los ingresos entre gastos y ahorro.",
       "statementHint": "Ingresos y gastos por categoría, mes a mes.",
-      "cashPlanHint": "El dinero en tus cuentas para pagar lo que vence: día a día este mes y mes a mes por delante, cada tarjeta como su factura."
+      "cashPlanHint": "El dinero en tus cuentas para pagar lo que vence: día a día este mes y mes a mes por delante, cada tarjeta como su factura.",
+      "budgetReportHint": "El presupuesto de cada categoría frente a lo ocurrido, desde las cuentas y con tarjeta, mes a mes."
     },
     "dragToMove": "Arrastra para mover {{name}}",
     "widthOf": "Ancho de {{name}}",
@@ -5618,5 +5629,33 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "budgetReport": {
+    "viewMonth": "Mes",
+    "viewMonths": "Últimos 6 meses",
+    "plannedOut": "Gasto presupuestado",
+    "actual": "Real",
+    "actualUntil": "Real hasta el {{date}}",
+    "usedShare": "{{percent}}% del presupuesto",
+    "unbudgeted": "Fuera del presupuesto",
+    "unbudgetedHint": "en categorías sin presupuesto",
+    "empty": "Sin presupuesto ni gastos este mes.",
+    "inflow": "Ingresos",
+    "outflow": "Gastos",
+    "unbudgetedTitle": "Sin presupuesto (gastado igual)",
+    "restIn": "Falta entrar",
+    "restOut": "Queda",
+    "colPlanned": "Presupuestado",
+    "colActual": "Real",
+    "plannedSplit": "presupuesto: {{accounts}} desde las cuentas · {{card}} con tarjeta",
+    "fromAccounts": "{{amount}} desde las cuentas",
+    "onCard": "{{amount}} con tarjeta",
+    "nothingYet": "nada aún",
+    "category": "Categoría",
+    "totalOut": "Total gastado",
+    "of": "de {{amount}}",
+    "inTag": "ingreso",
+    "noBudget": "sin presupuesto",
+    "how": "Real es todo lo de la categoría en el mes: lo que salió de las cuentas y lo gastado con tarjeta, en la fecha de compra. Los pagos de tarjeta y las transferencias entre cuentas no cuentan. El presupuesto se define en la página de Presupuestos."
   }
 }

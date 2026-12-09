@@ -1627,6 +1627,15 @@
     "suggestError": "Δεν ήταν δυνατή η φόρτωση των προτάσεων. Δοκιμάστε ξανά σε λίγο.",
     "hiddenCategory": "Κρυφή",
     "average": "συνήθως {{amount}}",
+    "splitDescription": "Ορίστε τι περιμένετε σε κάθε κατηγορία: το μέρος που πληρώνουν οι λογαριασμοί (μετρητά, μεταφορά, χρεωστική) και το μέρος στην κάρτα.",
+    "accountsShort": "Λογαριασμοί",
+    "cardShort": "Κάρτα",
+    "accountsFor": "{{category}}: από τους λογαριασμούς",
+    "cardFor": "{{category}}: με κάρτα",
+    "paidAllCard": "συνήθως όλα με κάρτα",
+    "paidAllAccounts": "συνήθως όλα από τους λογαριασμούς",
+    "paidSplit": "συνήθως {{card}}% με κάρτα · {{accounts}}% από τους λογαριασμούς",
+    "compareLink": "Συγκρίνετε με όσα έγιναν στο Αναφορές → Προϋπολογισμός έναντι πραγματικών",
     "copyAction": "Αντιγραφή προηγούμενου μήνα",
     "copyTitle": "Αντιγραφή προϋπολογισμών",
     "copyDescription": "Αντιγράψτε τους προϋπολογισμούς ενός μήνα προέλευσης στον {{month}}.",
@@ -2836,7 +2845,8 @@
     "intervalHintWeekly": "Εβδομαδιαία",
     "intervalHintMonthly": "Μηνιαία",
     "intervalHintYearly": "Ετήσια",
-    "cashPlan": "Cash"
+    "cashPlan": "Cash",
+    "budgetReport": "Προϋπολογισμός έναντι πραγματικών"
   },
   "fiscal": {
     "kind": {
@@ -4923,7 +4933,8 @@
       "cashFlowHint": "Πού κατευθύνεται το υπόλοιπό σου.",
       "moneyMapHint": "Πώς μοιράζεται το εισόδημα σε έξοδα και αποταμίευση.",
       "statementHint": "Έσοδα και έξοδα ανά κατηγορία, μήνα με τον μήνα.",
-      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill."
+      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill.",
+      "budgetReportHint": "Ο προϋπολογισμός κάθε κατηγορίας απέναντι στα πραγματικά, από λογαριασμούς και με κάρτα, ανά μήνα."
     },
     "dragToMove": "Σύρε για να μετακινήσεις το {{name}}",
     "widthOf": "Πλάτος του {{name}}",
@@ -5592,5 +5603,33 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "budgetReport": {
+    "viewMonth": "Μήνας",
+    "viewMonths": "Τελευταίοι 6 μήνες",
+    "plannedOut": "Προϋπολογισμένα έξοδα",
+    "actual": "Πραγματικά",
+    "actualUntil": "Πραγματικά έως {{date}}",
+    "usedShare": "{{percent}}% του προϋπολογισμού",
+    "unbudgeted": "Εκτός προϋπολογισμού",
+    "unbudgetedHint": "σε κατηγορίες χωρίς προϋπολογισμό",
+    "empty": "Χωρίς προϋπολογισμό και έξοδα αυτόν τον μήνα.",
+    "inflow": "Έσοδα",
+    "outflow": "Έξοδα",
+    "unbudgetedTitle": "Χωρίς προϋπολογισμό (ξοδεύτηκαν όμως)",
+    "restIn": "Απομένει να μπει",
+    "restOut": "Απομένει",
+    "colPlanned": "Προϋπολογισμός",
+    "colActual": "Πραγματικά",
+    "plannedSplit": "προϋπολογισμός: {{accounts}} από λογαριασμούς · {{card}} με κάρτα",
+    "fromAccounts": "{{amount}} από λογαριασμούς",
+    "onCard": "{{amount}} με κάρτα",
+    "nothingYet": "τίποτα ακόμη",
+    "category": "Κατηγορία",
+    "totalOut": "Σύνολο εξόδων",
+    "of": "από {{amount}}",
+    "inTag": "έσοδο",
+    "noBudget": "χωρίς προϋπολογισμό",
+    "how": "Πραγματικά είναι όλα της κατηγορίας στον μήνα: ό,τι βγήκε από τους λογαριασμούς και ό,τι ξοδεύτηκε με κάρτα, την ημέρα αγοράς. Οι πληρωμές κάρτας και οι μεταφορές μεταξύ λογαριασμών δεν μετρούν. Ο προϋπολογισμός ορίζεται στη σελίδα Προϋπολογισμοί."
   }
 }

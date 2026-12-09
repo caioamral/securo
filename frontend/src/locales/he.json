@@ -1642,6 +1642,15 @@
     "suggestError": "לא ניתן לטעון הצעות. נסו שוב בעוד רגע.",
     "hiddenCategory": "מוסתרת",
     "average": "בדרך כלל {{amount}}",
+    "splitDescription": "הגדירו מה אתם מצפים בכל קטגוריה: החלק שמשולם מהחשבונות (מזומן, העברה, חיוב ישיר) והחלק שבכרטיס.",
+    "accountsShort": "חשבונות",
+    "cardShort": "כרטיס",
+    "accountsFor": "{{category}}: מהחשבונות",
+    "cardFor": "{{category}}: בכרטיס",
+    "paidAllCard": "בדרך כלל הכול בכרטיס",
+    "paidAllAccounts": "בדרך כלל הכול מהחשבונות",
+    "paidSplit": "בדרך כלל {{card}}% בכרטיס · {{accounts}}% מהחשבונות",
+    "compareLink": "השוו למה שקרה בדוחות → תקציב מול ביצוע",
     "copyAction": "העתקת החודש הקודם",
     "copyTitle": "העתקת תקציבים",
     "copyDescription": "העתיקו את התקציבים של חודש מקור אל {{month}}.",
@@ -2803,7 +2812,8 @@
     "intervalHintWeekly": "שבועי",
     "intervalHintMonthly": "חודשי",
     "intervalHintYearly": "שנתי",
-    "cashPlan": "Cash"
+    "cashPlan": "Cash",
+    "budgetReport": "תקציב מול ביצוע"
   },
   "payees": {
     "noPayeeFound": "לא נמצא מוטב.",
@@ -4961,7 +4971,8 @@
       "cashFlowHint": "לאן היתרה הולכת.",
       "moneyMapHint": "איך ההכנסה זורמת להוצאות ולחיסכון.",
       "statementHint": "הכנסות והוצאות לפי קטגוריה, חודש אחר חודש.",
-      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill."
+      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill.",
+      "budgetReportHint": "התקציב של כל קטגוריה מול מה שקרה, מהחשבונות ובכרטיס, חודש אחר חודש."
     },
     "dragToMove": "גררו כדי להזיז את {{name}}",
     "widthOf": "רוחב {{name}}",
@@ -5643,5 +5654,33 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "budgetReport": {
+    "viewMonth": "חודש",
+    "viewMonths": "6 החודשים האחרונים",
+    "plannedOut": "הוצאות מתוקצבות",
+    "actual": "בפועל",
+    "actualUntil": "בפועל עד {{date}}",
+    "usedShare": "{{percent}}% מהתקציב",
+    "unbudgeted": "מחוץ לתקציב",
+    "unbudgetedHint": "בקטגוריות ללא תקציב",
+    "empty": "אין תקציב ואין הוצאות החודש.",
+    "inflow": "הכנסות",
+    "outflow": "הוצאות",
+    "unbudgetedTitle": "ללא תקציב (הוצא בכל זאת)",
+    "restIn": "עוד ייכנס",
+    "restOut": "נותר",
+    "colPlanned": "תקציב",
+    "colActual": "בפועל",
+    "plannedSplit": "תקציב: {{accounts}} מהחשבונות · {{card}} בכרטיס",
+    "fromAccounts": "{{amount}} מהחשבונות",
+    "onCard": "{{amount}} בכרטיס",
+    "nothingYet": "עדיין כלום",
+    "category": "קטגוריה",
+    "totalOut": "סה״כ הוצאות",
+    "of": "מתוך {{amount}}",
+    "inTag": "הכנסה",
+    "noBudget": "ללא תקציב",
+    "how": "בפועל הוא כל מה שבקטגוריה בחודש: מה שיצא מהחשבונות ומה שהוצא בכרטיס, בתאריך הרכישה. תשלומי כרטיס והעברות בין חשבונות לא נספרים. התקציב מוגדר בדף התקציבים."
   }
 }

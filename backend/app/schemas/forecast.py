@@ -336,3 +336,51 @@ class CashPlanResponse(BaseModel):
     one_off_lines: list[CashPlanCategoryAmount] = Field(default_factory=list)
     cards_without_cycle: list[str] = Field(default_factory=list)
     unconverted_currencies: list[str] = Field(default_factory=list)
+
+
+class BudgetReportLine(BaseModel):
+    """One category in a month of the budget report (ADR 0081): what the
+    budget planned, from the accounts and on a card, against what was done,
+    from the accounts and on a card (by purchase date). ``planned`` is None
+    for a category with no budget that moved money anyway."""
+
+    category_id: uuid.UUID
+    category_name: str
+    group_name: Optional[str] = None
+    direction: FlowDirectionEnum
+    planned: Optional[Decimal] = None
+    card_planned: Decimal = Decimal("0")
+    actual_accounts: Decimal = Decimal("0")
+    actual_card: Decimal = Decimal("0")
+    actual: Decimal = Decimal("0")
+
+
+class BudgetReportMonth(BaseModel):
+    month: date
+    # The month under way: what was done counts up to today.
+    partial: bool = False
+    planned_inflow: Decimal = Decimal("0")
+    planned_outflow: Decimal = Decimal("0")
+    actual_inflow: Decimal = Decimal("0")
+    actual_outflow: Decimal = Decimal("0")
+    # Spending in categories with no budget that month.
+    unbudgeted_outflow: Decimal = Decimal("0")
+    lines: list[BudgetReportLine] = []
+
+
+class BudgetPaymentMix(BaseModel):
+    """How a spending category was paid over the last 90 days: the share of
+    it bought on a card (0 to 1), and the monthly average on each side."""
+
+    category_id: uuid.UUID
+    card_share: Decimal
+    accounts_monthly: Decimal
+    card_monthly: Decimal
+
+
+class BudgetReportResponse(BaseModel):
+    workspace_id: uuid.UUID
+    currency: str
+    today: date
+    months: list[BudgetReportMonth]
+    payment_mix: list[BudgetPaymentMix] = []

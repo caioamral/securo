@@ -1627,6 +1627,15 @@
     "suggestError": "无法加载预算建议，请稍后重试。",
     "hiddenCategory": "已隐藏",
     "average": "通常 {{amount}}",
+    "splitDescription": "填写每个类别的预期：由账户支付的部分（现金、转账、借记）和用信用卡支付的部分。",
+    "accountsShort": "账户",
+    "cardShort": "信用卡",
+    "accountsFor": "{{category}}：由账户支付",
+    "cardFor": "{{category}}：用信用卡支付",
+    "paidAllCard": "通常全部用信用卡",
+    "paidAllAccounts": "通常全部由账户支付",
+    "paidSplit": "通常 {{card}}% 用信用卡 · {{accounts}}% 由账户支付",
+    "compareLink": "在 报表 → 预算与实际 中对比",
     "copyAction": "复制上月预算",
     "copyTitle": "复制预算",
     "copyDescription": "将来源月份的预算复制到 {{month}}。",
@@ -2780,7 +2789,8 @@
     "intervalHintWeekly": "按周",
     "intervalHintMonthly": "按月",
     "intervalHintYearly": "按年",
-    "cashPlan": "Cash"
+    "cashPlan": "Cash",
+    "budgetReport": "预算与实际"
   },
   "payees": {
     "noPayeeFound": "未找到交易对象。",
@@ -4923,7 +4933,8 @@
       "cashFlowHint": "追踪并预测余额走向。",
       "moneyMapHint": "直观呈现收入流向支出与储蓄的路径。",
       "statementHint": "按月查看各分类的收入与支出明细。",
-      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill."
+      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill.",
+      "budgetReportHint": "每个类别的预算与实际对比，按账户和信用卡分开，逐月显示。"
     },
     "dragToMove": "拖动以移动 {{name}}",
     "widthOf": "{{name}} 的宽度",
@@ -5592,5 +5603,33 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "budgetReport": {
+    "viewMonth": "月",
+    "viewMonths": "最近 6 个月",
+    "plannedOut": "预算支出",
+    "actual": "实际",
+    "actualUntil": "截至 {{date}} 实际",
+    "usedShare": "预算的 {{percent}}%",
+    "unbudgeted": "预算外",
+    "unbudgetedHint": "在无预算的类别中",
+    "empty": "本月没有预算也没有支出。",
+    "inflow": "收入",
+    "outflow": "支出",
+    "unbudgetedTitle": "无预算（仍有支出）",
+    "restIn": "待入账",
+    "restOut": "剩余",
+    "colPlanned": "预算",
+    "colActual": "实际",
+    "plannedSplit": "预算：账户 {{accounts}} · 信用卡 {{card}}",
+    "fromAccounts": "账户 {{amount}}",
+    "onCard": "信用卡 {{amount}}",
+    "nothingYet": "暂无",
+    "category": "类别",
+    "totalOut": "总支出",
+    "of": "/ {{amount}}",
+    "inTag": "收入",
+    "noBudget": "无预算",
+    "how": "实际是该类别当月的全部：从账户支出的和用信用卡消费的（按购买日期）。信用卡还款和账户间转账不计入。预算在预算页面设置。"
   }
 }
