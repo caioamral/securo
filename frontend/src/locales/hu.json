@@ -2005,7 +2005,13 @@
     "onlyThisOne": "Csak ezt",
     "moreSimilar": "és még {{count}}",
     "similarError": "Nem sikerült hasonló tranzakciókat keresni. Semmi sem lett mentve; próbáld újra.",
-    "partlyFiled": "{{count}} mentve, de néhány hasonlót nem sikerült menteni. Próbáld újra."
+    "partlyFiled": "{{count}} mentve, de néhány hasonlót nem sikerült menteni. Próbáld újra.",
+    "minConfidence": "Minimum confidence",
+    "minConfidenceAny": "Any (apply every answer)",
+    "minConfidenceValue": "{{value}}% or more",
+    "unknownCategory": "Category when unsure",
+    "unknownCategoryNone": "Leave for me to review",
+    "confidenceHint": "An answer with less confidence than this is not applied: the transaction goes to the category above, so you can review those later. Confidence is the agent's own estimate, not a guarantee."
   },
   "categories": {
     "title": "Kategóriák",

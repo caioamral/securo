@@ -2751,6 +2751,10 @@ export type CategoryFallbackMode = 'suggest' | 'apply'
 export interface CategoryFallback {
   agent_id: string | null
   mode: CategoryFallbackMode
+  /** Apply mode: an answer below this confidence (0-100) is not set as the agent's. 0 = every answer is. */
+  min_confidence: number
+  /** Apply mode: where an unsure or unanswered transaction is filed. */
+  unknown_category_id: string | null
   agents: { id: string; name: string; model: string | null }[]
   /** Name of the picked agent, also when it belongs to another member. */
   agent_name: string | null
@@ -2798,7 +2802,12 @@ export interface CategoryRuleHint {
 
 export const categoryFallback = {
   get: async (): Promise<CategoryFallback> => (await api.get('/category-fallback')).data,
-  update: async (body: { agent_id: string | null; mode: CategoryFallbackMode }): Promise<CategoryFallback> =>
+  update: async (body: {
+    agent_id: string | null
+    mode: CategoryFallbackMode
+    min_confidence: number
+    unknown_category_id: string | null
+  }): Promise<CategoryFallback> =>
     (await api.put('/category-fallback', body)).data,
   runNow: async (): Promise<{ queued: boolean }> => (await api.post('/category-fallback/run')).data,
   /** Suggestions waiting for a person, shown in Rules > Waiting for you. */

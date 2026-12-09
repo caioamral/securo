@@ -2038,7 +2038,13 @@
     "onlyThisOne": "Лише цю",
     "moreSimilar": "і ще {{count}}",
     "similarError": "Не вдалося знайти схожі транзакції. Нічого не збережено; спробуйте ще раз.",
-    "partlyFiled": "Збережено: {{count}}, але частину схожих зберегти не вдалося. Спробуйте ще раз."
+    "partlyFiled": "Збережено: {{count}}, але частину схожих зберегти не вдалося. Спробуйте ще раз.",
+    "minConfidence": "Minimum confidence",
+    "minConfidenceAny": "Any (apply every answer)",
+    "minConfidenceValue": "{{value}}% or more",
+    "unknownCategory": "Category when unsure",
+    "unknownCategoryNone": "Leave for me to review",
+    "confidenceHint": "An answer with less confidence than this is not applied: the transaction goes to the category above, so you can review those later. Confidence is the agent's own estimate, not a guarantee."
   },
   "categories": {
     "title": "Категорії",

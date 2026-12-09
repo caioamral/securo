@@ -1061,3 +1061,153 @@ async def test_deciding_keeps_the_filing_when_the_model_answers_at_the_same_mome
     await session.refresh(row)
     assert row.status == "corrected" and row.category_id == cats["Transport"].id
     assert row.final_category_id == cats["Groceries"].id
+
+
+# --- minimum confidence and a "don't know" category (ADR 0083) ---------------
+
+
+async def _unknown(session, workspace, user) -> Category:
+    cat = Category(user_id=user.id, workspace_id=workspace.id, name="Não sei")
+    session.add(cat)
+    await session.commit()
+    return cat
+
+
+async def _tuned(session, workspace, agent, unknown, min_confidence=90):
+    await _settings(session, workspace, agent, mode="apply")
+    row = (await session.execute(select(CategoryFallbackSettings))).scalar_one()
+    row.min_confidence = min_confidence
+    row.unknown_category_id = unknown.id if unknown else None
+    await session.commit()
+
+
+async def test_a_sure_answer_is_applied_and_an_unsure_one_goes_to_dont_know(
+    session, test_user, test_workspace, test_account, test_agent
+):
+    cats = await _categories(session, test_workspace, test_user)
+    unknown = await _unknown(session, test_workspace, test_user)
+    sure = await _tx(session, test_account, "UBER TRIP")
+    unsure = await _tx(session, test_account, "MP *AUVPESCOLA")
+    blank = await _tx(session, test_account, "XYZ*7781")
+    edge = await _tx(session, test_account, "WHOLE FOODS 9")
+    await _tuned(session, test_workspace, test_agent, unknown)
+
+    # Newest first, then insertion order; the "don't know" category is never offered.
+    provider = _ScriptedProvider([_answer([
+        {"t": 1, "c": 2, "confidence": 95},
+        {"t": 2, "c": 1, "confidence": 89},
+        {"t": 3, "c": None},
+        {"t": 4, "c": 1, "confidence": 90},
+    ])])
+    with patch("app.agents.runtime.executor._provider_for", return_value=provider):
+        result = await fallback.run(session, test_workspace.id, backfill=True)
+
+    assert "Não sei" not in provider.requests[0][1].content
+    assert (result.applied, result.unknown, result.suggested) == (4, 2, 0)
+    for tx in (sure, unsure, blank, edge):
+        await session.refresh(tx)
+    assert sure.category_id == cats["Transport"].id
+    assert edge.category_id == cats["Groceries"].id  # exactly the minimum counts
+    assert unsure.category_id == unknown.id and blank.category_id == unknown.id
+    # Nothing waits for a person, and the agent's confidence is on the record.
+    assert await fallback.pending_suggestions(session, test_workspace.id) == []
+    rec = (
+        await session.execute(select(CategorySuggestion).where(CategorySuggestion.transaction_id == unsure.id))
+    ).scalar_one()
+    assert rec.status == "applied" and rec.confidence == 89 and rec.category_id == unknown.id
+
+
+async def test_an_answer_with_no_confidence_is_unsure_once_a_minimum_is_set(
+    session, test_user, test_workspace, test_account, test_agent
+):
+    await _categories(session, test_workspace, test_user)
+    unknown = await _unknown(session, test_workspace, test_user)
+    tx = await _tx(session, test_account, "UBER TRIP")
+    await _tuned(session, test_workspace, test_agent, unknown)
+
+    provider = _ScriptedProvider([_answer([{"t": 1, "c": 2}])])
+    with patch("app.agents.runtime.executor._provider_for", return_value=provider):
+        await fallback.run(session, test_workspace.id, backfill=True)
+    await session.refresh(tx)
+    assert tx.category_id == unknown.id
+
+
+async def test_without_a_dont_know_category_an_unsure_answer_waits_for_a_person(
+    session, test_user, test_workspace, test_account, test_agent
+):
+    cats = await _categories(session, test_workspace, test_user)
+    tx = await _tx(session, test_account, "MP *AUVPESCOLA")
+    await _tuned(session, test_workspace, test_agent, None)
+
+    provider = _ScriptedProvider([_answer([{"t": 1, "c": 1, "confidence": 60}])])
+    with patch("app.agents.runtime.executor._provider_for", return_value=provider):
+        result = await fallback.run(session, test_workspace.id, backfill=True)
+    await session.refresh(tx)
+    assert tx.category_id is None and result.applied == 0 and result.suggested == 1
+    waiting = await fallback.pending_suggestions(session, test_workspace.id)
+    assert [(w.transaction_id, w.category_id) for w in waiting] == [(tx.id, cats["Groceries"].id)]
+
+
+async def test_suggest_mode_ignores_the_minimum_and_the_dont_know_category(
+    session, test_user, test_workspace, test_account, test_agent
+):
+    await _categories(session, test_workspace, test_user)
+    unknown = await _unknown(session, test_workspace, test_user)
+    tx = await _tx(session, test_account, "MP *AUVPESCOLA")
+    await _tuned(session, test_workspace, test_agent, unknown)
+    (await session.execute(select(CategoryFallbackSettings))).scalar_one().mode = "suggest"
+    await session.commit()
+
+    provider = _ScriptedProvider([_answer([{"t": 1, "c": 1, "confidence": 10}])])
+    with patch("app.agents.runtime.executor._provider_for", return_value=provider):
+        result = await fallback.run(session, test_workspace.id, backfill=True)
+    await session.refresh(tx)
+    assert tx.category_id is None and result.suggested == 1 and result.unknown == 0
+    # Suggest mode still offers every category, the "don't know" one included.
+    assert "Não sei" in provider.requests[0][1].content
+
+
+async def test_saving_the_minimum_and_the_dont_know_category(
+    client, auth_headers, session, test_user, test_workspace, test_agent
+):
+    cats = await _categories(session, test_workspace, test_user)
+    unknown = await _unknown(session, test_workspace, test_user)
+    body = {"agent_id": str(test_agent.id), "mode": "apply", "min_confidence": 90, "unknown_category_id": str(unknown.id)}
+    saved = await client.put("/api/category-fallback", json=body, headers=auth_headers)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["min_confidence"] == 90 and saved.json()["unknown_category_id"] == str(unknown.id)
+    assert (await client.get("/api/category-fallback", headers=auth_headers)).json()["min_confidence"] == 90
+
+    for bad in (
+        {**body, "min_confidence": 101},
+        {**body, "min_confidence": -1},
+    ):
+        assert (await client.put("/api/category-fallback", json=bad, headers=auth_headers)).status_code == 422
+    # A category that is hidden, or treated as a transfer, or someone else's, is not one to file under.
+    for refused in (cats["Old stuff"].id, cats["Transfers"].id, uuid.uuid4()):
+        got = await client.put(
+            "/api/category-fallback", json={**body, "unknown_category_id": str(refused)}, headers=auth_headers
+        )
+        assert got.status_code == 404
+
+
+def test_older_ones_carry_on_by_themselves_until_all_are_read(monkeypatch):
+    from app.tasks import category_fallback_tasks as tasks
+
+    queued: list[tuple] = []
+    monkeypatch.setattr(tasks.categorize_workspace, "apply_async", lambda args, countdown=None: queued.append(args))
+
+    def run(result):
+        async def fake(workspace_id, backfill):
+            return result
+
+        monkeypatch.setattr(tasks, "_categorize", fake)
+        return tasks.categorize_workspace.run(str(uuid.uuid4()), True)
+
+    run({"status": "done", "read": fallback.RUN_LIMIT, "applied": fallback.RUN_LIMIT})
+    assert len(queued) == 1 and queued[0][1] is True
+    # The last, partial run stops; so does one that wrote nothing (no endless loop).
+    run({"status": "done", "read": 37, "applied": 37})
+    run({"status": "done", "read": fallback.RUN_LIMIT, "applied": 0})
+    run({"status": "failed", "read": 0, "error": "x"})
+    assert len(queued) == 1

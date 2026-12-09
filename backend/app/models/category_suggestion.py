@@ -31,6 +31,14 @@ class CategoryFallbackSettings(Base):
     agent_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), nullable=True)
     # "suggest" or "apply"
     mode: Mapped[str] = mapped_column(String(10), default="suggest", server_default="suggest")
+    # Apply mode only (ADR 0083): an answer below this confidence (0 to 100)
+    # is not written as the agent's category. 0 means every answer is.
+    min_confidence: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    # Apply mode only: the category an unsure or unanswered transaction is
+    # filed under (a "don't know" category), instead of staying uncategorized.
+    unknown_category_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("categories.id", ondelete="SET NULL"), nullable=True
+    )
     # When the agent was picked. The background pass only reads transactions
     # created since, so switching this on never sends the whole history to a
     # model; older ones go only when someone asks for them ("Run now").

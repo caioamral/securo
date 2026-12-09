@@ -2005,7 +2005,13 @@
     "onlyThisOne": "仅此一笔",
     "moreSimilar": "还有 {{count}} 笔",
     "similarError": "无法查找相似交易。没有保存任何内容;请重试。",
-    "partlyFiled": "已保存 {{count}} 笔,但部分相似交易未能保存。请重试。"
+    "partlyFiled": "已保存 {{count}} 笔,但部分相似交易未能保存。请重试。",
+    "minConfidence": "Minimum confidence",
+    "minConfidenceAny": "Any (apply every answer)",
+    "minConfidenceValue": "{{value}}% or more",
+    "unknownCategory": "Category when unsure",
+    "unknownCategoryNone": "Leave for me to review",
+    "confidenceHint": "An answer with less confidence than this is not applied: the transaction goes to the category above, so you can review those later. Confidence is the agent's own estimate, not a guarantee."
   },
   "categories": {
     "title": "分类",

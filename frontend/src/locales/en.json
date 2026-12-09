@@ -2005,7 +2005,13 @@
     "onlyThisOne": "Only this one",
     "moreSimilar": "and {{count}} more",
     "similarError": "Could not look for similar transactions. Nothing was filed; try again.",
-    "partlyFiled": "Filed {{count}}, but some similar ones could not be filed. Try again."
+    "partlyFiled": "Filed {{count}}, but some similar ones could not be filed. Try again.",
+    "minConfidence": "Minimum confidence",
+    "minConfidenceAny": "Any (apply every answer)",
+    "minConfidenceValue": "{{value}}% or more",
+    "unknownCategory": "Category when unsure",
+    "unknownCategoryNone": "Leave for me to review",
+    "confidenceHint": "An answer with less confidence than this is not applied: the transaction goes to the category above, so you can review those later. Confidence is the agent's own estimate, not a guarantee."
   },
   "categories": {
     "title": "Categories",

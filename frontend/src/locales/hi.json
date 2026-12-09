@@ -2005,7 +2005,13 @@
     "onlyThisOne": "केवल यही",
     "moreSimilar": "और {{count}}",
     "similarError": "मिलते-जुलते लेनदेन नहीं खोजे जा सके। कुछ भी सहेजा नहीं गया; फिर से कोशिश करें।",
-    "partlyFiled": "{{count}} सहेजे गए, लेकिन कुछ मिलते-जुलते सहेजे नहीं जा सके। फिर से कोशिश करें।"
+    "partlyFiled": "{{count}} सहेजे गए, लेकिन कुछ मिलते-जुलते सहेजे नहीं जा सके। फिर से कोशिश करें।",
+    "minConfidence": "Minimum confidence",
+    "minConfidenceAny": "Any (apply every answer)",
+    "minConfidenceValue": "{{value}}% or more",
+    "unknownCategory": "Category when unsure",
+    "unknownCategoryNone": "Leave for me to review",
+    "confidenceHint": "An answer with less confidence than this is not applied: the transaction goes to the category above, so you can review those later. Confidence is the agent's own estimate, not a guarantee."
   },
   "categories": {
     "title": "श्रेणियाँ",

@@ -30,6 +30,8 @@ vi.mock('@/contexts/auth-context', () => ({
 const settings = {
   agent_id: null,
   mode: 'suggest',
+  min_confidence: 0,
+  unknown_category_id: null,
   agents: [{ id: 'a1', name: 'Categorizer', model: 'local-model' }],
   agent_name: null,
   agent_is_mine: true,
@@ -75,9 +77,30 @@ describe('CategoryFallbackRow', () => {
 
     fireEvent.click(screen.getByText(t('categoryFallback.askAgent')))
     await waitFor(() => expect(api.categoryFallback.update).toHaveBeenCalled())
-    expect(api.categoryFallback.update.mock.calls[0][0]).toEqual({ agent_id: 'a1', mode: 'suggest' })
+    expect(api.categoryFallback.update.mock.calls[0][0]).toEqual({
+      agent_id: 'a1', mode: 'suggest', min_confidence: 0, unknown_category_id: null,
+    })
     expect(await screen.findByLabelText(t('categoryFallback.agent'))).toBeInTheDocument()
     expect(screen.getByText(t('categoryFallback.runNow', { count: 4 }))).toBeInTheDocument()
+  })
+
+  it('asks for a minimum confidence and a "don\'t know" category only when it applies', async () => {
+    api.categoryFallback.get.mockResolvedValue({ ...settings, agent_id: 'a1', agent_name: 'Categorizer', mode: 'suggest' })
+    const { unmount } = renderWithProviders(<CategoryFallbackRow canWrite />)
+    expect(await screen.findByLabelText(t('categoryFallback.agent'))).toBeInTheDocument()
+    expect(screen.queryByTestId('category-fallback-confidence')).not.toBeInTheDocument()
+    unmount()
+
+    api.categoryFallback.get.mockResolvedValue({
+      ...settings, agent_id: 'a1', agent_name: 'Categorizer', mode: 'apply',
+    })
+    renderWithProviders(<CategoryFallbackRow canWrite />)
+    const min = await screen.findByLabelText(t('categoryFallback.minConfidence'))
+    fireEvent.change(min, { target: { value: '90' } })
+    await waitFor(() => expect(api.categoryFallback.update).toHaveBeenCalled())
+    expect(api.categoryFallback.update.mock.calls[0][0]).toEqual({
+      agent_id: 'a1', mode: 'apply', min_confidence: 90, unknown_category_id: null,
+    })
   })
 
   it('only describes the choice to someone who cannot change it', async () => {

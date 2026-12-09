@@ -15,6 +15,8 @@ class FallbackAgent(BaseModel):
 class CategoryFallbackRead(BaseModel):
     agent_id: Optional[uuid.UUID] = None
     mode: Literal["suggest", "apply"] = "suggest"
+    min_confidence: int = 0
+    unknown_category_id: Optional[uuid.UUID] = None
     agents: list[FallbackAgent] = []
     # The picked agent belongs to another member: shown, not editable here.
     agent_name: Optional[str] = None
@@ -29,6 +31,8 @@ class CategoryFallbackRead(BaseModel):
 class CategoryFallbackUpdate(BaseModel):
     agent_id: Optional[uuid.UUID] = None
     mode: Literal["suggest", "apply"] = "suggest"
+    min_confidence: int = Field(default=0, ge=0, le=100)
+    unknown_category_id: Optional[uuid.UUID] = None
 
 
 class CategoryFallbackRunResponse(BaseModel):

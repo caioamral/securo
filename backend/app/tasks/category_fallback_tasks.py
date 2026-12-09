@@ -115,6 +115,14 @@ def categorize_workspace(workspace_id: str, backfill: bool = False, attempt: int
         # pass was running. A scheduled pass that finds one running just skips.
         categorize_workspace.apply_async((workspace_id, True, attempt + 1), countdown=_BUSY_RETRY_SECONDS)
         return {"status": "retrying"}
+    from app.services.category_fallback_service import RUN_LIMIT
+
+    wrote = sum(result.get(k, 0) for k in ("suggested", "applied", "unanswered"))
+    if backfill and result.get("status") == "done" and result.get("read", 0) >= RUN_LIMIT and wrote:
+        # A run reads at most RUN_LIMIT: "Categorize older ones" carries on by
+        # itself until the whole history has been read (ADR 0083). Only after
+        # a run that wrote something, so a failure never loops.
+        categorize_workspace.apply_async((workspace_id, True), countdown=1)
     if result.get("status") == "failed":
         logger.warning("category fallback failed for workspace %s: %s", workspace_id, result.get("error"))
     return result
