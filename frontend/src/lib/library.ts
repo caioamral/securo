@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { CalendarCheck, CalendarClock, CalendarRange, ChartArea, ChartColumnBig, ChartPie, ChartSpline, Sigma, CreditCard, FileClock, Flag, Gauge, HandCoins, Hourglass, Lightbulb, LayoutList, Network, PiggyBank, Receipt, Repeat, Scale, Sparkles, Table2, Tags, Target, TrendingUp, Wallet, Waves } from 'lucide-react'
+import { CalendarCheck, CalendarClock, CalendarRange, ChartArea, ChartColumnBig, ChartPie, ChartSpline, Sigma, CreditCard, FileClock, Flag, Gauge, HandCoins, Hourglass, Lightbulb, LayoutList, Network, PiggyBank, Receipt, Repeat, Scale, Sparkles, Table2, Tags, Target, Wallet, Waves } from 'lucide-react'
 
 import type { ModuleId } from '@/lib/modules'
 import type { InstalledPlugin, LocalizedText, PluginReportDefinition, PluginWidgetDefinition } from '@/types'
@@ -146,7 +146,6 @@ export const DASHBOARD_WIDGETS: WidgetEntry[] = [
 ]
 
 export const REPORTS: LibraryEntry[] = [
-  { id: 'net_worth', titleKey: 'reports.netWorth', descriptionKey: 'library.report.netWorthHint', icon: TrendingUp },
   { id: 'income_expenses', titleKey: 'reports.incomeExpenses', descriptionKey: 'library.report.incomeExpensesHint', icon: PiggyBank },
   { id: 'cash_plan', titleKey: 'reports.cashPlan', descriptionKey: 'library.report.cashPlanHint', icon: Wallet },
   { id: 'cash_flow', titleKey: 'reports.cashFlow', descriptionKey: 'library.report.cashFlowHint', icon: CalendarRange },

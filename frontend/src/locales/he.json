@@ -133,6 +133,7 @@
     "reports": "דוחות",
     "groupAnalysis": "ניתוח",
     "groupSetup": "הגדרה",
+    "groupPlanning": "תכנון",
     "groupAccounts": "חשבונות",
     "groupAdmin": "ניהול מערכת",
     "groupAgents": "AI",
@@ -2652,7 +2653,8 @@
     "customBenchmarkUpdated": "מדד הייחוס המותאם אישית «{{name}}» עודכן",
     "customBenchmarkDeleted": "מדד הייחוס המותאם אישית «{{name}}» נמחק",
     "customBenchmarkSaveError": "לא ניתן היה לשמור את מדד הייחוס המותאם אישית.",
-    "customBenchmarkDeleteError": "לא ניתן היה למחוק את מדד הייחוס המותאם אישית."
+    "customBenchmarkDeleteError": "לא ניתן היה למחוק את מדד הייחוס המותאם אישית.",
+    "viewHoldings": "נכסים"
   },
   "reports": {
     "section": "ניתוח",
@@ -5640,5 +5642,9 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "עם אנשים",
+    "tabGroups": "בקבוצות"
   }
 }

@@ -133,6 +133,7 @@
     "reports": "Report",
     "groupAnalysis": "Analisi",
     "groupSetup": "Configurazione",
+    "groupPlanning": "Pianificazione",
     "groupAccounts": "Conti",
     "groupAdmin": "Amministrazione",
     "groupAgents": "IA",
@@ -2638,7 +2639,8 @@
     "customBenchmarkUpdated": "Indice personalizzato «{{name}}» aggiornato",
     "customBenchmarkDeleted": "Indice personalizzato «{{name}}» eliminato",
     "customBenchmarkSaveError": "Impossibile salvare l’indice personalizzato.",
-    "customBenchmarkDeleteError": "Impossibile eliminare l’indice personalizzato."
+    "customBenchmarkDeleteError": "Impossibile eliminare l’indice personalizzato.",
+    "viewHoldings": "Attività"
   },
   "reports": {
     "section": "Analisi",
@@ -5615,5 +5617,9 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "Con persone",
+    "tabGroups": "In gruppi"
   }
 }

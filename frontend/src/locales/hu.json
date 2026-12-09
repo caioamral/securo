@@ -133,6 +133,7 @@
     "reports": "Jelentések",
     "groupAnalysis": "Elemzés",
     "groupSetup": "Beállítás",
+    "groupPlanning": "Tervezés",
     "groupAccounts": "Számlák",
     "groupAdmin": "Adminisztráció",
     "groupAgents": "AI",
@@ -2629,7 +2630,8 @@
     "customBenchmarkUpdated": "„{{name}}” egyéni benchmark frissítve",
     "customBenchmarkDeleted": "„{{name}}” egyéni benchmark törölve",
     "customBenchmarkSaveError": "Nem sikerült menteni az egyéni benchmarkot.",
-    "customBenchmarkDeleteError": "Nem sikerült törölni az egyéni benchmarkot."
+    "customBenchmarkDeleteError": "Nem sikerült törölni az egyéni benchmarkot.",
+    "viewHoldings": "Eszközök"
   },
   "reports": {
     "section": "Elemzések",
@@ -5589,5 +5591,9 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "Személyekkel",
+    "tabGroups": "Csoportokban"
   }
 }

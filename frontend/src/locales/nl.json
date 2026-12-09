@@ -133,6 +133,7 @@
     "reports": "Rapporten",
     "groupAnalysis": "Analyse",
     "groupSetup": "Instellen",
+    "groupPlanning": "Planning",
     "groupAccounts": "Rekeningen",
     "groupAdmin": "Administratie",
     "groupAgents": "AI",
@@ -2631,7 +2632,8 @@
     "customBenchmarkUpdated": "Aangepaste benchmark “{{name}}” bijgewerkt",
     "customBenchmarkDeleted": "Aangepaste benchmark “{{name}}” verwijderd",
     "customBenchmarkSaveError": "Kon aangepaste benchmark niet opslaan.",
-    "customBenchmarkDeleteError": "Kon aangepaste benchmark niet verwijderen."
+    "customBenchmarkDeleteError": "Kon aangepaste benchmark niet verwijderen.",
+    "viewHoldings": "Bezittingen"
   },
   "reports": {
     "section": "Analyses",
@@ -5591,5 +5593,9 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "Met personen",
+    "tabGroups": "In groepen"
   }
 }

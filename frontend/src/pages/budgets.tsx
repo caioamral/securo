@@ -266,7 +266,7 @@ export default function BudgetsPage() {
   return (
     <div className={canWrite ? 'pb-28' : undefined}>
       <PageHeader
-        section={t('nav.groupSetup')}
+        section={t('nav.groupPlanning')}
         title={t('budgets.settingsTitle')}
         action={
           <div className="flex flex-wrap items-center gap-2">

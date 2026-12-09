@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/dialog'
 import { GroupForm } from '@/components/group-form'
 import { PageHeader } from '@/components/page-header'
+import { SplitTabs } from '@/components/split-tabs'
 import { PEOPLE_GROUP_NOTE } from '@/hooks/use-people'
 import { Archive, ChevronRight, Plus, Search, Trash2, Users, X } from 'lucide-react'
 import type { Group, GroupKind } from '@/types'
@@ -153,8 +154,8 @@ export default function GroupsPage() {
   return (
     <div>
       <PageHeader
-        section={t('splitGroups.section')}
-        title={t('splitGroups.title')}
+        section={t('nav.groupAnalysis')}
+        title={t('nav.people')}
         action={
           canWrite ? (
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -166,6 +167,8 @@ export default function GroupsPage() {
           ) : undefined
         }
       />
+
+      <SplitTabs />
 
       {/* Status filter — pill buttons matching goals.tsx */}
       <div className="flex items-center gap-2 mb-4">

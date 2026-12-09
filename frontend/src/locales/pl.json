@@ -132,6 +132,7 @@
     "reports": "Raporty",
     "groupAnalysis": "Analiza",
     "groupSetup": "Konfiguracja",
+    "groupPlanning": "Planowanie",
     "groupAccounts": "Konta",
     "groupAdmin": "Administracja",
     "groupAgents": "AI",
@@ -2736,7 +2737,8 @@
     "customBenchmarkUpdated": "Zaktualizowano własny indeks „{{name}}”",
     "customBenchmarkDeleted": "Usunięto własny indeks „{{name}}”",
     "customBenchmarkSaveError": "Nie udało się zapisać własnego indeksu porównawczego.",
-    "customBenchmarkDeleteError": "Nie udało się usunąć własnego indeksu porównawczego."
+    "customBenchmarkDeleteError": "Nie udało się usunąć własnego indeksu porównawczego.",
+    "viewHoldings": "Aktywa"
   },
   "reports": {
     "section": "Analityka",
@@ -5771,5 +5773,9 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "Z osobami",
+    "tabGroups": "W grupach"
   }
 }

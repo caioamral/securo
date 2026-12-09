@@ -133,6 +133,7 @@
     "reports": "Reports",
     "groupAnalysis": "Analysis",
     "groupSetup": "Setup",
+    "groupPlanning": "Planning",
     "groupAccounts": "Accounts",
     "groupAdmin": "Administration",
     "groupAgents": "AI",
@@ -2629,7 +2630,8 @@
     "customBenchmarkUpdated": "Updated custom benchmark “{{name}}”",
     "customBenchmarkDeleted": "Deleted custom benchmark “{{name}}”",
     "customBenchmarkSaveError": "Could not save custom benchmark.",
-    "customBenchmarkDeleteError": "Could not delete custom benchmark."
+    "customBenchmarkDeleteError": "Could not delete custom benchmark.",
+    "viewHoldings": "Holdings"
   },
   "reports": {
     "section": "Analytics",
@@ -5589,5 +5591,9 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "With people",
+    "tabGroups": "In groups"
   }
 }
