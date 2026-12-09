@@ -260,6 +260,9 @@ export interface UserPreferences {
   getting_started?: 'active' | 'hidden' | 'done'
   /** Saved portfolio-performance selections, keyed by workspace id. */
   performance_views?: Record<string, SavedPerformanceView[]>
+  /** The sidebar's links in the order this person dragged them into (keys);
+   *  each stays in its own section. */
+  nav_order?: string[]
 }
 
 export interface SavedPerformanceView {

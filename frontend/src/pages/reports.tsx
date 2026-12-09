@@ -24,6 +24,7 @@ import {
 } from 'recharts'
 import { AlertCircle, CalendarDays, ChevronLeft, ChevronRight, HelpCircle, LibraryBig, X } from 'lucide-react'
 import { useLayout } from '@/hooks/use-layout'
+import { SortableItem, SortableList } from '@/components/sortable-list'
 import { usePluginReports } from '@/hooks/use-plugin-reports'
 import { isPluginItemId } from '@/lib/library'
 import { localized } from '@/lib/localized-text'
@@ -320,6 +321,22 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
       .filter((tab): tab is ReportTab => tab !== undefined)
     return tabs.length > 0 ? tabs : REPORT_TABS.filter((tab) => tab.key !== NET_WORTH)
   }, [reportsLayout.ids, allTabs, only])
+  // Dragging a tab moves the report in this person's arrangement. Reports
+  // saved but not shown as tabs (net worth, a plugin still loading) keep
+  // their place at the end.
+  const moveReport = (from: string, to: string) => {
+    const keys = shownTabs.map((tab) => tab.key)
+    const toIndex = keys.indexOf(to)
+    if (keys.indexOf(from) < 0 || toIndex < 0) return
+    const order = keys.filter((key) => key !== from)
+    order.splice(toIndex, 0, from)
+    const byId = new Map(reportsLayout.items.map((item) => [item.id, item]))
+    const shown = new Set(order)
+    reportsLayout.save([
+      ...order.map((id) => byId.get(id) ?? { id }),
+      ...reportsLayout.items.filter((item) => !shown.has(item.id)),
+    ])
+  }
   // The page opens on the first tab with the range last used there (issue
   // #1053), or that tab's defaults if what was stored doesn't apply to it.
   const [initialRange] = useState<ReportsRange>(() => storedReportsRange(shownTabs[0]) ?? {
@@ -1069,9 +1086,15 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
       {!only && (
       <div className="flex items-start gap-1 mb-5 border-b border-border">
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible">
+        <SortableList
+          ids={shownTabs.map((tab) => tab.key)}
+          axis="wrap"
+          disabled={!reportsLayout.ready}
+          onMove={moveReport}
+        >
         {shownTabs.map((tab) => (
+          <SortableItem key={tab.key} id={tab.key} className="shrink-0">
           <button
-            key={tab.key}
             onClick={() => { if (tab.enabled) { openedOnLayout.current = true; handleSelectTab(tab.key) } }}
             disabled={!tab.enabled}
             className={`relative shrink-0 whitespace-nowrap px-4 py-2.5 text-sm font-medium transition-colors ${
@@ -1092,7 +1115,9 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
               <span className="absolute bottom-0 start-0 end-0 h-0.5 bg-primary rounded-full" />
             )}
           </button>
+          </SortableItem>
         ))}
+        </SortableList>
         </div>
         <Hint label={t('library.manageReports')}>
           <Button

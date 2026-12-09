@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { navItems, visibleNavItems, type NavItem } from './nav-items'
+import { moveNavLink, navItems, orderNavItems, savedNavOrder, visibleNavItems, type NavItem } from './nav-items'
 import { MODULE_IDS, type ModuleId } from './modules'
 
 const all = () => true
@@ -112,5 +112,60 @@ describe('visibleNavItems', () => {
     ]
     const result = visibleNavItems(items, allExcept('assets'))
     expect(result.map((i) => (i.type === 'separator' ? i.labelKey : i.key))).toEqual(['one'])
+  })
+})
+
+describe('orderNavItems', () => {
+  const sections = (items: NavItem[]) => items.filter((item) => item.type === 'separator').map((item) => item.labelKey)
+
+  it('keeps the default without a saved order', () => {
+    expect(orderNavItems(navItems, null)).toBe(navItems)
+    expect(orderNavItems(navItems, [])).toBe(navItems)
+  })
+
+  it('reorders links inside their own section and keeps the sections in place', () => {
+    const ordered = orderNavItems(navItems, ['rules', 'categories', 'goals', 'budgets'])
+    expect(sections(ordered)).toEqual(sections(navItems))
+    expect(linkKeys(ordered)).toEqual([
+      'transactions', 'invoices', 'accounts', 'import',
+      'reports', 'assets', 'recurring', 'people',
+      'goals', 'budgets',
+      'rules', 'categories', 'payees',
+    ])
+  })
+
+  it('never moves a link to another section, even when the order says so', () => {
+    const ordered = orderNavItems(navItems, ['rules', 'transactions'])
+    expect(linkKeys(ordered).slice(0, 4)).toEqual(['transactions', 'invoices', 'accounts', 'import'])
+    expect(linkKeys(ordered).slice(-3)).toEqual(['rules', 'categories', 'payees'])
+  })
+
+  it('ignores unknown keys', () => {
+    expect(linkKeys(orderNavItems(navItems, ['gone', 'import']))).toContain('import')
+    expect(orderNavItems(navItems, ['gone', 'import']).length).toBe(navItems.length)
+  })
+})
+
+describe('moveNavLink', () => {
+  it('moves a link onto another in the same section', () => {
+    const keys = moveNavLink(navItems, 'import', 'transactions')
+    expect(keys?.slice(0, 4)).toEqual(['import', 'transactions', 'invoices', 'accounts'])
+    expect(linkKeys(orderNavItems(navItems, keys))).toEqual(keys)
+  })
+
+  it('refuses a move across sections or onto itself', () => {
+    expect(moveNavLink(navItems, 'rules', 'transactions')).toBeNull()
+    expect(moveNavLink(navItems, 'rules', 'rules')).toBeNull()
+    expect(moveNavLink(navItems, 'gone', 'rules')).toBeNull()
+  })
+})
+
+describe('savedNavOrder', () => {
+  it('reads a list of keys and nothing else', () => {
+    expect(savedNavOrder({ nav_order: ['a', 'b'] })).toEqual(['a', 'b'])
+    expect(savedNavOrder({ nav_order: 'a' })).toBeNull()
+    expect(savedNavOrder({ nav_order: [1] })).toBeNull()
+    expect(savedNavOrder(null)).toBeNull()
+    expect(savedNavOrder({})).toBeNull()
   })
 })
