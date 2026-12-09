@@ -5876,7 +5876,7 @@
       "othersTotal": "Mimo opakovaných (transakcie: {{count}})",
       "transactionsTotal": "Transakcie ({{count}})",
       "plannedBeyond": "Rozpočet nad rámec opakovaných",
-      "average": "Priemer predchádzajúcich mesiacov ({{count}})",
+      "average": "Priemer predchádzajúcich mesiacov s pohybom ({{count}} z {{total}})",
       "expected": "Očakávané (opakované)",
       "transactions": "Skutočnosť ({{count}})",
       "byDate": "Podľa dátumu",
@@ -5905,7 +5905,10 @@
       "dismiss": "Toto nie je ono",
       "restoreGuess": "Znova zobraziť odhad",
       "guessDismissed": "odhad zamietnutý",
-      "unlink": "Zrušiť prepojenie"
+      "unlink": "Zrušiť prepojenie",
+      "doneTitle": "Už pripísané ({{count}})",
+      "billOf": "výpis {{month}}",
+      "historyHint": "Kliknite na mesiac a uvidíte transakcie, z ktorých sa skladá."
     },
     "openHint": "Kliknite na kategóriu a uvidíte rozpočet a transakcie za skutočnosťou."
   }

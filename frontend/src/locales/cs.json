@@ -5892,7 +5892,7 @@
       "othersTotal": "Mimo opakované (transakce: {{count}})",
       "transactionsTotal": "Transakce ({{count}})",
       "plannedBeyond": "Rozpočet nad rámec opakovaných",
-      "average": "Průměr předchozích měsíců ({{count}})",
+      "average": "Průměr předchozích měsíců s pohybem ({{count}} z {{total}})",
       "expected": "Očekáváno (opakované)",
       "transactions": "Skutečnost ({{count}})",
       "byDate": "Podle data",
@@ -5921,7 +5921,10 @@
       "dismiss": "Tahle to není",
       "restoreGuess": "Znovu zobrazit odhad",
       "guessDismissed": "odhad zamítnut",
-      "unlink": "Zrušit propojení"
+      "unlink": "Zrušit propojení",
+      "doneTitle": "Už připsáno ({{count}})",
+      "billOf": "výpis {{month}}",
+      "historyHint": "Klikněte na měsíc a uvidíte transakce, ze kterých se skládá."
     },
     "openHint": "Klikněte na kategorii a uvidíte rozpočet a transakce za skutečností."
   }

@@ -5842,7 +5842,7 @@
       "othersTotal": "Poza cyklicznymi (transakcje: {{count}})",
       "transactionsTotal": "Transakcje ({{count}})",
       "plannedBeyond": "Budżet ponad cykliczne",
-      "average": "Średnia z poprzednich miesięcy ({{count}})",
+      "average": "Średnia z poprzednich miesięcy z ruchem ({{count}} z {{total}})",
       "expected": "Oczekiwane (cykliczne)",
       "transactions": "Wykonanie ({{count}})",
       "byDate": "Według daty",
@@ -5871,7 +5871,10 @@
       "dismiss": "To nie ta",
       "restoreGuess": "Pokaż ponownie szacunek",
       "guessDismissed": "szacunek odrzucony",
-      "unlink": "Usuń powiązanie"
+      "unlink": "Usuń powiązanie",
+      "doneTitle": "Już zaksięgowane ({{count}})",
+      "billOf": "wyciąg {{month}}",
+      "historyHint": "Kliknij miesiąc, aby zobaczyć transakcje, z których się składa."
     },
     "openHint": "Kliknij kategorię, aby zobaczyć budżet i transakcje składające się na wykonanie."
   }

@@ -3440,6 +3440,8 @@ export interface BudgetDetailTransaction {
   recurring_transaction_id: string | null
   installment_number: number | null
   total_installments: number | null
+  /** On a card: the due date of the bill it is paid in. */
+  bill_date: string | null
 }
 
 /** The transaction that most likely paid an expected recurring one no transaction is linked to. */

@@ -5660,7 +5660,7 @@
       "othersTotal": "定期交易以外（{{count}} 笔交易）",
       "transactionsTotal": "交易（{{count}}）",
       "plannedBeyond": "超出定期交易的预算",
-      "average": "前几个月平均（{{count}}）",
+      "average": "有交易的前几个月平均（{{total}} 个月中的 {{count}} 个）",
       "expected": "预期（定期交易）",
       "transactions": "实际（{{count}}）",
       "byDate": "按日期",
@@ -5689,7 +5689,10 @@
       "dismiss": "不是这笔",
       "restoreGuess": "再次显示推测",
       "guessDismissed": "推测已忽略",
-      "unlink": "取消关联"
+      "unlink": "取消关联",
+      "doneTitle": "已入账（{{count}}）",
+      "billOf": "账单 {{month}}",
+      "historyHint": "点击某个月份即可查看构成该金额的交易。"
     },
     "openHint": "点击类别，查看预算以及构成实际金额的交易。"
   }

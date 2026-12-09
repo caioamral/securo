@@ -293,6 +293,7 @@ async def build_category_detail(
             recurring_transaction_id=tx.recurring_transaction_id,
             installment_number=tx.installment_number,
             total_installments=tx.total_installments,
+            bill_date=(tx.effective_bill_date or tx.effective_date) if on_card else None,
         )
         for tx, signed, on_card in done
     ]

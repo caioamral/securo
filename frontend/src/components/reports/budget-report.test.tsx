@@ -52,12 +52,12 @@ const detail: BudgetReportCategoryDetail = {
     {
       id: 't1', date: '2026-12-02', description: 'MARKET CLUB', payee: null, account_id: 'a1', account_name: 'Checking',
       on_card: false, amount: '350.00', original_amount: '350.00', original_currency: 'USD', recurring_transaction_id: 'r1',
-      installment_number: null, total_installments: null,
+      installment_number: null, total_installments: null, bill_date: null,
     },
     {
       id: 't2', date: '2026-12-05', description: 'BIG STORE', payee: null, account_id: 'a2', account_name: 'Visa',
       on_card: true, amount: '700.00', original_amount: '700.00', original_currency: 'USD', recurring_transaction_id: null,
-      installment_number: 2, total_installments: 3,
+      installment_number: 2, total_installments: 3, bill_date: '2027-01-10',
     },
   ],
   history: [{ month: '2026-11-01', planned: '900.00', actual: '800.00' }],
@@ -117,12 +117,25 @@ describe('Budget vs. actual', () => {
     const breakdown = within(dialog).getByTestId('budget-detail-breakdown')
     expect(breakdown).toHaveTextContent(`${t('budgetReport.detail.expectedTotal', { count: 2 })}$420.00`)
     expect(breakdown).toHaveTextContent(`${t('budgetReport.detail.othersTotal', { count: 1 })}$700.00`)
-    expect(within(dialog).getByTestId('budget-detail-expected')).toHaveTextContent(t('budgetReport.detail.paidDifferent', { amount: '$350.00' }))
-    expect(within(dialog).getByText('BIG STORE').closest('li')).toHaveTextContent(t('budgetReport.detail.notExpected'))
+    // What came in folds away; what is still open stays in view.
+    expect(within(dialog).getByTestId('budget-detail-expected')).toHaveTextContent('Box delivery')
+    expect(within(dialog).queryByTestId('budget-detail-done')).toBeNull()
+    await user.click(within(dialog).getByRole('button', { name: new RegExp(t('budgetReport.detail.doneTitle', { count: 1 }).replace(/[()]/g, '\\$&')) }))
+    expect(within(dialog).getByTestId('budget-detail-done')).toHaveTextContent(t('budgetReport.detail.paidDifferent', { amount: '$350.00' }))
+    // Not expected first; a card row says which bill pays it.
+    const rows = within(within(dialog).getByTestId('budget-detail-transactions')).getAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent('BIG STORE')
+    expect(rows[0]).toHaveTextContent(t('budgetReport.detail.notExpected'))
+    expect(rows[0]).toHaveTextContent(t('budgetReport.detail.billOf', { month: 'Jan 27' }))
     expect(within(dialog).getByRole('link', { name: t('budgetReport.detail.openStatement') })).toHaveAttribute(
       'href',
       '/transactions?category_id=food&from=2026-12-01&to=2026-12-09',
     )
+
+    // A past month opens in the same window, to see what made it.
+    await user.click(within(within(dialog).getByTestId('budget-detail-history')).getByRole('button', { name: /Nov 26/ }))
+    expect(api.recurring.budgetReportCategory).toHaveBeenLastCalledWith('food', '2026-11-01')
+    expect(within(dialog).getByTestId('budget-detail-month')).toHaveTextContent('November 2026')
   })
 
   it('guesses the transaction that paid an unlinked recurring one, and links it on confirm', async () => {

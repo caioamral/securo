@@ -5662,7 +5662,7 @@
       "othersTotal": "Buiten de terugkerende ({{count}} transacties)",
       "transactionsTotal": "Transacties ({{count}})",
       "plannedBeyond": "Budget boven de terugkerende",
-      "average": "Gemiddelde van de vorige maanden ({{count}})",
+      "average": "Gemiddelde van de vorige maanden met beweging ({{count}} van {{total}})",
       "expected": "Verwacht (terugkerend)",
       "transactions": "Werkelijk ({{count}})",
       "byDate": "Op datum",
@@ -5691,7 +5691,10 @@
       "dismiss": "Niet deze",
       "restoreGuess": "Schatting weer tonen",
       "guessDismissed": "schatting verworpen",
-      "unlink": "Ontkoppelen"
+      "unlink": "Ontkoppelen",
+      "doneTitle": "Al binnen ({{count}})",
+      "billOf": "afschrift {{month}}",
+      "historyHint": "Klik op een maand om de transacties erachter te zien."
     },
     "openHint": "Klik op een categorie om het budget en de transacties achter het werkelijke bedrag te zien."
   }

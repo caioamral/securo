@@ -5660,7 +5660,7 @@
       "othersTotal": "Ismétlődőkön kívül ({{count}} tranzakció)",
       "transactionsTotal": "Tranzakciók ({{count}})",
       "plannedBeyond": "Keret az ismétlődőkön felül",
-      "average": "Előző hónapok átlaga ({{count}})",
+      "average": "Az előző, mozgással bíró hónapok átlaga ({{count}} / {{total}})",
       "expected": "Várt (ismétlődő)",
       "transactions": "Tény ({{count}})",
       "byDate": "Dátum szerint",
@@ -5689,7 +5689,10 @@
       "dismiss": "Nem ez az",
       "restoreGuess": "Becslés újbóli megjelenítése",
       "guessDismissed": "becslés elvetve",
-      "unlink": "Kapcsolat bontása"
+      "unlink": "Kapcsolat bontása",
+      "doneTitle": "Már beérkezett ({{count}})",
+      "billOf": "kivonat: {{month}}",
+      "historyHint": "Kattintson egy hónapra a mögötte lévő tranzakciókért."
     },
     "openHint": "Kattintson egy kategóriára a keret és a tény mögötti tranzakciók megtekintéséhez."
   }

@@ -118,6 +118,9 @@ async def test_a_category_opens_to_the_budget_what_was_expected_and_what_was_don
         ("HARDWARE STORE", Decimal("350.00"), True),
         ("REFUND", Decimal("-50.00"), True),
     ]
+    # A card purchase says which bill pays it; an account row has none.
+    assert [t.bill_date for t in detail.transactions][0] is None
+    assert detail.transactions[1].bill_date is not None and detail.transactions[1].bill_date > MONTH.replace(day=5)
     assert [(e.description, e.status, e.on_card) for e in detail.expected] == [
         ("Rent", "done", False),
         ("Power", "late", False),
