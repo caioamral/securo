@@ -341,6 +341,52 @@ def _concurrent_plans(
     return plans, rest
 
 
+SAME_PLAN_DAY_DRIFT = 3  # days the billing day of one plan may move (weekends, month ends)
+SAME_PLAN_MAX_GAP_DAYS = 70  # the old price ends, the new one starts within about two months
+SAME_PLAN_PRICE_RANGE = (0.7, 1.4)  # a raise or cut, not another product
+
+
+def _billing_day(band: list[tuple[Transaction, Decimal]]) -> float:
+    return statistics.median(tx.date.day for tx, _ in band)
+
+
+def _day_apart(a: float, b: float) -> float:
+    gap = abs(a - b)
+    return min(gap, 30 - gap)
+
+
+def _merge_price_changes(
+    bands: list[list[tuple[Transaction, Decimal]]],
+) -> list[list[tuple[Transaction, Decimal]]]:
+    """One plan whose price moved is one subscription, not an old one and a new one.
+
+    A brand billing three plans (the 10th, the 11th and the 21st) shows each
+    plan's old price as a stopped subscription once it is raised. Two bands are
+    one plan when the second starts after the first ends, shortly after, on
+    the same day of the month and at a nearby price. Plans billing at the same
+    time never merge: they overlap.
+    """
+    plans: list[list[tuple[Transaction, Decimal]]] = []
+    for band in sorted(bands, key=lambda b: min(tx.date for tx, _ in b)):
+        start = min(tx.date for tx, _ in band)
+        price = statistics.median(a for _, a in band)
+        for plan in plans:
+            end = max(tx.date for tx, _ in plan)
+            last_price = statistics.median(a for _, a in plan)
+            low, high = SAME_PLAN_PRICE_RANGE
+            if (
+                end < start
+                and (start - end).days <= SAME_PLAN_MAX_GAP_DAYS
+                and _day_apart(_billing_day(plan), _billing_day(band)) <= SAME_PLAN_DAY_DRIFT
+                and low <= float(price / last_price) <= high
+            ):
+                plan.extend(band)
+                break
+        else:
+            plans.append(list(band))
+    return plans
+
+
 def _item(
     brand: str,
     kind: CardRecurringKindEnum,
@@ -531,6 +577,7 @@ async def detect_card_recurring(
             # The plan still billing keeps the brand's key, with or without
             # one-off purchases beside it and while a stopped plan of the same
             # brand drops out of the window; two plans billing key by price.
+            subscription_bands = _merge_price_changes(subscription_bands)
             billing = [b for b in subscription_bands if _billing(b, today)]
             for band in subscription_bands:
                 items.append(

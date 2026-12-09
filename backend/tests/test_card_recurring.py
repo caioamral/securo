@@ -877,3 +877,52 @@ async def test_a_skipped_month_on_a_card_that_was_busy_still_breaks_it(session):
     result = await detect_card_recurring(session, ws.id, reference_date=TODAY)
 
     assert not [i for i in result.items if i.brand == "productgurus"]
+
+
+def _plan(session, user_id, ws, card, description, rows):
+    for (year, month, day), amount in rows:
+        session.add(_tx(user_id, ws, card, description, amount, date(year, month, day)))
+
+
+@pytest.mark.asyncio
+async def test_a_plan_whose_price_rose_is_one_subscription_and_plans_are_told_apart_by_billing_day(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    name = "PETLOVE SAUD*PETLOVE S SAO PAULO"
+    # A year of it: day 10 rose from 43.82 to 45.85 in August, day 21 from 37.82 to 39.60 in July; day 11 never moved.
+    _plan(session, user_id, ws, card, name,
+          [((2026, m, 10), "43.82" if m < 8 else "45.85") for m in range(1, 12)])
+    _plan(session, user_id, ws, card, name, [((2026, m, 11), "31.92") for m in range(1, 12)])
+    _plan(session, user_id, ws, card, name,
+          [((2026, m, 21), "37.82" if m < 7 else "39.60") for m in range(1, 12)])
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=TODAY)
+
+    petlove = [i for i in result.items if i.brand == "petlove"]
+    assert sorted(i.monthly_cost for i in petlove) == [Decimal("31.92"), Decimal("39.60"), Decimal("45.85")]
+    assert all(i.kind == CardRecurringKindEnum.SUBSCRIPTION and i.is_active for i in petlove)
+    assert len({i.key for i in petlove}) == 3
+
+
+def _band(user_id, ws, card, day, amount, months):
+    return [
+        (_tx(user_id, ws, card, "PLAN", amount, date(2026, m, day)), Decimal(amount)) for m in months
+    ]
+
+
+@pytest.mark.asyncio
+async def test_bands_merge_only_when_one_follows_the_other_on_the_same_billing_day(session):
+    from app.services.card_recurring_service import _merge_price_changes
+
+    user_id, ws, card, _ = await _card_workspace(session)
+    old = _band(user_id, ws, card, 10, "43.82", (1, 2, 3, 4))
+    # The new price starts the month after, on the same day: one plan.
+    assert len(_merge_price_changes([old, _band(user_id, ws, card, 11, "45.85", (5, 6, 7))])) == 1
+    # Another day of the month: another plan.
+    assert len(_merge_price_changes([old, _band(user_id, ws, card, 25, "45.85", (5, 6, 7))])) == 2
+    # A very different price is another product, not a raise.
+    assert len(_merge_price_changes([old, _band(user_id, ws, card, 10, "120.00", (5, 6, 7))])) == 2
+    # Billing at the same time: two plans, even on nearby days.
+    assert len(_merge_price_changes([old, _band(user_id, ws, card, 11, "45.85", (2, 3, 4, 5))])) == 2
+    # Months apart: a plan that came back is not this one.
+    assert len(_merge_price_changes([old, _band(user_id, ws, card, 10, "45.85", (10, 11))])) == 2
