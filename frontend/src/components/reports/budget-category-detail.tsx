@@ -75,32 +75,23 @@ export function BudgetCategoryDetailDialog({
     placeholderData: (previous) => previous,
   })
   const monthLabel = upperFirst(asDate(shown).toLocaleDateString(dateLocale, { month: 'long', year: 'numeric' }))
-  const arrow = 'h-7 w-7 rounded-md border border-border text-muted-foreground hover:text-foreground'
 
   return (
     <Dialog open={!!categoryId} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl" data-testid="budget-category-detail">
         <DialogHeader>
           <DialogTitle>{data?.category_name ?? t('budgetReport.detail.loading')}</DialogTitle>
-          <div className="flex items-center gap-2">
-            <button type="button" className={arrow} aria-label={t('budgets.previousMonth')} onClick={() => setShown(shiftMonth(shown, -1))}>
-              ‹
-            </button>
-            <DialogDescription className="flex-1" data-testid="budget-detail-month">
-              {monthLabel}
-              {data && data.month === shown && <> · {budgetOrigin(data, dateLocale, t)}</>}
-            </DialogDescription>
-            <button type="button" className={arrow} aria-label={t('budgets.nextMonth')} onClick={() => setShown(shiftMonth(shown, 1))}>
-              ›
-            </button>
-          </div>
+          <DialogDescription data-testid="budget-detail-month">
+            {monthLabel}
+            {data && data.month === shown && <> · {budgetOrigin(data, dateLocale, t)}</>}
+          </DialogDescription>
         </DialogHeader>
         {isLoading ? (
           <div className="h-48 animate-pulse rounded-lg bg-muted" />
         ) : isError || !data ? (
           <p className="py-6 text-center text-sm text-muted-foreground">{t('reports.loadError')}</p>
         ) : (
-          <Detail data={data} money={money} dateLocale={dateLocale} onOpenMonth={setShown} />
+          <Detail data={data} money={money} dateLocale={dateLocale} onOpenMonth={setShown} onShift={(n) => setShown(shiftMonth(shown, n))} />
         )}
       </DialogContent>
     </Dialog>
@@ -122,17 +113,20 @@ function Detail({
   money,
   dateLocale,
   onOpenMonth,
+  onShift,
 }: {
   data: BudgetReportCategoryDetail
   money: Money
   dateLocale: string
   onOpenMonth: (month: string) => void
+  onShift: (n: number) => void
 }) {
   const { t } = useTranslation()
   const [sort, setSort] = useState<Sort>('date')
   const [showDone, setShowDone] = useState(false)
   const day = (iso: string) => asDate(iso).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short' })
   const income = data.direction === 'inflow'
+  const arrow = 'w-8 shrink-0 rounded-lg border border-border text-lg text-muted-foreground hover:bg-muted/50 hover:text-foreground'
 
   const workspace = useContext(WorkspaceContext)
   const canLink = (workspace?.canWrite ?? false) && (workspace?.hasModule('recurring') ?? false)
@@ -407,7 +401,11 @@ function Detail({
         <section>
           <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('budgetReport.detail.history')}</h3>
           <p className="mb-1.5 text-[11px] text-muted-foreground">{t('budgetReport.detail.historyHint')}</p>
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6" data-testid="budget-detail-history">
+          <div className="flex items-stretch gap-2">
+            <button type="button" className={arrow} aria-label={t('budgets.previousMonth')} onClick={() => onShift(-1)}>
+              ‹
+            </button>
+            <ul className="grid min-w-0 flex-1 grid-cols-3 gap-2 sm:grid-cols-6" data-testid="budget-detail-history">
             {data.history.map((h) => {
               const over = h.planned !== null && !income && Number(h.actual) > Number(h.planned)
               return (
@@ -429,6 +427,10 @@ function Detail({
               )
             })}
           </ul>
+            <button type="button" className={arrow} aria-label={t('budgets.nextMonth')} onClick={() => onShift(1)}>
+              ›
+            </button>
+          </div>
         </section>
       )}
     </div>
