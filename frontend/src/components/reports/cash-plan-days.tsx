@@ -3,13 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import type { CashPlan, CashPlanEvent, CashPlanSheetLine } from '@/types'
 
-import { DoneList } from '@/components/reports/cash-plan-sheet'
-
 type Money = (v: string | number | null | undefined) => string
 
 /** The month under way day by day, read with the month's cash sheet: each
- *  coming day with something on it and the money left at its end, what the
- *  month still holds with no day, and what already happened. */
+ *  coming day with something on it and the money left at its end, and what
+ *  the month still holds with no day. */
 export function CashPlanDays({ plan, money, dayOf }: { plan: CashPlan; money: Money; dayOf: (iso: string) => string }) {
   const { t } = useTranslation()
   const month = plan.months[0]
@@ -49,13 +47,13 @@ export function CashPlanDays({ plan, money, dayOf }: { plan: CashPlan; money: Mo
               return (
                 <li
                   key={date}
-                  className={cn('grid grid-cols-[3.5rem_1fr_8rem] items-start gap-3 py-2', low && 'rounded-md bg-rose-50 dark:bg-rose-500/10')}
+                  className={cn('grid grid-cols-[5rem_1fr_9rem] items-start gap-4 py-2.5', low && 'rounded-md bg-rose-50 dark:bg-rose-500/10')}
                   data-testid="cash-plan-day"
                 >
                   <span className="ps-1 text-sm font-semibold">{dayOf(date)}</span>
                   <ul className="space-y-0.5 text-sm">
                     {events.map((e, n) => (
-                      <li key={`${e.name}-${n}`} className="flex justify-between gap-3">
+                      <li key={`${e.name}-${n}`} className="flex items-baseline justify-between gap-4">
                         <span className="min-w-0">
                           {e.name}
                           <Tag>{(e.category_id && budgetOf.get(e.category_id)) || t(`cashPlan.kind_${e.kind}`)}</Tag>
@@ -90,7 +88,7 @@ export function CashPlanDays({ plan, money, dayOf }: { plan: CashPlan; money: Mo
           <ul className="mt-1.5 space-y-0.5 text-sm">
             {undated.map((l) => (
               <li key={l.key} className="flex justify-between gap-3">
-                <span>
+                <span className="min-w-0">
                   {lineName(l, t)}
                   <Tag>{l.kind === 'outside' ? t('cashPlan.tagAverage') : t('cashPlan.tagBudget')}</Tag>
                 </span>
@@ -105,11 +103,6 @@ export function CashPlanDays({ plan, money, dayOf }: { plan: CashPlan; money: Mo
         </div>
       )}
 
-      {month && (
-        <div className="text-xs">
-          <DoneList month={month} money={money} dayOf={dayOf} />
-        </div>
-      )}
     </div>
   )
 }

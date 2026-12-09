@@ -5604,7 +5604,13 @@
     "tagDated": "dated",
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
-    "datedItem": "{{name}} · {{date}}"
+    "datedItem": "{{name}} · {{date}}",
+    "inAccountsNow": "账户现有",
+    "dueThisMonth": "本月待收 / 待付",
+    "lowestThisMonth": "本月最低余额",
+    "onDay": "{{date}}",
+    "leftAtMonthEnd": "月底结余",
+    "today": "今天"
   },
   "splits": {
     "tabPeople": "与个人",

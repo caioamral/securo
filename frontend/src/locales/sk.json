@@ -5820,7 +5820,13 @@
     "tagDated": "dated",
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
-    "datedItem": "{{name}} · {{date}}"
+    "datedItem": "{{name}} · {{date}}",
+    "inAccountsNow": "Teraz na účtoch",
+    "dueThisMonth": "Ešte príde / zostáva zaplatiť tento mesiac",
+    "lowestThisMonth": "Najnižší zostatok v mesiaci",
+    "onDay": "{{date}}",
+    "leftAtMonthEnd": "Zostane na konci mesiaca",
+    "today": "dnes"
   },
   "splits": {
     "tabPeople": "S ľuďmi",

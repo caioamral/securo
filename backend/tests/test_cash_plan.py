@@ -578,6 +578,45 @@ async def test_the_month_so_far_shows_the_money_that_already_came_and_went(sessi
 
 
 @pytest.mark.asyncio
+async def test_the_month_so_far_reads_unlinked_bills_and_own_transfers(session):
+    user_id, ws, checking, savings, card = await _workspace(session)
+    today = date(2026, 11, 20)
+    food = _category(user_id, ws, "Food")
+    bill_category = _category(user_id, ws, "Pagamento de fatura (conciliada)")
+    own = _category(user_id, ws, "PIX entre contas próprias")
+    own.treat_as_transfer = True
+    investing = _category(user_id, ws, "Investimentos")
+    investing.treat_as_transfer = True
+    session.add_all([food, bill_category, own, investing])
+    # A bill paid and filed in a bill category, never linked to the card: the
+    # card got a credit of the same amount two days later.
+    session.add(_tx(user_id, ws, checking, "BANCO X", "900.00", date(2026, 11, 8), category_id=bill_category.id))
+    session.add(_tx(user_id, ws, card, "PAGAMENTO RECEBIDO", "900.00", date(2026, 11, 10), type="credit"))
+    session.add(_card_tx(user_id, ws, card, "BAKERY", "900.00", date(2026, 10, 5), category_id=food.id))
+    # A bill to a card the workspace does not have: named after its payee.
+    session.add(_tx(user_id, ws, checking, "PAGAMENTO FATURA OUTRO BANCO", "300.00", date(2026, 11, 9)))
+    # Own money moved between two accounts and never linked: nets to nothing.
+    session.add(_tx(user_id, ws, checking, "PIX MESMA TITULARIDADE", "400.00", date(2026, 11, 12), category_id=own.id))
+    session.add(_tx(user_id, ws, savings, "PIX MESMA TITULARIDADE", "400.00", date(2026, 11, 12), type="credit", category_id=own.id))
+    # Money put into an investment leaves the accounts.
+    session.add(_tx(user_id, ws, checking, "APLICACAO", "1000.00", date(2026, 11, 14), category_id=investing.id))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=today)
+
+    month = plan.months[0]
+    assert [(line.kind, line.name, line.direction, line.amount) for line in month.done_lines] == [
+        ("bill", "Card", FlowDirectionEnum.OUTFLOW, Decimal("900.00")),
+        ("bill", "PAGAMENTO FATURA OUTRO BANCO", FlowDirectionEnum.OUTFLOW, Decimal("300.00")),
+        ("transfer", "Investimentos", FlowDirectionEnum.OUTFLOW, Decimal("1000.00")),
+    ]
+    card_bill = month.done_lines[0]
+    assert [(line.category_name, line.amount) for line in card_bill.lines] == [("Food", Decimal("900.00"))]
+    assert month.done_inflow == Decimal("0")
+    assert month.done_outflow == Decimal("2200.00")
+
+
+@pytest.mark.asyncio
 async def test_each_month_reads_as_a_cash_sheet(session):
     user_id, ws, checking, _, card = await _workspace(session)
     group = CategoryGroup(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Work")

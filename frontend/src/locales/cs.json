@@ -5836,7 +5836,13 @@
     "tagDated": "dated",
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
-    "datedItem": "{{name}} · {{date}}"
+    "datedItem": "{{name}} · {{date}}",
+    "inAccountsNow": "Nyní na účtech",
+    "dueThisMonth": "Ještě přijde / zbývá zaplatit tento měsíc",
+    "lowestThisMonth": "Nejnižší zůstatek v měsíci",
+    "onDay": "{{date}}",
+    "leftAtMonthEnd": "Zbude na konci měsíce",
+    "today": "dnes"
   },
   "splits": {
     "tabPeople": "S lidmi",

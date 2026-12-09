@@ -5630,7 +5630,13 @@
     "tagDated": "dated",
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
-    "datedItem": "{{name}} · {{date}}"
+    "datedItem": "{{name}} · {{date}}",
+    "inAccountsNow": "Ora sui conti",
+    "dueThisMonth": "Ancora da incassare / da pagare nel mese",
+    "lowestThisMonth": "Saldo più basso del mese",
+    "onDay": "il {{date}}",
+    "leftAtMonthEnd": "Resta a fine mese",
+    "today": "oggi"
   },
   "splits": {
     "tabPeople": "Con persone",

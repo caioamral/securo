@@ -253,6 +253,43 @@ def _habitual(spent_on: list[tuple[date, Decimal]], today: date) -> bool:
     return len(blocks) >= 2 and largest < total * ONE_PURCHASE_SHARE
 
 
+BILL_MATCH_DAYS = 5
+
+
+async def _card_credits(
+    session: AsyncSession, workspace_id: uuid.UUID, card_ids: set[uuid.UUID], month_start: date, today: date
+) -> list[tuple[uuid.UUID, date, Decimal]]:
+    """Credits on the cards around this month: the other side of a bill paid
+    from an account and never linked to it."""
+    if not card_ids:
+        return []
+    return [
+        (account_id, on, abs(amount))
+        for account_id, on, amount in (
+            await session.execute(
+                select(Transaction.account_id, Transaction.date, Transaction.amount).where(
+                    Transaction.workspace_id == workspace_id,
+                    Transaction.account_id.in_(card_ids),
+                    Transaction.type == "credit",
+                    Transaction.date >= month_start - timedelta(days=BILL_MATCH_DAYS),
+                    Transaction.date <= today + timedelta(days=BILL_MATCH_DAYS),
+                )
+            )
+        ).all()
+    ]
+
+
+def _card_paid_by(tx: Transaction, card_credits: list[tuple[uuid.UUID, date, Decimal]]) -> Optional[uuid.UUID]:
+    """The card that got this payment: a credit of the same amount, closest in time."""
+    amount = abs(tx.amount)
+    near = [
+        (abs((on - tx.date).days), account_id)
+        for account_id, on, credit in card_credits
+        if credit == amount and abs((on - tx.date).days) <= BILL_MATCH_DAYS
+    ]
+    return min(near)[1] if near else None
+
+
 async def _month_so_far(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -270,8 +307,13 @@ async def _month_so_far(
 
     A move between two of the accounts is neither. A bill paid to a known card
     is named after the card, with what the bill held by category
-    (``bill_held``); the rest is grouped by category, and a category that
-    moved at least ``ITEMIZE_FROM`` lists its transactions.
+    (``bill_held``). A payment that is not linked to the card is still a bill
+    when its name or its category says so, and its card is the one that got a
+    credit of the same amount within ``BILL_MATCH_DAYS``. A category treated
+    as a transfer nets what came in against what went out, so one's own money
+    moved between accounts and never linked leaves nothing. The rest is
+    grouped by category, and a category that moved at least ``ITEMIZE_FROM``
+    lists its transactions.
     """
     if not liquid_ids:
         return ZERO, ZERO, []
@@ -300,10 +342,19 @@ async def _month_so_far(
         ).all():
             if pair_id is not None:
                 other_side[pair_id].add(account_id)
+    transfer_categories = set(
+        (
+            await session.execute(
+                select(Category.id).where(Category.workspace_id == workspace_id, Category.treat_as_transfer.is_(True))
+            )
+        ).scalars().all()
+    )
+    card_credits = await _card_credits(session, workspace_id, set(cards), month_start, today)
     # (kind, card name, category, direction)
     totals: dict[tuple[str, Optional[str], Optional[uuid.UUID], FlowDirectionEnum], Decimal] = defaultdict(Decimal)
     paid_bills: dict[str, list[tuple[uuid.UUID, date]]] = defaultdict(list)
     items: dict[tuple[Optional[uuid.UUID], FlowDirectionEnum], list[CashPlanSheetItem]] = defaultdict(list)
+    moved: dict[Optional[uuid.UUID], Decimal] = defaultdict(Decimal)  # transfer category: in minus out
     for tx in rows:
         accounts_in_pair = other_side.get(tx.transfer_pair_id, set()) if tx.transfer_pair_id else set()
         if accounts_in_pair and accounts_in_pair <= liquid_ids:
@@ -314,23 +365,36 @@ async def _month_so_far(
             continue
         direction = FlowDirectionEnum.INFLOW if tx.type == "credit" else FlowDirectionEnum.OUTFLOW
         paid_card = next((a for a in accounts_in_pair if a in cards), None)
+        named_bill = direction == FlowDirectionEnum.OUTFLOW and (
+            _is_bill_payment(tx.payee or tx.description)
+            or _is_bill_payment(category_names.get(tx.category_id) if tx.category_id else None)
+        )
+        if paid_card is None and named_bill and not accounts_in_pair:
+            paid_card = _card_paid_by(tx, card_credits)
         if paid_card is not None:
             key = ("bill", cards[paid_card].name, None, direction)
             paid_bills[cards[paid_card].name].append((paid_card, tx.date))
-        elif _is_bill_payment(tx.payee or tx.description) and tx.category_id is None:
-            key = ("bill", None, None, direction)
+        elif named_bill:
+            key = ("bill", tx.payee or tx.description or None, None, direction)
+        elif tx.category_id in transfer_categories:
+            moved[tx.category_id] += value if direction == FlowDirectionEnum.INFLOW else -value
+            continue
         else:
             key = ("category", None, tx.category_id, direction)
             items[(tx.category_id, direction)].append(
                 CashPlanSheetItem(date=tx.date, name=tx.payee or tx.description or "", amount=value.quantize(CENT))
             )
         totals[key] += value
+    for category_id, net in moved.items():
+        if net.quantize(CENT) != 0:
+            direction = FlowDirectionEnum.INFLOW if net > 0 else FlowDirectionEnum.OUTFLOW
+            totals[("transfer", None, category_id, direction)] += abs(net)
     came = sum((v for (_, _, _, d), v in totals.items() if d == FlowDirectionEnum.INFLOW), ZERO)
     went = sum((v for (_, _, _, d), v in totals.items() if d == FlowDirectionEnum.OUTFLOW), ZERO)
     lines = [
         CashPlanDoneLine(
             kind=kind,
-            name=(category_names.get(category_id) if category_id else None) if kind == "category" else card,
+            name=(category_names.get(category_id) if category_id else None) if kind != "bill" else card,
             category_id=category_id,
             direction=direction,
             amount=v.quantize(CENT),

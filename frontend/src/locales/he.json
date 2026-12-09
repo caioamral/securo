@@ -5655,7 +5655,13 @@
     "tagDated": "dated",
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
-    "datedItem": "{{name}} · {{date}}"
+    "datedItem": "{{name}} · {{date}}",
+    "inAccountsNow": "עכשיו בחשבונות",
+    "dueThisMonth": "עוד ייכנס / נותר לשלם החודש",
+    "lowestThisMonth": "היתרה הנמוכה בחודש",
+    "onDay": "ב-{{date}}",
+    "leftAtMonthEnd": "נשאר בסוף החודש",
+    "today": "היום"
   },
   "splits": {
     "tabPeople": "עם אנשים",

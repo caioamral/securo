@@ -11,7 +11,7 @@ import { recurring as recurringApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { CashPlanDays } from '@/components/reports/cash-plan-days'
-import { CashPlanSheet } from '@/components/reports/cash-plan-sheet'
+import { CashPlanSheet, DoneList } from '@/components/reports/cash-plan-sheet'
 
 type View = 'daily' | 'monthly'
 const MONTH_OPTIONS = [3, 6, 12] as const
@@ -64,18 +64,50 @@ export function CashPlanView() {
   }
 
   const negative = data.first_negative_date
+  // The month under way: what is still due in and out of the accounts, and its tightest day from today on.
+  const monthDue = (data.months[0]?.sheet ?? []).reduce(
+    (sum, line) => ({ ...sum, [line.direction]: sum[line.direction] + Number(line.due) }),
+    { inflow: 0, outflow: 0 } as Record<'inflow' | 'outflow', number>,
+  )
+  const monthLowest = data.days
+    .filter((d) => d.date >= data.today)
+    .reduce<(typeof data.days)[number] | null>((low, d) => (low === null || Number(d.balance) < Number(low.balance) ? d : low), null)
 
   return (
     <div className="space-y-5" data-testid="cash-plan">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label={t('cashPlan.availableNow')} value={money(data.available_now)} testId="cash-plan-available" />
-        <Stat label={t('cashPlan.endOfMonth')} value={money(data.end_of_month)} negative={Number(data.end_of_month) < 0} />
-        <Stat
-          label={t('cashPlan.lowest', { date: dayOf(data.lowest_date) })}
-          value={money(data.lowest_balance)}
-          negative={Number(data.lowest_balance) < 0}
-        />
-      </div>
+      {view === 'daily' ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="cash-plan-month-stats">
+          <Stat label={t('cashPlan.inAccountsNow')} value={money(data.available_now)} testId="cash-plan-available" />
+          <div className="rounded-xl border border-border bg-card p-4" data-testid="cash-plan-month-due">
+            <p className="text-xs text-muted-foreground">{t('cashPlan.dueThisMonth')}</p>
+            <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xl font-bold tabular-nums">
+              <span className="text-emerald-700 dark:text-emerald-400">{money(monthDue.inflow)}</span>
+              <span className="font-normal text-muted-foreground">/</span>
+              <span>{money(monthDue.outflow)}</span>
+            </p>
+          </div>
+          {monthLowest && (
+            <Stat
+              label={t('cashPlan.lowestThisMonth')}
+              value={money(monthLowest.balance)}
+              negative={Number(monthLowest.balance) < 0}
+              sub={t('cashPlan.onDay', { date: dayOf(monthLowest.date) })}
+              testId="cash-plan-month-lowest"
+            />
+          )}
+          <Stat label={t('cashPlan.leftAtMonthEnd')} value={money(data.end_of_month)} negative={Number(data.end_of_month) < 0} />
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Stat label={t('cashPlan.availableNow')} value={money(data.available_now)} testId="cash-plan-available" />
+          <Stat label={t('cashPlan.endOfMonth')} value={money(data.end_of_month)} negative={Number(data.end_of_month) < 0} />
+          <Stat
+            label={t('cashPlan.lowest', { date: dayOf(data.lowest_date) })}
+            value={money(data.lowest_balance)}
+            negative={Number(data.lowest_balance) < 0}
+          />
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span
@@ -124,8 +156,8 @@ export function CashPlanView() {
       </div>
 
       {view === 'daily' ? (
-        <div className="grid gap-5 lg:grid-cols-5">
-          <div className="rounded-xl border border-border bg-card p-5 lg:col-span-3">
+        <div className="space-y-5">
+          <div className="rounded-xl border border-border bg-card p-5">
             <p className="text-sm text-muted-foreground">{t('cashPlan.thisMonth', { month: monthOf(data.today, { month: 'long' }) })}</p>
             <div className="mt-3 h-64" data-testid="cash-plan-daily-chart">
               <ResponsiveContainer width="100%" height="100%">
@@ -133,7 +165,12 @@ export function CashPlanView() {
                   <XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={11} />
                   <YAxis hide domain={['auto', 'auto']} />
                   <ReferenceLine y={0} stroke="var(--border)" />
-                  <ReferenceLine x={Number(data.today.slice(8, 10))} stroke="var(--muted-foreground)" strokeDasharray="2 2" />
+                  <ReferenceLine
+                    x={Number(data.today.slice(8, 10))}
+                    stroke="var(--muted-foreground)"
+                    strokeDasharray="2 2"
+                    label={{ value: t('cashPlan.today'), position: 'insideTopRight', fontSize: 10, fill: 'var(--muted-foreground)' }}
+                  />
                   <Tooltip
                     formatter={(value) => money(Number(value))}
                     labelFormatter={(day) => t('cashPlan.dayLabel', { day })}
@@ -148,15 +185,19 @@ export function CashPlanView() {
                     strokeDasharray="5 4"
                     connectNulls={false}
                     isAnimationActive={false}
-                    dot={(props: { cx?: number; cy?: number; index?: number; payload?: { mark: string | null } }) =>
+                    dot={(props: { cx?: number; cy?: number; index?: number; payload?: { mark: string | null; day: number } }) =>
                       props.payload?.mark ? (
-                        <circle
-                          key={props.index}
-                          cx={props.cx}
-                          cy={props.cy}
-                          r={4}
-                          fill={props.payload.mark === 'out' ? 'var(--chart-expense)' : 'var(--chart-income)'}
-                        />
+                        <g key={props.index}>
+                          <circle
+                            cx={props.cx}
+                            cy={props.cy}
+                            r={4}
+                            fill={props.payload.mark === 'out' ? 'var(--chart-expense)' : 'var(--chart-income)'}
+                          />
+                          <text x={props.cx} y={(props.cy ?? 0) - 9} textAnchor="middle" fontSize={10} fill="var(--muted-foreground)">
+                            {props.payload.day}
+                          </text>
+                        </g>
                       ) : (
                         <g key={props.index} />
                       )
@@ -167,9 +208,14 @@ export function CashPlanView() {
             </div>
             <p className="mt-2 text-xs text-muted-foreground">{t('cashPlan.dailyHint', { amount: money(data.daily_typical_spending) })}</p>
           </div>
-          <div className="rounded-xl border border-border bg-card p-5 lg:col-span-2">
+          <div className="rounded-xl border border-border bg-card p-5">
             <CashPlanDays plan={data} money={money} dayOf={dayOf} />
           </div>
+          {(data.months[0]?.done_lines ?? []).length > 0 && (
+            <div className="rounded-xl border border-border bg-card p-5">
+              <DoneList month={data.months[0]} money={money} dayOf={dayOf} size="md" />
+            </div>
+          )}
         </div>
       ) : (
         <div className="rounded-xl border border-border bg-card p-5">
@@ -249,11 +295,12 @@ export function CashPlanView() {
   )
 }
 
-function Stat({ label, value, negative, testId }: { label: string; value: string; negative?: boolean; testId?: string }) {
+function Stat({ label, value, negative, sub, testId }: { label: string; value: string; negative?: boolean; sub?: string; testId?: string }) {
   return (
     <div className="rounded-xl border border-border bg-card p-4" data-testid={testId}>
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className={cn('mt-1 text-2xl font-bold tabular-nums', negative && 'text-rose-600 dark:text-rose-400')}>{value}</p>
+      {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
     </div>
   )
 }

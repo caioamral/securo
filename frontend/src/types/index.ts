@@ -3357,7 +3357,7 @@ export interface CashPlanSheetLine {
 }
 
 export interface CashPlanDoneLine {
-  kind: 'bill' | 'category'
+  kind: 'bill' | 'category' | 'transfer'
   name: string | null
   category_id?: string | null
   direction: 'inflow' | 'outflow'
