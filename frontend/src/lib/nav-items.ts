@@ -82,3 +82,63 @@ export function visibleNavItems(
     return next !== undefined && next.type === 'link'
   })
 }
+
+/**
+ * The links in the order someone dragged them into, each inside its own
+ * section: sections keep Securo's order, and a link never leaves its section.
+ * `order` is a list of link keys. Keys it doesn't name (a link added in a
+ * later version) keep their place after the ones it does; keys it names that
+ * no longer exist are ignored.
+ */
+export function orderNavItems(items: NavItem[], order: readonly string[] | null | undefined): NavItem[] {
+  if (!order || order.length === 0) return items
+  const rank = new Map(order.map((key, index) => [key, index]))
+  const result: NavItem[] = []
+  let section: Extract<NavItem, { type: 'link' }>[] = []
+  const flush = () => {
+    const ranked = section.map((link, index) => ({ link, index, at: rank.get(link.key) ?? Infinity }))
+    ranked.sort((a, b) => a.at - b.at || a.index - b.index)
+    result.push(...ranked.map(({ link }) => link))
+    section = []
+  }
+  for (const item of items) {
+    if (item.type === 'separator') {
+      flush()
+      result.push(item)
+    } else {
+      section.push(item)
+    }
+  }
+  flush()
+  return result
+}
+
+/**
+ * The key order to save after dragging link `from` onto link `to`, or null
+ * when the move doesn't stand (the same link, an unknown one, or another
+ * section). `items` is the full, ordered list, hidden links included, so
+ * their places are kept.
+ */
+export function moveNavLink(items: NavItem[], from: string, to: string): string[] | null {
+  if (from === to) return null
+  const sectionOf = new Map<string, number>()
+  let section = 0
+  for (const item of items) {
+    if (item.type === 'separator') section += 1
+    else sectionOf.set(item.key, section)
+  }
+  if (!sectionOf.has(from) || sectionOf.get(from) !== sectionOf.get(to)) return null
+  const keys = items.flatMap((item) => (item.type === 'link' ? [item.key] : []))
+  const fromIndex = keys.indexOf(from)
+  const toIndex = keys.indexOf(to)
+  keys.splice(fromIndex, 1)
+  keys.splice(toIndex, 0, from)
+  return keys
+}
+
+/** A saved order as read from the account's preferences: a list of keys, or nothing. */
+export function savedNavOrder(preferences: unknown): string[] | null {
+  if (typeof preferences !== 'object' || preferences === null) return null
+  const value = (preferences as Record<string, unknown>).nav_order
+  return Array.isArray(value) && value.every((key) => typeof key === 'string') ? value : null
+}
