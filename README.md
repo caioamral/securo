@@ -95,6 +95,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-09 · [#40](https://github.com/caioamral/securo/pull/40) · Orçado × Realizado: month arrows beside the cards.** In the category detail window, the arrows that change the month now sit on both sides of the "previous months" cards instead of the header, where they were easy to miss.
+
 **2026-12-09 · [#39](https://github.com/caioamral/securo/pull/39) · README: fork features and changelog.** Updates the Features list with what the fork adds, each with links to its pull requests, and adds this section with a changelog of one paragraph per merged pull request, reviewed back to the first one.
 
 **2026-12-09 · [#38](https://github.com/caioamral/securo/pull/38) · Pull request conventions for the fork.** Records in `AGENTS.md` how pull requests in this fork are written (in Portuguese, business description before the technical one, before and after screenshots), that the README is updated with every feature, and that merged branches are deleted. No change to the app.
