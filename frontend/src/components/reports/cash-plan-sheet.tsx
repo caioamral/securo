@@ -94,8 +94,8 @@ export function DoneList({
               <CategoryLines lines={line.lines} money={money} />
               {(line.items ?? []).length > 0 && (
                 <ul className="ps-3" data-testid="cash-plan-done-items">
-                  {(line.items ?? []).map((item) => (
-                    <li key={`${item.date}-${item.name}-${item.amount}`} className="flex justify-between gap-3">
+                  {(line.items ?? []).map((item, n) => (
+                    <li key={`${item.date}-${item.name}-${item.amount}-${n}`} className="flex justify-between gap-3">
                       <span>{t('cashPlan.datedItem', { name: item.name, date: dayOf(item.date) })}</span>
                       <span className="tabular-nums">{money(item.amount)}</span>
                     </li>

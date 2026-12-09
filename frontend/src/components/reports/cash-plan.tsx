@@ -80,10 +80,10 @@ export function CashPlanView() {
           <Stat label={t('cashPlan.inAccountsNow')} value={money(data.available_now)} testId="cash-plan-available" />
           <div className="rounded-xl border border-border bg-card p-4" data-testid="cash-plan-month-due">
             <p className="text-xs text-muted-foreground">{t('cashPlan.dueThisMonth')}</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">
+            <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xl font-bold tabular-nums">
               <span className="text-emerald-700 dark:text-emerald-400">{money(monthDue.inflow)}</span>
-              <span className="mx-1 font-normal text-muted-foreground">/</span>
-              {money(monthDue.outflow)}
+              <span className="font-normal text-muted-foreground">/</span>
+              <span>{money(monthDue.outflow)}</span>
             </p>
           </div>
           {monthLowest && (
