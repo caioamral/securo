@@ -197,6 +197,22 @@ async def budget_by_month(
     return out, on_card
 
 
+async def zeroed_by_month(
+    session: AsyncSession, workspace_id: uuid.UUID, month_keys: list[date]
+) -> dict[date, set[uuid.UUID]]:
+    """The categories each month whose budget was set to zero: taken out of
+    the budget on purpose, so the plan expects nothing there that month
+    rather than the category's average."""
+    out: dict[date, set[uuid.UUID]] = {}
+    for m in month_keys:
+        out[m] = {
+            uuid.UUID(key)
+            for key, row in (await budget_service.resolved_budgets(session, workspace_id, m)).items()
+            if row.amount is not None and row.amount <= 0
+        }
+    return out
+
+
 async def budget_history(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -652,6 +668,7 @@ async def build_cash_plan(
     }
     duplicates = await _semimonthly_payroll_duplicates(session, workspace_id, detected.items, monthly_income_days)
     detected_outflow_keys: set[str] = set()
+    detected_events: set[int] = set()  # id() of the events guessed from a pattern
     detected_inflow_keys: set[str] = set()
     for item in detected.items:
         if item.direction == FlowDirectionEnum.INFLOW and item.normalized_key in duplicates:
@@ -683,6 +700,7 @@ async def build_cash_plan(
                     category_id=item.category_id,
                 )
             )
+            detected_events.add(id(events[-1]))
         estimated = item.status == SubscriptionStatusEnum.PENDING or late
         day = today + timedelta(days=2 if late else 1)
         while day <= horizon_end:
@@ -695,6 +713,7 @@ async def build_cash_plan(
                         category_id=item.category_id,
                     )
                 )
+                detected_events.add(id(events[-1]))
             day += timedelta(days=1)
         if month_start <= item.last_seen_date <= today:
             events.append(
@@ -785,6 +804,10 @@ async def build_cash_plan(
     posted_by_cat: dict[tuple[uuid.UUID, date], dict[Optional[uuid.UUID], Decimal]] = defaultdict(
         lambda: defaultdict(Decimal)
     )
+    # The installments among them.
+    posted_installments: dict[tuple[uuid.UUID, date], dict[Optional[uuid.UUID], Decimal]] = defaultdict(
+        lambda: defaultdict(Decimal)
+    )
     typical_spent: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
     typical_by_cat: dict[uuid.UUID, dict[Optional[uuid.UUID], Decimal]] = defaultdict(lambda: defaultdict(Decimal))
     # What was bought on the cards this month, by category.
@@ -839,6 +862,8 @@ async def build_cash_plan(
             card = cards[tx.account_id]
             posted[(tx.account_id, card.bill_of(tx))] += signed
             posted_by_cat[(tx.account_id, card.bill_of(tx))][tx.category_id] += signed
+            if tx.total_installments or _installment(tx):
+                posted_installments[(tx.account_id, card.bill_of(tx))][tx.category_id] += signed
             if amount is not None and month_start <= tx.date <= today and tx.category_id is not None:
                 card_month_spent[tx.category_id] += signed
             if (
@@ -861,12 +886,11 @@ async def build_cash_plan(
     for by_cat in typical_by_cat.values():
         for c, v in by_cat.items():
             window_total[c] += v
-    big = sum(window_total.values(), ZERO) * ONE_OFF_SHARE
-    one_offs = {
-        c
-        for c, on in spent_on.items()
-        if c is not None and not _habitual(on, today) and window_total[c] >= big
-    }
+    # "Large" is measured against the habitual spending alone: a loan paid
+    # off must not raise the bar that tells a car repair from a habit.
+    not_habit = {c for c, on in spent_on.items() if c is not None and not _habitual(on, today)}
+    big = sum((v for c, v in window_total.items() if c not in not_habit), ZERO) * ONE_OFF_SHARE
+    one_offs = {c for c in not_habit if window_total[c] >= big}
     one_off_amounts: dict[Optional[uuid.UUID], Decimal] = {c: window_total[c] for c in one_offs}
     for category_id in one_offs:
         spent -= spent_by_cat.pop(category_id, ZERO)
@@ -887,10 +911,19 @@ async def build_cash_plan(
     # month (from tomorrow in this one, after what already came in or out).
     month_keys = [add_months(month_start, n) for n in range(months)]
     budget, budget_card = await budget_by_month(session, workspace_id, currency, month_keys)
-    budgeted_in: dict[date, set[uuid.UUID]] = {m: set(b) for m, b in budget.items()}
+    # A category whose budget was set to zero that month expects nothing:
+    # it leaves the averages, on the accounts and on the cards, and what was
+    # only guessed for it (a detected pattern) has no date in it.
+    zeroed = await zeroed_by_month(session, workspace_id, month_keys)
+    budgeted_in: dict[date, set[uuid.UUID]] = {m: set(b) | zeroed[m] for m, b in budget.items()}
     # Categories whose budget has a card part leave the cards' typical
     # spending in that month: the part stands for it (no double count).
-    card_budgeted_in: dict[date, set[uuid.UUID]] = {m: set(b) for m, b in budget_card.items()}
+    card_budgeted_in: dict[date, set[uuid.UUID]] = {m: set(b) | zeroed[m] for m, b in budget_card.items()}
+    events = [
+        e
+        for e in events
+        if not (id(e) in detected_events and e.category_id in zeroed.get(e.date.replace(day=1), set()))
+    ]
     # A budget's card part on each card: (day, amount, category).
     card_budget: dict[uuid.UUID, list[tuple[date, Decimal, uuid.UUID]]] = defaultdict(list)
     # Per month and category: the card part, what was already bought on a
@@ -1014,6 +1047,7 @@ async def build_cash_plan(
                 close = card.close_of(due)
                 first_day = card.close_of(add_months(due, -1))
                 held = posted.get((account_id, due), ZERO)
+                installments_held = posted_installments.get((account_id, due), {})
                 done = due <= today
                 if done or close <= today:
                     # Closed: what the card holds, as far as the debt still owed.
@@ -1051,7 +1085,11 @@ async def build_cash_plan(
                     due_date=due,
                     amount=amount.quantize(CENT),
                     posted=held.quantize(CENT),
-                    posted_lines=_named(posted_by_cat.get((account_id, due), {})),
+                    posted_installments=sum(installments_held.values(), ZERO).quantize(CENT),
+                    posted_lines=_named(
+                        {c: v - installments_held.get(c, ZERO) for c, v in posted_by_cat.get((account_id, due), {}).items()}
+                    ),
+                    posted_installment_lines=_named(installments_held),
                     installments=parts[0].quantize(CENT),
                     subscriptions=parts[1].quantize(CENT),
                     typical=parts[2].quantize(CENT),
