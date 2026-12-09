@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Budget } from '@/types'
-import { budgetDisplayAmount, normalizeBudgetComparisonRows, parseBudgetDraft, planBudgetChange } from '@/lib/budget-settings-utils'
+import { budgetDisplayAmount, budgetDisplayCard, normalizeBudgetComparisonRows, parseBudgetDraft, planBudgetChange } from '@/lib/budget-settings-utils'
 
 function budget(overrides: Partial<Budget>): Budget {
   return { id: 'b1', user_id: 'u', category_id: 'food', amount: 100, month: '2026-08-01', is_recurring: true, ...overrides }
@@ -129,5 +129,33 @@ describe('planBudgetChange', () => {
     expect(plan(0, false, budget({}))).toEqual([
       { type: 'update', id: 'b1', data: { amount: 0, effective_month: month } },
     ])
+  })
+})
+
+describe('planBudgetChange with a card part', () => {
+  const withCard = (amount: number, cardAmount: number, recurring: boolean, current?: Budget) =>
+    planBudgetChange({ categoryId: 'food', amount, cardAmount, recurring, current, month })
+
+  it('plans nothing while the limit and its card part are as stored', () => {
+    expect(withCard(100, 40, true, budget({ card_amount: '40.00' }))).toEqual([])
+  })
+
+  it('changes only the card part from this month on', () => {
+    expect(withCard(100, 60, true, budget({ card_amount: '40.00' }))).toEqual([
+      { type: 'update', id: 'b1', data: { amount: 100, card_amount: 60, effective_month: month } },
+    ])
+  })
+
+  it('creates a budget with its card part, and clears both together', () => {
+    expect(withCard(300, 200, true, undefined)).toEqual([
+      { type: 'create', data: { category_id: 'food', amount: 300, card_amount: 200, month, is_recurring: true } },
+    ])
+    expect(withCard(0, 0, true, budget({ card_amount: '40.00' }))).toEqual([
+      { type: 'update', id: 'b1', data: { amount: 0, effective_month: month } },
+    ])
+  })
+
+  it('shows the card part in the display currency', () => {
+    expect(budgetDisplayCard(budget({ amount: 100, amount_primary: 500, card_amount: '40' }))).toBe(200)
   })
 })

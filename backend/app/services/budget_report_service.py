@@ -1,0 +1,181 @@
+"""Budgeted against actual, month by month, split between the accounts and
+the cards (ADR 0081).
+
+The budget says how much of each category is paid on a card
+(``Budget.card_amount``); what was done is read from the transactions: from
+the accounts by their date, and from the cards by the purchase date, so a
+card purchase counts in the month it was made, not when its bill is paid.
+Card bill payments and moves between accounts are neither.
+"""
+import uuid
+from collections import defaultdict
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Optional
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.app_clock import app_today
+from app.core.config import get_settings
+from app.models.category import Category
+from app.models.category_group import CategoryGroup
+from app.models.transaction import Transaction
+from app.models.workspace import Workspace
+from app.schemas.forecast import (
+    BudgetPaymentMix,
+    BudgetReportLine,
+    BudgetReportMonth,
+    BudgetReportResponse,
+    FlowDirectionEnum,
+)
+from app.services import account_service, recurring_detector_service
+from app.services.cash_plan_service import (
+    _is_bill_payment,
+    budget_by_month,
+    budget_history,
+)
+from app.services.cashflow_forecast_service import _LIQUID_ACCOUNT_TYPES
+from app.services.loan_schedule import add_months
+
+ZERO = Decimal("0")
+CENT = Decimal("0.01")
+# How a category is usually paid: the last 90 days, as the cash plan's averages.
+MIX_WINDOW_DAYS = 90
+
+
+async def build_budget_report(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    month: Optional[date] = None,
+    months: int = 1,
+    reference_date: Optional[date] = None,
+) -> BudgetReportResponse:
+    today = reference_date or app_today()
+    last = (month or today).replace(day=1)
+    month_keys = [add_months(last, -n) for n in range(months - 1, -1, -1)]
+    workspace = await session.get(Workspace, workspace_id)
+    currency = workspace.default_currency if workspace else get_settings().default_currency
+
+    accounts = await account_service.get_accounts(session, workspace_id)
+    liquid_ids = {a["id"] for a in accounts if a["type"] in _LIQUID_ACCOUNT_TYPES}
+    card_ids = {a["id"] for a in accounts if a["type"] == "credit_card"}
+    unconverted: set[str] = set()
+
+    planned, planned_card = await budget_by_month(session, workspace_id, currency, month_keys)
+    names, income_cats, _ = await budget_history(
+        session, workspace_id, currency, today, today.replace(day=1), liquid_ids | card_ids, liquid_ids, unconverted
+    )
+    groups = {
+        c_id: g_name
+        for c_id, g_name in (
+            await session.execute(
+                select(Category.id, CategoryGroup.name)
+                .outerjoin(CategoryGroup, Category.group_id == CategoryGroup.id)
+                .where(Category.workspace_id == workspace_id)
+            )
+        ).all()
+    }
+
+    # Signed (in minus out) per month, category and side.
+    done: dict[tuple[date, uuid.UUID, bool], Decimal] = defaultdict(Decimal)
+    mix: dict[tuple[uuid.UUID, bool], Decimal] = defaultdict(Decimal)
+    mix_from = today - timedelta(days=MIX_WINDOW_DAYS)
+    start = min(month_keys[0], mix_from)
+    if (liquid_ids or card_ids) and start <= today:
+        reportable = recurring_detector_service.pnl_transaction_amounts(workspace_id)
+        rows = (
+            await session.execute(
+                select(Transaction, reportable.c.amount)
+                .join(reportable, reportable.c.transaction_id == Transaction.id)
+                .where(
+                    Transaction.workspace_id == workspace_id,
+                    Transaction.account_id.in_(liquid_ids | card_ids),
+                    Transaction.source != "opening_balance",
+                    Transaction.status == "posted",
+                    Transaction.category_id.isnot(None),
+                    Transaction.date >= start,
+                    Transaction.date <= today,
+                )
+            )
+        ).all()
+        for tx, amount in rows:
+            if _is_bill_payment(tx.payee or tx.description):
+                continue
+            value = await recurring_detector_service.amount_in_currency(session, tx, currency, Decimal(str(amount)))
+            if value is None:
+                unconverted.add(tx.currency)
+                continue
+            signed = value if tx.type == "credit" else -value
+            on_card = tx.account_id in card_ids
+            m = tx.date.replace(day=1)
+            if month_keys[0] <= m <= month_keys[-1] and tx.date <= today:
+                done[(m, tx.category_id, on_card)] += signed
+            if mix_from < tx.date <= today:
+                mix[(tx.category_id, on_card)] += signed
+
+    month_list: list[BudgetReportMonth] = []
+    for m in month_keys:
+        budget = planned.get(m, {})
+        card_part = planned_card.get(m, {})
+        moved = {c for (mm, c, _) in done if mm == m}
+        lines: list[BudgetReportLine] = []
+        for category_id in set(budget) | moved:
+            income = category_id in income_cats
+            sign = 1 if income else -1
+            accounts_done = done.get((m, category_id, False), ZERO) * sign
+            card_done = done.get((m, category_id, True), ZERO) * sign
+            has_budget = category_id in budget
+            if not has_budget and accounts_done + card_done <= 0:
+                continue  # a refund with no budget, or nothing at all
+            lines.append(
+                BudgetReportLine(
+                    category_id=category_id,
+                    category_name=names.get(category_id, ""),
+                    group_name=groups.get(category_id),
+                    direction=FlowDirectionEnum.INFLOW if income else FlowDirectionEnum.OUTFLOW,
+                    planned=budget[category_id].quantize(CENT) if has_budget else None,
+                    card_planned=(card_part.get(category_id, ZERO) if not income else ZERO).quantize(CENT),
+                    actual_accounts=accounts_done.quantize(CENT),
+                    actual_card=card_done.quantize(CENT),
+                    actual=(accounts_done + card_done).quantize(CENT),
+                )
+            )
+        lines.sort(key=lambda line: (line.planned is None, -(line.planned or line.actual), line.category_name))
+        inflow = [line for line in lines if line.direction == FlowDirectionEnum.INFLOW]
+        outflow = [line for line in lines if line.direction == FlowDirectionEnum.OUTFLOW]
+        month_list.append(
+            BudgetReportMonth(
+                month=m,
+                partial=m == today.replace(day=1),
+                planned_inflow=sum((line.planned or ZERO for line in inflow), ZERO),
+                planned_outflow=sum((line.planned or ZERO for line in outflow), ZERO),
+                actual_inflow=sum((line.actual for line in inflow if line.planned is not None), ZERO),
+                actual_outflow=sum((line.actual for line in outflow if line.planned is not None), ZERO),
+                unbudgeted_outflow=sum((line.actual for line in outflow if line.planned is None), ZERO),
+                lines=lines,
+            )
+        )
+
+    payment_mix: list[BudgetPaymentMix] = []
+    for category_id in {c for c, _ in mix}:
+        if category_id in income_cats:
+            continue
+        accounts_out = max(-mix.get((category_id, False), ZERO), ZERO)
+        card_out = max(-mix.get((category_id, True), ZERO), ZERO)
+        total = accounts_out + card_out
+        if total <= 0:
+            continue
+        per_month = Decimal(MIX_WINDOW_DAYS) / Decimal(30)
+        payment_mix.append(
+            BudgetPaymentMix(
+                category_id=category_id,
+                card_share=(card_out / total).quantize(CENT),
+                accounts_monthly=(accounts_out / per_month).quantize(CENT),
+                card_monthly=(card_out / per_month).quantize(CENT),
+            )
+        )
+
+    return BudgetReportResponse(
+        workspace_id=workspace_id, currency=currency, today=today, months=month_list, payment_mix=payment_mix
+    )

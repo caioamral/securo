@@ -127,7 +127,7 @@ class _Card:
         return close_date_for_bill(due, self.close_day)
 
 
-async def _budget_by_month(
+async def budget_by_month(
     session: AsyncSession, workspace_id: uuid.UUID, currency: str, month_keys: list[date]
 ) -> tuple[dict[date, dict[uuid.UUID, Decimal]], dict[date, dict[uuid.UUID, Decimal]]]:
     """The budget of each month, by category, in ``currency``, and the part
@@ -168,7 +168,7 @@ async def _budget_by_month(
     return out, on_card
 
 
-async def _budget_history(
+async def budget_history(
     session: AsyncSession,
     workspace_id: uuid.UUID,
     currency: str,
@@ -748,7 +748,7 @@ async def build_cash_plan(
     # its day and counts toward the budget, and the rest is spread over the
     # month (from tomorrow in this one, after what already came in or out).
     month_keys = [add_months(month_start, n) for n in range(months)]
-    budget, budget_card = await _budget_by_month(session, workspace_id, currency, month_keys)
+    budget, budget_card = await budget_by_month(session, workspace_id, currency, month_keys)
     budgeted_in: dict[date, set[uuid.UUID]] = {m: set(b) for m, b in budget.items()}
     # Categories whose budget has a card part leave the cards' typical
     # spending in that month: the part stands for it (no double count).
@@ -769,7 +769,7 @@ async def build_cash_plan(
     # average of what came in outside budgeted categories.
     planned_income: dict[date, Decimal] = defaultdict(Decimal)
     if any(budget.values()):
-        names, income_cats, month_actual = await _budget_history(
+        names, income_cats, month_actual = await budget_history(
             session, workspace_id, currency, today, month_start, liquid_ids | set(cards), liquid_ids, unconverted
         )
         income_cats |= income_rule_categories

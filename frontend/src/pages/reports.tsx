@@ -39,6 +39,7 @@ import { Hint } from '@/components/ui/tooltip'
 import { PageHeader } from '@/components/page-header'
 import { CashflowSankey } from '@/components/reports/CashflowSankey'
 import { CashPlanView } from '@/components/reports/cash-plan'
+import { BudgetReportView } from '@/components/reports/budget-report'
 import { IncomeExpenseStatement, StatementControls } from '@/components/reports/IncomeExpenseStatement'
 import { loadStatementSettings, saveStatementSettings, type StatementSettings } from '@/lib/category-statement'
 import { currentMonth } from '@/lib/month-utils'
@@ -225,6 +226,13 @@ const REPORT_TABS: ReportTab[] = [
     rangeOptions: FORWARD_RANGE_OPTIONS, intervalOptions: CASH_FLOW_INTERVAL_OPTIONS,
     supportsCustomRange: false, fallbackRangeKey: '6m', fallbackInterval: 'daily',
   },
+  // The budget against what happened, accounts and cards apart (ADR 0081).
+  // Like the cash plan, it draws its own month controls.
+  {
+    key: 'budget_report', labelKey: 'reports.budgetReport', enabled: true,
+    rangeOptions: HISTORICAL_RANGE_OPTIONS, intervalOptions: HISTORICAL_INTERVAL_OPTIONS,
+    supportsCustomRange: false, fallbackRangeKey: '1y', fallbackInterval: 'monthly',
+  },
   {
     key: 'cash_flow', labelKey: 'reports.cashFlow', enabled: true,
     rangeOptions: FORWARD_RANGE_OPTIONS, intervalOptions: CASH_FLOW_INTERVAL_OPTIONS,
@@ -357,6 +365,7 @@ export default function ReportsPage() {
 
   const isCashFlow = activeTab === 'cash_flow'
   const isCashPlan = activeTab === 'cash_plan'
+  const isBudgetReport = activeTab === 'budget_report'
   // The Money Map (Sankey) tab is driven by the same income/expenses
   // composition, aggregated over the selected historical range.
   const isMoneyMap = activeTab === 'money_map'
@@ -553,7 +562,7 @@ export default function ReportsPage() {
           ? reports.incomeExpenses(months, interval, acctIds, period, days, apiStart, apiEnd, !isCustomRange)
           : reports.netWorth(months, interval, acctIds, walletIds, period, apiStart, apiEnd),
     // Only request a custom report with both committed endpoints.
-    enabled: currentTab.enabled && reportsLayout.ready && activeShown && !isStatement && !isCashPlan && !isPluginReport && !(noAccounts && activeTab !== 'net_worth') && (!isCustomRange || hasCustomRange),
+    enabled: currentTab.enabled && reportsLayout.ready && activeShown && !isStatement && !isCashPlan && !isBudgetReport && !isPluginReport && !(noAccounts && activeTab !== 'net_worth') && (!isCustomRange || hasCustomRange),
   })
 
   // Waiting on the saved list of reports counts as loading, not as an empty report.
@@ -853,7 +862,7 @@ export default function ReportsPage() {
             settings={statementSettings}
             onSettingsChange={updateStatementSettings}
           />
-        ) : isCashPlan ? undefined : (
+        ) : isCashPlan || isBudgetReport ? undefined : (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {isCashFlow && (
               <div
@@ -1091,6 +1100,7 @@ export default function ReportsPage() {
       ))}
 
       {isCashPlan && <CashPlanView />}
+      {isBudgetReport && <BudgetReportView />}
 
       {isPluginReport && pluginReport && (noAccounts ? (
         // A collection with no accounts: nothing to add up, as on Securo's own tabs.
@@ -1105,7 +1115,7 @@ export default function ReportsPage() {
         />
       ))}
 
-      {!isStatement && !isCashPlan && !isPluginReport && isError && (
+      {!isStatement && !isCashPlan && !isBudgetReport && !isPluginReport && isError && (
         <div className="flex items-center justify-between gap-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-lg px-4 py-2.5 mb-5">
           <div className="flex items-center gap-2.5 min-w-0">
             <AlertCircle size={16} className="shrink-0 text-rose-600 dark:text-rose-400" />
@@ -1123,7 +1133,7 @@ export default function ReportsPage() {
         </div>
       )}
 
-      {!isStatement && !isCashPlan && !isPluginReport && !isError && (
+      {!isStatement && !isCashPlan && !isBudgetReport && !isPluginReport && !isError && (
       <>
       {/* Hero Card */}
       <div className="bg-card rounded-xl border border-border shadow-sm mb-5">

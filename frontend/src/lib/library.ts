@@ -149,6 +149,7 @@ export const REPORTS: LibraryEntry[] = [
   { id: 'net_worth', titleKey: 'reports.netWorth', descriptionKey: 'library.report.netWorthHint', icon: TrendingUp },
   { id: 'income_expenses', titleKey: 'reports.incomeExpenses', descriptionKey: 'library.report.incomeExpensesHint', icon: PiggyBank },
   { id: 'cash_plan', titleKey: 'reports.cashPlan', descriptionKey: 'library.report.cashPlanHint', icon: Wallet },
+  { id: 'budget_report', titleKey: 'reports.budgetReport', descriptionKey: 'library.report.budgetReportHint', icon: Scale },
   { id: 'cash_flow', titleKey: 'reports.cashFlow', descriptionKey: 'library.report.cashFlowHint', icon: CalendarRange },
   { id: 'money_map', titleKey: 'reports.moneyMap', descriptionKey: 'library.report.moneyMapHint', icon: Network },
   { id: 'statement', titleKey: 'reports.statement', descriptionKey: 'library.report.statementHint', icon: Table2 },

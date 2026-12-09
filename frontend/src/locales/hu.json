@@ -1627,6 +1627,15 @@
     "suggestError": "Nem sikerült betölteni a javaslatokat. Próbáld újra egy kicsit később.",
     "hiddenCategory": "Rejtett",
     "average": "usually {{amount}}",
+    "splitDescription": "Add meg, mire számítasz kategóriánként: a számlákról fizetett részt (készpénz, utalás, terhelés) és a kártyára menő részt.",
+    "accountsShort": "Számlák",
+    "cardShort": "Kártya",
+    "accountsFor": "{{category}}: számláról fizetve",
+    "cardFor": "{{category}}: kártyával fizetve",
+    "paidAllCard": "általában mind kártyával",
+    "paidAllAccounts": "általában mind számláról",
+    "paidSplit": "általában {{card}}% kártyával · {{accounts}}% számláról",
+    "compareLink": "Hasonlítsd össze a történtekkel: Jelentések → Tervezett és tényleges",
     "copyAction": "Előző hónap másolása",
     "copyTitle": "Költségvetések másolása",
     "copyDescription": "Másold a forráshónap költségvetéseit ide: {{month}}.",
@@ -2780,7 +2789,8 @@
     "intervalHintWeekly": "Heti",
     "intervalHintMonthly": "Havi",
     "intervalHintYearly": "Éves",
-    "cashPlan": "Cash"
+    "cashPlan": "Cash",
+    "budgetReport": "Tervezett és tényleges"
   },
   "payees": {
     "noPayeeFound": "Nincs ilyen partner.",
@@ -4923,7 +4933,8 @@
       "cashFlowHint": "Merre tart az egyenleged.",
       "moneyMapHint": "Hogyan oszlik meg a bevétel a kiadások és a megtakarítás között.",
       "statementHint": "Bevételek és kiadások kategóriánként, hónapról hónapra.",
-      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill."
+      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill.",
+      "budgetReportHint": "Minden kategória költségvetése a tényleges ellen, számláról és kártyával, havonta."
     },
     "dragToMove": "Húzd a(z) {{name}} áthelyezéséhez",
     "widthOf": "{{name}} szélessége",
@@ -5592,5 +5603,33 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "budgetReport": {
+    "viewMonth": "Hónap",
+    "viewMonths": "Utolsó 6 hónap",
+    "plannedOut": "Tervezett kiadások",
+    "actual": "Tényleges",
+    "actualUntil": "Tényleges {{date}}-ig",
+    "usedShare": "a költségvetés {{percent}}%-a",
+    "unbudgeted": "Költségvetésen kívül",
+    "unbudgetedHint": "költségvetés nélküli kategóriákban",
+    "empty": "Nincs költségvetés és kiadás ebben a hónapban.",
+    "inflow": "Bevételek",
+    "outflow": "Kiadások",
+    "unbudgetedTitle": "Költségvetés nélkül (mégis elköltve)",
+    "restIn": "Még befolyik",
+    "restOut": "Maradt",
+    "colPlanned": "Tervezett",
+    "colActual": "Tényleges",
+    "plannedSplit": "terv: {{accounts}} számláról · {{card}} kártyával",
+    "fromAccounts": "{{amount}} számláról",
+    "onCard": "{{amount}} kártyával",
+    "nothingYet": "még semmi",
+    "category": "Kategória",
+    "totalOut": "Összes kiadás",
+    "of": "/ {{amount}}",
+    "inTag": "bevétel",
+    "noBudget": "nincs terv",
+    "how": "A tényleges a kategória minden tétele a hónapban: ami a számlákról kiment és amit kártyával költöttél, a vásárlás napján. A kártyatörlesztés és a számlák közti átvezetés nem számít. A költségvetést a Költségvetések oldalon állíthatod be."
   }
 }
