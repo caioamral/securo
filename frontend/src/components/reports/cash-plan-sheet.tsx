@@ -50,43 +50,50 @@ export function CashPlanSheet({
         </span>
       </p>
 
-      {(month.done_lines ?? []).length > 0 && (
-        <div data-testid="cash-plan-done">
-          <p className="font-medium text-muted-foreground">{t('cashPlan.soFar')}</p>
-          <ul className="mt-1 space-y-0.5 ps-3 text-muted-foreground">
-            {(month.done_lines ?? []).map((line) => (
-              <li key={`${line.direction}-${line.kind}-${line.name}`}>
-                <p className="flex justify-between">
-                  <span>
-                    <span className="me-1 text-emerald-700 dark:text-emerald-400" aria-hidden>
-                      ✓
-                    </span>
-                    {line.kind === 'bill' ? t('cashPlan.billPaid', { card: line.name ?? '' }) : (line.name ?? t('cashPlan.uncategorized'))}
-                  </span>
-                  <span className={cn('tabular-nums', line.direction === 'inflow' && 'text-emerald-700 dark:text-emerald-400')}>
-                    {line.direction === 'inflow' ? '+' : '−'}
-                    {money(line.amount)}
-                  </span>
-                </p>
-                <div className="ps-4 text-[11px]">
-                  <CategoryLines lines={line.lines} money={money} />
-                  {(line.items ?? []).length > 0 && (
-                    <ul className="ps-3" data-testid="cash-plan-done-items">
-                      {(line.items ?? []).map((item) => (
-                        <li key={`${item.date}-${item.name}-${item.amount}`} className="flex justify-between gap-3">
-                          <span>{t('cashPlan.datedItem', { name: item.name, date: dayOf(item.date) })}</span>
-                          <span className="tabular-nums">{money(item.amount)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-[11px] text-muted-foreground">{t('cashPlan.soFarHint')}</p>
-        </div>
-      )}
+      <DoneList month={month} money={money} dayOf={dayOf} />
+    </div>
+  )
+}
+
+/** What already came into and went out of the accounts this month. */
+export function DoneList({ month, money, dayOf }: { month: CashPlanMonth; money: Money; dayOf: (iso: string) => string }) {
+  const { t } = useTranslation()
+  if ((month.done_lines ?? []).length === 0) return null
+  return (
+    <div data-testid="cash-plan-done">
+      <p className="font-medium text-muted-foreground">{t('cashPlan.soFar')}</p>
+      <ul className="mt-1 space-y-0.5 ps-3 text-muted-foreground">
+        {(month.done_lines ?? []).map((line) => (
+          <li key={`${line.direction}-${line.kind}-${line.name}`}>
+            <p className="flex justify-between">
+              <span>
+                <span className="me-1 text-emerald-700 dark:text-emerald-400" aria-hidden>
+                  ✓
+                </span>
+                {line.kind === 'bill' ? t('cashPlan.billPaid', { card: line.name ?? '' }) : (line.name ?? t('cashPlan.uncategorized'))}
+              </span>
+              <span className={cn('tabular-nums', line.direction === 'inflow' && 'text-emerald-700 dark:text-emerald-400')}>
+                {line.direction === 'inflow' ? '+' : '−'}
+                {money(line.amount)}
+              </span>
+            </p>
+            <div className="ps-4 text-[11px]">
+              <CategoryLines lines={line.lines} money={money} />
+              {(line.items ?? []).length > 0 && (
+                <ul className="ps-3" data-testid="cash-plan-done-items">
+                  {(line.items ?? []).map((item) => (
+                    <li key={`${item.date}-${item.name}-${item.amount}`} className="flex justify-between gap-3">
+                      <span>{t('cashPlan.datedItem', { name: item.name, date: dayOf(item.date) })}</span>
+                      <span className="tabular-nums">{money(item.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-[11px] text-muted-foreground">{t('cashPlan.soFarHint')}</p>
     </div>
   )
 }

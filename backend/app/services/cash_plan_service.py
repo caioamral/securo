@@ -969,6 +969,9 @@ async def build_cash_plan(
                     done=line.actual,
                     due=from_accounts.quantize(CENT),
                     dated=sheet_dated[m].get(key, []),
+                    undated=max(
+                        from_accounts - sum((i.amount for i in sheet_dated[m].get(key, [])), ZERO), ZERO
+                    ).quantize(CENT),
                 )
             )
         for (kind, ident, direction), value in due.items():
@@ -993,7 +996,7 @@ async def build_cash_plan(
                 out.append(
                     CashPlanSheetLine(
                         key=f"outside:{direction.value}", kind="outside", direction=direction,
-                        due=Decimal(value).quantize(CENT),
+                        due=Decimal(value).quantize(CENT), undated=Decimal(value).quantize(CENT),
                     )
                 )
         if m == month_start:

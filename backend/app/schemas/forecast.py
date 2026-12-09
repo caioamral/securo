@@ -229,6 +229,8 @@ class CashPlanSheetLine(BaseModel):
     done: Decimal = Decimal("0")
     due: Decimal
     dated: list[CashPlanSheetItem] = []
+    # What of ``due`` has no day: spread over the days left in the month.
+    undated: Decimal = Decimal("0")
     bill: Optional[CashPlanBill] = None
 
 
