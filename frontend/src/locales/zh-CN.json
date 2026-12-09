@@ -2683,7 +2683,7 @@
     "lowestBalance": "最低余额",
     "projectedIncome": "预计收入",
     "projectedExpenses": "预计支出",
-    "incomeExpenses": "收支对比",
+    "incomeExpenses": "收入 × 消费",
     "cashFlow": "现金流",
     "comingSoon": "（即将推出）",
     "composition": "构成",
@@ -4931,7 +4931,7 @@
     },
     "report": {
       "netWorthHint": "随时间变化的账户、资产与负债情况。",
-      "incomeExpensesHint": "按分类汇总的资金流入与流出。",
+      "incomeExpensesHint": "你是否量入为出：储蓄率、本月与平均的比较、趋势以及开销大的月份。",
       "cashFlowHint": "追踪并预测余额走向。",
       "moneyMapHint": "直观呈现收入流向支出与储蓄的路径。",
       "statementHint": "按月查看各分类的收入与支出明细。",
@@ -5696,5 +5696,83 @@
       "historyHint": "点击某个月份即可查看构成该金额的交易。"
     },
     "openHint": "点击类别，查看预算以及构成实际金额的交易。"
+  },
+  "incomeConsumption": {
+    "intro": "你是否量入为出？情况在变好还是变差？这里刷卡消费按消费当天计算，分期消费在当天按全额计算。",
+    "seeCashPlan": "信用卡还款日账户里的钱，请看 Cash。",
+    "empty": "暂无内容：有已分类的交易后，收入和消费会显示在这里。",
+    "how": "收入和消费取自已分类的交易，按其归属期计算，与“预算与实际”相同；信用卡还款和账户间转账不计入。",
+    "savings": {
+      "title": "储蓄率",
+      "subtitle": "收入中剩下的比例",
+      "of": "{{income}} 中的 {{net}}",
+      "noIncome": "本月没有收入",
+      "average": "最近 {{n}} 个月平均",
+      "legendAverage": "最近 {{n}} 个月平均",
+      "legendBefore": "之前的月份"
+    },
+    "comparison": {
+      "title": "与你的平均相比",
+      "subtitle": "前 {{n}} 个月平均",
+      "firstMonth": "本月之前有一个月的记录后即开始比较。",
+      "same": "{{month}}的支出与你 {{n}} 个月的平均持平。",
+      "above": "{{month}}的支出比你 {{n}} 个月的平均高 {{percent}}%。",
+      "below": "{{month}}的支出比你 {{n}} 个月的平均低 {{percent}}%。",
+      "amountsMore": "{{actual}}，平时为 {{average}}：多 {{difference}}。",
+      "amountsLess": "{{actual}}，平时为 {{average}}：少 {{difference}}。",
+      "drivers": "差额来自哪里",
+      "columns": "本月 · 平均 · 差额",
+      "others": "其他分类",
+      "top": "{{name}}，{{amount}}",
+      "topInstallments": "{{name}}，{{amount}}，分 {{n}} 期",
+      "moreItems": "比平时多 {{n}} 笔消费",
+      "fewerItems": "比平时少 {{n}} 笔消费",
+      "higher": "略高于平时",
+      "lower": "低于平时",
+      "openHint": "点击分类可查看其交易和之前的月份。"
+    },
+    "trend": {
+      "title": "净额：收入减消费",
+      "notEnough": "有两个月的记录后显示趋势。",
+      "falling": "连续 {{n}} 个月下降：从{{start}}的 {{from}} 到{{month}}的 {{now}}。",
+      "rising": "连续 {{n}} 个月上升：从{{start}}的 {{from}} 到{{month}}的 {{now}}。",
+      "steady": "最近几个月没有明显方向：{{month}}为 {{now}}。",
+      "consumption3": "消费，最近 3 个月",
+      "from": "每月从 {{from}} 到 {{to}}",
+      "income3": "收入，最近 3 个月",
+      "versus": "与之前 3 个月相比",
+      "legendLeft": "当月结余",
+      "legendShort": "当月缺口",
+      "legendTrend": "3 个月平均（趋势）",
+      "legendFalling": "下降的月份"
+    },
+    "season": {
+      "titleWaiting": "开销较大的月份",
+      "titleOneYear": "去年开销较大的月份",
+      "titleYears": "通常开销较大的月份",
+      "subtitleWaiting": "需要 {{n}} 个月的记录",
+      "subtitle": "每月消费与典型月份（{{typical}}）相比",
+      "recorded": "已记录",
+      "missing": "待记录",
+      "progress": "{{total}} 个月中的 {{n}} 个",
+      "waiting": "有一整年的记录后，这里会显示比平时开销大的月份：税费、节日、旅行。还差已结束的月份：{{n}}。将于{{date}}开始显示。",
+      "underWay": "{{month}}，进行中",
+      "coming": "{{month}}即将到来",
+      "lastYear": "上一次{{month}}比典型月份高 {{percent}}%（多 {{amount}}），主要是{{categories}}。",
+      "usually": "{{month}}通常比典型月份高 {{percent}}%（多 {{amount}}），主要是{{categories}}。",
+      "incomeToo": "收入也比平时高 {{percent}}%。",
+      "oneYearNote": "只有一年记录时，每个月只出现过一次。两年后，这里会显示某个月的通常情况。"
+    },
+    "bridge": {
+      "title": "从消费到账户",
+      "subtitle": "已在此计入，尚未从账户支出",
+      "total": "你用信用卡消费的这部分还要在账单中支付。",
+      "bill": "{{card}} 账单 · {{date}} 到期",
+      "billOpen": "已购买，Cash 预计约 {{amount}}",
+      "billClosed": "已出账单",
+      "later": "后续账单中的分期",
+      "laterUntil": "已购买，至{{date}}",
+      "open": "在 Cash 中查看日期 →"
+    }
   }
 }

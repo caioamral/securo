@@ -2692,7 +2692,7 @@
     "lowestBalance": "Solde le plus bas",
     "projectedIncome": "Revenus projetés",
     "projectedExpenses": "Dépenses projetées",
-    "incomeExpenses": "Revenus vs dépenses",
+    "incomeExpenses": "Revenus × Consommation",
     "cashFlow": "Flux de trésorerie",
     "comingSoon": "(bientôt disponible)",
     "composition": "Composition",
@@ -4946,7 +4946,7 @@
     },
     "report": {
       "netWorthHint": "Comptes, biens et dettes dans le temps.",
-      "incomeExpensesHint": "Entrées et sorties, par catégorie.",
+      "incomeExpensesHint": "Si vous vivez selon vos moyens : taux d'épargne, le mois face à votre moyenne, la tendance et les mois qui pèsent.",
       "cashFlowHint": "Où va votre solde.",
       "moneyMapHint": "Comment les revenus se répartissent entre dépenses et épargne.",
       "statementHint": "Revenus et dépenses par catégorie, mois par mois.",
@@ -5722,5 +5722,83 @@
       "historyHint": "Cliquez sur un mois pour voir les transactions qui le composent."
     },
     "openHint": "Cliquez sur une catégorie pour voir le budget et les transactions derrière le réalisé."
+  },
+  "incomeConsumption": {
+    "intro": "Vivez-vous selon vos moyens, et cela s'améliore-t-il ou se dégrade-t-il ? Ici, un achat par carte compte le jour où il a été fait, et un achat en plusieurs fois compte en entier ce jour-là.",
+    "seeCashPlan": "Pour l'argent sur les comptes quand les relevés arrivent à échéance, voir Trésorerie.",
+    "empty": "Rien à afficher pour l'instant : revenus et consommation apparaissent dès qu'il y a des transactions catégorisées.",
+    "how": "Revenus et consommation viennent des transactions catégorisées, sur leur période, comme dans Budget vs réel ; les paiements de carte et les virements entre comptes ne comptent pas.",
+    "savings": {
+      "title": "Taux d'épargne",
+      "subtitle": "part des revenus qui est restée",
+      "of": "{{net}} sur {{income}}",
+      "noIncome": "aucun revenu ce mois-ci",
+      "average": "moyenne des {{n}} derniers mois",
+      "legendAverage": "moyenne des {{n}} derniers mois",
+      "legendBefore": "mois précédents"
+    },
+    "comparison": {
+      "title": "Face à votre moyenne",
+      "subtitle": "moyenne des {{n}} mois précédents",
+      "firstMonth": "La comparaison commence dès qu'il y a un mois d'historique avant celui-ci.",
+      "same": "En {{month}}, vous avez dépensé autant que votre moyenne sur {{n}} mois.",
+      "above": "En {{month}}, vous avez dépensé {{percent}} % de plus que votre moyenne sur {{n}} mois.",
+      "below": "En {{month}}, vous avez dépensé {{percent}} % de moins que votre moyenne sur {{n}} mois.",
+      "amountsMore": "{{actual}} contre {{average}} d'habitude : {{difference}} de plus.",
+      "amountsLess": "{{actual}} contre {{average}} d'habitude : {{difference}} de moins.",
+      "drivers": "Ce qui a fait la différence",
+      "columns": "ce mois · moyenne · différence",
+      "others": "Autres catégories",
+      "top": "{{name}}, {{amount}}",
+      "topInstallments": "{{name}}, {{amount}} en {{n}} fois",
+      "moreItems": "{{n}} achats de plus que d'habitude",
+      "fewerItems": "{{n}} achats de moins que d'habitude",
+      "higher": "un peu au-dessus de l'habitude",
+      "lower": "en dessous de l'habitude",
+      "openHint": "Cliquez sur une catégorie pour voir ses transactions et les mois précédents."
+    },
+    "trend": {
+      "title": "Solde net : revenus moins consommation",
+      "notEnough": "La tendance apparaît dès qu'il y a deux mois d'historique.",
+      "falling": "En baisse {{n}} mois de suite : de {{from}} en {{start}} à {{now}} en {{month}}.",
+      "rising": "En hausse {{n}} mois de suite : de {{from}} en {{start}} à {{now}} en {{month}}.",
+      "steady": "Pas de direction claire ces derniers mois : {{now}} en {{month}}.",
+      "consumption3": "Consommation, 3 derniers mois",
+      "from": "de {{from}} à {{to}} par mois",
+      "income3": "Revenus, 3 derniers mois",
+      "versus": "face aux 3 mois précédents",
+      "legendLeft": "reste du mois",
+      "legendShort": "manque du mois",
+      "legendTrend": "moyenne sur 3 mois (la tendance)",
+      "legendFalling": "mois de la baisse"
+    },
+    "season": {
+      "titleWaiting": "Mois qui pèsent plus",
+      "titleOneYear": "Mois qui ont pesé l'an dernier",
+      "titleYears": "Mois qui pèsent d'habitude",
+      "subtitleWaiting": "nécessite {{n}} mois d'historique",
+      "subtitle": "consommation de chaque mois face à votre mois type ({{typical}})",
+      "recorded": "enregistré",
+      "missing": "à venir",
+      "progress": "{{n}} mois sur {{total}}",
+      "waiting": "Avec une année complète d'historique, les mois qui ont pesé plus que la normale apparaissent ici : taxes sur la voiture et le logement, fêtes, voyages. Mois clos restants : {{n}}. Apparaît à partir de {{date}}.",
+      "underWay": "{{month}}, en cours",
+      "coming": "{{month}} approche",
+      "lastYear": "La dernière fois, {{month}} a été {{percent}} % au-dessus de votre mois type ({{amount}} de plus), avec {{categories}}.",
+      "usually": "{{month}} est d'habitude {{percent}} % au-dessus de votre mois type ({{amount}} de plus), avec {{categories}}.",
+      "incomeToo": "Les revenus ont aussi été {{percent}} % au-dessus de la normale.",
+      "oneYearNote": "Avec un an d'historique, chaque mois n'est arrivé qu'une fois. À partir de deux ans, on voit ici ce qu'un mois fait d'habitude."
+    },
+    "bridge": {
+      "title": "De la consommation aux comptes",
+      "subtitle": "compté ici, pas encore sorti des comptes",
+      "total": "de ce que vous avez consommé par carte reste à payer sur les relevés.",
+      "bill": "Relevé {{card}} · échéance {{date}}",
+      "billOpen": "déjà acheté, sur ~{{amount}} dans Trésorerie",
+      "billClosed": "relevé clôturé",
+      "later": "Échéances sur les relevés suivants",
+      "laterUntil": "déjà achetées, jusqu'en {{date}}",
+      "open": "Voir les dates dans Trésorerie →"
+    }
   }
 }

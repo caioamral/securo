@@ -2685,7 +2685,7 @@
     "lowestBalance": "Laagste saldo",
     "projectedIncome": "Geprojecteerd inkomen",
     "projectedExpenses": "Geprojecteerde uitgaven",
-    "incomeExpenses": "Inkomsten versus uitgaven",
+    "incomeExpenses": "Inkomen × Consumptie",
     "cashFlow": "Cashstroom",
     "comingSoon": "(binnenkort beschikbaar)",
     "composition": "Samenstelling",
@@ -4933,7 +4933,7 @@
     },
     "report": {
       "netWorthHint": "Rekeningen, bezittingen en schulden door de tijd.",
-      "incomeExpensesHint": "Geld in en uit, per categorie.",
+      "incomeExpensesHint": "Of je binnen je inkomen leeft: spaarquote, de maand tegenover je gemiddelde, de trend en de zware maanden.",
       "cashFlowHint": "Waar je saldo naartoe gaat.",
       "moneyMapHint": "Hoe inkomsten verdeeld worden over uitgaven en sparen.",
       "statementHint": "Inkomsten en uitgaven per categorie, maand voor maand.",
@@ -5698,5 +5698,83 @@
       "historyHint": "Klik op een maand om de transacties erachter te zien."
     },
     "openHint": "Klik op een categorie om het budget en de transacties achter het werkelijke bedrag te zien."
+  },
+  "incomeConsumption": {
+    "intro": "Leef je binnen wat je verdient, en wordt het beter of slechter? Hier telt een kaartaankoop op de dag van aankoop, en een aankoop in termijnen telt die dag in zijn geheel.",
+    "seeCashPlan": "Voor het geld op de rekeningen wanneer afschriften vervallen, zie Cash.",
+    "empty": "Nog niets te tonen: inkomen en consumptie verschijnen zodra er gecategoriseerde transacties zijn.",
+    "how": "Inkomen en consumptie komen uit gecategoriseerde transacties in hun periode, zoals bij Budget vs. werkelijk; kaartbetalingen en overboekingen tussen rekeningen tellen niet.",
+    "savings": {
+      "title": "Spaarquote",
+      "subtitle": "hoeveel van het inkomen overbleef",
+      "of": "{{net}} van {{income}}",
+      "noIncome": "geen inkomen deze maand",
+      "average": "gemiddelde van de laatste {{n}} maanden",
+      "legendAverage": "gemiddelde van de laatste {{n}} maanden",
+      "legendBefore": "eerdere maanden"
+    },
+    "comparison": {
+      "title": "Tegenover je gemiddelde",
+      "subtitle": "gemiddelde van de {{n}} maanden ervoor",
+      "firstMonth": "De vergelijking begint zodra er een maand geschiedenis vóór deze is.",
+      "same": "In {{month}} gaf je evenveel uit als je gemiddelde over {{n}} maanden.",
+      "above": "In {{month}} gaf je {{percent}}% meer uit dan je gemiddelde over {{n}} maanden.",
+      "below": "In {{month}} gaf je {{percent}}% minder uit dan je gemiddelde over {{n}} maanden.",
+      "amountsMore": "{{actual}} tegenover gebruikelijk {{average}}: {{difference}} meer.",
+      "amountsLess": "{{actual}} tegenover gebruikelijk {{average}}: {{difference}} minder.",
+      "drivers": "Wat het verschil maakte",
+      "columns": "deze maand · gemiddelde · verschil",
+      "others": "Andere categorieën",
+      "top": "{{name}}, {{amount}}",
+      "topInstallments": "{{name}}, {{amount}} in {{n}} termijnen",
+      "moreItems": "{{n}} aankopen meer dan normaal",
+      "fewerItems": "{{n}} aankopen minder dan normaal",
+      "higher": "iets boven normaal",
+      "lower": "onder normaal",
+      "openHint": "Klik op een categorie voor haar transacties en de maanden ervoor."
+    },
+    "trend": {
+      "title": "Netto: inkomen min consumptie",
+      "notEnough": "De trend verschijnt zodra er twee maanden geschiedenis zijn.",
+      "falling": "{{n}} maanden op rij gedaald: van {{from}} in {{start}} naar {{now}} in {{month}}.",
+      "rising": "{{n}} maanden op rij gestegen: van {{from}} in {{start}} naar {{now}} in {{month}}.",
+      "steady": "Geen duidelijke richting de laatste maanden: {{now}} in {{month}}.",
+      "consumption3": "Consumptie, laatste 3 maanden",
+      "from": "van {{from}} naar {{to}} per maand",
+      "income3": "Inkomen, laatste 3 maanden",
+      "versus": "tegenover de 3 maanden ervoor",
+      "legendLeft": "over in de maand",
+      "legendShort": "tekort in de maand",
+      "legendTrend": "gemiddelde over 3 maanden (de trend)",
+      "legendFalling": "maanden van de daling"
+    },
+    "season": {
+      "titleWaiting": "Maanden die zwaarder wegen",
+      "titleOneYear": "Maanden die vorig jaar zwaarder wogen",
+      "titleYears": "Maanden die meestal zwaarder wegen",
+      "subtitleWaiting": "heeft {{n}} maanden geschiedenis nodig",
+      "subtitle": "consumptie van elke maand tegenover je gewone maand ({{typical}})",
+      "recorded": "vastgelegd",
+      "missing": "komt nog",
+      "progress": "{{n}} van {{total}} maanden",
+      "waiting": "Met een volledig jaar geschiedenis verschijnen hier de maanden die zwaarder wogen dan normaal: wegenbelasting, onroerendezaakbelasting, feestdagen, reizen. Nog af te sluiten maanden: {{n}}. Verschijnt vanaf {{date}}.",
+      "underWay": "{{month}}, lopend",
+      "coming": "{{month}} komt eraan",
+      "lastYear": "De vorige keer lag {{month}} {{percent}}% boven je gewone maand ({{amount}} meer), met {{categories}}.",
+      "usually": "{{month}} ligt meestal {{percent}}% boven je gewone maand ({{amount}} meer), met {{categories}}.",
+      "incomeToo": "Het inkomen lag ook {{percent}}% boven normaal.",
+      "oneYearNote": "Met één jaar geschiedenis kwam elke maand maar één keer voor. Vanaf twee jaar zie je hier wat een maand meestal doet."
+    },
+    "bridge": {
+      "title": "Van consumptie naar de rekeningen",
+      "subtitle": "hier geteld, nog niet van de rekeningen af",
+      "total": "van wat je met de kaart consumeerde moet nog via de afschriften betaald worden.",
+      "bill": "Afschrift {{card}} · vervalt {{date}}",
+      "billOpen": "al gekocht, van ~{{amount}} in Cash",
+      "billClosed": "afgesloten afschrift",
+      "later": "Termijnen op de volgende afschriften",
+      "laterUntil": "al gekocht, tot {{date}}",
+      "open": "Bekijk de datums in Cash →"
+    }
   }
 }

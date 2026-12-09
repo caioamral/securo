@@ -2692,7 +2692,7 @@
     "lowestBalance": "Saldo minimo",
     "projectedIncome": "Entrate previste",
     "projectedExpenses": "Spese previste",
-    "incomeExpenses": "Entrate vs Spese",
+    "incomeExpenses": "Entrate × Consumi",
     "cashFlow": "Flusso di cassa",
     "comingSoon": "(prossimamente)",
     "composition": "Composizione",
@@ -4946,7 +4946,7 @@
     },
     "report": {
       "netWorthHint": "Conti, beni e debiti nel tempo.",
-      "incomeExpensesHint": "Entrate e uscite, per categoria.",
+      "incomeExpensesHint": "Se vivi entro quello che guadagni: tasso di risparmio, il mese rispetto alla tua media, la tendenza e i mesi che pesano.",
       "cashFlowHint": "Dove sta andando il tuo saldo.",
       "moneyMapHint": "Come le entrate si dividono tra spese e risparmi.",
       "statementHint": "Entrate e uscite per categoria, mese per mese.",
@@ -5722,5 +5722,83 @@
       "historyHint": "Clicca su un mese per vedere le transazioni che lo compongono."
     },
     "openHint": "Clicca su una categoria per vedere il budget e le transazioni dietro l'effettivo."
+  },
+  "incomeConsumption": {
+    "intro": "Stai vivendo entro quello che guadagni, e la situazione migliora o peggiora? Qui un acquisto con carta conta il giorno in cui è stato fatto, e un acquisto a rate conta per intero quel giorno.",
+    "seeCashPlan": "Per il denaro sui conti quando scadono gli estratti, vedi Liquidità.",
+    "empty": "Ancora niente da mostrare: entrate e consumi compaiono quando ci sono transazioni categorizzate.",
+    "how": "Entrate e consumi vengono dalle transazioni categorizzate, nel loro periodo, come in Previsto vs. effettivo; i pagamenti della carta e i trasferimenti tra conti non contano.",
+    "savings": {
+      "title": "Tasso di risparmio",
+      "subtitle": "quanto delle entrate è rimasto",
+      "of": "{{net}} su {{income}}",
+      "noIncome": "nessuna entrata questo mese",
+      "average": "media degli ultimi {{n}} mesi",
+      "legendAverage": "media degli ultimi {{n}} mesi",
+      "legendBefore": "mesi precedenti"
+    },
+    "comparison": {
+      "title": "Rispetto alla tua media",
+      "subtitle": "media dei {{n}} mesi precedenti",
+      "firstMonth": "Il confronto inizia quando c'è un mese di storico prima di questo.",
+      "same": "A {{month}} hai speso quanto la tua media di {{n}} mesi.",
+      "above": "A {{month}} hai speso il {{percent}}% in più della tua media di {{n}} mesi.",
+      "below": "A {{month}} hai speso il {{percent}}% in meno della tua media di {{n}} mesi.",
+      "amountsMore": "{{actual}} contro i soliti {{average}}: {{difference}} in più.",
+      "amountsLess": "{{actual}} contro i soliti {{average}}: {{difference}} in meno.",
+      "drivers": "Cosa ha mosso la differenza",
+      "columns": "questo mese · media · differenza",
+      "others": "Altre categorie",
+      "top": "{{name}}, {{amount}}",
+      "topInstallments": "{{name}}, {{amount}} in {{n}} rate",
+      "moreItems": "{{n}} acquisti in più del solito",
+      "fewerItems": "{{n}} acquisti in meno del solito",
+      "higher": "un po' sopra il solito",
+      "lower": "sotto il solito",
+      "openHint": "Fai clic su una categoria per vedere le sue transazioni e i mesi precedenti."
+    },
+    "trend": {
+      "title": "Netto: entrate meno consumi",
+      "notEnough": "La tendenza compare quando ci sono due mesi di storico.",
+      "falling": "In calo da {{n}} mesi di fila: da {{from}} a {{start}} a {{now}} a {{month}}.",
+      "rising": "In crescita da {{n}} mesi di fila: da {{from}} a {{start}} a {{now}} a {{month}}.",
+      "steady": "Nessuna direzione chiara negli ultimi mesi: {{now}} a {{month}}.",
+      "consumption3": "Consumi, ultimi 3 mesi",
+      "from": "da {{from}} a {{to}} al mese",
+      "income3": "Entrate, ultimi 3 mesi",
+      "versus": "rispetto ai 3 mesi precedenti",
+      "legendLeft": "avanzato nel mese",
+      "legendShort": "mancato nel mese",
+      "legendTrend": "media di 3 mesi (la tendenza)",
+      "legendFalling": "mesi del calo"
+    },
+    "season": {
+      "titleWaiting": "Mesi che pesano di più",
+      "titleOneYear": "Mesi che hanno pesato nell'ultimo anno",
+      "titleYears": "Mesi che di solito pesano",
+      "subtitleWaiting": "servono {{n}} mesi di storico",
+      "subtitle": "consumi di ogni mese rispetto al tuo mese tipico ({{typical}})",
+      "recorded": "registrato",
+      "missing": "manca",
+      "progress": "{{n}} di {{total}} mesi",
+      "waiting": "Con un anno intero di storico, qui compaiono i mesi che hanno pesato più del normale: bollo auto, tasse sulla casa, feste, viaggi. Mesi chiusi mancanti: {{n}}. Compare da {{date}}.",
+      "underWay": "{{month}}, in corso",
+      "coming": "{{month}} è in arrivo",
+      "lastYear": "L'ultima volta {{month}} è stato il {{percent}}% sopra il tuo mese tipico ({{amount}} in più), con {{categories}}.",
+      "usually": "{{month}} di solito è il {{percent}}% sopra il tuo mese tipico ({{amount}} in più), con {{categories}}.",
+      "incomeToo": "Anche le entrate sono state il {{percent}}% sopra il tipico.",
+      "oneYearNote": "Con un anno di storico ogni mese è capitato una volta sola. Da due anni in su, qui si vede cosa fa di solito un mese."
+    },
+    "bridge": {
+      "title": "Dai consumi ai conti",
+      "subtitle": "già contato qui, non ancora uscito dai conti",
+      "total": "di quanto hai consumato con la carta va ancora pagato negli estratti.",
+      "bill": "Estratto {{card}} · scade il {{date}}",
+      "billOpen": "già acquistato, su ~{{amount}} in Liquidità",
+      "billClosed": "estratto chiuso",
+      "later": "Rate negli estratti successivi",
+      "laterUntil": "già acquistate, fino a {{date}}",
+      "open": "Vedi le date in Liquidità →"
+    }
   }
 }

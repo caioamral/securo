@@ -1,0 +1,170 @@
+"""Income against consumption, month by month (ADR 0082)."""
+import uuid
+from datetime import date
+from decimal import Decimal
+from enum import Enum
+from typing import Optional
+
+from pydantic import BaseModel
+
+
+class IncomeConsumptionMonth(BaseModel):
+    """One month: what came in, what was consumed (a card purchase on the day
+    it was made, an installment purchase whole on that day), and what was
+    left. ``savings_rate`` is ``net`` over ``income`` (None with no income);
+    ``net_trend`` is the average net of this month and the two before it,
+    once there are three months of history."""
+
+    month: date
+    income: Decimal
+    consumption: Decimal
+    net: Decimal
+    savings_rate: Optional[Decimal] = None
+    net_trend: Optional[Decimal] = None
+    # Before the first month with data: shown empty, left out of averages.
+    before_history: bool = False
+    partial: bool = False
+
+
+class SavingsSummary(BaseModel):
+    """The month's savings rate beside the rate over the last 6 and 12 months
+    (their total net over their total income), each with how many months of
+    history it took."""
+
+    rate: Optional[Decimal] = None
+    average_6: Optional[Decimal] = None
+    months_6: int = 0
+    average_12: Optional[Decimal] = None
+    months_12: int = 0
+
+
+class DriverTransaction(BaseModel):
+    """The largest item behind a category's month: a transaction, or an
+    installment purchase counted whole."""
+
+    name: str
+    amount: Decimal
+    date: date
+    installments: Optional[int] = None
+    on_card: bool = False
+
+
+class ConsumptionDriver(BaseModel):
+    """A category's consumption this month against its average over the
+    months before (every month counts, those with nothing as zero, so the
+    differences add up to the month's)."""
+
+    category_id: Optional[uuid.UUID] = None  # None: the categories not listed, together
+    category_name: str
+    actual: Decimal
+    average: Decimal
+    difference: Decimal
+    count: int = 0
+    average_count: Decimal = Decimal("0")
+    top: Optional[DriverTransaction] = None
+
+
+class AverageComparison(BaseModel):
+    """The month's consumption against the average of the months before it."""
+
+    months: int
+    average: Decimal
+    actual: Decimal
+    difference: Decimal
+    # ``difference`` over ``average``; None when the average is zero.
+    share: Optional[Decimal] = None
+    drivers: list[ConsumptionDriver] = []
+
+
+class TrendDirection(str, Enum):
+    FALLING = "falling"
+    RISING = "rising"
+    STEADY = "steady"
+
+
+class NetTrend(BaseModel):
+    """Where the net has been going: how many months in a row it fell or rose
+    up to the month shown (``streak``, from ``streak_from`` to the month's
+    net), and the last three months against the three before them."""
+
+    direction: TrendDirection
+    streak: int = 0
+    streak_start: Optional[date] = None
+    streak_from: Optional[Decimal] = None
+    net_now: Decimal = Decimal("0")
+    consumption_3: Optional[Decimal] = None
+    consumption_prev_3: Optional[Decimal] = None
+    consumption_change: Optional[Decimal] = None
+    income_change: Optional[Decimal] = None
+
+
+class SeasonalityState(str, Enum):
+    # Less than a year of closed months: the months wait to be filled.
+    WAITING = "waiting"
+    # One year: each month is what happened that one time.
+    ONE_YEAR = "one_year"
+    # Two years or more: what a month usually does.
+    YEARS = "years"
+
+
+class SeasonalMonth(BaseModel):
+    """A calendar month (1 to 12) against the typical month: its consumption
+    (the average of its years) above or below the median month, its income
+    likewise, and the categories that weighed most above their own average."""
+
+    month: int
+    recorded: bool = False
+    consumption: Optional[Decimal] = None
+    share: Optional[Decimal] = None
+    extra: Optional[Decimal] = None
+    income_share: Optional[Decimal] = None
+    years: int = 0
+    categories: list[str] = []
+
+
+class Seasonality(BaseModel):
+    state: SeasonalityState
+    history_months: int
+    required_months: int = 12
+    # When the months are first shown (WAITING only).
+    shown_from: Optional[date] = None
+    typical: Optional[Decimal] = None
+    months: list[SeasonalMonth] = []
+
+
+class BridgeBill(BaseModel):
+    """A card's next bill: what was already bought for it (``bought``) and
+    the whole bill the cash plan expects (``amount``)."""
+
+    account_id: uuid.UUID
+    account_name: str
+    due_date: date
+    bought: Decimal
+    amount: Decimal
+    estimated: bool
+
+
+class ConsumptionBridge(BaseModel):
+    """What was consumed on the cards and has not left the accounts yet: the
+    next bill of each card, and the installments already bought that fall on
+    the bills after those (until ``later_until``)."""
+
+    total: Decimal
+    bills: list[BridgeBill] = []
+    later_installments: Decimal = Decimal("0")
+    later_until: Optional[date] = None
+
+
+class IncomeConsumptionResponse(BaseModel):
+    workspace_id: uuid.UUID
+    currency: str
+    today: date
+    month: date
+    first_month: Optional[date] = None
+    months: list[IncomeConsumptionMonth]
+    savings: SavingsSummary
+    comparison: Optional[AverageComparison] = None
+    trend: Optional[NetTrend] = None
+    seasonality: Seasonality
+    bridge: Optional[ConsumptionBridge] = None
+    unconverted_currencies: list[str] = []

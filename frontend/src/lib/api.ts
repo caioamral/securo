@@ -10,6 +10,7 @@ import type {
   CashflowForecast,
   BudgetReport,
   BudgetReportCategoryDetail,
+  IncomeConsumption,
   CashPlan,
   InstallmentOverviewResponse,
   AppNotificationList,
@@ -1646,6 +1647,11 @@ export const recurring = {
   /** One category of the budget report opened: budget, expected recurring, transactions, past months. */
   budgetReportCategory: async (categoryId: string, month?: string): Promise<BudgetReportCategoryDetail> => {
     const { data } = await api.get(`/forecast/budget-report/categories/${categoryId}`, { params: { month } })
+    return data
+  },
+  /** Income against consumption for one month (the last closed one by default). */
+  incomeConsumption: async (month?: string): Promise<IncomeConsumption> => {
+    const { data } = await api.get('/forecast/income-consumption', { params: { month } })
     return data
   },
   cashPlan: async (months = 6): Promise<CashPlan> => {

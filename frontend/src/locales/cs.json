@@ -2833,7 +2833,7 @@
     "lowestBalance": "Nejnižší zůstatek",
     "projectedIncome": "Předpokládaný příjem",
     "projectedExpenses": "Předpokládané výdaje",
-    "incomeExpenses": "Příjmy vs výdaje",
+    "incomeExpenses": "Příjmy × Spotřeba",
     "cashFlow": "Cash flow",
     "comingSoon": "(již brzy)",
     "composition": "Složení",
@@ -5139,7 +5139,7 @@
     },
     "report": {
       "netWorthHint": "Účty, majetek a dluhy v čase.",
-      "incomeExpensesHint": "Příjmy a výdaje podle kategorií.",
+      "incomeExpensesHint": "Zda žijete v rámci příjmů: míra úspor, měsíc proti vašemu průměru, trend a měsíce, které zatěžují.",
       "cashFlowHint": "Kam míří váš zůstatek.",
       "moneyMapHint": "Jak se příjmy dělí mezi výdaje a úspory.",
       "statementHint": "Příjmy a výdaje podle kategorií, měsíc po měsíci.",
@@ -5928,5 +5928,83 @@
       "historyHint": "Klikněte na měsíc a uvidíte transakce, ze kterých se skládá."
     },
     "openHint": "Klikněte na kategorii a uvidíte rozpočet a transakce za skutečností."
+  },
+  "incomeConsumption": {
+    "intro": "Žijete v rámci toho, co vyděláte, a zlepšuje se to, nebo zhoršuje? Tady se nákup kartou počítá v den nákupu a nákup na splátky se v ten den počítá celý.",
+    "seeCashPlan": "Peníze na účtech ve dnech splatnosti karet ukazuje Cash.",
+    "empty": "Zatím není co ukázat: příjmy a spotřeba se objeví, jakmile budou kategorizované transakce.",
+    "how": "Příjmy a spotřeba vycházejí z kategorizovaných transakcí v jejich období, jako u Rozpočet vs. skutečnost; splátky karet a převody mezi účty se nepočítají.",
+    "savings": {
+      "title": "Míra úspor",
+      "subtitle": "kolik z příjmů zbylo",
+      "of": "{{net}} z {{income}}",
+      "noIncome": "v tomto měsíci žádný příjem",
+      "average": "průměr za posledních {{n}} měs.",
+      "legendAverage": "průměr za posledních {{n}} měs.",
+      "legendBefore": "předchozí měsíce"
+    },
+    "comparison": {
+      "title": "Proti vašemu průměru",
+      "subtitle": "průměr předchozích {{n}} měs.",
+      "firstMonth": "Srovnání začne, jakmile bude před tímto měsícem měsíc historie.",
+      "same": "V {{month}} jste utratili stejně jako průměr za {{n}} měs.",
+      "above": "V {{month}} jste utratili o {{percent}} % víc než průměr za {{n}} měs.",
+      "below": "V {{month}} jste utratili o {{percent}} % méně než průměr za {{n}} měs.",
+      "amountsMore": "{{actual}} proti obvyklým {{average}}: o {{difference}} víc.",
+      "amountsLess": "{{actual}} proti obvyklým {{average}}: o {{difference}} méně.",
+      "drivers": "Co rozdíl způsobilo",
+      "columns": "tento měsíc · průměr · rozdíl",
+      "others": "Ostatní kategorie",
+      "top": "{{name}}, {{amount}}",
+      "topInstallments": "{{name}}, {{amount}} ve splátkách: {{n}}",
+      "moreItems": "nákupů víc než obvykle: {{n}}",
+      "fewerItems": "nákupů méně než obvykle: {{n}}",
+      "higher": "trochu nad obvyklým",
+      "lower": "pod obvyklým",
+      "openHint": "Klikněte na kategorii pro její transakce a předchozí měsíce."
+    },
+    "trend": {
+      "title": "Čistý výsledek: příjmy minus spotřeba",
+      "notEnough": "Trend se objeví, jakmile budou dva měsíce historie.",
+      "falling": "Klesá {{n}} měs. po sobě: z {{from}} ({{start}}) na {{now}} ({{month}}).",
+      "rising": "Roste {{n}} měs. po sobě: z {{from}} ({{start}}) na {{now}} ({{month}}).",
+      "steady": "V posledních měsících bez jasného směru: {{now}} ({{month}}).",
+      "consumption3": "Spotřeba, poslední 3 měsíce",
+      "from": "z {{from}} na {{to}} měsíčně",
+      "income3": "Příjmy, poslední 3 měsíce",
+      "versus": "proti 3 předchozím měsícům",
+      "legendLeft": "zbylo v měsíci",
+      "legendShort": "chybělo v měsíci",
+      "legendTrend": "průměr za 3 měsíce (trend)",
+      "legendFalling": "měsíce poklesu"
+    },
+    "season": {
+      "titleWaiting": "Měsíce, které zatěžují víc",
+      "titleOneYear": "Měsíce, které zatěžovaly v posledním roce",
+      "titleYears": "Měsíce, které obvykle zatěžují",
+      "subtitleWaiting": "potřebuje {{n}} měs. historie",
+      "subtitle": "spotřeba každého měsíce proti vašemu typickému měsíci ({{typical}})",
+      "recorded": "zaznamenáno",
+      "missing": "chybí",
+      "progress": "{{n}} z {{total}} měsíců",
+      "waiting": "S celým rokem historie se tu objeví měsíce, které stály víc než obvykle: daně, svátky, cesty. Chybějící uzavřené měsíce: {{n}}. Objeví se od {{date}}.",
+      "underWay": "{{month}}, probíhá",
+      "coming": "Blíží se {{month}}",
+      "lastYear": "Minule byl {{month}} o {{percent}} % nad typickým měsícem (o {{amount}} víc), s {{categories}}.",
+      "usually": "{{month}} bývá o {{percent}} % nad typickým měsícem (o {{amount}} víc), s {{categories}}.",
+      "incomeToo": "Příjmy byly také o {{percent}} % nad obvyklou úrovní.",
+      "oneYearNote": "S rokem historie proběhl každý měsíc jen jednou. Od dvou let tu uvidíte, jak se měsíc obvykle chová."
+    },
+    "bridge": {
+      "title": "Od spotřeby k účtům",
+      "subtitle": "započteno tady, ještě neodešlo z účtů",
+      "total": "z toho, co jste spotřebovali kartou, se ještě zaplatí ve výpisech.",
+      "bill": "Výpis {{card}} · splatnost {{date}}",
+      "billOpen": "už nakoupeno, z ~{{amount}} v Cash",
+      "billClosed": "uzavřený výpis",
+      "later": "Splátky v dalších výpisech",
+      "laterUntil": "už nakoupeno, do {{date}}",
+      "open": "Zobrazit data v Cash →"
+    }
   }
 }

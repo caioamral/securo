@@ -2691,7 +2691,7 @@
     "lowestBalance": "Saldo mínimo",
     "projectedIncome": "Receita Projetada",
     "projectedExpenses": "Despesa Projetada",
-    "incomeExpenses": "Receitas vs Despesas",
+    "incomeExpenses": "Rendimento × Consumo",
     "cashFlow": "Fluxo de Caixa",
     "comingSoon": "(em breve)",
     "composition": "Composição",
@@ -4945,7 +4945,7 @@
     },
     "report": {
       "netWorthHint": "Contas, bens e dívidas ao longo do tempo.",
-      "incomeExpensesHint": "Entradas e saídas, por categoria.",
+      "incomeExpensesHint": "Se vive dentro do que ganha: taxa de poupança, o mês face à sua média, a tendência e os meses que pesam.",
       "cashFlowHint": "Para onde o seu saldo se dirige.",
       "moneyMapHint": "Como a receita se reparte entre despesas e poupança.",
       "statementHint": "Receitas e despesas por categoria, mês a mês.",
@@ -5721,5 +5721,83 @@
       "historyHint": "Clique num mês para ver as transações que formaram o valor."
     },
     "openHint": "Clique numa categoria para ver o que foi orçamentado e as transações por trás do realizado."
+  },
+  "incomeConsumption": {
+    "intro": "Está a viver dentro do que ganha, e isso está a melhorar ou a piorar? Aqui a compra com cartão conta no dia em que foi feita, e a compra a prestações conta inteira nesse dia.",
+    "seeCashPlan": "Para o dinheiro nas contas quando os extratos vencem, veja o Caixa.",
+    "empty": "Nada para mostrar ainda: rendimento e consumo aparecem quando houver transações categorizadas.",
+    "how": "Rendimento e consumo vêm das transações categorizadas, no seu período, como no Orçamentado × Realizado; pagamentos do cartão e transferências entre contas não contam.",
+    "savings": {
+      "title": "Taxa de poupança",
+      "subtitle": "quanto do rendimento sobrou",
+      "of": "{{net}} de {{income}}",
+      "noIncome": "sem rendimento neste mês",
+      "average": "média dos últimos {{n}} meses",
+      "legendAverage": "média dos últimos {{n}} meses",
+      "legendBefore": "meses anteriores"
+    },
+    "comparison": {
+      "title": "Face à sua média",
+      "subtitle": "média dos {{n}} meses anteriores",
+      "firstMonth": "A comparação começa quando houver um mês de histórico antes deste.",
+      "same": "Em {{month}} gastou o mesmo que a sua média de {{n}} meses.",
+      "above": "Em {{month}} gastou {{percent}}% acima da sua média de {{n}} meses.",
+      "below": "Em {{month}} gastou {{percent}}% abaixo da sua média de {{n}} meses.",
+      "amountsMore": "{{actual}} contra {{average}} habituais: {{difference}} a mais.",
+      "amountsLess": "{{actual}} contra {{average}} habituais: {{difference}} a menos.",
+      "drivers": "O que fez a diferença",
+      "columns": "este mês · média · diferença",
+      "others": "Outras categorias",
+      "top": "{{name}}, {{amount}}",
+      "topInstallments": "{{name}}, {{amount}} em {{n}} prestações",
+      "moreItems": "{{n}} compras a mais do que o normal",
+      "fewerItems": "{{n}} compras a menos do que o normal",
+      "higher": "um pouco acima do habitual",
+      "lower": "abaixo do habitual",
+      "openHint": "Clique numa categoria para ver as transações e os meses anteriores."
+    },
+    "trend": {
+      "title": "Resultado líquido: rendimento menos consumo",
+      "notEnough": "A tendência aparece quando houver dois meses de histórico.",
+      "falling": "Desceu {{n}} meses seguidos: de {{from}} em {{start}} para {{now}} em {{month}}.",
+      "rising": "Subiu {{n}} meses seguidos: de {{from}} em {{start}} para {{now}} em {{month}}.",
+      "steady": "Sem direção clara nos últimos meses: {{now}} em {{month}}.",
+      "consumption3": "Consumo, últimos 3 meses",
+      "from": "de {{from}} para {{to}} por mês",
+      "income3": "Rendimento, últimos 3 meses",
+      "versus": "face aos 3 meses anteriores",
+      "legendLeft": "sobrou no mês",
+      "legendShort": "faltou no mês",
+      "legendTrend": "média de 3 meses (a tendência)",
+      "legendFalling": "meses da descida"
+    },
+    "season": {
+      "titleWaiting": "Meses que pesam mais",
+      "titleOneYear": "Meses que pesaram no último ano",
+      "titleYears": "Meses que costumam pesar",
+      "subtitleWaiting": "precisa de {{n}} meses de histórico",
+      "subtitle": "consumo de cada mês face ao seu mês típico ({{typical}})",
+      "recorded": "registado",
+      "missing": "falta",
+      "progress": "{{n}} de {{total}} meses",
+      "waiting": "Com um ano inteiro de histórico, aqui aparecem os meses que pesaram mais do que o normal: IUC, IMI, festas, viagens. Meses fechados em falta: {{n}}. Começa a aparecer em {{date}}.",
+      "underWay": "{{month}}, em curso",
+      "coming": "{{month}} está a chegar",
+      "lastYear": "Da última vez, {{month}} ficou {{percent}}% acima do seu mês típico ({{amount}} a mais), com {{categories}}.",
+      "usually": "{{month}} costuma ficar {{percent}}% acima do seu mês típico ({{amount}} a mais), com {{categories}}.",
+      "incomeToo": "O rendimento também veio {{percent}}% acima do típico.",
+      "oneYearNote": "Com um ano de histórico, cada mês aconteceu uma só vez. A partir de dois anos, aqui aparece o que o mês costuma fazer."
+    },
+    "bridge": {
+      "title": "Do consumo para as contas",
+      "subtitle": "já contado aqui, ainda não saiu das contas",
+      "total": "do que consumiu com cartão ainda vai ser pago nos extratos.",
+      "bill": "Extrato {{card}} · vence {{date}}",
+      "billOpen": "já comprado, de ~{{amount}} previstos no Caixa",
+      "billClosed": "extrato fechado",
+      "later": "Prestações nos extratos seguintes",
+      "laterUntil": "já compradas, até {{date}}",
+      "open": "Ver as datas no Caixa →"
+    }
   }
 }

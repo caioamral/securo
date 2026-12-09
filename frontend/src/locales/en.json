@@ -2683,7 +2683,7 @@
     "lowestBalance": "Lowest balance",
     "projectedIncome": "Projected Income",
     "projectedExpenses": "Projected Expenses",
-    "incomeExpenses": "Income vs Expenses",
+    "incomeExpenses": "Income × Consumption",
     "cashFlow": "Cash Flow",
     "comingSoon": "(coming soon)",
     "composition": "Composition",
@@ -4931,7 +4931,7 @@
     },
     "report": {
       "netWorthHint": "Accounts, assets and debts over time.",
-      "incomeExpensesHint": "Money in and out, by category.",
+      "incomeExpensesHint": "Whether you live within what you earn: savings rate, the month against your average, the trend and the months that weigh.",
       "cashFlowHint": "Where your balance is heading.",
       "moneyMapHint": "How income flows into spending and savings.",
       "statementHint": "Income and expenses by category, month by month.",
@@ -5696,5 +5696,83 @@
       "historyHint": "Click a month to see the transactions behind it."
     },
     "openHint": "Click a category to see what was budgeted and the transactions behind what was done."
+  },
+  "incomeConsumption": {
+    "intro": "Are you living within what you earn, and is it getting better or worse? Here a card purchase counts on the day it was made, and a purchase in installments counts whole on that day.",
+    "seeCashPlan": "For the money in the accounts when bills are due, see the Cash plan.",
+    "empty": "Nothing to show yet: income and consumption appear once there are categorized transactions.",
+    "how": "Income and consumption come from categorized transactions on their reporting period, as in Budget vs. actual; card bill payments and transfers between accounts don't count.",
+    "savings": {
+      "title": "Savings rate",
+      "subtitle": "how much of the income was left",
+      "of": "{{net}} of {{income}}",
+      "noIncome": "no income this month",
+      "average": "average of the last {{n}} months",
+      "legendAverage": "average of the last {{n}} months",
+      "legendBefore": "months before"
+    },
+    "comparison": {
+      "title": "Against your average",
+      "subtitle": "average of the {{n}} months before",
+      "firstMonth": "The comparison starts once there is a month of history before this one.",
+      "same": "In {{month}} you spent about the same as your {{n}}-month average.",
+      "above": "In {{month}} you spent {{percent}}% above your {{n}}-month average.",
+      "below": "In {{month}} you spent {{percent}}% below your {{n}}-month average.",
+      "amountsMore": "{{actual}} against the usual {{average}}: {{difference}} more.",
+      "amountsLess": "{{actual}} against the usual {{average}}: {{difference}} less.",
+      "drivers": "What moved the difference",
+      "columns": "this month · average · difference",
+      "others": "Other categories",
+      "top": "{{name}}, {{amount}}",
+      "topInstallments": "{{name}}, {{amount}} in {{n}} installments",
+      "moreItems": "{{n}} more purchases than usual",
+      "fewerItems": "{{n}} fewer purchases than usual",
+      "higher": "a little above usual",
+      "lower": "below usual",
+      "openHint": "Click a category to see its transactions and the months before."
+    },
+    "trend": {
+      "title": "Net: income minus consumption",
+      "notEnough": "The trend shows once there are two months of history.",
+      "falling": "Fell {{n}} months in a row: from {{from}} in {{start}} to {{now}} in {{month}}.",
+      "rising": "Rose {{n}} months in a row: from {{from}} in {{start}} to {{now}} in {{month}}.",
+      "steady": "No clear direction in the last months: {{now}} in {{month}}.",
+      "consumption3": "Consumption, last 3 months",
+      "from": "from {{from}} to {{to}} a month",
+      "income3": "Income, last 3 months",
+      "versus": "against the 3 months before",
+      "legendLeft": "left over in the month",
+      "legendShort": "short in the month",
+      "legendTrend": "3-month average (the trend)",
+      "legendFalling": "months of the fall"
+    },
+    "season": {
+      "titleWaiting": "Months that weigh more",
+      "titleOneYear": "Months that weighed in the last year",
+      "titleYears": "Months that usually weigh",
+      "subtitleWaiting": "needs {{n}} months of history",
+      "subtitle": "each month's consumption against your typical month ({{typical}})",
+      "recorded": "recorded",
+      "missing": "to come",
+      "progress": "{{n}} of {{total}} months",
+      "waiting": "With a full year of history, the months that weighed more than usual show here: vehicle and property taxes, holidays, trips. Closed months to go: {{n}}. Shows from {{date}}.",
+      "underWay": "{{month}}, under way",
+      "coming": "{{month}} is coming",
+      "lastYear": "Last time {{month}} was {{percent}}% above your typical month ({{amount}} more), with {{categories}}.",
+      "usually": "{{month}} usually comes {{percent}}% above your typical month ({{amount}} more), with {{categories}}.",
+      "incomeToo": "Income was {{percent}}% above typical too.",
+      "oneYearNote": "With one year of history each month happened once. From two years on, this says what a month usually does."
+    },
+    "bridge": {
+      "title": "From consumption to the accounts",
+      "subtitle": "counted here, not yet out of the accounts",
+      "total": "of what you consumed on the cards is still to be paid in the bills.",
+      "bill": "{{card}} bill · due {{date}}",
+      "billOpen": "already bought, of ~{{amount}} in the Cash plan",
+      "billClosed": "closed bill",
+      "later": "Installments on the later bills",
+      "laterUntil": "already bought, until {{date}}",
+      "open": "See the dates in the Cash plan →"
+    }
   }
 }

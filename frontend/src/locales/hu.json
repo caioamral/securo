@@ -2683,7 +2683,7 @@
     "lowestBalance": "Legalacsonyabb egyenleg",
     "projectedIncome": "Várható bevétel",
     "projectedExpenses": "Várható kiadások",
-    "incomeExpenses": "Bevételek és kiadások",
+    "incomeExpenses": "Bevétel × Fogyasztás",
     "cashFlow": "Pénzforgalom",
     "comingSoon": "(hamarosan)",
     "composition": "Összetétel",
@@ -4931,7 +4931,7 @@
     },
     "report": {
       "netWorthHint": "Számlák, eszközök és tartozások az idő során.",
-      "incomeExpensesHint": "Bevételek és kiadások kategóriánként.",
+      "incomeExpensesHint": "Hogy a bevételeiden belül élsz-e: megtakarítási ráta, a hónap az átlagodhoz képest, a trend és a nehéz hónapok.",
       "cashFlowHint": "Merre tart az egyenleged.",
       "moneyMapHint": "Hogyan oszlik meg a bevétel a kiadások és a megtakarítás között.",
       "statementHint": "Bevételek és kiadások kategóriánként, hónapról hónapra.",
@@ -5696,5 +5696,83 @@
       "historyHint": "Kattintson egy hónapra a mögötte lévő tranzakciókért."
     },
     "openHint": "Kattintson egy kategóriára a keret és a tény mögötti tranzakciók megtekintéséhez."
+  },
+  "incomeConsumption": {
+    "intro": "A bevételeiden belül élsz, és ez javul vagy romlik? Itt a kártyás vásárlás a vásárlás napján számít, a részletre vásárlás pedig egészében azon a napon.",
+    "seeCashPlan": "A számlákon lévő pénzt a kártyák esedékességekor a Cash mutatja.",
+    "empty": "Még nincs mit mutatni: a bevétel és a fogyasztás akkor jelenik meg, ha vannak kategorizált tranzakciók.",
+    "how": "A bevétel és a fogyasztás a kategorizált tranzakciókból jön, a saját időszakukban, mint a Tervezett és tényleges nézetben; a kártyatörlesztések és a számlák közötti átvezetések nem számítanak.",
+    "savings": {
+      "title": "Megtakarítási ráta",
+      "subtitle": "mennyi maradt a bevételből",
+      "of": "{{net}} / {{income}}",
+      "noIncome": "ebben a hónapban nincs bevétel",
+      "average": "az utolsó {{n}} hónap átlaga",
+      "legendAverage": "az utolsó {{n}} hónap átlaga",
+      "legendBefore": "korábbi hónapok"
+    },
+    "comparison": {
+      "title": "Az átlagodhoz képest",
+      "subtitle": "az előző {{n}} hónap átlaga",
+      "firstMonth": "Az összehasonlítás akkor indul, ha e hónap előtt van egy hónapnyi előzmény.",
+      "same": "{{month}} hónapban annyit költöttél, mint a {{n}} havi átlagod.",
+      "above": "{{month}} hónapban {{percent}}%-kal többet költöttél, mint a {{n}} havi átlagod.",
+      "below": "{{month}} hónapban {{percent}}%-kal kevesebbet költöttél, mint a {{n}} havi átlagod.",
+      "amountsMore": "{{actual}} a szokásos {{average}} helyett: {{difference}}-tal több.",
+      "amountsLess": "{{actual}} a szokásos {{average}} helyett: {{difference}}-tal kevesebb.",
+      "drivers": "Mi okozta a különbséget",
+      "columns": "ez a hónap · átlag · különbség",
+      "others": "Egyéb kategóriák",
+      "top": "{{name}}, {{amount}}",
+      "topInstallments": "{{name}}, {{amount}}, {{n}} részletben",
+      "moreItems": "{{n}} vásárlással több a szokásosnál",
+      "fewerItems": "{{n}} vásárlással kevesebb a szokásosnál",
+      "higher": "kicsit a szokásos felett",
+      "lower": "a szokásos alatt",
+      "openHint": "Kattints egy kategóriára a tranzakcióihoz és a korábbi hónapokhoz."
+    },
+    "trend": {
+      "title": "Nettó: bevétel mínusz fogyasztás",
+      "notEnough": "A trend két hónapnyi előzmény után jelenik meg.",
+      "falling": "{{n}} hónapja egymás után csökken: {{from}} ({{start}}) → {{now}} ({{month}}).",
+      "rising": "{{n}} hónapja egymás után nő: {{from}} ({{start}}) → {{now}} ({{month}}).",
+      "steady": "Nincs egyértelmű irány az utóbbi hónapokban: {{now}} ({{month}}).",
+      "consumption3": "Fogyasztás, utolsó 3 hónap",
+      "from": "{{from}} → {{to}} havonta",
+      "income3": "Bevétel, utolsó 3 hónap",
+      "versus": "az előző 3 hónaphoz képest",
+      "legendLeft": "maradt a hónapban",
+      "legendShort": "hiányzott a hónapban",
+      "legendTrend": "3 havi átlag (a trend)",
+      "legendFalling": "a csökkenés hónapjai"
+    },
+    "season": {
+      "titleWaiting": "Nehezebb hónapok",
+      "titleOneYear": "Az elmúlt év nehezebb hónapjai",
+      "titleYears": "Általában nehezebb hónapok",
+      "subtitleWaiting": "{{n}} hónapnyi előzmény kell",
+      "subtitle": "minden hónap fogyasztása a tipikus hónapodhoz képest ({{typical}})",
+      "recorded": "rögzítve",
+      "missing": "hátravan",
+      "progress": "{{n}} / {{total}} hónap",
+      "waiting": "Egy teljes év előzménnyel itt jelennek meg a szokásosnál drágább hónapok: adók, ünnepek, utazások. Hiányzó lezárt hónapok: {{n}}. Megjelenik: {{date}}.",
+      "underWay": "{{month}}, folyamatban",
+      "coming": "Közeleg: {{month}}",
+      "lastYear": "Legutóbb {{month}} {{percent}}%-kal a tipikus hónapod felett volt ({{amount}}-tal több), ezekkel: {{categories}}.",
+      "usually": "{{month}} általában {{percent}}%-kal a tipikus hónapod felett van ({{amount}}-tal több), ezekkel: {{categories}}.",
+      "incomeToo": "A bevétel is {{percent}}%-kal a szokásos felett volt.",
+      "oneYearNote": "Egy év előzménnyel minden hónap csak egyszer fordult elő. Két évtől itt látszik, milyen általában egy hónap."
+    },
+    "bridge": {
+      "title": "A fogyasztástól a számlákig",
+      "subtitle": "itt már beszámítva, a számlákról még nem ment le",
+      "total": "abból, amit kártyával fogyasztottál, még a kivonatokon lesz kifizetve.",
+      "bill": "{{card}} kivonat · esedékes {{date}}",
+      "billOpen": "már megvásárolva, a Cash ~{{amount}} összegéből",
+      "billClosed": "lezárt kivonat",
+      "later": "Részletek a későbbi kivonatokon",
+      "laterUntil": "már megvásárolva, {{date}}-ig",
+      "open": "Dátumok a Cash nézetben →"
+    }
   }
 }
