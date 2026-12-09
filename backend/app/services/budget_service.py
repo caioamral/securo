@@ -104,7 +104,18 @@ async def _build_budget_map(
     1. Month-specific override (is_recurring=false, month=M) takes priority
     2. Most recent recurring default (is_recurring=true, month<=M) as fallback
     """
-    budget_map: dict[str, tuple[Decimal, bool, Optional[str]]] = {}
+    return {
+        key: (b.amount, b.is_recurring, b.currency)
+        for key, b in (await resolved_budgets(session, workspace_id, month_start)).items()
+    }
+
+
+async def resolved_budgets(
+    session: AsyncSession, workspace_id: uuid.UUID, month_start: date
+) -> dict[str, Budget]:
+    """The budget row each category resolves to in a month, by category id:
+    the month's own override, else the latest recurring default."""
+    budget_map: dict[str, Budget] = {}
 
     # Query 1: Get effective recurring defaults (most recent per category where month <= M)
     # Use a subquery to get the max month per category for recurring budgets
@@ -137,7 +148,7 @@ async def _build_budget_map(
         )
     )
     for b in recurring_result.scalars().all():
-        budget_map[str(b.category_id)] = (b.amount, True, b.currency)
+        budget_map[str(b.category_id)] = b
 
     # Query 2: Month-specific overrides (take priority over recurring)
     overrides_result = await session.execute(
@@ -148,7 +159,7 @@ async def _build_budget_map(
         )
     )
     for b in overrides_result.scalars().all():
-        budget_map[str(b.category_id)] = (b.amount, False, b.currency)
+        budget_map[str(b.category_id)] = b
 
     return budget_map
 
@@ -248,6 +259,7 @@ async def create_budget(
         workspace_id=workspace_id,
         category_id=data.category_id,
         amount=data.amount,
+        card_amount=data.card_amount,
         currency=await _primary_currency(session, user_id),
         month=data.month.replace(day=1),
         is_recurring=data.is_recurring,
@@ -288,17 +300,29 @@ async def update_budget(
                 workspace_id=budget.workspace_id,
                 category_id=budget.category_id,
                 amount=data.amount if data.amount is not None else budget.amount,
+                card_amount=data.card_amount if data.card_amount is not None else budget.card_amount,
                 currency=currency,
                 month=effective,
                 is_recurring=True,
             )
+            if new_budget.card_amount > new_budget.amount:
+                if data.card_amount is not None:
+                    raise ValueError("The card part cannot be more than the budget")
+                new_budget.card_amount = new_budget.amount  # a lower limit lowers its card part
             session.add(new_budget)
             await session.commit()
             await session.refresh(new_budget)
             return new_budget
 
     # Update in place (non-recurring, or same effective-from month)
-    for key, value in data.model_dump(exclude_unset=True, exclude={"effective_month"}).items():
+    changes = data.model_dump(exclude_unset=True, exclude={"effective_month"})
+    amount = changes.get("amount", budget.amount)
+    card_amount = changes.get("card_amount", budget.card_amount)
+    if card_amount is not None and amount is not None and card_amount > amount:
+        if "card_amount" in changes:
+            raise ValueError("The card part cannot be more than the budget")
+        changes["card_amount"] = amount  # a lower limit lowers its card part
+    for key, value in changes.items():
         setattr(budget, key, value)
     budget.currency = currency
 
@@ -866,6 +890,7 @@ async def create_budgets_batch(
                 workspace_id=workspace_id,
                 category_id=item.category_id,
                 amount=item.amount,
+                card_amount=item.card_amount,
                 currency=currency,
                 month=month,
                 is_recurring=data.is_recurring,
@@ -930,7 +955,8 @@ async def copy_monthly_budgets(
     if source_first == target_first:
         raise ValueError("source_month and target_month must be different months")
 
-    source_map = await _build_budget_map(db, workspace_id, source_first)
+    source_rows = await resolved_budgets(db, workspace_id, source_first)
+    source_map = {k: (b.amount, b.is_recurring, b.currency) for k, b in source_rows.items()}
     target_map = await _build_budget_map(db, workspace_id, target_first)
 
     overrides_result = await db.execute(
@@ -952,6 +978,10 @@ async def copy_monthly_budgets(
         new_amount = (amount * multiplier).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         if new_amount > MAX_BUDGET_AMOUNT:
             raise ValueError("Adjusted budget amount is too large")
+        new_card = min(
+            (source_rows[cat_id].card_amount * multiplier).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
+            new_amount,
+        )
         if cat_id in target_map and (
             not overwrite_existing
             or (target_map[cat_id][0], target_map[cat_id][2]) == (new_amount, currency)
@@ -961,6 +991,7 @@ async def copy_monthly_budgets(
         if overrides:
             for override in overrides:
                 override.amount = new_amount
+                override.card_amount = new_card
                 override.currency = currency
                 changed.append(override)
         else:
@@ -969,6 +1000,7 @@ async def copy_monthly_budgets(
                 user_id=user_id,
                 category_id=uuid.UUID(cat_id),
                 amount=new_amount,
+                card_amount=new_card,
                 currency=currency,
                 month=target_first,
                 is_recurring=False,

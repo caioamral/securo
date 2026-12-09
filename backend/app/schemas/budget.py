@@ -3,7 +3,7 @@ from datetime import date as _Date
 from decimal import Decimal
 from typing import Annotated, Optional
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 from pydantic_core import PydanticCustomError
 
 from app.core.money import MAX_MONEY_AMOUNT
@@ -59,15 +59,31 @@ BudgetAmount = Annotated[Decimal, AfterValidator(_validate_budget_amount)]
 BudgetUpdateAmount = Annotated[Decimal, AfterValidator(_validate_budget_update_amount)]
 
 
-class BudgetCreate(BaseModel):
+def check_card_part(amount: Optional[Decimal], card_amount: Optional[Decimal]) -> None:
+    """The part of a limit paid on a card is part of it: never more."""
+    if amount is not None and card_amount is not None and card_amount > amount:
+        raise ValueError("The card part cannot be more than the budget")
+
+
+class _WithCardPart(BaseModel):
+    @model_validator(mode="after")
+    def _card_within_amount(self):
+        check_card_part(getattr(self, "amount", None), getattr(self, "card_amount", None))
+        return self
+
+
+class BudgetCreate(_WithCardPart):
     category_id: uuid.UUID
     amount: BudgetAmount
+    # How much of the limit is paid on a card; the rest from the accounts.
+    card_amount: BudgetUpdateAmount = Decimal("0")
     month: _Date  # First day of month
     is_recurring: bool = False
 
 
-class BudgetUpdate(BaseModel):
+class BudgetUpdate(_WithCardPart):
     amount: Optional[BudgetUpdateAmount] = None
+    card_amount: Optional[BudgetUpdateAmount] = None
     effective_month: Optional[_Date] = None
 
 
@@ -76,6 +92,7 @@ class BudgetRead(BaseModel):
     user_id: uuid.UUID
     category_id: uuid.UUID
     amount: Decimal
+    card_amount: Decimal = Decimal("0")
     # The currency `amount` was typed in; `amount_primary` is the same limit
     # in the viewer's display currency.
     currency: Optional[str] = None
@@ -122,9 +139,10 @@ class BudgetSuggestionResponse(BaseModel):
     suggestions: list[BudgetSuggestion]
 
 
-class BudgetBatchItem(BaseModel):
+class BudgetBatchItem(_WithCardPart):
     category_id: uuid.UUID
     amount: BudgetAmount
+    card_amount: BudgetUpdateAmount = Decimal("0")
 
 
 class BudgetBatchCreate(BaseModel):

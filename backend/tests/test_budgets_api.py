@@ -596,3 +596,58 @@ async def test_create_budget_twice_answers_a_readable_error(
     assert response.json()["detail"] == (
         "A budget for this category already exists for this month"
     )
+
+
+# --- The card part (ADR 0080) -------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_a_budget_keeps_the_part_paid_on_a_card(client, auth_headers, test_categories):
+    cat = test_categories[0]
+    created = await client.post(
+        "/api/budgets",
+        json={"category_id": str(cat.id), "amount": 900, "card_amount": 600, "month": _current_month_str()},
+        headers=auth_headers,
+    )
+    assert created.status_code == 201
+    assert Decimal(created.json()["card_amount"]) == Decimal("600")
+    budget_id = created.json()["id"]
+
+    # A lower limit lowers its card part; a card part above the limit is refused.
+    lowered = await client.patch(f"/api/budgets/{budget_id}", json={"amount": 400}, headers=auth_headers)
+    assert lowered.status_code == 200
+    assert Decimal(lowered.json()["card_amount"]) == Decimal("400")
+    refused = await client.patch(f"/api/budgets/{budget_id}", json={"card_amount": 500}, headers=auth_headers)
+    assert refused.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_a_card_part_above_the_limit_is_refused_on_create(client, auth_headers, test_categories):
+    response = await client.post(
+        "/api/budgets",
+        json={
+            "category_id": str(test_categories[0].id), "amount": 100, "card_amount": 150,
+            "month": _current_month_str(),
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_copying_a_month_scales_its_card_part(client, auth_headers, test_categories):
+    cat = test_categories[0]
+    await client.post(
+        "/api/budgets",
+        json={"category_id": str(cat.id), "amount": 1000, "card_amount": 400, "month": _current_month_str()},
+        headers=auth_headers,
+    )
+    copied = await client.post(
+        "/api/budgets/copy-month",
+        json={"source_month": _current_month_str(), "target_month": _next_month_str(), "adjustment_percentage": 10},
+        headers=auth_headers,
+    )
+    assert copied.status_code in (200, 201), copied.text
+    listed = await client.get("/api/budgets", params={"month": _next_month_str()}, headers=auth_headers)
+    [row] = [b for b in listed.json() if b["category_id"] == str(cat.id)]
+    assert Decimal(row["card_amount"]) == Decimal("440.00")
