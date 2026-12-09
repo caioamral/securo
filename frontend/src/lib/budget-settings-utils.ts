@@ -74,12 +74,15 @@ export function planBudgetChange({
   current,
   series = current ? [current] : [],
   month,
+  keepSeries = false,
 }: {
   categoryId: string
   amount: number
   /** The part of `amount` paid on a card; left out, the stored part is kept. */
   cardAmount?: number
   recurring: boolean
+  /** With `recurring` off: a one-off for this month that leaves the recurring series running after it. */
+  keepSeries?: boolean
   current: Budget | undefined
   series?: Budget[]
   month: string
@@ -88,7 +91,7 @@ export function planBudgetChange({
   const currentAmount = current ? budgetDisplayAmount(current) : 0
   const cardUnchanged = cardAmount === undefined || (current ? budgetDisplayCard(current) : 0) === cardAmount
   if (amount > 0 && currentAmount === amount && current?.is_recurring === recurring && cardUnchanged) return []
-  const operations = planLimitChange({ categoryId, amount, recurring, current, series, month, currentAmount })
+  const operations = planLimitChange({ categoryId, amount, recurring, current, series, month, currentAmount, keepSeries })
   if (cardAmount === undefined || amount === 0) return operations
   // The new limit carries its card part; the calls that end a series (zero) do not.
   return operations.map((operation) =>
@@ -106,6 +109,7 @@ function planLimitChange({
   series,
   month,
   currentAmount,
+  keepSeries,
 }: {
   categoryId: string
   amount: number
@@ -114,6 +118,7 @@ function planLimitChange({
   series: Budget[]
   month: string
   currentAmount: number
+  keepSeries: boolean
 }): BudgetOperation[] {
 
   if (amount === 0) {
@@ -153,6 +158,10 @@ function planLimitChange({
 
   if (current && !current.is_recurring) {
     return [{ type: 'update', id: current.id, data: { amount } }]
+  }
+  if (keepSeries && current?.is_recurring) {
+    // An override beats the recurring row for this month alone.
+    return [{ type: 'create', data: { category_id: categoryId, amount, month, is_recurring: false } }]
   }
   if (current?.is_recurring && currentAmount === amount) {
     // Keep this month's amount as a one-off, then stop the recurring series.

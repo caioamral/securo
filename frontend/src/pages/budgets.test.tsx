@@ -198,7 +198,34 @@ describe('Budget settings page', () => {
     expect(api.budgets.update).not.toHaveBeenCalled()
     await user.click(await screen.findByRole('button', { name: t('budgets.scopeThisMonth') }))
 
-    await waitFor(() => expect(api.budgets.create).toHaveBeenCalledWith(expect.objectContaining({ category_id: expect.any(String), amount: 950, is_recurring: false })))
+    await waitFor(() => expect(api.budgets.create).toHaveBeenCalledWith({ category_id: 'rent', amount: 950, card_amount: 0, month: '2026-10-01', is_recurring: false }))
+    // The recurring rent keeps running for the months after.
+    expect(api.budgets.update).not.toHaveBeenCalled()
+    expect(api.budgets.delete).not.toHaveBeenCalled()
+  })
+
+  it('asks once for several edited limits and leaves a row with its own repeat switch out of the question', async () => {
+    const { user } = renderWithProviders(<BudgetsPage />)
+    const rentInput = await screen.findByRole('textbox', { name: t('budgets.accountsFor', { category: 'Rent' }) })
+    await user.clear(rentInput)
+    await user.type(rentInput, '950')
+    await user.type(await screen.findByRole('textbox', { name: t('budgets.accountsFor', { category: 'Groceries' }) }), '400')
+    await user.click(screen.getByRole('button', { name: t('budgets.repeatEveryMonthFor', { category: 'Archived utilities' }) }))
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/Rent, Groceries/)).toBeInTheDocument()
+    expect(within(dialog).queryByText(/Archived utilities/)).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: t('budgets.scopeThisMonth') }))
+
+    await waitFor(() => {
+      expect(api.budgets.create).toHaveBeenCalledWith({ category_id: 'rent', amount: 950, card_amount: 0, month: '2026-10-01', is_recurring: false })
+      expect(api.budgets.create).toHaveBeenCalledWith({ category_id: 'food', amount: 400, card_amount: 0, month: '2026-10-01', is_recurring: false })
+      // The switched-off row follows its own switch: it stops repeating after this month.
+      expect(api.budgets.update).toHaveBeenCalledWith('b-hidden', { amount: 0, effective_month: '2026-11-01' })
+    })
+    expect(api.budgets.update).not.toHaveBeenCalledWith('b-rent', expect.anything())
+    expect(api.budgets.update).not.toHaveBeenCalledWith('b-food-zero', expect.anything())
   })
 
   it('shows the limit error a rejected save answers with, in the page language', async () => {

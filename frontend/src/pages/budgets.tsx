@@ -232,7 +232,7 @@ export default function BudgetsPage() {
     const card = parsedCardFor(categoryId)
     return accounts === null || card === null ? null : Math.round((accounts + card) * 100) / 100
   }
-  const planFor = (categoryId: string, recurringOverride?: boolean) => {
+  const planFor = (categoryId: string, recurringOverride?: boolean, keepSeries = false) => {
     const amount = parsedDraftFor(categoryId)
     if (amount === null) return []
     return planBudgetChange({
@@ -243,6 +243,7 @@ export default function BudgetsPage() {
       current: budgetByCategory.get(categoryId),
       series: (budgetSeries ?? []).filter((budget) => budget.category_id === categoryId),
       month: monthParam,
+      keepSeries,
     })
   }
   // Include hidden categories/groups because existing budgets still count in reports.
@@ -273,7 +274,7 @@ export default function BudgetsPage() {
   const planWithScope = (followingMonths: boolean) =>
     allCategories.flatMap((category) => {
       if (!dirtyCategoryIds.has(category.id)) return []
-      return planFor(category.id, askScopeFor.some((asked) => asked.id === category.id) ? followingMonths : undefined)
+      return planFor(category.id, askScopeFor.some((asked) => asked.id === category.id) ? followingMonths : undefined, askScopeFor.some((asked) => asked.id === category.id) && !followingMonths)
     })
   const invalidCategories = new Set(allCategories.filter((category) => parsedDraftFor(category.id) === null).map((category) => category.id))
   const totalBudget = allCategories.reduce((sum, category) => sum + (parsedDraftFor(category.id) ?? 0), 0)
