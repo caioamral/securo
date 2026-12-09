@@ -127,3 +127,55 @@ Paths are under `frontend/src/`.
   - Plugins `plugins.tsx`, `plugin-detail.tsx` (`components/plugin-*.tsx`); agents `agents-list.tsx`, `agent-detail.tsx`, `agent-connections.tsx` (`components/agents/`, streaming `lib/agents-stream.ts`).
   - Auth `login.tsx`, `register.tsx`, `setup.tsx` (first run), `oidc-callback.tsx`.
 - **First sign-in** (ADR 0072): the conversation `components/onboarding-conversation.tsx`, then the first steps on the dashboard `components/getting-started-card.tsx` (order in `lib/getting-started.ts`). The older sidebar tour `components/onboarding-tour.tsx` (targets marked with `data-tour="..."`) still runs for accounts that confirmed their first access before the conversation existed.
+
+## Pull requests neste fork
+
+Valem para as pull requests abertas neste repositório (caioamral/securo).
+
+### Texto da pull request
+
+- Escreva o título e a descrição em **português**. O título segue o commit convencional (`feat:`, `fix:`, ...), com o resumo em português.
+- A descrição começa pela parte **de negócio** e só depois vem a parte técnica, nesta ordem:
+
+```markdown
+## Resumo
+O que muda para quem usa o Securo, em uma ou duas frases.
+
+## Funcionalidade
+Nome da funcionalidade criada ou alterada (ex.: Plano de caixa, Orçamento vs. realizado)
+e onde ela fica no app (página, menu, aba).
+
+## Regras de negócio
+- Regras novas ou alteradas: o que passa a ser calculado, considerado, bloqueado ou
+  permitido, com um exemplo concreto quando ajudar.
+- "Nenhuma" quando não houver.
+
+## Mudanças de UX/UI
+O que muda na tela, com **antes e depois** lado a lado (capturas reais do app ou, se não
+der para rodar a tela, um mockup). "Nenhuma" quando a mudança não toca a interface.
+
+| Antes | Depois |
+|---|---|
+| ![antes](...) | ![depois](...) |
+
+## Detalhes técnicos
+Arquivos e serviços principais, migrations, endpoints novos ou alterados, decisões (ADR).
+
+## Como testar
+Passos para verificar, e quais testes foram rodados.
+
+## Checklist
+(o checklist de `.github/PULL_REQUEST_TEMPLATE.md`, marcando o que foi feito)
+```
+
+- Capturas de tela: tire com o Playwright (`deviceScaleFactor: 2`), do mesmo estado da tela antes (na main) e depois (na branch). Publique as imagens na branch `pr-assets` (órfã, só imagens, uma pasta por PR, ex.: `pr-assets/<branch>/antes.png`) e use na PR o link `https://raw.githubusercontent.com/caioamral/securo/<sha do commit em pr-assets>/<caminho>`. Nunca comite capturas na branch da funcionalidade.
+
+### README
+
+- Toda PR que cria ou muda uma funcionalidade atualiza o `README.md` no mesmo commit ou na mesma PR: a lista em **Features** (uma linha por funcionalidade, curta, no estilo das que já estão lá), e **Optional capabilities** quando houver um novo interruptor opcional. Correções que não mudam o que o app faz não mexem no README.
+- O README continua em **inglês**, mesmo com a PR em português.
+- Na descrição da PR, em "Detalhes técnicos", diga o que mudou no README (ou "README sem mudança" e por quê).
+
+### Merge
+
+- Quando o mantenedor pedir o merge, use squash ou merge conforme ele indicar e **exclua a branch mergeada** em seguida (`gh api -X DELETE repos/caioamral/securo/git/refs/heads/<branch>`).
