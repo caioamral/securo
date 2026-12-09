@@ -5949,6 +5949,7 @@
       "paceCloses": "Uzavře na {{amount}}",
       "scheduledCloses": "Uzavře na {{amount}} s naplánovaným",
       "paceHow": "{{actual}} dosud + {{daily}}/den × {{days}} dní + {{scheduled}} naplánováno",
+      "paceHowNoScheduled": "{{actual}} dosud + {{daily}}/den × {{days}} dní",
       "scheduledHow": "{{actual}} dosud + {{scheduled}} naplánováno",
       "allowance": "Aby se vešel do rozpočtu: až {{amount}}/den po dalších {{days}} dní",
       "noRoom": "V rozpočtu nezbývá rezerva na dalších {{days}} dní"

@@ -5810,6 +5810,7 @@
       "paceCloses": "Закроется на {{amount}}",
       "scheduledCloses": "Закроется на {{amount}} с запланированным",
       "paceHow": "{{actual}} на сегодня + {{daily}}/день × {{days}} дн. + {{scheduled}} запланировано",
+      "paceHowNoScheduled": "{{actual}} на сегодня + {{daily}}/день × {{days}} дн.",
       "scheduledHow": "{{actual}} на сегодня + {{scheduled}} запланировано",
       "allowance": "Чтобы уложиться в бюджет: до {{amount}}/день в ближайшие {{days}} дн.",
       "noRoom": "В бюджете нет запаса на ближайшие {{days}} дн."

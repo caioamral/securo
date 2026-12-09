@@ -5768,6 +5768,7 @@
       "paceCloses": "ייסגר על {{amount}}",
       "scheduledCloses": "ייסגר על {{amount}} עם המתוזמן",
       "paceHow": "{{actual}} עד היום + {{daily}} ליום × {{days}} ימים + {{scheduled}} מתוזמן",
+      "paceHowNoScheduled": "{{actual}} עד היום + {{daily}} ליום × {{days}} ימים",
       "scheduledHow": "{{actual}} עד היום + {{scheduled}} מתוזמן",
       "allowance": "כדי להישאר בתקציב: עד {{amount}} ליום ב־{{days}} הימים הבאים",
       "noRoom": "אין מרווח בתקציב ל־{{days}} הימים הבאים"

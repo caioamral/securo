@@ -5717,6 +5717,7 @@
       "paceCloses": "Κλείνει στα {{amount}}",
       "scheduledCloses": "Κλείνει στα {{amount}} με τα προγραμματισμένα",
       "paceHow": "{{actual}} μέχρι σήμερα + {{daily}}/ημέρα × {{days}} ημέρες + {{scheduled}} προγραμματισμένα",
+      "paceHowNoScheduled": "{{actual}} μέχρι σήμερα + {{daily}}/ημέρα × {{days}} ημέρες",
       "scheduledHow": "{{actual}} μέχρι σήμερα + {{scheduled}} προγραμματισμένα",
       "allowance": "Για να μείνεις στον προϋπολογισμό: έως {{amount}}/ημέρα τις επόμενες {{days}} ημέρες",
       "noRoom": "Χωρίς περιθώριο στον προϋπολογισμό για τις επόμενες {{days}} ημέρες"

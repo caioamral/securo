@@ -5742,6 +5742,7 @@
       "paceCloses": "Fecha em {{amount}}",
       "scheduledCloses": "Fecha em {{amount}} com o que está agendado",
       "paceHow": "{{actual}} até hoje + {{daily}}/dia × {{days}} dias + {{scheduled}} agendado",
+      "paceHowNoScheduled": "{{actual}} até hoje + {{daily}}/dia × {{days}} dias",
       "scheduledHow": "{{actual}} até hoje + {{scheduled}} agendado",
       "allowance": "Para caber no orçamento: até {{amount}}/dia nos próximos {{days}} dias",
       "noRoom": "Sem margem no orçamento para os próximos {{days}} dias"

@@ -5719,6 +5719,7 @@
       "paceCloses": "Sluit op {{amount}}",
       "scheduledCloses": "Sluit op {{amount}} met wat gepland staat",
       "paceHow": "{{actual}} tot nu + {{daily}}/dag × {{days}} dagen + {{scheduled}} gepland",
+      "paceHowNoScheduled": "{{actual}} tot nu + {{daily}}/dag × {{days}} dagen",
       "scheduledHow": "{{actual}} tot nu + {{scheduled}} gepland",
       "allowance": "Om binnen het budget te blijven: tot {{amount}}/dag de komende {{days}} dagen",
       "noRoom": "Geen ruimte meer in het budget voor de komende {{days}} dagen"

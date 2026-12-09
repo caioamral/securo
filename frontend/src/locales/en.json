@@ -5717,6 +5717,7 @@
       "paceCloses": "Closes at {{amount}}",
       "scheduledCloses": "Closes at {{amount}} with what is scheduled",
       "paceHow": "{{actual}} so far + {{daily}}/day × {{days}} days + {{scheduled}} scheduled",
+      "paceHowNoScheduled": "{{actual}} so far + {{daily}}/day × {{days}} days",
       "scheduledHow": "{{actual}} so far + {{scheduled}} scheduled",
       "allowance": "To stay within the budget: up to {{amount}}/day for the next {{days}} days",
       "noRoom": "No room left in the budget for the next {{days}} days"

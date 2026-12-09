@@ -5717,6 +5717,7 @@
       "paceCloses": "着地見込み {{amount}}",
       "scheduledCloses": "予定分を含めて着地見込み {{amount}}",
       "paceHow": "今日まで{{actual}} + 1日{{daily}} × {{days}}日 + 予定{{scheduled}}",
+      "paceHowNoScheduled": "今日まで{{actual}} + 1日{{daily}} × {{days}}日",
       "scheduledHow": "今日まで{{actual}} + 予定{{scheduled}}",
       "allowance": "予算内に収めるには: 残り{{days}}日、1日{{amount}}まで",
       "noRoom": "残り{{days}}日、予算に余裕がありません"

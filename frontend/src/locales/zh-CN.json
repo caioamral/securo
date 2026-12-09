@@ -5717,6 +5717,7 @@
       "paceCloses": "预计收于 {{amount}}",
       "scheduledCloses": "加上已安排的预计收于 {{amount}}",
       "paceHow": "目前{{actual}} + 每天{{daily}} × {{days}}天 + 已安排{{scheduled}}",
+      "paceHowNoScheduled": "目前{{actual}} + 每天{{daily}} × {{days}}天",
       "scheduledHow": "目前{{actual}} + 已安排{{scheduled}}",
       "allowance": "要不超预算:接下来{{days}}天每天最多{{amount}}",
       "noRoom": "接下来{{days}}天预算没有余量"

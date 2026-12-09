@@ -5717,6 +5717,7 @@
       "paceCloses": "{{amount}} पर बंद होगा",
       "scheduledCloses": "निर्धारित के साथ {{amount}} पर बंद होगा",
       "paceHow": "{{actual}} अब तक + {{daily}}/दिन × {{days}} दिन + {{scheduled}} निर्धारित",
+      "paceHowNoScheduled": "{{actual}} अब तक + {{daily}}/दिन × {{days}} दिन",
       "scheduledHow": "{{actual}} अब तक + {{scheduled}} निर्धारित",
       "allowance": "बजट में रहने के लिए: अगले {{days}} दिनों में {{amount}}/दिन तक",
       "noRoom": "अगले {{days}} दिनों के लिए बजट में गुंजाइश नहीं"

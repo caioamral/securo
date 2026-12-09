@@ -5717,6 +5717,7 @@
       "paceCloses": "Zárás: {{amount}}",
       "scheduledCloses": "Zárás: {{amount}} az ütemezettekkel",
       "paceHow": "{{actual}} eddig + {{daily}}/nap × {{days}} nap + {{scheduled}} ütemezve",
+      "paceHowNoScheduled": "{{actual}} eddig + {{daily}}/nap × {{days}} nap",
       "scheduledHow": "{{actual}} eddig + {{scheduled}} ütemezve",
       "allowance": "Hogy beleférjen a keretbe: legfeljebb {{amount}}/nap a következő {{days}} napban",
       "noRoom": "Nincs mozgástér a keretben a következő {{days}} napra"

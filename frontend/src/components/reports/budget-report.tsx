@@ -565,7 +565,7 @@ function MonthsView({
                       )}
                     >
                       <span className={cn(over && !heat && 'text-rose-600 dark:text-rose-400')}>{line ? money(line.actual) : '—'}</span>
-                      <span className="block text-[11px] text-muted-foreground">
+                      <span className={cn('block text-[11px]', heat ? 'opacity-75' : 'text-muted-foreground')}>
                         {planned === null ? t('budgetReport.noBudget') : t('budgetReport.of', { amount: money(planned) })}
                       </span>
                     </button>
@@ -601,7 +601,7 @@ type Heat = 'low' | 'mid' | 'high'
 const HEAT_CLASS: Record<Heat, string> = {
   low: 'bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200',
   mid: 'bg-rose-200 text-rose-950 dark:bg-rose-900 dark:text-rose-100',
-  high: 'bg-rose-400 font-semibold text-rose-950 dark:bg-rose-700 dark:text-white',
+  high: 'bg-rose-300 font-semibold text-rose-950 dark:bg-rose-800 dark:text-white',
 }
 
 /** How far past its budget a closed month went: up to 5%, up to 20%, beyond. */

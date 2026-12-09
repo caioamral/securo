@@ -5933,6 +5933,7 @@
       "paceCloses": "Uzavrie na {{amount}}",
       "scheduledCloses": "Uzavrie na {{amount}} s naplánovaným",
       "paceHow": "{{actual}} doteraz + {{daily}}/deň × {{days}} dní + {{scheduled}} naplánované",
+      "paceHowNoScheduled": "{{actual}} doteraz + {{daily}}/deň × {{days}} dní",
       "scheduledHow": "{{actual}} doteraz + {{scheduled}} naplánované",
       "allowance": "Aby sa zmestil do rozpočtu: až {{amount}}/deň počas ďalších {{days}} dní",
       "noRoom": "V rozpočte nezostáva rezerva na ďalších {{days}} dní"

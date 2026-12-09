@@ -5899,6 +5899,7 @@
       "paceCloses": "Zamknie się na {{amount}}",
       "scheduledCloses": "Zamknie się na {{amount}} z zaplanowanymi",
       "paceHow": "{{actual}} do dziś + {{daily}}/dzień × {{days}} dni + {{scheduled}} zaplanowane",
+      "paceHowNoScheduled": "{{actual}} do dziś + {{daily}}/dzień × {{days}} dni",
       "scheduledHow": "{{actual}} do dziś + {{scheduled}} zaplanowane",
       "allowance": "Aby zmieścić się w budżecie: do {{amount}}/dzień przez następne {{days}} dni",
       "noRoom": "Brak zapasu w budżecie na następne {{days}} dni"

@@ -127,7 +127,7 @@ function PaceSummary({ data, money }: { data: BudgetReportCategoryDetail; money:
       </p>
       <p className="mt-0.5 text-xs text-muted-foreground">
         {kind === 'pace'
-          ? t('budgetReport.detail.paceHow', {
+          ? t(Number(data.scheduled ?? 0) > 0 ? 'budgetReport.detail.paceHow' : 'budgetReport.detail.paceHowNoScheduled', {
               actual: money(data.actual),
               daily: money(data.daily_typical),
               days,
