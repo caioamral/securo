@@ -162,3 +162,158 @@ async def test_the_route_answers_and_refuses_an_unknown_card(client: AsyncClient
 
     response = await client.get(f"/api/forecast/card-bills?account_id={test_account.id}", headers=auth_headers)
     assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_a_subscription_charged_while_pending_is_not_expected_again(session):
+    user_id, ws, [card] = await _workspace(session)
+    for month in range(7, 11):
+        session.add(_card_tx(user_id, ws, card, "EBN*SPOTIFY", "21.90", date(2026, month, 25)))
+    # Charged early this month and not posted yet: its next charge (Nov 25,
+    # counted from the last posted one) would land on the same bill.
+    pending = _card_tx(user_id, ws, card, "EBN*SPOTIFY", "21.90", date(2026, 11, 19))
+    pending.status = "pending"
+    session.add(pending)
+    await session.commit()
+
+    bill = (await build_card_bills(session, ws.id, reference_date=TODAY)).bill
+
+    assert bill.totals.subscriptions_charged == Decimal("21.90")
+    assert bill.totals.subscriptions_upcoming == Decimal("0.00")
+
+
+@pytest.mark.asyncio
+async def test_a_manual_installment_series_counts_each_installment_once(session):
+    user_id, ws, [card] = await _workspace(session)
+    series = uuid.uuid4()
+    # A manual series has a row for every installment, the future ones included.
+    for n, charged_on in enumerate([date(2026, 10, 15), date(2026, 11, 15), date(2026, 12, 15)], start=1):
+        session.add(
+            _card_tx(
+                user_id, ws, card, "SOFA", "400.00", charged_on,
+                installment_number=n, total_installments=3, installment_series_id=series,
+            )
+        )
+    await session.commit()
+
+    report = await build_card_bills(session, ws.id, reference_date=TODAY)
+    bills = {b.due_date: b for b in report.cards[0].bills}
+
+    assert report.bill.totals.installments_charged == Decimal("400.00")
+    nxt = bills[date(2027, 1, 10)]
+    assert (nxt.status, nxt.charged_total, nxt.upcoming_total) == ("future", Decimal("0.00"), Decimal("400.00"))
+    future = await build_card_bills(session, ws.id, card.id, date(2027, 1, 10), reference_date=TODAY)
+    [line] = future.bill.lines
+    assert (line.status, line.installment_number, line.total_installments) == ("upcoming", 3, 3)
+    assert line.transaction_id is not None  # the series' own row, not a projection
+
+
+@pytest.mark.asyncio
+async def test_a_foreign_purchase_counts_what_the_card_charged(session):
+    user_id, ws, [card] = await _workspace(session)
+    tx = _card_tx(user_id, ws, card, "OPENAI *CHATGPT", "20.00", date(2026, 11, 8))
+    tx.currency = "USD"
+    tx.amount_account = Decimal("118.40")
+    session.add(tx)
+    await session.commit()
+
+    report = await build_card_bills(session, ws.id, reference_date=TODAY)
+
+    assert report.bill.totals.one_off == Decimal("118.40")
+    assert report.unconverted_currencies == []
+
+
+@pytest.mark.asyncio
+async def test_a_purchase_on_the_close_day_goes_to_the_next_bill(session):
+    user_id, ws, [card] = await _workspace(session)
+    session.add(_card_tx(user_id, ws, card, "LOJA FECHAMENTO", "90.00", date(2026, 11, 3)))
+    session.add(_card_tx(user_id, ws, card, "LOJA VESPERA", "60.00", date(2026, 11, 2)))
+    await session.commit()
+
+    report = await build_card_bills(session, ws.id, reference_date=TODAY)
+    bills = {b.due_date: b for b in report.cards[0].bills}
+
+    assert [ln.description for ln in report.bill.lines] == ["LOJA FECHAMENTO"]
+    assert bills[date(2026, 11, 10)].charged_total == Decimal("60.00")
+
+
+@pytest.mark.asyncio
+async def test_ignored_rows_are_left_out(session):
+    user_id, ws, [card] = await _workspace(session)
+    session.add(_card_tx(user_id, ws, card, "LOJA", "50.00", date(2026, 11, 10)))
+    session.add(_card_tx(user_id, ws, card, "DUPLICADA", "50.00", date(2026, 11, 10), is_ignored=True))
+    await session.commit()
+
+    bill = (await build_card_bills(session, ws.id, reference_date=TODAY)).bill
+
+    assert [ln.description for ln in bill.lines] == ["LOJA"]
+
+
+@pytest.mark.asyncio
+async def test_a_card_without_cycle_days_follows_the_assumed_cycle(session):
+    user_id, ws, [card] = await _workspace(session)
+    card.statement_close_day = card.payment_due_day = None
+    # Stored as the purchase date, as for any card without cycle days.
+    session.add(_tx(user_id, ws, card, "LOJA", "70.00", date(2026, 11, 10)))
+    await session.commit()
+
+    report = await build_card_bills(session, ws.id, reference_date=TODAY)
+
+    assert report.cards[0].assumed_cycle is True
+    # Closes on the 1st, due on the 10th of the next month.
+    assert report.bill.due_date == date(2026, 12, 10)
+    assert report.bill.close_date == date(2026, 12, 1)
+    assert report.bill.period_start == date(2026, 11, 1)
+    assert report.bill.charged_total == Decimal("70.00")
+
+
+@pytest.mark.asyncio
+async def test_closed_cards_and_other_workspaces_cards_are_not_shown(session):
+    user_id, ws, [card, closed] = await _workspace(session, cards=("Ativo", "Encerrado"))
+    closed.is_closed = True
+    _, other_ws, [foreign] = await _workspace(session, cards=("Alheio",))
+    await session.commit()
+
+    report = await build_card_bills(session, ws.id, reference_date=TODAY)
+
+    assert [c.name for c in report.cards] == ["Ativo"]
+    for not_ours in (closed.id, foreign.id):
+        with pytest.raises(CardNotFound):
+            await build_card_bills(session, ws.id, not_ours, reference_date=TODAY)
+
+
+@pytest.mark.asyncio
+async def test_categories_add_up_to_the_bill(session):
+    user_id, ws, [card] = await _workspace(session)
+    cats = [Category(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name=n) for n in ("A", "B")]
+    session.add_all(cats)
+    session.add(_card_tx(user_id, ws, card, "LOJA 1/3", "100.00", date(2026, 11, 5), category_id=cats[0].id))
+    session.add(_card_tx(user_id, ws, card, "MERCADO", "80.00", date(2026, 11, 6), category_id=cats[1].id))
+    session.add(_card_tx(user_id, ws, card, "SEM CATEGORIA", "15.00", date(2026, 11, 7)))
+    session.add(_card_tx(user_id, ws, card, "ESTORNO", "5.00", date(2026, 11, 8), type="credit", category_id=cats[1].id))
+    await session.commit()
+
+    bill = (await build_card_bills(session, ws.id, reference_date=TODAY)).bill
+
+    for field in ("installments_charged", "one_off", "credits", "total"):
+        assert sum(getattr(c, field) for c in bill.categories) == getattr(bill.totals, field)
+    assert bill.totals.total == bill.projected_total == Decimal("190.00")
+    assert None in {c.category_id for c in bill.categories}
+
+
+@pytest.mark.asyncio
+async def test_a_viewer_reads_a_cards_bills(client: AsyncClient, viewer_auth_headers, test_user, test_workspace, session):
+    card = Account(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Cartão", type="credit_card",
+        balance=Decimal("0"), currency="BRL", statement_close_day=CLOSE_DAY, payment_due_day=DUE_DAY,
+    )
+    session.add(card)
+    await session.commit()
+
+    response = await client.get(f"/api/forecast/card-bills?account_id={card.id}", headers=viewer_auth_headers)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["account_id"] == str(card.id)
+    assert [c["name"] for c in body["cards"]] == ["Cartão"]
+    assert body["bill"]["status"] == "open"

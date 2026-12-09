@@ -71,6 +71,19 @@ describe('CardBillsOverview', () => {
     expect(api.recurring.cardBills).toHaveBeenLastCalledWith('black', undefined)
   })
 
+  it('says when a bill is empty and when a currency has no rate', async () => {
+    const base = response('azul')
+    api.recurring.cardBills.mockResolvedValue({
+      ...base,
+      bill: { ...base.bill, totals: zero, categories: [], lines: [], charged_total: '0', upcoming_total: '0', projected_total: '0' },
+      unconverted_currencies: ['USD'],
+    })
+    renderWithProviders(<CardBillsOverview />)
+    expect(await screen.findByText(t('cardBills.empty'))).toBeInTheDocument()
+    expect(screen.getByText(t('cardBills.unconverted', { currencies: 'USD' }))).toBeInTheDocument()
+    expect(screen.queryByText(t('cardBills.byCategory'))).not.toBeInTheDocument()
+  })
+
   it('says when there is no card', async () => {
     api.recurring.cardBills.mockResolvedValue({ workspace_id: 'ws-1', currency: 'BRL', cards: [], account_id: null, bill: null, unconverted_currencies: [] })
     renderWithProviders(<CardBillsOverview />)
