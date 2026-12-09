@@ -172,9 +172,17 @@ Passos para verificar, e quais testes foram rodados.
 
 ### README
 
-- Toda PR que cria ou muda uma funcionalidade atualiza o `README.md` no mesmo commit ou na mesma PR: a lista em **Features** (uma linha por funcionalidade, curta, no estilo das que já estão lá), e **Optional capabilities** quando houver um novo interruptor opcional. Correções que não mudam o que o app faz não mexem no README.
 - O README continua em **inglês**, mesmo com a PR em português.
-- Na descrição da PR, em "Detalhes técnicos", diga o que mudou no README (ou "README sem mudança" e por quê).
+- Quando a PR cria uma funcionalidade ou muda o que uma faz, atualize a lista **Features** do README (a mesma que vem do upstream): acrescente ou ajuste a linha da funcionalidade, com o estado atual e os links das PRs que a fizeram. Um interruptor opcional novo entra também em **Optional capabilities**. Correções acrescentam só o parágrafo do changelog.
+- **Toda PR ganha um parágrafo novo no Changelog** (seção This fork → Changelog do README), no topo, nunca reescrevendo os anteriores:
+
+```markdown
+**AAAA-MM-DD · [#N](https://github.com/caioamral/securo/pull/N) · Nome da funcionalidade: o que mudou.** Um parágrafo curto dizendo o que muda para quem usa o app (a regra nova, a tela nova, o que deixou de acontecer).
+```
+
+  - A data é a do dia em que a PR foi aberta, em UTC. Se o merge sair em outro dia, corrija a data antes do merge.
+  - O número da PR só existe depois que ela é aberta: abra a PR e depois faça o commit com o parágrafo já com o número certo.
+- Na descrição da PR, em "Detalhes técnicos", diga o que mudou no README.
 
 ### Merge
 

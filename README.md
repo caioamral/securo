@@ -48,14 +48,21 @@ Open [http://localhost:3000](http://localhost:3000) and create an account. That'
 ## Features
 
 - Multi-account management with running balances
-- Transaction management with search, filters, and CSV export
-- File import (OFX, QIF, CAMT, CSV)
-- Auto-categorization rules engine
-- Recurring transactions, budgets, and loan/financing tracking
+- Transaction management with search, filters, and CSV export; the sidebar shows how many transactions have no category, and "Show pending" lists them in one click ([#4](https://github.com/caioamral/securo/pull/4))
+- File import (OFX, QIF, CAMT, CSV); a card statement with an installment column (C6 format) imports each installment in its own month ([#9](https://github.com/caioamral/securo/pull/9))
+- Auto-categorization rules engine; after a category is corrected, Securo offers to create the rule for that description ([#2](https://github.com/caioamral/securo/pull/2)). An optional script creates a Brazilian category pack, 21 groups and 119 categories in Portuguese ([#1](https://github.com/caioamral/securo/pull/1))
+- Recurring transactions, with Subscriptions and Installments tabs: card subscriptions with monthly and yearly cost and price rises, and installment purchases with what they commit in the next six months, "8 of 10", end date and category, both renamable. Detection handles several plans of one merchant, purchases a bank describes differently, and purchases paid off early ([#3](https://github.com/caioamral/securo/pull/3), [#6](https://github.com/caioamral/securo/pull/6)–[#9](https://github.com/caioamral/securo/pull/9), [#11](https://github.com/caioamral/securo/pull/11), [#12](https://github.com/caioamral/securo/pull/12), [#14](https://github.com/caioamral/securo/pull/14), [#30](https://github.com/caioamral/securo/pull/30))
+- Budgets split between what is paid from the accounts and what goes on a card, beside each category's usual amount and the last six months ([#26](https://github.com/caioamral/securo/pull/26), [#27](https://github.com/caioamral/securo/pull/27))
+- Loan/financing tracking
 - Goals and savings targets with progress tracking
-- Asset management with valuation tracking and growth rules
+- Splits with people right from the transaction dialog, without a group, alongside shared expense groups, with who owes what in one screen ([#2](https://github.com/caioamral/securo/pull/2), [#13](https://github.com/caioamral/securo/pull/13), [#28](https://github.com/caioamral/securo/pull/28))
+- Asset management with valuation tracking and growth rules, and net worth under Assets ([#28](https://github.com/caioamral/securo/pull/28))
 - Portfolio performance: time-weighted returns, compared against market indices from Yahoo Finance and the Índice DI from the Central Bank of Brazil (Ipeadata as a fallback). These are only contacted when you search for or compare against an index; `PERFORMANCE_BENCHMARKS_ENABLED=false` turns them off
-- Reports: Net Worth and Income vs Expenses with category sparklines
+- Reports: Income vs Expenses with category sparklines, plus:
+  - **Cash plan**: how much money will be in the accounts to pay what is due, day by day and month by month, with card debt kept apart and each card arriving as its bill; bills estimated from installments, subscriptions and typical spending, budgeted categories planned by their budget, one-offs left out of the averages, and each month read as a cash sheet ([ADR 0079](docs/adr/0079-the-cash-plan-pays-cards-by-their-bills.md), [ADR 0080](docs/adr/0080-the-cash-plan-follows-the-budget.md); [#15](https://github.com/caioamral/securo/pull/15) and following)
+  - **Budget vs. actual**: each budgeted category against what was done, accounts and card apart; a category opens to explain the difference, including a guess at which transaction paid a recurring one ([ADR 0081](docs/adr/0081-budget-against-actual-by-accounts-and-cards.md); [#27](https://github.com/caioamral/securo/pull/27), [#35](https://github.com/caioamral/securo/pull/35)–[#37](https://github.com/caioamral/securo/pull/37))
+- Dashboard with insight widgets: month summary, cash forecast, upcoming commitments, who owes you, and a six-month trend ([#5](https://github.com/caioamral/securo/pull/5))
+- Sidebar organized in Accounts, Analysis, Planning and Setup; report tabs and sidebar links can be dragged into a new order ([#28](https://github.com/caioamral/securo/pull/28), [#34](https://github.com/caioamral/securo/pull/34))
 - Notifications in the app for what needs you, each kind on or off per person
 - Multi-currency support with automatic FX conversion
 - Multi-user support with workspaces, roles, and an admin panel
@@ -79,6 +86,90 @@ balance timing, including in cash mode.
 
 The calendar offers separate reporting-date and bank-date views. Moved rows
 retain their original bank date in the transaction list.
+
+## This fork
+
+This repository is a fork of [securo-finance/securo](https://github.com/securo-finance/securo). The feature list above includes what the fork adds, each with the pull requests that made it; the changelog below records every change, one paragraph per pull request. Upstream is merged in from time to time, so upstream features keep arriving here too.
+
+### Changelog
+
+One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
+
+**2026-12-09 · [#39](https://github.com/caioamral/securo/pull/39) · README: fork features and changelog.** Updates the Features list with what the fork adds, each with links to its pull requests, and adds this section with a changelog of one paragraph per merged pull request, reviewed back to the first one.
+
+**2026-12-09 · [#38](https://github.com/caioamral/securo/pull/38) · Pull request conventions for the fork.** Records in `AGENTS.md` how pull requests in this fork are written (in Portuguese, business description before the technical one, before and after screenshots), that the README is updated with every feature, and that merged branches are deleted. No change to the app.
+
+**2026-12-09 · [#37](https://github.com/caioamral/securo/pull/37) · Budget vs. actual: linked recurring folded away, past months, card bill.** In a category opened from Budget vs. actual, recurring occurrences that already came in fold into one "Already in" line; transactions are listed unexpected first, then guessed, then linked; card rows say which bill pays them; and past months open in the same window, with arrows to step through months.
+
+**2026-12-09 · [#36](https://github.com/caioamral/securo/pull/36) · Budget vs. actual: guess which transaction paid a recurring one.** An expected recurring occurrence with no linked transaction is matched to the most likely transaction (same category and month, within 5% of the amount and 10 days of the date) and shown as "probably in", with buttons to confirm the link, dismiss the guess, or unlink.
+
+**2026-12-09 · [#35](https://github.com/caioamral/securo/pull/35) · Budget vs. actual: open a category to trace the difference.** Clicking a category opens a dialog with budget against actual for the accounts and the card, where the budget came from, the recurring transactions expected and whether they came, and the transactions behind the actual.
+
+**2026-12-09 · [#34](https://github.com/caioamral/securo/pull/34) · Drag to reorder report tabs and sidebar links.** Report tabs can be dragged into a new order, saved per workspace; sidebar links can be dragged within their section, saved per person. Works with the mouse, touch and the keyboard.
+
+**2026-12-09 · [#33](https://github.com/caioamral/securo/pull/33) · Cash plan: sheet signs and mid-sized one-offs.** The `~` before estimated amounts, which read as a minus sign, is gone, and a negative opening balance shows in red. A category that did not repeat now leaves the averages from 0.5% of habitual spending, so a single car service no longer comes back every month.
+
+**2026-12-09 · [#32](https://github.com/caioamral/securo/pull/32) · Cash plan: zeroed budgets, one-offs against habits, posted installments.** A budget set to zero plans nothing for that category; the one-off threshold is measured on habitual spending only; and a bill shows the installments already posted apart from those still to come.
+
+**2026-12-09 · [#31](https://github.com/caioamral/securo/pull/31) · Cash plan: payee names, back-and-forth transfers, bills by bank name.** The day view shows payee names instead of tax ids; money that goes both ways with a person is no longer planned on a date; and a bill paid under the bank's name is matched to its card and broken down by category.
+
+**2026-12-09 · [#30](https://github.com/caioamral/securo/pull/30) · Installments paid off early.** A card purchase whose installments stopped coming for two months, while the card kept charging other things, counts as paid off and leaves the installments overview and the cash plan's bills.
+
+**2026-12-09 · [#29](https://github.com/caioamral/securo/pull/29) · Cash plan: the day view reads as the month.** The day view opens with the month's figures (money now, still to come in and to pay, lowest balance and its day, left at the month's end), then the chart, the coming days and what already happened.
+
+**2026-12-09 · [#28](https://github.com/caioamral/securo/pull/28) · Planning section, splits in one screen, net worth under Assets.** Budgets and Goals move to a new Planning section; Recurring and Splits move under Analysis; splits with people and in groups become one screen with two tabs; net worth moves from Reports to Assets.
+
+**2026-12-09 · [#27](https://github.com/caioamral/securo/pull/27) · Budget screen with accounts and card, and the Budget vs. actual report.** The Budgets page takes an accounts amount and a card amount per category, beside its usual amount, the last six months and how it was paid. A new Reports tab, Budget vs. actual, compares each category for a month or six months.
+
+**2026-12-09 · [#26](https://github.com/caioamral/securo/pull/26) · Budgets split between accounts and card in the cash plan.** Each budget can say how much of it is paid on a card. The accounts plan only the rest, and the card part goes into the card bills as "From the budget", so a card purchase is never counted twice.
+
+**2026-12-09 · [#25](https://github.com/caioamral/securo/pull/25) · Cash plan: the month under way day by day.** The day view replaces the agenda: each coming day with what is on it and the balance at its end, the undated part of the month spread over the days left, and what already happened this month.
+
+**2026-12-09 · [#24](https://github.com/caioamral/securo/pull/24) · Cash plan: each month as a cash sheet.** Each month opens as a sheet, like a spreadsheet: start, still to come in and still to pay line by line (card bills, budgeted categories, dated flows, averages), and what is left at the end.
+
+**2026-12-09 · [#22](https://github.com/caioamral/securo/pull/22) · Cash plan: estimates broken down by category.** Everyday spending and each card bill's estimated parts list their categories with how they are worked out; only large one-offs leave the average.
+
+**2026-12-08 · [#21](https://github.com/caioamral/securo/pull/21) · Cash plan: spending that did not repeat leaves the averages.** A category spent on in only one of the last three months no longer comes back as a third of itself every month, so a loan paid off or a single repair stops inflating the forecast.
+
+**2026-12-08 · [#20](https://github.com/caioamral/securo/pull/20) · Cash plan: income from the budget alone when income is budgeted.** In a month with budgeted income, the plan's income comes only from the budget, and dated income outside budgeted categories leaves that month.
+
+**2026-12-08 · [#19](https://github.com/caioamral/securo/pull/19) · Cash plan: budgeted income replaces the income average.** Budgeted income no longer adds on top of the average of income without a fixed day; the average only counts what goes beyond the budget.
+
+**2026-12-08 · [#18](https://github.com/caioamral/securo/pull/18) · Cash plan: budgeted categories planned by their budget.** A category with a budget is planned by it instead of its 90-day average, without counting recurring items in it twice, and discounting what already moved this month.
+
+**2026-12-08 · [#17](https://github.com/caioamral/securo/pull/17) · Cash plan: income without a regular day.** Income that arrives every month on varying days is counted as a 90-day daily average, so the forecast no longer projects spending with no income.
+
+**2026-12-08 · [#16](https://github.com/caioamral/securo/pull/16) · Upstream sync (6 updates).** Brings six upstream changes (rules suggestions queue, report tab scrolling, the assistant's first look, portfolio fixes) and renumbers the fork's migration and ADR to follow upstream's.
+
+**2026-12-08 · [#15](https://github.com/caioamral/securo/pull/15) · Cash plan.** A new Cash tab in Reports, beside Cash Flow: liquid money with card debt kept apart, each card arriving as its bill on the due date, bills estimated from installments, subscriptions and typical spending, day by day and month by month.
+
+**2026-12-08 · [#14](https://github.com/caioamral/securo/pull/14) · Installments that look alike stay apart.** Purchases from one shop with the same number of installments and first charge no longer collapse into one row when the list is sorted.
+
+**2026-12-08 · [#13](https://github.com/caioamral/securo/pull/13) · Splits: "Received" creates no transaction.** Marking a split as received clears the balance without creating a settlement credit in the account.
+
+**2026-12-08 · [#12](https://github.com/caioamral/securo/pull/12) · Each plan of a card brand at nearby prices is its own subscription.** A merchant billing several plans at close prices lists each plan instead of only one.
+
+**2026-12-08 · [#11](https://github.com/caioamral/securo/pull/11) · Installment categories and renaming.** Each installment shows its category, installments can be viewed by category, and installments and card subscriptions can be renamed for the whole workspace.
+
+**2026-12-08 · [#10](https://github.com/caioamral/securo/pull/10) · Upstream sync.** Merges upstream main into the fork, including its migrations.
+
+**2026-12-08 · [#9](https://github.com/caioamral/securo/pull/9) · Card statement installments on import.** A CSV card statement with an installment column (C6) imports each installment in its own month, keeping the purchase date, instead of dropping later installments as duplicates.
+
+**2026-12-08 · [#8](https://github.com/caioamral/securo/pull/8) · Each plan of a merchant is its own recurrence.** A merchant billing several plans at once is detected as several recurring items instead of one at the average price.
+
+**2026-12-07 · [#7](https://github.com/caioamral/securo/pull/7) · Subscription detection.** Google products (YouTube Premium, Google One plans) are listed apart, iFood Club is its own subscription, a price that rose once still counts, and two consecutive months at the same price count as a subscription.
+
+**2026-12-07 · [#6](https://github.com/caioamral/securo/pull/6) · One purchase stays together across installments.** Installments a bank describes with different dates or totals are grouped by card, merchant, installment count and first month, so a purchase is no longer split into several.
+
+**2026-12-07 · [#5](https://github.com/caioamral/securo/pull/5) · Dashboard insight widgets.** Five widgets on the home page: month summary, cash forecast, upcoming commitments, who owes you, and a six-month trend.
+
+**2026-12-07 · [#4](https://github.com/caioamral/securo/pull/4) · Pending count and "Show pending".** The Transactions link shows how many transactions have no category, and the filter bar gets a one-click toggle for them.
+
+**2026-12-07 · [#3](https://github.com/caioamral/securo/pull/3) · Subscriptions and Installments tabs.** The Recurring page gets three tabs: Subscriptions (monthly and yearly cost, price rises), Installments (what is committed in the next six months, "8 of 10", end date) and Scheduled (the existing list).
+
+**2026-12-07 · [#2](https://github.com/caioamral/securo/pull/2) · Quick splits with people, and rules from corrections.** Split an expense with people from the transaction dialog, with a Splits page for balances and payments; after correcting a category, offer to create a rule for that description.
+
+**2026-12-07 · [#1](https://github.com/caioamral/securo/pull/1) · Brazilian category pack.** An optional script that creates 21 category groups and 119 categories in Portuguese, with transfers, card payments and investments kept out of income and expense.
 
 ## Optional capabilities
 
