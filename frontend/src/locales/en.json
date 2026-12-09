@@ -1628,6 +1628,15 @@
     "suggestError": "Could not load suggestions. Try again in a moment.",
     "hiddenCategory": "Hidden",
     "average": "usually {{amount}}",
+    "splitDescription": "Set what you expect in each category: the part the accounts pay (cash, Pix, debit, bank slips) and the part that goes on a card.",
+    "accountsShort": "Accounts",
+    "cardShort": "Card",
+    "accountsFor": "{{category}}: paid from the accounts",
+    "cardFor": "{{category}}: paid on a card",
+    "paidAllCard": "usually all on a card",
+    "paidAllAccounts": "usually all from the accounts",
+    "paidSplit": "usually {{card}}% on a card · {{accounts}}% from the accounts",
+    "compareLink": "Compare with what happened in Reports → Budget vs. actual",
     "copyAction": "Copy previous month",
     "copyTitle": "Copy budgets",
     "copyDescription": "Copy the budgets of a source month into {{month}}.",
@@ -2782,7 +2791,8 @@
     "intervalHintWeekly": "Weekly",
     "intervalHintMonthly": "Monthly",
     "intervalHintYearly": "Yearly",
-    "cashPlan": "Cash"
+    "cashPlan": "Cash",
+    "budgetReport": "Budget vs. actual"
   },
   "payees": {
     "noPayeeFound": "No payee found.",
@@ -4925,7 +4935,8 @@
       "cashFlowHint": "Where your balance is heading.",
       "moneyMapHint": "How income flows into spending and savings.",
       "statementHint": "Income and expenses by category, month by month.",
-      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill."
+      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill.",
+      "budgetReportHint": "Each category's budget against what happened, from the accounts and on a card, month by month."
     },
     "dragToMove": "Drag to move {{name}}",
     "widthOf": "Width of {{name}}",
@@ -5556,6 +5567,9 @@
     "billInstallments": "Installments",
     "billSubscriptions": "Subscriptions",
     "billTypical": "Typical spending",
+    "billBudgeted": "From the budget",
+    "splitAccounts": "Accounts: {{planned}} · paid {{done}} · still due {{due}}",
+    "splitCard": "Card: {{planned}} · bought {{done}} · still to go on the bill {{due}}",
     "kind_income": "Income",
     "kind_recurring": "Every month",
     "kind_bill": "Card bill",
@@ -5595,5 +5609,33 @@
   "splits": {
     "tabPeople": "With people",
     "tabGroups": "In groups"
+  },
+  "budgetReport": {
+    "viewMonth": "Month",
+    "viewMonths": "Last 6 months",
+    "plannedOut": "Budgeted spending",
+    "actual": "Actual",
+    "actualUntil": "Actual up to {{date}}",
+    "usedShare": "{{percent}}% of the budget",
+    "unbudgeted": "Outside the budget",
+    "unbudgetedHint": "in categories with no budget",
+    "empty": "No budget and nothing spent this month.",
+    "inflow": "Income",
+    "outflow": "Spending",
+    "unbudgetedTitle": "No budget (spent anyway)",
+    "restIn": "Still to come in",
+    "restOut": "Left",
+    "colPlanned": "Budgeted",
+    "colActual": "Actual",
+    "plannedSplit": "budget: {{accounts}} from the accounts · {{card}} on a card",
+    "fromAccounts": "{{amount}} from the accounts",
+    "onCard": "{{amount}} on a card",
+    "nothingYet": "nothing yet",
+    "category": "Category",
+    "totalOut": "Total spent",
+    "of": "of {{amount}}",
+    "inTag": "in",
+    "noBudget": "no budget",
+    "how": "Actual is everything in the category that month: what left the accounts and what was spent on a card, on the purchase date. Card bill payments and moves between accounts are not counted. The budget is set on the Budgets page."
   }
 }

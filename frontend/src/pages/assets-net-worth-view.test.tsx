@@ -56,7 +56,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   api.assets.list.mockResolvedValue([])
   api.assets.archivedCount.mockResolvedValue({ count: 0 })
-  api.assets.portfolioTrend.mockResolvedValue([])
+  api.assets.portfolioTrend.mockResolvedValue({ assets: [], trend: [], total: 0 })
   api.assetGroups.list.mockResolvedValue([])
   api.currencies.list.mockResolvedValue([])
   api.fxRates.status.mockResolvedValue({})

@@ -1,13 +1,13 @@
 import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AlertCircle, CalendarIcon, Copy as CopyIcon, Repeat, Sparkles } from 'lucide-react'
 import { format } from 'date-fns'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { monthLabel, monthRange, shiftMonth } from '@/lib/month-utils'
-import { categories as categoriesApi, categoryGroups as groupsApi, budgets as budgetsApi, dashboard } from '@/lib/api'
+import { categories as categoriesApi, categoryGroups as groupsApi, budgets as budgetsApi, recurring as recurringApi } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,7 +17,6 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { MonthPicker } from '@/components/ui/monthpicker'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PageHeader } from '@/components/page-header'
-import { BudgetSpendingProgress } from '@/components/budget-spending-progress'
 import { BudgetCopyDialog } from '@/components/budget-copy-dialog'
 import { TransactionDrillDown } from '@/components/transaction-drill-down'
 import { CategoryIcon } from '@/components/category-icon'
@@ -29,7 +28,7 @@ import { useSidebarState } from '@/contexts/sidebar-state-context'
 import { cn } from '@/lib/utils'
 import { useEffectiveTimezone } from '@/hooks/use-timezone'
 import { resolveDateFnsLocale } from '@/lib/date-fns-locale'
-import { budgetDisplayAmount, parseBudgetDraft, planBudgetChange, type BudgetOperation } from '@/lib/budget-settings-utils'
+import { budgetDisplayAmount, budgetDisplayCard, parseBudgetDraft, planBudgetChange, type BudgetOperation } from '@/lib/budget-settings-utils'
 import { todayInTimezone } from '@/lib/date-utils'
 import { formatAmountInput, formatCurrency } from '@/lib/format'
 import type { BudgetSuggestion, Category } from '@/types'
@@ -76,6 +75,51 @@ function SpendHistory({ values, labels }: { values: number[]; labels: string[] }
   )
 }
 
+/** One of a category's two amounts: what the accounts pay, or what goes on a card. */
+function AmountInput({
+  label,
+  prefix,
+  masked,
+  invalid,
+  changed,
+  errorId,
+  disabled,
+  onFocus,
+  onBlur,
+  onChange,
+}: {
+  label: string
+  prefix: string
+  masked: string
+  invalid: boolean
+  changed: boolean
+  errorId?: string
+  disabled: boolean
+  onFocus: () => void
+  onBlur: () => void
+  onChange: (value: string) => void
+}) {
+  return (
+    <div className={`flex min-w-0 items-center gap-1 rounded-lg border bg-card px-2.5 focus-within:ring-2 focus-within:ring-primary ${invalid ? 'border-destructive' : changed ? 'border-primary/60' : 'border-border'}`}>
+      <span className="shrink-0 text-[11px] text-muted-foreground">{prefix}</span>
+      <input
+        type="text"
+        inputMode="decimal"
+        aria-label={label}
+        aria-invalid={invalid}
+        aria-describedby={errorId}
+        placeholder="0"
+        value={masked}
+        disabled={disabled}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-8 w-full min-w-0 bg-transparent text-end text-sm font-semibold tabular-nums text-foreground outline-none placeholder:text-muted-foreground/50 disabled:opacity-60"
+      />
+    </div>
+  )
+}
+
 export default function BudgetsPage() {
   const { t, i18n } = useTranslation()
   const id = useId()
@@ -116,11 +160,14 @@ export default function BudgetsPage() {
     setSearchParams(next)
   }
   // Drafts are per month: switching month starts from what is saved there.
-  type DraftState = { month: string; drafts: Record<string, string>; recurring: Record<string, boolean> }
-  const emptyDrafts = (): DraftState => ({ month: selectedMonth, drafts: {}, recurring: {} })
+  // Each category takes two amounts: what the accounts pay and what goes on a
+  // card (ADR 0080). The limit stored is their sum, the card part beside it.
+  type DraftState = { month: string; drafts: Record<string, string>; cardDrafts: Record<string, string>; recurring: Record<string, boolean> }
+  const emptyDrafts = (): DraftState => ({ month: selectedMonth, drafts: {}, cardDrafts: {}, recurring: {} })
   const [draftState, setDraftState] = useState<DraftState>(emptyDrafts)
   const current = draftState.month === selectedMonth ? draftState : emptyDrafts()
   const drafts = current.drafts
+  const cardDrafts = current.cardDrafts
 
   const fmt = (amount: number) => mask(formatCurrency(amount, userCurrency, locale))
 
@@ -128,15 +175,13 @@ export default function BudgetsPage() {
     queryKey: ['budgets', selectedMonth],
     queryFn: () => budgetsApi.list(monthParam),
   })
-  const { data: spending, isPending: spendingPending, isError: spendingError, refetch: refetchSpending } = useQuery({
-    queryKey: ['dashboard', 'spending', selectedMonth, activeAccountIds],
-    queryFn: () => dashboard.spendingByCategory(monthParam, activeAccountIds ?? undefined),
+  // How each category was paid lately, to help split its budget.
+  const { data: report } = useQuery({
+    queryKey: ['budget-report', 'mix'],
+    queryFn: () => recurringApi.budgetReport(undefined, 1),
     enabled: !noAccounts,
   })
-  const spendingAvailable = noAccounts || (!spendingPending && !spendingError)
-  const spendingByCategory = new Map(
-    (noAccounts ? [] : spending ?? []).map((item) => [item.category_id, item.projected_total]),
-  )
+  const paymentMix = new Map((report?.payment_mix ?? []).map((mix) => [mix.category_id, mix]))
   const { data: budgetSeries } = useQuery({
     queryKey: ['budgets', 'series'],
     queryFn: () => budgetsApi.list(),
@@ -171,16 +216,29 @@ export default function BudgetsPage() {
     const budget = budgetByCategory.get(categoryId)
     return budget ? budgetDisplayAmount(budget) : 0
   }
-  const draftFor = (categoryId: string) => drafts[categoryId] ?? (savedAmount(categoryId) > 0 ? formatAmountInput(savedAmount(categoryId), locale) : '')
+  const savedCard = (categoryId: string) => {
+    const budget = budgetByCategory.get(categoryId)
+    return budget && savedAmount(categoryId) > 0 ? Math.min(budgetDisplayCard(budget), savedAmount(categoryId)) : 0
+  }
+  const savedAccounts = (categoryId: string) => Math.round((savedAmount(categoryId) - savedCard(categoryId)) * 100) / 100
+  const draftFor = (categoryId: string) => drafts[categoryId] ?? (savedAccounts(categoryId) > 0 ? formatAmountInput(savedAccounts(categoryId), locale) : '')
+  const cardDraftFor = (categoryId: string) => cardDrafts[categoryId] ?? (savedCard(categoryId) > 0 ? formatAmountInput(savedCard(categoryId), locale) : '')
   // New budgets repeat every month unless switched off, like the old add dialog's default.
   const recurringFor = (categoryId: string) => current.recurring[categoryId] ?? budgetByCategory.get(categoryId)?.is_recurring ?? true
-  const parsedDraftFor = (categoryId: string) => parseBudgetDraft(draftFor(categoryId), locale)
+  const parsedCardFor = (categoryId: string) => parseBudgetDraft(cardDraftFor(categoryId), locale)
+  // The limit: the accounts' part plus the card's, or null while either is invalid.
+  const parsedDraftFor = (categoryId: string) => {
+    const accounts = parseBudgetDraft(draftFor(categoryId), locale)
+    const card = parsedCardFor(categoryId)
+    return accounts === null || card === null ? null : Math.round((accounts + card) * 100) / 100
+  }
   const planFor = (categoryId: string) => {
     const amount = parsedDraftFor(categoryId)
     if (amount === null) return []
     return planBudgetChange({
       categoryId,
       amount,
+      cardAmount: parsedCardFor(categoryId) ?? 0,
       recurring: recurringFor(categoryId),
       current: budgetByCategory.get(categoryId),
       series: (budgetSeries ?? []).filter((budget) => budget.category_id === categoryId),
@@ -202,7 +260,7 @@ export default function BudgetsPage() {
 
   // Only plan categories the user edited in this month. Merely opening a
   // month must never turn stored zero tombstones into delete operations.
-  const dirtyCategoryIds = new Set([...Object.keys(drafts), ...Object.keys(current.recurring)])
+  const dirtyCategoryIds = new Set([...Object.keys(drafts), ...Object.keys(cardDrafts), ...Object.keys(current.recurring)])
   const operations = allCategories.flatMap((category) => dirtyCategoryIds.has(category.id) ? planFor(category.id) : [])
   const changedCategories = new Set(allCategories.filter((category) => dirtyCategoryIds.has(category.id) && planFor(category.id).length > 0).map((category) => category.id))
   const invalidCategories = new Set(allCategories.filter((category) => parsedDraftFor(category.id) === null).map((category) => category.id))
@@ -223,6 +281,8 @@ export default function BudgetsPage() {
     })
   const setDraft = (categoryId: string, value: string) =>
     updateDrafts((state) => ({ drafts: { ...state.drafts, [categoryId]: value } }))
+  const setCardDraft = (categoryId: string, value: string) =>
+    updateDrafts((state) => ({ cardDrafts: { ...state.cardDrafts, [categoryId]: value } }))
   const toggleRecurring = (categoryId: string) =>
     updateDrafts((state) => ({ recurring: { ...state.recurring, [categoryId]: !recurringFor(categoryId) } }))
 
@@ -317,7 +377,7 @@ export default function BudgetsPage() {
       <SectionCard>
         <SectionHeader
           title={t('budgets.monthBudgets', { month: monthTitle })}
-          description={t('budgets.spendingDescription')}
+          description={t('budgets.splitDescription')}
           action={canWrite ? (
             <Button variant="outline" size="sm" className="gap-1.5 h-8" onClick={() => { setSuggestEdits({}); setSuggestOpen(true) }}>
               <Sparkles size={13} /> {t('budgets.suggest')}
@@ -325,6 +385,9 @@ export default function BudgetsPage() {
           ) : undefined}
         />
 
+        <p className="border-b border-border px-4 py-2 text-xs sm:px-5">
+          <Link to="/reports?tab=budget_report" className="text-primary hover:underline">{t('budgets.compareLink')}</Link>
+        </p>
         {canWrite && !budgetsFetching && budgetsList?.length === 0 && allCategories.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/20 px-4 py-3 sm:px-5">
             <div className="min-w-0">
@@ -334,12 +397,6 @@ export default function BudgetsPage() {
             <Button variant="outline" size="sm" className="gap-1.5 h-8" onClick={() => setCopyOpen(true)}>
               <CopyIcon size={13} /> {t('budgets.copyAction')}
             </Button>
-          </div>
-        )}
-        {spendingError && !noAccounts && (
-          <div role="alert" className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 text-sm text-destructive">
-            <span>{t('budgets.spendingError')}</span>
-            <Button variant="outline" size="sm" onClick={() => { void refetchSpending() }}>{t('common.retry')}</Button>
           </div>
         )}
         {budgetsError || categoriesError || groupsError ? (
@@ -362,13 +419,10 @@ export default function BudgetsPage() {
                   const values = history ? [...history].reverse().map((rows) => rows.find((row) => row.category_id === category.id)?.actual_amount ?? 0) : []
                   const changed = changedCategories.has(category.id)
                   const recurring = recurringFor(category.id)
-                  const spent = spendingByCategory.get(category.id) ?? 0
-                  // Preview the valid draft limit, just like the live total below.
-                  // No edit is persisted until the user presses Save.
-                  const limit = parsedDraftFor(category.id)
-                  const percentage = limit !== null && limit > 0 ? Math.round(spent / limit * 1000) / 10 : 0
+                  const mix = paymentMix.get(category.id)
+                  const cardShare = mix ? Math.round(Number(mix.card_share) * 100) : null
                   return (
-                    <div key={category.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] md:grid-cols-[minmax(0,1fr)_auto_minmax(8rem,12rem)_auto_8rem] items-center gap-x-2 gap-y-2 md:gap-x-3 px-4 sm:px-5 py-2.5">
+                    <div key={category.id} className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_auto_8rem_8rem] items-center gap-x-2 gap-y-2 md:gap-x-3 px-4 sm:px-5 py-2.5">
                       <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-3">
                         <CategoryIcon icon={category.icon} color={category.color} size="md" />
                         <div className="min-w-0 flex-1">
@@ -384,22 +438,23 @@ export default function BudgetsPage() {
                             {category.name}
                           </button>
                           {category.is_hidden && <span className="block text-[11px] text-muted-foreground">{t('budgets.hiddenCategory')}</span>}
-                          {suggestion && <p className="text-[11px] text-muted-foreground tabular-nums">{t('budgets.average', { amount: fmt(Number(suggestion.suggested_amount)) })}</p>}
+                          {(suggestion || cardShare !== null) && (
+                            <p className="text-[11px] text-muted-foreground tabular-nums">
+                              {[
+                                suggestion ? t('budgets.average', { amount: fmt(Number(suggestion.suggested_amount)) }) : null,
+                                cardShare === null ? null
+                                  : cardShare >= 100 ? t('budgets.paidAllCard')
+                                    : cardShare <= 0 ? t('budgets.paidAllAccounts')
+                                      : t('budgets.paidSplit', { card: cardShare, accounts: 100 - cardShare }),
+                              ].filter(Boolean).join(' · ')}
+                            </p>
+                          )}
                           {invalidCategories.has(category.id) && <p id={`budget-error-${category.id}`} role="alert" className="text-[11px] text-destructive">{t('budgets.invalidAmount')}</p>}
                         </div>
                       </div>
                       {values.length > 0 && (
                         <SpendHistory values={values} labels={values.map((value, index) => `${historyLabels[index]}: ${fmt(value)}`)} />
                       )}
-                      <div className="col-span-3 row-start-2 min-w-0 ps-11 md:col-span-1 md:col-start-3 md:row-start-1 md:ps-0">
-                        <p className="mb-1 text-xs text-muted-foreground">
-                          {t('budgets.spending')}{' '}
-                          <span className="text-sm font-normal tabular-nums text-foreground break-words">{spendingAvailable ? fmt(spent) : '—'}</span>
-                        </p>
-                        {spendingAvailable && limit !== null && limit > 0 && (
-                          <BudgetSpendingProgress categoryName={category.name} percentage={percentage} budgetAmount={limit} currency={userCurrency} showBudgetLabel={false} />
-                        )}
-                      </div>
                       <button
                         type="button"
                         aria-pressed={recurring}
@@ -407,25 +462,34 @@ export default function BudgetsPage() {
                         title={t('budgets.repeatEveryMonth')}
                         disabled={!canWrite}
                         onClick={() => toggleRecurring(category.id)}
-                        className={`col-start-2 row-start-1 md:col-start-4 p-1.5 rounded-md transition-colors disabled:opacity-60 ${recurring ? 'text-primary bg-primary/10 hover:bg-primary/15' : 'text-muted-foreground/60 hover:text-foreground hover:bg-muted'}`}
+                        className={`col-start-2 row-start-1 md:col-start-3 justify-self-end p-1.5 rounded-md transition-colors disabled:opacity-60 ${recurring ? 'text-primary bg-primary/10 hover:bg-primary/15' : 'text-muted-foreground/60 hover:text-foreground hover:bg-muted'}`}
                       >
                         <Repeat size={13} />
                       </button>
-                      <div className={`col-start-3 row-start-1 md:col-start-5 flex w-24 md:w-32 min-w-0 items-center rounded-lg border bg-card px-2.5 focus-within:ring-2 focus-within:ring-primary ${invalidCategories.has(category.id) ? 'border-destructive' : changed ? 'border-primary/60' : 'border-border'}`}>
-                        <span className="text-xs text-muted-foreground">{formatCurrency(0, userCurrency, locale).replace(/[\d.,\s]/g, '')}</span>
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          aria-label={t('budgets.budgetFor', { category: category.name })}
-                          aria-invalid={invalidCategories.has(category.id)}
-                          aria-describedby={invalidCategories.has(category.id) ? `budget-error-${category.id}` : undefined}
-                          placeholder="0"
-                          value={privacyMode && focusedCategoryId !== category.id && draft ? mask(draft) : draft}
+                      <div className="col-span-2 row-start-2 grid grid-cols-2 gap-2 ps-11 md:col-span-2 md:col-start-4 md:row-start-1 md:ps-0">
+                        <AmountInput
+                          label={t('budgets.accountsFor', { category: category.name })}
+                          prefix={t('budgets.accountsShort')}
+                          masked={privacyMode && focusedCategoryId !== `${category.id}:accounts` && !!draft ? mask(draft) : draft}
+                          invalid={parseBudgetDraft(draft, locale) === null}
+                          changed={changed}
+                          errorId={invalidCategories.has(category.id) ? `budget-error-${category.id}` : undefined}
                           disabled={!canWrite}
-                          onFocus={() => setFocusedCategoryId(category.id)}
+                          onFocus={() => setFocusedCategoryId(`${category.id}:accounts`)}
                           onBlur={() => setFocusedCategoryId(null)}
-                          onChange={(event) => setDraft(category.id, event.target.value)}
-                          className="h-8 w-full min-w-0 bg-transparent text-end text-sm font-semibold tabular-nums text-foreground outline-none placeholder:text-muted-foreground/50 disabled:opacity-60"
+                          onChange={(value) => setDraft(category.id, value)}
+                        />
+                        <AmountInput
+                          label={t('budgets.cardFor', { category: category.name })}
+                          prefix={t('budgets.cardShort')}
+                          masked={privacyMode && focusedCategoryId !== `${category.id}:card` && !!cardDraftFor(category.id) ? mask(cardDraftFor(category.id)) : cardDraftFor(category.id)}
+                          invalid={parsedCardFor(category.id) === null}
+                          changed={changed}
+                          errorId={invalidCategories.has(category.id) ? `budget-error-${category.id}` : undefined}
+                          disabled={!canWrite}
+                          onFocus={() => setFocusedCategoryId(`${category.id}:card`)}
+                          onBlur={() => setFocusedCategoryId(null)}
+                          onChange={(value) => setCardDraft(category.id, value)}
                         />
                       </div>
                     </div>

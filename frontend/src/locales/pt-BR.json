@@ -1634,6 +1634,15 @@
     "suggestError": "Não foi possível carregar as sugestões. Tente novamente em instantes.",
     "hiddenCategory": "Oculta",
     "average": "normalmente {{amount}}",
+    "splitDescription": "Informe o que espera em cada categoria: a parte paga pelas contas (dinheiro, Pix, débito, boleto) e a parte que vai no cartão.",
+    "accountsShort": "Contas",
+    "cardShort": "Cartão",
+    "accountsFor": "{{category}}: pago pelas contas",
+    "cardFor": "{{category}}: pago no cartão",
+    "paidAllCard": "costuma ir toda no cartão",
+    "paidAllAccounts": "costuma sair toda pelas contas",
+    "paidSplit": "costuma pagar {{card}}% no cartão · {{accounts}}% pelas contas",
+    "compareLink": "Compare com o que aconteceu em Relatórios → Orçado × Realizado",
     "copyAction": "Copiar mês anterior",
     "copyTitle": "Copiar orçamentos",
     "copyDescription": "Copie os orçamentos de um mês de origem para {{month}}.",
@@ -2791,7 +2800,8 @@
     "intervalHintWeekly": "Semanal",
     "intervalHintMonthly": "Mensal",
     "intervalHintYearly": "Anual",
-    "cashPlan": "Caixa"
+    "cashPlan": "Caixa",
+    "budgetReport": "Orçado × Realizado"
   },
   "payees": {
     "noPayeeFound": "Nenhuma pessoa encontrada.",
@@ -4940,7 +4950,8 @@
       "cashFlowHint": "Para onde o seu saldo está indo.",
       "moneyMapHint": "Como a receita se divide entre gastos e poupança.",
       "statementHint": "Receitas e despesas por categoria, mês a mês.",
-      "cashPlanHint": "O dinheiro nas suas contas para pagar o que vence: dia a dia neste mês e mês a mês à frente, cada cartão como a sua fatura."
+      "cashPlanHint": "O dinheiro nas suas contas para pagar o que vence: dia a dia neste mês e mês a mês à frente, cada cartão como a sua fatura.",
+      "budgetReportHint": "O orçamento de cada categoria contra o que aconteceu, pelas contas e no cartão, mês a mês."
     },
     "dragToMove": "Arraste para mover {{name}}",
     "widthOf": "Largura de {{name}}",
@@ -5582,6 +5593,9 @@
     "billInstallments": "Parcelas",
     "billSubscriptions": "Assinaturas",
     "billTypical": "Gasto típico",
+    "billBudgeted": "Do orçamento",
+    "splitAccounts": "Contas: {{planned}} · já pago {{done}} · falta {{due}}",
+    "splitCard": "Cartão: {{planned}} · já gasto {{done}} · ainda vai na fatura {{due}}",
     "kind_income": "Entrada",
     "kind_recurring": "Todo mês",
     "kind_bill": "Fatura",
@@ -5621,5 +5635,33 @@
   "splits": {
     "tabPeople": "Com pessoas",
     "tabGroups": "Em grupos"
+  },
+  "budgetReport": {
+    "viewMonth": "Mês",
+    "viewMonths": "Últimos 6 meses",
+    "plannedOut": "Saídas orçadas",
+    "actual": "Realizado",
+    "actualUntil": "Realizado até {{date}}",
+    "usedShare": "{{percent}}% do orçado",
+    "unbudgeted": "Fora do orçamento",
+    "unbudgetedHint": "em categorias sem orçamento",
+    "empty": "Sem orçamento e nada gasto neste mês.",
+    "inflow": "Entradas",
+    "outflow": "Saídas",
+    "unbudgetedTitle": "Sem orçamento (gasto mesmo assim)",
+    "restIn": "Falta entrar",
+    "restOut": "Resta",
+    "colPlanned": "Orçado",
+    "colActual": "Realizado",
+    "plannedSplit": "orçado: {{accounts}} pelas contas · {{card}} no cartão",
+    "fromAccounts": "{{amount}} pelas contas",
+    "onCard": "{{amount}} no cartão",
+    "nothingYet": "nada ainda",
+    "category": "Categoria",
+    "totalOut": "Total gasto",
+    "of": "de {{amount}}",
+    "inTag": "entrada",
+    "noBudget": "sem orçamento",
+    "how": "Realizado é tudo da categoria no mês: o que saiu das contas e o que foi gasto no cartão, na data da compra. Pagamentos de fatura e transferências entre contas não contam. O orçamento é configurado na tela de Orçamentos."
   }
 }

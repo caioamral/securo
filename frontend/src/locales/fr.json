@@ -1634,6 +1634,15 @@
     "suggestError": "Impossible de charger les suggestions. Réessayez dans un instant.",
     "hiddenCategory": "Masquée",
     "average": "d'habitude {{amount}}",
+    "splitDescription": "Indiquez ce que vous prévoyez dans chaque catégorie : la part payée par les comptes (espèces, virement, débit) et la part payée par carte.",
+    "accountsShort": "Comptes",
+    "cardShort": "Carte",
+    "accountsFor": "{{category}} : payé par les comptes",
+    "cardFor": "{{category}} : payé par carte",
+    "paidAllCard": "d'habitude tout par carte",
+    "paidAllAccounts": "d'habitude tout par les comptes",
+    "paidSplit": "d'habitude {{card}} % par carte · {{accounts}} % par les comptes",
+    "compareLink": "Comparez avec ce qui s'est passé dans Rapports → Budget vs réel",
     "copyAction": "Copier le mois précédent",
     "copyTitle": "Copier les budgets",
     "copyDescription": "Copiez les budgets d'un mois source vers {{month}}.",
@@ -2791,7 +2800,8 @@
     "intervalHintWeekly": "Hebdomadaire",
     "intervalHintMonthly": "Mensuel",
     "intervalHintYearly": "Annuel",
-    "cashPlan": "Trésorerie"
+    "cashPlan": "Trésorerie",
+    "budgetReport": "Budget vs réel"
   },
   "payees": {
     "noPayeeFound": "Aucun bénéficiaire trouvé.",
@@ -4940,7 +4950,8 @@
       "cashFlowHint": "Où va votre solde.",
       "moneyMapHint": "Comment les revenus se répartissent entre dépenses et épargne.",
       "statementHint": "Revenus et dépenses par catégorie, mois par mois.",
-      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill."
+      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill.",
+      "budgetReportHint": "Le budget de chaque catégorie face à ce qui s'est passé, par les comptes et par carte, mois par mois."
     },
     "dragToMove": "Faites glisser pour déplacer {{name}}",
     "widthOf": "Largeur de {{name}}",
@@ -5582,6 +5593,9 @@
     "billInstallments": "Installments",
     "billSubscriptions": "Subscriptions",
     "billTypical": "Typical spending",
+    "billBudgeted": "Du budget",
+    "splitAccounts": "Comptes : {{planned}} · payé {{done}} · reste {{due}}",
+    "splitCard": "Carte : {{planned}} · dépensé {{done}} · encore sur le relevé {{due}}",
     "kind_income": "Income",
     "kind_recurring": "Every month",
     "kind_bill": "Relevé de carte",
@@ -5621,5 +5635,33 @@
   "splits": {
     "tabPeople": "Avec des personnes",
     "tabGroups": "En groupes"
+  },
+  "budgetReport": {
+    "viewMonth": "Mois",
+    "viewMonths": "6 derniers mois",
+    "plannedOut": "Dépenses budgétées",
+    "actual": "Réel",
+    "actualUntil": "Réel jusqu'au {{date}}",
+    "usedShare": "{{percent}} % du budget",
+    "unbudgeted": "Hors budget",
+    "unbudgetedHint": "dans des catégories sans budget",
+    "empty": "Aucun budget et rien dépensé ce mois-ci.",
+    "inflow": "Revenus",
+    "outflow": "Dépenses",
+    "unbudgetedTitle": "Sans budget (dépensé quand même)",
+    "restIn": "Reste à recevoir",
+    "restOut": "Reste",
+    "colPlanned": "Budgété",
+    "colActual": "Réel",
+    "plannedSplit": "budget : {{accounts}} par les comptes · {{card}} par carte",
+    "fromAccounts": "{{amount}} par les comptes",
+    "onCard": "{{amount}} par carte",
+    "nothingYet": "rien pour l'instant",
+    "category": "Catégorie",
+    "totalOut": "Total dépensé",
+    "of": "sur {{amount}}",
+    "inTag": "revenu",
+    "noBudget": "sans budget",
+    "how": "Le réel est tout ce qui concerne la catégorie dans le mois : ce qui est sorti des comptes et ce qui a été dépensé par carte, à la date d'achat. Les paiements de carte et les virements entre comptes ne comptent pas. Le budget se définit dans la page Budgets."
   }
 }

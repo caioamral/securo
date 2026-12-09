@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Query
@@ -7,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_async_session
 from app.core.workspace_context import WorkspaceContext, current_workspace, current_writable_workspace
 from app.schemas.forecast import (
+    BudgetReportResponse,
     CardRecurringResponse,
     CashflowForecastResponse,
     CashPlanResponse,
@@ -14,6 +16,7 @@ from app.schemas.forecast import (
 )
 from app.schemas.installments import InstallmentOverviewResponse
 from app.services import (
+    budget_report_service,
     cash_plan_service,
     card_recurring_service,
     cashflow_forecast_service,
@@ -67,6 +70,19 @@ async def get_cash_plan(
 ):
     """The money in the accounts day by day and month by month, card bills on their due dates."""
     return await cash_plan_service.build_cash_plan(session=session, workspace_id=ctx.workspace.id, months=months)
+
+
+@router.get("/budget-report", response_model=BudgetReportResponse)
+async def get_budget_report(
+    month: Optional[date] = Query(None, description="The last month shown (any day in it); default: this month"),
+    months: int = Query(1, ge=1, le=12, description="Months shown, ending at `month`"),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Budgeted against actual by category, split between the accounts and the cards."""
+    return await budget_report_service.build_budget_report(
+        session=session, workspace_id=ctx.workspace.id, month=month, months=months
+    )
 
 
 @router.get("/cashflow", response_model=CashflowForecastResponse)

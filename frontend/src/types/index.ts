@@ -1821,6 +1821,8 @@ export interface Budget {
   amount_primary?: number | string | null
   month: string
   is_recurring: boolean
+  /** The part of `amount` paid on a card (ADR 0080), in `currency`. */
+  card_amount?: number | string
 }
 
 export interface BudgetVsActual {
@@ -3282,8 +3284,10 @@ export interface CashPlanBill {
   installments: string
   subscriptions: string
   typical: string
+  budgeted?: string
   posted_lines?: CashPlanCategoryAmount[]
   typical_lines?: CashPlanCategoryAmount[]
+  budgeted_lines?: CashPlanCategoryAmount[]
   estimated: boolean
   cycle_assumed: boolean
 }
@@ -3346,6 +3350,9 @@ export interface CashPlanSheetLine {
   due: string
   dated: CashPlanSheetItem[]
   undated?: string
+  card_planned?: string
+  card_done?: string
+  card_due?: string
   bill: CashPlanBill | null
 }
 
@@ -3379,4 +3386,44 @@ export interface CashPlan {
   one_off_lines?: CashPlanCategoryAmount[]
   cards_without_cycle: string[]
   unconverted_currencies: string[]
+}
+
+/** Budgeted against actual, split between the accounts and the cards (ADR 0081). */
+export interface BudgetReportLine {
+  category_id: string
+  category_name: string
+  group_name?: string | null
+  direction: 'inflow' | 'outflow'
+  /** Null: no budget, money moved anyway. */
+  planned: string | null
+  card_planned: string
+  actual_accounts: string
+  actual_card: string
+  actual: string
+}
+
+export interface BudgetReportMonth {
+  month: string
+  partial: boolean
+  planned_inflow: string
+  planned_outflow: string
+  actual_inflow: string
+  actual_outflow: string
+  unbudgeted_outflow: string
+  lines: BudgetReportLine[]
+}
+
+export interface BudgetPaymentMix {
+  category_id: string
+  card_share: string
+  accounts_monthly: string
+  card_monthly: string
+}
+
+export interface BudgetReport {
+  workspace_id: string
+  currency: string
+  today: string
+  months: BudgetReportMonth[]
+  payment_mix: BudgetPaymentMix[]
 }

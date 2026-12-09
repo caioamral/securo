@@ -1628,6 +1628,15 @@
     "suggestError": "सुझाव लोड नहीं हो सके। थोड़ी देर बाद फिर से कोशिश करें।",
     "hiddenCategory": "छिपी हुई",
     "average": "आमतौर पर {{amount}}",
+    "splitDescription": "हर श्रेणी में अपेक्षित राशि दें: खातों से भुगतान वाला हिस्सा (नकद, ट्रांसफ़र, डेबिट) और कार्ड वाला हिस्सा।",
+    "accountsShort": "खाते",
+    "cardShort": "कार्ड",
+    "accountsFor": "{{category}}: खातों से",
+    "cardFor": "{{category}}: कार्ड से",
+    "paidAllCard": "आमतौर पर सब कार्ड से",
+    "paidAllAccounts": "आमतौर पर सब खातों से",
+    "paidSplit": "आमतौर पर {{card}}% कार्ड से · {{accounts}}% खातों से",
+    "compareLink": "रिपोर्ट → बजट बनाम वास्तविक में तुलना करें",
     "copyAction": "पिछला महीना कॉपी करें",
     "copyTitle": "बजट कॉपी करें",
     "copyDescription": "स्रोत महीने के बजट {{month}} में कॉपी करें।",
@@ -2782,7 +2791,8 @@
     "intervalHintWeekly": "साप्ताहिक",
     "intervalHintMonthly": "मासिक",
     "intervalHintYearly": "वार्षिक",
-    "cashPlan": "Cash"
+    "cashPlan": "Cash",
+    "budgetReport": "बजट बनाम वास्तविक"
   },
   "payees": {
     "noPayeeFound": "कोई प्राप्तकर्ता नहीं मिला।",
@@ -4925,7 +4935,8 @@
       "cashFlowHint": "आपकी शेष राशि किस ओर जा रही है।",
       "moneyMapHint": "आय खर्च और बचत में कैसे बँटती है।",
       "statementHint": "श्रेणी के अनुसार आय और खर्च, महीने-दर-महीने।",
-      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill."
+      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill.",
+      "budgetReportHint": "हर श्रेणी का बजट बनाम जो हुआ, खातों से और कार्ड से, महीने दर महीने।"
     },
     "dragToMove": "{{name}} को खिसकाने के लिए खींचें",
     "widthOf": "{{name}} की चौड़ाई",
@@ -5556,6 +5567,9 @@
     "billInstallments": "Installments",
     "billSubscriptions": "Subscriptions",
     "billTypical": "Typical spending",
+    "billBudgeted": "बजट से",
+    "splitAccounts": "खाते: {{planned}} · चुकाया {{done}} · बाकी {{due}}",
+    "splitCard": "कार्ड: {{planned}} · खर्च {{done}} · अभी बिल में जाएगा {{due}}",
     "kind_income": "Income",
     "kind_recurring": "Every month",
     "kind_bill": "Card bill",
@@ -5595,5 +5609,33 @@
   "splits": {
     "tabPeople": "लोगों के साथ",
     "tabGroups": "समूहों में"
+  },
+  "budgetReport": {
+    "viewMonth": "महीना",
+    "viewMonths": "पिछले 6 महीने",
+    "plannedOut": "बजट खर्च",
+    "actual": "वास्तविक",
+    "actualUntil": "{{date}} तक वास्तविक",
+    "usedShare": "बजट का {{percent}}%",
+    "unbudgeted": "बजट से बाहर",
+    "unbudgetedHint": "बिना बजट वाली श्रेणियों में",
+    "empty": "इस महीने न बजट, न खर्च।",
+    "inflow": "आय",
+    "outflow": "खर्च",
+    "unbudgetedTitle": "बिना बजट (फिर भी खर्च)",
+    "restIn": "अभी आना है",
+    "restOut": "बाकी",
+    "colPlanned": "बजट",
+    "colActual": "वास्तविक",
+    "plannedSplit": "बजट: {{accounts}} खातों से · {{card}} कार्ड से",
+    "fromAccounts": "{{amount}} खातों से",
+    "onCard": "{{amount}} कार्ड से",
+    "nothingYet": "अभी कुछ नहीं",
+    "category": "श्रेणी",
+    "totalOut": "कुल खर्च",
+    "of": "{{amount}} में से",
+    "inTag": "आय",
+    "noBudget": "कोई बजट नहीं",
+    "how": "वास्तविक में महीने की पूरी श्रेणी आती है: खातों से जो गया और कार्ड से जो खर्च हुआ, खरीद की तारीख पर। कार्ड भुगतान और खातों के बीच ट्रांसफ़र नहीं गिने जाते। बजट बजट पेज पर सेट होता है।"
   }
 }

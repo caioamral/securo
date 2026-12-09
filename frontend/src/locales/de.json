@@ -1629,6 +1629,15 @@
     "suggestError": "Vorschläge konnten nicht geladen werden. Versuche es gleich noch einmal.",
     "hiddenCategory": "Ausgeblendet",
     "average": "meist {{amount}}",
+    "splitDescription": "Lege fest, was du in jeder Kategorie erwartest: den Teil, den die Konten zahlen (bar, Überweisung, Lastschrift), und den Teil auf der Karte.",
+    "accountsShort": "Konten",
+    "cardShort": "Karte",
+    "accountsFor": "{{category}}: von den Konten bezahlt",
+    "cardFor": "{{category}}: mit Karte bezahlt",
+    "paidAllCard": "meist alles mit Karte",
+    "paidAllAccounts": "meist alles von den Konten",
+    "paidSplit": "meist {{card}} % mit Karte · {{accounts}} % von den Konten",
+    "compareLink": "Vergleiche mit dem Ergebnis unter Berichte → Budget vs. Ist",
     "copyAction": "Vormonat kopieren",
     "copyTitle": "Budgets kopieren",
     "copyDescription": "Kopiere die Budgets eines Quellmonats nach {{month}}.",
@@ -2783,7 +2792,8 @@
     "intervalHintWeekly": "Wöchentlich",
     "intervalHintMonthly": "Monatlich",
     "intervalHintYearly": "Jährlich",
-    "cashPlan": "Liquidität"
+    "cashPlan": "Liquidität",
+    "budgetReport": "Budget vs. Ist"
   },
   "payees": {
     "noPayeeFound": "Kein Zahlungsempfänger gefunden.",
@@ -4926,7 +4936,8 @@
       "cashFlowHint": "Wohin sich dein Saldo bewegt.",
       "moneyMapHint": "Wie sich Einnahmen auf Ausgaben und Ersparnisse verteilen.",
       "statementHint": "Einnahmen und Ausgaben nach Kategorie, Monat für Monat.",
-      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill."
+      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill.",
+      "budgetReportHint": "Das Budget jeder Kategorie gegen das Ergebnis, von den Konten und mit Karte, Monat für Monat."
     },
     "dragToMove": "Ziehen, um {{name}} zu verschieben",
     "widthOf": "Breite von {{name}}",
@@ -5557,6 +5568,9 @@
     "billInstallments": "Installments",
     "billSubscriptions": "Subscriptions",
     "billTypical": "Typical spending",
+    "billBudgeted": "Aus dem Budget",
+    "splitAccounts": "Konten: {{planned}} · bezahlt {{done}} · offen {{due}}",
+    "splitCard": "Karte: {{planned}} · ausgegeben {{done}} · kommt noch auf die Abrechnung {{due}}",
     "kind_income": "Income",
     "kind_recurring": "Every month",
     "kind_bill": "Kartenabrechnung",
@@ -5596,5 +5610,33 @@
   "splits": {
     "tabPeople": "Mit Personen",
     "tabGroups": "In Gruppen"
+  },
+  "budgetReport": {
+    "viewMonth": "Monat",
+    "viewMonths": "Letzte 6 Monate",
+    "plannedOut": "Budgetierte Ausgaben",
+    "actual": "Ist",
+    "actualUntil": "Ist bis {{date}}",
+    "usedShare": "{{percent}} % des Budgets",
+    "unbudgeted": "Außerhalb des Budgets",
+    "unbudgetedHint": "in Kategorien ohne Budget",
+    "empty": "Kein Budget und nichts ausgegeben in diesem Monat.",
+    "inflow": "Einnahmen",
+    "outflow": "Ausgaben",
+    "unbudgetedTitle": "Ohne Budget (trotzdem ausgegeben)",
+    "restIn": "Noch offen",
+    "restOut": "Übrig",
+    "colPlanned": "Budget",
+    "colActual": "Ist",
+    "plannedSplit": "Budget: {{accounts}} von den Konten · {{card}} mit Karte",
+    "fromAccounts": "{{amount}} von den Konten",
+    "onCard": "{{amount}} mit Karte",
+    "nothingYet": "noch nichts",
+    "category": "Kategorie",
+    "totalOut": "Gesamt ausgegeben",
+    "of": "von {{amount}}",
+    "inTag": "Einnahme",
+    "noBudget": "kein Budget",
+    "how": "Ist ist alles der Kategorie im Monat: was von den Konten abging und was mit Karte ausgegeben wurde, am Kaufdatum. Kartenzahlungen und Umbuchungen zwischen Konten zählen nicht. Das Budget wird auf der Budgetseite festgelegt."
   }
 }

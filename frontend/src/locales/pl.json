@@ -1683,6 +1683,15 @@
     "suggestError": "Nie udało się wczytać sugestii. Spróbuj ponownie za chwilę.",
     "hiddenCategory": "Ukryta",
     "average": "zwykle {{amount}}",
+    "splitDescription": "Podaj, czego oczekujesz w każdej kategorii: część płaconą z kont (gotówka, przelew, debet) i część na kartę.",
+    "accountsShort": "Konta",
+    "cardShort": "Karta",
+    "accountsFor": "{{category}}: płacone z kont",
+    "cardFor": "{{category}}: płacone kartą",
+    "paidAllCard": "zwykle wszystko kartą",
+    "paidAllAccounts": "zwykle wszystko z kont",
+    "paidSplit": "zwykle {{card}}% kartą · {{accounts}}% z kont",
+    "compareLink": "Porównaj z tym, co się stało, w Raporty → Budżet a wykonanie",
     "copyAction": "Kopiuj poprzedni miesiąc",
     "copyTitle": "Kopiuj budżety",
     "copyDescription": "Skopiuj budżety miesiąca źródłowego do {{month}}.",
@@ -2889,7 +2898,8 @@
     "intervalHintWeekly": "Tygodniowo",
     "intervalHintMonthly": "Miesięcznie",
     "intervalHintYearly": "Rocznie",
-    "cashPlan": "Cash"
+    "cashPlan": "Cash",
+    "budgetReport": "Budżet a wykonanie"
   },
   "payees": {
     "noPayeeFound": "Nie znaleziono odbiorcy.",
@@ -5083,7 +5093,8 @@
       "cashFlowHint": "Dokąd zmierza Twoje saldo.",
       "moneyMapHint": "Jak przychody dzielą się na wydatki i oszczędności.",
       "statementHint": "Przychody i wydatki według kategorii, miesiąc po miesiącu.",
-      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill."
+      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill.",
+      "budgetReportHint": "Budżet każdej kategorii wobec wykonania, z kont i kartą, miesiąc po miesiącu."
     },
     "dragToMove": "Przeciągnij, aby przenieść {{name}}",
     "widthOf": "Szerokość {{name}}",
@@ -5738,6 +5749,9 @@
     "billInstallments": "Installments",
     "billSubscriptions": "Subscriptions",
     "billTypical": "Typical spending",
+    "billBudgeted": "Z budżetu",
+    "splitAccounts": "Konta: {{planned}} · zapłacono {{done}} · zostało {{due}}",
+    "splitCard": "Karta: {{planned}} · wydano {{done}} · trafi jeszcze na wyciąg {{due}}",
     "kind_income": "Income",
     "kind_recurring": "Every month",
     "kind_bill": "Card bill",
@@ -5777,5 +5791,33 @@
   "splits": {
     "tabPeople": "Z osobami",
     "tabGroups": "W grupach"
+  },
+  "budgetReport": {
+    "viewMonth": "Miesiąc",
+    "viewMonths": "Ostatnie 6 miesięcy",
+    "plannedOut": "Zaplanowane wydatki",
+    "actual": "Wykonanie",
+    "actualUntil": "Wykonanie do {{date}}",
+    "usedShare": "{{percent}}% budżetu",
+    "unbudgeted": "Poza budżetem",
+    "unbudgetedHint": "w kategoriach bez budżetu",
+    "empty": "Brak budżetu i wydatków w tym miesiącu.",
+    "inflow": "Wpływy",
+    "outflow": "Wydatki",
+    "unbudgetedTitle": "Bez budżetu (wydane mimo to)",
+    "restIn": "Jeszcze wpłynie",
+    "restOut": "Zostało",
+    "colPlanned": "Budżet",
+    "colActual": "Wykonanie",
+    "plannedSplit": "budżet: {{accounts}} z kont · {{card}} kartą",
+    "fromAccounts": "{{amount}} z kont",
+    "onCard": "{{amount}} kartą",
+    "nothingYet": "jeszcze nic",
+    "category": "Kategoria",
+    "totalOut": "Wydano łącznie",
+    "of": "z {{amount}}",
+    "inTag": "wpływ",
+    "noBudget": "bez budżetu",
+    "how": "Wykonanie to wszystko w kategorii w danym miesiącu: to, co wyszło z kont, i to, co wydano kartą, w dniu zakupu. Spłaty karty i przelewy między kontami się nie liczą. Budżet ustawia się na stronie Budżety."
   }
 }

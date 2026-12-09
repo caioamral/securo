@@ -1651,6 +1651,15 @@
     "suggestError": "Не удалось загрузить предложения. Попробуйте ещё раз чуть позже.",
     "hiddenCategory": "Скрытая",
     "average": "обычно {{amount}}",
+    "splitDescription": "Укажите, чего вы ждёте в каждой категории: часть, которую платят счета (наличные, перевод, дебет), и часть по карте.",
+    "accountsShort": "Счета",
+    "cardShort": "Карта",
+    "accountsFor": "{{category}}: со счетов",
+    "cardFor": "{{category}}: картой",
+    "paidAllCard": "обычно всё картой",
+    "paidAllAccounts": "обычно всё со счетов",
+    "paidSplit": "обычно {{card}}% картой · {{accounts}}% со счетов",
+    "compareLink": "Сравните с фактом в Отчёты → План и факт",
     "copyAction": "Копировать прошлый месяц",
     "copyTitle": "Копировать бюджеты",
     "copyDescription": "Скопируйте бюджеты исходного месяца в {{month}}.",
@@ -2821,7 +2830,8 @@
     "intervalHintWeekly": "По неделям",
     "intervalHintMonthly": "По месяцам",
     "intervalHintYearly": "По годам",
-    "cashPlan": "Cash"
+    "cashPlan": "Cash",
+    "budgetReport": "План и факт"
   },
   "payees": {
     "noPayeeFound": "Получатель не найден.",
@@ -4994,7 +5004,8 @@
       "cashFlowHint": "Куда движется ваш баланс.",
       "moneyMapHint": "Как доход распределяется между тратами и сбережениями.",
       "statementHint": "Доходы и расходы по категориям, по месяцам.",
-      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill."
+      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill.",
+      "budgetReportHint": "Бюджет каждой категории против факта, со счетов и картой, по месяцам."
     },
     "dragToMove": "Перетащите, чтобы переместить {{name}}",
     "widthOf": "Ширина: {{name}}",
@@ -5649,6 +5660,9 @@
     "billInstallments": "Installments",
     "billSubscriptions": "Subscriptions",
     "billTypical": "Typical spending",
+    "billBudgeted": "Из бюджета",
+    "splitAccounts": "Счета: {{planned}} · оплачено {{done}} · осталось {{due}}",
+    "splitCard": "Карта: {{planned}} · потрачено {{done}} · ещё попадёт в выписку {{due}}",
     "kind_income": "Income",
     "kind_recurring": "Every month",
     "kind_bill": "Card bill",
@@ -5688,5 +5702,33 @@
   "splits": {
     "tabPeople": "С людьми",
     "tabGroups": "В группах"
+  },
+  "budgetReport": {
+    "viewMonth": "Месяц",
+    "viewMonths": "Последние 6 месяцев",
+    "plannedOut": "Запланированные расходы",
+    "actual": "Факт",
+    "actualUntil": "Факт до {{date}}",
+    "usedShare": "{{percent}}% бюджета",
+    "unbudgeted": "Вне бюджета",
+    "unbudgetedHint": "в категориях без бюджета",
+    "empty": "Нет бюджета и трат в этом месяце.",
+    "inflow": "Доходы",
+    "outflow": "Расходы",
+    "unbudgetedTitle": "Без бюджета (потрачено всё равно)",
+    "restIn": "Ещё поступит",
+    "restOut": "Осталось",
+    "colPlanned": "План",
+    "colActual": "Факт",
+    "plannedSplit": "план: {{accounts}} со счетов · {{card}} картой",
+    "fromAccounts": "{{amount}} со счетов",
+    "onCard": "{{amount}} картой",
+    "nothingYet": "пока ничего",
+    "category": "Категория",
+    "totalOut": "Всего потрачено",
+    "of": "из {{amount}}",
+    "inTag": "доход",
+    "noBudget": "без бюджета",
+    "how": "Факт — всё по категории за месяц: что ушло со счетов и что потрачено картой, по дате покупки. Погашения карты и переводы между счетами не учитываются. Бюджет задаётся на странице Бюджеты."
   }
 }

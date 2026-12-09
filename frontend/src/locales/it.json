@@ -1634,6 +1634,15 @@
     "suggestError": "Impossibile caricare i suggerimenti. Riprova tra poco.",
     "hiddenCategory": "Nascosta",
     "average": "di solito {{amount}}",
+    "splitDescription": "Indica cosa prevedi in ogni categoria: la parte pagata dai conti (contanti, bonifico, debito) e la parte che va sulla carta.",
+    "accountsShort": "Conti",
+    "cardShort": "Carta",
+    "accountsFor": "{{category}}: pagato dai conti",
+    "cardFor": "{{category}}: pagato con carta",
+    "paidAllCard": "di solito tutto con carta",
+    "paidAllAccounts": "di solito tutto dai conti",
+    "paidSplit": "di solito {{card}}% con carta · {{accounts}}% dai conti",
+    "compareLink": "Confronta con quanto accaduto in Report → Previsto vs. effettivo",
     "copyAction": "Copia mese precedente",
     "copyTitle": "Copia budget",
     "copyDescription": "Copia i budget di un mese di origine in {{month}}.",
@@ -2791,7 +2800,8 @@
     "intervalHintWeekly": "Settimanale",
     "intervalHintMonthly": "Mensile",
     "intervalHintYearly": "Annuale",
-    "cashPlan": "Liquidità"
+    "cashPlan": "Liquidità",
+    "budgetReport": "Previsto vs. effettivo"
   },
   "payees": {
     "noPayeeFound": "Nessun beneficiario trovato.",
@@ -4940,7 +4950,8 @@
       "cashFlowHint": "Dove sta andando il tuo saldo.",
       "moneyMapHint": "Come le entrate si dividono tra spese e risparmi.",
       "statementHint": "Entrate e uscite per categoria, mese per mese.",
-      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill."
+      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill.",
+      "budgetReportHint": "Il budget di ogni categoria rispetto a quanto accaduto, dai conti e con carta, mese per mese."
     },
     "dragToMove": "Trascina per spostare {{name}}",
     "widthOf": "Larghezza di {{name}}",
@@ -5582,6 +5593,9 @@
     "billInstallments": "Installments",
     "billSubscriptions": "Subscriptions",
     "billTypical": "Typical spending",
+    "billBudgeted": "Dal budget",
+    "splitAccounts": "Conti: {{planned}} · pagato {{done}} · manca {{due}}",
+    "splitCard": "Carta: {{planned}} · speso {{done}} · andrà ancora in estratto conto {{due}}",
     "kind_income": "Income",
     "kind_recurring": "Every month",
     "kind_bill": "Estratto carta",
@@ -5621,5 +5635,33 @@
   "splits": {
     "tabPeople": "Con persone",
     "tabGroups": "In gruppi"
+  },
+  "budgetReport": {
+    "viewMonth": "Mese",
+    "viewMonths": "Ultimi 6 mesi",
+    "plannedOut": "Spese a budget",
+    "actual": "Effettivo",
+    "actualUntil": "Effettivo fino al {{date}}",
+    "usedShare": "{{percent}}% del budget",
+    "unbudgeted": "Fuori budget",
+    "unbudgetedHint": "in categorie senza budget",
+    "empty": "Nessun budget e nessuna spesa questo mese.",
+    "inflow": "Entrate",
+    "outflow": "Uscite",
+    "unbudgetedTitle": "Senza budget (speso comunque)",
+    "restIn": "Ancora da incassare",
+    "restOut": "Resta",
+    "colPlanned": "Previsto",
+    "colActual": "Effettivo",
+    "plannedSplit": "budget: {{accounts}} dai conti · {{card}} con carta",
+    "fromAccounts": "{{amount}} dai conti",
+    "onCard": "{{amount}} con carta",
+    "nothingYet": "ancora niente",
+    "category": "Categoria",
+    "totalOut": "Totale speso",
+    "of": "su {{amount}}",
+    "inTag": "entrata",
+    "noBudget": "senza budget",
+    "how": "L'effettivo è tutto ciò che riguarda la categoria nel mese: quanto è uscito dai conti e quanto speso con carta, alla data d'acquisto. I pagamenti della carta e i trasferimenti tra conti non contano. Il budget si imposta nella pagina Budget."
   }
 }

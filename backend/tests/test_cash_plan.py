@@ -230,10 +230,11 @@ def _category(user_id, ws, name, group=None):
     return Category(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name=name, group_id=group.id if group else None)
 
 
-def _budget(user_id, ws, category, amount, month=MONTH, recurring=True):
+def _budget(user_id, ws, category, amount, month=MONTH, recurring=True, card="0"):
     return Budget(
         id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, category_id=category.id,
         amount=Decimal(amount), month=month, is_recurring=recurring, currency="BRL",
+        card_amount=Decimal(card),
     )
 
 
@@ -355,6 +356,40 @@ async def test_the_budget_is_what_the_accounts_pay_and_the_card_is_estimated(ses
     full_cycle = [b for b in plan.bills if b.due_date >= add_months(MONTH, 3)]
     assert full_cycle and full_cycle[0].typical > 0
     assert [c.category_name for c in full_cycle[0].typical_lines] == ["Groceries"]
+
+
+@pytest.mark.asyncio
+async def test_a_budgets_card_part_goes_to_the_bills_and_leaves_the_accounts(session):
+    user_id, ws, checking, _, card = await _workspace(session)
+    groceries = _category(user_id, ws, "Groceries")
+    fuel = _category(user_id, ws, "Fuel")
+    session.add_all([groceries, fuel])
+    for n in (10, 40):
+        session.add(_card_tx(user_id, ws, card, f"MARKET {n}", f"{140 + n}.00", TODAY - timedelta(days=n), category_id=groceries.id))
+        session.add(_card_tx(user_id, ws, card, f"GAS {n}", f"{60 + n}.00", TODAY - timedelta(days=n), category_id=fuel.id))
+    session.add(_card_tx(user_id, ws, card, "MARKET NOW", "100.00", MONTH, category_id=groceries.id))
+    session.add(_tx(user_id, ws, checking, "FAIR", "50.00", MONTH, category_id=groceries.id))
+    session.add(_budget(user_id, ws, groceries, "900.00", card="600.00"))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    # The accounts pay only the part off the card.
+    later = plan.months[2]
+    assert later.budget_spending == Decimal("300.00")
+    [line] = [x for x in later.sheet if x.kind == "budget"]
+    assert (line.planned, line.due) == (Decimal("900.00"), Decimal("300.00"))
+    assert (line.card_planned, line.card_done, line.card_due) == (Decimal("600.00"), Decimal("0.00"), Decimal("600.00"))
+    # What was bought on the card this month counts inside the card part.
+    [now] = [x for x in plan.months[0].sheet if x.kind == "budget"]
+    assert (now.done, now.card_done) == (Decimal("50.00"), Decimal("100.00"))
+    # A full cycle's bill takes the card part in place of the category's
+    # typical spending: the other categories stay typical.
+    full_cycle = [b for b in plan.bills if b.due_date >= add_months(MONTH, 3)][0]
+    assert [c.category_name for c in full_cycle.typical_lines] == ["Fuel"]
+    assert [c.category_name for c in full_cycle.budgeted_lines] == ["Groceries"]
+    assert Decimal("500") < full_cycle.budgeted < Decimal("700")
+    assert full_cycle.amount == full_cycle.posted + full_cycle.installments + full_cycle.subscriptions + full_cycle.typical + full_cycle.budgeted
 
 
 def _end_of(m):

@@ -1714,6 +1714,15 @@
     "suggestError": "Návrhy se nepodařilo načíst. Zkuste to znovu za chvíli.",
     "hiddenCategory": "Skrytá",
     "average": "usually {{amount}}",
+    "splitDescription": "Zadejte, co v každé kategorii čekáte: část placenou z účtů (hotovost, převod, debet) a část na kartu.",
+    "accountsShort": "Účty",
+    "cardShort": "Karta",
+    "accountsFor": "{{category}}: placeno z účtů",
+    "cardFor": "{{category}}: placeno kartou",
+    "paidAllCard": "obvykle vše kartou",
+    "paidAllAccounts": "obvykle vše z účtů",
+    "paidSplit": "obvykle {{card}} % kartou · {{accounts}} % z účtů",
+    "compareLink": "Porovnejte se skutečností v Přehledy → Rozpočet vs. skutečnost",
     "copyAction": "Kopírovat předchozí měsíc",
     "copyTitle": "Kopírovat rozpočty",
     "copyDescription": "Zkopírujte rozpočty zdrojového měsíce do {{month}}.",
@@ -2932,7 +2941,8 @@
     "intervalHintWeekly": "Týdně",
     "intervalHintMonthly": "Měsíčně",
     "intervalHintYearly": "Ročně",
-    "cashPlan": "Cash"
+    "cashPlan": "Cash",
+    "budgetReport": "Rozpočet vs. skutečnost"
   },
   "payees": {
     "noPayeeFound": "Příjemce nebyl nalezen.",
@@ -5133,7 +5143,8 @@
       "cashFlowHint": "Kam míří váš zůstatek.",
       "moneyMapHint": "Jak se příjmy dělí mezi výdaje a úspory.",
       "statementHint": "Příjmy a výdaje podle kategorií, měsíc po měsíci.",
-      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill."
+      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill.",
+      "budgetReportHint": "Rozpočet každé kategorie proti skutečnosti, z účtů a kartou, měsíc po měsíci."
     },
     "dragToMove": "Přetažením přesunete {{name}}",
     "widthOf": "Šířka {{name}}",
@@ -5788,6 +5799,9 @@
     "billInstallments": "Installments",
     "billSubscriptions": "Subscriptions",
     "billTypical": "Typical spending",
+    "billBudgeted": "Z rozpočtu",
+    "splitAccounts": "Účty: {{planned}} · zaplaceno {{done}} · zbývá {{due}}",
+    "splitCard": "Karta: {{planned}} · utraceno {{done}} · ještě půjde na výpis {{due}}",
     "kind_income": "Income",
     "kind_recurring": "Every month",
     "kind_bill": "Card bill",
@@ -5827,5 +5841,33 @@
   "splits": {
     "tabPeople": "S lidmi",
     "tabGroups": "Ve skupinách"
+  },
+  "budgetReport": {
+    "viewMonth": "Měsíc",
+    "viewMonths": "Posledních 6 měsíců",
+    "plannedOut": "Rozpočtované výdaje",
+    "actual": "Skutečnost",
+    "actualUntil": "Skutečnost do {{date}}",
+    "usedShare": "{{percent}} % rozpočtu",
+    "unbudgeted": "Mimo rozpočet",
+    "unbudgetedHint": "v kategoriích bez rozpočtu",
+    "empty": "Žádný rozpočet ani výdaje tento měsíc.",
+    "inflow": "Příjmy",
+    "outflow": "Výdaje",
+    "unbudgetedTitle": "Bez rozpočtu (utraceno i tak)",
+    "restIn": "Ještě přijde",
+    "restOut": "Zbývá",
+    "colPlanned": "Rozpočet",
+    "colActual": "Skutečnost",
+    "plannedSplit": "rozpočet: {{accounts}} z účtů · {{card}} kartou",
+    "fromAccounts": "{{amount}} z účtů",
+    "onCard": "{{amount}} kartou",
+    "nothingYet": "zatím nic",
+    "category": "Kategorie",
+    "totalOut": "Celkem utraceno",
+    "of": "z {{amount}}",
+    "inTag": "příjem",
+    "noBudget": "bez rozpočtu",
+    "how": "Skutečnost je vše v kategorii za měsíc: co odešlo z účtů a co bylo utraceno kartou, k datu nákupu. Splátky karty a převody mezi účty se nepočítají. Rozpočet se nastavuje na stránce Rozpočty."
   }
 }

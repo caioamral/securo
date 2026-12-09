@@ -1651,6 +1651,15 @@
     "suggestError": "Не вдалося завантажити пропозиції. Спробуйте ще раз трохи згодом.",
     "hiddenCategory": "Прихована",
     "average": "зазвичай {{amount}}",
+    "splitDescription": "Вкажіть, чого очікуєте в кожній категорії: частину, яку платять рахунки (готівка, переказ, дебет), і частину карткою.",
+    "accountsShort": "Рахунки",
+    "cardShort": "Картка",
+    "accountsFor": "{{category}}: з рахунків",
+    "cardFor": "{{category}}: карткою",
+    "paidAllCard": "зазвичай усе карткою",
+    "paidAllAccounts": "зазвичай усе з рахунків",
+    "paidSplit": "зазвичай {{card}}% карткою · {{accounts}}% з рахунків",
+    "compareLink": "Порівняйте з фактом у Звіти → План і факт",
     "copyAction": "Копіювати попередній місяць",
     "copyTitle": "Копіювати бюджети",
     "copyDescription": "Скопіюйте бюджети вихідного місяця в {{month}}.",
@@ -2821,7 +2830,8 @@
     "intervalHintWeekly": "По тижнях",
     "intervalHintMonthly": "По місяцях",
     "intervalHintYearly": "По роках",
-    "cashPlan": "Cash"
+    "cashPlan": "Cash",
+    "budgetReport": "План і факт"
   },
   "payees": {
     "noPayeeFound": "Отримувача не знайдено.",
@@ -4994,7 +5004,8 @@
       "cashFlowHint": "Куди рухається ваш баланс.",
       "moneyMapHint": "Як дохід розподіляється між витратами та заощадженнями.",
       "statementHint": "Доходи та витрати за категоріями, помісячно.",
-      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill."
+      "cashPlanHint": "The money in your accounts to pay what is due: day by day this month and month by month ahead, each card as its bill.",
+      "budgetReportHint": "Бюджет кожної категорії проти факту, з рахунків і карткою, щомісяця."
     },
     "dragToMove": "Перетягніть, щоб перемістити {{name}}",
     "widthOf": "Ширина: {{name}}",
@@ -5649,6 +5660,9 @@
     "billInstallments": "Installments",
     "billSubscriptions": "Subscriptions",
     "billTypical": "Typical spending",
+    "billBudgeted": "З бюджету",
+    "splitAccounts": "Рахунки: {{planned}} · сплачено {{done}} · залишилось {{due}}",
+    "splitCard": "Картка: {{planned}} · витрачено {{done}} · ще потрапить у виписку {{due}}",
     "kind_income": "Income",
     "kind_recurring": "Every month",
     "kind_bill": "Card bill",
@@ -5688,5 +5702,33 @@
   "splits": {
     "tabPeople": "З людьми",
     "tabGroups": "У групах"
+  },
+  "budgetReport": {
+    "viewMonth": "Місяць",
+    "viewMonths": "Останні 6 місяців",
+    "plannedOut": "Заплановані витрати",
+    "actual": "Факт",
+    "actualUntil": "Факт до {{date}}",
+    "usedShare": "{{percent}}% бюджету",
+    "unbudgeted": "Поза бюджетом",
+    "unbudgetedHint": "у категоріях без бюджету",
+    "empty": "Немає бюджету й витрат цього місяця.",
+    "inflow": "Доходи",
+    "outflow": "Витрати",
+    "unbudgetedTitle": "Без бюджету (витрачено все одно)",
+    "restIn": "Ще надійде",
+    "restOut": "Залишилось",
+    "colPlanned": "План",
+    "colActual": "Факт",
+    "plannedSplit": "план: {{accounts}} з рахунків · {{card}} карткою",
+    "fromAccounts": "{{amount}} з рахунків",
+    "onCard": "{{amount}} карткою",
+    "nothingYet": "поки нічого",
+    "category": "Категорія",
+    "totalOut": "Усього витрачено",
+    "of": "з {{amount}}",
+    "inTag": "дохід",
+    "noBudget": "без бюджету",
+    "how": "Факт — усе за категорією за місяць: що пішло з рахунків і що витрачено карткою, за датою покупки. Погашення картки й перекази між рахунками не враховуються. Бюджет задається на сторінці Бюджети."
   }
 }

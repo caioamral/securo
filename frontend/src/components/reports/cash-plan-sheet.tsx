@@ -185,6 +185,7 @@ function LineName({
           ))}
         </ul>
       )}
+      {line.kind === 'budget' && Number(line.card_planned ?? 0) > 0 && <BudgetSplit line={line} money={money} />}
       {line.kind === 'bill' && line.bill && <BillParts bill={line.bill} money={money} />}
       {line.kind === 'outside' && line.direction === 'outflow' && (
         <>
@@ -207,6 +208,27 @@ function LineName({
   )
 }
 
+/** A budget split between the accounts and the cards (ADR 0080): the
+ * accounts' part is what the line's columns count, the card's reaches the
+ * accounts with the bills. */
+function BudgetSplit({ line, money }: { line: CashPlanSheetLine; money: Money }) {
+  const { t } = useTranslation()
+  const card = Number(line.card_planned ?? 0)
+  const accounts = Math.max(Number(line.planned ?? 0) - card, 0)
+  return (
+    <ul className="mt-0.5 space-y-0.5 ps-3 text-[11px] text-muted-foreground" data-testid="cash-plan-split">
+      <li>{t('cashPlan.splitAccounts', { planned: money(accounts), done: money(line.done), due: money(line.due) })}</li>
+      <li>
+        {t('cashPlan.splitCard', {
+          planned: money(card),
+          done: money(line.card_done ?? '0'),
+          due: money(line.card_due ?? '0'),
+        })}
+      </li>
+    </ul>
+  )
+}
+
 /** What a card bill is made of. */
 export function BillParts({ bill, money }: { bill: CashPlanBill; money: Money }) {
   const { t } = useTranslation()
@@ -215,6 +237,7 @@ export function BillParts({ bill, money }: { bill: CashPlanBill; money: Money })
     [t('cashPlan.billInstallments'), bill.installments],
     [t('cashPlan.billSubscriptions'), bill.subscriptions],
     [t('cashPlan.billTypical'), bill.typical, bill.typical_lines],
+    [t('cashPlan.billBudgeted'), bill.budgeted ?? '0', bill.budgeted_lines],
   ]
   return (
     <ul className="mt-0.5 space-y-0.5 text-[11px] text-muted-foreground" data-testid="cash-plan-bill">
