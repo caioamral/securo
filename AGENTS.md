@@ -170,6 +170,12 @@ Passos para verificar, e quais testes foram rodados.
 
 - Capturas de tela: tire com o Playwright (`deviceScaleFactor: 2`), do mesmo estado da tela antes (na main) e depois (na branch). Publique as imagens na branch `pr-assets` (órfã, só imagens, uma pasta por PR, ex.: `pr-assets/<branch>/antes.png`) e use na PR o link `https://raw.githubusercontent.com/caioamral/securo/<sha do commit em pr-assets>/<caminho>`. Nunca comite capturas na branch da funcionalidade.
 
+### README
+
+- Toda PR que cria ou muda uma funcionalidade atualiza o `README.md` no mesmo commit ou na mesma PR: a lista em **Features** (uma linha por funcionalidade, curta, no estilo das que já estão lá), e **Optional capabilities** quando houver um novo interruptor opcional. Correções que não mudam o que o app faz não mexem no README.
+- O README continua em **inglês**, mesmo com a PR em português.
+- Na descrição da PR, em "Detalhes técnicos", diga o que mudou no README (ou "README sem mudança" e por quê).
+
 ### Merge
 
 - Quando o mantenedor pedir o merge, use squash ou merge conforme ele indicar e **exclua a branch mergeada** em seguida (`gh api -X DELETE repos/caioamral/securo/git/refs/heads/<branch>`).
