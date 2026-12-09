@@ -426,14 +426,18 @@ async def test_a_recurring_income_in_a_budgeted_category_stays_on_its_day(sessio
 @pytest.mark.asyncio
 async def test_spending_that_did_not_repeat_leaves_the_average(session):
     user_id, ws, checking, _, card = await _workspace(session)
-    loan, food, repair, parking = (_category(user_id, ws, n) for n in ("Personal loan", "Food", "Repair", "Parking"))
-    session.add_all([loan, food, repair, parking])
+    names = ("Personal loan", "Food", "Repair", "Parking", "Car service")
+    loan, food, repair, parking, service = (_category(user_id, ws, n) for n in names)
+    session.add_all([loan, food, repair, parking, service])
     # Small and once: one of the many little things of every month, it stays.
     session.add(_tx(user_id, ws, checking, "GARAGE PARK", "20.00", TODAY - timedelta(days=15), category_id=parking.id))
     # Paid off within one month: not a habit.
     for n in (5, 12, 20):
         session.add(_tx(user_id, ws, checking, f"LOAN {n}", "5000.00", TODAY - timedelta(days=n), category_id=loan.id))
     session.add(_card_tx(user_id, ws, card, "GARAGE", "1700.00", TODAY - timedelta(days=40), category_id=repair.id))
+    # Two months, but almost all of it one service: not a habit either.
+    session.add(_tx(user_id, ws, checking, "AUTO SERVICE", "1500.00", TODAY - timedelta(days=60), category_id=service.id))
+    session.add(_tx(user_id, ws, checking, "AUTO PARTS", "80.00", TODAY - timedelta(days=25), category_id=service.id))
     # Food in two of the three months, part on the card: a habit.
     session.add(_tx(user_id, ws, checking, "MARKET", "300.00", TODAY - timedelta(days=10), category_id=food.id))
     session.add(_card_tx(user_id, ws, card, "BAKERY", "150.00", TODAY - timedelta(days=70), category_id=food.id))
@@ -444,10 +448,11 @@ async def test_spending_that_did_not_repeat_leaves_the_average(session):
     plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
 
     assert plan.daily_typical_spending == (Decimal("410") / TYPICAL_WINDOW_DAYS).quantize(Decimal("0.01"))
-    assert plan.one_off_categories == ["Personal loan", "Repair"]
+    assert plan.one_off_categories == ["Car service", "Personal loan", "Repair"]
     assert [(line.category_name, line.amount) for line in plan.one_off_lines] == [
         ("Personal loan", Decimal("15000.00")),
         ("Repair", Decimal("1700.00")),
+        ("Car service", Decimal("1580.00")),
     ]
     due = add_months(compute_effective_date(TODAY, CLOSE_DAY, DUE_DAY), 2)
     [bill] = [b for b in plan.bills if b.due_date == due]

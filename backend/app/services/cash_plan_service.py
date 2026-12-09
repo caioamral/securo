@@ -229,13 +229,21 @@ async def _budget_history(
 HABIT_BLOCKS = 3
 # A one-off leaves the averages only from this share of the window's spending.
 ONE_OFF_SHARE = Decimal("0.02")
+# A category whose one largest purchase is at least this share of what it spent
+# in the window is a one-off even when something small came in another month
+# (a car service and a bulb a month later).
+ONE_PURCHASE_SHARE = Decimal("0.75")
 
 
-def _habitual(spent_on: list[date], today: date) -> bool:
+def _habitual(spent_on: list[tuple[date, Decimal]], today: date) -> bool:
     """Whether spending on these days is a habit: some in at least two of the
-    three 30-day blocks of the averaging window, counted back from today."""
+    three 30-day blocks of the averaging window, counted back from today, and
+    not most of it in one purchase."""
     block = TYPICAL_WINDOW_DAYS // HABIT_BLOCKS
-    return len({min(((today - d).days - 1) // block, HABIT_BLOCKS - 1) for d in spent_on}) >= 2
+    blocks = {min(((today - d).days - 1) // block, HABIT_BLOCKS - 1) for d, _ in spent_on}
+    total = sum((v for _, v in spent_on), ZERO)
+    largest = max((v for _, v in spent_on), default=ZERO)
+    return len(blocks) >= 2 and largest < total * ONE_PURCHASE_SHARE
 
 
 async def _month_so_far(
@@ -534,7 +542,7 @@ async def build_cash_plan(
     spent_by_cat: dict[Optional[uuid.UUID], Decimal] = defaultdict(Decimal)
     # The days each category was spent on, accounts and cards together, to
     # tell a habit from a one-off (see _habitual).
-    spent_on: dict[Optional[uuid.UUID], list[date]] = defaultdict(list)
+    spent_on: dict[Optional[uuid.UUID], list[tuple[date, Decimal]]] = defaultdict(list)
     for tx, amount in history:
         name = tx.payee or tx.description
         if tx.recurring_transaction_id in manual_ids or _is_bill_payment(name):
@@ -547,7 +555,7 @@ async def build_cash_plan(
             continue
         spent += value
         spent_by_cat[tx.category_id] += value
-        spent_on[tx.category_id].append(tx.date)
+        spent_on[tx.category_id].append((tx.date, value))
 
     # What came in without a regular day (profit shares, freelance, rent that
     # moves): its daily average over the same window, so income that does not
@@ -649,10 +657,10 @@ async def build_cash_plan(
             ):
                 typical_spent[tx.account_id] += value
                 typical_by_cat[tx.account_id][tx.category_id] += value
-                spent_on[tx.category_id].append(tx.date)
+                spent_on[tx.category_id].append((tx.date, value))
 
-    # Large spending that did not repeat (a loan paid off, a car repair) is
-    # not a habit: it leaves the averages instead of coming back every month.
+    # Large spending that did not repeat (a loan paid off, a car repair, or
+    # most of it in one purchase) is not a habit: it leaves the averages instead of coming back every month.
     # Small ones stay: each alone is a one-off, together they are the "there
     # is always something" of every month.
     window_total: dict[Optional[uuid.UUID], Decimal] = defaultdict(Decimal, spent_by_cat)
