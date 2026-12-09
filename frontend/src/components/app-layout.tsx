@@ -1,4 +1,5 @@
-import { useState, useCallback, useEffect, useMemo, lazy, Suspense } from 'react'
+import { useState, useCallback, useEffect, useMemo, lazy, Suspense, Fragment } from 'react'
+import { toast } from 'sonner'
 import {
   getAccountName,
   sidebarAccountBalance,
@@ -48,7 +49,8 @@ import { QuotaExcessBanner } from '@/components/quota-excess-banner'
 import { UpdateAvailableDialog } from '@/components/update-available-dialog'
 import { WorkspaceSwitcher } from '@/components/workspace-switcher'
 import { AccountSecurityItems } from '@/components/account-security-items'
-import { navItems, visibleNavItems, type NavItem } from '@/lib/nav-items'
+import { moveNavLink, navItems, orderNavItems, savedNavOrder, visibleNavItems, type NavItem } from '@/lib/nav-items'
+import { SortableItem, SortableList } from '@/components/sortable-list'
 import {
   Menu,
   ChevronLeft,
@@ -203,10 +205,133 @@ export function AppLayout() {
   // a configuration surface (KB upload, providers, default selection),
   // not a daily destination. Moved to the user menu (Change password,
   // 2FA, Backups, AI agents).
-  const finalNavItems: NavItem[] = useMemo(
-    () => visibleNavItems(navItems, hasModule),
-    [hasModule],
+  // Sections stay in Securo's order; the links inside each are in the order
+  // this person dragged them into, kept with their account (every workspace).
+  // While a new order is being saved, it's shown already.
+  const [pendingNavOrder, setPendingNavOrder] = useState<string[] | null>(null)
+  const navOrder = pendingNavOrder ?? savedNavOrder(user?.preferences)
+  const orderedNavItems = useMemo(() => orderNavItems(navItems, navOrder), [navOrder])
+  const navSections = useMemo(() => {
+    const sections: { separator: Extract<NavItem, { type: 'separator' }> | null; links: Extract<NavItem, { type: 'link' }>[] }[] = []
+    for (const item of visibleNavItems(orderedNavItems, hasModule)) {
+      if (item.type === 'separator') sections.push({ separator: item, links: [] })
+      else if (sections.length === 0) sections.push({ separator: null, links: [item] })
+      else sections[sections.length - 1].links.push(item)
+    }
+    return sections
+  }, [orderedNavItems, hasModule])
+  const moveNavItem = useCallback(
+    async (from: string, to: string) => {
+      const next = moveNavLink(orderedNavItems, from, to)
+      if (!next) return
+      setPendingNavOrder(next)
+      try {
+        // Read fresh first, so a preference saved from another tab is kept.
+        const fresh = await authApi.me()
+        const updated = await authApi.updateMe({ preferences: { ...(fresh.preferences || {}), nav_order: next } })
+        updateUser(updated)
+      } catch {
+        toast.error(t('library.saveFailed'))
+      } finally {
+        setPendingNavOrder((current) => (current === next ? null : current))
+      }
+    },
+    [orderedNavItems, updateUser, t],
   )
+  const renderNavLink = (item: Extract<NavItem, { type: 'link' }>) => {
+    const isActive =
+      item.path === '/'
+        ? location.pathname === '/'
+        : location.pathname.startsWith(item.path) || (item.alsoActiveOn ?? []).some((path) => location.pathname.startsWith(path))
+    const Icon = item.icon
+    const showQuickAdd = item.key === 'transactions' && canWrite
+    const link = (
+      <Link
+        key={item.key}
+        to={item.path}
+        data-tour={`nav-${item.key}`}
+        onClick={() => setSidebarOpen(false)}
+        title={t(`nav.${item.key}`)}
+        aria-label={t(`nav.${item.key}`)}
+        className={cn(
+          'relative flex items-center gap-3 text-[13px] font-medium transition-all rounded-lg px-3 py-2',
+          isActive
+            ? 'bg-primary/[0.08] text-primary border-s-[3px] border-primary ps-[9px]'
+            : 'text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-foreground',
+          desktopSidebarCollapsed && 'lg:h-10 lg:w-10 lg:justify-center lg:border-s-0 lg:px-0 lg:ps-0',
+        )}
+      >
+        <Icon
+          size={17}
+          className={cn(
+            'shrink-0',
+            isActive ? 'text-primary' : 'text-sidebar-muted',
+            desktopSidebarCollapsed && 'lg:h-5 lg:w-5',
+          )}
+        />
+        <span className={cn(desktopSidebarCollapsed && 'lg:hidden')}>{t(`nav.${item.key}`)}</span>
+        {item.key === 'transactions' && pendingCount > 0 && (
+          <span
+            data-testid="nav-pending-count"
+            title={t('transactions.pendingCount', { count: pendingCount })}
+            className={cn(
+              'inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500/15 px-1.5 text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-400',
+              desktopSidebarCollapsed && 'lg:absolute lg:end-0.5 lg:top-0.5 lg:h-4 lg:min-w-4 lg:px-1 lg:text-[9px]',
+            )}
+          >
+            {pendingCount > 99 ? '99+' : pendingCount}
+          </span>
+        )}
+      </Link>
+    )
+    const overdueBadge = item.key === 'transactions' && overdueFlags > 0 ? (
+      <Link
+        to="/transactions?flagged=overdue"
+        onClick={() => setSidebarOpen(false)}
+        title={t('transactions.flagOverdueCount', { count: overdueFlags })}
+        aria-label={t('transactions.flagOverdueCount', { count: overdueFlags })}
+        data-testid="nav-overdue-flags"
+        className={cn(
+          'absolute inline-flex h-5 min-w-5 items-center justify-center gap-0.5 rounded-full bg-rose-500/15 px-1.5 text-[10px] font-semibold text-rose-600 transition-colors hover:bg-rose-500/25 dark:text-rose-400',
+          showQuickAdd ? 'end-9' : 'end-2',
+          desktopSidebarCollapsed && 'lg:end-0.5 lg:top-0.5 lg:h-4 lg:min-w-4 lg:px-1 lg:text-[9px]',
+        )}
+      >
+        <Flag size={10} className={cn('fill-current', desktopSidebarCollapsed && 'lg:hidden')} />
+        {overdueFlags > 99 ? '99+' : overdueFlags}
+      </Link>
+    ) : null
+    if (!showQuickAdd && !overdueBadge) return link
+    if (!showQuickAdd) {
+      return (
+        <div key={item.key} className="relative flex items-center">
+          <div className="min-w-0 flex-1">{link}</div>
+          {overdueBadge}
+        </div>
+      )
+    }
+    return (
+      <div key={item.key} className="relative flex items-center">
+        <div className="min-w-0 flex-1">{link}</div>
+        <button
+          type="button"
+          onClick={() => {
+            setSidebarOpen(false)
+            setQuickAddOpen(true)
+          }}
+          title={t('transactions.addManual')}
+          aria-label={t('transactions.addManual')}
+          className={cn(
+            'absolute end-2 flex h-6 w-6 items-center justify-center rounded-md border border-sidebar-border bg-sidebar text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground',
+            desktopSidebarCollapsed && 'lg:hidden',
+          )}
+        >
+          <Plus size={14} />
+        </button>
+        {overdueBadge}
+      </div>
+    )
+  }
   const isMac =
     typeof navigator !== 'undefined' &&
     /Mac|iPhone|iPad|iPod/.test(navigator.platform)
@@ -567,118 +692,36 @@ export function AppLayout() {
                 so until the workspace list lands there is no honest answer
                 — a placeholder beats both an empty sidebar and a guess. */}
             {workspaceLoading && <NavSkeleton />}
-            {!workspaceLoading && finalNavItems.map((item, idx) => {
-              if (item.type === 'separator') {
-                // The first separator sits right below the search bar
-                // — without trimming the top padding it leaves a wide
-                // gap that makes the section header feel disconnected
-                // from the search trigger.
-                const isFirstSep = idx === 0
-                return (
-                  <div key={`sep-${idx}`} className={cn(
-                    isFirstSep ? 'pt-1 pb-1 px-3' : 'pt-3 pb-1 px-3',
+            {!workspaceLoading && navSections.map((section, sectionIdx) => (
+              <Fragment key={section.separator?.labelKey ?? 'top'}>
+                {section.separator && (
+                  // The first separator sits right below the search bar
+                  // — without trimming the top padding it leaves a wide
+                  // gap that makes the section header feel disconnected
+                  // from the search trigger.
+                  <div className={cn(
+                    sectionIdx === 0 ? 'pt-1 pb-1 px-3' : 'pt-3 pb-1 px-3',
                     desktopSidebarCollapsed && 'lg:hidden',
                   )}>
                     <span className="text-[10px] uppercase tracking-[0.12em] font-semibold text-sidebar-muted/50">
-                      {t(item.labelKey)}
+                      {t(section.separator.labelKey)}
                     </span>
                   </div>
-                )
-              }
-
-              const isActive =
-                item.path === '/'
-                  ? location.pathname === '/'
-                  : location.pathname.startsWith(item.path) || (item.alsoActiveOn ?? []).some((path) => location.pathname.startsWith(path))
-              const Icon = item.icon
-              const showQuickAdd = item.key === 'transactions' && canWrite
-              const link = (
-                <Link
-                  key={item.key}
-                  to={item.path}
-                  data-tour={`nav-${item.key}`}
-                  onClick={() => setSidebarOpen(false)}
-                  title={t(`nav.${item.key}`)}
-                  aria-label={t(`nav.${item.key}`)}
-                  className={cn(
-                    'relative flex items-center gap-3 text-[13px] font-medium transition-all rounded-lg px-3 py-2',
-                    isActive
-                      ? 'bg-primary/[0.08] text-primary border-s-[3px] border-primary ps-[9px]'
-                      : 'text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-foreground',
-                    desktopSidebarCollapsed && 'lg:h-10 lg:w-10 lg:justify-center lg:border-s-0 lg:px-0 lg:ps-0',
-                  )}
+                )}
+                <SortableList
+                  ids={section.links.map((link) => link.key)}
+                  axis="vertical"
+                  disabled={pendingNavOrder !== null}
+                  onMove={moveNavItem}
                 >
-                  <Icon
-                    size={17}
-                    className={cn(
-                      'shrink-0',
-                      isActive ? 'text-primary' : 'text-sidebar-muted',
-                      desktopSidebarCollapsed && 'lg:h-5 lg:w-5',
-                    )}
-                  />
-                  <span className={cn(desktopSidebarCollapsed && 'lg:hidden')}>{t(`nav.${item.key}`)}</span>
-                  {item.key === 'transactions' && pendingCount > 0 && (
-                    <span
-                      data-testid="nav-pending-count"
-                      title={t('transactions.pendingCount', { count: pendingCount })}
-                      className={cn(
-                        'inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500/15 px-1.5 text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-400',
-                        desktopSidebarCollapsed && 'lg:absolute lg:end-0.5 lg:top-0.5 lg:h-4 lg:min-w-4 lg:px-1 lg:text-[9px]',
-                      )}
-                    >
-                      {pendingCount > 99 ? '99+' : pendingCount}
-                    </span>
-                  )}
-                </Link>
-              )
-              const overdueBadge = item.key === 'transactions' && overdueFlags > 0 ? (
-                <Link
-                  to="/transactions?flagged=overdue"
-                  onClick={() => setSidebarOpen(false)}
-                  title={t('transactions.flagOverdueCount', { count: overdueFlags })}
-                  aria-label={t('transactions.flagOverdueCount', { count: overdueFlags })}
-                  data-testid="nav-overdue-flags"
-                  className={cn(
-                    'absolute inline-flex h-5 min-w-5 items-center justify-center gap-0.5 rounded-full bg-rose-500/15 px-1.5 text-[10px] font-semibold text-rose-600 transition-colors hover:bg-rose-500/25 dark:text-rose-400',
-                    showQuickAdd ? 'end-9' : 'end-2',
-                    desktopSidebarCollapsed && 'lg:end-0.5 lg:top-0.5 lg:h-4 lg:min-w-4 lg:px-1 lg:text-[9px]',
-                  )}
-                >
-                  <Flag size={10} className={cn('fill-current', desktopSidebarCollapsed && 'lg:hidden')} />
-                  {overdueFlags > 99 ? '99+' : overdueFlags}
-                </Link>
-              ) : null
-              if (!showQuickAdd && !overdueBadge) return link
-              if (!showQuickAdd) {
-                return (
-                  <div key={item.key} className="relative flex items-center">
-                    <div className="min-w-0 flex-1">{link}</div>
-                    {overdueBadge}
-                  </div>
-                )
-              }
-              return (
-                <div key={item.key} className="relative flex items-center">
-                  <div className="min-w-0 flex-1">{link}</div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSidebarOpen(false)
-                      setQuickAddOpen(true)
-                    }}
-                    title={t('transactions.addManual')}
-                    aria-label={t('transactions.addManual')}
-                    className={cn(
-                      'absolute end-2 flex h-6 w-6 items-center justify-center rounded-md border border-sidebar-border bg-sidebar text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground',
-                      desktopSidebarCollapsed && 'lg:hidden',
-                    )}
-                  >
-                    <Plus size={14} />
-                  </button>
-                  {overdueBadge}
-                </div>
-              )
-            })}
+                  {section.links.map((item) => (
+                    <SortableItem key={item.key} id={item.key}>
+                      {renderNavLink(item)}
+                    </SortableItem>
+                  ))}
+                </SortableList>
+              </Fragment>
+            ))}
           </nav>
 
           {/* Account list in sidebar */}
