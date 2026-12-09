@@ -22,6 +22,7 @@ of its average, what already has a date in it counting toward it (ADR 0080).
 import calendar
 import re
 import uuid
+from collections.abc import Callable
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
@@ -224,6 +225,8 @@ async def _budget_history(
     return names, income, month_actual
 
 
+# A category that moved at least this much this month lists its transactions.
+ITEMIZE_FROM = Decimal("1000")
 HABIT_BLOCKS = 3
 # A one-off leaves the averages only from this share of the window's spending.
 ONE_OFF_SHARE = Decimal("0.02")
@@ -254,12 +257,15 @@ async def _month_so_far(
     cards: dict[uuid.UUID, "_Card"],
     category_names: dict[uuid.UUID, str],
     unconverted: set[str],
+    bill_held: Callable[[uuid.UUID, date], list[CashPlanCategoryAmount]],
 ) -> tuple[Decimal, Decimal, list[CashPlanDoneLine]]:
     """What already came into and went out of the accounts this month, up to
     today: the money itself, so a card's spending shows when its bill is paid.
 
     A move between two of the accounts is neither. A bill paid to a known card
-    is named after the card; the rest is grouped by category.
+    is named after the card, with what the bill held by category
+    (``bill_held``); the rest is grouped by category, and a category that
+    moved at least ``ITEMIZE_FROM`` lists its transactions.
     """
     if not liquid_ids:
         return ZERO, ZERO, []
@@ -290,6 +296,8 @@ async def _month_so_far(
                 other_side[pair_id].add(account_id)
     # (kind, card name, category, direction)
     totals: dict[tuple[str, Optional[str], Optional[uuid.UUID], FlowDirectionEnum], Decimal] = defaultdict(Decimal)
+    paid_bills: dict[str, list[tuple[uuid.UUID, date]]] = defaultdict(list)
+    items: dict[tuple[Optional[uuid.UUID], FlowDirectionEnum], list[CashPlanSheetItem]] = defaultdict(list)
     for tx in rows:
         accounts_in_pair = other_side.get(tx.transfer_pair_id, set()) if tx.transfer_pair_id else set()
         if accounts_in_pair and accounts_in_pair <= liquid_ids:
@@ -302,10 +310,14 @@ async def _month_so_far(
         paid_card = next((a for a in accounts_in_pair if a in cards), None)
         if paid_card is not None:
             key = ("bill", cards[paid_card].name, None, direction)
+            paid_bills[cards[paid_card].name].append((paid_card, tx.date))
         elif _is_bill_payment(tx.payee or tx.description) and tx.category_id is None:
             key = ("bill", None, None, direction)
         else:
             key = ("category", None, tx.category_id, direction)
+            items[(tx.category_id, direction)].append(
+                CashPlanSheetItem(date=tx.date, name=tx.payee or tx.description or "", amount=value.quantize(CENT))
+            )
         totals[key] += value
     came = sum((v for (_, _, _, d), v in totals.items() if d == FlowDirectionEnum.INFLOW), ZERO)
     went = sum((v for (_, _, _, d), v in totals.items() if d == FlowDirectionEnum.OUTFLOW), ZERO)
@@ -316,6 +328,10 @@ async def _month_so_far(
             category_id=category_id,
             direction=direction,
             amount=v.quantize(CENT),
+            lines=_bill_lines(paid_bills.get(card or "", []), bill_held) if kind == "bill" else [],
+            items=sorted(items[(category_id, direction)], key=lambda i: (i.date, i.name))
+            if kind == "category" and v >= ITEMIZE_FROM
+            else [],
         )
         for (kind, card, category_id, direction), v in sorted(
             totals.items(), key=lambda kv: (kv[0][3] != FlowDirectionEnum.OUTFLOW, kv[0][0] != "bill", -kv[1])
@@ -323,6 +339,20 @@ async def _month_so_far(
         if v.quantize(CENT) > 0
     ]
     return came.quantize(CENT), went.quantize(CENT), lines
+
+
+def _bill_lines(
+    paid: list[tuple[uuid.UUID, date]], bill_held: Callable[[uuid.UUID, date], list[CashPlanCategoryAmount]]
+) -> list[CashPlanCategoryAmount]:
+    """What the bills paid on these days held, by category, added up."""
+    total: dict[Optional[uuid.UUID], CashPlanCategoryAmount] = {}
+    for card_id, paid_on in dict.fromkeys(paid):
+        for line in bill_held(card_id, paid_on):
+            if line.category_id in total:
+                total[line.category_id].amount += line.amount
+            else:
+                total[line.category_id] = line.model_copy()
+    return sorted(total.values(), key=lambda line: -line.amount)
 
 
 async def _in(session: AsyncSession, amount: Decimal, from_currency: str, currency: str, on: date) -> Optional[Decimal]:
@@ -906,8 +936,18 @@ async def build_cash_plan(
             first_negative = day
         day += timedelta(days=1)
 
+    def _bill_held(card_id: uuid.UUID, paid_on: date) -> list[CashPlanCategoryAmount]:
+        # The bill a payment settles: the card's bill due closest to the day
+        # it was paid.
+        dues = [due for (a, due), v in posted.items() if a == card_id and v > 0]
+        if not dues:
+            return []
+        due = min(dues, key=lambda d: abs((d - paid_on).days))
+        return _named(posted_by_cat.get((card_id, due), {}))
+
     done_in, done_out, done_lines = await _month_so_far(
-        session, workspace_id, currency, month_start, today, liquid_ids, cards, category_names, unconverted
+        session, workspace_id, currency, month_start, today, liquid_ids, cards, category_names, unconverted,
+        _bill_held,
     )
     for (m, category_id), value in budget_from_accounts.items():
         line = next(b for b in budget_lines[m] if b.category_id == category_id)

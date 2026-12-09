@@ -55,17 +55,32 @@ export function CashPlanSheet({
           <p className="font-medium text-muted-foreground">{t('cashPlan.soFar')}</p>
           <ul className="mt-1 space-y-0.5 ps-3 text-muted-foreground">
             {(month.done_lines ?? []).map((line) => (
-              <li key={`${line.direction}-${line.kind}-${line.name}`} className="flex justify-between">
-                <span>
-                  <span className="me-1 text-emerald-700 dark:text-emerald-400" aria-hidden>
-                    ✓
+              <li key={`${line.direction}-${line.kind}-${line.name}`}>
+                <p className="flex justify-between">
+                  <span>
+                    <span className="me-1 text-emerald-700 dark:text-emerald-400" aria-hidden>
+                      ✓
+                    </span>
+                    {line.kind === 'bill' ? t('cashPlan.billPaid', { card: line.name ?? '' }) : (line.name ?? t('cashPlan.uncategorized'))}
                   </span>
-                  {line.kind === 'bill' ? t('cashPlan.billPaid', { card: line.name ?? '' }) : (line.name ?? t('cashPlan.uncategorized'))}
-                </span>
-                <span className={cn('tabular-nums', line.direction === 'inflow' && 'text-emerald-700 dark:text-emerald-400')}>
-                  {line.direction === 'inflow' ? '+' : '−'}
-                  {money(line.amount)}
-                </span>
+                  <span className={cn('tabular-nums', line.direction === 'inflow' && 'text-emerald-700 dark:text-emerald-400')}>
+                    {line.direction === 'inflow' ? '+' : '−'}
+                    {money(line.amount)}
+                  </span>
+                </p>
+                <div className="ps-4 text-[11px]">
+                  <CategoryLines lines={line.lines} money={money} />
+                  {(line.items ?? []).length > 0 && (
+                    <ul className="ps-3" data-testid="cash-plan-done-items">
+                      {(line.items ?? []).map((item) => (
+                        <li key={`${item.date}-${item.name}-${item.amount}`} className="flex justify-between gap-3">
+                          <span>{t('cashPlan.datedItem', { name: item.name, date: dayOf(item.date) })}</span>
+                          <span className="tabular-nums">{money(item.amount)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

@@ -175,8 +175,14 @@ describe('CashPlanView', () => {
             done_inflow: '8000.00',
             done_outflow: '1450.00',
             done_lines: [
-              { kind: 'bill' as const, name: 'C6', direction: 'outflow' as const, amount: '1200.00' },
-              { kind: 'category' as const, name: 'Food', direction: 'outflow' as const, amount: '250.00' },
+              {
+                kind: 'bill' as const, name: 'C6', direction: 'outflow' as const, amount: '1200.00',
+                lines: [{ category_id: 'fun', category_name: 'Fun', amount: '1200.00' }],
+              },
+              {
+                kind: 'category' as const, name: 'Food', direction: 'outflow' as const, amount: '1250.00',
+                items: [{ date: '2026-12-03', name: 'MARKET', amount: '1250.00' }],
+              },
             ],
           }
         : m,
@@ -192,6 +198,9 @@ describe('CashPlanView', () => {
     const done = screen.getByTestId('cash-plan-done')
     expect(done).toHaveTextContent(t('cashPlan.billPaid', { card: 'C6' }))
     expect(done).toHaveTextContent('Food')
+    // A bill paid says what it held; a large category lists its transactions.
+    expect(within(done).getByText('Fun').nextSibling).toHaveTextContent('R$1,200.00')
+    expect(within(screen.getByTestId('cash-plan-done-items')).getByText(t('cashPlan.datedItem', { name: 'MARKET', date: 'Dec 3' }))).toBeInTheDocument()
   })
 
   it('asks for more months ahead', async () => {

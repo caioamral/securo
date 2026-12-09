@@ -3353,6 +3353,8 @@ export interface CashPlanDoneLine {
   category_id?: string | null
   direction: 'inflow' | 'outflow'
   amount: string
+  lines?: CashPlanCategoryAmount[]
+  items?: CashPlanSheetItem[]
 }
 
 export interface CashPlan {

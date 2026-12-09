@@ -509,6 +509,9 @@ async def test_the_month_so_far_shows_the_money_that_already_came_and_went(sessi
     paid = uuid.uuid4()
     session.add(_tx(user_id, ws, checking, "PAGAMENTO FATURA", "1200.00", date(2026, 11, 10), transfer_pair_id=paid))
     session.add(_tx(user_id, ws, card, "PAGAMENTO RECEBIDO", "1200.00", date(2026, 11, 10), type="credit", transfer_pair_id=paid))
+    # What that bill held, bought on the card the month before.
+    session.add(_card_tx(user_id, ws, card, "BAKERY", "700.00", date(2026, 10, 5), category_id=food.id))
+    session.add(_card_tx(user_id, ws, card, "CINEMA", "500.00", date(2026, 10, 8)))
     # A move between two accounts: no money came or went.
     moved = uuid.uuid4()
     session.add(_tx(user_id, ws, checking, "TED", "500.00", date(2026, 11, 12), transfer_pair_id=moved))
@@ -527,6 +530,15 @@ async def test_the_month_so_far_shows_the_money_that_already_came_and_went(sessi
         ("category", "Food", Decimal("250.00")),
         ("category", None, Decimal("8000.00")),
     ]
+    bill, food_line, income = month.done_lines
+    # The bill paid says what it held, by category.
+    assert [(line.category_name, line.amount) for line in bill.lines] == [
+        ("Food", Decimal("700.00")),
+        (None, Decimal("500.00")),
+    ]
+    # A category that moved a large sum lists its transactions; a small one does not.
+    assert [(i.name, i.amount) for i in income.items] == [("ACME", Decimal("8000.00"))]
+    assert food_line.items == []
     assert plan.months[1].done_lines == []
 
 

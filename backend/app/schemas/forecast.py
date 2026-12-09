@@ -164,15 +164,29 @@ class CashPlanCategoryAmount(BaseModel):
     amount: Decimal
 
 
+class CashPlanSheetItem(BaseModel):
+    """A flow with a day inside a line of the month's sheet."""
+
+    date: date
+    name: str
+    amount: Decimal
+
+
 class CashPlanDoneLine(BaseModel):
     """Money that already came into or went out of the accounts this month:
-    a card bill paid (``kind`` "bill", named after the card) or a category."""
+    a card bill paid (``kind`` "bill", named after the card) or a category.
+
+    A bill paid carries what that bill held, by category (``lines``); a
+    category that moved a large sum carries its transactions (``items``).
+    """
 
     kind: str
     name: Optional[str] = None
     category_id: Optional[uuid.UUID] = None
     direction: FlowDirectionEnum
     amount: Decimal
+    lines: list[CashPlanCategoryAmount] = []
+    items: list[CashPlanSheetItem] = []
 
 
 class CashPlanBill(BaseModel):
@@ -197,14 +211,6 @@ class CashPlanBill(BaseModel):
     estimated: bool
     # The card has no close and due days: its bill is placed on an assumed cycle.
     cycle_assumed: bool = False
-
-
-class CashPlanSheetItem(BaseModel):
-    """A flow with a day inside a line of the month's sheet."""
-
-    date: date
-    name: str
-    amount: Decimal
 
 
 class CashPlanSheetLine(BaseModel):
