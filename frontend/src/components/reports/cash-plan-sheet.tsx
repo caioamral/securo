@@ -31,7 +31,9 @@ export function CashPlanSheet({
     <div className="space-y-3 text-xs" data-testid="cash-plan-sheet">
       <p className="flex justify-between rounded-lg border border-border bg-card px-3 py-2 text-sm">
         <span>{month.partial ? t('cashPlan.startNow') : t('cashPlan.startFrom')}</span>
-        <span className="font-semibold tabular-nums">{money(month.start ?? '0')}</span>
+        <span className={cn('font-semibold tabular-nums', Number(month.start ?? 0) < 0 && 'text-rose-600 dark:text-rose-400')}>
+          {money(month.start ?? '0')}
+        </span>
       </p>
 
       <Section title={t('cashPlan.dueInTitle')} doneLabel={t('cashPlan.colDoneIn')} lines={dueIn} money={money} dayOf={dayOf} plan={plan} />
@@ -147,7 +149,6 @@ function Section({
               <span className="text-end tabular-nums">{line.planned != null ? money(line.planned) : ''}</span>
               <span className="text-end tabular-nums text-muted-foreground">{line.kind === 'budget' || line.kind === 'unplanned' ? money(line.done) : ''}</span>
               <span className={cn('text-end font-semibold tabular-nums', line.direction === 'inflow' && 'text-emerald-700 dark:text-emerald-400')}>
-                {line.kind === 'budget' || line.kind === 'unplanned' ? '' : '~'}
                 {money(line.due)}
               </span>
             </li>

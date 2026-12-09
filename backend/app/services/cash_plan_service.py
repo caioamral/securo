@@ -279,8 +279,10 @@ async def budget_history(
 # A category that moved at least this much this month lists its transactions.
 ITEMIZE_FROM = Decimal("1000")
 HABIT_BLOCKS = 3
-# A one-off leaves the averages only from this share of the window's spending.
-ONE_OFF_SHARE = Decimal("0.02")
+# A one-off leaves the averages only from this share of the window's habitual
+# spending (about 1.5% of a month's): a R$ 1,700 car service in a household
+# that spends R$ 30,000 a month leaves, a R$ 30 gift stays.
+ONE_OFF_SHARE = Decimal("0.005")
 # A category whose one largest purchase is at least this share of what it spent
 # in the window is a one-off even when something small came in another month
 # (a car service and a bulb a month later).
