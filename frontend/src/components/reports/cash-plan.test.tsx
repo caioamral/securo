@@ -189,6 +189,32 @@ describe('CashPlanView', () => {
     expect(within(screen.getByTestId('cash-plan-bill')).getByText('Fun')).toBeInTheDocument()
   })
 
+  it('splits a budget between the accounts and the card, and puts the card part on the bill', async () => {
+    const withBudget = {
+      ...bill, budgeted: '600.00',
+      budgeted_lines: [{ category_id: 'groceries', category_name: 'Groceries', amount: '600.00' }],
+    }
+    const split: CashPlanSheetLine = {
+      key: 'budget:groceries', kind: 'budget', name: 'Groceries', direction: 'outflow', planned: '900.00',
+      done: '0.00', due: '300.00', dated: [], bill: null, card_planned: '600.00', card_done: '0.00', card_due: '600.00',
+    }
+    api.recurring.cashPlan.mockResolvedValue(
+      plan({ months: plan().months.map((m) => (m.sheet && m.month === '2027-01-01' ? { ...m, sheet: [split, ...sheet(withBudget)] } : m)) }),
+    )
+    const { user } = renderWithProviders(<CashPlanView />)
+    await screen.findByTestId('cash-plan')
+
+    await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
+    await user.click(screen.getByRole('button', { name: /Jan/ }))
+
+    const shown = screen.getByTestId('cash-plan-split')
+    expect(shown).toHaveTextContent(t('cashPlan.splitAccounts', { planned: 'R$300.00', done: 'R$0.00', due: 'R$300.00' }))
+    expect(shown).toHaveTextContent(t('cashPlan.splitCard', { planned: 'R$600.00', done: 'R$0.00', due: 'R$600.00' }))
+    const onBill = screen.getByTestId('cash-plan-bill')
+    expect(within(onBill).getByText(t('cashPlan.billBudgeted')).nextSibling).toHaveTextContent('R$600.00')
+    expect(within(onBill).getByText('Groceries')).toBeInTheDocument()
+  })
+
   it('shows what already came and went in the month under way', async () => {
     const months = plan().months.map((m, i) =>
       i === 0

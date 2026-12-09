@@ -129,8 +129,9 @@ class _Card:
 
 async def _budget_by_month(
     session: AsyncSession, workspace_id: uuid.UUID, currency: str, month_keys: list[date]
-) -> dict[date, dict[uuid.UUID, Decimal]]:
-    """The budget of each month, by category, in ``currency``.
+) -> tuple[dict[date, dict[uuid.UUID, Decimal]], dict[date, dict[uuid.UUID, Decimal]]]:
+    """The budget of each month, by category, in ``currency``, and the part
+    of each that the person said is paid on a card.
 
     A limit for that month alone wins over the recurring one, as on the
     budgets page. Categories that move money rather than earn or spend it
@@ -147,19 +148,24 @@ async def _budget_by_month(
         ).scalars()
     )
     out: dict[date, dict[uuid.UUID, Decimal]] = {}
+    on_card: dict[date, dict[uuid.UUID, Decimal]] = {}
     for m in month_keys:
         planned: dict[uuid.UUID, Decimal] = {}
-        for key, (amount, _recurring, budget_currency) in (
-            await budget_service._build_budget_map(session, workspace_id, m)
-        ).items():
+        card_part: dict[uuid.UUID, Decimal] = {}
+        for key, row in (await budget_service.resolved_budgets(session, workspace_id, m)).items():
             category_id = uuid.UUID(key)
+            amount = row.amount
             if category_id in excluded or amount is None or amount <= 0:
                 continue
             planned[category_id] = await budget_service.amount_in_currency(
-                session, Decimal(str(amount)), budget_currency, currency, m
+                session, Decimal(str(amount)), row.currency, currency, m
             )
+            card = Decimal(str(row.card_amount or 0))
+            if card > 0:
+                card_part[category_id] = planned[category_id] * min(card / Decimal(str(amount)), Decimal(1))
         out[m] = planned
-    return out
+        on_card[m] = card_part
+    return out, on_card
 
 
 async def _budget_history(
@@ -391,6 +397,14 @@ async def build_cash_plan(
     # for that category already covers.
     dated: dict[tuple[date, uuid.UUID], Decimal] = defaultdict(Decimal)
 
+    # Charges with a date on a card, by month and category: what a budget's
+    # card part already covers.
+    card_dated: dict[tuple[date, uuid.UUID], Decimal] = defaultdict(Decimal)
+
+    def _card_dated(day: date, category_id: Optional[uuid.UUID], value: Decimal) -> None:
+        if category_id is not None and day > today:
+            card_dated[(day.replace(day=1), category_id)] += value
+
     def _dated(day: date, category_id: Optional[uuid.UUID], value: Decimal) -> None:
         if category_id is not None and day > today:
             dated[(day.replace(day=1), category_id)] += value
@@ -454,6 +468,7 @@ async def build_cash_plan(
         for day in future:
             if card_id is not None:
                 card_charges[card_id]["subscriptions"].append((day, amount))
+                _card_dated(day, rule.category_id, amount)
             else:
                 _dated(day, rule.category_id, amount)
                 events.append(
@@ -634,6 +649,8 @@ async def build_cash_plan(
     )
     typical_spent: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
     typical_by_cat: dict[uuid.UUID, dict[Optional[uuid.UUID], Decimal]] = defaultdict(lambda: defaultdict(Decimal))
+    # What was bought on the cards this month, by category.
+    card_month_spent: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
     if cards:
         for account_id, charged_on, row in await projected_installment_charges(session, workspace_id, today):
             if account_id in cards and charged_on <= horizon_end + timedelta(days=45):
@@ -642,6 +659,7 @@ async def build_cash_plan(
                     unconverted.add(row.currency)
                     continue
                 card_charges[account_id]["installments"].append((charged_on, value))
+                _card_dated(charged_on, row.category_id, value)
 
         subscription_brands: dict[uuid.UUID, set[str]] = defaultdict(set)
         recurring_on_cards = await detect_card_recurring(session, workspace_id, reference_date=today)
@@ -655,6 +673,7 @@ async def build_cash_plan(
             while (charged_on := add_months(sub.last_seen_date, k)) <= horizon_end + timedelta(days=45):
                 if charged_on > today:
                     card_charges[sub.account_id]["subscriptions"].append((charged_on, sub.monthly_cost))
+                    _card_dated(charged_on, sub.category_id, sub.monthly_cost)
                 k += 1
 
         card_rows = (
@@ -682,6 +701,8 @@ async def build_cash_plan(
             card = cards[tx.account_id]
             posted[(tx.account_id, card.bill_of(tx))] += signed
             posted_by_cat[(tx.account_id, card.bill_of(tx))][tx.category_id] += signed
+            if amount is not None and month_start <= tx.date <= today and tx.category_id is not None:
+                card_month_spent[tx.category_id] += signed
             if (
                 tx.type == "debit"
                 and amount is not None
@@ -727,8 +748,16 @@ async def build_cash_plan(
     # its day and counts toward the budget, and the rest is spread over the
     # month (from tomorrow in this one, after what already came in or out).
     month_keys = [add_months(month_start, n) for n in range(months)]
-    budget = await _budget_by_month(session, workspace_id, currency, month_keys)
+    budget, budget_card = await _budget_by_month(session, workspace_id, currency, month_keys)
     budgeted_in: dict[date, set[uuid.UUID]] = {m: set(b) for m, b in budget.items()}
+    # Categories whose budget has a card part leave the cards' typical
+    # spending in that month: the part stands for it (no double count).
+    card_budgeted_in: dict[date, set[uuid.UUID]] = {m: set(b) for m, b in budget_card.items()}
+    # A budget's card part on each card: (day, amount, category).
+    card_budget: dict[uuid.UUID, list[tuple[date, Decimal, uuid.UUID]]] = defaultdict(list)
+    # Per month and category: the card part, what was already bought on a
+    # card, and what still goes on one (dated charges and the rest spread).
+    card_sheet: dict[tuple[date, uuid.UUID], tuple[Decimal, Decimal, Decimal]] = {}
     budget_daily_income: dict[date, Decimal] = defaultdict(Decimal)
     budget_daily_spending: dict[date, Decimal] = defaultdict(Decimal)
     budget_lines: dict[date, list[CashPlanBudgetLine]] = defaultdict(list)
@@ -752,12 +781,31 @@ async def build_cash_plan(
                 income = category_id in income_cats
                 if income:
                     planned_income[m] += planned
+                card_part = ZERO if income or not cards else budget_card[m].get(category_id, ZERO)
+                if card_part > 0:
+                    # The card part goes to the bills: what was already bought
+                    # and what has a date on a card count in it, and the rest
+                    # is spread over the days, on the card it is usually paid with.
+                    bought = max(card_month_spent.get(category_id, ZERO), ZERO) if m == month_start else ZERO
+                    on_card_dated = card_dated.get((m, category_id), ZERO)
+                    rest = max(card_part - bought - on_card_dated, ZERO) if days else ZERO
+                    card_sheet[(m, category_id)] = (card_part, bought, on_card_dated + rest)
+                    if rest > 0:
+                        shares = {a: by_cat.get(category_id, ZERO) for a, by_cat in typical_by_cat.items() if a in cards}
+                        total_share = sum(shares.values(), ZERO)
+                        if total_share <= 0:
+                            usual = max(cards, key=lambda a: typical_spent.get(a, ZERO))
+                            shares, total_share = {usual: Decimal(1)}, Decimal(1)
+                        for card_id, share in shares.items():
+                            if share > 0:
+                                for d in days:
+                                    card_budget[card_id].append((d, rest / len(days) * share / total_share, category_id))
                 covered = dated.get((m, category_id), ZERO)
                 already = ZERO
                 if m == month_start:
                     net = month_actual.get(category_id, ZERO)
                     already = max(net if income else -net, ZERO)
-                remaining = max(planned - covered - already, ZERO) if days else ZERO
+                remaining = max(planned - card_part - covered - already, ZERO) if days else ZERO
                 budget_lines[m].append(
                     CashPlanBudgetLine(
                         category_id=category_id,
@@ -771,9 +819,8 @@ async def build_cash_plan(
                 )
                 if remaining <= 0:
                     continue
-                # The budget is what comes in or goes out of the accounts
-                # within the month: what is bought on a card is paid with
-                # next month's bill, which is estimated, not budgeted.
+                # What the accounts pay within the month; the card part was
+                # sent to the bills above.
                 per_day = remaining / len(days)
                 daily = budget_daily_income if income else budget_daily_spending
                 for d in days:
@@ -836,21 +883,30 @@ async def build_cash_plan(
                     if not done and debt_left is not None:
                         amount = min(held, max(debt_left, ZERO))
                         debt_left -= amount
-                    parts = (ZERO, ZERO, ZERO)
+                    parts = (ZERO, ZERO, ZERO, ZERO)
                     typical_lines: list[CashPlanCategoryAmount] = []
+                    budgeted_lines: list[CashPlanCategoryAmount] = []
                 else:
-                    # A card's typical spending counts every category, the
-                    # budgeted ones too: the budget is only what the accounts
-                    # pay within the month.
+                    # A card's typical spending counts every category but those
+                    # whose budget has a card part that month: the part stands
+                    # for them, and reaches the bill on its own line.
                     days_left = max((close - max(today + timedelta(days=1), first_day)).days, 0)
-                    daily_card = typical_spent[account_id] / TYPICAL_WINDOW_DAYS
+                    skip = card_budgeted_in.get(close.replace(day=1), set())
+                    by_cat = {c: v for c, v in typical_by_cat[account_id].items() if c not in skip}
+                    daily_card = sum(by_cat.values(), ZERO) / TYPICAL_WINDOW_DAYS
+                    from_budget: dict[Optional[uuid.UUID], Decimal] = defaultdict(Decimal)
+                    for d, v, c in card_budget[account_id]:
+                        if card.due_for(d) == due:
+                            from_budget[c] += v
                     parts = (
                         sum((v for d, v in card_charges[account_id]["installments"] if card.due_for(d) == due), ZERO),
                         sum((v for d, v in card_charges[account_id]["subscriptions"] if card.due_for(d) == due), ZERO),
-                        daily_card * days_left,
+                        max(daily_card * days_left, ZERO),
+                        sum(from_budget.values(), ZERO),
                     )
                     amount = held + sum(parts, ZERO)
-                    typical_lines = _lines(typical_by_cat[account_id], None, days_left)
+                    typical_lines = _lines(by_cat, None, days_left)
+                    budgeted_lines = _named(from_budget)
                 bill = CashPlanBill(
                     account_id=account_id,
                     account_name=card.name,
@@ -862,6 +918,8 @@ async def build_cash_plan(
                     subscriptions=parts[1].quantize(CENT),
                     typical=parts[2].quantize(CENT),
                     typical_lines=typical_lines,
+                    budgeted=parts[3].quantize(CENT),
+                    budgeted_lines=budgeted_lines,
                     estimated=not done and close > today,
                     cycle_assumed=card.assumed,
                 )
@@ -959,6 +1017,7 @@ async def build_cash_plan(
         for line in budget_lines.get(m, []):
             key = ("budget", line.category_id, line.direction)
             from_accounts = Decimal(due.get(key, ZERO))
+            card_planned, card_done, card_due = card_sheet.get((m, line.category_id), (ZERO, ZERO, ZERO))
             out.append(
                 CashPlanSheetLine(
                     key=f"budget:{line.category_id}",
@@ -972,6 +1031,9 @@ async def build_cash_plan(
                     undated=max(
                         from_accounts - sum((i.amount for i in sheet_dated[m].get(key, [])), ZERO), ZERO
                     ).quantize(CENT),
+                    card_planned=card_planned.quantize(CENT),
+                    card_done=card_done.quantize(CENT),
+                    card_due=card_due.quantize(CENT),
                 )
             )
         for (kind, ident, direction), value in due.items():

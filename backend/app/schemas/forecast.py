@@ -194,7 +194,8 @@ class CashPlanBill(BaseModel):
 
     ``posted`` is what the card already holds for this bill; the rest is
     estimated: installments still to come, the card's active subscriptions,
-    and its typical spending outside both for the days of the cycle left.
+    its typical spending outside both for the days of the cycle left, and
+    the card part of the budget (ADR 0080).
     """
 
     account_id: uuid.UUID
@@ -205,9 +206,14 @@ class CashPlanBill(BaseModel):
     installments: Decimal
     subscriptions: Decimal
     typical: Decimal
-    # What the bill already holds, and its typical part, category by category.
+    # The card part of the budget still to be spent in this bill's cycle:
+    # it stands for those categories' typical spending.
+    budgeted: Decimal = Decimal("0")
+    # What the bill already holds, its typical part and its budget part,
+    # category by category.
     posted_lines: list[CashPlanCategoryAmount] = []
     typical_lines: list[CashPlanCategoryAmount] = []
+    budgeted_lines: list[CashPlanCategoryAmount] = []
     estimated: bool
     # The card has no close and due days: its bill is placed on an assumed cycle.
     cycle_assumed: bool = False
@@ -231,6 +237,12 @@ class CashPlanSheetLine(BaseModel):
     dated: list[CashPlanSheetItem] = []
     # What of ``due`` has no day: spread over the days left in the month.
     undated: Decimal = Decimal("0")
+    # A budget line's card part (ADR 0080): what was planned on a card, what
+    # was already bought on one this month, and what still goes on one. It
+    # reaches the accounts with the bills, so it is not in ``due``.
+    card_planned: Decimal = Decimal("0")
+    card_done: Decimal = Decimal("0")
+    card_due: Decimal = Decimal("0")
     bill: Optional[CashPlanBill] = None
 
 

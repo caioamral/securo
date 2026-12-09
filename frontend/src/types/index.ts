@@ -3282,8 +3282,10 @@ export interface CashPlanBill {
   installments: string
   subscriptions: string
   typical: string
+  budgeted?: string
   posted_lines?: CashPlanCategoryAmount[]
   typical_lines?: CashPlanCategoryAmount[]
+  budgeted_lines?: CashPlanCategoryAmount[]
   estimated: boolean
   cycle_assumed: boolean
 }
@@ -3346,6 +3348,9 @@ export interface CashPlanSheetLine {
   due: string
   dated: CashPlanSheetItem[]
   undated?: string
+  card_planned?: string
+  card_done?: string
+  card_due?: string
   bill: CashPlanBill | null
 }
 
