@@ -4961,6 +4961,10 @@ def _describe_finance_charge(type_str: str, additional_info: Optional[str]) -> s
 _FINANCE_CHARGE_WORDS = frozenset({
     "iof", "juros", "multa", "encargo", "encargos", "mora",
     "interest", "fee", "penalty",
+    # The annual fee ("Tarifa Anuidade Diferenciada") is listed as a
+    # transaction and as an "OUTRO" charge on the bill; when the bank
+    # reverses it, only the transaction and its refund net to zero.
+    "tarifa", "anuidade",
 })
 
 

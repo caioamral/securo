@@ -1,12 +1,17 @@
 import { useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { ArrowRightToLine } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { categories as categoriesApi, recurring as recurringApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Hint } from '@/components/ui/tooltip'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { CardBillKinds, CardBillLine, CardBillLineKind, CardBillStatus } from '@/types'
 import { cn } from '@/lib/utils'
@@ -233,6 +238,19 @@ function BillLine({
   category: string
 }) {
   const { t } = useTranslation()
+  const { canWrite } = useWorkspace()
+  const queryClient = useQueryClient()
+  const [confirming, setConfirming] = useState(false)
+  const move = useMutation({
+    mutationFn: () => recurringApi.moveToNextBill(line.transaction_id as string),
+    onSuccess: (result) => {
+      setConfirming(false)
+      toast.success(t('cardBills.moveToNextDone', { date: result.due_date, moved: result.moved }))
+      queryClient.invalidateQueries()
+    },
+    onError: () => toast.error(t('cardBills.moveToNextError')),
+  })
+  const canMove = canWrite && line.transaction_id != null && line.status === 'charged'
   return (
     <li className={cn('flex items-center justify-between gap-4 px-5 py-2.5', line.status === 'upcoming' && 'text-muted-foreground')}>
       <div className="min-w-0 flex-1">
@@ -252,6 +270,34 @@ function BillLine({
         </p>
       </div>
       <p className="text-sm font-semibold tabular-nums whitespace-nowrap">{money(line.amount)}</p>
+      {canMove && (
+        <Hint label={t('cardBills.moveToNext')}>
+          <button
+            type="button"
+            aria-label={t('cardBills.moveToNext')}
+            onClick={() => setConfirming(true)}
+            className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+          >
+            <ArrowRightToLine className="h-4 w-4" />
+          </button>
+        </Hint>
+      )}
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('cardBills.moveToNext')}</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">{t('cardBills.moveToNextConfirm')}</p>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setConfirming(false)} disabled={move.isPending}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="button" onClick={() => move.mutate()} disabled={move.isPending}>
+              {t('cardBills.moveToNext')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </li>
   )
 }

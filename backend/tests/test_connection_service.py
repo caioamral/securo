@@ -8920,6 +8920,53 @@ async def test_sync_skips_finance_charges_the_card_lists_as_transactions(
 
 
 @pytest.mark.asyncio
+async def test_sync_does_not_count_a_reversed_annual_fee_twice(
+    session: AsyncSession, test_user, test_workspace,
+):
+    """The bank lists the annual fee as a transaction, refunds it, and also
+    reports it as an "OUTRO" charge of the bill. The charge is the fee the
+    card already lists, so it is not materialized: the fee and its refund
+    net to zero, as in the bank's total."""
+    conn = await _make_connection(session, test_user.id, "Fee Bank")
+    bill = BillData(
+        external_id="bill-fee",
+        due_date=date(2026, 4, 15),
+        total_amount=Decimal("50"),
+        currency="BRL",
+        raw_data={
+            "id": "bill-fee",
+            "financeCharges": [
+                {"id": "fc-fee", "type": "OTHER", "amount": 98, "additionalInfo": "OUTRO"},
+            ],
+        },
+    )
+    txns = [
+        TransactionData(
+            external_id="tx-fee", description="Tarifa Anuidade Diferenciada", amount=Decimal("98"),
+            date=date(2026, 4, 2), type="debit", currency="BRL", bill_external_id="bill-fee",
+        ),
+        TransactionData(
+            external_id="tx-fee-refund", description="Estorno Tarifa Anuidade Diferenciada",
+            amount=Decimal("98"), date=date(2026, 4, 2), type="credit", currency="BRL",
+            bill_external_id="bill-fee",
+        ),
+        TransactionData(
+            external_id="tx-shop", description="Padaria Central", amount=Decimal("50"),
+            date=date(2026, 4, 3), type="debit", currency="BRL", bill_external_id="bill-fee",
+        ),
+    ]
+    mock_provider = _cc_provider_mock(bills=[bill], transactions=txns)
+    p1, p2, p3 = _patch_sync_helpers()
+    for _ in range(2):
+        with patch("app.services.connection_service.get_provider", return_value=mock_provider), \
+             p1, p2, p3:
+            await sync_connection(session, conn.id, test_workspace.id, test_user.id)
+
+    rows = await _cc_rows(session, test_user.id)
+    assert sorted(row.external_id for row in rows) == ["tx-fee", "tx-fee-refund", "tx-shop"]
+
+
+@pytest.mark.asyncio
 async def test_sync_keeps_finance_charges_the_card_does_not_list(
     session: AsyncSession, test_user, test_workspace,
 ):

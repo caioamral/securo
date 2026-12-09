@@ -5,7 +5,7 @@ import { CardBillsOverview } from '@/components/card-bills-overview'
 import { renderWithProviders, t } from '@/test/utils'
 
 const api = vi.hoisted(() => ({
-  recurring: { cardBills: vi.fn() },
+  recurring: { cardBills: vi.fn(), moveToNextBill: vi.fn() },
   categories: { list: vi.fn().mockResolvedValue([{ id: 'cat-1', name: 'Lazer' }]) },
 }))
 vi.mock('@/lib/api', () => api)
@@ -69,6 +69,22 @@ describe('CardBillsOverview', () => {
     await user.click(screen.getByRole('button', { name: 'Black' }))
     expect(await screen.findByText(t('cardBills.assumedCycle'))).toBeInTheDocument()
     expect(api.recurring.cardBills).toHaveBeenLastCalledWith('black', undefined)
+  })
+
+  it('moves a purchase and the later ones to the next bill after asking', async () => {
+    api.recurring.cardBills.mockImplementation(async (accountId?: string) => response(accountId ?? 'azul'))
+    api.recurring.moveToNextBill.mockResolvedValue({ moved: 2, due_date: '2027-01-10' })
+    const { user } = renderWithProviders(<CardBillsOverview />)
+
+    // Only purchases already on the card have the action: the expected charge has none.
+    const buttons = await screen.findAllByRole('button', { name: t('cardBills.moveToNext') })
+    expect(buttons).toHaveLength(2)
+
+    await user.click(buttons[0])
+    expect(api.recurring.moveToNextBill).not.toHaveBeenCalled()
+    expect(screen.getByText(t('cardBills.moveToNextConfirm'))).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { name: t('cardBills.moveToNext') }).at(-1)!)
+    expect(api.recurring.moveToNextBill).toHaveBeenCalledWith('t1')
   })
 
   it('says when a bill is empty and when a currency has no rate', async () => {

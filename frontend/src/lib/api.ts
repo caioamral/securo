@@ -1628,6 +1628,11 @@ export const recurring = {
     const { data } = await api.get('/forecast/card-bills', { params: { account_id: accountId, due_date: dueDate } })
     return data
   },
+  /** From this card purchase on, the ones the bank has not linked to a bill go to the next bill. */
+  moveToNextBill: async (transactionId: string): Promise<{ moved: number; due_date: string }> => {
+    const { data } = await api.post('/forecast/card-bills/move-to-next', { transaction_id: transactionId })
+    return data
+  },
   /** Name an installment purchase or a card subscription; blank clears the name. */
   setDisplayName: async (
     scope: 'installment' | 'card_recurring',

@@ -5818,6 +5818,10 @@
     "installmentOf": "{{number}}/{{total}}",
     "expected": "Expected",
     "empty": "Nothing on this bill yet.",
-    "unconverted": "No exchange rate for {{currencies}}: those charges are left out of the bills."
+    "unconverted": "No exchange rate for {{currencies}}: those charges are left out of the bills.",
+    "moveToNext": "From here on, move to the next bill",
+    "moveToNextConfirm": "Move this purchase, and the later ones on this bill that the bank has not linked to a bill, to the next bill? Each one can be moved back by editing the transaction.",
+    "moveToNextDone": "Moved to the bill due {{date}}: {{moved}}",
+    "moveToNextError": "Could not move the purchases."
   }
 }

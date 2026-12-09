@@ -53,6 +53,7 @@ from app.services.installment_overview_service import (
     _installment,
     projected_installment_charges,
 )
+from app.services.credit_card_service import apply_effective_date
 from app.services.loan_schedule import add_months
 from app.services.recurring_detector_service import pnl_transaction_amounts
 
@@ -67,6 +68,63 @@ ZERO = Decimal("0")
 
 class CardNotFound(Exception):
     pass
+
+
+class NotACardPurchase(Exception):
+    """The transaction is not on a credit card of this workspace."""
+
+
+async def move_to_next_bill(
+    session: AsyncSession, workspace_id: uuid.UUID, transaction_id: uuid.UUID
+) -> tuple[int, date]:
+    """Send a card purchase and every later one of its bill to the next bill.
+
+    The bank does not say which bill a recent purchase falls on, and the
+    person knows where the cut was. The purchase named, and the ones of the
+    same card made on or after its date that are on the same bill and that
+    the bank has not linked to any bill or the person has not moved, take
+    the next bill's due date as a manual cycle override (``effective_bill_date``),
+    which the sync leaves alone and which can be cleared on each transaction.
+    Returns how many rows moved and the due date of the bill they went to.
+    """
+    from app.services.transaction_service import _resync_bill_link_from_override  # same package
+
+    tx = (
+        await session.execute(
+            select(Transaction).where(Transaction.id == transaction_id, Transaction.workspace_id == workspace_id)
+        )
+    ).scalar_one_or_none()
+    account = await session.get(Account, tx.account_id) if tx else None
+    if tx is None or account is None or account.type != "credit_card":
+        raise NotACardPurchase
+    card = _Card(account)
+    due = card.bill_of(tx)
+    next_due = card.due_for(card.close_of(due))
+
+    later = (
+        await session.execute(
+            select(Transaction).where(
+                Transaction.account_id == account.id,
+                Transaction.workspace_id == workspace_id,
+                Transaction.date >= tx.date,
+                Transaction.is_ignored.is_(False),
+                Transaction.source != "opening_balance",
+            )
+        )
+    ).scalars().all()
+    moved = 0
+    for row in later:
+        if row.id != tx.id:
+            if row.bill_id is not None or row.effective_bill_date is not None or card.bill_of(row) != due:
+                continue
+            if row.type == "credit" and _is_bill_payment(row.payee or row.description or ""):
+                continue
+        row.effective_bill_date = next_due
+        await _resync_bill_link_from_override(session, row, account)
+        apply_effective_date(row, account)
+        moved += 1
+    await session.commit()
+    return moved, next_due
 
 
 def _matching_subscription(
