@@ -5555,7 +5555,6 @@
     "billInstallments": "Installments",
     "billSubscriptions": "Subscriptions",
     "billTypical": "Typical spending",
-    "billBudgeted": "From the budget",
     "agenda": "Termine im Monat",
     "agendaCount": "{{done}} done · {{left}} to go",
     "agendaEmpty": "Nothing with a date this month.",
@@ -5579,7 +5578,7 @@
     "leftHow": "What I have + still to come in − still to pay",
     "colPlanned": "Budgeted",
     "colDoneIn": "Already in",
-    "colDoneOut": "Already spent",
+    "colDoneOut": "Already paid",
     "colDue": "Still due",
     "nothingDue": "Nothing",
     "outsideIn": "Income outside the budget",
@@ -5588,7 +5587,7 @@
     "tagBill": "bill",
     "tagDated": "dated",
     "tagAverage": "average",
-    "withDate": "dated: {{items}}",
-    "onCard": "not in “still to pay”: ~{{amount}} still to be spent on the card goes on its bill"
+    "tagUnplanned": "outside the budget",
+    "datedItem": "{{name}} · {{date}}"
   }
 }

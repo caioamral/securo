@@ -5579,7 +5579,6 @@
     "billInstallments": "Parcelas",
     "billSubscriptions": "Assinaturas",
     "billTypical": "Gasto típico",
-    "billBudgeted": "Do orçamento",
     "agenda": "Agenda do mês",
     "agendaCount": "{{done}} já foram · faltam {{left}}",
     "agendaEmpty": "Nada com data neste mês.",
@@ -5603,7 +5602,7 @@
     "leftHow": "O que tenho + falta entrar − falta pagar",
     "colPlanned": "Orçado",
     "colDoneIn": "Já entrou",
-    "colDoneOut": "Já gasto",
+    "colDoneOut": "Já pago",
     "colDue": "Falta",
     "nothingDue": "Nada",
     "outsideIn": "Entradas fora do orçamento",
@@ -5612,7 +5611,7 @@
     "tagBill": "fatura",
     "tagDated": "com data",
     "tagAverage": "média",
-    "withDate": "com data: {{items}}",
-    "onCard": "fora do “falta”: ~{{amount}} que ainda vão ser gastos no cartão entram na fatura"
+    "tagUnplanned": "fora do orçamento",
+    "datedItem": "{{name}} · {{date}}"
   }
 }

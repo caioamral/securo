@@ -170,6 +170,7 @@ class CashPlanDoneLine(BaseModel):
 
     kind: str
     name: Optional[str] = None
+    category_id: Optional[uuid.UUID] = None
     direction: FlowDirectionEnum
     amount: Decimal
 
@@ -190,13 +191,9 @@ class CashPlanBill(BaseModel):
     installments: Decimal
     subscriptions: Decimal
     typical: Decimal
-    # The part of a budget for a category usually paid on this card.
-    budgeted: Decimal = Decimal("0")
-    # What the bill already holds, and its typical and budgeted parts,
-    # category by category.
+    # What the bill already holds, and its typical part, category by category.
     posted_lines: list[CashPlanCategoryAmount] = []
     typical_lines: list[CashPlanCategoryAmount] = []
-    budgeted_lines: list[CashPlanCategoryAmount] = []
     estimated: bool
     # The card has no close and due days: its bill is placed on an assumed cycle.
     cycle_assumed: bool = False
@@ -212,20 +209,19 @@ class CashPlanSheetItem(BaseModel):
 
 class CashPlanSheetLine(BaseModel):
     """One line of a month read as a cash sheet (ADR 0080): a budgeted
-    category, a card bill, a dated flow outside the budget, or what the
-    averages add outside the budget. ``due`` is what is still to come in or
-    go out of the accounts that month; their sum is the month's in and out."""
+    category, a card bill, a dated flow outside the budget, what the
+    averages add outside the budget, or, in the month under way, a category
+    with no budget that already moved money (``unplanned``: planned zero).
+    ``due`` is what is still to come in or go out of the accounts that month;
+    their sum is the month's in and out."""
 
     key: str
-    kind: str  # budget | bill | dated | outside
+    kind: str  # budget | bill | dated | outside | unplanned
     name: Optional[str] = None
     direction: FlowDirectionEnum
     planned: Optional[Decimal] = None
     done: Decimal = Decimal("0")
     due: Decimal
-    # Of a budgeted category, the part paid on a card: it reaches the
-    # accounts inside that card's bill, not on this line.
-    on_card: Decimal = Decimal("0")
     dated: list[CashPlanSheetItem] = []
     bill: Optional[CashPlanBill] = None
 

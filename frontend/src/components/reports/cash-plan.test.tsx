@@ -15,24 +15,28 @@ vi.mock('@/hooks/use-privacy-mode', () => ({
 const bill: CashPlanBill = {
   account_id: 'c6', account_name: 'C6', due_date: '2027-01-10', amount: '3200.00', posted: '1200.00',
   installments: '1500.00', subscriptions: '117.37', typical: '382.63', estimated: true, cycle_assumed: false,
+  posted_lines: [{ category_id: 'food', category_name: 'Food', amount: '1200.00' }],
 }
 
 const sheet = (b: CashPlanBill = bill): CashPlanSheetLine[] => [
   {
     key: 'budget:work', kind: 'budget', name: 'Work income', direction: 'inflow', planned: '45000.00',
-    done: '0.00', due: '45000.00', on_card: '0.00', dated: [], bill: null,
+    done: '0.00', due: '45000.00', dated: [], bill: null,
   },
   {
     key: 'budget:loans', kind: 'budget', name: 'Loans', direction: 'outflow', planned: '5000.00', done: '0.00',
-    due: '4000.00', on_card: '1000.00', dated: [{ date: '2027-01-20', name: 'Mortgage', amount: '2160.00' }], bill: null,
+    due: '5000.00', dated: [{ date: '2027-01-20', name: 'Mortgage', amount: '2160.00' }], bill: null,
   },
   {
-    key: 'bill:c6', kind: 'bill', name: 'C6', direction: 'outflow', planned: null, done: '0.00', due: '3200.00',
-    on_card: '0.00', dated: [], bill: b,
+    key: 'bill:c6', kind: 'bill', name: 'C6', direction: 'outflow', planned: null, done: '0.00', due: '3200.00', dated: [], bill: b,
   },
   {
     key: 'outside:outflow', kind: 'outside', name: null, direction: 'outflow', planned: null, done: '0.00',
-    due: '3720.00', on_card: '0.00', dated: [], bill: null,
+    due: '3720.00', dated: [], bill: null,
+  },
+  {
+    key: 'unplanned:eat:outflow', kind: 'unplanned', name: 'Eating out', direction: 'outflow', planned: '0.00',
+    done: '45.00', due: '0.00', dated: [], bill: null,
   },
 ]
 
@@ -96,6 +100,7 @@ describe('CashPlanView', () => {
     expect(within(shown).getByText(t('cashPlan.billInstallments')).nextSibling).toHaveTextContent('R$1,500.00')
     expect(within(shown).getByText(t('cashPlan.billSubscriptions')).nextSibling).toHaveTextContent('R$117.37')
     expect(within(shown).getByText(t('cashPlan.billTypical')).nextSibling).toHaveTextContent('R$382.63')
+    expect(within(shown).getByText('Food').nextSibling).toHaveTextContent('R$1,200.00')
   })
 
   it('reads a month as a cash sheet: what it starts from, what is still due and what is left', async () => {
@@ -111,8 +116,10 @@ describe('CashPlanView', () => {
     expect(shown).toHaveTextContent(t('cashPlan.dueInTitle'))
     expect(shown).toHaveTextContent('Work income')
     expect(shown).toHaveTextContent('Loans')
-    expect(shown).toHaveTextContent(t('cashPlan.withDate', { items: 'Mortgage Jan 20 (R$2,160.00)' }))
-    expect(shown).toHaveTextContent(t('cashPlan.onCard', { amount: 'R$1,000.00' }))
+    const dated = screen.getByTestId('cash-plan-dated')
+    expect(within(dated).getByText(t('cashPlan.datedItem', { name: 'Mortgage', date: 'Jan 20' })).nextSibling).toHaveTextContent('R$2,160.00')
+    expect(shown).toHaveTextContent(t('cashPlan.tagUnplanned'))
+    expect(shown).toHaveTextContent('Eating out')
     expect(shown).toHaveTextContent(t('cashPlan.outsideOut'))
     expect(screen.getByTestId('cash-plan-left')).toHaveTextContent('R$35,327.73')
   })

@@ -3282,10 +3282,8 @@ export interface CashPlanBill {
   installments: string
   subscriptions: string
   typical: string
-  budgeted?: string
   posted_lines?: CashPlanCategoryAmount[]
   typical_lines?: CashPlanCategoryAmount[]
-  budgeted_lines?: CashPlanCategoryAmount[]
   estimated: boolean
   cycle_assumed: boolean
 }
@@ -3339,13 +3337,12 @@ export interface CashPlanSheetItem {
 
 export interface CashPlanSheetLine {
   key: string
-  kind: 'budget' | 'bill' | 'dated' | 'outside'
+  kind: 'budget' | 'bill' | 'dated' | 'outside' | 'unplanned'
   name: string | null
   direction: 'inflow' | 'outflow'
   planned: string | null
   done: string
   due: string
-  on_card: string
   dated: CashPlanSheetItem[]
   bill: CashPlanBill | null
 }
@@ -3353,6 +3350,7 @@ export interface CashPlanSheetLine {
 export interface CashPlanDoneLine {
   kind: 'bill' | 'category'
   name: string | null
+  category_id?: string | null
   direction: 'inflow' | 'outflow'
   amount: string
 }

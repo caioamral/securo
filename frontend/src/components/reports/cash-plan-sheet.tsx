@@ -22,8 +22,11 @@ export function CashPlanSheet({
 }) {
   const { t } = useTranslation()
   const sheet = month.sheet ?? []
-  const dueIn = sheet.filter((l) => l.direction === 'inflow' && Number(l.due) > 0)
-  const dueOut = sheet.filter((l) => l.direction === 'outflow' && (Number(l.due) > 0 || Number(l.on_card) > 0))
+  // A line shows while something is still due, and a category with no
+  // budget that already moved money shows as planned zero.
+  const shown = (l: CashPlanSheetLine) => Number(l.due) > 0 || l.kind === 'unplanned'
+  const dueIn = sheet.filter((l) => l.direction === 'inflow' && shown(l))
+  const dueOut = sheet.filter((l) => l.direction === 'outflow' && shown(l))
   return (
     <div className="space-y-3 text-xs" data-testid="cash-plan-sheet">
       <p className="flex justify-between rounded-lg border border-border bg-card px-3 py-2 text-sm">
@@ -107,9 +110,9 @@ function Section({
             <li key={line.key} className="grid grid-cols-[1fr_6.5rem_6.5rem_6.5rem] items-start gap-2 py-1.5">
               <LineName line={line} money={money} dayOf={dayOf} plan={plan} typicalLines={typicalLines} />
               <span className="text-end tabular-nums">{line.planned != null ? money(line.planned) : ''}</span>
-              <span className="text-end tabular-nums text-muted-foreground">{line.kind === 'budget' ? money(line.done) : ''}</span>
+              <span className="text-end tabular-nums text-muted-foreground">{line.kind === 'budget' || line.kind === 'unplanned' ? money(line.done) : ''}</span>
               <span className={cn('text-end font-semibold tabular-nums', line.direction === 'inflow' && 'text-emerald-700 dark:text-emerald-400')}>
-                {line.kind === 'budget' ? '' : '~'}
+                {line.kind === 'budget' || line.kind === 'unplanned' ? '' : '~'}
                 {money(line.due)}
               </span>
             </li>
@@ -142,8 +145,8 @@ function LineName({
         ? line.direction === 'inflow'
           ? t('cashPlan.outsideIn')
           : t('cashPlan.outsideOut')
-        : line.name
-  const tag = { budget: t('cashPlan.tagBudget'), bill: t('cashPlan.tagBill'), dated: t('cashPlan.tagDated'), outside: t('cashPlan.tagAverage') }[line.kind]
+        : (line.name ?? t('cashPlan.uncategorized'))
+  const tag = { budget: t('cashPlan.tagBudget'), bill: t('cashPlan.tagBill'), dated: t('cashPlan.tagDated'), outside: t('cashPlan.tagAverage'), unplanned: t('cashPlan.tagUnplanned') }[line.kind]
   return (
     <div>
       <p className="font-medium">
@@ -151,14 +154,14 @@ function LineName({
         <span className="ms-1.5 rounded bg-muted px-1.5 py-px text-[10px] font-normal text-muted-foreground">{tag}</span>
       </p>
       {dated.length > 0 && (
-        <p className="text-[11px] text-muted-foreground">
-          {t('cashPlan.withDate', {
-            items: dated.map((d) => `${d.name} ${dayOf(d.date)} (${money(d.amount)})`).join(' · '),
-          })}
-        </p>
-      )}
-      {Number(line.on_card) > 0 && (
-        <p className="text-[11px] text-muted-foreground">{t('cashPlan.onCard', { amount: money(line.on_card) })}</p>
+        <ul className="mt-0.5 space-y-0.5 ps-3 text-[11px] text-muted-foreground" data-testid="cash-plan-dated">
+          {dated.map((d) => (
+            <li key={`${d.date}-${d.name}`} className="flex justify-between gap-3">
+              <span>{t('cashPlan.datedItem', { name: d.name, date: dayOf(d.date) })}</span>
+              <span className="tabular-nums">{money(d.amount)}</span>
+            </li>
+          ))}
+        </ul>
       )}
       {line.kind === 'bill' && line.bill && <BillParts bill={line.bill} money={money} />}
       {line.kind === 'outside' && line.direction === 'outflow' && (
@@ -190,7 +193,6 @@ export function BillParts({ bill, money }: { bill: CashPlanBill; money: Money })
     [t('cashPlan.billInstallments'), bill.installments],
     [t('cashPlan.billSubscriptions'), bill.subscriptions],
     [t('cashPlan.billTypical'), bill.typical, bill.typical_lines],
-    [t('cashPlan.billBudgeted'), bill.budgeted ?? '0', bill.budgeted_lines],
   ]
   return (
     <ul className="mt-0.5 space-y-0.5 text-[11px] text-muted-foreground" data-testid="cash-plan-bill">
