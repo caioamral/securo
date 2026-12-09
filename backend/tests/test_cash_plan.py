@@ -592,6 +592,11 @@ async def test_each_month_reads_as_a_cash_sheet(session):
     mortgages = by_key["Mortgages"]
     assert [item.name for item in mortgages.dated] == ["Mortgage"]
     assert abs(mortgages.due - Decimal("3000.00")) <= Decimal("0.02")
+    # What has no day is told apart from what has one.
+    assert abs(mortgages.undated - (mortgages.due - Decimal("2160.00"))) <= Decimal("0.02")
+    assert by_key["Food"].undated == by_key["Food"].due
+    [outside] = [line for line in later.sheet if line.kind == "outside" and line.direction == FlowDirectionEnum.OUTFLOW]
+    assert outside.undated == outside.due
     # The budget is what the accounts pay: the card's share is in its bill.
     assert by_key["Food"].due == Decimal("1000.00")
     # In the order of the person's own sheet: bills, then the budget, then the rest.

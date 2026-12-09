@@ -50,14 +50,27 @@ const plan = (over: Partial<CashPlan> = {}): CashPlan => ({
     { date: '2026-12-07', balance: '15000.00', actual: true },
     { date: '2026-12-08', balance: '18411.00', actual: true },
     { date: '2026-12-09', balance: '18291.00', actual: false },
+    { date: '2026-12-10', balance: '18095.41', actual: false },
   ],
   months: [
-    { month: '2026-12-01', inflow: '6000.00', outflow: '15000.00', bills: '5673.17', typical_spending: '2760.00', typical_income: '0.00', balance: '9439.00', partial: true },
+    { month: '2026-12-01', inflow: '6000.00', outflow: '15000.00', bills: '5673.17', typical_spending: '2760.00', typical_income: '0.00', balance: '9439.00', partial: true,
+      start: '18411.00',
+      sheet: [
+        {
+          key: 'budget:homes', kind: 'budget', name: 'Housing', direction: 'outflow', planned: '800.00', done: '0.00',
+          due: '195.59', undated: '0.00', dated: [{ date: '2026-12-10', name: 'Conta de luz', amount: '195.59' }], bill: null,
+        },
+        {
+          key: 'budget:food', kind: 'budget', name: 'Food', direction: 'outflow', planned: '600.00', done: '0.00',
+          due: '600.00', undated: '600.00', dated: [], bill: null,
+        },
+      ],
+    },
     { month: '2027-01-01', inflow: '54888.73', outflow: '29000.00', bills: '3200.00', typical_spending: '3720.00', typical_income: '0.00', balance: '35327.73', partial: false, start: '9439.00', sheet: sheet() },
   ],
   agenda: [
     { date: '2026-12-08', name: 'Recebido Shayana', kind: 'income', direction: 'inflow', amount: '2547.00', estimated: false, done: true, bill: null },
-    { date: '2026-12-10', name: 'Conta de luz', kind: 'recurring', direction: 'outflow', amount: '195.59', estimated: false, done: false, bill: null },
+    { date: '2026-12-10', name: 'Conta de luz', kind: 'recurring', direction: 'outflow', amount: '195.59', estimated: false, done: false, bill: null, category_id: 'homes' },
   ],
   bills: [bill],
   cards_without_cycle: [],
@@ -68,15 +81,24 @@ const plan = (over: Partial<CashPlan> = {}): CashPlan => ({
 describe('CashPlanView', () => {
   beforeEach(() => api.recurring.cashPlan.mockResolvedValue(plan()))
 
-  it('shows the money available without card debt, the end of the month and the agenda', async () => {
+  it('shows the money available without card debt, the end of the month and the coming days', async () => {
     renderWithProviders(<CashPlanView />)
 
     expect(await screen.findByTestId('cash-plan-available')).toHaveTextContent('R$18,411.00')
     expect(screen.getByText(t('cashPlan.cardDebt', { amount: 'R$20,864.50' }))).toBeInTheDocument()
     expect(screen.getByTestId('cash-plan-verdict')).toHaveTextContent(t('cashPlan.staysPositive', { count: 6 }))
-    const agenda = screen.getByTestId('cash-plan-agenda')
-    expect(within(agenda).getByText('Recebido Shayana')).toBeInTheDocument()
-    expect(within(agenda).getByText('Conta de luz')).toBeInTheDocument()
+    // A coming day: what it holds, the budget it belongs to, and the money left at its end.
+    const [day] = screen.getAllByTestId('cash-plan-day')
+    expect(within(day).getByText('Conta de luz')).toBeInTheDocument()
+    expect(day).toHaveTextContent('Housing')
+    expect(day).toHaveTextContent('R$18,095.41')
+    expect(day).toHaveTextContent(t('cashPlan.lowestDay'))
+    // What already happened is not a coming day.
+    expect(screen.queryByText('Recebido Shayana')).not.toBeInTheDocument()
+    // What the month holds with no day.
+    const undated = screen.getByTestId('cash-plan-undated')
+    expect(undated).toHaveTextContent('Food')
+    expect(undated).toHaveTextContent('R$600.00')
   })
 
   it('warns on the day the money runs out', async () => {

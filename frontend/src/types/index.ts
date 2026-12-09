@@ -3297,6 +3297,7 @@ export interface CashPlanEvent {
   estimated: boolean
   done: boolean
   bill: CashPlanBill | null
+  category_id?: string | null
 }
 
 export interface CashPlanBudgetLine {
@@ -3344,6 +3345,7 @@ export interface CashPlanSheetLine {
   done: string
   due: string
   dated: CashPlanSheetItem[]
+  undated?: string
   bill: CashPlanBill | null
 }
 

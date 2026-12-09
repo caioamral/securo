@@ -10,8 +10,7 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { recurring as recurringApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { CashPlanEvent } from '@/types'
-
+import { CashPlanDays } from '@/components/reports/cash-plan-days'
 import { CashPlanSheet } from '@/components/reports/cash-plan-sheet'
 
 type View = 'daily' | 'monthly'
@@ -43,16 +42,21 @@ export function CashPlanView() {
   const monthOf = (iso: string, opts: Intl.DateTimeFormatOptions = { month: 'short' }) =>
     asDate(iso).toLocaleDateString(dateLocale, opts)
 
-  const dayPoints = useMemo(
-    () =>
-      (data?.days ?? []).map((d) => ({
-        day: Number(d.date.slice(8, 10)),
-        // The day of today belongs to both lines, so they meet.
-        actual: d.actual ? Number(d.balance) : null,
-        projected: !d.actual || d.date === data?.today ? Number(d.balance) : null,
-      })),
-    [data],
-  )
+  const dayPoints = useMemo(() => {
+    // A coming day with something on it is marked: red when more goes out, green when more comes in.
+    const net = new Map<string, number>()
+    for (const e of data?.agenda ?? []) {
+      if (e.done || !data || e.date <= data.today) continue
+      net.set(e.date, (net.get(e.date) ?? 0) + (e.direction === 'inflow' ? 1 : -1) * Number(e.amount))
+    }
+    return (data?.days ?? []).map((d) => ({
+      day: Number(d.date.slice(8, 10)),
+      // The day of today belongs to both lines, so they meet.
+      actual: d.actual ? Number(d.balance) : null,
+      projected: !d.actual || d.date === data?.today ? Number(d.balance) : null,
+      mark: net.has(d.date) ? ((net.get(d.date) ?? 0) < 0 ? 'out' : 'in') : null,
+    }))
+  }, [data])
 
   if (isLoading) return <div className="h-64 animate-pulse rounded-xl border border-border bg-card" />
   if (isError || !data) {
@@ -135,13 +139,37 @@ export function CashPlanView() {
                     labelFormatter={(day) => t('cashPlan.dayLabel', { day })}
                   />
                   <Line type="stepAfter" dataKey="actual" name={t('cashPlan.actual')} stroke="var(--foreground)" strokeWidth={2} dot={false} connectNulls={false} />
-                  <Line type="stepAfter" dataKey="projected" name={t('cashPlan.projected')} stroke="var(--foreground)" strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls={false} />
+                  <Line
+                    type="stepAfter"
+                    dataKey="projected"
+                    name={t('cashPlan.projected')}
+                    stroke="var(--foreground)"
+                    strokeWidth={2}
+                    strokeDasharray="5 4"
+                    connectNulls={false}
+                    isAnimationActive={false}
+                    dot={(props: { cx?: number; cy?: number; index?: number; payload?: { mark: string | null } }) =>
+                      props.payload?.mark ? (
+                        <circle
+                          key={props.index}
+                          cx={props.cx}
+                          cy={props.cy}
+                          r={4}
+                          fill={props.payload.mark === 'out' ? 'var(--chart-expense)' : 'var(--chart-income)'}
+                        />
+                      ) : (
+                        <g key={props.index} />
+                      )
+                    }
+                  />
                 </LineChart>
               </ResponsiveContainer>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">{t('cashPlan.dailyHint', { amount: money(data.daily_typical_spending) })}</p>
           </div>
-          <Agenda events={data.agenda} money={money} dayOf={dayOf} className="lg:col-span-2" />
+          <div className="rounded-xl border border-border bg-card p-5 lg:col-span-2">
+            <CashPlanDays plan={data} money={money} dayOf={dayOf} />
+          </div>
         </div>
       ) : (
         <div className="rounded-xl border border-border bg-card p-5">
@@ -252,59 +280,6 @@ function Segmented({
           {o.label}
         </button>
       ))}
-    </div>
-  )
-}
-
-function Agenda({
-  events,
-  money,
-  dayOf,
-  className,
-}: {
-  events: CashPlanEvent[]
-  money: (v: string) => string
-  dayOf: (iso: string) => string
-  className?: string
-}) {
-  const { t } = useTranslation()
-  const done = events.filter((e) => e.done).length
-  return (
-    <div className={cn('rounded-xl border border-border bg-card', className)} data-testid="cash-plan-agenda">
-      <div className="px-5 pt-4">
-        <p className="text-sm font-medium">{t('cashPlan.agenda')}</p>
-        <p className="text-xs text-muted-foreground">{t('cashPlan.agendaCount', { done, left: events.length - done })}</p>
-      </div>
-      {events.length === 0 ? (
-        <p className="px-5 py-4 text-sm text-muted-foreground">{t('cashPlan.agendaEmpty')}</p>
-      ) : (
-        <ul className="mt-2 divide-y divide-border">
-          {events.map((e, n) => (
-            <li key={`${e.date}-${e.name}-${n}`} className={cn('flex items-center gap-3 px-5 py-2.5', e.done && 'opacity-60')}>
-              <span className="w-12 shrink-0 text-xs text-muted-foreground">{dayOf(e.date)}</span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm">{e.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {t(`cashPlan.kind_${e.kind}`)}
-                  {' · '}
-                  {e.done ? t('cashPlan.done') : e.estimated ? t('cashPlan.estimated') : t('cashPlan.upcoming')}
-                </p>
-              </div>
-              <span
-                className={cn(
-                  'shrink-0 text-sm font-semibold tabular-nums',
-                  e.direction === 'inflow' && 'text-emerald-700 dark:text-emerald-400',
-                )}
-              >
-                {e.direction === 'inflow' ? '+' : '−'}
-                {e.estimated ? '~' : ''}
-                {money(e.amount)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="px-5 py-3 text-xs text-muted-foreground">{t('cashPlan.agendaHint')}</p>
     </div>
   )
 }
