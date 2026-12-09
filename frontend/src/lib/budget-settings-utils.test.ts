@@ -159,3 +159,25 @@ describe('planBudgetChange with a card part', () => {
     expect(budgetDisplayCard(budget({ amount: 100, amount_primary: 500, card_amount: '40' }))).toBe(200)
   })
 })
+
+describe('planBudgetChange keeping the series', () => {
+  it('creates a one-off for the month and leaves the recurring row running', () => {
+    expect(planBudgetChange({ categoryId: 'food', amount: 150, recurring: false, keepSeries: true, current: budget({}), month })).toEqual([
+      { type: 'create', data: { category_id: 'food', amount: 150, month, is_recurring: false } },
+    ])
+  })
+
+  it('still ends the series without keepSeries, as the repeat switch does', () => {
+    expect(plan(150, false, budget({}))).toEqual([
+      { type: 'create', data: { category_id: 'food', amount: 150, month, is_recurring: false } },
+      { type: 'update', id: 'b1', data: { amount: 0, effective_month: '2026-11-01' } },
+    ])
+  })
+
+  it('updates an existing one-off in place', () => {
+    const override = budget({ id: 'o1', month, is_recurring: false })
+    expect(planBudgetChange({ categoryId: 'food', amount: 150, recurring: false, keepSeries: true, current: override, month })).toEqual([
+      { type: 'update', id: 'o1', data: { amount: 150 } },
+    ])
+  })
+})
