@@ -184,11 +184,11 @@ export function CardBillsOverview() {
                         <tr key={c.category_id ?? 'none'}>
                           <th scope="row" className="px-5 py-2 text-left font-normal">{categoryName(c.category_id)}</th>
                           {shownKinds.map((k) => (
-                            <td key={k} className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                            <td key={k} className="px-3 py-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">
                               {Number(c[k]) !== 0 ? money(c[k]) : '—'}
                             </td>
                           ))}
-                          <td className="px-5 py-2 text-right font-medium tabular-nums">{money(c.total)}</td>
+                          <td className="px-5 py-2 text-right font-medium tabular-nums whitespace-nowrap">{money(c.total)}</td>
                         </tr>
                       ))}
                     </tbody>
