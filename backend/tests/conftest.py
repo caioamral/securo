@@ -160,6 +160,22 @@ async def setup_database():
         await conn.run_sync(Base.metadata.drop_all)
 
 
+@pytest.fixture(autouse=True)
+def _plugins_share_the_test_user(monkeypatch):
+    """Run plugins as the test's own user, even when the tests run as root.
+
+    As root the plugin runner gives each plugin a Unix user of its own
+    (`plugin_runner/sandbox.py`). That user can't reach pytest's temporary
+    folders, which are the owner's only, nor an interpreter installed under
+    /root, so every plugin call failed when the suite ran as root (a cloud
+    container, a dev container). CI runs as a regular user, where
+    `isolated()` is already False: this makes a root run behave the same.
+    """
+    from plugin_runner import sandbox
+
+    monkeypatch.setattr(sandbox, "isolated", lambda: False)
+
+
 @pytest_asyncio.fixture
 async def session() -> AsyncGenerator[AsyncSession, None]:
     """Provide a transactional test session that rolls back after each test."""
