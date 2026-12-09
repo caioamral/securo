@@ -3553,3 +3553,94 @@ export interface BudgetReport {
   months: BudgetReportMonth[]
   payment_mix: BudgetPaymentMix[]
 }
+
+/** Income against consumption (ADR 0082): a card purchase on the day it was
+ *  made, a purchase in installments whole on that day. */
+export interface IncomeConsumptionMonth {
+  month: string
+  income: string
+  consumption: string
+  net: string
+  savings_rate: string | null
+  net_trend: string | null
+  before_history: boolean
+  partial: boolean
+}
+
+export interface IncomeConsumptionDriver {
+  category_id: string | null
+  category_name: string
+  actual: string
+  average: string
+  difference: string
+  count: number
+  average_count: string
+  top: {
+    name: string
+    amount: string
+    date: string
+    installments: number | null
+    on_card: boolean
+  } | null
+}
+
+export interface IncomeConsumptionSeasonalMonth {
+  month: number
+  recorded: boolean
+  consumption: string | null
+  share: string | null
+  extra: string | null
+  income_share: string | null
+  years: number
+  categories: string[]
+}
+
+export interface IncomeConsumption {
+  workspace_id: string
+  currency: string
+  today: string
+  month: string
+  first_month: string | null
+  months: IncomeConsumptionMonth[]
+  savings: {
+    rate: string | null
+    average_6: string | null
+    months_6: number
+    average_12: string | null
+    months_12: number
+  }
+  comparison: {
+    months: number
+    average: string
+    actual: string
+    difference: string
+    share: string | null
+    drivers: IncomeConsumptionDriver[]
+  } | null
+  trend: {
+    direction: 'falling' | 'rising' | 'steady'
+    streak: number
+    streak_start: string | null
+    streak_from: string | null
+    net_now: string
+    consumption_3: string | null
+    consumption_prev_3: string | null
+    consumption_change: string | null
+    income_change: string | null
+  } | null
+  seasonality: {
+    state: 'waiting' | 'one_year' | 'years'
+    history_months: number
+    required_months: number
+    shown_from: string | null
+    typical: string | null
+    months: IncomeConsumptionSeasonalMonth[]
+  }
+  bridge: {
+    total: string
+    bills: { account_id: string; account_name: string; due_date: string; bought: string; amount: string; estimated: boolean }[]
+    later_installments: string
+    later_until: string | null
+  } | null
+  unconverted_currencies: string[]
+}

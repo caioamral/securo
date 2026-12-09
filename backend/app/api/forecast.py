@@ -16,6 +16,7 @@ from app.schemas.forecast import (
     CashPlanResponse,
     RecurringDetectionResponse,
 )
+from app.schemas.income_consumption import IncomeConsumptionResponse
 from app.schemas.card_bills import CardBillsResponse
 from app.schemas.installments import InstallmentOverviewResponse
 from app.services import (
@@ -25,6 +26,7 @@ from app.services import (
     card_recurring_service,
     cashflow_forecast_service,
     display_name_service,
+    income_consumption_service,
     installment_overview_service,
     recurring_detector_service,
 )
@@ -91,6 +93,18 @@ async def get_cash_plan(
 ):
     """The money in the accounts day by day and month by month, card bills on their due dates."""
     return await cash_plan_service.build_cash_plan(session=session, workspace_id=ctx.workspace.id, months=months)
+
+
+@router.get("/income-consumption", response_model=IncomeConsumptionResponse)
+async def get_income_consumption(
+    month: Optional[date] = Query(None, description="The month to show (any day in it); the last closed month by default."),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Income against consumption (ADR 0082): the savings rate, the month
+    against the average, the net's trend, the months that weigh, and what
+    the cards still owe from what was consumed."""
+    return await income_consumption_service.build_income_consumption(session, ctx.workspace.id, month=month)
 
 
 @router.get("/budget-report", response_model=BudgetReportResponse)

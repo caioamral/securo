@@ -42,6 +42,7 @@ import { CashflowSankey } from '@/components/reports/CashflowSankey'
 import { CashPlanView } from '@/components/reports/cash-plan'
 import { BudgetReportView } from '@/components/reports/budget-report'
 import { IncomeExpenseStatement, StatementControls } from '@/components/reports/IncomeExpenseStatement'
+import { IncomeConsumptionView } from '@/components/reports/income-consumption'
 import { loadStatementSettings, saveStatementSettings, type StatementSettings } from '@/lib/category-statement'
 import { currentMonth } from '@/lib/month-utils'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -390,6 +391,8 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   const isCashFlow = activeTab === 'cash_flow'
   const isCashPlan = activeTab === 'cash_plan'
   const isBudgetReport = activeTab === 'budget_report'
+  // Income × Consumption (ADR 0082) reads its own endpoint and draws its own month controls.
+  const isIncomeConsumption = activeTab === 'income_expenses'
   // The Money Map (Sankey) tab is driven by the same income/expenses
   // composition, aggregated over the selected historical range.
   const isMoneyMap = activeTab === 'money_map'
@@ -593,7 +596,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
           ? reports.incomeExpenses(months, interval, acctIds, period, days, apiStart, apiEnd, !isCustomRange)
           : reports.netWorth(months, interval, acctIds, walletIds, period, apiStart, apiEnd),
     // Only request a custom report with both committed endpoints.
-    enabled: currentTab.enabled && reportsLayout.ready && activeShown && !isStatement && !isCashPlan && !isBudgetReport && !isPluginReport && !(noAccounts && activeTab !== 'net_worth') && (!isCustomRange || hasCustomRange),
+    enabled: currentTab.enabled && reportsLayout.ready && activeShown && !isStatement && !isCashPlan && !isBudgetReport && !isIncomeConsumption && !isPluginReport && !(noAccounts && activeTab !== 'net_worth') && (!isCustomRange || hasCustomRange),
   })
 
   // Waiting on the saved list of reports counts as loading, not as an empty report.
@@ -893,7 +896,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
             settings={statementSettings}
             onSettingsChange={updateStatementSettings}
           />
-        ) : isCashPlan || isBudgetReport ? undefined : (
+        ) : isCashPlan || isBudgetReport || isIncomeConsumption ? undefined : (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {isCashFlow && (
               <div
@@ -1142,6 +1145,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
 
       {isCashPlan && <CashPlanView />}
       {isBudgetReport && <BudgetReportView />}
+      {isIncomeConsumption && <IncomeConsumptionView />}
 
       {isPluginReport && pluginReport && (noAccounts ? (
         // A collection with no accounts: nothing to add up, as on Securo's own tabs.
@@ -1156,7 +1160,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
         />
       ))}
 
-      {!isStatement && !isCashPlan && !isBudgetReport && !isPluginReport && isError && (
+      {!isStatement && !isCashPlan && !isBudgetReport && !isIncomeConsumption && !isPluginReport && isError && (
         <div className="flex items-center justify-between gap-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-lg px-4 py-2.5 mb-5">
           <div className="flex items-center gap-2.5 min-w-0">
             <AlertCircle size={16} className="shrink-0 text-rose-600 dark:text-rose-400" />
@@ -1174,7 +1178,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
         </div>
       )}
 
-      {!isStatement && !isCashPlan && !isBudgetReport && !isPluginReport && !isError && (
+      {!isStatement && !isCashPlan && !isBudgetReport && !isIncomeConsumption && !isPluginReport && !isError && (
       <>
       {/* Hero Card */}
       <div className="bg-card rounded-xl border border-border shadow-sm mb-5">

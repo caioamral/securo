@@ -95,3 +95,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0079](0079-the-cash-plan-pays-cards-by-their-bills.md) | The cash plan pays cards by their bills |
 | [0080](0080-the-cash-plan-follows-the-budget.md) | The cash plan follows the budget |
 | [0081](0081-budget-against-actual-by-accounts-and-cards.md) | Budget against actual, accounts and cards apart |
+| [0082](0082-income-against-consumption.md) | Income against consumption, looking back |

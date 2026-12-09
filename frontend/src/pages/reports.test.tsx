@@ -20,7 +20,7 @@ const api = vi.hoisted(() => ({
     dataRange: vi.fn(),
     plugin: vi.fn(),
   },
-  recurring: { cashPlan: vi.fn() },
+  recurring: { cashPlan: vi.fn(), incomeConsumption: vi.fn() },
   // Plugins are off unless a test turns them on.
   info: { get: vi.fn() },
   plugins: { installed: vi.fn() },
@@ -84,6 +84,13 @@ beforeEach(() => {
   privacy.on = false
   api.reports.netWorth.mockResolvedValue(emptyReport('net_worth'))
   api.reports.incomeExpenses.mockResolvedValue(emptyReport('income_expenses'))
+  // Income × Consumption (the first tab) reads its own endpoint (ADR 0082): nothing recorded yet.
+  api.recurring.incomeConsumption.mockResolvedValue({
+    workspace_id: 'ws-1', currency: 'USD', today: '2026-09-12', month: '2026-08-01', first_month: null, months: [],
+    savings: { rate: null, average_6: null, months_6: 0, average_12: null, months_12: 0 },
+    comparison: null, trend: null, bridge: null, unconverted_currencies: [],
+    seasonality: { state: 'waiting', history_months: 0, required_months: 12, shown_from: null, typical: null, months: [] },
+  })
   api.reports.cashFlow.mockResolvedValue(emptyReport('cash_flow'))
   // No data by default: the year picker stays hidden unless a test opts in.
   api.reports.dataRange.mockResolvedValue({ min_date: null, max_date: null })
@@ -134,7 +141,7 @@ describe('Reports page — Custom range segment', () => {
 
   it('is not offered on the Cash Flow tab', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
+    await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
 
     await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
 
@@ -171,7 +178,6 @@ it.each(['Cancel', 'Escape', 'outside'] as const)(
 
 it.each([
   ['reports.netWorth', 'reports.range1y', 12],
-  ['reports.incomeExpenses', 'reports.range1y', 12],
   ['reports.moneyMap', 'reports.range3m', 3],
 ] as const)('Reset then Apply restores the fallback for %s', async (tab, fallback, months) => {
   const { user } = renderWithProviders(tab === 'reports.netWorth' ? <ReportsPage only="net_worth" /> : <ReportsPage />)
@@ -212,10 +218,11 @@ it('wraps the money map header and legend instead of overflowing a narrow card',
 
 it('preserves saved custom dates across supported tabs and preset dismissal', async () => {
   const { user } = renderWithProviders(<ReportsPage />)
+  await user.click(screen.getByRole('button', { name: t('reports.moneyMap') }))
   const custom = screen.getByRole('button', { name: t('reports.customRange') })
   await user.click(custom)
   await user.click(screen.getByRole('button', { name: t('transactions.filtersBar.apply') }))
-  for (const tab of ['reports.incomeExpenses', 'reports.moneyMap']) {
+  for (const tab of ['reports.moneyMap']) {
     await user.click(screen.getByRole('button', { name: t(tab) }))
     await waitFor(() => expect(api.reports.incomeExpenses.mock.calls.at(-1)?.slice(5, 7))
       .toEqual(['2026-01-01', '2026-09-12']))
@@ -281,9 +288,12 @@ describe('Reports page: short preset and interval labels', () => {
     ['reports.moneyMap', 'reports.range30d', 'reports.rangeHint30d'],
     ['reports.cashFlow', 'reports.range12m', 'reports.rangeHintNext12m'],
   ])('on %s, %s names itself in full', async (tab, label, hint) => {
-    const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
-    if (tab !== 'reports.netWorth') await user.click(screen.getByRole('button', { name: t(tab) }))
+    // Net worth lives on the Assets page; the other tabs open from the Reports page.
+    const { user } = renderWithProviders(tab === 'reports.netWorth' ? <ReportsPage only="net_worth" /> : <ReportsPage />)
+    if (tab !== 'reports.netWorth') {
+      await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
+      await user.click(screen.getByRole('button', { name: t(tab) }))
+    }
 
     await user.hover(await screen.findByRole('button', { name: t(label) }))
 
@@ -292,7 +302,7 @@ describe('Reports page: short preset and interval labels', () => {
 
   it('names Manage reports in a styled hint', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
+    await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
     const manage = screen.getByRole('button', { name: t('library.manageReports') })
     expect(manage).not.toHaveAttribute('title')
 
@@ -303,7 +313,7 @@ describe('Reports page: short preset and interval labels', () => {
 
   it('opens the Include estimate explanation from its "?" button', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
+    await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
     await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
     await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
 
@@ -317,7 +327,7 @@ describe('Reports page: short preset and interval labels', () => {
 
   it('reads the Cash Flow presets as the coming months', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
+    await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
     await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
     await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
 
@@ -380,7 +390,7 @@ describe('Reports page, cash-flow runway', () => {
     const report = emptyReport('cash_flow')
     api.reports.cashFlow.mockResolvedValue({ ...report, meta: { ...report.meta, ...meta } })
     const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
+    await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
     await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
     return screen.findByTestId('cash-flow-runway')
   }
@@ -486,8 +496,8 @@ describe('Reports page: month presets and period navigation (issue #519)', () =>
 
   it('asks for projections on This Month but not on a custom range (issue #1408)', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
-    await screen.findByRole('heading', { name: 'Income vs Expenses' })
-    await user.click(screen.getByRole('button', { name: t('reports.incomeExpenses') }))
+    await screen.findByRole('heading', { name: t('reports.incomeExpenses') })
+    await user.click(screen.getByRole('button', { name: t('reports.moneyMap') }))
 
     await user.click(screen.getByRole('button', { name: 'This Month' }))
     await waitFor(() => expect(api.reports.incomeExpenses.mock.calls.at(-1)?.slice(5)).toEqual([
@@ -535,7 +545,8 @@ describe('Reports page: month presets and period navigation (issue #519)', () =>
 
   it('does not carry a stepped window into the Cash Flow forecast', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
-    await screen.findByRole('heading', { name: 'Income vs Expenses' })
+    await screen.findByRole('heading', { name: t('reports.incomeExpenses') })
+    await user.click(screen.getByRole('button', { name: t('reports.moneyMap') }))
     await user.click(screen.getByRole('button', { name: '6M' }))
     await user.click(screen.getByRole('button', { name: 'Previous period' }))
 
@@ -547,7 +558,8 @@ describe('Reports page: month presets and period navigation (issue #519)', () =>
 
   it('hides period navigation on the forward-only Cash Flow tab', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
-    await screen.findByRole('heading', { name: 'Income vs Expenses' })
+    await screen.findByRole('heading', { name: t('reports.incomeExpenses') })
+    await user.click(screen.getByRole('button', { name: t('reports.moneyMap') }))
     expect(screen.getByRole('button', { name: 'Previous period' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
@@ -626,6 +638,7 @@ describe('Reports page - year picker (issue #765)', () => {
 
   it('is not offered on the forward-only Cash Flow tab', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
+    await user.click(await screen.findByRole('button', { name: t('reports.moneyMap') }))
     const trigger = await screen.findByRole('button', { name: t('reports.year') })
     expect(trigger).toBeInTheDocument()
 
@@ -664,7 +677,7 @@ describe('Reports page, cash-flow bars end at net flow (issue #1241)', () => {
   async function openTab(tab?: string) {
     // No tab: net worth, as the Assets page shows it.
     const { user, container } = renderWithProviders(tab ? <ReportsPage /> : <ReportsPage only="net_worth" />)
-    await waitFor(() => expect(tab ? api.reports.incomeExpenses : api.reports.netWorth).toHaveBeenCalled())
+    await waitFor(() => expect(tab ? api.recurring.incomeConsumption : api.reports.netWorth).toHaveBeenCalled())
     if (tab) await user.click(screen.getByRole('button', { name: t(tab) }))
     return container
   }
@@ -948,12 +961,12 @@ describe('Reports page arranged from the library', () => {
       .getAllByRole('button')
       .map((b) => b.textContent)
       .filter((label) => REPORT_LABELS.includes(label ?? ''))
-  const REPORT_LABELS = ['Income vs Expenses', 'Cash Flow', 'Money Map']
+  const REPORT_LABELS = ['Income × Consumption', 'Cash Flow', 'Money Map']
 
   it('lists the reports someone kept, in their order, and opens on the first', async () => {
     layouts.saved = { reports: [{ id: 'cash_flow' }, { id: 'income_expenses' }] }
     renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(tabs()).toEqual(['Cash Flow', 'Income vs Expenses']))
+    await waitFor(() => expect(tabs()).toEqual(['Cash Flow', 'Income × Consumption']))
     await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
     // A report left out never loads.
     expect(api.reports.netWorth).not.toHaveBeenCalled()
@@ -966,14 +979,15 @@ describe('Reports page arranged from the library', () => {
 })
 
 describe('Reports page period bar on a phone', () => {
-  const TABS = ['Income vs Expenses', 'Cash Flow', 'Money Map']
+  // Income × Consumption draws its own month controls (ADR 0082), so it has no range bar.
+  const TABS = ['Cash Flow', 'Money Map']
 
   it('keeps the presets in a bar that scrolls instead of widening the page', async () => {
     // Two years of data: the year picker shows up, which is the widest the bar
     // gets on a phone.
     api.reports.dataRange.mockResolvedValue({ min_date: '2024-01-01', max_date: '2026-09-12' })
     const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
+    await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
 
     // The tab bar is the row that ends with the button to choose reports.
     const tabBar = screen.getByRole('button', { name: t('library.manageReports') }).parentElement!
@@ -1042,7 +1056,7 @@ describe('Reports page: a plugin\'s report', () => {
     expect(await screen.findByText('Vet')).toBeInTheDocument()
     // The default 1Y preset, sent as dates like every stepped window.
     expect(api.reports.plugin).toHaveBeenCalledWith('maria/casa', 'pets', '2025-09-01', '2026-09-12', undefined, 'reports')
-    expect(api.reports.incomeExpenses).toHaveBeenCalledTimes(1)
+    expect(api.reports.incomeExpenses).not.toHaveBeenCalled()
   })
 
   it("isn't a tab until someone adds it, and a removed plugin's tab is left out", async () => {
@@ -1107,7 +1121,7 @@ describe('Reports page: a plugin\'s report', () => {
 })
 
 it('opens on the report and period a link names (ADR 0073)', async () => {
-  renderWithProviders(<ReportsPage />, { route: '/reports?tab=income_expenses&range=6m' })
+  renderWithProviders(<ReportsPage />, { route: '/reports?tab=money_map&range=6m' })
   await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
   // Six months, as the link asked, not the tab's own default.
   await waitFor(() => expect(api.reports.incomeExpenses.mock.calls.at(-1)?.[0]).toBe(6))
@@ -1116,28 +1130,36 @@ it('opens on the report and period a link names (ADR 0073)', async () => {
 
 it('opening the same link again brings its report back after another was picked', async () => {
   const { user } = renderWithProviders(
-    <><ReportsPage /><Link to="/reports?tab=income_expenses&range=6m">again</Link></>,
-    { route: '/reports?tab=income_expenses&range=6m' },
+    <><ReportsPage /><Link to="/reports?tab=money_map&range=6m">again</Link></>,
+    { route: '/reports?tab=money_map&range=6m' },
   )
   await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
   await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
   await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
   await user.click(screen.getByRole('link', { name: 'again' }))
-  expect(await screen.findByRole('heading', { name: t('reports.incomeExpenses') })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: t('reports.moneyMap') })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: t('reports.range6m') })).toHaveClass('bg-primary')
 })
 
 
 it('a link to a report wins over a saved layout that starts elsewhere', async () => {
-  layouts.saved = { reports: [{ id: 'cash_flow' }, { id: 'income_expenses' }] }
-  renderWithProviders(<ReportsPage />, { route: '/reports?tab=income_expenses&range=6m' })
+  layouts.saved = { reports: [{ id: 'cash_flow' }, { id: 'money_map' }] }
+  renderWithProviders(<ReportsPage />, { route: '/reports?tab=money_map&range=6m' })
   // Wait for the page to settle on the saved layout, then check the link still won.
   await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
   await act(async () => { await new Promise((r) => setTimeout(r, 300)) })
-  expect(screen.getByRole('heading', { name: t('reports.incomeExpenses') })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: t('reports.moneyMap') })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: t('reports.cashFlow') })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: t('reports.range6m') })).toHaveClass('bg-primary')
   layouts.saved = {}
+})
+
+it('opens Income × Consumption from a link, with its own month controls (ADR 0082)', async () => {
+  renderWithProviders(<ReportsPage />, { route: '/reports?tab=income_expenses' })
+  await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
+  expect(screen.getByRole('heading', { name: t('reports.incomeExpenses') })).toBeInTheDocument()
+  expect(screen.queryByTestId('reports-range-bar')).not.toBeInTheDocument()
+  expect(api.reports.incomeExpenses).not.toHaveBeenCalled()
 })
 
 it('sends an old link to net worth to the Assets page, where it lives now', async () => {
@@ -1166,7 +1188,7 @@ describe('Reports page, Cash tab', () => {
       cards_without_cycle: [], unconverted_currencies: [],
     })
     const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
+    await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
 
     await user.click(screen.getByRole('button', { name: t('reports.cashPlan') }))
 
