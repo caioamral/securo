@@ -3326,6 +3326,27 @@ export interface CashPlanMonth {
   done_inflow?: string
   done_outflow?: string
   done_lines?: CashPlanDoneLine[]
+  start?: string
+  sheet?: CashPlanSheetLine[]
+}
+
+export interface CashPlanSheetItem {
+  date: string
+  name: string
+  amount: string
+}
+
+export interface CashPlanSheetLine {
+  key: string
+  kind: 'budget' | 'bill' | 'dated' | 'outside'
+  name: string | null
+  direction: 'inflow' | 'outflow'
+  planned: string | null
+  done: string
+  due: string
+  on_card: string
+  dated: CashPlanSheetItem[]
+  bill: CashPlanBill | null
 }
 
 export interface CashPlanDoneLine {

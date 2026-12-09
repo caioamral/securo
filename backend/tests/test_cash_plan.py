@@ -512,3 +512,59 @@ async def test_the_month_so_far_shows_the_money_that_already_came_and_went(sessi
         ("category", None, Decimal("8000.00")),
     ]
     assert plan.months[1].done_lines == []
+
+
+@pytest.mark.asyncio
+async def test_each_month_reads_as_a_cash_sheet(session):
+    user_id, ws, checking, _, card = await _workspace(session)
+    group = CategoryGroup(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Work")
+    work = _category(user_id, ws, "Work income", group)
+    homes = _category(user_id, ws, "Mortgages")
+    food = _category(user_id, ws, "Food")
+    session.add_all([group, work, homes, food])
+    session.add(_tx(user_id, ws, checking, "ACME", "9000.00", TODAY - timedelta(days=40), type="credit", category_id=work.id))
+    # Food is paid half from the account, half on the card.
+    for n in (10, 40, 70):
+        session.add(_tx(user_id, ws, checking, f"MARKET {n}", f"{100 + n}.00", TODAY - timedelta(days=n), category_id=food.id))
+        session.add(_card_tx(user_id, ws, card, f"BAKERY {n}", f"{100 + n}.00", TODAY - timedelta(days=n), category_id=food.id))
+    # Spending outside the budget, from the account.
+    for n in (15, 45, 75):
+        session.add(_tx(user_id, ws, checking, f"SHOP {n}", "90.00", TODAY - timedelta(days=n)))
+    session.add(
+        RecurringTransaction(
+            id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, account_id=checking.id, category_id=homes.id,
+            description="Mortgage", amount=Decimal("2160.00"), currency="BRL", type="debit", frequency="monthly",
+            day_of_month=20, start_date=MONTH, next_occurrence=add_months(MONTH, 1).replace(day=20), is_active=True,
+        )
+    )
+    session.add_all([
+        _budget(user_id, ws, work, "9000.00"),
+        _budget(user_id, ws, homes, "3000.00"),
+        _budget(user_id, ws, food, "1000.00"),
+    ])
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    previous = plan.available_now
+    for month in plan.months:
+        assert month.start == previous.quantize(Decimal("0.01"))
+        ins = sum((line.due for line in month.sheet if line.direction == FlowDirectionEnum.INFLOW), Decimal(0))
+        outs = sum((line.due for line in month.sheet if line.direction == FlowDirectionEnum.OUTFLOW), Decimal(0))
+        cents = Decimal("0.01") * len(month.sheet)
+        assert abs(ins - month.inflow) <= cents and abs(outs - month.outflow) <= cents
+        previous = month.balance
+
+    later = plan.months[2]
+    by_key = {line.name: line for line in later.sheet}
+    assert by_key["Work income"].direction == FlowDirectionEnum.INFLOW
+    assert by_key["Work income"].due == Decimal("9000.00")
+    mortgages = by_key["Mortgages"]
+    assert [item.name for item in mortgages.dated] == ["Mortgage"]
+    assert abs(mortgages.due - Decimal("3000.00")) <= Decimal("0.02")
+    food_line = by_key["Food"]
+    assert food_line.on_card > 0 and food_line.due > 0
+    assert abs(food_line.due + food_line.on_card - Decimal("1000.00")) <= Decimal("0.02")
+    kinds = {line.kind for line in later.sheet}
+    assert {"budget", "bill", "outside"} <= kinds
+    assert any(line.kind == "bill" and line.bill and line.bill.budgeted > 0 for line in later.sheet)

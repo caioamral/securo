@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react'
 
 import { CashPlanView } from '@/components/reports/cash-plan'
 import { renderWithProviders, t } from '@/test/utils'
-import type { CashPlan, CashPlanBill } from '@/types'
+import type { CashPlan, CashPlanBill, CashPlanSheetLine } from '@/types'
 
 const api = vi.hoisted(() => ({ recurring: { cashPlan: vi.fn() } }))
 vi.mock('@/lib/api', () => api)
@@ -16,6 +16,25 @@ const bill: CashPlanBill = {
   account_id: 'c6', account_name: 'C6', due_date: '2027-01-10', amount: '3200.00', posted: '1200.00',
   installments: '1500.00', subscriptions: '117.37', typical: '382.63', estimated: true, cycle_assumed: false,
 }
+
+const sheet = (b: CashPlanBill = bill): CashPlanSheetLine[] => [
+  {
+    key: 'budget:work', kind: 'budget', name: 'Work income', direction: 'inflow', planned: '45000.00',
+    done: '0.00', due: '45000.00', on_card: '0.00', dated: [], bill: null,
+  },
+  {
+    key: 'budget:loans', kind: 'budget', name: 'Loans', direction: 'outflow', planned: '5000.00', done: '0.00',
+    due: '4000.00', on_card: '1000.00', dated: [{ date: '2027-01-20', name: 'Mortgage', amount: '2160.00' }], bill: null,
+  },
+  {
+    key: 'bill:c6', kind: 'bill', name: 'C6', direction: 'outflow', planned: null, done: '0.00', due: '3200.00',
+    on_card: '0.00', dated: [], bill: b,
+  },
+  {
+    key: 'outside:outflow', kind: 'outside', name: null, direction: 'outflow', planned: null, done: '0.00',
+    due: '3720.00', on_card: '0.00', dated: [], bill: null,
+  },
+]
 
 const plan = (over: Partial<CashPlan> = {}): CashPlan => ({
   workspace_id: 'ws-1', currency: 'BRL', today: '2026-12-08',
@@ -30,7 +49,7 @@ const plan = (over: Partial<CashPlan> = {}): CashPlan => ({
   ],
   months: [
     { month: '2026-12-01', inflow: '6000.00', outflow: '15000.00', bills: '5673.17', typical_spending: '2760.00', typical_income: '0.00', balance: '9439.00', partial: true },
-    { month: '2027-01-01', inflow: '54888.73', outflow: '29000.00', bills: '3200.00', typical_spending: '3720.00', typical_income: '0.00', balance: '35327.73', partial: false },
+    { month: '2027-01-01', inflow: '54888.73', outflow: '29000.00', bills: '3200.00', typical_spending: '3720.00', typical_income: '0.00', balance: '35327.73', partial: false, start: '9439.00', sheet: sheet() },
   ],
   agenda: [
     { date: '2026-12-08', name: 'Recebido Shayana', kind: 'income', direction: 'inflow', amount: '2547.00', estimated: false, done: true, bill: null },
@@ -70,42 +89,32 @@ describe('CashPlanView', () => {
     await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
     await user.click(screen.getByRole('button', { name: /Jan/ }))
 
+    const sheetShown = screen.getByTestId('cash-plan-sheet')
+    expect(sheetShown).toHaveTextContent(t('cashPlan.billOf', { card: 'C6', date: 'Jan 10' }))
+    expect(sheetShown).toHaveTextContent('~R$3,200.00')
     const shown = screen.getByTestId('cash-plan-bill')
-    expect(shown).toHaveTextContent(t('cashPlan.billOf', { card: 'C6', date: 'Jan 10' }))
-    expect(shown).toHaveTextContent('~R$3,200.00')
     expect(within(shown).getByText(t('cashPlan.billInstallments')).nextSibling).toHaveTextContent('R$1,500.00')
     expect(within(shown).getByText(t('cashPlan.billSubscriptions')).nextSibling).toHaveTextContent('R$117.37')
     expect(within(shown).getByText(t('cashPlan.billTypical')).nextSibling).toHaveTextContent('R$382.63')
   })
 
-  it('lists what the budget plans for each category of a month', async () => {
-    const months = plan().months.map((m) =>
-      m.month === '2027-01-01'
-        ? {
-            ...m,
-            budget_lines: [
-              {
-                category_id: 'loans', category_name: 'Loans', direction: 'outflow' as const,
-                planned: '5000.00', dated: '2160.00', actual: '0.00', remaining: '2840.00',
-              },
-            ],
-          }
-        : m,
-    )
-    api.recurring.cashPlan.mockResolvedValue(plan({ months }))
+  it('reads a month as a cash sheet: what it starts from, what is still due and what is left', async () => {
     const { user } = renderWithProviders(<CashPlanView />)
     await screen.findByTestId('cash-plan')
 
     await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
     await user.click(screen.getByRole('button', { name: /Jan/ }))
 
-    const shown = screen.getByTestId('cash-plan-budget')
-    expect(shown).toHaveTextContent(t('cashPlan.fromBudget'))
+    const shown = screen.getByTestId('cash-plan-sheet')
+    expect(shown).toHaveTextContent(t('cashPlan.startFrom'))
+    expect(shown).toHaveTextContent('R$9,439.00')
+    expect(shown).toHaveTextContent(t('cashPlan.dueInTitle'))
+    expect(shown).toHaveTextContent('Work income')
     expect(shown).toHaveTextContent('Loans')
-    expect(shown).toHaveTextContent('R$5,000.00')
-    expect(shown).toHaveTextContent(
-      t('cashPlan.budgetLine', { dated: 'R$2,160.00', actual: 'R$0.00', remaining: 'R$2,840.00' }),
-    )
+    expect(shown).toHaveTextContent(t('cashPlan.withDate', { items: 'Mortgage Jan 20 (R$2,160.00)' }))
+    expect(shown).toHaveTextContent(t('cashPlan.onCard', { amount: 'R$1,000.00' }))
+    expect(shown).toHaveTextContent(t('cashPlan.outsideOut'))
+    expect(screen.getByTestId('cash-plan-left')).toHaveTextContent('R$35,327.73')
   })
 
   it('names the categories left out of the average as one-offs', async () => {
@@ -135,11 +144,10 @@ describe('CashPlanView', () => {
         ? { ...m, typical_lines: [{ category_id: 'food', category_name: 'Food', amount: '900.00' }, { category_id: null, category_name: null, amount: '50.00' }] }
         : m,
     )
-    const bills = plan().bills.map((b) => ({
-      ...b,
-      typical_lines: [{ category_id: 'fun', category_name: 'Fun', amount: '382.63' }],
-    }))
-    api.recurring.cashPlan.mockResolvedValue(plan({ months, bills }))
+    const withLines = { ...bill, typical_lines: [{ category_id: 'fun', category_name: 'Fun', amount: '382.63' }] }
+    api.recurring.cashPlan.mockResolvedValue(
+      plan({ months: months.map((m) => (m.sheet ? { ...m, sheet: sheet(withLines) } : m)) }),
+    )
     const { user } = renderWithProviders(<CashPlanView />)
     await screen.findByTestId('cash-plan')
 

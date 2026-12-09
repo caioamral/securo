@@ -10,7 +10,9 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { recurring as recurringApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { CashPlanBill, CashPlanCategoryAmount, CashPlanEvent } from '@/types'
+import type { CashPlanEvent } from '@/types'
+
+import { CashPlanSheet } from '@/components/reports/cash-plan-sheet'
 
 type View = 'daily' | 'monthly'
 const MONTH_OPTIONS = [3, 6, 12] as const
@@ -58,7 +60,6 @@ export function CashPlanView() {
   }
 
   const negative = data.first_negative_date
-  const billsOf = (month: string) => data.bills.filter((b) => b.due_date.slice(0, 7) === month.slice(0, 7))
 
   return (
     <div className="space-y-5" data-testid="cash-plan">
@@ -163,15 +164,14 @@ export function CashPlanView() {
             <thead>
               <tr className="text-xs text-muted-foreground">
                 <th className="py-2 text-start font-medium">{t('cashPlan.month')}</th>
-                <th className="py-2 text-end font-medium">{t('cashPlan.in')}</th>
-                <th className="py-2 text-end font-medium">{t('cashPlan.out')}</th>
-                <th className="py-2 text-end font-medium">{t('cashPlan.stays')}</th>
+                <th className="py-2 text-end font-medium">{t('cashPlan.dueInTitle')}</th>
+                <th className="py-2 text-end font-medium">{t('cashPlan.dueOutTitle')}</th>
+                <th className="py-2 text-end font-medium">{t('cashPlan.left')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {data.months.map((m) => {
                 const open = openMonth === m.month
-                const bills = billsOf(m.month)
                 return (
                   <Fragment key={m.month}>
                     <tr>
@@ -205,86 +205,7 @@ export function CashPlanView() {
                     {open && (
                       <tr>
                         <td colSpan={4} className="bg-muted/40 px-3 py-3">
-                          <div className="space-y-3 text-xs">
-                            {(m.done_lines ?? []).length > 0 && (
-                              <div data-testid="cash-plan-done">
-                                <p className="font-medium">{t('cashPlan.soFar')}</p>
-                                <ul className="mt-1 space-y-0.5 ps-3 text-muted-foreground">
-                                  {(m.done_lines ?? []).map((line) => (
-                                    <li key={`${line.direction}-${line.kind}-${line.name}`} className="flex justify-between">
-                                      <span>
-                                        {line.kind === 'bill'
-                                          ? t('cashPlan.billPaid', { card: line.name ?? '' })
-                                          : (line.name ?? t('cashPlan.uncategorized'))}
-                                      </span>
-                                      <span className={cn('tabular-nums', line.direction === 'inflow' && 'text-emerald-700 dark:text-emerald-400')}>
-                                        {line.direction === 'inflow' ? '+' : '−'}{money(line.amount)}
-                                      </span>
-                                    </li>
-                                  ))}
-                                </ul>
-                                <p className="mt-1 text-[11px] text-muted-foreground">{t('cashPlan.soFarHint')}</p>
-                              </div>
-                            )}
-                            {bills.map((b) => (
-                              <BillBreakdown key={`${b.account_id}-${b.due_date}`} bill={b} money={money} dayOf={dayOf} />
-                            ))}
-                            {(m.budget_lines ?? []).length > 0 && (
-                              <div data-testid="cash-plan-budget">
-                                <p className="font-medium">{t('cashPlan.fromBudget')}</p>
-                                <ul className="mt-1 space-y-1 ps-3 text-muted-foreground">
-                                  {(m.budget_lines ?? []).map((line) => (
-                                    <li key={line.category_id}>
-                                      <p className="flex justify-between">
-                                        <span>
-                                          {line.category_name}{' '}
-                                          <span className="text-[11px]">
-                                            ({line.direction === 'inflow' ? t('cashPlan.budgetIncome') : t('cashPlan.budgetSpending')})
-                                          </span>
-                                        </span>
-                                        <span className="tabular-nums">{money(line.planned)}</span>
-                                      </p>
-                                      <p className="text-[11px]">
-                                        {t('cashPlan.budgetLine', {
-                                          dated: money(line.dated),
-                                          actual: money(line.actual),
-                                          remaining: money(line.remaining),
-                                        })}
-                                      </p>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                            {Number(m.typical_income) > 0 && (
-                              <p className="flex justify-between text-muted-foreground">
-                                <span>{t('cashPlan.typicalIncome')}</span>
-                                <span className="tabular-nums">~{money(m.typical_income)}</span>
-                              </p>
-                            )}
-                            <p className="flex justify-between text-muted-foreground">
-                              <span>{t('cashPlan.typicalAccounts')}</span>
-                              <span className="tabular-nums">~{money(m.typical_spending)}</span>
-                            </p>
-                            {Number(m.typical_spending) > 0 && (
-                              <>
-                                <CategoryLines lines={m.typical_lines} money={money} testId="cash-plan-typical-lines" />
-                                <p className="ps-3 text-[11px] text-muted-foreground">{t('cashPlan.typicalHow')}</p>
-                              </>
-                            )}
-                            {(data.one_off_categories ?? []).length > 0 && (
-                              <p className="text-muted-foreground" data-testid="cash-plan-one-offs">
-                                {t('cashPlan.oneOffs', {
-                                  names: data.one_off_lines?.length
-                                    ? data.one_off_lines
-                                        .map((line) => `${line.category_name ?? t('cashPlan.uncategorized')} (${money(line.amount)})`)
-                                        .join(', ')
-                                    : data.one_off_categories?.join(', '),
-                                })}
-                              </p>
-                            )}
-                            {m.partial && <p className="text-muted-foreground">{t('cashPlan.partialMonth')}</p>}
-                          </div>
+                          <CashPlanSheet month={m} plan={data} money={money} dayOf={dayOf} />
                         </td>
                       </tr>
                     )}
@@ -332,70 +253,6 @@ function Segmented({
         </button>
       ))}
     </div>
-  )
-}
-
-function BillBreakdown({
-  bill,
-  money,
-  dayOf,
-}: {
-  bill: CashPlanBill
-  money: (v: string) => string
-  dayOf: (iso: string) => string
-}) {
-  const { t } = useTranslation()
-  const parts: [string, string, CashPlanCategoryAmount[]?][] = [
-    [t('cashPlan.billPosted'), bill.posted],
-    [t('cashPlan.billInstallments'), bill.installments],
-    [t('cashPlan.billSubscriptions'), bill.subscriptions],
-    [t('cashPlan.billTypical'), bill.typical, bill.typical_lines],
-    [t('cashPlan.billBudgeted'), bill.budgeted ?? '0', bill.budgeted_lines],
-  ]
-  return (
-    <div data-testid="cash-plan-bill">
-      <p className="flex justify-between font-medium">
-        <span>{t('cashPlan.billOf', { card: bill.account_name, date: dayOf(bill.due_date) })}</span>
-        <span className="tabular-nums">{bill.estimated ? '~' : ''}{money(bill.amount)}</span>
-      </p>
-      <ul className="mt-1 space-y-0.5 ps-3 text-muted-foreground">
-        {parts
-          .filter(([, value]) => Number(value) !== 0)
-          .map(([label, value, lines]) => (
-            <li key={label}>
-              <p className="flex justify-between">
-                <span>{label}</span>
-                <span className="tabular-nums">{money(value)}</span>
-              </p>
-              <CategoryLines lines={lines} money={money} />
-            </li>
-          ))}
-      </ul>
-    </div>
-  )
-}
-
-// What an estimated figure is made of, category by category.
-function CategoryLines({
-  lines,
-  money,
-  testId,
-}: {
-  lines?: CashPlanCategoryAmount[]
-  money: (v: string) => string
-  testId?: string
-}) {
-  const { t } = useTranslation()
-  if (!lines?.length) return null
-  return (
-    <ul className="ps-3 text-[11px] text-muted-foreground" data-testid={testId}>
-      {lines.map((line) => (
-        <li key={line.category_id ?? 'none'} className="flex justify-between">
-          <span>{line.category_name ?? t('cashPlan.uncategorized')}</span>
-          <span className="tabular-nums">{money(line.amount)}</span>
-        </li>
-      ))}
-    </ul>
   )
 }
 

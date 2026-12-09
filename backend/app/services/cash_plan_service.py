@@ -40,6 +40,8 @@ from app.models.workspace import Workspace
 from app.schemas.forecast import (
     CashPlanCategoryAmount,
     CashPlanDoneLine,
+    CashPlanSheetItem,
+    CashPlanSheetLine,
     CardRecurringKindEnum,
     CashPlanBill,
     CashPlanBudgetLine,
@@ -687,6 +689,9 @@ async def build_cash_plan(
     budget_daily_income: dict[date, Decimal] = defaultdict(Decimal)
     budget_daily_spending: dict[date, Decimal] = defaultdict(Decimal)
     budget_lines: dict[date, list[CashPlanBudgetLine]] = defaultdict(list)
+    # What each budgeted category spreads over a month from the accounts
+    # (its card share reaches them with the bill): its line on the sheet.
+    budget_from_accounts: dict[tuple[date, uuid.UUID], Decimal] = defaultdict(Decimal)
     # Income the budget plans for each month, whole: it stands for income
     # whatever category the deposits land in, so it takes the place of the
     # average of what came in outside budgeted categories.
@@ -727,6 +732,7 @@ async def build_cash_plan(
                 if income:
                     for d in days:
                         budget_daily_income[d] += per_day
+                    budget_from_accounts[(m, category_id)] += remaining
                     continue
                 # Paid where this category is usually paid: a card's share
                 # reaches the accounts with that card's bill.
@@ -739,6 +745,7 @@ async def build_cash_plan(
                 from_accounts = per_day * (1 - sum(on_cards.values(), ZERO))
                 for d in days:
                     budget_daily_spending[d] += from_accounts
+                budget_from_accounts[(m, category_id)] += from_accounts * len(days)
 
     def _without_budgeted(total: Decimal, by_cat: dict, month: date) -> Decimal:
         return (total - sum((by_cat.get(c, ZERO) for c in budgeted_in.get(month, ())), ZERO)) / TYPICAL_WINDOW_DAYS
@@ -853,10 +860,27 @@ async def build_cash_plan(
     first_negative: Optional[date] = None if available >= 0 else today
     month_rows: dict[date, dict[str, Decimal]] = {}
     projected: dict[date, Decimal] = {}
+    # Each month's flows by the line of the sheet they belong to (ADR 0080):
+    # a budgeted category, a card bill, a dated flow outside the budget, or
+    # the averages outside the budget.
+    sheet_due: dict[date, dict[tuple, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
+    sheet_dated: dict[date, dict[tuple, list[CashPlanSheetItem]]] = defaultdict(lambda: defaultdict(list))
+    sheet_bills: dict[tuple[date, uuid.UUID], CashPlanBill] = {}
     day = today + timedelta(days=1)
     while day <= horizon_end:
         row = month_rows.setdefault(day.replace(day=1), defaultdict(Decimal))
         for e in by_day.get(day, []):
+            m = day.replace(day=1)
+            if e.kind == CashPlanEventKind.BILL and e.bill is not None:
+                key: tuple = ("bill", e.bill.account_id, e.direction)
+                sheet_bills[(m, e.bill.account_id)] = e.bill
+            elif e.category_id is not None and e.category_id in budget.get(m, {}):
+                key = ("budget", e.category_id, e.direction)
+                sheet_dated[m][key].append(CashPlanSheetItem(date=e.date, name=e.name, amount=e.amount.quantize(CENT)))
+            else:
+                key = ("dated", e.name, e.direction)
+                sheet_dated[m][key].append(CashPlanSheetItem(date=e.date, name=e.name, amount=e.amount.quantize(CENT)))
+            sheet_due[m][key] += e.amount
             if e.direction == FlowDirectionEnum.INFLOW:
                 balance += e.amount
                 row["inflow"] += e.amount
@@ -876,6 +900,8 @@ async def build_cash_plan(
         row["typical"] += spending_today - budget_daily_spending[day]
         row["days"] += 1
         row["budget_spending"] += budget_daily_spending[day]
+        sheet_due[m][("outside", None, FlowDirectionEnum.INFLOW)] += income_today - budget_daily_income[day]
+        sheet_due[m][("outside", None, FlowDirectionEnum.OUTFLOW)] += spending_today - budget_daily_spending[day]
         projected[day] = balance
         if balance < lowest:
             lowest, lowest_date = balance, day
@@ -886,7 +912,61 @@ async def build_cash_plan(
     done_in, done_out, done_lines = await _month_so_far(
         session, workspace_id, currency, month_start, today, liquid_ids, cards, category_names, unconverted
     )
+    for (m, category_id), value in budget_from_accounts.items():
+        line = next(b for b in budget_lines[m] if b.category_id == category_id)
+        sheet_due[m][("budget", category_id, line.direction)] += value
+
+    def _sheet(m: date) -> list[CashPlanSheetLine]:
+        out: list[CashPlanSheetLine] = []
+        due = sheet_due.get(m, {})
+        for line in budget_lines.get(m, []):
+            key = ("budget", line.category_id, line.direction)
+            from_accounts = Decimal(due.get(key, ZERO))
+            out.append(
+                CashPlanSheetLine(
+                    key=f"budget:{line.category_id}",
+                    kind="budget",
+                    name=line.category_name,
+                    direction=line.direction,
+                    planned=line.planned,
+                    done=line.actual,
+                    due=from_accounts.quantize(CENT),
+                    on_card=max(line.planned - line.actual - from_accounts, ZERO).quantize(CENT)
+                    if line.direction == FlowDirectionEnum.OUTFLOW
+                    else ZERO,
+                    dated=sheet_dated[m].get(key, []),
+                )
+            )
+        for (kind, ident, direction), value in due.items():
+            if kind == "budget" or Decimal(value).quantize(CENT) <= 0:
+                continue
+            if kind == "bill":
+                bill = sheet_bills[(m, ident)]
+                out.append(
+                    CashPlanSheetLine(
+                        key=f"bill:{ident}", kind="bill", name=bill.account_name, direction=direction,
+                        due=Decimal(value).quantize(CENT), bill=bill,
+                    )
+                )
+            elif kind == "dated":
+                out.append(
+                    CashPlanSheetLine(
+                        key=f"dated:{ident}", kind="dated", name=ident, direction=direction,
+                        due=Decimal(value).quantize(CENT), dated=sheet_dated[m].get((kind, ident, direction), []),
+                    )
+                )
+            else:
+                out.append(
+                    CashPlanSheetLine(
+                        key=f"outside:{direction.value}", kind="outside", direction=direction,
+                        due=Decimal(value).quantize(CENT),
+                    )
+                )
+        order = {"budget": 0, "dated": 1, "bill": 2, "outside": 3}
+        return sorted(out, key=lambda line: (order[line.kind], -line.due, line.name or ""))
+
     month_list: list[CashPlanMonth] = []
+    previous_balance = available
     for n in range(months):
         m = add_months(month_start, n)
         row = month_rows.get(m, {})
@@ -907,8 +987,11 @@ async def build_cash_plan(
                 done_inflow=done_in if n == 0 else ZERO,
                 done_outflow=done_out if n == 0 else ZERO,
                 done_lines=done_lines if n == 0 else [],
+                start=previous_balance.quantize(CENT),
+                sheet=_sheet(m),
             )
         )
+        previous_balance = month_list[-1].balance
 
     # The month so far, from the accounts' own history, ending on today's balance.
     actual: dict[date, Decimal] = defaultdict(Decimal)
