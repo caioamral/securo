@@ -49,6 +49,7 @@ import { RecurringMonthSummary } from '@/components/recurring-month-summary'
 import { CardRecurringSection } from '@/components/card-recurring-section'
 import { SubscriptionsOverview } from '@/components/subscriptions-overview'
 import { InstallmentsOverview } from '@/components/installments-overview'
+import { CardBillsOverview } from '@/components/card-bills-overview'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CategorySelect } from '@/components/category-select'
 import { DatePickerInput } from '@/components/ui/date-picker-input'
@@ -142,7 +143,7 @@ function SectionHeader({ title, action }: { title: string; action?: React.ReactN
   )
 }
 
-const RECURRING_TABS = ['subscriptions', 'installments', 'scheduled']
+const RECURRING_TABS = ['subscriptions', 'installments', 'bills', 'scheduled']
 
 export default function RecurringPage() {
   const { t } = useTranslation()
@@ -165,6 +166,7 @@ export default function RecurringPage() {
         <TabsList>
           <TabsTrigger value="subscriptions" className="sm:px-4">{t('recurringOverview.tabSubscriptions')}</TabsTrigger>
           <TabsTrigger value="installments" className="sm:px-4">{t('recurringOverview.tabInstallments')}</TabsTrigger>
+          <TabsTrigger value="bills" className="sm:px-4">{t('recurringOverview.tabBills')}</TabsTrigger>
           <TabsTrigger value="scheduled" className="sm:px-4">{t('recurringOverview.tabScheduled')}</TabsTrigger>
         </TabsList>
         <TabsContent value="subscriptions" className="space-y-4">
@@ -176,6 +178,11 @@ export default function RecurringPage() {
         <TabsContent value="installments">
           <div className="max-w-2xl">
             <InstallmentsOverview />
+          </div>
+        </TabsContent>
+        <TabsContent value="bills">
+          <div className="max-w-4xl">
+            <CardBillsOverview />
           </div>
         </TabsContent>
         <TabsContent value="scheduled">

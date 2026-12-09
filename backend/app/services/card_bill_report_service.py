@@ -1,0 +1,350 @@
+"""Each credit card bill, opened: what went into it, by kind and by category.
+
+A bill is told apart by its due date, the way the cash plan does it
+(ADR 0079): a card row belongs to the bill of its stored ``effective_date``
+when the card has close and due days (a bank bill or a manual override
+included), else to the bill of an assumed cycle.
+
+Every line of a bill is one of four kinds:
+
+- an installment of a purchase: a row with installment metadata or a
+  "LOJA 03/10" mark, as the installments overview reads them;
+- a subscription's charge: a row of a brand that the card recurring
+  analysis calls a subscription on that card, at the subscription's price
+  (a one-off buy from the same brand stays one-off);
+- a one-off: any other purchase;
+- a credit: a refund or chargeback; a payment of the bill is not a line.
+
+A bill whose cycle has not ended also gets what is expected before it
+closes: the installments still to come that land on it, and the next
+charge of each active subscription. Amounts are in the workspace currency.
+"""
+
+import uuid
+from collections import defaultdict
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Optional
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.app_clock import app_today
+from app.core.config import get_settings
+from app.models.account import Account
+from app.models.credit_card_bill import CreditCardBill
+from app.models.transaction import Transaction
+from app.models.workspace import Workspace
+from app.schemas.card_bills import (
+    CardBillCard,
+    CardBillCategory,
+    CardBillDetail,
+    CardBillKinds,
+    CardBillLine,
+    CardBillsResponse,
+    CardBillStatus,
+    CardBillSummary,
+)
+from app.schemas.forecast import CardRecurringItem, CardRecurringKindEnum
+from app.services.card_recurring_service import _amount_billed, brand_key, detect_card_recurring
+from app.services.cash_plan_service import _Card, _is_bill_payment, _payee_names, _shown_name
+from app.services.installment_overview_service import (
+    _clean_description,
+    _installment,
+    projected_installment_charges,
+)
+from app.services.loan_schedule import add_months
+from app.services.recurring_detector_service import pnl_transaction_amounts
+
+HISTORY_MONTHS = 12  # closed bills shown, by due date
+FUTURE_BILLS = 2  # bills shown after the open one, when something is expected on them
+# A charge of a subscription's brand within this share of its price is the
+# subscription; further off, it is a purchase from the same brand.
+SUBSCRIPTION_PRICE_SHARE = Decimal("0.15")
+CENT = Decimal("0.01")
+ZERO = Decimal("0")
+
+
+class CardNotFound(Exception):
+    pass
+
+
+def _matching_subscription(
+    name: str, amount: Decimal, subscriptions: list[CardRecurringItem]
+) -> Optional[CardRecurringItem]:
+    brand = brand_key(name)
+    for item in subscriptions:
+        if item.brand != brand:
+            continue
+        if item.amount_varies:
+            return item
+        for price in (item.last_amount, item.previous_amount):
+            if price and abs(amount - price) <= price * SUBSCRIPTION_PRICE_SHARE:
+                return item
+    return None
+
+
+def _status(today: date, period_start: date, close: date) -> CardBillStatus:
+    if close <= today:
+        return "closed"
+    return "open" if period_start <= today else "future"
+
+
+def _kinds(lines: list[CardBillLine]) -> CardBillKinds:
+    k = CardBillKinds()
+    for line in lines:
+        if line.kind == "installment":
+            field = "installments_charged" if line.status == "charged" else "installments_upcoming"
+        elif line.kind == "subscription":
+            field = "subscriptions_charged" if line.status == "charged" else "subscriptions_upcoming"
+        elif line.kind == "credit":
+            field = "credits"
+        else:
+            field = "one_off"
+        setattr(k, field, getattr(k, field) + line.amount)
+        k.total += line.amount
+    for field in CardBillKinds.model_fields:
+        setattr(k, field, getattr(k, field).quantize(CENT))
+    return k
+
+
+def _summary(
+    due: date, card: _Card, today: date, lines: list[CardBillLine], bank_total: Optional[Decimal]
+) -> CardBillSummary:
+    close = card.close_of(due)
+    charged = sum((ln.amount for ln in lines if ln.status == "charged"), ZERO)
+    upcoming = sum((ln.amount for ln in lines if ln.status == "upcoming"), ZERO)
+    return CardBillSummary(
+        due_date=due,
+        close_date=close,
+        status=_status(today, _period_start(card, due), close),
+        charged_total=charged.quantize(CENT),
+        upcoming_total=upcoming.quantize(CENT),
+        projected_total=(charged + upcoming).quantize(CENT),
+        bank_total=bank_total,
+    )
+
+
+def _period_start(card: _Card, due: date) -> date:
+    """The previous bill's close: the first purchase day of this one."""
+    return card.close_of(add_months(due, -1))
+
+
+async def build_card_bills(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    account_id: Optional[uuid.UUID] = None,
+    due_date: Optional[date] = None,
+    reference_date: Optional[date] = None,
+) -> CardBillsResponse:
+    """Every card's bills, and one bill opened.
+
+    Without ``account_id`` the first card is opened; without ``due_date``, that
+    card's open bill. Raises ``CardNotFound`` for an id that is not a card of
+    this workspace.
+    """
+    today = reference_date or app_today()
+    workspace = await session.get(Workspace, workspace_id)
+    currency = workspace.default_currency if workspace else get_settings().default_currency
+
+    accounts = (
+        await session.execute(
+            select(Account)
+            .where(
+                Account.workspace_id == workspace_id,
+                Account.type == "credit_card",
+                Account.is_closed.is_(False),
+            )
+            .order_by(Account.name)
+        )
+    ).scalars().all()
+    cards = {a.id: _Card(a) for a in accounts}
+    if account_id is not None and account_id not in cards:
+        raise CardNotFound
+    if not cards:
+        return CardBillsResponse(workspace_id=workspace_id, currency=currency, cards=[], unconverted_currencies=[])
+
+    # Bills shown per card: the closed ones of the last year, the open one,
+    # and the next ones while something is already expected on them.
+    oldest_due = add_months(today, -HISTORY_MONTHS)
+    open_due = {cid: card.due_for(today) for cid, card in cards.items()}
+    ahead: dict[uuid.UUID, list[date]] = {}
+    for cid, card in cards.items():
+        dues = [open_due[cid]]
+        for _ in range(FUTURE_BILLS):
+            dues.append(card.due_for(card.close_of(dues[-1])))
+        ahead[cid] = dues
+    horizon = max(cards[cid].close_of(dues[-1]) for cid, dues in ahead.items())
+
+    lines: dict[tuple[uuid.UUID, date], list[CardBillLine]] = defaultdict(list)
+    unconverted: set[str] = set()
+
+    recurring = await detect_card_recurring(session, workspace_id, reference_date=today)
+    subscriptions: dict[uuid.UUID, list[CardRecurringItem]] = defaultdict(list)
+    for item in recurring.items:
+        if item.kind == CardRecurringKindEnum.SUBSCRIPTION and item.account_id in cards:
+            subscriptions[item.account_id].append(item)
+
+    payee_names = await _payee_names(session, workspace_id)
+    reportable = pnl_transaction_amounts(workspace_id)
+    rows = (
+        await session.execute(
+            select(Transaction, reportable.c.amount, Account.currency)
+            .outerjoin(reportable, reportable.c.transaction_id == Transaction.id)
+            .join(Account, Account.id == Transaction.account_id)
+            .where(
+                Transaction.workspace_id == workspace_id,
+                Transaction.account_id.in_(list(cards)),
+                Transaction.source != "opening_balance",
+                Transaction.is_ignored.is_(False),
+                Transaction.date >= oldest_due - timedelta(days=62),
+                Transaction.date <= horizon,
+            )
+        )
+    ).all()
+    # Subscriptions already charged on a bill, so their next charge is not
+    # expected on it again.
+    charged_subscriptions: set[tuple[uuid.UUID, date, str]] = set()
+    for tx, reportable_amount, card_currency in rows:
+        card = cards[tx.account_id]
+        due = card.bill_of(tx)
+        if due < oldest_due:
+            continue
+        name = tx.payee or tx.description or ""
+        if tx.type == "credit" and (reportable_amount is None or _is_bill_payment(name)):
+            continue  # a payment of the bill, or a transfer: not on it
+        value = await _amount_billed(session, tx, card_currency, currency, abs(Decimal(str(tx.amount))))
+        if value is None:
+            unconverted.add(tx.currency)
+            continue
+        status = "charged" if tx.date <= today else "upcoming"
+        shown = _shown_name(tx, payee_names)
+        line = CardBillLine(
+            kind="one_off",
+            status=status,
+            date=tx.date,
+            description=shown,
+            category_id=tx.category_id,
+            amount=value.quantize(CENT),
+            transaction_id=tx.id,
+        )
+        if tx.type == "credit":
+            line.kind = "credit"
+            line.amount = -line.amount
+        elif installment := _installment(tx):
+            line.kind = "installment"
+            line.description = _clean_description(shown)
+            line.installment_number, line.total_installments = installment
+        elif sub := _matching_subscription(name, value, subscriptions[tx.account_id]):
+            line.kind = "subscription"
+            line.display_name = sub.display_name
+            charged_subscriptions.add((tx.account_id, due, sub.key))
+        lines[(tx.account_id, due)].append(line)
+
+    for cid, charged_on, latest in await projected_installment_charges(session, workspace_id, today):
+        if cid not in cards or charged_on > horizon:
+            continue
+        value = await _amount_billed(
+            session, latest, cards[cid].account.currency, currency, abs(Decimal(str(latest.amount)))
+        )
+        if value is None:
+            unconverted.add(latest.currency)
+            continue
+        number, total = _installment(latest) or (0, 0)
+        months_on = (charged_on.year - latest.date.year) * 12 + charged_on.month - latest.date.month
+        lines[(cid, cards[cid].due_for(charged_on))].append(
+            CardBillLine(
+                kind="installment",
+                status="upcoming",
+                date=charged_on,
+                description=_clean_description(_shown_name(latest, payee_names)),
+                category_id=latest.category_id,
+                amount=value.quantize(CENT),
+                installment_number=number + months_on,
+                total_installments=total,
+            )
+        )
+
+    for cid, items in subscriptions.items():
+        card = cards[cid]
+        for item in items:
+            if not item.is_active:
+                continue
+            k = 1
+            while (charged_on := add_months(item.last_seen_date, k)) <= horizon:
+                k += 1
+                due = card.due_for(charged_on)
+                if charged_on <= today or (cid, due, item.key) in charged_subscriptions:
+                    continue
+                lines[(cid, due)].append(
+                    CardBillLine(
+                        kind="subscription",
+                        status="upcoming",
+                        date=charged_on,
+                        description=item.merchant_names[-1] if item.merchant_names else item.brand,
+                        display_name=item.display_name,
+                        category_id=item.category_id,
+                        amount=item.monthly_cost.quantize(CENT),
+                    )
+                )
+
+    bank_totals = {
+        (bill.account_id, bill.due_date): Decimal(str(bill.total_amount)).quantize(CENT)
+        for bill in (
+            await session.execute(
+                select(CreditCardBill).where(
+                    CreditCardBill.account_id.in_(list(cards)),
+                    CreditCardBill.due_date >= oldest_due,
+                )
+            )
+        ).scalars()
+    }
+
+    card_out: list[CardBillCard] = []
+    for cid, card in cards.items():
+        dues = {due for (c, due) in lines if c == cid and due <= ahead[cid][0]}
+        dues.add(ahead[cid][0])
+        dues.update(due for due in ahead[cid][1:] if lines.get((cid, due)))
+        card_out.append(
+            CardBillCard(
+                account_id=cid,
+                name=card.name,
+                currency=card.account.currency,
+                assumed_cycle=card.assumed,
+                bills=[
+                    _summary(due, card, today, lines.get((cid, due), []), bank_totals.get((cid, due)))
+                    for due in sorted(dues, reverse=True)
+                ],
+            )
+        )
+
+    selected = account_id or card_out[0].account_id
+    card = cards[selected]
+    due = due_date or open_due[selected]
+    bill_lines = sorted(
+        lines.get((selected, due), []),
+        key=lambda ln: (ln.status != "charged", ln.date, ln.description),
+    )
+    by_category: dict[Optional[uuid.UUID], list[CardBillLine]] = defaultdict(list)
+    for ln in bill_lines:
+        by_category[ln.category_id].append(ln)
+    categories = sorted(
+        (CardBillCategory(category_id=cat, **_kinds(cat_lines).model_dump()) for cat, cat_lines in by_category.items()),
+        key=lambda c: -c.total,
+    )
+    summary = _summary(due, card, today, bill_lines, bank_totals.get((selected, due)))
+    return CardBillsResponse(
+        workspace_id=workspace_id,
+        currency=currency,
+        cards=card_out,
+        account_id=selected,
+        bill=CardBillDetail(
+            **summary.model_dump(),
+            period_start=_period_start(card, due),
+            period_end=summary.close_date - timedelta(days=1),
+            totals=_kinds(bill_lines),
+            categories=categories,
+            lines=bill_lines,
+        ),
+        unconverted_currencies=sorted(unconverted),
+    )
