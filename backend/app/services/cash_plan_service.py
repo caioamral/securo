@@ -35,6 +35,7 @@ from app.core.app_clock import app_today
 from app.core.config import get_settings
 from app.models.account import Account
 from app.models.category import Category
+from app.models.payee import Payee
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
@@ -51,6 +52,7 @@ from app.schemas.forecast import (
     CashPlanEventKind,
     CashPlanMonth,
     CashPlanResponse,
+    DetectedRecurringItem,
     FlowDirectionEnum,
     SubscriptionStatusEnum,
 )
@@ -91,6 +93,33 @@ ZERO = Decimal("0")
 
 def _is_bill_payment(name: Optional[str]) -> bool:
     return bool(name and _BILL_PAYMENT.search(name))
+
+
+async def _payee_names(session: AsyncSession, workspace_id: uuid.UUID) -> dict[uuid.UUID, str]:
+    """The workspace's payees by id: the name the person gave each one, which
+    the bank's text on the transaction (a CPF, a raw descriptor) does not
+    follow when a payee is renamed."""
+    return {
+        payee_id: name
+        for payee_id, name in (
+            await session.execute(select(Payee.id, Payee.name).where(Payee.workspace_id == workspace_id))
+        ).all()
+    }
+
+
+def _shown_name(tx: Transaction, payee_names: dict[uuid.UUID, str]) -> str:
+    return (payee_names.get(tx.payee_id) if tx.payee_id else None) or tx.payee or tx.description or ""
+
+
+# Words a card's name shares with any bank's bill and tell nothing apart.
+_GENERIC_CARD_WORDS = frozenset(
+    {"banco", "bank", "sa", "s", "a", "de", "do", "da", "cartao", "cartão", "credito", "crédito", "credit",
+     "card", "fatura", "pagamento", "pagto", "visa", "mastercard", "master", "elo", "the", "of"}
+)
+
+
+def _name_words(name: Optional[str]) -> set[str]:
+    return {w for w in re.findall(r"\w+", (name or "").lower()) if w not in _GENERIC_CARD_WORDS}
 
 
 def _month_end(d: date) -> date:
@@ -301,6 +330,8 @@ async def _month_so_far(
     category_names: dict[uuid.UUID, str],
     unconverted: set[str],
     bill_held: Callable[[uuid.UUID, date], list[CashPlanCategoryAmount]],
+    payee_names: Optional[dict[uuid.UUID, str]] = None,
+    bill_of_amount: Optional[Callable[[Decimal, date], Optional[uuid.UUID]]] = None,
 ) -> tuple[Decimal, Decimal, list[CashPlanDoneLine]]:
     """What already came into and went out of the accounts this month, up to
     today: the money itself, so a card's spending shows when its bill is paid.
@@ -309,7 +340,10 @@ async def _month_so_far(
     is named after the card, with what the bill held by category
     (``bill_held``). A payment that is not linked to the card is still a bill
     when its name or its category says so, and its card is the one that got a
-    credit of the same amount within ``BILL_MATCH_DAYS``. A category treated
+    credit of the same amount within ``BILL_MATCH_DAYS``; with none, the card
+    whose bill due near that day adds up to the amount (``bill_of_amount``),
+    else the one card whose name shares a word with the payment's (a payment
+    to "BANCO C6 S.A." and a card named "C6 Carbon"). A category treated
     as a transfer nets what came in against what went out, so one's own money
     moved between accounts and never linked leaves nothing. The rest is
     grouped by category, and a category that moved at least ``ITEMIZE_FROM``
@@ -317,6 +351,7 @@ async def _month_so_far(
     """
     if not liquid_ids:
         return ZERO, ZERO, []
+    payee_names = payee_names or {}
     rows = (
         await session.execute(
             select(Transaction).where(
@@ -371,18 +406,25 @@ async def _month_so_far(
         )
         if paid_card is None and named_bill and not accounts_in_pair:
             paid_card = _card_paid_by(tx, card_credits)
+            if paid_card is None and bill_of_amount is not None:
+                paid_card = bill_of_amount(value, tx.date)
+            if paid_card is None:
+                words = _name_words(tx.payee) | _name_words(tx.description) | _name_words(payee_names.get(tx.payee_id) if tx.payee_id else None)
+                named = [card_id for card_id, card in cards.items() if words & (_name_words(card.name) | _name_words(card.account.name))]
+                if len(named) == 1:
+                    paid_card = named[0]
         if paid_card is not None:
             key = ("bill", cards[paid_card].name, None, direction)
             paid_bills[cards[paid_card].name].append((paid_card, tx.date))
         elif named_bill:
-            key = ("bill", tx.payee or tx.description or None, None, direction)
+            key = ("bill", _shown_name(tx, payee_names) or None, None, direction)
         elif tx.category_id in transfer_categories:
             moved[tx.category_id] += value if direction == FlowDirectionEnum.INFLOW else -value
             continue
         else:
             key = ("category", None, tx.category_id, direction)
             items[(tx.category_id, direction)].append(
-                CashPlanSheetItem(date=tx.date, name=tx.payee or tx.description or "", amount=value.quantize(CENT))
+                CashPlanSheetItem(date=tx.date, name=_shown_name(tx, payee_names), amount=value.quantize(CENT))
             )
         totals[key] += value
     for category_id, net in moved.items():
@@ -577,8 +619,37 @@ async def build_cash_plan(
         reference_date=today,
         exclude_recurring_ids=manual_ids,
         account_ids=liquid_ids,
+        regular_gaps=True,
     )
     unconverted.update(detected.unconverted_currencies)
+    payee_names = await _payee_names(session, workspace_id)
+    # A detected pattern is shown under the payee's own name, as renamed.
+    sample_payee: dict[uuid.UUID, Optional[uuid.UUID]] = {}
+    sample_ids = [i.sample_transaction_ids[-1] for i in detected.items if i.sample_transaction_ids]
+    if sample_ids:
+        sample_payee = {
+            tx_id: payee_id
+            for tx_id, payee_id in (
+                await session.execute(select(Transaction.id, Transaction.payee_id).where(Transaction.id.in_(sample_ids)))
+            ).all()
+        }
+
+    def _item_name(item: DetectedRecurringItem) -> str:
+        payee_id = sample_payee.get(item.sample_transaction_ids[-1]) if item.sample_transaction_ids else None
+        return (payee_names.get(payee_id) if payee_id else None) or item.merchant_name
+
+    # Money that goes both ways with one counterparty (a friend who pays
+    # back, splitting a bill) is not a bill or an income with a day: neither
+    # direction is planned on a date, and both stay in the averages.
+    both_ways = {
+        recurring_detector_service.merchant_key(i.merchant_name)
+        for i in detected.items
+        if i.direction == FlowDirectionEnum.INFLOW
+    } & {
+        recurring_detector_service.merchant_key(i.merchant_name)
+        for i in detected.items
+        if i.direction == FlowDirectionEnum.OUTFLOW
+    }
     duplicates = await _semimonthly_payroll_duplicates(session, workspace_id, detected.items, monthly_income_days)
     detected_outflow_keys: set[str] = set()
     detected_inflow_keys: set[str] = set()
@@ -593,6 +664,9 @@ async def build_cash_plan(
         if item.status not in (SubscriptionStatusEnum.ACTIVE, SubscriptionStatusEnum.PENDING):
             continue
         key = recurring_detector_service.merchant_key(item.merchant_name)
+        if key in both_ways:
+            continue
+        name = _item_name(item)
         if item.direction == FlowDirectionEnum.OUTFLOW:
             detected_outflow_keys.add(key)
         else:
@@ -604,7 +678,7 @@ async def build_cash_plan(
             _dated(today + timedelta(days=1), item.category_id, item.average_amount)
             events.append(
                 CashPlanEvent(
-                    date=today + timedelta(days=1), name=item.merchant_name, kind=kind,
+                    date=today + timedelta(days=1), name=name, kind=kind,
                     direction=item.direction, amount=item.average_amount, estimated=True,
                     category_id=item.category_id,
                 )
@@ -616,7 +690,7 @@ async def build_cash_plan(
                 _dated(day, item.category_id, item.average_amount)
                 events.append(
                     CashPlanEvent(
-                        date=day, name=item.merchant_name, kind=kind,
+                        date=day, name=name, kind=kind,
                         direction=item.direction, amount=item.average_amount, estimated=estimated,
                         category_id=item.category_id,
                     )
@@ -625,7 +699,7 @@ async def build_cash_plan(
         if month_start <= item.last_seen_date <= today:
             events.append(
                 CashPlanEvent(
-                    date=item.last_seen_date, name=item.merchant_name, kind=kind,
+                    date=item.last_seen_date, name=name, kind=kind,
                     direction=item.direction, amount=item.average_amount, done=True,
                 )
             )
@@ -1067,9 +1141,18 @@ async def build_cash_plan(
         due = min(dues, key=lambda d: abs((d - paid_on).days))
         return _named(posted_by_cat.get((card_id, due), {}))
 
+    def _bill_of_amount(amount: Decimal, paid_on: date) -> Optional[uuid.UUID]:
+        # The one card whose bill due near the day it was paid adds up to it.
+        found = {
+            a
+            for (a, due), v in posted.items()
+            if abs((due - paid_on).days) <= BILL_MATCH_DAYS * 2 and abs(v - amount) <= max(Decimal("1"), amount * Decimal("0.01"))
+        }
+        return found.pop() if len(found) == 1 else None
+
     done_in, done_out, done_lines = await _month_so_far(
         session, workspace_id, currency, month_start, today, liquid_ids, cards, category_names, unconverted,
-        _bill_held,
+        _bill_held, payee_names, _bill_of_amount,
     )
     for (m, category_id), value in budget_from_accounts.items():
         line = next(b for b in budget_lines[m] if b.category_id == category_id)

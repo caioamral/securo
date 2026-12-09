@@ -327,6 +327,7 @@ async def detect_recurring_patterns(
     account_ids: Optional[set[uuid.UUID]] = None,
     auto_create_only: bool = False,
     still_running: bool = True,
+    regular_gaps: bool = False,
 ) -> RecurringDetectionResponse:
     """Scan workspace transactions and identify recurring bills, subscriptions, and regular inflows.
 
@@ -340,6 +341,9 @@ async def detect_recurring_patterns(
     amounts a record made from it repeats, not only their counted parts.
     ``still_running=False`` lifts that check's recency limit, for a caller
     asking whether an existing record still stands rather than making one.
+    ``regular_gaps`` drops a pattern with two charges closer than half its
+    cadence: several payments that only average out to a cadence (a friend
+    paid on the 3rd, the 5th and two months later) are not one that repeats.
 
     Amounts are in the workspace currency. Transactions with no FX rate are
     left out of them and their currency is reported, rather than adding
@@ -424,6 +428,8 @@ async def detect_recurring_patterns(
         if cadence == CadenceEnum.IRREGULAR:
             continue
         if len(sorted_txs) < max(min_occurrences, MIN_OCCURRENCES_BY_CADENCE[cadence]):
+            continue
+        if regular_gaps and any(gap < expected_interval * AUTO_CREATE_MIN_GAP_FRACTION for gap in positive_intervals):
             continue
 
         amounts: list[Decimal] = []
