@@ -8,7 +8,6 @@ import {
   Receipt,
   Repeat,
   SlidersHorizontal,
-  Split,
   Tag,
   Target,
   Upload,
@@ -35,6 +34,8 @@ export type NavItem =
       module: ModuleId
       // A second way into a module that already has its own link.
       shortcut?: true
+      // Other paths that belong to this link's page (its tabs).
+      alsoActiveOn?: string[]
     }
   | { type: 'separator'; labelKey: string }
 
@@ -51,14 +52,15 @@ export const navItems: NavItem[] = [
   { type: 'separator', labelKey: 'nav.groupAnalysis' },
   { type: 'link', key: 'reports', path: '/reports', icon: BarChart3, module: 'reports' },
   { type: 'link', key: 'assets', path: '/assets', icon: Landmark, module: 'assets' },
-  { type: 'separator', labelKey: 'nav.groupSetup' },
+  { type: 'link', key: 'recurring', path: '/recurring', icon: Repeat, module: 'recurring' },
+  // Splits with single people and with groups are one page, two tabs.
+  { type: 'link', key: 'people', path: '/people', icon: HandCoins, module: 'split_groups', alsoActiveOn: ['/groups'] },
+  { type: 'separator', labelKey: 'nav.groupPlanning' },
   { type: 'link', key: 'budgets', path: '/budgets', icon: PiggyBank, module: 'budgets' },
   { type: 'link', key: 'goals', path: '/goals', icon: Target, module: 'goals' },
-  { type: 'link', key: 'recurring', path: '/recurring', icon: Repeat, module: 'recurring' },
+  { type: 'separator', labelKey: 'nav.groupSetup' },
   { type: 'link', key: 'categories', path: '/categories', icon: Tag, module: 'categories' },
   { type: 'link', key: 'payees', path: '/payees', icon: Users, module: 'payees' },
-  { type: 'link', key: 'people', path: '/people', icon: HandCoins, module: 'split_groups', shortcut: true },
-  { type: 'link', key: 'splitGroups', path: '/groups', icon: Split, module: 'split_groups' },
   { type: 'link', key: 'rules', path: '/rules', icon: SlidersHorizontal, module: 'rules' },
 ]
 

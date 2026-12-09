@@ -133,6 +133,7 @@
     "reports": "Звіти",
     "groupAnalysis": "Аналіз",
     "groupSetup": "Налаштування",
+    "groupPlanning": "Планування",
     "groupAccounts": "Рахунки",
     "groupAdmin": "Адміністрування",
     "groupAgents": "ШІ",
@@ -2677,7 +2678,8 @@
     "customBenchmarkUpdated": "Оновлено користувацький бенчмарк «{{name}}»",
     "customBenchmarkDeleted": "Видалено користувацький бенчмарк «{{name}}»",
     "customBenchmarkSaveError": "Не вдалося зберегти користувацький бенчмарк.",
-    "customBenchmarkDeleteError": "Не вдалося видалити користувацький бенчмарк."
+    "customBenchmarkDeleteError": "Не вдалося видалити користувацький бенчмарк.",
+    "viewHoldings": "Активи"
   },
   "reports": {
     "section": "Аналітика",
@@ -5696,6 +5698,10 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "З людьми",
+    "tabGroups": "У групах"
   },
   "budgetReport": {
     "viewMonth": "Місяць",

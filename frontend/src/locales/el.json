@@ -133,6 +133,7 @@
     "reports": "Αναφορές",
     "groupAnalysis": "Ανάλυση",
     "groupSetup": "Ρύθμιση",
+    "groupPlanning": "Σχεδιασμός",
     "groupAccounts": "Λογαριασμοί",
     "groupAdmin": "Διαχείριση",
     "groupAgents": "AI",
@@ -2638,7 +2639,8 @@
     "customBenchmarkUpdated": "Ενημερώθηκε ο προσαρμοσμένος δείκτης «{{name}}»",
     "customBenchmarkDeleted": "Διαγράφηκε ο προσαρμοσμένος δείκτης «{{name}}»",
     "customBenchmarkSaveError": "Δεν ήταν δυνατή η αποθήκευση του προσαρμοσμένου δείκτη αναφοράς.",
-    "customBenchmarkDeleteError": "Δεν ήταν δυνατή η διαγραφή του προσαρμοσμένου δείκτη αναφοράς."
+    "customBenchmarkDeleteError": "Δεν ήταν δυνατή η διαγραφή του προσαρμοσμένου δείκτη αναφοράς.",
+    "viewHoldings": "Περιουσιακά στοιχεία"
   },
   "payees": {
     "noPayeeFound": "Δεν βρέθηκε δικαιούχος.",
@@ -5603,6 +5605,10 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "Με άτομα",
+    "tabGroups": "Σε ομάδες"
   },
   "budgetReport": {
     "viewMonth": "Μήνας",

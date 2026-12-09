@@ -133,6 +133,7 @@
     "reports": "报表",
     "groupAnalysis": "分析",
     "groupSetup": "配置",
+    "groupPlanning": "规划",
     "groupAccounts": "账户",
     "groupAdmin": "系统管理",
     "groupAgents": "AI",
@@ -2638,7 +2639,8 @@
     "customBenchmarkUpdated": "已更新自定义基准“{{name}}”",
     "customBenchmarkDeleted": "已删除自定义基准“{{name}}”",
     "customBenchmarkSaveError": "无法保存自定义基准。",
-    "customBenchmarkDeleteError": "无法删除自定义基准。"
+    "customBenchmarkDeleteError": "无法删除自定义基准。",
+    "viewHoldings": "资产"
   },
   "reports": {
     "section": "统计分析",
@@ -5603,6 +5605,10 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "与个人",
+    "tabGroups": "在群组中"
   },
   "budgetReport": {
     "viewMonth": "月",

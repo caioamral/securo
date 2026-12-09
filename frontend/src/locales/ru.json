@@ -133,6 +133,7 @@
     "reports": "Отчёты",
     "groupAnalysis": "Анализ",
     "groupSetup": "Настройка",
+    "groupPlanning": "Планирование",
     "groupAccounts": "Счета",
     "groupAdmin": "Администрирование",
     "groupAgents": "ИИ",
@@ -2677,7 +2678,8 @@
     "customBenchmarkUpdated": "Обновлён пользовательский бенчмарк «{{name}}»",
     "customBenchmarkDeleted": "Удалён пользовательский бенчмарк «{{name}}»",
     "customBenchmarkSaveError": "Не удалось сохранить пользовательский бенчмарк.",
-    "customBenchmarkDeleteError": "Не удалось удалить пользовательский бенчмарк."
+    "customBenchmarkDeleteError": "Не удалось удалить пользовательский бенчмарк.",
+    "viewHoldings": "Активы"
   },
   "reports": {
     "section": "Аналитика",
@@ -5696,6 +5698,10 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "С людьми",
+    "tabGroups": "В группах"
   },
   "budgetReport": {
     "viewMonth": "Месяц",

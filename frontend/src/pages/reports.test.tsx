@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
@@ -95,7 +95,7 @@ afterEach(() => vi.useRealTimers())
 
 describe('Reports page — Custom range segment', () => {
   it('loads the Net Worth tab with the 1Y preset by default', async () => {
-    renderWithProviders(<ReportsPage />)
+    renderWithProviders(<ReportsPage only="net_worth" />)
 
     await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
     const [, , , , , startDate, endDate] = api.reports.netWorth.mock.calls[0]
@@ -104,7 +104,7 @@ describe('Reports page — Custom range segment', () => {
   })
 
   it('opening Custom waits for Apply before querying January 1 through today', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
+    const { user } = renderWithProviders(<ReportsPage only="net_worth" />)
     await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalledTimes(1))
 
     await user.click(screen.getByRole('button', { name: t('reports.customRange') }))
@@ -134,7 +134,7 @@ describe('Reports page — Custom range segment', () => {
 
   it('is not offered on the Cash Flow tab', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
+    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
 
     await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
 
@@ -146,7 +146,7 @@ describe('Reports page — Custom range segment', () => {
 
 it.each(['Cancel', 'Escape', 'outside'] as const)(
   '6M → Custom → %s leaves the preset and query unchanged', async (dismiss) => {
-    const { user } = renderWithProviders(<ReportsPage />)
+    const { user } = renderWithProviders(<ReportsPage only="net_worth" />)
     await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalledTimes(1))
     const preset = screen.getByRole('button', { name: t('reports.range6m') })
     await user.click(preset)
@@ -174,7 +174,7 @@ it.each([
   ['reports.incomeExpenses', 'reports.range1y', 12],
   ['reports.moneyMap', 'reports.range3m', 3],
 ] as const)('Reset then Apply restores the fallback for %s', async (tab, fallback, months) => {
-  const { user } = renderWithProviders(<ReportsPage />)
+  const { user } = renderWithProviders(tab === 'reports.netWorth' ? <ReportsPage only="net_worth" /> : <ReportsPage />)
   if (tab !== 'reports.netWorth') {
     await user.click(screen.getByRole('button', { name: t(tab) }))
   }
@@ -238,16 +238,11 @@ it('preserves saved custom dates across supported tabs and preset dismissal', as
   await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
   expect(screen.queryByRole('button', { name: t('reports.customRange') })).not.toBeInTheDocument()
   expect(api.reports.cashFlow.mock.calls.at(-1)?.[0]).toBe(6)
-  await user.click(screen.getByRole('button', { name: t('reports.netWorth') }))
-  await user.click(screen.getByRole('button', { name: t('reports.customRange') }))
-  await user.click(screen.getByRole('button', { name: t('transactions.filtersBar.apply') }))
-  await waitFor(() => expect(api.reports.netWorth.mock.calls.at(-1)?.slice(-2))
-    .toEqual(['2026-01-01', '2026-09-12']))
 })
 
 describe('Reports page: short preset and interval labels', () => {
   it('names a past preset in full on hover', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
+    const { user } = renderWithProviders(<ReportsPage only="net_worth" />)
     await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
 
     await user.hover(screen.getByRole('button', { name: t('reports.range6m') }))
@@ -256,7 +251,7 @@ describe('Reports page: short preset and interval labels', () => {
   })
 
   it('names an interval in full on hover', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
+    const { user } = renderWithProviders(<ReportsPage only="net_worth" />)
     await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
 
     await user.hover(screen.getByRole('button', { name: t('reports.intervalWeekly') }))
@@ -265,7 +260,7 @@ describe('Reports page: short preset and interval labels', () => {
   })
 
   it('names both period arrows in a styled hint, not a native title', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
+    const { user } = renderWithProviders(<ReportsPage only="net_worth" />)
     await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
     for (const key of ['reports.periodPrev', 'reports.periodNext']) {
       expect(screen.getByRole('button', { name: t(key) })).not.toHaveAttribute('title')
@@ -287,7 +282,7 @@ describe('Reports page: short preset and interval labels', () => {
     ['reports.cashFlow', 'reports.range12m', 'reports.rangeHintNext12m'],
   ])('on %s, %s names itself in full', async (tab, label, hint) => {
     const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
+    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
     if (tab !== 'reports.netWorth') await user.click(screen.getByRole('button', { name: t(tab) }))
 
     await user.hover(await screen.findByRole('button', { name: t(label) }))
@@ -297,7 +292,7 @@ describe('Reports page: short preset and interval labels', () => {
 
   it('names Manage reports in a styled hint', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
+    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
     const manage = screen.getByRole('button', { name: t('library.manageReports') })
     expect(manage).not.toHaveAttribute('title')
 
@@ -308,7 +303,7 @@ describe('Reports page: short preset and interval labels', () => {
 
   it('opens the Include estimate explanation from its "?" button', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
+    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
     await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
     await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
 
@@ -322,7 +317,7 @@ describe('Reports page: short preset and interval labels', () => {
 
   it('reads the Cash Flow presets as the coming months', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
+    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
     await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
     await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
 
@@ -334,7 +329,7 @@ describe('Reports page: short preset and interval labels', () => {
 
 describe('Reports page — query failure', () => {
   it('surfaces a rejected custom range instead of showing stale numbers', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
+    const { user } = renderWithProviders(<ReportsPage only="net_worth" />)
     await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalledTimes(1))
 
     api.reports.netWorth.mockRejectedValueOnce({
@@ -351,7 +346,7 @@ describe('Reports page — query failure', () => {
   })
 
   it('shows a generic fallback for a network failure and recovers via Retry', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
+    const { user } = renderWithProviders(<ReportsPage only="net_worth" />)
     await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalledTimes(1))
 
     api.reports.netWorth.mockRejectedValueOnce(new Error('network error'))
@@ -366,7 +361,7 @@ describe('Reports page — query failure', () => {
   })
 
   it('recovers by changing the range after a rejected selection', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
+    const { user } = renderWithProviders(<ReportsPage only="net_worth" />)
     await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalledTimes(1))
 
     api.reports.netWorth.mockRejectedValueOnce({ response: { data: { detail: 'end_date must be on or before today' } } })
@@ -385,7 +380,7 @@ describe('Reports page, cash-flow runway', () => {
     const report = emptyReport('cash_flow')
     api.reports.cashFlow.mockResolvedValue({ ...report, meta: { ...report.meta, ...meta } })
     const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
+    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
     await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
     return screen.findByTestId('cash-flow-runway')
   }
@@ -465,7 +460,7 @@ describe('Reports page, cash-flow runway', () => {
       ...emptyReport('net_worth'),
       meta: { ...emptyReport('net_worth').meta, lowest_balance: 1, lowest_balance_date: '2026-10-01' },
     })
-    renderWithProviders(<ReportsPage />)
+    renderWithProviders(<ReportsPage only="net_worth" />)
     await screen.findAllByText('$1,000.00')
 
     expect(screen.queryByTestId('cash-flow-runway')).not.toBeInTheDocument()
@@ -474,7 +469,7 @@ describe('Reports page, cash-flow runway', () => {
 
 describe('Reports page: month presets and period navigation (issue #519)', () => {
   it('offers This Month and Last Month with exact month windows', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
+    const { user } = renderWithProviders(<ReportsPage only="net_worth" />)
     expect(await screen.findByRole('heading', { name: 'Net Worth' })).toBeInTheDocument()
 
     // The default preset (1Y) keeps the API-anchored window: no explicit dates.
@@ -491,7 +486,7 @@ describe('Reports page: month presets and period navigation (issue #519)', () =>
 
   it('asks for projections on This Month but not on a custom range (issue #1408)', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
-    await screen.findByRole('heading', { name: 'Net Worth' })
+    await screen.findByRole('heading', { name: 'Income vs Expenses' })
     await user.click(screen.getByRole('button', { name: t('reports.incomeExpenses') }))
 
     await user.click(screen.getByRole('button', { name: 'This Month' }))
@@ -507,7 +502,7 @@ describe('Reports page: month presets and period navigation (issue #519)', () =>
   })
 
   it('steps the active period back and forward with the arrows', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
+    const { user } = renderWithProviders(<ReportsPage only="net_worth" />)
     await screen.findByRole('heading', { name: 'Net Worth' })
     await user.click(screen.getByRole('button', { name: 'This Month' }))
 
@@ -527,7 +522,7 @@ describe('Reports page: month presets and period navigation (issue #519)', () =>
   })
 
   it('steps a macro preset back by a whole window and labels the covered span', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
+    const { user } = renderWithProviders(<ReportsPage only="net_worth" />)
     await screen.findByRole('heading', { name: 'Net Worth' })
     await user.click(screen.getByRole('button', { name: '6M' }))
 
@@ -540,7 +535,7 @@ describe('Reports page: month presets and period navigation (issue #519)', () =>
 
   it('does not carry a stepped window into the Cash Flow forecast', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
-    await screen.findByRole('heading', { name: 'Net Worth' })
+    await screen.findByRole('heading', { name: 'Income vs Expenses' })
     await user.click(screen.getByRole('button', { name: '6M' }))
     await user.click(screen.getByRole('button', { name: 'Previous period' }))
 
@@ -552,7 +547,7 @@ describe('Reports page: month presets and period navigation (issue #519)', () =>
 
   it('hides period navigation on the forward-only Cash Flow tab', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
-    await screen.findByRole('heading', { name: 'Net Worth' })
+    await screen.findByRole('heading', { name: 'Income vs Expenses' })
     expect(screen.getByRole('button', { name: 'Previous period' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
@@ -567,7 +562,7 @@ describe('Reports page - year picker (issue #765)', () => {
   })
 
   it('lists every year from this year back to the oldest transaction', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
+    const { user } = renderWithProviders(<ReportsPage only="net_worth" />)
     const trigger = await screen.findByRole('button', { name: t('reports.year') })
     await user.click(trigger)
     await screen.findByRole('button', { name: '2026' })
@@ -577,7 +572,7 @@ describe('Reports page - year picker (issue #765)', () => {
   })
 
   it('commits the picked past year as a Jan 1 to Dec 31 range', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
+    const { user } = renderWithProviders(<ReportsPage only="net_worth" />)
     const trigger = await screen.findByRole('button', { name: t('reports.year') })
     await user.click(trigger)
     await user.click(await screen.findByRole('button', { name: '2023' }))
@@ -594,7 +589,7 @@ describe('Reports page - year picker (issue #765)', () => {
   })
 
   it('ends the current year at today', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
+    const { user } = renderWithProviders(<ReportsPage only="net_worth" />)
     const trigger = await screen.findByRole('button', { name: t('reports.year') })
     await user.click(trigger)
     await user.click(await screen.findByRole('button', { name: '2026' }))
@@ -608,23 +603,23 @@ describe('Reports page - year picker (issue #765)', () => {
   it('hides the picker when the data spans a single year', async () => {
     // Two phases: the same widget shows for multi-year data and disappears
     // once the data no longer covers a previous year.
-    renderWithProviders(<ReportsPage />)
+    renderWithProviders(<ReportsPage only="net_worth" />)
     await screen.findByRole('button', { name: t('reports.year') })
     cleanup()
 
     api.reports.dataRange.mockResolvedValue({ min_date: '2026-01-05', max_date: '2026-09-12' })
-    renderWithProviders(<ReportsPage />)
+    renderWithProviders(<ReportsPage only="net_worth" />)
     await screen.findByRole('heading', { name: 'Net Worth' })
     expect(screen.queryByRole('button', { name: t('reports.year') })).not.toBeInTheDocument()
   })
 
   it('hides the picker when the data range fails to load', async () => {
-    renderWithProviders(<ReportsPage />)
+    renderWithProviders(<ReportsPage only="net_worth" />)
     await screen.findByRole('button', { name: t('reports.year') })
     cleanup()
 
     api.reports.dataRange.mockRejectedValue(new Error('network down'))
-    renderWithProviders(<ReportsPage />)
+    renderWithProviders(<ReportsPage only="net_worth" />)
     await screen.findByRole('heading', { name: 'Net Worth' })
     expect(screen.queryByRole('button', { name: t('reports.year') })).not.toBeInTheDocument()
   })
@@ -667,8 +662,9 @@ describe('Reports page, cash-flow bars end at net flow (issue #1241)', () => {
   }
 
   async function openTab(tab?: string) {
-    const { user, container } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
+    // No tab: net worth, as the Assets page shows it.
+    const { user, container } = renderWithProviders(tab ? <ReportsPage /> : <ReportsPage only="net_worth" />)
+    await waitFor(() => expect(tab ? api.reports.incomeExpenses : api.reports.netWorth).toHaveBeenCalled())
     if (tab) await user.click(screen.getByRole('button', { name: t(tab) }))
     return container
   }
@@ -952,7 +948,7 @@ describe('Reports page arranged from the library', () => {
       .getAllByRole('button')
       .map((b) => b.textContent)
       .filter((label) => REPORT_LABELS.includes(label ?? ''))
-  const REPORT_LABELS = ['Net Worth', 'Income vs Expenses', 'Cash Flow', 'Money Map']
+  const REPORT_LABELS = ['Income vs Expenses', 'Cash Flow', 'Money Map']
 
   it('lists the reports someone kept, in their order, and opens on the first', async () => {
     layouts.saved = { reports: [{ id: 'cash_flow' }, { id: 'income_expenses' }] }
@@ -963,21 +959,21 @@ describe('Reports page arranged from the library', () => {
     expect(api.reports.netWorth).not.toHaveBeenCalled()
   })
 
-  it('lists all four by default', async () => {
+  it('lists the reports by default, net worth now on the Assets page', async () => {
     renderWithProviders(<ReportsPage />)
     await waitFor(() => expect(tabs()).toEqual(REPORT_LABELS))
   })
 })
 
 describe('Reports page period bar on a phone', () => {
-  const TABS = ['Net Worth', 'Income vs Expenses', 'Cash Flow', 'Money Map']
+  const TABS = ['Income vs Expenses', 'Cash Flow', 'Money Map']
 
   it('keeps the presets in a bar that scrolls instead of widening the page', async () => {
     // Two years of data: the year picker shows up, which is the widest the bar
     // gets on a phone.
     api.reports.dataRange.mockResolvedValue({ min_date: '2024-01-01', max_date: '2026-09-12' })
     const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
+    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
 
     // The tab bar is the row that ends with the button to choose reports.
     const tabBar = screen.getByRole('button', { name: t('library.manageReports') }).parentElement!
@@ -1008,7 +1004,7 @@ describe('Reports page period bar on a phone', () => {
       ...emptyReport('net_worth'),
       summary: { primary_value: -90352165.2, change_amount: -4462000000, change_percent: -102.5, breakdowns: [] },
     })
-    renderWithProviders(<ReportsPage />)
+    renderWithProviders(<ReportsPage only="net_worth" />)
 
     const value = await screen.findByText('-$90,352,165.20')
     const row = screen.getByTestId('reports-headline')
@@ -1040,19 +1036,19 @@ describe('Reports page: a plugin\'s report', () => {
   })
 
   it('shows a kept plugin report as a tab, drawn from the period picked', async () => {
-    layouts.saved = { reports: [{ id: 'net_worth' }, { id: 'plugin:maria/casa:pets' }] }
+    layouts.saved = { reports: [{ id: 'income_expenses' }, { id: 'plugin:maria/casa:pets' }] }
     renderWithProviders(<ReportsPage />)
     fireEvent.click(await screen.findByRole('button', { name: 'Pet spending' }))
     expect(await screen.findByText('Vet')).toBeInTheDocument()
     // The default 1Y preset, sent as dates like every stepped window.
     expect(api.reports.plugin).toHaveBeenCalledWith('maria/casa', 'pets', '2025-09-01', '2026-09-12', undefined, 'reports')
-    expect(api.reports.netWorth).toHaveBeenCalledTimes(1)
+    expect(api.reports.incomeExpenses).toHaveBeenCalledTimes(1)
   })
 
   it("isn't a tab until someone adds it, and a removed plugin's tab is left out", async () => {
-    layouts.saved = { reports: [{ id: 'net_worth' }, { id: 'plugin:gone/away:x' }] }
+    layouts.saved = { reports: [{ id: 'income_expenses' }, { id: 'plugin:gone/away:x' }] }
     renderWithProviders(<ReportsPage />)
-    expect((await screen.findAllByRole('button', { name: t('reports.netWorth') })).length).toBeGreaterThan(0)
+    expect((await screen.findAllByRole('button', { name: t('reports.incomeExpenses') })).length).toBeGreaterThan(0)
     await waitFor(() => expect(api.plugins.installed).toHaveBeenCalled())
     expect(screen.queryByRole('button', { name: 'Pet spending' })).not.toBeInTheDocument()
   })
@@ -1074,7 +1070,7 @@ describe('Reports page: a plugin\'s report', () => {
     saveReportsRange('plugin:maria/casa:pets', {
       rangeKey: 'custom', from: '2023-01-01', to: '2026-09-12', interval: 'monthly', periodOffset: 0,
     })
-    layouts.saved = { reports: [{ id: 'net_worth' }, { id: 'plugin:maria/casa:pets' }] }
+    layouts.saved = { reports: [{ id: 'income_expenses' }, { id: 'plugin:maria/casa:pets' }] }
     renderWithProviders(<ReportsPage />)
     fireEvent.click(await screen.findByRole('button', { name: 'Pet spending' }))
     await waitFor(() => expect(api.reports.plugin).toHaveBeenCalledWith(
@@ -1086,7 +1082,7 @@ describe('Reports page: a plugin\'s report', () => {
   })
 
   it('fits the 2Y preset, which spans more than 731 days, into the plugin report limit', async () => {
-    layouts.saved = { reports: [{ id: 'net_worth' }, { id: 'plugin:maria/casa:pets' }] }
+    layouts.saved = { reports: [{ id: 'income_expenses' }, { id: 'plugin:maria/casa:pets' }] }
     const { user } = renderWithProviders(<ReportsPage />)
     fireEvent.click(await screen.findByRole('button', { name: 'Pet spending' }))
     await waitFor(() => expect(api.reports.plugin).toHaveBeenCalled())
@@ -1100,9 +1096,9 @@ describe('Reports page: a plugin\'s report', () => {
 
   it("keeps a plugin's tab saved when the plugins can't be read", async () => {
     api.plugins.installed.mockRejectedValue(new Error('down'))
-    layouts.saved = { reports: [{ id: 'net_worth' }, { id: 'income_expenses' }, { id: 'plugin:maria/casa:pets' }] }
+    layouts.saved = { reports: [{ id: 'income_expenses' }, { id: 'cash_flow' }, { id: 'plugin:maria/casa:pets' }] }
     renderWithProviders(<ReportsPage />)
-    expect((await screen.findAllByRole('button', { name: t('reports.netWorth') })).length).toBeGreaterThan(0)
+    expect((await screen.findAllByRole('button', { name: t('reports.incomeExpenses') })).length).toBeGreaterThan(0)
     await waitFor(() => expect(api.plugins.installed).toHaveBeenCalled())
     // Nothing was saved over the arrangement, and the plugin's tab is still in it.
     expect(layouts.saves).toEqual([])
@@ -1124,26 +1120,41 @@ it('opening the same link again brings its report back after another was picked'
     { route: '/reports?tab=income_expenses&range=6m' },
   )
   await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
-  await user.click(screen.getByRole('button', { name: t('reports.netWorth') }))
-  await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
+  await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
+  await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
   await user.click(screen.getByRole('link', { name: 'again' }))
   expect(await screen.findByRole('heading', { name: t('reports.incomeExpenses') })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: t('reports.range6m') })).toHaveClass('bg-primary')
 })
 
 
-it('a link to the default report wins over a saved layout that starts elsewhere', async () => {
-  layouts.saved = { reports: [{ id: 'cash_flow' }, { id: 'net_worth' }] }
-  renderWithProviders(<ReportsPage />, { route: '/reports?tab=net_worth&range=6m' })
-  // The first render shows Net Worth before the layout is known: wait for the
-  // page to settle on the saved layout, then check the link still won.
-  await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
+it('a link to a report wins over a saved layout that starts elsewhere', async () => {
+  layouts.saved = { reports: [{ id: 'cash_flow' }, { id: 'income_expenses' }] }
+  renderWithProviders(<ReportsPage />, { route: '/reports?tab=income_expenses&range=6m' })
+  // Wait for the page to settle on the saved layout, then check the link still won.
+  await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
   await act(async () => { await new Promise((r) => setTimeout(r, 300)) })
-  expect(screen.getByRole('heading', { name: t('reports.netWorth') })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: t('reports.incomeExpenses') })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: t('reports.cashFlow') })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: t('reports.range6m') })).toHaveClass('bg-primary')
   layouts.saved = {}
 })
+
+it('sends an old link to net worth to the Assets page, where it lives now', async () => {
+  renderWithProviders(
+    <Routes>
+      <Route path="/reports" element={<ReportsPage />} />
+      <Route path="/assets" element={<LocationProbe />} />
+    </Routes>,
+    { route: '/reports?tab=net_worth&range=6m' },
+  )
+  expect(await screen.findByTestId('location')).toHaveTextContent('/assets?view=net_worth&range=6m')
+})
+
+function LocationProbe() {
+  const location = useLocation()
+  return <p data-testid="location">{location.pathname + location.search}</p>
+}
 
 
 describe('Reports page, Cash tab', () => {
@@ -1155,7 +1166,7 @@ describe('Reports page, Cash tab', () => {
       cards_without_cycle: [], unconverted_currencies: [],
     })
     const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
+    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
 
     await user.click(screen.getByRole('button', { name: t('reports.cashPlan') }))
 

@@ -133,6 +133,7 @@
     "reports": "レポート",
     "groupAnalysis": "分析",
     "groupSetup": "設定",
+    "groupPlanning": "計画",
     "groupAccounts": "口座",
     "groupAdmin": "管理",
     "groupAgents": "AI",
@@ -2638,7 +2639,8 @@
     "customBenchmarkUpdated": "カスタムベンチマーク「{{name}}」を更新しました",
     "customBenchmarkDeleted": "カスタムベンチマーク「{{name}}」を削除しました",
     "customBenchmarkSaveError": "カスタムベンチマークを保存できませんでした。",
-    "customBenchmarkDeleteError": "カスタムベンチマークを削除できませんでした。"
+    "customBenchmarkDeleteError": "カスタムベンチマークを削除できませんでした。",
+    "viewHoldings": "資産"
   },
   "reports": {
     "section": "分析",
@@ -5603,6 +5605,10 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "個人と",
+    "tabGroups": "グループで"
   },
   "budgetReport": {
     "viewMonth": "月",

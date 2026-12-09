@@ -13,6 +13,7 @@ import { usePeople } from '@/hooks/use-people'
 import { useWorkspace } from '@/contexts/workspace-context'
 import type { GroupBalanceLine, GroupMember } from '@/types'
 import { PageHeader } from '@/components/page-header'
+import { SplitTabs } from '@/components/split-tabs'
 import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -110,7 +111,10 @@ export default function PeoplePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader section={t('people.section', 'Divisão')} title={t('people.title', 'Divisões')} />
+      <div>
+        <PageHeader section={t('nav.groupAnalysis')} title={t('nav.people')} />
+        <SplitTabs />
+      </div>
 
       {isLoading ? (
         <Skeleton className="h-32 w-full" />

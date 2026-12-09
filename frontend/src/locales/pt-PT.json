@@ -133,6 +133,7 @@
     "reports": "Relatórios",
     "groupAnalysis": "Análise",
     "groupSetup": "Configuração",
+    "groupPlanning": "Planeamento",
     "groupAccounts": "Contas",
     "groupAdmin": "Administração",
     "groupAgents": "IA",
@@ -2646,7 +2647,8 @@
     "customBenchmarkUpdated": "Benchmark personalizado «{{name}}» atualizado",
     "customBenchmarkDeleted": "Benchmark personalizado «{{name}}» eliminado",
     "customBenchmarkSaveError": "Não foi possível guardar o benchmark personalizado.",
-    "customBenchmarkDeleteError": "Não foi possível eliminar o benchmark personalizado."
+    "customBenchmarkDeleteError": "Não foi possível eliminar o benchmark personalizado.",
+    "viewHoldings": "Ativos"
   },
   "reports": {
     "section": "Análises",
@@ -5628,6 +5630,10 @@
     "tagAverage": "média",
     "tagUnplanned": "fora do orçamento",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "Com pessoas",
+    "tabGroups": "Em grupos"
   },
   "budgetReport": {
     "viewMonth": "Mês",

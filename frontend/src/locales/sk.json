@@ -133,6 +133,7 @@
     "reports": "Reporty",
     "groupAnalysis": "Analýza",
     "groupSetup": "Konfigurácia",
+    "groupPlanning": "Plánovanie",
     "groupAccounts": "Účty",
     "groupAdmin": "Administrácia",
     "groupAgents": "AI",
@@ -2772,7 +2773,8 @@
     "customBenchmarkUpdated": "Vlastný benchmark „{{name}}“ bol aktualizovaný",
     "customBenchmarkDeleted": "Vlastný benchmark „{{name}}“ bol odstránený",
     "customBenchmarkSaveError": "Nepodarilo sa uložiť vlastný benchmark.",
-    "customBenchmarkDeleteError": "Nepodarilo sa odstrániť vlastný benchmark."
+    "customBenchmarkDeleteError": "Nepodarilo sa odstrániť vlastný benchmark.",
+    "viewHoldings": "Aktíva"
   },
   "reports": {
     "section": "Analytika",
@@ -5819,6 +5821,10 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "S ľuďmi",
+    "tabGroups": "V skupinách"
   },
   "budgetReport": {
     "viewMonth": "Mesiac",

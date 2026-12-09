@@ -18,7 +18,7 @@ describe('library', () => {
   })
 
   it("defaults to everything Securo has, in Securo's order", () => {
-    expect(defaultLayout('reports').map((item) => item.id)).toEqual(['net_worth', 'income_expenses', 'cash_plan', 'budget_report', 'cash_flow', 'money_map', 'statement'])
+    expect(defaultLayout('reports').map((item) => item.id)).toEqual(['income_expenses', 'cash_plan', 'budget_report', 'cash_flow', 'money_map', 'statement'])
     expect(resolveLayout('dashboard', null)).toEqual(DASHBOARD_WIDGETS.filter((widget) => !widget.optional).map((widget) => ({ id: widget.id })))
     // New widgets wait in the library instead of appearing on everyone's dashboard.
     expect(resolveLayout('dashboard', null).map((item) => item.id)).not.toContain('spending-pace')
@@ -97,10 +97,10 @@ describe('library', () => {
     })
 
     it("keeps a plugin's tab while the plugins are still being read, and drops one that's gone once they're known", () => {
-      const saved = [{ id: 'net_worth' }, { id: 'plugin:maria/casa:pets' }, { id: 'plugin:gone/away:x' }]
+      const saved = [{ id: 'income_expenses' }, { id: 'plugin:maria/casa:pets' }, { id: 'plugin:gone/away:x' }]
       expect(resolveLayout('reports', saved, null).map((item) => item.id)).toEqual(saved.map((item) => item.id))
-      expect(resolveLayout('reports', saved, pluginReportEntries([plugin])).map((item) => item.id)).toEqual(['net_worth', 'plugin:maria/casa:pets'])
-      expect(resolveLayout('reports', saved).map((item) => item.id)).toEqual(['net_worth'])
+      expect(resolveLayout('reports', saved, pluginReportEntries([plugin])).map((item) => item.id)).toEqual(['income_expenses', 'plugin:maria/casa:pets'])
+      expect(resolveLayout('reports', saved).map((item) => item.id)).toEqual(['income_expenses'])
     })
   })
 

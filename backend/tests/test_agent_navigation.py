@@ -137,7 +137,7 @@ def test_report_periods_match_the_page():
         block = source.split(f"const {const}")[1].split("= [", 1)[1].split("\n]", 1)[0]
         return tuple(re.findall(r"key: '([a-z0-9_]+)'", block))
 
-    assert app_map.REPORT_RANGES["net_worth"] == keys("HISTORICAL_RANGE_OPTIONS")
+    assert app_map.REPORT_RANGES["income_expenses"] == keys("HISTORICAL_RANGE_OPTIONS")
     assert app_map.REPORT_RANGES["cash_flow"] == keys("FORWARD_RANGE_OPTIONS")
     assert app_map.REPORT_RANGES["money_map"] == keys("MONEY_MAP_RANGE_OPTIONS")
 

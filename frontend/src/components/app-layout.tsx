@@ -589,7 +589,7 @@ export function AppLayout() {
               const isActive =
                 item.path === '/'
                   ? location.pathname === '/'
-                  : location.pathname.startsWith(item.path)
+                  : location.pathname.startsWith(item.path) || (item.alsoActiveOn ?? []).some((path) => location.pathname.startsWith(path))
               const Icon = item.icon
               const showQuickAdd = item.key === 'transactions' && canWrite
               const link = (

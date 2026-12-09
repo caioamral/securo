@@ -133,6 +133,7 @@
     "reports": "रिपोर्ट",
     "groupAnalysis": "विश्लेषण",
     "groupSetup": "सेटअप",
+    "groupPlanning": "योजना",
     "groupAccounts": "खाते",
     "groupAdmin": "प्रशासन",
     "groupAgents": "AI",
@@ -2638,7 +2639,8 @@
     "customBenchmarkUpdated": "कस्टम बेंचमार्क “{{name}}” अपडेट किया गया",
     "customBenchmarkDeleted": "कस्टम बेंचमार्क “{{name}}” हटाया गया",
     "customBenchmarkSaveError": "कस्टम बेंचमार्क सहेजा नहीं जा सका।",
-    "customBenchmarkDeleteError": "कस्टम बेंचमार्क हटाया नहीं जा सका।"
+    "customBenchmarkDeleteError": "कस्टम बेंचमार्क हटाया नहीं जा सका।",
+    "viewHoldings": "परिसंपत्तियाँ"
   },
   "reports": {
     "section": "एनालिटिक्स",
@@ -5603,6 +5605,10 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "लोगों के साथ",
+    "tabGroups": "समूहों में"
   },
   "budgetReport": {
     "viewMonth": "महीना",

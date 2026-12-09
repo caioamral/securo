@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { loadReportsRange, saveReportsRange, type ReportsRange } from '@/lib/remembered-range'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -266,7 +266,12 @@ function storedReportsRange(tab: ReportTab): ReportsRange | null {
   return { ...stored, interval, ...(isCustom ? {} : { from: '', to: '' }) }
 }
 
-export default function ReportsPage() {
+// Net worth lives on the Assets page (its own tab there), not among the reports.
+const NET_WORTH = 'net_worth'
+
+/** The reports, or with `only` a single one of them, without the tab bar
+ *  (net worth, shown on the Assets page). */
+export default function ReportsPage({ only }: { only?: string } = {}) {
   const timeZone = useEffectiveTimezone()
   // Read through the context object so the page still renders outside a
   // WorkspaceProvider. Mirrors the backend's financial year start (April for
@@ -308,11 +313,13 @@ export default function ReportsPage() {
     [pluginReports, i18n.language],
   )
   const shownTabs = useMemo(() => {
+    if (only) return allTabs.filter((tab) => tab.key === only)
     const tabs = reportsLayout.ids
+      .filter((id) => id !== NET_WORTH)
       .map((id) => allTabs.find((tab) => tab.key === id))
       .filter((tab): tab is ReportTab => tab !== undefined)
-    return tabs.length > 0 ? tabs : REPORT_TABS
-  }, [reportsLayout.ids, allTabs])
+    return tabs.length > 0 ? tabs : REPORT_TABS.filter((tab) => tab.key !== NET_WORTH)
+  }, [reportsLayout.ids, allTabs, only])
   // The page opens on the first tab with the range last used there (issue
   // #1053), or that tab's defaults if what was stored doesn't apply to it.
   const [initialRange] = useState<ReportsRange>(() => storedReportsRange(shownTabs[0]) ?? {
@@ -359,7 +366,7 @@ export default function ReportsPage() {
   // the wallets' assets) is meaningful.
   const noAccounts = activeAccountIds !== null && activeAccountIds.length === 0
 
-  const currentTab = allTabs.find((tab) => tab.key === activeTab) ?? REPORT_TABS[0]
+  const currentTab = allTabs.find((tab) => tab.key === activeTab) ?? shownTabs[0]
   const isPluginReport = isPluginItemId(activeTab)
   const pluginReport = isPluginReport ? (pluginReports ?? []).find((entry) => entry.id === activeTab) : undefined
 
@@ -439,7 +446,7 @@ export default function ReportsPage() {
           : t(`reports.${RANGE_LABELS[selectedRange.key]}`)
 
   const handleSelectTab = (key: string) => {
-    const nextTab = allTabs.find((tab) => tab.key === key) ?? REPORT_TABS[0]
+    const nextTab = allTabs.find((tab) => tab.key === key) ?? shownTabs[0]
     setActiveTab(key)
     setCompositionView(key === 'net_worth' ? 'netWorth' : 'net')
     setSparklinePage(0)
@@ -495,6 +502,13 @@ export default function ReportsPage() {
   const [searchParams] = useSearchParams()
   const urlTab = searchParams.get('tab')
   const urlRange = searchParams.get('range')
+  // Net worth moved to the Assets page: an old link to it lands there.
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (!only && urlTab === NET_WORTH) {
+      navigate(`/assets?view=net_worth${urlRange ? `&range=${encodeURIComponent(urlRange)}` : ''}`, { replace: true })
+    }
+  }, [only, urlTab, urlRange, navigate])
   // Keyed on the navigation: the same link opened again restores its report
   // after another was picked by hand.
   const { key: navigationKey } = useLocation()
@@ -853,7 +867,7 @@ export default function ReportsPage() {
   return (
     <div>
       <PageHeader
-        section={t('reports.section')}
+        section={only ? t('assets.title') : t('reports.section')}
         title={currentTab.label ?? t(currentTab.labelKey)}
         action={isStatement ? (
           <StatementControls
@@ -1052,6 +1066,7 @@ export default function ReportsPage() {
 
       {/* Tab Bar */}
       {/* Every report shows: tabs wrap on wider screens, and scroll by swipe on a phone. */}
+      {!only && (
       <div className="flex items-start gap-1 mb-5 border-b border-border">
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible">
         {shownTabs.map((tab) => (
@@ -1092,6 +1107,7 @@ export default function ReportsPage() {
           </Button>
         </Hint>
       </div>
+      )}
 
       {isStatement && (noAccounts ? (
         <p className="py-10 text-center text-sm text-muted-foreground">{t('reports.noData')}</p>

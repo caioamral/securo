@@ -58,17 +58,18 @@ describe('visibleNavItems', () => {
       'import',
       'reports',
       'assets',
+      'recurring',
+      'people',
       'budgets',
       'goals',
-      'recurring',
       'categories',
       'payees',
-      'people',
-      'splitGroups',
       'rules',
     ])
-    // All three section headers survive.
-    expect(personal.filter((i) => i.type === 'separator')).toHaveLength(3)
+    // All four section headers survive.
+    expect(personal.filter((i) => i.type === 'separator').map((i) => i.labelKey)).toEqual([
+      'nav.groupAccounts', 'nav.groupAnalysis', 'nav.groupPlanning', 'nav.groupSetup',
+    ])
   })
 
   it('adds invoices for a workspace that has it', () => {

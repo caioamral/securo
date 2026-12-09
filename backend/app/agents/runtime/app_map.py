@@ -77,13 +77,14 @@ PAGES: tuple[Page, ...] = (
     Page("rules", "/rules", "Rules", "rules that categorize transactions automatically",
          (Param("tab", "choice", "the rules, the queue to review, or what they did", ("rules", "queue", "history")),)),
     Page("assets", "/assets", "Assets", "investments and other assets: holdings, their transactions, and "
-         "performance over time compared with benchmarks",
+         "performance over time compared with benchmarks; and net worth over time (view=net_worth)",
          (Param("tab", "choice", "holdings, their transactions, or performance with benchmarks",
-                ("holdings", "transactions", "performance")),)),
-    Page("reports", "/reports", "Reports", "net worth over time, income and expenses, cash flow forecast, "
-         "money map of where money goes, statements",
+                ("holdings", "transactions", "performance")),
+          Param("view", "choice", "net worth over time instead of the holdings", ("net_worth",)))),
+    Page("reports", "/reports", "Reports", "income and expenses, cash flow forecast, "
+         "money map of where money goes, statements (net worth is on the assets page)",
          (Param("tab", "choice", "which report",
-                ("net_worth", "income_expenses", "cash_flow", "money_map", "statement")),
+                ("income_expenses", "cash_flow", "money_map", "statement")),
           Param("range", "choice", "period shown; needs tab, and each report has its own periods",
                 ("this_month", "last_month", "30d", "3m", "6m", "12m", "ytd", "1y", "2y")))),
     Page("groups", "/groups", "Groups", "shared expenses with other people and who owes whom"),
@@ -96,7 +97,6 @@ _BY_KEY = {p.key: p for p in PAGES}
 # The periods each report offers (reports.tsx: the range options of each tab).
 _HISTORY = ("this_month", "last_month", "6m", "ytd", "1y", "2y")
 REPORT_RANGES = {
-    "net_worth": _HISTORY,
     "income_expenses": _HISTORY,
     "statement": _HISTORY,
     "cash_flow": ("3m", "6m", "12m"),

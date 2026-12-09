@@ -133,6 +133,7 @@
     "reports": "Reporty",
     "groupAnalysis": "Analýza",
     "groupSetup": "Konfigurace",
+    "groupPlanning": "Plánování",
     "groupAccounts": "Účty",
     "groupAdmin": "Administrace",
     "groupAgents": "AI",
@@ -2788,7 +2789,8 @@
     "customBenchmarkUpdated": "Vlastní benchmark „{{name}}“ byl aktualizován",
     "customBenchmarkDeleted": "Vlastní benchmark „{{name}}“ byl smazán",
     "customBenchmarkSaveError": "Vlastní benchmark se nepodařilo uložit.",
-    "customBenchmarkDeleteError": "Vlastní benchmark se nepodařilo smazat."
+    "customBenchmarkDeleteError": "Vlastní benchmark se nepodařilo smazat.",
+    "viewHoldings": "Aktiva"
   },
   "reports": {
     "section": "Analytika",
@@ -5835,6 +5837,10 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "S lidmi",
+    "tabGroups": "Ve skupinách"
   },
   "budgetReport": {
     "viewMonth": "Měsíc",

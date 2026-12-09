@@ -133,6 +133,7 @@
     "reports": "Berichte",
     "groupAnalysis": "Analyse",
     "groupSetup": "Einrichtung",
+    "groupPlanning": "Planung",
     "groupAccounts": "Konten",
     "groupAdmin": "Administration",
     "groupAgents": "KI",
@@ -2639,7 +2640,8 @@
     "customBenchmarkUpdated": "Eigenen Vergleichsindex „{{name}}“ aktualisiert",
     "customBenchmarkDeleted": "Eigenen Vergleichsindex „{{name}}“ gelöscht",
     "customBenchmarkSaveError": "Eigener Vergleichsindex konnte nicht gespeichert werden.",
-    "customBenchmarkDeleteError": "Eigener Vergleichsindex konnte nicht gelöscht werden."
+    "customBenchmarkDeleteError": "Eigener Vergleichsindex konnte nicht gelöscht werden.",
+    "viewHoldings": "Bestände"
   },
   "reports": {
     "section": "Analysen",
@@ -5604,6 +5606,10 @@
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
     "datedItem": "{{name}} · {{date}}"
+  },
+  "splits": {
+    "tabPeople": "Mit Personen",
+    "tabGroups": "In Gruppen"
   },
   "budgetReport": {
     "viewMonth": "Monat",
