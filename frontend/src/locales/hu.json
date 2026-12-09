@@ -5692,6 +5692,7 @@
       "unlink": "Kapcsolat bontása",
       "doneTitle": "Már beérkezett ({{count}})",
       "billOf": "kivonat: {{month}}",
+      "reportingDate": "{{date}} napra számít",
       "historyHint": "Kattintson egy hónapra a mögötte lévő tranzakciókért."
     },
     "openHint": "Kattintson egy kategóriára a keret és a tény mögötti tranzakciók megtekintéséhez."

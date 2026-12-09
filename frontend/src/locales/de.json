@@ -5693,6 +5693,7 @@
       "unlink": "Verknüpfung aufheben",
       "doneTitle": "Bereits eingegangen ({{count}})",
       "billOf": "Abrechnung {{month}}",
+      "reportingDate": "zählt am {{date}}",
       "historyHint": "Klicken Sie auf einen Monat, um die Buchungen dahinter zu sehen."
     },
     "openHint": "Klicken Sie auf eine Kategorie, um das Budget und die Buchungen hinter dem Ist-Wert zu sehen."

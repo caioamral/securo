@@ -133,6 +133,30 @@ async def test_a_category_opens_to_the_budget_what_was_expected_and_what_was_don
 
 
 @pytest.mark.asyncio
+async def test_a_transaction_counts_in_the_reporting_period_the_user_set(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    salary = _category(user_id, ws, "Salary")
+    session.add(salary)
+    before = add_months(MONTH, -1)
+    # Paid on the last day of the month before, but the user says it is this month's.
+    early = _tx(user_id, ws, checking, "SALARY", "5000.00", before.replace(day=28), category_id=salary.id, type="credit")
+    early.reporting_date_override = MONTH.replace(day=1)
+    session.add(early)
+    session.add(_tx(user_id, ws, checking, "SALARY", "4800.00", add_months(MONTH, -2).replace(day=28),
+                    category_id=salary.id, type="credit"))
+    await session.commit()
+
+    report = await build_budget_report(session, ws.id, month=MONTH, months=2, reference_date=MONTH.replace(day=15))
+    actual = {m.month: next((line.actual for line in m.lines if line.category_id == salary.id), None)
+              for m in report.months}
+    assert actual == {before: None, MONTH: Decimal("5000.00")}
+
+    detail = await build_category_detail(session, ws.id, salary.id, MONTH, reference_date=MONTH.replace(day=15))
+    assert [(t.date, t.reporting_date) for t in detail.transactions] == [(before.replace(day=28), MONTH.replace(day=1))]
+    assert detail.actual == Decimal("5000.00")
+
+
+@pytest.mark.asyncio
 async def test_a_category_of_another_workspace_is_not_found(session):
     _, ws, *_ = await _workspace(session)
     with pytest.raises(CategoryNotFound):

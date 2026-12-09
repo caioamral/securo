@@ -3442,6 +3442,8 @@ export interface BudgetDetailTransaction {
   total_installments: number | null
   /** On a card: the due date of the bill it is paid in. */
   bill_date: string | null
+  /** The reporting period the user set for it, when it differs from its date. */
+  reporting_date?: string | null
 }
 
 /** The transaction that most likely paid an expected recurring one no transaction is linked to. */

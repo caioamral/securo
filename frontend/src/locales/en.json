@@ -5692,6 +5692,7 @@
       "unlink": "Unlink",
       "doneTitle": "Already in ({{count}})",
       "billOf": "bill {{month}}",
+      "reportingDate": "counts on {{date}}",
       "historyHint": "Click a month to see the transactions behind it."
     },
     "openHint": "Click a category to see what was budgeted and the transactions behind what was done."

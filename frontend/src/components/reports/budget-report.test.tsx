@@ -52,7 +52,7 @@ const detail: BudgetReportCategoryDetail = {
     {
       id: 't1', date: '2026-12-02', description: 'MARKET CLUB', payee: null, account_id: 'a1', account_name: 'Checking',
       on_card: false, amount: '350.00', original_amount: '350.00', original_currency: 'USD', recurring_transaction_id: 'r1',
-      installment_number: null, total_installments: null, bill_date: null,
+      installment_number: null, total_installments: null, bill_date: null, reporting_date: '2026-12-01',
     },
     {
       id: 't2', date: '2026-12-05', description: 'BIG STORE', payee: null, account_id: 'a2', account_name: 'Visa',
@@ -127,6 +127,8 @@ describe('Budget vs. actual', () => {
     expect(rows[0]).toHaveTextContent('BIG STORE')
     expect(rows[0]).toHaveTextContent(t('budgetReport.detail.notExpected'))
     expect(rows[0]).toHaveTextContent(t('budgetReport.detail.billOf', { month: 'Jan 27' }))
+    // A reporting period the user set is shown on the row.
+    expect(rows[1]).toHaveTextContent(t('budgetReport.detail.reportingDate', { date: 'Dec 01' }))
     expect(within(dialog).getByRole('link', { name: t('budgetReport.detail.openStatement') })).toHaveAttribute(
       'href',
       '/transactions?category_id=food&from=2026-12-01&to=2026-12-09',

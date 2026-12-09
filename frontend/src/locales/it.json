@@ -5718,6 +5718,7 @@
       "unlink": "Scollega",
       "doneTitle": "Già entrati ({{count}})",
       "billOf": "estratto {{month}}",
+      "reportingDate": "conta il {{date}}",
       "historyHint": "Clicca su un mese per vedere le transazioni che lo compongono."
     },
     "openHint": "Clicca su una categoria per vedere il budget e le transazioni dietro l'effettivo."

@@ -5924,6 +5924,7 @@
       "unlink": "Zrušit propojení",
       "doneTitle": "Už připsáno ({{count}})",
       "billOf": "výpis {{month}}",
+      "reportingDate": "počítá se k {{date}}",
       "historyHint": "Klikněte na měsíc a uvidíte transakce, ze kterých se skládá."
     },
     "openHint": "Klikněte na kategorii a uvidíte rozpočet a transakce za skutečností."

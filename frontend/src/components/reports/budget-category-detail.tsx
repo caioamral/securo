@@ -375,6 +375,8 @@ function Detail({
                     {tx.on_card && ` · ${t('budgetReport.detail.cardTag')}`}
                     {tx.bill_date &&
                       ` · ${t('budgetReport.detail.billOf', { month: asDate(tx.bill_date).toLocaleDateString(dateLocale, { month: 'short', year: '2-digit' }) })}`}
+                    {tx.reporting_date &&
+                      ` · ${t('budgetReport.detail.reportingDate', { date: asDate(tx.reporting_date).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short' }) })}`}
                     {tx.total_installments && tx.installment_number
                       ? ` · ${t('budgetReport.detail.installment', { n: tx.installment_number, total: tx.total_installments })}`
                       : ''}

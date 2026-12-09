@@ -5718,6 +5718,7 @@
       "unlink": "Délier",
       "doneTitle": "Déjà passés ({{count}})",
       "billOf": "relevé {{month}}",
+      "reportingDate": "compte le {{date}}",
       "historyHint": "Cliquez sur un mois pour voir les transactions qui le composent."
     },
     "openHint": "Cliquez sur une catégorie pour voir le budget et les transactions derrière le réalisé."

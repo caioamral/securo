@@ -5874,6 +5874,7 @@
       "unlink": "Usuń powiązanie",
       "doneTitle": "Już zaksięgowane ({{count}})",
       "billOf": "wyciąg {{month}}",
+      "reportingDate": "liczone na {{date}}",
       "historyHint": "Kliknij miesiąc, aby zobaczyć transakcje, z których się składa."
     },
     "openHint": "Kliknij kategorię, aby zobaczyć budżet i transakcje składające się na wykonanie."

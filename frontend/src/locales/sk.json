@@ -5908,6 +5908,7 @@
       "unlink": "Zrušiť prepojenie",
       "doneTitle": "Už pripísané ({{count}})",
       "billOf": "výpis {{month}}",
+      "reportingDate": "počíta sa k {{date}}",
       "historyHint": "Kliknite na mesiac a uvidíte transakcie, z ktorých sa skladá."
     },
     "openHint": "Kliknite na kategóriu a uvidíte rozpočet a transakcie za skutočnosťou."

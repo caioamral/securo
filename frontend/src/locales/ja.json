@@ -5692,6 +5692,7 @@
       "unlink": "紐付けを解除",
       "doneTitle": "計上済み（{{count}}）",
       "billOf": "請求 {{month}}",
+      "reportingDate": "{{date}} に計上",
       "historyHint": "月をクリックすると、その内訳の取引を確認できます。"
     },
     "openHint": "カテゴリをクリックすると、予算と実績の元になった取引を確認できます。"

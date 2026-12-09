@@ -5718,6 +5718,7 @@
       "unlink": "Desvincular",
       "doneTitle": "Ya entraron ({{count}})",
       "billOf": "factura {{month}}",
+      "reportingDate": "cuenta el {{date}}",
       "historyHint": "Haz clic en un mes para ver las transacciones que lo forman."
     },
     "openHint": "Haz clic en una categoría para ver lo presupuestado y las transacciones detrás de lo realizado."

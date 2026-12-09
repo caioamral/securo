@@ -5694,6 +5694,7 @@
       "unlink": "Ontkoppelen",
       "doneTitle": "Al binnen ({{count}})",
       "billOf": "afschrift {{month}}",
+      "reportingDate": "telt op {{date}}",
       "historyHint": "Klik op een maand om de transacties erachter te zien."
     },
     "openHint": "Klik op een categorie om het budget en de transacties achter het werkelijke bedrag te zien."
