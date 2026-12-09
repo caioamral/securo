@@ -56,16 +56,29 @@ export function CashPlanSheet({
 }
 
 /** What already came into and went out of the accounts this month. */
-export function DoneList({ month, money, dayOf }: { month: CashPlanMonth; money: Money; dayOf: (iso: string) => string }) {
+/** What already came and went this month. `md` is the day view's own card;
+ *  the default sits small inside a month's sheet. */
+export function DoneList({
+  month,
+  money,
+  dayOf,
+  size = 'sm',
+}: {
+  month: CashPlanMonth
+  money: Money
+  dayOf: (iso: string) => string
+  size?: 'sm' | 'md'
+}) {
   const { t } = useTranslation()
   if ((month.done_lines ?? []).length === 0) return null
+  const md = size === 'md'
   return (
-    <div data-testid="cash-plan-done">
-      <p className="font-medium text-muted-foreground">{t('cashPlan.soFar')}</p>
-      <ul className="mt-1 space-y-0.5 ps-3 text-muted-foreground">
+    <div data-testid="cash-plan-done" className={cn(md && 'text-sm')}>
+      <p className={cn('font-medium', md ? 'text-foreground' : 'text-muted-foreground')}>{t('cashPlan.soFar')}</p>
+      <ul className={cn('mt-1', md ? 'mt-2 divide-y divide-dashed divide-border' : 'space-y-0.5 ps-3 text-muted-foreground')}>
         {(month.done_lines ?? []).map((line) => (
-          <li key={`${line.direction}-${line.kind}-${line.name}`}>
-            <p className="flex justify-between">
+          <li key={`${line.direction}-${line.kind}-${line.name}`} className={cn(md && 'py-1.5')}>
+            <p className="flex justify-between gap-4">
               <span>
                 <span className="me-1 text-emerald-700 dark:text-emerald-400" aria-hidden>
                   ✓
@@ -77,7 +90,7 @@ export function DoneList({ month, money, dayOf }: { month: CashPlanMonth; money:
                 {money(line.amount)}
               </span>
             </p>
-            <div className="ps-4 text-[11px]">
+            <div className={cn('ps-4', md ? 'mt-0.5 text-xs text-muted-foreground' : 'text-[11px]')}>
               <CategoryLines lines={line.lines} money={money} />
               {(line.items ?? []).length > 0 && (
                 <ul className="ps-3" data-testid="cash-plan-done-items">
@@ -93,7 +106,7 @@ export function DoneList({ month, money, dayOf }: { month: CashPlanMonth; money:
           </li>
         ))}
       </ul>
-      <p className="mt-1 text-[11px] text-muted-foreground">{t('cashPlan.soFarHint')}</p>
+      <p className={cn('text-muted-foreground', md ? 'mt-2 text-xs' : 'mt-1 text-[11px]')}>{t('cashPlan.soFarHint')}</p>
     </div>
   )
 }

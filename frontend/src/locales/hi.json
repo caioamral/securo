@@ -5604,7 +5604,13 @@
     "tagDated": "dated",
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
-    "datedItem": "{{name}} · {{date}}"
+    "datedItem": "{{name}} · {{date}}",
+    "inAccountsNow": "अभी खातों में",
+    "dueThisMonth": "इस महीने आना बाकी / चुकाना बाकी",
+    "lowestThisMonth": "महीने का न्यूनतम शेष",
+    "onDay": "{{date}} को",
+    "leftAtMonthEnd": "महीने के अंत में बचेगा",
+    "today": "आज"
   },
   "splits": {
     "tabPeople": "लोगों के साथ",

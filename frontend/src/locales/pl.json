@@ -5786,7 +5786,13 @@
     "tagDated": "dated",
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
-    "datedItem": "{{name}} · {{date}}"
+    "datedItem": "{{name}} · {{date}}",
+    "inAccountsNow": "Teraz na kontach",
+    "dueThisMonth": "Jeszcze wpłynie / do zapłaty w tym miesiącu",
+    "lowestThisMonth": "Najniższe saldo w miesiącu",
+    "onDay": "{{date}}",
+    "leftAtMonthEnd": "Zostanie na koniec miesiąca",
+    "today": "dziś"
   },
   "splits": {
     "tabPeople": "Z osobami",

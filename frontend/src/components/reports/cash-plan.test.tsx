@@ -101,6 +101,45 @@ describe('CashPlanView', () => {
     expect(undated).toHaveTextContent('R$600.00')
   })
 
+  it('opens on the month under way: what is due in and out, its tightest day and what is left', async () => {
+    renderWithProviders(<CashPlanView />)
+
+    expect(await screen.findByTestId('cash-plan-available')).toHaveTextContent(t('cashPlan.inAccountsNow'))
+    // Still due this month: nothing in, the two budget lines out.
+    const due = screen.getByTestId('cash-plan-month-due')
+    expect(due).toHaveTextContent(t('cashPlan.dueThisMonth'))
+    expect(due).toHaveTextContent('R$0.00/R$795.59')
+    // The tightest day from today on, not the lowest point months ahead.
+    const lowest = screen.getByTestId('cash-plan-month-lowest')
+    expect(lowest).toHaveTextContent('R$18,095.41')
+    expect(lowest).toHaveTextContent(t('cashPlan.onDay', { date: 'Dec 10' }))
+    expect(screen.getByText(t('cashPlan.leftAtMonthEnd')).nextSibling).toHaveTextContent('R$9,439.00')
+    expect(screen.queryByText(t('cashPlan.lowest', { date: 'Dec 10' }))).not.toBeInTheDocument()
+  })
+
+  it('shows what already happened this month in a card of its own, moves between own accounts netted', async () => {
+    const months = plan().months.map((m, i) =>
+      i === 0
+        ? {
+            ...m,
+            done_lines: [
+              { kind: 'bill' as const, name: 'C6', direction: 'outflow' as const, amount: '1200.00' },
+              { kind: 'transfer' as const, name: 'Investments', direction: 'outflow' as const, amount: '1000.00' },
+            ],
+          }
+        : m,
+    )
+    api.recurring.cashPlan.mockResolvedValue(plan({ months }))
+    renderWithProviders(<CashPlanView />)
+
+    const done = await screen.findByTestId('cash-plan-done')
+    expect(done).toHaveTextContent(t('cashPlan.soFar'))
+    expect(done).toHaveTextContent(t('cashPlan.billPaid', { card: 'C6' }))
+    expect(within(done).getByText('Investments')).toBeInTheDocument()
+    // Its own card, not inside the coming days.
+    expect(within(screen.getByTestId('cash-plan-days')).queryByTestId('cash-plan-done')).not.toBeInTheDocument()
+  })
+
   it('warns on the day the money runs out', async () => {
     api.recurring.cashPlan.mockResolvedValue(plan({ first_negative_date: '2027-01-31' }))
     renderWithProviders(<CashPlanView />)

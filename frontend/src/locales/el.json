@@ -5604,7 +5604,13 @@
     "tagDated": "dated",
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
-    "datedItem": "{{name}} · {{date}}"
+    "datedItem": "{{name}} · {{date}}",
+    "inAccountsNow": "Τώρα στους λογαριασμούς",
+    "dueThisMonth": "Θα μπουν ακόμη / μένουν να πληρωθούν τον μήνα",
+    "lowestThisMonth": "Χαμηλότερο υπόλοιπο του μήνα",
+    "onDay": "στις {{date}}",
+    "leftAtMonthEnd": "Μένουν στο τέλος του μήνα",
+    "today": "σήμερα"
   },
   "splits": {
     "tabPeople": "Με άτομα",

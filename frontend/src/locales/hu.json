@@ -5604,7 +5604,13 @@
     "tagDated": "dated",
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
-    "datedItem": "{{name}} · {{date}}"
+    "datedItem": "{{name}} · {{date}}",
+    "inAccountsNow": "Most a számlákon",
+    "dueThisMonth": "Még bejön / fizetendő ebben a hónapban",
+    "lowestThisMonth": "A hónap legalacsonyabb egyenlege",
+    "onDay": "{{date}}",
+    "leftAtMonthEnd": "Marad a hónap végén",
+    "today": "ma"
   },
   "splits": {
     "tabPeople": "Személyekkel",

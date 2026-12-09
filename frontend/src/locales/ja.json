@@ -5604,7 +5604,13 @@
     "tagDated": "dated",
     "tagAverage": "average",
     "tagUnplanned": "outside the budget",
-    "datedItem": "{{name}} · {{date}}"
+    "datedItem": "{{name}} · {{date}}",
+    "inAccountsNow": "現在の口座残高",
+    "dueThisMonth": "今月の入金予定 / 支払予定",
+    "lowestThisMonth": "今月の最低残高",
+    "onDay": "{{date}}",
+    "leftAtMonthEnd": "月末の残り",
+    "today": "今日"
   },
   "splits": {
     "tabPeople": "個人と",
