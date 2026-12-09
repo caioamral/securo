@@ -5574,7 +5574,7 @@
     "out": "Out",
     "stays": "Queda",
     "typicalAccounts": "Everyday spending from the accounts",
-    "oneOffs": "Left out of the average because it did not repeat: {{names}}",
+    "oneOffs": "Left out of the average as large and not repeated (spent over the last 90 days): {{names}}",
     "typicalHow": "Each category's daily average over the last 90 days, times the days of the month. Categories budgeted that month, one-offs, installments, subscriptions and recurring items are left out.",
     "uncategorized": "Uncategorized",
     "typicalIncome": "Ingresos sin día fijo (promedio de los últimos 90 días)",

@@ -267,5 +267,7 @@ class CashPlanResponse(BaseModel):
     # Categories left out of the averages because their spending did not
     # repeat in the window (a loan paid off, a repair).
     one_off_categories: list[str] = Field(default_factory=list)
+    # The same with what each spent in the window, largest first.
+    one_off_lines: list[CashPlanCategoryAmount] = Field(default_factory=list)
     cards_without_cycle: list[str] = Field(default_factory=list)
     unconverted_currencies: list[str] = Field(default_factory=list)

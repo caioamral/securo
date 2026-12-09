@@ -3342,6 +3342,7 @@ export interface CashPlan {
   agenda: CashPlanEvent[]
   bills: CashPlanBill[]
   one_off_categories?: string[]
+  one_off_lines?: CashPlanCategoryAmount[]
   cards_without_cycle: string[]
   unconverted_currencies: string[]
 }

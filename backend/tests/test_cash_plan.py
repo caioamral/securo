@@ -201,7 +201,8 @@ async def test_months_chain_their_balances(session):
     assert len(plan.months) == 3 and plan.months[0].partial
     previous = plan.available_now
     for month in plan.months:
-        assert month.balance == previous + month.inflow - month.outflow
+        # Each figure is rounded to the cent on its own.
+        assert abs(month.balance - (previous + month.inflow - month.outflow)) <= Decimal("0.01")
         previous = month.balance
     assert plan.end_of_month == plan.months[0].balance
 
@@ -425,8 +426,10 @@ async def test_a_recurring_income_in_a_budgeted_category_stays_on_its_day(sessio
 @pytest.mark.asyncio
 async def test_spending_that_did_not_repeat_leaves_the_average(session):
     user_id, ws, checking, _, card = await _workspace(session)
-    loan, food, repair = (_category(user_id, ws, n) for n in ("Personal loan", "Food", "Repair"))
-    session.add_all([loan, food, repair])
+    loan, food, repair, parking = (_category(user_id, ws, n) for n in ("Personal loan", "Food", "Repair", "Parking"))
+    session.add_all([loan, food, repair, parking])
+    # Small and once: one of the many little things of every month, it stays.
+    session.add(_tx(user_id, ws, checking, "GARAGE PARK", "20.00", TODAY - timedelta(days=15), category_id=parking.id))
     # Paid off within one month: not a habit.
     for n in (5, 12, 20):
         session.add(_tx(user_id, ws, checking, f"LOAN {n}", "5000.00", TODAY - timedelta(days=n), category_id=loan.id))
@@ -440,8 +443,12 @@ async def test_spending_that_did_not_repeat_leaves_the_average(session):
 
     plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
 
-    assert plan.daily_typical_spending == (Decimal("390") / TYPICAL_WINDOW_DAYS).quantize(Decimal("0.01"))
+    assert plan.daily_typical_spending == (Decimal("410") / TYPICAL_WINDOW_DAYS).quantize(Decimal("0.01"))
     assert plan.one_off_categories == ["Personal loan", "Repair"]
+    assert [(line.category_name, line.amount) for line in plan.one_off_lines] == [
+        ("Personal loan", Decimal("15000.00")),
+        ("Repair", Decimal("1700.00")),
+    ]
     due = add_months(compute_effective_date(TODAY, CLOSE_DAY, DUE_DAY), 2)
     [bill] = [b for b in plan.bills if b.due_date == due]
     first, close = close_date_for_bill(add_months(due, -1), CLOSE_DAY), close_date_for_bill(due, CLOSE_DAY)

@@ -224,6 +224,8 @@ async def _budget_history(
 
 
 HABIT_BLOCKS = 3
+# A one-off leaves the averages only from this share of the window's spending.
+ONE_OFF_SHARE = Decimal("0.02")
 
 
 def _habitual(spent_on: list[date], today: date) -> bool:
@@ -572,9 +574,21 @@ async def build_cash_plan(
                 typical_by_cat[tx.account_id][tx.category_id] += value
                 spent_on[tx.category_id].append(tx.date)
 
-    # Spending that did not repeat (a loan paid off, a car repair) is not a
-    # habit: it leaves the averages instead of coming back every month.
-    one_offs = {c for c, on in spent_on.items() if c is not None and not _habitual(on, today)}
+    # Large spending that did not repeat (a loan paid off, a car repair) is
+    # not a habit: it leaves the averages instead of coming back every month.
+    # Small ones stay: each alone is a one-off, together they are the "there
+    # is always something" of every month.
+    window_total: dict[Optional[uuid.UUID], Decimal] = defaultdict(Decimal, spent_by_cat)
+    for by_cat in typical_by_cat.values():
+        for c, v in by_cat.items():
+            window_total[c] += v
+    big = sum(window_total.values(), ZERO) * ONE_OFF_SHARE
+    one_offs = {
+        c
+        for c, on in spent_on.items()
+        if c is not None and not _habitual(on, today) and window_total[c] >= big
+    }
+    one_off_amounts: dict[Optional[uuid.UUID], Decimal] = {c: window_total[c] for c in one_offs}
     for category_id in one_offs:
         spent -= spent_by_cat.pop(category_id, ZERO)
         for account_id in typical_by_cat:
@@ -857,6 +871,7 @@ async def build_cash_plan(
         agenda=agenda,
         bills=sorted((b for b in bills if b.due_date > today), key=lambda b: b.due_date),
         one_off_categories=one_off_names,
+        one_off_lines=_named(one_off_amounts),
         cards_without_cycle=sorted(c.name for c in cards.values() if c.assumed),
         unconverted_currencies=sorted(unconverted),
     )

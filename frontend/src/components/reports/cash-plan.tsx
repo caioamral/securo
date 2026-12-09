@@ -244,7 +244,13 @@ export function CashPlanView() {
                             )}
                             {(data.one_off_categories ?? []).length > 0 && (
                               <p className="text-muted-foreground" data-testid="cash-plan-one-offs">
-                                {t('cashPlan.oneOffs', { names: data.one_off_categories?.join(', ') })}
+                                {t('cashPlan.oneOffs', {
+                                  names: data.one_off_lines?.length
+                                    ? data.one_off_lines
+                                        .map((line) => `${line.category_name ?? t('cashPlan.uncategorized')} (${money(line.amount)})`)
+                                        .join(', ')
+                                    : data.one_off_categories?.join(', '),
+                                })}
                               </p>
                             )}
                             {m.partial && <p className="text-muted-foreground">{t('cashPlan.partialMonth')}</p>}
