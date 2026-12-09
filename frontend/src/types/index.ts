@@ -3283,6 +3283,7 @@ export interface CashPlanBill {
   subscriptions: string
   typical: string
   budgeted?: string
+  posted_lines?: CashPlanCategoryAmount[]
   typical_lines?: CashPlanCategoryAmount[]
   budgeted_lines?: CashPlanCategoryAmount[]
   estimated: boolean

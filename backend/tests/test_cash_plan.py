@@ -484,6 +484,12 @@ async def test_typical_figures_are_broken_down_by_category(session):
     assert sum(line.amount for line in bill.typical_lines) == bill.typical
     assert [line.category_name for line in bill.budgeted_lines] == ["Groceries"]
     assert abs(sum(line.amount for line in bill.budgeted_lines) - bill.budgeted) <= Decimal("0.02")
+    # What a bill already holds says which categories it is.
+    held = [b for b in plan.bills if b.posted > 0]
+    assert held
+    for b in held:
+        assert {line.category_name for line in b.posted_lines} == {"Food", "Groceries"}
+        assert sum(line.amount for line in b.posted_lines) == b.posted
 
 
 @pytest.mark.asyncio

@@ -192,7 +192,9 @@ class CashPlanBill(BaseModel):
     typical: Decimal
     # The part of a budget for a category usually paid on this card.
     budgeted: Decimal = Decimal("0")
-    # The typical and budgeted parts, category by category.
+    # What the bill already holds, and its typical and budgeted parts,
+    # category by category.
+    posted_lines: list[CashPlanCategoryAmount] = []
     typical_lines: list[CashPlanCategoryAmount] = []
     budgeted_lines: list[CashPlanCategoryAmount] = []
     estimated: bool

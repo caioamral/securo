@@ -596,6 +596,9 @@ async def build_cash_plan(
     # 4. The card bills: what is known about each card.
     bills: list[CashPlanBill] = []
     posted: dict[tuple[uuid.UUID, date], Decimal] = defaultdict(Decimal)
+    posted_by_cat: dict[tuple[uuid.UUID, date], dict[Optional[uuid.UUID], Decimal]] = defaultdict(
+        lambda: defaultdict(Decimal)
+    )
     typical_spent: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
     typical_by_cat: dict[uuid.UUID, dict[Optional[uuid.UUID], Decimal]] = defaultdict(lambda: defaultdict(Decimal))
     if cards:
@@ -647,6 +650,7 @@ async def build_cash_plan(
             signed = value if tx.type == "debit" else -value
             card = cards[tx.account_id]
             posted[(tx.account_id, card.bill_of(tx))] += signed
+            posted_by_cat[(tx.account_id, card.bill_of(tx))][tx.category_id] += signed
             if (
                 tx.type == "debit"
                 and amount is not None
@@ -837,6 +841,7 @@ async def build_cash_plan(
                     due_date=due,
                     amount=amount.quantize(CENT),
                     posted=held.quantize(CENT),
+                    posted_lines=_named(posted_by_cat.get((account_id, due), {})),
                     installments=parts[0].quantize(CENT),
                     subscriptions=parts[1].quantize(CENT),
                     typical=parts[2].quantize(CENT),
