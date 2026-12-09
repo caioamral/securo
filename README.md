@@ -96,6 +96,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-09 · [#45](https://github.com/caioamral/securo/pull/45) · Plugin tests pass when the suite runs as root.** Nothing changes in the app. Run as root (a cloud or dev container), the backend's plugin tests failed because each plugin ran as a user of its own that could not reach the test's files; the tests now run plugins as the test's own user, as CI already does.
+
 **2026-12-09 · [#44](https://github.com/caioamral/securo/pull/44) · Income × Consumption: the Income vs Expenses report rethought.** The first Reports tab is now *Income × Consumption* and answers whether you live within what you earn and whether that is getting better or worse, one month at a time: the savings rate against its averages, the month's consumption against your 6-month average with the categories that moved it, the trend of the net, the months that weigh more (shown once 12 months are closed, waiting until then), and what was consumed on the cards but still has to leave the account. A card purchase counts on the day it was made and a purchase in installments counts whole; the projected bars and the category composition are gone, since looking ahead is the Cash plan's job.
 
 **2026-12-09 · [#42](https://github.com/caioamral/securo/pull/42) · Orçamento: escolha do alcance ao editar.** Ao salvar uma linha do orçamento alterada, o app pergunta se a mudança vale só para o mês aberto ou também para os meses seguintes; "só este mês" grava uma exceção e os outros meses mantêm o valor anterior.
