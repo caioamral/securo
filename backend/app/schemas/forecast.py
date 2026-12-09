@@ -2,7 +2,7 @@ import uuid
 from datetime import date
 from decimal import Decimal
 from enum import Enum
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -381,6 +381,74 @@ class BudgetPaymentMix(BaseModel):
     card_share: Decimal
     accounts_monthly: Decimal
     card_monthly: Decimal
+
+
+class BudgetDetailTransaction(BaseModel):
+    """A transaction that makes up what was done in a category that month.
+    ``amount`` is in the report's currency, positive when it adds to the
+    category (spending for an expense, money in for an income) and negative
+    for a refund; ``original_amount`` is the transaction's own."""
+
+    id: uuid.UUID
+    date: date
+    description: str
+    payee: Optional[str] = None
+    account_id: uuid.UUID
+    account_name: str
+    on_card: bool
+    amount: Decimal
+    original_amount: Decimal
+    original_currency: str
+    recurring_transaction_id: Optional[uuid.UUID] = None
+    installment_number: Optional[int] = None
+    total_installments: Optional[int] = None
+
+
+class BudgetDetailExpected(BaseModel):
+    """A recurring transaction of the category due that month: what was
+    expected to come in or go out, and the transactions linked to it.
+    ``status`` is ``done`` (a transaction is linked to it), ``late`` (its
+    date passed with none) or ``upcoming``."""
+
+    recurring_id: uuid.UUID
+    description: str
+    date: date
+    amount: Decimal
+    on_card: bool
+    status: Literal["done", "late", "upcoming"]
+    transaction_ids: list[uuid.UUID] = []
+
+
+class BudgetDetailMonth(BaseModel):
+    month: date
+    planned: Optional[Decimal] = None
+    actual: Decimal = Decimal("0")
+
+
+class BudgetReportCategoryDetail(BaseModel):
+    """One category in one month of the budget report, opened: the budget
+    and where it came from, the recurring transactions it expected, the
+    transactions that made up what was done, and the months before."""
+
+    category_id: uuid.UUID
+    category_name: str
+    currency: str
+    today: date
+    month: date
+    partial: bool = False
+    direction: FlowDirectionEnum
+    planned: Optional[Decimal] = None
+    card_planned: Decimal = Decimal("0")
+    # ``recurring``: the monthly budget, set since ``budget_since``;
+    # ``month``: a budget for this month alone; None: no budget.
+    budget_kind: Optional[Literal["recurring", "month"]] = None
+    budget_since: Optional[date] = None
+    actual_accounts: Decimal = Decimal("0")
+    actual_card: Decimal = Decimal("0")
+    actual: Decimal = Decimal("0")
+    expected: list[BudgetDetailExpected] = []
+    transactions: list[BudgetDetailTransaction] = []
+    history: list[BudgetDetailMonth] = []
 
 
 class BudgetReportResponse(BaseModel):

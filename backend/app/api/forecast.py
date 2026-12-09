@@ -1,13 +1,15 @@
+import uuid
 from datetime import date
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_async_session
 from app.core.workspace_context import WorkspaceContext, current_workspace, current_writable_workspace
 from app.schemas.forecast import (
+    BudgetReportCategoryDetail,
     BudgetReportResponse,
     CardRecurringResponse,
     CashflowForecastResponse,
@@ -83,6 +85,23 @@ async def get_budget_report(
     return await budget_report_service.build_budget_report(
         session=session, workspace_id=ctx.workspace.id, month=month, months=months
     )
+
+
+@router.get("/budget-report/categories/{category_id}", response_model=BudgetReportCategoryDetail)
+async def get_budget_report_category(
+    category_id: uuid.UUID,
+    month: Optional[date] = Query(None, description="The month opened (any day in it); default: this month"),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """One category of the budget report, opened: the budget, the recurring
+    transactions expected, the transactions done and the months before."""
+    try:
+        return await budget_report_service.build_category_detail(
+            session=session, workspace_id=ctx.workspace.id, category_id=category_id, month=month
+        )
+    except budget_report_service.CategoryNotFound:
+        raise HTTPException(status_code=404, detail="Category not found")
 
 
 @router.get("/cashflow", response_model=CashflowForecastResponse)

@@ -1,0 +1,326 @@
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { recurring as recurringApi } from '@/lib/api'
+import { cn } from '@/lib/utils'
+import type { BudgetDetailExpected, BudgetReportCategoryDetail } from '@/types'
+
+type Money = (v: string | number | null | undefined) => string
+type Sort = 'date' | 'amount'
+
+const asDate = (iso: string) => new Date(iso.slice(0, 10) + 'T00:00:00')
+
+/** Last day of the `YYYY-MM-01` month, as `YYYY-MM-DD`. */
+function monthEnd(month: string): string {
+  const [y, m] = month.split('-').map(Number)
+  const d = new Date(y, m, 0)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** One category of the budget report opened (ADR 0081): the budget and where
+ *  it came from, the recurring transactions it expected and whether they
+ *  came, the transactions that make up what was done, and the months before,
+ *  so the gap between budget and actual can be traced to its rows. */
+export function BudgetCategoryDetailDialog({
+  categoryId,
+  month,
+  money,
+  dateLocale,
+  onClose,
+}: {
+  categoryId: string | null
+  month: string
+  money: Money
+  dateLocale: string
+  onClose: () => void
+}) {
+  const { t } = useTranslation()
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['budget-report', 'category', categoryId, month],
+    queryFn: () => recurringApi.budgetReportCategory(categoryId as string, month),
+    enabled: !!categoryId,
+  })
+  const monthLabel = asDate(month).toLocaleDateString(dateLocale, { month: 'long', year: 'numeric' })
+
+  return (
+    <Dialog open={!!categoryId} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl" data-testid="budget-category-detail">
+        <DialogHeader>
+          <DialogTitle>{data?.category_name ?? t('budgetReport.detail.loading')}</DialogTitle>
+          <DialogDescription>
+            <span className="capitalize">{monthLabel}</span>
+            {data && <> · {budgetOrigin(data, dateLocale, t)}</>}
+          </DialogDescription>
+        </DialogHeader>
+        {isLoading ? (
+          <div className="h-48 animate-pulse rounded-lg bg-muted" />
+        ) : isError || !data ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">{t('reports.loadError')}</p>
+        ) : (
+          <Detail data={data} money={money} dateLocale={dateLocale} />
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function budgetOrigin(data: BudgetReportCategoryDetail, dateLocale: string, t: (key: string, opts?: Record<string, unknown>) => string): string {
+  if (data.budget_kind === 'month') return t('budgetReport.detail.budgetMonth')
+  if (data.budget_kind === 'recurring' && data.budget_since) {
+    return t('budgetReport.detail.budgetRecurring', {
+      since: asDate(data.budget_since).toLocaleDateString(dateLocale, { month: 'short', year: 'numeric' }),
+    })
+  }
+  return t('budgetReport.detail.noBudget')
+}
+
+function Detail({ data, money, dateLocale }: { data: BudgetReportCategoryDetail; money: Money; dateLocale: string }) {
+  const { t } = useTranslation()
+  const [sort, setSort] = useState<Sort>('date')
+  const day = (iso: string) => asDate(iso).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short' })
+  const income = data.direction === 'inflow'
+
+  const linked = useMemo(() => new Set(data.expected.flatMap((e) => e.transaction_ids)), [data.expected])
+  const byId = useMemo(() => new Map(data.transactions.map((tx) => [tx.id, tx])), [data.transactions])
+  const transactions = useMemo(
+    () =>
+      [...data.transactions].sort((a, b) =>
+        sort === 'amount' ? Number(b.amount) - Number(a.amount) : a.date.localeCompare(b.date),
+      ),
+    [data.transactions, sort],
+  )
+
+  const expectedTotal = data.expected.reduce((sum, e) => sum + Number(e.amount), 0)
+  const expectedDone = data.transactions.filter((tx) => linked.has(tx.id)).reduce((sum, tx) => sum + Number(tx.amount), 0)
+  const pending = data.expected.filter((e) => e.status !== 'done')
+  const pendingTotal = pending.reduce((sum, e) => sum + Number(e.amount), 0)
+  const others = data.transactions.filter((tx) => !linked.has(tx.id))
+  const othersTotal = others.reduce((sum, tx) => sum + Number(tx.amount), 0)
+
+  const planned = data.planned === null ? null : Number(data.planned)
+  const cardPlanned = Number(data.card_planned)
+  const showCard = !income && (cardPlanned > 0 || Number(data.actual_card) !== 0)
+  const pastActual = data.history.filter((h) => Number(h.actual) !== 0)
+  const average = pastActual.length ? pastActual.reduce((s, h) => s + Number(h.actual), 0) / pastActual.length : null
+
+  const rows: { label: string; planned: number | null; actual: number }[] = showCard
+    ? [
+        { label: t('budgetReport.detail.accounts'), planned: planned === null ? null : planned - cardPlanned, actual: Number(data.actual_accounts) },
+        { label: t('budgetReport.detail.card'), planned: planned === null ? null : cardPlanned, actual: Number(data.actual_card) },
+        { label: t('budgetReport.detail.total'), planned, actual: Number(data.actual) },
+      ]
+    : [{ label: t('budgetReport.detail.total'), planned, actual: Number(data.actual) }]
+
+  const to = data.partial ? data.today : monthEnd(data.month)
+  const statementLink = `/transactions?category_id=${data.category_id}&from=${data.month}&to=${to}`
+
+  return (
+    <div className="space-y-5 text-sm">
+      <section>
+        <table className="w-full" data-testid="budget-detail-compare">
+          <thead>
+            <tr className="text-[11px] uppercase tracking-wide text-muted-foreground">
+              <th className="pb-1 text-start font-normal">
+                <span className="sr-only">{t('budgetReport.detail.source')}</span>
+              </th>
+              <th className="pb-1 text-end font-normal">{t('budgetReport.colPlanned')}</th>
+              <th className="pb-1 text-end font-normal">
+                {data.partial ? t('budgetReport.actualUntil', { date: day(data.today) }) : t('budgetReport.colActual')}
+              </th>
+              <th className="pb-1 text-end font-normal">{t('budgetReport.detail.difference')}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-dashed divide-border">
+            {rows.map((row, i) => {
+              const diff = row.planned === null ? null : row.actual - row.planned
+              const bad = diff !== null && (income ? diff < 0 : diff > 0)
+              return (
+                <tr key={row.label} className={cn(i === rows.length - 1 && 'font-semibold')}>
+                  <td className="py-1.5">{row.label}</td>
+                  <td className="py-1.5 text-end tabular-nums">{row.planned === null ? '—' : money(row.planned)}</td>
+                  <td className="py-1.5 text-end tabular-nums">{money(row.actual)}</td>
+                  <td className={cn('py-1.5 text-end tabular-nums', bad ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground')}>
+                    {diff === null ? '—' : `${diff > 0 ? '+' : ''}${money(diff)}`}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="rounded-lg bg-muted/50 p-3" data-testid="budget-detail-breakdown">
+        <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('budgetReport.detail.whereFrom')}</h3>
+        <ul className="space-y-1">
+          {data.expected.length > 0 && (
+            <>
+              <Fact label={t('budgetReport.detail.expectedTotal', { count: data.expected.length })} value={money(expectedTotal)} />
+              <Fact label={t('budgetReport.detail.expectedDone')} value={money(expectedDone)} />
+              {pending.length > 0 && (
+                <Fact label={t('budgetReport.detail.expectedPending', { count: pending.length })} value={money(pendingTotal)} />
+              )}
+            </>
+          )}
+          <Fact
+            label={
+              data.expected.length > 0
+                ? t('budgetReport.detail.othersTotal', { count: others.length })
+                : t('budgetReport.detail.transactionsTotal', { count: others.length })
+            }
+            value={money(othersTotal)}
+          />
+          {planned !== null && data.expected.length > 0 && planned - expectedTotal > 0 && (
+            <Fact label={t('budgetReport.detail.plannedBeyond')} value={money(planned - expectedTotal)} />
+          )}
+          {average !== null && (
+            <Fact label={t('budgetReport.detail.average', { count: pastActual.length })} value={money(average)} />
+          )}
+        </ul>
+      </section>
+
+      {data.expected.length > 0 && (
+        <section>
+          <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('budgetReport.detail.expected')}</h3>
+          <ul className="divide-y divide-dashed divide-border" data-testid="budget-detail-expected">
+            {data.expected.map((e) => (
+              <ExpectedRow key={`${e.recurring_id}-${e.date}`} item={e} money={money} day={day} paid={e.transaction_ids.flatMap((id) => byId.get(id) ?? [])} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {t('budgetReport.detail.transactions', { count: data.transactions.length })}
+          </h3>
+          {data.transactions.length > 1 && (
+            <div className="inline-flex rounded-md bg-muted p-0.5 text-[11px]">
+              {(['date', 'amount'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={sort === s}
+                  onClick={() => setSort(s)}
+                  className={cn('rounded px-2 py-0.5', sort === s ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}
+                >
+                  {s === 'date' ? t('budgetReport.detail.byDate') : t('budgetReport.detail.byAmount')}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {transactions.length === 0 ? (
+          <p className="py-3 text-muted-foreground">{t('budgetReport.detail.noTransactions')}</p>
+        ) : (
+          <ul className="divide-y divide-dashed divide-border" data-testid="budget-detail-transactions">
+            {transactions.map((tx) => (
+              <li key={tx.id} className="grid grid-cols-[3.5rem_1fr_auto] items-start gap-2 py-1.5">
+                <span className="tabular-nums text-muted-foreground">{day(tx.date)}</span>
+                <div className="min-w-0">
+                  <p className="truncate">{tx.description}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {tx.account_name}
+                    {tx.on_card && ` · ${t('budgetReport.detail.cardTag')}`}
+                    {tx.total_installments && tx.installment_number
+                      ? ` · ${t('budgetReport.detail.installment', { n: tx.installment_number, total: tx.total_installments })}`
+                      : ''}
+                    {data.expected.length > 0 &&
+                      ` · ${linked.has(tx.id) ? t('budgetReport.detail.fromRecurring') : t('budgetReport.detail.notExpected')}`}
+                    {tx.original_currency !== data.currency && ` · ${tx.original_amount} ${tx.original_currency}`}
+                  </p>
+                </div>
+                <span className={cn('text-end tabular-nums', Number(tx.amount) < 0 && 'text-emerald-600 dark:text-emerald-400')}>
+                  {money(tx.amount)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Link to={statementLink} className="mt-2 inline-block text-xs text-primary hover:underline">
+          {t('budgetReport.detail.openStatement')}
+        </Link>
+      </section>
+
+      {data.history.length > 0 && (
+        <section>
+          <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('budgetReport.detail.history')}</h3>
+          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6" data-testid="budget-detail-history">
+            {data.history.map((h) => {
+              const over = h.planned !== null && !income && Number(h.actual) > Number(h.planned)
+              return (
+                <li key={h.month} className="rounded-lg border border-border px-2 py-1.5 text-center">
+                  <p className="text-[11px] capitalize text-muted-foreground">
+                    {asDate(h.month).toLocaleDateString(dateLocale, { month: 'short', year: '2-digit' })}
+                  </p>
+                  <p className={cn('tabular-nums', over && 'text-rose-600 dark:text-rose-400')}>{money(h.actual)}</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {h.planned === null ? t('budgetReport.noBudget') : t('budgetReport.of', { amount: money(h.planned) })}
+                  </p>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <li className="flex items-baseline justify-between gap-3">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="tabular-nums">{value}</span>
+    </li>
+  )
+}
+
+function ExpectedRow({
+  item,
+  money,
+  day,
+  paid,
+}: {
+  item: BudgetDetailExpected
+  money: Money
+  day: (iso: string) => string
+  paid: { amount: string; date: string }[]
+}) {
+  const { t } = useTranslation()
+  const paidTotal = paid.reduce((sum, tx) => sum + Number(tx.amount), 0)
+  const status =
+    item.status === 'done'
+      ? t('budgetReport.detail.statusDone', { date: day(paid[0]?.date ?? item.date) })
+      : item.status === 'late'
+        ? t('budgetReport.detail.statusLate')
+        : t('budgetReport.detail.statusUpcoming')
+  const gap = item.status === 'done' ? paidTotal - Number(item.amount) : 0
+  return (
+    <li className="grid grid-cols-[3.5rem_1fr_auto] items-start gap-2 py-1.5">
+      <span className="tabular-nums text-muted-foreground">{day(item.date)}</span>
+      <div className="min-w-0">
+        <p className="truncate">{item.description}</p>
+        <p className="text-[11px]">
+          <span
+            className={cn(
+              item.status === 'done' && 'text-emerald-600 dark:text-emerald-400',
+              item.status === 'late' && 'text-amber-600 dark:text-amber-400',
+              item.status === 'upcoming' && 'text-muted-foreground',
+            )}
+          >
+            {status}
+          </span>
+          {item.on_card && <span className="text-muted-foreground"> · {t('budgetReport.detail.cardTag')}</span>}
+          {Math.abs(gap) >= 0.01 && (
+            <span className="text-muted-foreground"> · {t('budgetReport.detail.paidDifferent', { amount: money(paidTotal) })}</span>
+          )}
+        </p>
+      </div>
+      <span className="text-end tabular-nums">{money(item.amount)}</span>
+    </li>
+  )
+}
