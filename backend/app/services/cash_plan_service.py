@@ -962,7 +962,7 @@ async def build_cash_plan(
                         due=Decimal(value).quantize(CENT),
                     )
                 )
-        order = {"budget": 0, "dated": 1, "bill": 2, "outside": 3}
+        order = {"bill": 0, "budget": 1, "dated": 2, "outside": 3}
         return sorted(out, key=lambda line: (order[line.kind], -line.due, line.name or ""))
 
     month_list: list[CashPlanMonth] = []

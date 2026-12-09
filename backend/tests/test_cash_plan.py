@@ -565,6 +565,9 @@ async def test_each_month_reads_as_a_cash_sheet(session):
     food_line = by_key["Food"]
     assert food_line.on_card > 0 and food_line.due > 0
     assert abs(food_line.due + food_line.on_card - Decimal("1000.00")) <= Decimal("0.02")
+    # In the order of the person's own sheet: bills, then the budget, then the rest.
+    outs = [line.kind for line in later.sheet if line.direction == FlowDirectionEnum.OUTFLOW]
+    assert outs.index("bill") < outs.index("budget") < outs.index("outside")
     kinds = {line.kind for line in later.sheet}
     assert {"budget", "bill", "outside"} <= kinds
     assert any(line.kind == "bill" and line.bill and line.bill.budgeted > 0 for line in later.sheet)
