@@ -5594,7 +5594,7 @@
     "alreadyOut": "já saiu {{amount}}",
     "soFar": "Já aconteceu neste mês (até hoje)",
     "billPaid": "Fatura {{card}} paga",
-    "soFarHint": "O dinheiro que já entrou e saiu das contas neste mês. Compras no cartão aparecem quando a fatura é paga, e transferências entre suas contas não contam.",
+    "soFarHint": "O dinheiro que já entrou e saiu das contas neste mês, uma linha por categoria (a soma das transações dela). Compras no cartão aparecem quando a fatura é paga, e transferências entre as suas contas não contam.",
     "startNow": "Tenho agora nas contas",
     "startFrom": "Sobra do mês anterior",
     "dueInTitle": "Falta entrar",

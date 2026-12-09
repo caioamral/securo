@@ -5571,7 +5571,7 @@
     "alreadyOut": "{{amount}} already out",
     "soFar": "Already happened this month (up to today)",
     "billPaid": "{{card}} bill paid",
-    "soFarHint": "Money that already came into and went out of the accounts this month. Card purchases show when their bill is paid, and moves between your accounts do not count.",
+    "soFarHint": "The money that already came into and went out of your accounts this month, one line per category (the sum of its transactions). Card purchases show up when the bill is paid, and transfers between your accounts don't count.",
     "startNow": "In the accounts now",
     "startFrom": "Left from the month before",
     "dueInTitle": "Still to come in",
