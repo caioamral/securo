@@ -16,9 +16,11 @@ from app.schemas.forecast import (
     CashPlanResponse,
     RecurringDetectionResponse,
 )
+from app.schemas.card_bills import CardBillsResponse
 from app.schemas.installments import InstallmentOverviewResponse
 from app.services import (
     budget_report_service,
+    card_bill_report_service,
     cash_plan_service,
     card_recurring_service,
     cashflow_forecast_service,
@@ -62,6 +64,23 @@ async def get_installments(
 ):
     """Purchases paid in installments, what they commit in the next months, and loans."""
     return await installment_overview_service.installment_overview(session=session, workspace_id=ctx.workspace.id)
+
+
+@router.get("/card-bills", response_model=CardBillsResponse)
+async def get_card_bills(
+    account_id: Optional[uuid.UUID] = Query(None, description="The card opened; default: the first one"),
+    due_date: Optional[date] = Query(None, description="The bill opened, by due date; default: the open one"),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Each card's bills, and one opened: installments, subscriptions and
+    one-off purchases by category, charged and still expected."""
+    try:
+        return await card_bill_report_service.build_card_bills(
+            session=session, workspace_id=ctx.workspace.id, account_id=account_id, due_date=due_date
+        )
+    except card_bill_report_service.CardNotFound:
+        raise HTTPException(status_code=404, detail="Card not found")
 
 
 @router.get("/cash-plan", response_model=CashPlanResponse)
