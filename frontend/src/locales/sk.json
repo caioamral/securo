@@ -5893,7 +5893,19 @@
       "statusUpcoming": "ešte príde",
       "paidDifferent": "zaplatené {{amount}}",
       "openMonth": "Otvoriť {{category}} v {{month}}",
-      "source": "Zdroj"
+      "source": "Zdroj",
+      "linked": "Prepojené s opakovanou transakciou.",
+      "unlinked": "Prepojenie zrušené.",
+      "linkError": "Prepojenie sa nepodarilo uložiť. Skúste to znova.",
+      "probableTotal": "Pravdepodobne pripísané (odhad)",
+      "probableOf": "pravdepodobne: {{name}}",
+      "statusProbable": "pravdepodobne pripísané {{date}}",
+      "statusScheduled": "naplánované: čaká na {{account}} ({{amount}})",
+      "confirm": "Potvrdiť prepojenie",
+      "dismiss": "Toto nie je ono",
+      "restoreGuess": "Znova zobraziť odhad",
+      "guessDismissed": "odhad zamietnutý",
+      "unlink": "Zrušiť prepojenie"
     },
     "openHint": "Kliknite na kategóriu a uvidíte rozpočet a transakcie za skutočnosťou."
   }

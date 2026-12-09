@@ -3442,14 +3442,26 @@ export interface BudgetDetailTransaction {
   total_installments: number | null
 }
 
+/** The transaction that most likely paid an expected recurring one no transaction is linked to. */
+export interface BudgetDetailGuess {
+  transaction_id: string
+  date: string
+  description: string
+  account_name: string
+  amount: string
+  /** Still pending at the bank: scheduled, not yet done. */
+  pending: boolean
+}
+
 export interface BudgetDetailExpected {
   recurring_id: string
   description: string
   date: string
   amount: string
   on_card: boolean
-  status: 'done' | 'late' | 'upcoming'
+  status: 'done' | 'probable' | 'scheduled' | 'late' | 'upcoming'
   transaction_ids: string[]
+  guess: BudgetDetailGuess | null
 }
 
 export interface BudgetReportCategoryDetail {

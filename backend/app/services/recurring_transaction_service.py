@@ -113,6 +113,46 @@ async def get_recurring_transaction(
     return (await session.execute(query)).scalar_one_or_none()
 
 
+class TransactionAlreadyLinked(Exception):
+    pass
+
+
+async def link_transaction(
+    session: AsyncSession,
+    recurring_id: uuid.UUID,
+    workspace_id: uuid.UUID,
+    transaction_id: uuid.UUID,
+    occurrence_date: Optional[date] = None,
+) -> Optional[RecurringTransaction]:
+    """Link a transaction to the recurring bill it paid, by hand: the link a
+    sync sets when it recognizes the charge, for one that came in before the
+    bill existed or did not match it. Undone by unlinking the transaction.
+
+    Returns the recurring bill, or None when either is not in the workspace.
+    Raises TransactionAlreadyLinked when the transaction pays another bill.
+    """
+    from app.services.recurring_match_service import advance_past
+
+    recurring = await get_recurring_transaction(session, recurring_id, workspace_id, for_update=True)
+    if recurring is None:
+        return None
+    transaction = (
+        await session.execute(
+            select(Transaction).where(Transaction.id == transaction_id, Transaction.workspace_id == workspace_id)
+        )
+    ).scalar_one_or_none()
+    if transaction is None:
+        return None
+    if transaction.recurring_transaction_id not in (None, recurring.id):
+        raise TransactionAlreadyLinked(transaction_id)
+    transaction.recurring_transaction_id = recurring.id
+    if occurrence_date is not None and occurrence_date >= recurring.next_occurrence:
+        advance_past(recurring, occurrence_date)
+    await session.commit()
+    await session.refresh(recurring)
+    return recurring
+
+
 async def _fetch_rate_and_check_bounds(
     session: AsyncSession,
     user_id: uuid.UUID,

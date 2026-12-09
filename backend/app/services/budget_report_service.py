@@ -25,6 +25,7 @@ from app.models.workspace import Workspace
 from app.models.recurring_transaction import RecurringTransaction
 from app.schemas.forecast import (
     BudgetDetailExpected,
+    BudgetDetailGuess,
     BudgetDetailMonth,
     BudgetDetailTransaction,
     BudgetPaymentMix,
@@ -36,6 +37,7 @@ from app.schemas.forecast import (
 )
 from app.services import account_service, budget_service, recurring_detector_service
 from app.services.recurring_transaction_service import get_occurrences_in_range
+from app.services.text_similarity import token_overlap
 from app.services.cash_plan_service import (
     _is_bill_payment,
     budget_by_month,
@@ -47,6 +49,10 @@ from app.services.loan_schedule import add_months
 ZERO = Decimal("0")
 # Months before the one opened, to tell a usual month from an odd one.
 DETAIL_HISTORY_MONTHS = 6
+# How far a transaction may be from an expected recurring one and still be
+# guessed to have paid it: in amount, as a share of it, and in days.
+GUESS_AMOUNT_SHARE = Decimal("0.05")
+GUESS_DAYS = 10
 CENT = Decimal("0.01")
 # How a category is usually paid: the last 90 days, as the cash plan's averages.
 MIX_WINDOW_DAYS = 90
@@ -343,6 +349,10 @@ async def build_category_detail(
                 )
             )
     expected.sort(key=lambda item: (item.date, item.description))
+    pending = await _pending(
+        session, workspace_id, currency, liquid_ids | card_ids, category_id, first, following, names, sign
+    )
+    _guess(expected, transactions, pending)
 
     history: list[BudgetDetailMonth] = []
     for m in sorted(by_month):
@@ -371,3 +381,100 @@ async def build_category_detail(
         transactions=transactions,
         history=history,
     )
+
+
+async def _pending(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    currency: str,
+    account_ids: set[uuid.UUID],
+    category_id: uuid.UUID,
+    first: date,
+    following: date,
+    names: dict[uuid.UUID, str],
+    sign: Decimal,
+) -> list[BudgetDetailGuess]:
+    """The category's pending transactions that month, not yet linked to a
+    recurring one: a bill already scheduled at the bank, which a guess can
+    point to without counting it as done."""
+    if not account_ids:
+        return []
+    rows = (
+        await session.execute(
+            select(Transaction).where(
+                Transaction.workspace_id == workspace_id,
+                Transaction.account_id.in_(account_ids),
+                Transaction.category_id == category_id,
+                Transaction.status == "pending",
+                Transaction.recurring_transaction_id.is_(None),
+                Transaction.date >= first,
+                Transaction.date < following,
+            )
+        )
+    ).scalars()
+    out: list[BudgetDetailGuess] = []
+    for tx in rows:
+        value = await recurring_detector_service.amount_in_currency(session, tx, currency)
+        if value is None:
+            continue
+        signed = value if tx.type == "credit" else -value
+        out.append(
+            BudgetDetailGuess(
+                transaction_id=tx.id,
+                date=tx.date,
+                description=tx.description,
+                account_name=names.get(tx.account_id, ""),
+                amount=(signed * sign).quantize(CENT),
+                pending=True,
+            )
+        )
+    return out
+
+
+def _guess(
+    expected: list[BudgetDetailExpected],
+    transactions: list[BudgetDetailTransaction],
+    pending: list[BudgetDetailGuess],
+) -> None:
+    """Pair each expected occurrence that no transaction is linked to with
+    the transaction that most likely paid it, so the gap can be read before
+    anyone links them: a free transaction of the month whose amount is
+    within GUESS_AMOUNT_SHARE of the expected one and whose date is within
+    GUESS_DAYS of it. The closest amount wins, then the closest date, then
+    the description most alike; each transaction pays one occurrence at most.
+    A pending transaction makes the occurrence ``scheduled``, a posted one
+    ``probable``."""
+    candidates = [
+        BudgetDetailGuess(
+            transaction_id=tx.id,
+            date=tx.date,
+            description=tx.description,
+            account_name=tx.account_name,
+            amount=tx.amount,
+            pending=False,
+        )
+        for tx in transactions
+        if tx.recurring_transaction_id is None and tx.amount > 0
+    ] + [p for p in pending if p.amount > 0]
+    pairs = []
+    for i, item in enumerate(expected):
+        if item.status == "done" or item.amount <= 0:
+            continue
+        for j, candidate in enumerate(candidates):
+            share = abs(candidate.amount - item.amount) / item.amount
+            days = abs((candidate.date - item.date).days)
+            if share > GUESS_AMOUNT_SHARE or days > GUESS_DAYS:
+                continue
+            alike = token_overlap(item.description, candidate.description)
+            pairs.append((share, days, -alike, item.date, i, j))
+    pairs.sort()
+    taken_items: set[int] = set()
+    taken_candidates: set[int] = set()
+    for *_, i, j in pairs:
+        if i in taken_items or j in taken_candidates:
+            continue
+        taken_items.add(i)
+        taken_candidates.add(j)
+        guess = candidates[j]
+        expected[i].guess = guess
+        expected[i].status = "scheduled" if guess.pending else "probable"

@@ -2,10 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 
 import { BudgetReportView } from '@/components/reports/budget-report'
+import { WorkspaceContext } from '@/contexts/workspace-context'
 import { renderWithProviders, t } from '@/test/utils'
 import type { BudgetReport, BudgetReportCategoryDetail, BudgetReportMonth } from '@/types'
 
-const api = vi.hoisted(() => ({ recurring: { budgetReport: vi.fn(), budgetReportCategory: vi.fn() } }))
+const api = vi.hoisted(() => ({
+  recurring: { budgetReport: vi.fn(), budgetReportCategory: vi.fn(), linkTransaction: vi.fn() },
+  transactions: { unlinkRecurring: vi.fn() },
+}))
 vi.mock('@/lib/api', () => api)
 vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
 vi.mock('@/hooks/use-privacy-mode', () => ({
@@ -41,8 +45,8 @@ const detail: BudgetReportCategoryDetail = {
   partial: true, direction: 'outflow', planned: '900.00', card_planned: '600.00', budget_kind: 'recurring',
   budget_since: '2026-06-01', actual_accounts: '350.00', actual_card: '700.00', actual: '1050.00',
   expected: [
-    { recurring_id: 'r1', description: 'Market club', date: '2026-12-02', amount: '300.00', on_card: false, status: 'done', transaction_ids: ['t1'] },
-    { recurring_id: 'r2', description: 'Box delivery', date: '2026-12-20', amount: '120.00', on_card: true, status: 'upcoming', transaction_ids: [] },
+    { recurring_id: 'r1', description: 'Market club', date: '2026-12-02', amount: '300.00', on_card: false, status: 'done', transaction_ids: ['t1'], guess: null },
+    { recurring_id: 'r2', description: 'Box delivery', date: '2026-12-20', amount: '120.00', on_card: true, status: 'upcoming', transaction_ids: [], guess: null },
   ],
   transactions: [
     {
@@ -119,5 +123,56 @@ describe('Budget vs. actual', () => {
       'href',
       '/transactions?category_id=food&from=2026-12-01&to=2026-12-09',
     )
+  })
+
+  it('guesses the transaction that paid an unlinked recurring one, and links it on confirm', async () => {
+    localStorage.clear()
+    api.recurring.linkTransaction.mockResolvedValue({})
+    api.recurring.budgetReportCategory.mockResolvedValue({
+      ...detail,
+      expected: [
+        {
+          recurring_id: 'r1', description: 'Market club', date: '2026-12-02', amount: '360.00', on_card: false,
+          status: 'probable', transaction_ids: [],
+          guess: { transaction_id: 't1', date: '2026-12-02', description: 'MARKET CLUB', account_name: 'Checking', amount: '350.00', pending: false },
+        },
+        {
+          recurring_id: 'r2', description: 'Box delivery', date: '2026-12-20', amount: '120.00', on_card: false,
+          status: 'scheduled', transaction_ids: [],
+          guess: { transaction_id: 't9', date: '2026-12-20', description: 'BOX', account_name: 'Visa', amount: '120.00', pending: true },
+        },
+      ],
+      transactions: detail.transactions.map((tx) => ({ ...tx, recurring_transaction_id: null })),
+    })
+    const workspace = { canWrite: true, hasModule: () => true } as unknown as React.ContextType<typeof WorkspaceContext>
+    const { user } = renderWithProviders(
+      <WorkspaceContext.Provider value={workspace}>
+        <BudgetReportView />
+      </WorkspaceContext.Provider>,
+    )
+    await screen.findAllByTestId('budget-report-table')
+    await user.click(screen.getByText('Groceries'))
+    const dialog = await screen.findByTestId('budget-category-detail')
+    const expected = await within(dialog).findByTestId('budget-detail-expected')
+
+    const market = within(expected).getByText('Market club').closest('li') as HTMLElement
+    expect(market).toHaveTextContent(t('budgetReport.detail.statusProbable', { date: 'Dec 02' }))
+    expect(market).toHaveTextContent(t('budgetReport.detail.paidDifferent', { amount: '$350.00' }))
+    expect(within(dialog).getByText('MARKET CLUB', { selector: 'p' }).closest('li')).toHaveTextContent(
+      t('budgetReport.detail.probableOf', { name: 'Market club' }),
+    )
+    expect(within(dialog).getByTestId('budget-detail-breakdown')).toHaveTextContent(`${t('budgetReport.detail.probableTotal')}$350.00`)
+    const box = within(expected).getByText('Box delivery').closest('li') as HTMLElement
+    expect(box).toHaveTextContent(t('budgetReport.detail.statusScheduled', { account: 'Visa', amount: '$120.00' }))
+    expect(within(box).queryByRole('button', { name: t('budgetReport.detail.confirm') })).toBeNull()
+
+    await user.click(within(market).getByRole('button', { name: t('budgetReport.detail.confirm') }))
+    expect(api.recurring.linkTransaction).toHaveBeenCalledWith('r1', 't1', '2026-12-02')
+
+    await user.click(within(market).getByRole('button', { name: t('budgetReport.detail.dismiss') }))
+    expect(market).toHaveTextContent(t('budgetReport.detail.statusLate'))
+    expect(market).toHaveTextContent(t('budgetReport.detail.guessDismissed'))
+    await user.click(within(market).getByRole('button', { name: t('budgetReport.detail.restoreGuess') }))
+    expect(within(market).getByRole('button', { name: t('budgetReport.detail.confirm') })).toBeInTheDocument()
   })
 })

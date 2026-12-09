@@ -5677,7 +5677,19 @@
       "statusUpcoming": "これから",
       "paidDifferent": "支払額 {{amount}}",
       "openMonth": "{{month}}の{{category}}を開く",
-      "source": "支払元"
+      "source": "支払元",
+      "linked": "定期取引に紐付けました。",
+      "unlinked": "紐付けを解除しました。",
+      "linkError": "紐付けを保存できませんでした。もう一度お試しください。",
+      "probableTotal": "おそらく計上済み（推定）",
+      "probableOf": "推定: {{name}}",
+      "statusProbable": "おそらく{{date}}に計上",
+      "statusScheduled": "予定: {{account}}で保留中（{{amount}}）",
+      "confirm": "紐付けを確定",
+      "dismiss": "これではない",
+      "restoreGuess": "推定を再表示",
+      "guessDismissed": "推定を却下",
+      "unlink": "紐付けを解除"
     },
     "openHint": "カテゴリをクリックすると、予算と実績の元になった取引を確認できます。"
   }

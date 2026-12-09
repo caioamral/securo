@@ -144,3 +144,103 @@ async def test_the_category_route_reads_the_callers_workspace(client: AsyncClien
     assert response.json()["category_name"] == category.name
     missing = await client.get(f"/api/forecast/budget-report/categories/{uuid.uuid4()}", headers=auth_headers)
     assert missing.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_an_expected_recurring_with_no_link_is_paired_with_the_transaction_that_likely_paid_it(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    homes = _category(user_id, ws, "Homes")
+    session.add(homes)
+    session.add(_budget(user_id, ws, homes, "9000.00"))
+    first, second = (
+        _recurring(user_id, ws, checking, homes, "HS Consorcios 1", "615.00", 7),
+        _recurring(user_id, ws, checking, homes, "HS Consorcios 2", "615.00", 9),
+    )
+    tower = _recurring(user_id, ws, checking, homes, "Parcela White Tower", "1800.00", 7)
+    reserve = _recurring(user_id, ws, checking, homes, "Parcela Reserva", "2200.00", 10)
+    alagoas = _recurring(user_id, ws, checking, homes, "Parcela Alagoas", "4870.00", 22)
+    session.add_all([first, second, tower, reserve, alagoas])
+    day = MONTH.replace(day=7)
+    paid = [
+        _tx(user_id, ws, checking, "HS ADMINISTRADORA DE CONSORCIOS", "615.00", day, category_id=homes.id)
+        for _ in range(2)
+    ]
+    pix = _tx(user_id, ws, checking, "Pix enviado Lg Empreendimentos", "1776.48", day, category_id=homes.id)
+    other = _tx(user_id, ws, checking, "ISOALAVANCA", "750.00", day, category_id=homes.id)
+    scheduled = _tx(user_id, ws, checking, "FINANC IMOBILIARIO", "4855.16", MONTH.replace(day=22), category_id=homes.id)
+    scheduled.status = "pending"
+    session.add_all([*paid, pix, other, scheduled])
+    await session.commit()
+
+    detail = await build_category_detail(session, ws.id, homes.id, MONTH, reference_date=MONTH.replace(day=9))
+
+    by_name = {e.description: e for e in detail.expected}
+    guesses = {name: item.guess for name, item in by_name.items() if item.guess is not None}
+    assert {by_name["HS Consorcios 1"].status, by_name["HS Consorcios 2"].status} == {"probable"}
+    hs_guesses = {guesses["HS Consorcios 1"].transaction_id, guesses["HS Consorcios 2"].transaction_id}
+    assert hs_guesses == {tx.id for tx in paid}
+    assert by_name["Parcela White Tower"].status == "probable"
+    assert guesses["Parcela White Tower"].transaction_id == pix.id
+    assert guesses["Parcela White Tower"].amount == Decimal("1776.48")
+    # Pending at the bank: scheduled, and not counted as done.
+    assert by_name["Parcela Alagoas"].status == "scheduled"
+    assert guesses["Parcela Alagoas"].transaction_id == scheduled.id
+    assert guesses["Parcela Alagoas"].pending
+    assert by_name["Parcela Reserva"].status == "upcoming" and by_name["Parcela Reserva"].guess is None
+    assert detail.actual == Decimal("3756.48")
+
+
+@pytest.mark.asyncio
+async def test_a_transaction_far_in_amount_or_date_is_not_guessed(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    homes = _category(user_id, ws, "Homes")
+    session.add(homes)
+    rent = _recurring(user_id, ws, checking, homes, "Rent", "1000.00", 5)
+    session.add(rent)
+    session.add(_tx(user_id, ws, checking, "RENT", "1100.00", MONTH.replace(day=5), category_id=homes.id))
+    session.add(_tx(user_id, ws, checking, "RENT", "1000.00", MONTH.replace(day=25), category_id=homes.id))
+    await session.commit()
+
+    detail = await build_category_detail(session, ws.id, homes.id, MONTH, reference_date=MONTH.replace(day=28))
+
+    [item] = detail.expected
+    assert (item.status, item.guess) == ("late", None)
+
+
+@pytest.mark.asyncio
+async def test_linking_by_hand_turns_the_guess_into_a_link(client: AsyncClient, auth_headers, test_account, test_transactions, session):
+    source = test_transactions[0]
+    payload = {
+        "description": "Gym", "amount": 50, "currency": "BRL", "type": "debit", "frequency": "monthly",
+        "start_date": str(source.date), "account_id": str(test_account.id),
+    }
+    created = await client.post("/api/recurring-transactions", json=payload, headers=auth_headers)
+    assert created.status_code == 201
+    recurring = created.json()
+    next_before = recurring["next_occurrence"]
+
+    linked = await client.post(
+        f"/api/recurring-transactions/{recurring['id']}/link",
+        json={"transaction_id": str(source.id), "occurrence_date": next_before},
+        headers=auth_headers,
+    )
+    assert linked.status_code == 200
+    assert linked.json()["next_occurrence"] > next_before
+    await session.refresh(source)
+    assert source.recurring_transaction_id == uuid.UUID(recurring["id"])
+
+    other = await client.post(
+        "/api/recurring-transactions", json={**payload, "description": "Other"}, headers=auth_headers
+    )
+    taken = await client.post(
+        f"/api/recurring-transactions/{other.json()['id']}/link",
+        json={"transaction_id": str(source.id)},
+        headers=auth_headers,
+    )
+    assert taken.status_code == 409
+    missing = await client.post(
+        f"/api/recurring-transactions/{recurring['id']}/link",
+        json={"transaction_id": str(uuid.uuid4())},
+        headers=auth_headers,
+    )
+    assert missing.status_code == 404

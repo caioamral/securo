@@ -5677,7 +5677,19 @@
       "statusUpcoming": "még hátravan",
       "paidDifferent": "fizetve: {{amount}}",
       "openMonth": "{{category}} megnyitása – {{month}}",
-      "source": "Forrás"
+      "source": "Forrás",
+      "linked": "Összekapcsolva az ismétlődő tranzakcióval.",
+      "unlinked": "Kapcsolat megszüntetve.",
+      "linkError": "Nem sikerült menteni a kapcsolatot. Próbálja újra.",
+      "probableTotal": "Valószínűleg beérkezett (becslés)",
+      "probableOf": "valószínű: {{name}}",
+      "statusProbable": "valószínűleg beérkezett: {{date}}",
+      "statusScheduled": "ütemezett: függőben itt: {{account}} ({{amount}})",
+      "confirm": "Kapcsolat megerősítése",
+      "dismiss": "Nem ez az",
+      "restoreGuess": "Becslés újbóli megjelenítése",
+      "guessDismissed": "becslés elvetve",
+      "unlink": "Kapcsolat bontása"
     },
     "openHint": "Kattintson egy kategóriára a keret és a tény mögötti tranzakciók megtekintéséhez."
   }

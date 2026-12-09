@@ -5678,7 +5678,19 @@
       "statusUpcoming": "steht noch aus",
       "paidDifferent": "bezahlt {{amount}}",
       "openMonth": "{{category}} im {{month}} öffnen",
-      "source": "Herkunft"
+      "source": "Herkunft",
+      "linked": "Mit der wiederkehrenden Buchung verknüpft.",
+      "unlinked": "Verknüpfung aufgehoben.",
+      "linkError": "Verknüpfung konnte nicht gespeichert werden. Bitte erneut versuchen.",
+      "probableTotal": "Wahrscheinlich eingegangen (Vermutung)",
+      "probableOf": "wahrscheinlich: {{name}}",
+      "statusProbable": "wahrscheinlich eingegangen am {{date}}",
+      "statusScheduled": "geplant: ausstehend auf {{account}} ({{amount}})",
+      "confirm": "Verknüpfung bestätigen",
+      "dismiss": "Nicht diese",
+      "restoreGuess": "Vermutung wieder anzeigen",
+      "guessDismissed": "Vermutung verworfen",
+      "unlink": "Verknüpfung aufheben"
     },
     "openHint": "Klicken Sie auf eine Kategorie, um das Budget und die Buchungen hinter dem Ist-Wert zu sehen."
   }

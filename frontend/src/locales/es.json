@@ -5703,7 +5703,19 @@
       "statusUpcoming": "aún por venir",
       "paidDifferent": "pagado {{amount}}",
       "openMonth": "Abrir {{category}} en {{month}}",
-      "source": "Origen"
+      "source": "Origen",
+      "linked": "Vinculada al recurrente.",
+      "unlinked": "Vínculo deshecho.",
+      "linkError": "No se pudo guardar el vínculo. Inténtalo de nuevo.",
+      "probableTotal": "Probablemente entró (estimación)",
+      "probableOf": "probable: {{name}}",
+      "statusProbable": "probablemente entró el {{date}}",
+      "statusScheduled": "programada: pendiente en {{account}} ({{amount}})",
+      "confirm": "Confirmar vínculo",
+      "dismiss": "No es esta",
+      "restoreGuess": "Mostrar la estimación de nuevo",
+      "guessDismissed": "estimación descartada",
+      "unlink": "Desvincular"
     },
     "openHint": "Haz clic en una categoría para ver lo presupuestado y las transacciones detrás de lo realizado."
   }
