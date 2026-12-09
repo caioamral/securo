@@ -5711,7 +5711,7 @@
       "othersTotal": "מחוץ לקבועות ({{count}} תנועות)",
       "transactionsTotal": "תנועות ({{count}})",
       "plannedBeyond": "תקציב מעבר לקבועות",
-      "average": "ממוצע החודשים הקודמים ({{count}})",
+      "average": "ממוצע החודשים הקודמים עם תנועה ({{count}} מתוך {{total}})",
       "expected": "צפוי (קבועות)",
       "transactions": "בפועל ({{count}})",
       "byDate": "לפי תאריך",
@@ -5740,7 +5740,11 @@
       "dismiss": "לא זו",
       "restoreGuess": "הצגת ההערכה שוב",
       "guessDismissed": "ההערכה נדחתה",
-      "unlink": "ביטול קישור"
+      "unlink": "ביטול קישור",
+      "doneTitle": "כבר נכנסו ({{count}})",
+      "billOf": "חיוב {{month}}",
+      "reportingDate": "נספר ב־{{date}}",
+      "historyHint": "לחצו על חודש כדי לראות את התנועות שמאחוריו."
     },
     "openHint": "לחצו על קטגוריה כדי לראות את התקציב ואת התנועות שמאחורי הביצוע."
   }

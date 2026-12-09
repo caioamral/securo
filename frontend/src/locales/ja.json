@@ -5660,7 +5660,7 @@
       "othersTotal": "定期取引以外（{{count}}件）",
       "transactionsTotal": "取引（{{count}}）",
       "plannedBeyond": "定期取引を超える予算",
-      "average": "過去の月の平均（{{count}}）",
+      "average": "動きのあった過去の月の平均（{{total}}か月中{{count}}か月）",
       "expected": "予定（定期取引）",
       "transactions": "実績（{{count}}）",
       "byDate": "日付順",
@@ -5689,7 +5689,11 @@
       "dismiss": "これではない",
       "restoreGuess": "推定を再表示",
       "guessDismissed": "推定を却下",
-      "unlink": "紐付けを解除"
+      "unlink": "紐付けを解除",
+      "doneTitle": "計上済み（{{count}}）",
+      "billOf": "請求 {{month}}",
+      "reportingDate": "{{date}} に計上",
+      "historyHint": "月をクリックすると、その内訳の取引を確認できます。"
     },
     "openHint": "カテゴリをクリックすると、予算と実績の元になった取引を確認できます。"
   }

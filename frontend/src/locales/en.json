@@ -5660,7 +5660,7 @@
       "othersTotal": "Outside the recurring ({{count}} transactions)",
       "transactionsTotal": "Transactions ({{count}})",
       "plannedBeyond": "Budget beyond the recurring",
-      "average": "Average of the previous months ({{count}})",
+      "average": "Average of the previous months with spending ({{count}} of {{total}})",
       "expected": "Expected (recurring)",
       "transactions": "What was done ({{count}})",
       "byDate": "By date",
@@ -5689,7 +5689,11 @@
       "dismiss": "Not this one",
       "restoreGuess": "Show the guess again",
       "guessDismissed": "guess dismissed",
-      "unlink": "Unlink"
+      "unlink": "Unlink",
+      "doneTitle": "Already in ({{count}})",
+      "billOf": "bill {{month}}",
+      "reportingDate": "counts on {{date}}",
+      "historyHint": "Click a month to see the transactions behind it."
     },
     "openHint": "Click a category to see what was budgeted and the transactions behind what was done."
   }

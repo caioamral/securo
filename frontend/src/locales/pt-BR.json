@@ -5686,7 +5686,7 @@
       "othersTotal": "Fora dos recorrentes ({{count}} transações)",
       "transactionsTotal": "Transações ({{count}})",
       "plannedBeyond": "Orçado além dos recorrentes",
-      "average": "Média dos meses anteriores ({{count}})",
+      "average": "Média dos meses anteriores com movimento ({{count}} de {{total}})",
       "expected": "Previsto (recorrentes)",
       "transactions": "O que foi realizado ({{count}})",
       "byDate": "Por data",
@@ -5715,7 +5715,11 @@
       "dismiss": "Não é esta",
       "restoreGuess": "Mostrar o palpite de novo",
       "guessDismissed": "palpite descartado",
-      "unlink": "Desvincular"
+      "unlink": "Desvincular",
+      "doneTitle": "Já entraram ({{count}})",
+      "billOf": "fatura {{month}}",
+      "reportingDate": "competência {{date}}",
+      "historyHint": "Clique num mês para ver as transações que formaram o valor."
     },
     "openHint": "Clique numa categoria para ver o que foi orçado e as transações por trás do realizado."
   }

@@ -402,6 +402,10 @@ class BudgetDetailTransaction(BaseModel):
     recurring_transaction_id: Optional[uuid.UUID] = None
     installment_number: Optional[int] = None
     total_installments: Optional[int] = None
+    # On a card: the due date of the bill it is paid in.
+    bill_date: Optional[date] = None
+    # The reporting period the user set for it, when it differs from its date.
+    reporting_date: Optional[date] = None
 
 
 class BudgetDetailGuess(BaseModel):

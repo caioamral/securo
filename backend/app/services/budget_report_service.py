@@ -13,7 +13,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
@@ -58,6 +58,17 @@ CENT = Decimal("0.01")
 MIX_WINDOW_DAYS = 90
 
 
+def _period(tx: Transaction) -> date:
+    """The date a transaction counts on in the report: the one the user set
+    for its reporting period, else its own date (the purchase date on a card,
+    not the bill)."""
+    return tx.reporting_date_override or tx.date
+
+
+def _period_col():
+    return func.coalesce(Transaction.reporting_date_override, Transaction.date)
+
+
 async def _done(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -71,7 +82,8 @@ async def _done(
 ) -> list[tuple[Transaction, Decimal, bool]]:
     """What was done between ``start`` and ``end``: each transaction that
     counts, signed (in minus out) in ``currency``, and whether it was on a
-    card. Card bill payments are left out, and so is what has no rate."""
+    card. Card bill payments are left out, and so is what has no rate. A
+    transaction counts on its reporting period (see :func:`_period`)."""
     if not (liquid_ids or card_ids) or start > end:
         return []
     reportable = recurring_detector_service.pnl_transaction_amounts(workspace_id)
@@ -84,10 +96,10 @@ async def _done(
             Transaction.source != "opening_balance",
             Transaction.status == "posted",
             Transaction.category_id.isnot(None),
-            Transaction.date >= start,
-            Transaction.date <= end,
+            _period_col() >= start,
+            _period_col() <= end,
         )
-        .order_by(Transaction.date, Transaction.created_at)
+        .order_by(_period_col(), Transaction.date, Transaction.created_at)
     )
     if category_id is not None:
         query = query.where(Transaction.category_id == category_id)
@@ -144,12 +156,12 @@ async def build_budget_report(
     for tx, signed, on_card in await _done(
         session, workspace_id, currency, liquid_ids, card_ids, start, today, unconverted
     ):
-        m = tx.date.replace(day=1)
+        m = _period(tx).replace(day=1)
         category_id = tx.category_id
         assert category_id is not None  # the query reads categorized rows only
         if month_keys[0] <= m <= month_keys[-1]:
             done[(m, category_id, on_card)] += signed
-        if mix_from < tx.date:
+        if mix_from < _period(tx):
             mix[(category_id, on_card)] += signed
 
     month_list: list[BudgetReportMonth] = []
@@ -293,6 +305,8 @@ async def build_category_detail(
             recurring_transaction_id=tx.recurring_transaction_id,
             installment_number=tx.installment_number,
             total_installments=tx.total_installments,
+            bill_date=(tx.effective_bill_date or tx.effective_date) if on_card else None,
+            reporting_date=tx.reporting_date_override,
         )
         for tx, signed, on_card in done
     ]
@@ -407,8 +421,8 @@ async def _pending(
                 Transaction.category_id == category_id,
                 Transaction.status == "pending",
                 Transaction.recurring_transaction_id.is_(None),
-                Transaction.date >= first,
-                Transaction.date < following,
+                _period_col() >= first,
+                _period_col() < following,
             )
         )
     ).scalars()

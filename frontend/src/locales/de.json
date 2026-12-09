@@ -5661,7 +5661,7 @@
       "othersTotal": "Außerhalb der wiederkehrenden ({{count}} Buchungen)",
       "transactionsTotal": "Buchungen ({{count}})",
       "plannedBeyond": "Budget über die wiederkehrenden hinaus",
-      "average": "Durchschnitt der Vormonate ({{count}})",
+      "average": "Durchschnitt der Vormonate mit Bewegung ({{count}} von {{total}})",
       "expected": "Erwartet (wiederkehrend)",
       "transactions": "Tatsächlich ({{count}})",
       "byDate": "Nach Datum",
@@ -5690,7 +5690,11 @@
       "dismiss": "Nicht diese",
       "restoreGuess": "Vermutung wieder anzeigen",
       "guessDismissed": "Vermutung verworfen",
-      "unlink": "Verknüpfung aufheben"
+      "unlink": "Verknüpfung aufheben",
+      "doneTitle": "Bereits eingegangen ({{count}})",
+      "billOf": "Abrechnung {{month}}",
+      "reportingDate": "zählt am {{date}}",
+      "historyHint": "Klicken Sie auf einen Monat, um die Buchungen dahinter zu sehen."
     },
     "openHint": "Klicken Sie auf eine Kategorie, um das Budget und die Buchungen hinter dem Ist-Wert zu sehen."
   }

@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { WorkspaceContext } from '@/contexts/workspace-context'
 import { recurring as recurringApi, transactions as transactionsApi } from '@/lib/api'
-import { cn } from '@/lib/utils'
+import { cn, upperFirst } from '@/lib/utils'
 import type { BudgetDetailExpected, BudgetReportCategoryDetail } from '@/types'
 
 type Money = (v: string | number | null | undefined) => string
@@ -34,6 +34,13 @@ function saveDismissed(keys: Set<string>) {
 
 const asDate = (iso: string) => new Date(iso.slice(0, 10) + 'T00:00:00')
 
+/** Shift a `YYYY-MM-01` month by `n` months. */
+function shiftMonth(month: string, n: number): string {
+  const [y, m] = month.split('-').map(Number)
+  const d = new Date(y, m - 1 + n, 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
+}
+
 /** Last day of the `YYYY-MM-01` month, as `YYYY-MM-DD`. */
 function monthEnd(month: string): string {
   const [y, m] = month.split('-').map(Number)
@@ -59,29 +66,41 @@ export function BudgetCategoryDetailDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation()
+  // The month shown can move from the one opened: the arrows, or a past month clicked.
+  const [shown, setShown] = useState(month)
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['budget-report', 'category', categoryId, month],
-    queryFn: () => recurringApi.budgetReportCategory(categoryId as string, month),
+    queryKey: ['budget-report', 'category', categoryId, shown],
+    queryFn: () => recurringApi.budgetReportCategory(categoryId as string, shown),
     enabled: !!categoryId,
+    placeholderData: (previous) => previous,
   })
-  const monthLabel = asDate(month).toLocaleDateString(dateLocale, { month: 'long', year: 'numeric' })
+  const monthLabel = upperFirst(asDate(shown).toLocaleDateString(dateLocale, { month: 'long', year: 'numeric' }))
+  const arrow = 'h-7 w-7 rounded-md border border-border text-muted-foreground hover:text-foreground'
 
   return (
     <Dialog open={!!categoryId} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl" data-testid="budget-category-detail">
         <DialogHeader>
           <DialogTitle>{data?.category_name ?? t('budgetReport.detail.loading')}</DialogTitle>
-          <DialogDescription>
-            <span className="capitalize">{monthLabel}</span>
-            {data && <> · {budgetOrigin(data, dateLocale, t)}</>}
-          </DialogDescription>
+          <div className="flex items-center gap-2">
+            <button type="button" className={arrow} aria-label={t('budgets.previousMonth')} onClick={() => setShown(shiftMonth(shown, -1))}>
+              ‹
+            </button>
+            <DialogDescription className="flex-1" data-testid="budget-detail-month">
+              {monthLabel}
+              {data && data.month === shown && <> · {budgetOrigin(data, dateLocale, t)}</>}
+            </DialogDescription>
+            <button type="button" className={arrow} aria-label={t('budgets.nextMonth')} onClick={() => setShown(shiftMonth(shown, 1))}>
+              ›
+            </button>
+          </div>
         </DialogHeader>
         {isLoading ? (
           <div className="h-48 animate-pulse rounded-lg bg-muted" />
         ) : isError || !data ? (
           <p className="py-6 text-center text-sm text-muted-foreground">{t('reports.loadError')}</p>
         ) : (
-          <Detail data={data} money={money} dateLocale={dateLocale} />
+          <Detail data={data} money={money} dateLocale={dateLocale} onOpenMonth={setShown} />
         )}
       </DialogContent>
     </Dialog>
@@ -98,9 +117,20 @@ function budgetOrigin(data: BudgetReportCategoryDetail, dateLocale: string, t: (
   return t('budgetReport.detail.noBudget')
 }
 
-function Detail({ data, money, dateLocale }: { data: BudgetReportCategoryDetail; money: Money; dateLocale: string }) {
+function Detail({
+  data,
+  money,
+  dateLocale,
+  onOpenMonth,
+}: {
+  data: BudgetReportCategoryDetail
+  money: Money
+  dateLocale: string
+  onOpenMonth: (month: string) => void
+}) {
   const { t } = useTranslation()
   const [sort, setSort] = useState<Sort>('date')
+  const [showDone, setShowDone] = useState(false)
   const day = (iso: string) => asDate(iso).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short' })
   const income = data.direction === 'inflow'
 
@@ -145,18 +175,24 @@ function Detail({ data, money, dateLocale }: { data: BudgetReportCategoryDetail;
     [data.expected, data.today, dismissed],
   )
   const linked = useMemo(() => new Set(expected.flatMap((e) => e.transaction_ids)), [expected])
+  // What still asks for something stays in view; what came in folds away.
+  const open = expected.filter((e) => e.status !== 'done')
+  const done = expected.filter((e) => e.status === 'done')
   const probableOf = useMemo(
     () => new Map(expected.filter((e) => e.status === 'probable' && e.guess).map((e) => [e.guess!.transaction_id, e.description])),
     [expected],
   )
   const byId = useMemo(() => new Map(data.transactions.map((tx) => [tx.id, tx])), [data.transactions])
-  const transactions = useMemo(
-    () =>
-      [...data.transactions].sort((a, b) =>
-        sort === 'amount' ? Number(b.amount) - Number(a.amount) : a.date.localeCompare(b.date),
-      ),
-    [data.transactions, sort],
-  )
+  // With recurring ones expected, what was not expected comes first: it is
+  // what explains the gap. Then the guessed, then the linked.
+  const transactions = useMemo(() => {
+    const rank = (id: string) => (data.expected.length === 0 ? 0 : linked.has(id) ? 2 : probableOf.has(id) ? 1 : 0)
+    return [...data.transactions].sort(
+      (a, b) =>
+        rank(a.id) - rank(b.id) ||
+        (sort === 'amount' ? Number(b.amount) - Number(a.amount) : a.date.localeCompare(b.date)),
+    )
+  }, [data.transactions, data.expected.length, linked, probableOf, sort])
 
   const expectedTotal = expected.reduce((sum, e) => sum + Number(e.amount), 0)
   const expectedDone = data.transactions.filter((tx) => linked.has(tx.id)).reduce((sum, tx) => sum + Number(tx.amount), 0)
@@ -243,7 +279,7 @@ function Detail({ data, money, dateLocale }: { data: BudgetReportCategoryDetail;
             <Fact label={t('budgetReport.detail.plannedBeyond')} value={money(planned - expectedTotal)} />
           )}
           {average !== null && (
-            <Fact label={t('budgetReport.detail.average', { count: pastActual.length })} value={money(average)} />
+            <Fact label={t('budgetReport.detail.average', { count: pastActual.length, total: data.history.length })} value={money(average)} />
           )}
         </ul>
       </section>
@@ -252,7 +288,7 @@ function Detail({ data, money, dateLocale }: { data: BudgetReportCategoryDetail;
         <section>
           <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('budgetReport.detail.expected')}</h3>
           <ul className="divide-y divide-dashed divide-border" data-testid="budget-detail-expected">
-            {expected.map((e) => (
+            {open.map((e) => (
               <ExpectedRow
                 key={`${e.recurring_id}-${e.date}`}
                 item={e}
@@ -268,6 +304,39 @@ function Detail({ data, money, dateLocale }: { data: BudgetReportCategoryDetail;
               />
             ))}
           </ul>
+          {done.length > 0 && (
+            <div className={cn(open.length > 0 && 'mt-1 border-t border-dashed border-border pt-1.5')}>
+              <button
+                type="button"
+                aria-expanded={showDone}
+                onClick={() => setShowDone(!showDone)}
+                className="flex w-full items-center gap-2 rounded-md py-1 text-start text-emerald-700 hover:bg-muted/50 dark:text-emerald-400"
+              >
+                <span aria-hidden="true">{showDone ? '▾' : '▸'}</span>
+                <span className="font-medium">{t('budgetReport.detail.doneTitle', { count: done.length })}</span>
+                <span className="ms-auto tabular-nums">{money(expectedDone)}</span>
+              </button>
+              {showDone && (
+                <ul className="divide-y divide-dashed divide-border" data-testid="budget-detail-done">
+                  {done.map((e) => (
+                    <ExpectedRow
+                      key={`${e.recurring_id}-${e.date}`}
+                      item={e}
+                      money={money}
+                      day={day}
+                      paid={e.transaction_ids.flatMap((id) => byId.get(id) ?? [])}
+                      canLink={canLink}
+                      busy={link.isPending || unlink.isPending}
+                      onConfirm={() => link.mutate(e)}
+                      onDismiss={() => toggleDismissed(e, true)}
+                      onRestore={() => toggleDismissed(e, false)}
+                      onUnlink={() => unlink.mutate(e.transaction_ids)}
+                    />
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </section>
       )}
 
@@ -304,6 +373,10 @@ function Detail({ data, money, dateLocale }: { data: BudgetReportCategoryDetail;
                   <p className="text-[11px] text-muted-foreground">
                     {tx.account_name}
                     {tx.on_card && ` · ${t('budgetReport.detail.cardTag')}`}
+                    {tx.bill_date &&
+                      ` · ${t('budgetReport.detail.billOf', { month: asDate(tx.bill_date).toLocaleDateString(dateLocale, { month: 'short', year: '2-digit' }) })}`}
+                    {tx.reporting_date &&
+                      ` · ${t('budgetReport.detail.reportingDate', { date: asDate(tx.reporting_date).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short' }) })}`}
                     {tx.total_installments && tx.installment_number
                       ? ` · ${t('budgetReport.detail.installment', { n: tx.installment_number, total: tx.total_installments })}`
                       : ''}
@@ -333,18 +406,25 @@ function Detail({ data, money, dateLocale }: { data: BudgetReportCategoryDetail;
       {data.history.length > 0 && (
         <section>
           <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('budgetReport.detail.history')}</h3>
+          <p className="mb-1.5 text-[11px] text-muted-foreground">{t('budgetReport.detail.historyHint')}</p>
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6" data-testid="budget-detail-history">
             {data.history.map((h) => {
               const over = h.planned !== null && !income && Number(h.actual) > Number(h.planned)
               return (
-                <li key={h.month} className="rounded-lg border border-border px-2 py-1.5 text-center">
-                  <p className="text-[11px] capitalize text-muted-foreground">
-                    {asDate(h.month).toLocaleDateString(dateLocale, { month: 'short', year: '2-digit' })}
-                  </p>
-                  <p className={cn('tabular-nums', over && 'text-rose-600 dark:text-rose-400')}>{money(h.actual)}</p>
-                  <p className="text-[10px] text-muted-foreground">
-                    {h.planned === null ? t('budgetReport.noBudget') : t('budgetReport.of', { amount: money(h.planned) })}
-                  </p>
+                <li key={h.month}>
+                  <button
+                    type="button"
+                    onClick={() => onOpenMonth(h.month)}
+                    className="w-full rounded-lg border border-border px-2 py-1.5 text-center hover:bg-muted/50"
+                  >
+                    <span className="block text-[11px] text-muted-foreground">
+                      {upperFirst(asDate(h.month).toLocaleDateString(dateLocale, { month: 'short', year: '2-digit' }))}
+                    </span>
+                    <span className={cn('block tabular-nums', over && 'text-rose-600 dark:text-rose-400')}>{money(h.actual)}</span>
+                    <span className="block text-[10px] text-muted-foreground">
+                      {h.planned === null ? t('budgetReport.noBudget') : t('budgetReport.of', { amount: money(h.planned) })}
+                    </span>
+                  </button>
                 </li>
               )
             })}
@@ -445,7 +525,12 @@ function ExpectedRow({
           </button>
         )}
         {canLink && item.status === 'done' && item.transaction_ids.length > 0 && (
-          <button type="button" disabled={busy} onClick={onUnlink} className={cn(button, 'mt-1 border border-border hover:bg-muted')}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onUnlink}
+            className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+          >
             {t('budgetReport.detail.unlink')}
           </button>
         )}

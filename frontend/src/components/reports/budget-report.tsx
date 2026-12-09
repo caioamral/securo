@@ -8,7 +8,7 @@ import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { recurring as recurringApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
-import { cn } from '@/lib/utils'
+import { cn, upperFirst } from '@/lib/utils'
 import type { BudgetReportLine, BudgetReportMonth } from '@/types'
 
 type View = 'month' | 'months'
@@ -64,8 +64,8 @@ export function BudgetReportView() {
           >
             ‹
           </button>
-          <span className="min-w-[10rem] text-center text-sm font-medium capitalize" data-testid="budget-report-month">
-            {shown ? monthOf(shown) : ''}
+          <span className="min-w-[10rem] text-center text-sm font-medium" data-testid="budget-report-month">
+            {shown ? upperFirst(monthOf(shown)) : ''}
           </span>
           <button
             type="button"
@@ -103,6 +103,7 @@ export function BudgetReportView() {
       )}
       {opened && (
         <BudgetCategoryDetailDialog
+          key={`${opened.categoryId}-${opened.month}`}
           categoryId={opened.categoryId}
           month={opened.month}
           money={money}
@@ -292,7 +293,7 @@ function MonthsView({
           <tr className="text-[11px] uppercase tracking-wide text-muted-foreground">
             <th className="pb-2 text-start font-normal">{t('budgetReport.category')}</th>
             {months.map((m) => (
-              <th key={m.month} className="pb-2 text-end font-normal capitalize">{monthOf(m.month)}</th>
+              <th key={m.month} className="pb-2 text-end font-normal">{upperFirst(monthOf(m.month))}</th>
             ))}
           </tr>
         </thead>

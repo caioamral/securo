@@ -5686,7 +5686,7 @@
       "othersTotal": "Fuori dai ricorrenti ({{count}} transazioni)",
       "transactionsTotal": "Transazioni ({{count}})",
       "plannedBeyond": "Budget oltre i ricorrenti",
-      "average": "Media dei mesi precedenti ({{count}})",
+      "average": "Media dei mesi precedenti con movimenti ({{count}} su {{total}})",
       "expected": "Previsto (ricorrenti)",
       "transactions": "Effettivo ({{count}})",
       "byDate": "Per data",
@@ -5715,7 +5715,11 @@
       "dismiss": "Non è questa",
       "restoreGuess": "Mostra di nuovo la stima",
       "guessDismissed": "stima scartata",
-      "unlink": "Scollega"
+      "unlink": "Scollega",
+      "doneTitle": "Già entrati ({{count}})",
+      "billOf": "estratto {{month}}",
+      "reportingDate": "conta il {{date}}",
+      "historyHint": "Clicca su un mese per vedere le transazioni che lo compongono."
     },
     "openHint": "Clicca su una categoria per vedere il budget e le transazioni dietro l'effettivo."
   }

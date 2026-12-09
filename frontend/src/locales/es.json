@@ -5686,7 +5686,7 @@
       "othersTotal": "Fuera de los recurrentes ({{count}} transacciones)",
       "transactionsTotal": "Transacciones ({{count}})",
       "plannedBeyond": "Presupuesto más allá de los recurrentes",
-      "average": "Promedio de los meses anteriores ({{count}})",
+      "average": "Promedio de los meses anteriores con movimiento ({{count}} de {{total}})",
       "expected": "Previsto (recurrentes)",
       "transactions": "Lo realizado ({{count}})",
       "byDate": "Por fecha",
@@ -5715,7 +5715,11 @@
       "dismiss": "No es esta",
       "restoreGuess": "Mostrar la estimación de nuevo",
       "guessDismissed": "estimación descartada",
-      "unlink": "Desvincular"
+      "unlink": "Desvincular",
+      "doneTitle": "Ya entraron ({{count}})",
+      "billOf": "factura {{month}}",
+      "reportingDate": "cuenta el {{date}}",
+      "historyHint": "Haz clic en un mes para ver las transacciones que lo forman."
     },
     "openHint": "Haz clic en una categoría para ver lo presupuestado y las transacciones detrás de lo realizado."
   }
