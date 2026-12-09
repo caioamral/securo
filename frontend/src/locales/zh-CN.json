@@ -5677,7 +5677,19 @@
       "statusUpcoming": "尚未到期",
       "paidDifferent": "已付 {{amount}}",
       "openMonth": "打开 {{month}} 的 {{category}}",
-      "source": "来源"
+      "source": "来源",
+      "linked": "已关联到定期交易。",
+      "unlinked": "已取消关联。",
+      "linkError": "无法保存关联，请重试。",
+      "probableTotal": "可能已入账（推测）",
+      "probableOf": "可能：{{name}}",
+      "statusProbable": "可能已于 {{date}} 入账",
+      "statusScheduled": "已安排：{{account}} 待处理（{{amount}}）",
+      "confirm": "确认关联",
+      "dismiss": "不是这笔",
+      "restoreGuess": "再次显示推测",
+      "guessDismissed": "推测已忽略",
+      "unlink": "取消关联"
     },
     "openHint": "点击类别，查看预算以及构成实际金额的交易。"
   }

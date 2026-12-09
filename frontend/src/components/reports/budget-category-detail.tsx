@@ -1,15 +1,36 @@
-import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useContext, useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { toast } from 'sonner'
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { recurring as recurringApi } from '@/lib/api'
+import { WorkspaceContext } from '@/contexts/workspace-context'
+import { recurring as recurringApi, transactions as transactionsApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import type { BudgetDetailExpected, BudgetReportCategoryDetail } from '@/types'
 
 type Money = (v: string | number | null | undefined) => string
 type Sort = 'date' | 'amount'
+
+/** Guesses the person said were wrong, kept in this browser: a guess is a
+ *  reading aid, so turning one down does not need to reach the server. */
+const DISMISSED_KEY = 'budget-report-dismissed-guesses'
+const guessKey = (e: BudgetDetailExpected) => `${e.recurring_id}:${e.date}:${e.guess?.transaction_id ?? ''}`
+function loadDismissed(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? '[]') as string[])
+  } catch {
+    return new Set()
+  }
+}
+function saveDismissed(keys: Set<string>) {
+  try {
+    localStorage.setItem(DISMISSED_KEY, JSON.stringify([...keys].slice(-500)))
+  } catch {
+    // Private mode or full storage: the guess comes back next time.
+  }
+}
 
 const asDate = (iso: string) => new Date(iso.slice(0, 10) + 'T00:00:00')
 
@@ -83,7 +104,51 @@ function Detail({ data, money, dateLocale }: { data: BudgetReportCategoryDetail;
   const day = (iso: string) => asDate(iso).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short' })
   const income = data.direction === 'inflow'
 
-  const linked = useMemo(() => new Set(data.expected.flatMap((e) => e.transaction_ids)), [data.expected])
+  const workspace = useContext(WorkspaceContext)
+  const canLink = (workspace?.canWrite ?? false) && (workspace?.hasModule('recurring') ?? false)
+  const queryClient = useQueryClient()
+  const [dismissed, setDismissed] = useState<Set<string>>(loadDismissed)
+  const toggleDismissed = (e: BudgetDetailExpected, on: boolean) => {
+    const next = new Set(dismissed)
+    if (on) next.add(guessKey(e))
+    else next.delete(guessKey(e))
+    saveDismissed(next)
+    setDismissed(next)
+  }
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['budget-report'] })
+  const link = useMutation({
+    mutationFn: (e: BudgetDetailExpected) => recurringApi.linkTransaction(e.recurring_id, e.guess!.transaction_id, e.date),
+    onSuccess: () => {
+      toast.success(t('budgetReport.detail.linked'))
+      refresh()
+    },
+    onError: () => toast.error(t('budgetReport.detail.linkError')),
+  })
+  const unlink = useMutation({
+    mutationFn: (ids: string[]) => Promise.all(ids.map((id) => transactionsApi.unlinkRecurring(id))),
+    onSuccess: () => {
+      toast.success(t('budgetReport.detail.unlinked'))
+      refresh()
+    },
+    onError: () => toast.error(t('budgetReport.detail.linkError')),
+  })
+
+  // A dismissed guess leaves the occurrence as if no guess was made.
+  const expected = useMemo(
+    () =>
+      data.expected.map((e): BudgetDetailExpected & { dismissedGuess: boolean } => {
+        if (e.guess && dismissed.has(guessKey(e))) {
+          return { ...e, status: e.date < data.today ? 'late' : 'upcoming', dismissedGuess: true }
+        }
+        return { ...e, dismissedGuess: false }
+      }),
+    [data.expected, data.today, dismissed],
+  )
+  const linked = useMemo(() => new Set(expected.flatMap((e) => e.transaction_ids)), [expected])
+  const probableOf = useMemo(
+    () => new Map(expected.filter((e) => e.status === 'probable' && e.guess).map((e) => [e.guess!.transaction_id, e.description])),
+    [expected],
+  )
   const byId = useMemo(() => new Map(data.transactions.map((tx) => [tx.id, tx])), [data.transactions])
   const transactions = useMemo(
     () =>
@@ -93,11 +158,12 @@ function Detail({ data, money, dateLocale }: { data: BudgetReportCategoryDetail;
     [data.transactions, sort],
   )
 
-  const expectedTotal = data.expected.reduce((sum, e) => sum + Number(e.amount), 0)
+  const expectedTotal = expected.reduce((sum, e) => sum + Number(e.amount), 0)
   const expectedDone = data.transactions.filter((tx) => linked.has(tx.id)).reduce((sum, tx) => sum + Number(tx.amount), 0)
-  const pending = data.expected.filter((e) => e.status !== 'done')
+  const probableTotal = data.transactions.filter((tx) => probableOf.has(tx.id)).reduce((sum, tx) => sum + Number(tx.amount), 0)
+  const pending = expected.filter((e) => e.status !== 'done' && e.status !== 'probable')
   const pendingTotal = pending.reduce((sum, e) => sum + Number(e.amount), 0)
-  const others = data.transactions.filter((tx) => !linked.has(tx.id))
+  const others = data.transactions.filter((tx) => !linked.has(tx.id) && !probableOf.has(tx.id))
   const othersTotal = others.reduce((sum, tx) => sum + Number(tx.amount), 0)
 
   const planned = data.planned === null ? null : Number(data.planned)
@@ -159,6 +225,7 @@ function Detail({ data, money, dateLocale }: { data: BudgetReportCategoryDetail;
             <>
               <Fact label={t('budgetReport.detail.expectedTotal', { count: data.expected.length })} value={money(expectedTotal)} />
               <Fact label={t('budgetReport.detail.expectedDone')} value={money(expectedDone)} />
+              {probableOf.size > 0 && <Fact label={t('budgetReport.detail.probableTotal')} value={money(probableTotal)} />}
               {pending.length > 0 && (
                 <Fact label={t('budgetReport.detail.expectedPending', { count: pending.length })} value={money(pendingTotal)} />
               )}
@@ -185,8 +252,20 @@ function Detail({ data, money, dateLocale }: { data: BudgetReportCategoryDetail;
         <section>
           <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('budgetReport.detail.expected')}</h3>
           <ul className="divide-y divide-dashed divide-border" data-testid="budget-detail-expected">
-            {data.expected.map((e) => (
-              <ExpectedRow key={`${e.recurring_id}-${e.date}`} item={e} money={money} day={day} paid={e.transaction_ids.flatMap((id) => byId.get(id) ?? [])} />
+            {expected.map((e) => (
+              <ExpectedRow
+                key={`${e.recurring_id}-${e.date}`}
+                item={e}
+                money={money}
+                day={day}
+                paid={e.transaction_ids.flatMap((id) => byId.get(id) ?? [])}
+                canLink={canLink}
+                busy={link.isPending || unlink.isPending}
+                onConfirm={() => link.mutate(e)}
+                onDismiss={() => toggleDismissed(e, true)}
+                onRestore={() => toggleDismissed(e, false)}
+                onUnlink={() => unlink.mutate(e.transaction_ids)}
+              />
             ))}
           </ul>
         </section>
@@ -229,7 +308,13 @@ function Detail({ data, money, dateLocale }: { data: BudgetReportCategoryDetail;
                       ? ` · ${t('budgetReport.detail.installment', { n: tx.installment_number, total: tx.total_installments })}`
                       : ''}
                     {data.expected.length > 0 &&
-                      ` · ${linked.has(tx.id) ? t('budgetReport.detail.fromRecurring') : t('budgetReport.detail.notExpected')}`}
+                      ` · ${
+                        linked.has(tx.id)
+                          ? t('budgetReport.detail.fromRecurring')
+                          : probableOf.has(tx.id)
+                            ? t('budgetReport.detail.probableOf', { name: probableOf.get(tx.id) })
+                            : t('budgetReport.detail.notExpected')
+                      }`}
                     {tx.original_currency !== data.currency && ` · ${tx.original_amount} ${tx.original_currency}`}
                   </p>
                 </div>
@@ -284,23 +369,42 @@ function ExpectedRow({
   money,
   day,
   paid,
+  canLink,
+  busy,
+  onConfirm,
+  onDismiss,
+  onRestore,
+  onUnlink,
 }: {
-  item: BudgetDetailExpected
+  item: BudgetDetailExpected & { dismissedGuess: boolean }
   money: Money
   day: (iso: string) => string
   paid: { amount: string; date: string }[]
+  canLink: boolean
+  busy: boolean
+  onConfirm: () => void
+  onDismiss: () => void
+  onRestore: () => void
+  onUnlink: () => void
 }) {
   const { t } = useTranslation()
-  const paidTotal = paid.reduce((sum, tx) => sum + Number(tx.amount), 0)
+  const guess = item.guess
+  const paidTotal =
+    item.status === 'done' ? paid.reduce((sum, tx) => sum + Number(tx.amount), 0) : item.status === 'probable' && guess ? Number(guess.amount) : 0
   const status =
     item.status === 'done'
       ? t('budgetReport.detail.statusDone', { date: day(paid[0]?.date ?? item.date) })
-      : item.status === 'late'
-        ? t('budgetReport.detail.statusLate')
-        : t('budgetReport.detail.statusUpcoming')
-  const gap = item.status === 'done' ? paidTotal - Number(item.amount) : 0
+      : item.status === 'probable' && guess
+        ? t('budgetReport.detail.statusProbable', { date: day(guess.date) })
+        : item.status === 'scheduled' && guess
+          ? t('budgetReport.detail.statusScheduled', { account: guess.account_name, amount: money(guess.amount) })
+          : item.status === 'late'
+            ? t('budgetReport.detail.statusLate')
+            : t('budgetReport.detail.statusUpcoming')
+  const gap = paidTotal ? paidTotal - Number(item.amount) : 0
+  const button = 'rounded-md px-2.5 py-1 text-[11px] font-medium disabled:opacity-50'
   return (
-    <li className="grid grid-cols-[3.5rem_1fr_auto] items-start gap-2 py-1.5">
+    <li className="grid grid-cols-[3.5rem_1fr_auto] items-start gap-2 py-1.5" data-status={item.status}>
       <span className="tabular-nums text-muted-foreground">{day(item.date)}</span>
       <div className="min-w-0">
         <p className="truncate">{item.description}</p>
@@ -308,6 +412,8 @@ function ExpectedRow({
           <span
             className={cn(
               item.status === 'done' && 'text-emerald-600 dark:text-emerald-400',
+              item.status === 'probable' && 'font-medium text-violet-700 dark:text-violet-300',
+              item.status === 'scheduled' && 'text-sky-700 dark:text-sky-300',
               item.status === 'late' && 'text-amber-600 dark:text-amber-400',
               item.status === 'upcoming' && 'text-muted-foreground',
             )}
@@ -318,7 +424,31 @@ function ExpectedRow({
           {Math.abs(gap) >= 0.01 && (
             <span className="text-muted-foreground"> · {t('budgetReport.detail.paidDifferent', { amount: money(paidTotal) })}</span>
           )}
+          {item.status === 'probable' && guess && (
+            <span className="block truncate text-muted-foreground">{guess.description}</span>
+          )}
+          {item.dismissedGuess && <span className="text-muted-foreground"> · {t('budgetReport.detail.guessDismissed')}</span>}
         </p>
+        {canLink && item.status === 'probable' && (
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            <button type="button" disabled={busy} onClick={onConfirm} className={cn(button, 'bg-primary text-primary-foreground hover:bg-primary/90')}>
+              {t('budgetReport.detail.confirm')}
+            </button>
+            <button type="button" disabled={busy} onClick={onDismiss} className={cn(button, 'border border-border hover:bg-muted')}>
+              {t('budgetReport.detail.dismiss')}
+            </button>
+          </div>
+        )}
+        {item.dismissedGuess && (
+          <button type="button" onClick={onRestore} className={cn(button, 'mt-1 border border-border hover:bg-muted')}>
+            {t('budgetReport.detail.restoreGuess')}
+          </button>
+        )}
+        {canLink && item.status === 'done' && item.transaction_ids.length > 0 && (
+          <button type="button" disabled={busy} onClick={onUnlink} className={cn(button, 'mt-1 border border-border hover:bg-muted')}>
+            {t('budgetReport.detail.unlink')}
+          </button>
+        )}
       </div>
       <span className="text-end tabular-nums">{money(item.amount)}</span>
     </li>

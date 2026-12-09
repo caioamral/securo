@@ -5677,7 +5677,19 @@
       "statusUpcoming": "still to come",
       "paidDifferent": "paid {{amount}}",
       "openMonth": "Open {{category}} in {{month}}",
-      "source": "Paid from"
+      "source": "Paid from",
+      "linked": "Linked to the recurring transaction.",
+      "unlinked": "Unlinked.",
+      "linkError": "Couldn't save the link. Try again.",
+      "probableTotal": "Probably in (guess)",
+      "probableOf": "probable: {{name}}",
+      "statusProbable": "probably in on {{date}}",
+      "statusScheduled": "scheduled: pending on {{account}} ({{amount}})",
+      "confirm": "Confirm link",
+      "dismiss": "Not this one",
+      "restoreGuess": "Show the guess again",
+      "guessDismissed": "guess dismissed",
+      "unlink": "Unlink"
     },
     "openHint": "Click a category to see what was budgeted and the transactions behind what was done."
   }

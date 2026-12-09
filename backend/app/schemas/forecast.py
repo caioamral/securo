@@ -404,19 +404,34 @@ class BudgetDetailTransaction(BaseModel):
     total_installments: Optional[int] = None
 
 
+class BudgetDetailGuess(BaseModel):
+    """The transaction that most likely paid an expected recurring one that
+    no transaction is linked to: same category and month, close in amount
+    and date. ``pending``: still pending at the bank, so not yet done."""
+
+    transaction_id: uuid.UUID
+    date: date
+    description: str
+    account_name: str
+    amount: Decimal
+    pending: bool = False
+
+
 class BudgetDetailExpected(BaseModel):
     """A recurring transaction of the category due that month: what was
     expected to come in or go out, and the transactions linked to it.
-    ``status`` is ``done`` (a transaction is linked to it), ``late`` (its
-    date passed with none) or ``upcoming``."""
+    ``status`` is ``done`` (a transaction is linked to it), ``probable`` (none
+    is, but ``guess`` most likely paid it), ``scheduled`` (``guess`` is a
+    pending one), ``late`` (its date passed with none) or ``upcoming``."""
 
     recurring_id: uuid.UUID
     description: str
     date: date
     amount: Decimal
     on_card: bool
-    status: Literal["done", "late", "upcoming"]
+    status: Literal["done", "probable", "scheduled", "late", "upcoming"]
     transaction_ids: list[uuid.UUID] = []
+    guess: Optional[BudgetDetailGuess] = None
 
 
 class BudgetDetailMonth(BaseModel):

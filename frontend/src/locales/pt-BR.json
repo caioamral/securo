@@ -5703,7 +5703,19 @@
       "statusUpcoming": "ainda por vir",
       "paidDifferent": "pago {{amount}}",
       "openMonth": "Abrir {{category}} em {{month}}",
-      "source": "Origem"
+      "source": "Origem",
+      "linked": "Vinculada ao recorrente.",
+      "unlinked": "Vínculo desfeito.",
+      "linkError": "Não foi possível salvar o vínculo. Tente de novo.",
+      "probableTotal": "Provavelmente entrou (palpite)",
+      "probableOf": "provável: {{name}}",
+      "statusProbable": "provavelmente entrou em {{date}}",
+      "statusScheduled": "agendada: pendente em {{account}} ({{amount}})",
+      "confirm": "Confirmar vínculo",
+      "dismiss": "Não é esta",
+      "restoreGuess": "Mostrar o palpite de novo",
+      "guessDismissed": "palpite descartado",
+      "unlink": "Desvincular"
     },
     "openHint": "Clique numa categoria para ver o que foi orçado e as transações por trás do realizado."
   }

@@ -125,3 +125,12 @@ class RecurringMonthSummary(BaseModel):
     transfer_count: int
     # Occurrences left out because no exchange rate could be found.
     unconverted_count: int
+
+
+class RecurringLinkTransaction(BaseModel):
+    """Link a transaction that already exists to the recurring one it paid.
+    ``occurrence_date``: the due date it paid; when it is the recurring's
+    next occurrence or later, that moves past it, as a match at sync does."""
+
+    transaction_id: uuid.UUID
+    occurrence_date: Optional[_Date] = None

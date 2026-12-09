@@ -5859,7 +5859,19 @@
       "statusUpcoming": "jeszcze przed nami",
       "paidDifferent": "zapłacono {{amount}}",
       "openMonth": "Otwórz {{category}} w {{month}}",
-      "source": "Źródło"
+      "source": "Źródło",
+      "linked": "Powiązano z transakcją cykliczną.",
+      "unlinked": "Powiązanie usunięte.",
+      "linkError": "Nie udało się zapisać powiązania. Spróbuj ponownie.",
+      "probableTotal": "Prawdopodobnie zaksięgowane (szacunek)",
+      "probableOf": "prawdopodobnie: {{name}}",
+      "statusProbable": "prawdopodobnie zaksięgowano {{date}}",
+      "statusScheduled": "zaplanowana: oczekuje na {{account}} ({{amount}})",
+      "confirm": "Potwierdź powiązanie",
+      "dismiss": "To nie ta",
+      "restoreGuess": "Pokaż ponownie szacunek",
+      "guessDismissed": "szacunek odrzucony",
+      "unlink": "Usuń powiązanie"
     },
     "openHint": "Kliknij kategorię, aby zobaczyć budżet i transakcje składające się na wykonanie."
   }

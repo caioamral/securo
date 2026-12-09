@@ -1635,6 +1635,14 @@ export const recurring = {
     const { data } = await api.get('/forecast/budget-report', { params: { month, months } })
     return data
   },
+  /** Link a transaction that already exists to the recurring bill it paid. */
+  linkTransaction: async (recurringId: string, transactionId: string, occurrenceDate?: string): Promise<RecurringTransaction> => {
+    const { data } = await api.post(`/recurring-transactions/${recurringId}/link`, {
+      transaction_id: transactionId,
+      occurrence_date: occurrenceDate,
+    })
+    return data
+  },
   /** One category of the budget report opened: budget, expected recurring, transactions, past months. */
   budgetReportCategory: async (categoryId: string, month?: string): Promise<BudgetReportCategoryDetail> => {
     const { data } = await api.get(`/forecast/budget-report/categories/${categoryId}`, { params: { month } })

@@ -5728,7 +5728,19 @@
       "statusUpcoming": "עוד יגיע",
       "paidDifferent": "שולם {{amount}}",
       "openMonth": "פתיחת {{category}} ב{{month}}",
-      "source": "מקור"
+      "source": "מקור",
+      "linked": "קושר לתנועה הקבועה.",
+      "unlinked": "הקישור בוטל.",
+      "linkError": "לא ניתן לשמור את הקישור. נסו שוב.",
+      "probableTotal": "כנראה נכנס (הערכה)",
+      "probableOf": "כנראה: {{name}}",
+      "statusProbable": "כנראה נכנס ב-{{date}}",
+      "statusScheduled": "מתוזמן: ממתין ב{{account}} ({{amount}})",
+      "confirm": "אישור קישור",
+      "dismiss": "לא זו",
+      "restoreGuess": "הצגת ההערכה שוב",
+      "guessDismissed": "ההערכה נדחתה",
+      "unlink": "ביטול קישור"
     },
     "openHint": "לחצו על קטגוריה כדי לראות את התקציב ואת התנועות שמאחורי הביצוע."
   }

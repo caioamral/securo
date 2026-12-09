@@ -22,6 +22,7 @@ from app.schemas.recurring_price_change import (
     RecurringPriceChangeRead,
 )
 from app.schemas.recurring_transaction import (
+    RecurringLinkTransaction,
     RecurringMonthSummary,
     RecurringTransactionCreate,
     RecurringTransactionRead,
@@ -138,6 +139,27 @@ async def update_recurring_transaction(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     if not recurring:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recurring transaction not found")
+    return recurring
+
+
+@router.post("/{recurring_id}/link", response_model=RecurringTransactionRead)
+async def link_transaction(
+    recurring_id: uuid.UUID,
+    data: RecurringLinkTransaction,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Link a transaction that already exists to the recurring bill it paid."""
+    try:
+        recurring = await recurring_transaction_service.link_transaction(
+            session, recurring_id, ctx.workspace.id, data.transaction_id, data.occurrence_date
+        )
+    except recurring_transaction_service.TransactionAlreadyLinked:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Transaction is linked to another recurring bill"
+        )
+    if not recurring:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recurring transaction or transaction not found")
     return recurring
 
 

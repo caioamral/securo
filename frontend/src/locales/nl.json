@@ -5679,7 +5679,19 @@
       "statusUpcoming": "komt nog",
       "paidDifferent": "betaald {{amount}}",
       "openMonth": "{{category}} in {{month}} openen",
-      "source": "Herkomst"
+      "source": "Herkomst",
+      "linked": "Gekoppeld aan de terugkerende transactie.",
+      "unlinked": "Koppeling verwijderd.",
+      "linkError": "Koppeling kon niet worden opgeslagen. Probeer het opnieuw.",
+      "probableTotal": "Waarschijnlijk binnen (schatting)",
+      "probableOf": "waarschijnlijk: {{name}}",
+      "statusProbable": "waarschijnlijk binnen op {{date}}",
+      "statusScheduled": "gepland: in behandeling op {{account}} ({{amount}})",
+      "confirm": "Koppeling bevestigen",
+      "dismiss": "Niet deze",
+      "restoreGuess": "Schatting weer tonen",
+      "guessDismissed": "schatting verworpen",
+      "unlink": "Ontkoppelen"
     },
     "openHint": "Klik op een categorie om het budget en de transacties achter het werkelijke bedrag te zien."
   }

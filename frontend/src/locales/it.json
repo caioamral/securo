@@ -5703,7 +5703,19 @@
       "statusUpcoming": "ancora da venire",
       "paidDifferent": "pagato {{amount}}",
       "openMonth": "Apri {{category}} in {{month}}",
-      "source": "Origine"
+      "source": "Origine",
+      "linked": "Collegata alla ricorrente.",
+      "unlinked": "Collegamento rimosso.",
+      "linkError": "Impossibile salvare il collegamento. Riprova.",
+      "probableTotal": "Probabilmente entrato (stima)",
+      "probableOf": "probabile: {{name}}",
+      "statusProbable": "probabilmente entrato il {{date}}",
+      "statusScheduled": "programmata: in sospeso su {{account}} ({{amount}})",
+      "confirm": "Conferma collegamento",
+      "dismiss": "Non è questa",
+      "restoreGuess": "Mostra di nuovo la stima",
+      "guessDismissed": "stima scartata",
+      "unlink": "Scollega"
     },
     "openHint": "Clicca su una categoria per vedere il budget e le transazioni dietro l'effettivo."
   }

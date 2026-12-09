@@ -5703,7 +5703,19 @@
       "statusUpcoming": "à venir",
       "paidDifferent": "payé {{amount}}",
       "openMonth": "Ouvrir {{category}} en {{month}}",
-      "source": "Origine"
+      "source": "Origine",
+      "linked": "Liée à l'opération récurrente.",
+      "unlinked": "Lien supprimé.",
+      "linkError": "Impossible d'enregistrer le lien. Réessayez.",
+      "probableTotal": "Probablement passé (estimation)",
+      "probableOf": "probable : {{name}}",
+      "statusProbable": "probablement passé le {{date}}",
+      "statusScheduled": "programmée : en attente sur {{account}} ({{amount}})",
+      "confirm": "Confirmer le lien",
+      "dismiss": "Ce n'est pas celle-ci",
+      "restoreGuess": "Réafficher l'estimation",
+      "guessDismissed": "estimation écartée",
+      "unlink": "Délier"
     },
     "openHint": "Cliquez sur une catégorie pour voir le budget et les transactions derrière le réalisé."
   }
