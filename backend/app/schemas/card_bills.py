@@ -83,3 +83,12 @@ class CardBillsResponse(BaseModel):
     account_id: Optional[uuid.UUID] = None
     bill: Optional[CardBillDetail] = None
     unconverted_currencies: list[str]
+
+
+class MoveToNextBillBody(BaseModel):
+    transaction_id: uuid.UUID
+
+
+class MoveToNextBillOut(BaseModel):
+    moved: int
+    due_date: date

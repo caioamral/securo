@@ -5841,6 +5841,10 @@
     "installmentOf": "{{number}}/{{total}}",
     "expected": "Prevista",
     "empty": "Nada nesta fatura ainda.",
-    "unconverted": "Sem cotação para {{currencies}}: essas cobranças ficam fora das faturas."
+    "unconverted": "Sem cotação para {{currencies}}: essas cobranças ficam fora das faturas.",
+    "moveToNext": "A partir daqui, passa para a fatura seguinte",
+    "moveToNextConfirm": "Passar esta compra, e as seguintes desta fatura que o banco não ligou a nenhuma fatura, para a fatura seguinte? Cada uma pode voltar editando a transação.",
+    "moveToNextDone": "Passadas para a fatura com vencimento em {{date}}: {{moved}}",
+    "moveToNextError": "Não foi possível passar as compras."
   }
 }

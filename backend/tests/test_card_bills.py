@@ -317,3 +317,58 @@ async def test_a_viewer_reads_a_cards_bills(client: AsyncClient, viewer_auth_hea
     assert body["account_id"] == str(card.id)
     assert [c["name"] for c in body["cards"]] == ["Cartão"]
     assert body["bill"]["status"] == "open"
+
+
+@pytest.mark.asyncio
+async def test_move_to_next_bill_takes_the_purchase_and_the_later_unlinked_ones(session, client: AsyncClient, auth_headers):
+    from sqlalchemy import select
+
+    from app.models.transaction import Transaction
+
+    user_id, ws, [card] = await _workspace(session)
+    ws_id = ws.id
+    # Close day 3: all four purchases are on the bill due Nov 10, cycle Oct 3 to Nov 2.
+    before = _card_tx(user_id, ws, card, "ANTES", "10.00", date(2026, 10, 30))
+    first = _card_tx(user_id, ws, card, "CORTE", "20.00", date(2026, 10, 31))
+    later = _card_tx(user_id, ws, card, "DEPOIS", "30.00", date(2026, 11, 1))
+    linked = _card_tx(user_id, ws, card, "DO BANCO", "40.00", date(2026, 11, 1))
+    bank = CreditCardBill(
+        user_id=user_id, workspace_id=ws_id, account_id=card.id, external_id="b1",
+        due_date=date(2026, 11, 10), total_amount=Decimal("50.00"),
+    )
+    session.add_all([before, first, later, linked, bank])
+    await session.flush()
+    linked.bill_id = bank.id
+    await session.commit()
+    ids = {name: tx.id for name, tx in {"before": before, "first": first, "later": later, "linked": linked}.items()}
+
+    session.expire_all()
+    response = await client.post(
+        "/api/forecast/card-bills/move-to-next", json={"transaction_id": str(ids["first"])}, headers=auth_headers
+    )
+    # The caller's own workspace is not the seeded one.
+    assert response.status_code == 404
+
+    from app.services.card_bill_report_service import move_to_next_bill
+
+    moved, due = await move_to_next_bill(session, ws_id, ids["first"])
+    assert (moved, due) == (2, date(2026, 12, 10))
+    rows = {
+        r.id: r for r in (await session.execute(select(Transaction).where(Transaction.account_id == card.id))).scalars()
+    }
+    assert rows[ids["first"]].effective_date == rows[ids["later"]].effective_date == date(2026, 12, 10)
+    assert rows[ids["first"]].effective_bill_date == date(2026, 12, 10)
+    assert rows[ids["before"]].effective_date == date(2026, 11, 10)
+    assert rows[ids["linked"]].effective_date == date(2026, 11, 10) and rows[ids["linked"]].effective_bill_date is None
+
+    report = await build_card_bills(session, ws_id, card.id, date(2026, 12, 10), reference_date=date(2026, 11, 20))
+    assert {ln.description for ln in report.bill.lines} == {"CORTE", "DEPOIS"}
+
+
+@pytest.mark.asyncio
+async def test_move_to_next_bill_refuses_what_is_not_a_card_purchase(session):
+    from app.services.card_bill_report_service import NotACardPurchase, move_to_next_bill
+
+    _, ws, _ = await _workspace(session)
+    with pytest.raises(NotACardPurchase):
+        await move_to_next_bill(session, ws.id, uuid.uuid4())

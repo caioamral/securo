@@ -17,7 +17,7 @@ from app.schemas.forecast import (
     RecurringDetectionResponse,
 )
 from app.schemas.income_consumption import IncomeConsumptionResponse
-from app.schemas.card_bills import CardBillsResponse
+from app.schemas.card_bills import CardBillsResponse, MoveToNextBillBody, MoveToNextBillOut
 from app.schemas.installments import InstallmentOverviewResponse
 from app.services import (
     budget_report_service,
@@ -83,6 +83,23 @@ async def get_card_bills(
         )
     except card_bill_report_service.CardNotFound:
         raise HTTPException(status_code=404, detail="Card not found")
+
+
+@router.post("/card-bills/move-to-next", response_model=MoveToNextBillOut)
+async def move_card_purchases_to_next_bill(
+    body: MoveToNextBillBody,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """From this card purchase on, the purchases the bank has not linked to a
+    bill go to the next bill."""
+    try:
+        moved, due = await card_bill_report_service.move_to_next_bill(
+            session=session, workspace_id=ctx.workspace.id, transaction_id=body.transaction_id
+        )
+    except card_bill_report_service.NotACardPurchase:
+        raise HTTPException(status_code=404, detail="Card purchase not found")
+    return MoveToNextBillOut(moved=moved, due_date=due)
 
 
 @router.get("/cash-plan", response_model=CashPlanResponse)
