@@ -333,22 +333,28 @@ async def test_a_one_month_budget_lands_only_in_that_month(session):
 
 
 @pytest.mark.asyncio
-async def test_budgeted_spending_usually_on_the_card_goes_to_its_bill(session):
-    user_id, ws, _, _, card = await _workspace(session)
+async def test_the_budget_is_what_the_accounts_pay_and_the_card_is_estimated(session):
+    user_id, ws, checking, _, card = await _workspace(session)
     groceries = _category(user_id, ws, "Groceries")
     session.add(groceries)
-    session.add(_card_tx(user_id, ws, card, "MARKET", "300.00", TODAY - timedelta(days=10), category_id=groceries.id))
+    for n in (10, 40):
+        session.add(_card_tx(user_id, ws, card, f"MARKET {n}", f"{140 + n}.00", TODAY - timedelta(days=n), category_id=groceries.id))
+    # Bought on the card this month: paid with next month's bill, not here.
+    session.add(_card_tx(user_id, ws, card, "MARKET NOW", "100.00", MONTH, category_id=groceries.id))
+    session.add(_tx(user_id, ws, checking, "FAIR", "50.00", MONTH, category_id=groceries.id))
     session.add(_budget(user_id, ws, groceries, "900.00"))
     await session.commit()
 
     plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
 
-    assert all(m.budget_spending == Decimal("0.00") for m in plan.months)
+    [line] = plan.months[0].budget_lines
+    assert line.actual == Decimal("50.00")
+    assert all(m.budget_spending > 0 for m in plan.months)
+    assert plan.months[2].budget_spending == Decimal("900.00")
+    # The card's bill counts what is usually bought on it, budgeted or not.
     full_cycle = [b for b in plan.bills if b.due_date >= add_months(MONTH, 3)]
-    assert full_cycle
-    # A whole cycle of the card holds about one month of the budget.
-    assert Decimal("850") <= full_cycle[0].budgeted <= Decimal("950")
-    assert full_cycle[0].typical == Decimal("0.00")
+    assert full_cycle and full_cycle[0].typical > 0
+    assert [c.category_name for c in full_cycle[0].typical_lines] == ["Groceries"]
 
 
 def _end_of(m):
@@ -426,14 +432,18 @@ async def test_a_recurring_income_in_a_budgeted_category_stays_on_its_day(sessio
 @pytest.mark.asyncio
 async def test_spending_that_did_not_repeat_leaves_the_average(session):
     user_id, ws, checking, _, card = await _workspace(session)
-    loan, food, repair, parking = (_category(user_id, ws, n) for n in ("Personal loan", "Food", "Repair", "Parking"))
-    session.add_all([loan, food, repair, parking])
+    names = ("Personal loan", "Food", "Repair", "Parking", "Car service")
+    loan, food, repair, parking, service = (_category(user_id, ws, n) for n in names)
+    session.add_all([loan, food, repair, parking, service])
     # Small and once: one of the many little things of every month, it stays.
     session.add(_tx(user_id, ws, checking, "GARAGE PARK", "20.00", TODAY - timedelta(days=15), category_id=parking.id))
     # Paid off within one month: not a habit.
     for n in (5, 12, 20):
         session.add(_tx(user_id, ws, checking, f"LOAN {n}", "5000.00", TODAY - timedelta(days=n), category_id=loan.id))
     session.add(_card_tx(user_id, ws, card, "GARAGE", "1700.00", TODAY - timedelta(days=40), category_id=repair.id))
+    # Two months, but almost all of it one service: not a habit either.
+    session.add(_tx(user_id, ws, checking, "AUTO SERVICE", "1500.00", TODAY - timedelta(days=60), category_id=service.id))
+    session.add(_tx(user_id, ws, checking, "AUTO PARTS", "80.00", TODAY - timedelta(days=25), category_id=service.id))
     # Food in two of the three months, part on the card: a habit.
     session.add(_tx(user_id, ws, checking, "MARKET", "300.00", TODAY - timedelta(days=10), category_id=food.id))
     session.add(_card_tx(user_id, ws, card, "BAKERY", "150.00", TODAY - timedelta(days=70), category_id=food.id))
@@ -444,10 +454,11 @@ async def test_spending_that_did_not_repeat_leaves_the_average(session):
     plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
 
     assert plan.daily_typical_spending == (Decimal("410") / TYPICAL_WINDOW_DAYS).quantize(Decimal("0.01"))
-    assert plan.one_off_categories == ["Personal loan", "Repair"]
+    assert plan.one_off_categories == ["Car service", "Personal loan", "Repair"]
     assert [(line.category_name, line.amount) for line in plan.one_off_lines] == [
         ("Personal loan", Decimal("15000.00")),
         ("Repair", Decimal("1700.00")),
+        ("Car service", Decimal("1580.00")),
     ]
     due = add_months(compute_effective_date(TODAY, CLOSE_DAY, DUE_DAY), 2)
     [bill] = [b for b in plan.bills if b.due_date == due]
@@ -475,7 +486,122 @@ async def test_typical_figures_are_broken_down_by_category(session):
     assert abs(sum(line.amount for line in later.typical_lines) - later.typical_spending) <= Decimal("0.02")
     due = add_months(compute_effective_date(TODAY, CLOSE_DAY, DUE_DAY), 2)
     [bill] = [b for b in plan.bills if b.due_date == due]
-    assert [line.category_name for line in bill.typical_lines] == ["Food"]
-    assert sum(line.amount for line in bill.typical_lines) == bill.typical
-    assert [line.category_name for line in bill.budgeted_lines] == ["Groceries"]
-    assert abs(sum(line.amount for line in bill.budgeted_lines) - bill.budgeted) <= Decimal("0.02")
+    # A card's typical spending counts its budgeted categories too.
+    assert {line.category_name for line in bill.typical_lines} == {"Food", "Groceries"}
+    assert abs(sum(line.amount for line in bill.typical_lines) - bill.typical) <= Decimal("0.02")
+    # What a bill already holds says which categories it is.
+    held = [b for b in plan.bills if b.posted > 0]
+    assert held
+    for b in held:
+        assert {line.category_name for line in b.posted_lines} == {"Food", "Groceries"}
+        assert sum(line.amount for line in b.posted_lines) == b.posted
+
+
+@pytest.mark.asyncio
+async def test_the_month_so_far_shows_the_money_that_already_came_and_went(session):
+    user_id, ws, checking, savings, card = await _workspace(session)
+    today = date(2026, 11, 20)
+    food = _category(user_id, ws, "Food")
+    session.add(food)
+    session.add(_tx(user_id, ws, checking, "ACME", "8000.00", date(2026, 11, 1), type="credit"))
+    session.add(_tx(user_id, ws, checking, "MARKET", "250.00", date(2026, 11, 3), category_id=food.id))
+    # The card bill paid from the account, matched with the card's credit.
+    paid = uuid.uuid4()
+    session.add(_tx(user_id, ws, checking, "PAGAMENTO FATURA", "1200.00", date(2026, 11, 10), transfer_pair_id=paid))
+    session.add(_tx(user_id, ws, card, "PAGAMENTO RECEBIDO", "1200.00", date(2026, 11, 10), type="credit", transfer_pair_id=paid))
+    # What that bill held, bought on the card the month before.
+    session.add(_card_tx(user_id, ws, card, "BAKERY", "700.00", date(2026, 10, 5), category_id=food.id))
+    session.add(_card_tx(user_id, ws, card, "CINEMA", "500.00", date(2026, 10, 8)))
+    # A move between two accounts: no money came or went.
+    moved = uuid.uuid4()
+    session.add(_tx(user_id, ws, checking, "TED", "500.00", date(2026, 11, 12), transfer_pair_id=moved))
+    session.add(_tx(user_id, ws, savings, "TED", "500.00", date(2026, 11, 12), type="credit", transfer_pair_id=moved))
+    # Last month and after today: not this month so far.
+    session.add(_tx(user_id, ws, checking, "OLD", "90.00", date(2026, 10, 30), category_id=food.id))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=today)
+
+    month = plan.months[0]
+    assert month.done_inflow == Decimal("8000.00")
+    assert month.done_outflow == Decimal("1450.00")
+    assert [(line.kind, line.name, line.amount) for line in month.done_lines] == [
+        ("bill", "Card", Decimal("1200.00")),
+        ("category", "Food", Decimal("250.00")),
+        ("category", None, Decimal("8000.00")),
+    ]
+    bill, food_line, income = month.done_lines
+    # The bill paid says what it held, by category.
+    assert [(line.category_name, line.amount) for line in bill.lines] == [
+        ("Food", Decimal("700.00")),
+        (None, Decimal("500.00")),
+    ]
+    # A category that moved a large sum lists its transactions; a small one does not.
+    assert [(i.name, i.amount) for i in income.items] == [("ACME", Decimal("8000.00"))]
+    assert food_line.items == []
+    assert plan.months[1].done_lines == []
+
+
+@pytest.mark.asyncio
+async def test_each_month_reads_as_a_cash_sheet(session):
+    user_id, ws, checking, _, card = await _workspace(session)
+    group = CategoryGroup(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Work")
+    work = _category(user_id, ws, "Work income", group)
+    homes = _category(user_id, ws, "Mortgages")
+    food, eating_out = _category(user_id, ws, "Food"), _category(user_id, ws, "Eating out")
+    session.add_all([group, work, homes, food, eating_out])
+    # Paid this month in a category with no budget.
+    session.add(_tx(user_id, ws, checking, "BISTRO", "45.00", MONTH, category_id=eating_out.id))
+    session.add(_tx(user_id, ws, checking, "ACME", "9000.00", TODAY - timedelta(days=40), type="credit", category_id=work.id))
+    # Food is paid half from the account, half on the card.
+    for n in (10, 40, 70):
+        session.add(_tx(user_id, ws, checking, f"MARKET {n}", f"{100 + n}.00", TODAY - timedelta(days=n), category_id=food.id))
+        session.add(_card_tx(user_id, ws, card, f"BAKERY {n}", f"{100 + n}.00", TODAY - timedelta(days=n), category_id=food.id))
+    # Spending outside the budget, from the account.
+    for n in (15, 45, 75):
+        session.add(_tx(user_id, ws, checking, f"SHOP {n}", "90.00", TODAY - timedelta(days=n)))
+    session.add(
+        RecurringTransaction(
+            id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, account_id=checking.id, category_id=homes.id,
+            description="Mortgage", amount=Decimal("2160.00"), currency="BRL", type="debit", frequency="monthly",
+            day_of_month=20, start_date=MONTH, next_occurrence=add_months(MONTH, 1).replace(day=20), is_active=True,
+        )
+    )
+    session.add_all([
+        _budget(user_id, ws, work, "9000.00"),
+        _budget(user_id, ws, homes, "3000.00"),
+        _budget(user_id, ws, food, "1000.00"),
+    ])
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    previous = plan.available_now
+    for month in plan.months:
+        assert month.start == previous.quantize(Decimal("0.01"))
+        ins = sum((line.due for line in month.sheet if line.direction == FlowDirectionEnum.INFLOW), Decimal(0))
+        outs = sum((line.due for line in month.sheet if line.direction == FlowDirectionEnum.OUTFLOW), Decimal(0))
+        cents = Decimal("0.01") * len(month.sheet)
+        assert abs(ins - month.inflow) <= cents and abs(outs - month.outflow) <= cents
+        previous = month.balance
+
+    later = plan.months[2]
+    by_key = {line.name: line for line in later.sheet}
+    assert by_key["Work income"].direction == FlowDirectionEnum.INFLOW
+    assert by_key["Work income"].due == Decimal("9000.00")
+    mortgages = by_key["Mortgages"]
+    assert [item.name for item in mortgages.dated] == ["Mortgage"]
+    assert abs(mortgages.due - Decimal("3000.00")) <= Decimal("0.02")
+    # The budget is what the accounts pay: the card's share is in its bill.
+    assert by_key["Food"].due == Decimal("1000.00")
+    # In the order of the person's own sheet: bills, then the budget, then the rest.
+    outs = [line.kind for line in later.sheet if line.direction == FlowDirectionEnum.OUTFLOW]
+    assert outs.index("bill") < outs.index("budget") < outs.index("outside")
+    kinds = {line.kind for line in later.sheet}
+    assert {"budget", "bill", "outside"} <= kinds
+    # What moved this month in a category with no budget: planned zero.
+    [unplanned] = [line for line in plan.months[0].sheet if line.kind == "unplanned"]
+    assert (unplanned.name, unplanned.planned, unplanned.done, unplanned.due) == (
+        "Eating out", Decimal("0"), Decimal("45.00"), Decimal("0"),
+    )
+    assert all(line.kind != "unplanned" for line in later.sheet)

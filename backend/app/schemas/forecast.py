@@ -164,6 +164,31 @@ class CashPlanCategoryAmount(BaseModel):
     amount: Decimal
 
 
+class CashPlanSheetItem(BaseModel):
+    """A flow with a day inside a line of the month's sheet."""
+
+    date: date
+    name: str
+    amount: Decimal
+
+
+class CashPlanDoneLine(BaseModel):
+    """Money that already came into or went out of the accounts this month:
+    a card bill paid (``kind`` "bill", named after the card) or a category.
+
+    A bill paid carries what that bill held, by category (``lines``); a
+    category that moved a large sum carries its transactions (``items``).
+    """
+
+    kind: str
+    name: Optional[str] = None
+    category_id: Optional[uuid.UUID] = None
+    direction: FlowDirectionEnum
+    amount: Decimal
+    lines: list[CashPlanCategoryAmount] = []
+    items: list[CashPlanSheetItem] = []
+
+
 class CashPlanBill(BaseModel):
     """A card bill paid from the accounts, and what it is made of.
 
@@ -180,14 +205,31 @@ class CashPlanBill(BaseModel):
     installments: Decimal
     subscriptions: Decimal
     typical: Decimal
-    # The part of a budget for a category usually paid on this card.
-    budgeted: Decimal = Decimal("0")
-    # The typical and budgeted parts, category by category.
+    # What the bill already holds, and its typical part, category by category.
+    posted_lines: list[CashPlanCategoryAmount] = []
     typical_lines: list[CashPlanCategoryAmount] = []
-    budgeted_lines: list[CashPlanCategoryAmount] = []
     estimated: bool
     # The card has no close and due days: its bill is placed on an assumed cycle.
     cycle_assumed: bool = False
+
+
+class CashPlanSheetLine(BaseModel):
+    """One line of a month read as a cash sheet (ADR 0080): a budgeted
+    category, a card bill, a dated flow outside the budget, what the
+    averages add outside the budget, or, in the month under way, a category
+    with no budget that already moved money (``unplanned``: planned zero).
+    ``due`` is what is still to come in or go out of the accounts that month;
+    their sum is the month's in and out."""
+
+    key: str
+    kind: str  # budget | bill | dated | outside | unplanned
+    name: Optional[str] = None
+    direction: FlowDirectionEnum
+    planned: Optional[Decimal] = None
+    done: Decimal = Decimal("0")
+    due: Decimal
+    dated: list[CashPlanSheetItem] = []
+    bill: Optional[CashPlanBill] = None
 
 
 class CashPlanBudgetLine(BaseModel):
@@ -244,6 +286,15 @@ class CashPlanMonth(BaseModel):
     balance: Decimal
     # The month already started: its flows count only from tomorrow on.
     partial: bool = False
+    # In the month already started, what came in and went out up to today.
+    done_inflow: Decimal = Decimal("0")
+    done_outflow: Decimal = Decimal("0")
+    done_lines: list[CashPlanDoneLine] = []
+    # The money the month starts from (today's in the month under way, the
+    # end of the month before after it) and its sheet: start + in − out is
+    # ``balance``.
+    start: Decimal = Decimal("0")
+    sheet: list[CashPlanSheetLine] = []
 
 
 class CashPlanResponse(BaseModel):
