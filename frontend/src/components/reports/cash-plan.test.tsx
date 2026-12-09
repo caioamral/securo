@@ -152,6 +152,33 @@ describe('CashPlanView', () => {
     expect(within(screen.getByTestId('cash-plan-bill')).getByText('Fun')).toBeInTheDocument()
   })
 
+  it('shows what already came and went in the month under way', async () => {
+    const months = plan().months.map((m, i) =>
+      i === 0
+        ? {
+            ...m,
+            done_inflow: '8000.00',
+            done_outflow: '1450.00',
+            done_lines: [
+              { kind: 'bill' as const, name: 'C6', direction: 'outflow' as const, amount: '1200.00' },
+              { kind: 'category' as const, name: 'Food', direction: 'outflow' as const, amount: '250.00' },
+            ],
+          }
+        : m,
+    )
+    api.recurring.cashPlan.mockResolvedValue(plan({ months }))
+    const { user } = renderWithProviders(<CashPlanView />)
+    await screen.findByTestId('cash-plan')
+
+    await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
+    expect(screen.getByText(t('cashPlan.alreadyOut', { amount: 'R$1,450.00' }))).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { expanded: false })[0])
+
+    const done = screen.getByTestId('cash-plan-done')
+    expect(done).toHaveTextContent(t('cashPlan.billPaid', { card: 'C6' }))
+    expect(done).toHaveTextContent('Food')
+  })
+
   it('asks for more months ahead', async () => {
     const { user } = renderWithProviders(<CashPlanView />)
     await screen.findByTestId('cash-plan')

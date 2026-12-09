@@ -39,6 +39,7 @@ from app.models.transaction import Transaction
 from app.models.workspace import Workspace
 from app.schemas.forecast import (
     CashPlanCategoryAmount,
+    CashPlanDoneLine,
     CardRecurringKindEnum,
     CashPlanBill,
     CashPlanBudgetLine,
@@ -233,6 +234,80 @@ def _habitual(spent_on: list[date], today: date) -> bool:
     three 30-day blocks of the averaging window, counted back from today."""
     block = TYPICAL_WINDOW_DAYS // HABIT_BLOCKS
     return len({min(((today - d).days - 1) // block, HABIT_BLOCKS - 1) for d in spent_on}) >= 2
+
+
+async def _month_so_far(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    currency: str,
+    month_start: date,
+    today: date,
+    liquid_ids: set[uuid.UUID],
+    cards: dict[uuid.UUID, "_Card"],
+    category_names: dict[uuid.UUID, str],
+    unconverted: set[str],
+) -> tuple[Decimal, Decimal, list[CashPlanDoneLine]]:
+    """What already came into and went out of the accounts this month, up to
+    today: the money itself, so a card's spending shows when its bill is paid.
+
+    A move between two of the accounts is neither. A bill paid to a known card
+    is named after the card; the rest is grouped by category.
+    """
+    if not liquid_ids:
+        return ZERO, ZERO, []
+    rows = (
+        await session.execute(
+            select(Transaction).where(
+                Transaction.workspace_id == workspace_id,
+                Transaction.account_id.in_(liquid_ids),
+                Transaction.source != "opening_balance",
+                Transaction.status == "posted",
+                Transaction.is_ignored.is_(False),
+                Transaction.date >= month_start,
+                Transaction.date <= today,
+            )
+        )
+    ).scalars().all()
+    pair_ids = {t.transfer_pair_id for t in rows if t.transfer_pair_id is not None}
+    other_side: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+    if pair_ids:
+        for pair_id, account_id in (
+            await session.execute(
+                select(Transaction.transfer_pair_id, Transaction.account_id).where(
+                    Transaction.workspace_id == workspace_id, Transaction.transfer_pair_id.in_(pair_ids)
+                )
+            )
+        ).all():
+            if pair_id is not None:
+                other_side[pair_id].add(account_id)
+    totals: dict[tuple[str, Optional[str], FlowDirectionEnum], Decimal] = defaultdict(Decimal)
+    for tx in rows:
+        accounts_in_pair = other_side.get(tx.transfer_pair_id, set()) if tx.transfer_pair_id else set()
+        if accounts_in_pair and accounts_in_pair <= liquid_ids:
+            continue  # from one account to another: no money came or went
+        value = await recurring_detector_service.amount_in_currency(session, tx, currency)
+        if value is None:
+            unconverted.add(tx.currency)
+            continue
+        direction = FlowDirectionEnum.INFLOW if tx.type == "credit" else FlowDirectionEnum.OUTFLOW
+        paid_card = next((a for a in accounts_in_pair if a in cards), None)
+        if paid_card is not None:
+            key = ("bill", cards[paid_card].name, direction)
+        elif _is_bill_payment(tx.payee or tx.description) and tx.category_id is None:
+            key = ("bill", None, direction)
+        else:
+            key = ("category", category_names.get(tx.category_id) if tx.category_id else None, direction)
+        totals[key] += value
+    came = sum((v for (_, _, d), v in totals.items() if d == FlowDirectionEnum.INFLOW), ZERO)
+    went = sum((v for (_, _, d), v in totals.items() if d == FlowDirectionEnum.OUTFLOW), ZERO)
+    lines = [
+        CashPlanDoneLine(kind=kind, name=name, direction=direction, amount=v.quantize(CENT))
+        for (kind, name, direction), v in sorted(
+            totals.items(), key=lambda kv: (kv[0][2] != FlowDirectionEnum.OUTFLOW, kv[0][0] != "bill", -kv[1])
+        )
+        if v.quantize(CENT) > 0
+    ]
+    return came.quantize(CENT), went.quantize(CENT), lines
 
 
 async def _in(session: AsyncSession, amount: Decimal, from_currency: str, currency: str, on: date) -> Optional[Decimal]:
@@ -808,6 +883,9 @@ async def build_cash_plan(
             first_negative = day
         day += timedelta(days=1)
 
+    done_in, done_out, done_lines = await _month_so_far(
+        session, workspace_id, currency, month_start, today, liquid_ids, cards, category_names, unconverted
+    )
     month_list: list[CashPlanMonth] = []
     for n in range(months):
         m = add_months(month_start, n)
@@ -826,6 +904,9 @@ async def build_cash_plan(
                 budget_lines=budget_lines.get(m, []),
                 balance=projected.get(_month_end(m), available).quantize(CENT),
                 partial=n == 0,
+                done_inflow=done_in if n == 0 else ZERO,
+                done_outflow=done_out if n == 0 else ZERO,
+                done_lines=done_lines if n == 0 else [],
             )
         )
 

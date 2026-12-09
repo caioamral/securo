@@ -3323,6 +3323,16 @@ export interface CashPlanMonth {
   typical_lines?: CashPlanCategoryAmount[]
   balance: string
   partial: boolean
+  done_inflow?: string
+  done_outflow?: string
+  done_lines?: CashPlanDoneLine[]
+}
+
+export interface CashPlanDoneLine {
+  kind: 'bill' | 'category'
+  name: string | null
+  direction: 'inflow' | 'outflow'
+  amount: string
 }
 
 export interface CashPlan {

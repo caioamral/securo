@@ -186,8 +186,18 @@ export function CashPlanView() {
                           {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                         </button>
                       </td>
-                      <td className="py-2 text-end tabular-nums text-emerald-700 dark:text-emerald-400">{Number(m.typical_income) > 0 && '~'}{money(m.inflow)}</td>
-                      <td className="py-2 text-end tabular-nums">~{money(m.outflow)}</td>
+                      <td className="py-2 text-end tabular-nums text-emerald-700 dark:text-emerald-400">
+                        {Number(m.typical_income) > 0 && '~'}{money(m.inflow)}
+                        {m.partial && Number(m.done_inflow ?? 0) > 0 && (
+                          <span className="block text-[11px] font-normal text-muted-foreground">{t('cashPlan.alreadyIn', { amount: money(m.done_inflow ?? '0') })}</span>
+                        )}
+                      </td>
+                      <td className="py-2 text-end tabular-nums">
+                        ~{money(m.outflow)}
+                        {m.partial && Number(m.done_outflow ?? 0) > 0 && (
+                          <span className="block text-[11px] text-muted-foreground">{t('cashPlan.alreadyOut', { amount: money(m.done_outflow ?? '0') })}</span>
+                        )}
+                      </td>
                       <td className={cn('py-2 text-end font-semibold tabular-nums', Number(m.balance) < 0 && 'text-rose-600 dark:text-rose-400')}>
                         {money(m.balance)}
                       </td>
@@ -196,6 +206,26 @@ export function CashPlanView() {
                       <tr>
                         <td colSpan={4} className="bg-muted/40 px-3 py-3">
                           <div className="space-y-3 text-xs">
+                            {(m.done_lines ?? []).length > 0 && (
+                              <div data-testid="cash-plan-done">
+                                <p className="font-medium">{t('cashPlan.soFar')}</p>
+                                <ul className="mt-1 space-y-0.5 ps-3 text-muted-foreground">
+                                  {(m.done_lines ?? []).map((line) => (
+                                    <li key={`${line.direction}-${line.kind}-${line.name}`} className="flex justify-between">
+                                      <span>
+                                        {line.kind === 'bill'
+                                          ? t('cashPlan.billPaid', { card: line.name ?? '' })
+                                          : (line.name ?? t('cashPlan.uncategorized'))}
+                                      </span>
+                                      <span className={cn('tabular-nums', line.direction === 'inflow' && 'text-emerald-700 dark:text-emerald-400')}>
+                                        {line.direction === 'inflow' ? '+' : '−'}{money(line.amount)}
+                                      </span>
+                                    </li>
+                                  ))}
+                                </ul>
+                                <p className="mt-1 text-[11px] text-muted-foreground">{t('cashPlan.soFarHint')}</p>
+                              </div>
+                            )}
                             {bills.map((b) => (
                               <BillBreakdown key={`${b.account_id}-${b.due_date}`} bill={b} money={money} dayOf={dayOf} />
                             ))}

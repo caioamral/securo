@@ -839,6 +839,11 @@
   },
   "dashboard": {
     "uncategorized": "Sem categoria",
+    "alreadyIn": "já entrou {{amount}}",
+    "alreadyOut": "já saiu {{amount}}",
+    "soFar": "Já aconteceu neste mês (até hoje)",
+    "billPaid": "Fatura {{card}} paga",
+    "soFarHint": "O dinheiro que entrou e saiu das contas. Compras no cartão aparecem quando a fatura é paga, e transferências entre suas contas não contam. Não entra em Entra e Sai, que mostram só o que falta até o fim do mês.",
     "title": "Painel",
     "greetingMorning": "Bom dia",
     "greetingAfternoon": "Boa tarde",

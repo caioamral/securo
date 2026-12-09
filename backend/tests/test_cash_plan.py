@@ -479,3 +479,36 @@ async def test_typical_figures_are_broken_down_by_category(session):
     assert sum(line.amount for line in bill.typical_lines) == bill.typical
     assert [line.category_name for line in bill.budgeted_lines] == ["Groceries"]
     assert abs(sum(line.amount for line in bill.budgeted_lines) - bill.budgeted) <= Decimal("0.02")
+
+
+@pytest.mark.asyncio
+async def test_the_month_so_far_shows_the_money_that_already_came_and_went(session):
+    user_id, ws, checking, savings, card = await _workspace(session)
+    today = date(2026, 11, 20)
+    food = _category(user_id, ws, "Food")
+    session.add(food)
+    session.add(_tx(user_id, ws, checking, "ACME", "8000.00", date(2026, 11, 1), type="credit"))
+    session.add(_tx(user_id, ws, checking, "MARKET", "250.00", date(2026, 11, 3), category_id=food.id))
+    # The card bill paid from the account, matched with the card's credit.
+    paid = uuid.uuid4()
+    session.add(_tx(user_id, ws, checking, "PAGAMENTO FATURA", "1200.00", date(2026, 11, 10), transfer_pair_id=paid))
+    session.add(_tx(user_id, ws, card, "PAGAMENTO RECEBIDO", "1200.00", date(2026, 11, 10), type="credit", transfer_pair_id=paid))
+    # A move between two accounts: no money came or went.
+    moved = uuid.uuid4()
+    session.add(_tx(user_id, ws, checking, "TED", "500.00", date(2026, 11, 12), transfer_pair_id=moved))
+    session.add(_tx(user_id, ws, savings, "TED", "500.00", date(2026, 11, 12), type="credit", transfer_pair_id=moved))
+    # Last month and after today: not this month so far.
+    session.add(_tx(user_id, ws, checking, "OLD", "90.00", date(2026, 10, 30), category_id=food.id))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=today)
+
+    month = plan.months[0]
+    assert month.done_inflow == Decimal("8000.00")
+    assert month.done_outflow == Decimal("1450.00")
+    assert [(line.kind, line.name, line.amount) for line in month.done_lines] == [
+        ("bill", "Card", Decimal("1200.00")),
+        ("category", "Food", Decimal("250.00")),
+        ("category", None, Decimal("8000.00")),
+    ]
+    assert plan.months[1].done_lines == []

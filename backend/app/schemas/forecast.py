@@ -164,6 +164,16 @@ class CashPlanCategoryAmount(BaseModel):
     amount: Decimal
 
 
+class CashPlanDoneLine(BaseModel):
+    """Money that already came into or went out of the accounts this month:
+    a card bill paid (``kind`` "bill", named after the card) or a category."""
+
+    kind: str
+    name: Optional[str] = None
+    direction: FlowDirectionEnum
+    amount: Decimal
+
+
 class CashPlanBill(BaseModel):
     """A card bill paid from the accounts, and what it is made of.
 
@@ -244,6 +254,10 @@ class CashPlanMonth(BaseModel):
     balance: Decimal
     # The month already started: its flows count only from tomorrow on.
     partial: bool = False
+    # In the month already started, what came in and went out up to today.
+    done_inflow: Decimal = Decimal("0")
+    done_outflow: Decimal = Decimal("0")
+    done_lines: list[CashPlanDoneLine] = []
 
 
 class CashPlanResponse(BaseModel):

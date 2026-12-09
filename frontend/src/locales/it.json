@@ -839,6 +839,11 @@
   },
   "dashboard": {
     "uncategorized": "Senza categoria",
+    "alreadyIn": "{{amount}} already in",
+    "alreadyOut": "{{amount}} already out",
+    "soFar": "Already happened this month (up to today)",
+    "billPaid": "{{card}} bill paid",
+    "soFarHint": "Money that came into and went out of the accounts. Card purchases show when their bill is paid, and moves between your accounts do not count. Not part of In and Out, which show only what is left until the end of the month.",
     "title": "Dashboard",
     "greetingMorning": "Buongiorno",
     "greetingAfternoon": "Buon pomeriggio",
