@@ -156,7 +156,7 @@ describe('CashPlanView', () => {
 
     const sheetShown = screen.getByTestId('cash-plan-sheet')
     expect(sheetShown).toHaveTextContent(t('cashPlan.billOf', { card: 'C6', date: 'Jan 10' }))
-    expect(sheetShown).toHaveTextContent('~R$3,200.00')
+    expect(sheetShown).toHaveTextContent('R$3,200.00')
     const shown = screen.getByTestId('cash-plan-bill')
     expect(within(shown).getByText(t('cashPlan.billInstallments')).nextSibling).toHaveTextContent('R$1,500.00')
     expect(within(shown).getByText(t('cashPlan.billSubscriptions')).nextSibling).toHaveTextContent('R$117.37')

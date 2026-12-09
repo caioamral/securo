@@ -471,7 +471,7 @@ async def test_spending_that_did_not_repeat_leaves_the_average(session):
     loan, food, repair, parking, service = (_category(user_id, ws, n) for n in names)
     session.add_all([loan, food, repair, parking, service])
     # Small and once: one of the many little things of every month, it stays.
-    session.add(_tx(user_id, ws, checking, "GARAGE PARK", "5.00", TODAY - timedelta(days=15), category_id=parking.id))
+    session.add(_tx(user_id, ws, checking, "GARAGE PARK", "2.00", TODAY - timedelta(days=15), category_id=parking.id))
     # Paid off within one month: not a habit.
     for n in (5, 12, 20):
         session.add(_tx(user_id, ws, checking, f"LOAN {n}", "5000.00", TODAY - timedelta(days=n), category_id=loan.id))
@@ -488,7 +488,7 @@ async def test_spending_that_did_not_repeat_leaves_the_average(session):
 
     plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
 
-    assert plan.daily_typical_spending == (Decimal("395") / TYPICAL_WINDOW_DAYS).quantize(Decimal("0.01"))
+    assert plan.daily_typical_spending == (Decimal("392") / TYPICAL_WINDOW_DAYS).quantize(Decimal("0.01"))
     assert plan.one_off_categories == ["Car service", "Personal loan", "Repair"]
     assert [(line.category_name, line.amount) for line in plan.one_off_lines] == [
         ("Personal loan", Decimal("15000.00")),
@@ -793,6 +793,24 @@ async def test_a_large_one_off_does_not_raise_the_bar_for_the_others(session):
     plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
 
     assert plan.one_off_categories == ["Personal loan", "Repair"]
+
+
+@pytest.mark.asyncio
+async def test_a_car_service_leaves_the_average_of_a_household_that_spends_a_lot(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    food, service, gifts = (_category(user_id, ws, n) for n in ("Food", "Car service", "Gifts"))
+    session.add_all([food, service, gifts])
+    # R$ 30,000 a month of habitual spending: 2% of the window was R$ 1,800.
+    for n in (5, 35, 65):
+        session.add(_tx(user_id, ws, checking, f"MARKET {n}", "30000.00", TODAY - timedelta(days=n), category_id=food.id))
+    session.add(_tx(user_id, ws, checking, "AUTO SERVICE", "1700.00", TODAY - timedelta(days=20), category_id=service.id))
+    # A small gift once still stays: the "there is always something".
+    session.add(_tx(user_id, ws, checking, "GIFT SHOP", "30.00", TODAY - timedelta(days=40), category_id=gifts.id))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    assert plan.one_off_categories == ["Car service"]
 
 
 @pytest.mark.asyncio
