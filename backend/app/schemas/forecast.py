@@ -209,9 +209,14 @@ class CashPlanBill(BaseModel):
     # The card part of the budget still to be spent in this bill's cycle:
     # it stands for those categories' typical spending.
     budgeted: Decimal = Decimal("0")
-    # What the bill already holds, its typical part and its budget part,
-    # category by category.
+    # The part of ``posted`` that is installments the bank already put on
+    # this bill, so a bill reads the same whether its installments are
+    # already posted or still projected (``installments``).
+    posted_installments: Decimal = Decimal("0")
+    # What the bill already holds (outside its posted installments), its
+    # typical part and its budget part, category by category.
     posted_lines: list[CashPlanCategoryAmount] = []
+    posted_installment_lines: list[CashPlanCategoryAmount] = []
     typical_lines: list[CashPlanCategoryAmount] = []
     budgeted_lines: list[CashPlanCategoryAmount] = []
     estimated: bool

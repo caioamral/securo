@@ -246,7 +246,8 @@ function BudgetSplit({ line, money }: { line: CashPlanSheetLine; money: Money })
 export function BillParts({ bill, money }: { bill: CashPlanBill; money: Money }) {
   const { t } = useTranslation()
   const parts: [string, string, CashPlanCategoryAmount[]?][] = [
-    [t('cashPlan.billPosted'), bill.posted, bill.posted_lines],
+    [t('cashPlan.billPosted'), String(Number(bill.posted) - Number(bill.posted_installments ?? 0)), bill.posted_lines],
+    [t('cashPlan.billPostedInstallments'), bill.posted_installments ?? '0', bill.posted_installment_lines],
     [t('cashPlan.billInstallments'), bill.installments],
     [t('cashPlan.billSubscriptions'), bill.subscriptions],
     [t('cashPlan.billTypical'), bill.typical, bill.typical_lines],

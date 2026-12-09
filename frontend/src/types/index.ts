@@ -3285,7 +3285,9 @@ export interface CashPlanBill {
   subscriptions: string
   typical: string
   budgeted?: string
+  posted_installments?: string
   posted_lines?: CashPlanCategoryAmount[]
+  posted_installment_lines?: CashPlanCategoryAmount[]
   typical_lines?: CashPlanCategoryAmount[]
   budgeted_lines?: CashPlanCategoryAmount[]
   estimated: boolean

@@ -471,7 +471,7 @@ async def test_spending_that_did_not_repeat_leaves_the_average(session):
     loan, food, repair, parking, service = (_category(user_id, ws, n) for n in names)
     session.add_all([loan, food, repair, parking, service])
     # Small and once: one of the many little things of every month, it stays.
-    session.add(_tx(user_id, ws, checking, "GARAGE PARK", "20.00", TODAY - timedelta(days=15), category_id=parking.id))
+    session.add(_tx(user_id, ws, checking, "GARAGE PARK", "5.00", TODAY - timedelta(days=15), category_id=parking.id))
     # Paid off within one month: not a habit.
     for n in (5, 12, 20):
         session.add(_tx(user_id, ws, checking, f"LOAN {n}", "5000.00", TODAY - timedelta(days=n), category_id=loan.id))
@@ -488,7 +488,7 @@ async def test_spending_that_did_not_repeat_leaves_the_average(session):
 
     plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
 
-    assert plan.daily_typical_spending == (Decimal("410") / TYPICAL_WINDOW_DAYS).quantize(Decimal("0.01"))
+    assert plan.daily_typical_spending == (Decimal("395") / TYPICAL_WINDOW_DAYS).quantize(Decimal("0.01"))
     assert plan.one_off_categories == ["Car service", "Personal loan", "Repair"]
     assert [(line.category_name, line.amount) for line in plan.one_off_lines] == [
         ("Personal loan", Decimal("15000.00")),
@@ -684,3 +684,69 @@ async def test_each_month_reads_as_a_cash_sheet(session):
         "Eating out", Decimal("0"), Decimal("45.00"), Decimal("0"),
     )
     assert all(line.kind != "unplanned" for line in later.sheet)
+
+
+@pytest.mark.asyncio
+async def test_a_large_one_off_does_not_raise_the_bar_for_the_others(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    loan, food, repair = (_category(user_id, ws, n) for n in ("Personal loan", "Food", "Repair"))
+    session.add_all([loan, food, repair])
+    session.add(_tx(user_id, ws, checking, "LOAN", "40000.00", TODAY - timedelta(days=20), category_id=loan.id))
+    for name, n in (("MARKET", 10), ("BAKERY", 45), ("GROCER", 70)):
+        session.add(_tx(user_id, ws, checking, name, "3000.00", TODAY - timedelta(days=n), category_id=food.id))
+    # Most of it one repair, a part bought a month later: 2% of everything
+    # (the loan included) would keep it in the average.
+    session.add(_tx(user_id, ws, checking, "GARAGE", "850.00", TODAY - timedelta(days=60), category_id=repair.id))
+    session.add(_tx(user_id, ws, checking, "PARTS", "100.00", TODAY - timedelta(days=25), category_id=repair.id))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    assert plan.one_off_categories == ["Personal loan", "Repair"]
+
+
+@pytest.mark.asyncio
+async def test_a_budget_set_to_zero_plans_nothing_for_its_category(session):
+    from app.models.budget import Budget
+
+    user_id, ws, checking, _, card = await _workspace(session)
+    today = date(2026, 12, 9)
+    rent, cleaning = _category(user_id, ws, "Rent"), _category(user_id, ws, "Cleaning")
+    session.add_all([rent, cleaning])
+    for n in (10, 40, 70):
+        session.add(_tx(user_id, ws, checking, f"RENT {n}", "3000.00", today - timedelta(days=n), category_id=rent.id))
+        session.add(_card_tx(user_id, ws, card, f"CLEANER {n}", "300.00", today - timedelta(days=n), category_id=cleaning.id))
+    # Rent budgeted until January, taken out of the budget from February;
+    # cleaning taken out from now on.
+    session.add_all([
+        Budget(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, category_id=rent.id, amount=Decimal("3000"),
+               month=date(2026, 12, 1), is_recurring=True, currency="BRL"),
+        Budget(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, category_id=rent.id, amount=Decimal("0"),
+               month=date(2027, 2, 1), is_recurring=True, currency="BRL"),
+        Budget(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, category_id=cleaning.id, amount=Decimal("0"),
+               month=date(2026, 12, 1), is_recurring=True, currency="BRL"),
+    ])
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=today)
+
+    by_month = {m.month: m for m in plan.months}
+    for month in (date(2027, 2, 1), date(2027, 3, 1)):
+        assert not [line for line in by_month[month].typical_lines if line.category_name in ("Rent", "Cleaning")]
+    assert any(line.name == "Rent" and line.kind == "budget" for line in by_month[date(2027, 1, 1)].sheet)
+    assert all(not b.typical_lines or "Cleaning" not in {line.category_name for line in b.typical_lines} for b in plan.bills)
+
+
+@pytest.mark.asyncio
+async def test_a_bill_tells_its_posted_installments_apart(session):
+    user_id, ws, _, _, card = await _workspace(session)
+    session.add(_card_tx(user_id, ws, card, "MAGAZINE 2/6", "300.00", TODAY - timedelta(days=1)))
+    session.add(_card_tx(user_id, ws, card, "BAKERY", "50.00", TODAY - timedelta(days=1)))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    [bill] = [b for b in plan.bills if b.due_date == compute_effective_date(TODAY - timedelta(days=1), CLOSE_DAY, DUE_DAY)]
+    assert bill.posted == Decimal("350.00")
+    assert bill.posted_installments == Decimal("300.00")
+    assert sum(line.amount for line in bill.posted_lines) == Decimal("50.00")
