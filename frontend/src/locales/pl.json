@@ -5760,7 +5760,7 @@
     "leftHow": "What I have + still to come in − still to pay",
     "colPlanned": "Budgeted",
     "colDoneIn": "Already in",
-    "colDoneOut": "Already paid",
+    "colDoneOut": "Already spent",
     "colDue": "Still due",
     "nothingDue": "Nothing",
     "outsideIn": "Income outside the budget",
@@ -5770,6 +5770,6 @@
     "tagDated": "dated",
     "tagAverage": "average",
     "withDate": "dated: {{items}}",
-    "onCard": "of which ~{{amount}} goes on the card bill"
+    "onCard": "not in “still to pay”: ~{{amount}} still to be spent on the card goes on its bill"
   }
 }

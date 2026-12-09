@@ -5603,7 +5603,7 @@
     "leftHow": "O que tenho + falta entrar − falta pagar",
     "colPlanned": "Orçado",
     "colDoneIn": "Já entrou",
-    "colDoneOut": "Já pago",
+    "colDoneOut": "Já gasto",
     "colDue": "Falta",
     "nothingDue": "Nada",
     "outsideIn": "Entradas fora do orçamento",
@@ -5613,6 +5613,6 @@
     "tagDated": "com data",
     "tagAverage": "média",
     "withDate": "com data: {{items}}",
-    "onCard": "dos quais ~{{amount}} vão na fatura do cartão"
+    "onCard": "fora do “falta”: ~{{amount}} que ainda vão ser gastos no cartão entram na fatura"
   }
 }
