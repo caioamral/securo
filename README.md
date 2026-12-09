@@ -95,6 +95,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-09 · [#43](https://github.com/caioamral/securo/pull/43) · Pull requests merged with squash.** `AGENTS.md` now says every pull request in this fork is merged with squash, one commit per pull request titled after it, and no longer asks to delete the merged branch, which GitHub does on its own. No change to the app.
+
 **2026-12-09 · [#41](https://github.com/caioamral/securo/pull/41) · Card bills: each bill opened, card by card.** A new Bills tab on the recurring page lists each card's bills, the closed ones of the last year, the open one and the next ones, and opens one: installments and subscriptions already charged and still expected before it closes, one-off purchases and refunds, split by category, beside the bank's own total when the connection sends bills.
 
 **2026-12-09 · [#40](https://github.com/caioamral/securo/pull/40) · Orçado × Realizado: month arrows beside the cards.** In the category detail window, the arrows that change the month now sit on both sides of the "previous months" cards instead of the header, where they were easy to miss.

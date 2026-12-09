@@ -187,4 +187,4 @@ Passos para verificar, e quais testes foram rodados.
 
 ### Merge
 
-- Quando o mantenedor pedir o merge, use squash ou merge conforme ele indicar e **exclua a branch mergeada** em seguida (`gh api -X DELETE repos/caioamral/securo/git/refs/heads/<branch>`).
+- Quando o mantenedor pedir o merge, use sempre **squash**, com o título da PR como título do commit. O GitHub exclui a branch mergeada sozinho.
