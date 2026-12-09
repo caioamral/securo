@@ -96,6 +96,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-09 · [#47](https://github.com/caioamral/securo/pull/47) · Installments: paid when the bill is due.** An installment now counts as paid only once the bill it lands in comes due, not on the day the card charged it. A last installment charged on Dec 7 that is due on the January bill keeps its purchase in Installments (as "11 of 12", ending in January) and counts towards what is already committed in January, instead of vanishing as finished.
+
 **2026-12-09 · [#46](https://github.com/caioamral/securo/pull/46) · Categorization agent: minimum confidence and a "don't know" category.** In apply mode the agent now sets a category only when its confidence reaches a minimum you choose (say 90%); anything less sure, or unanswered, goes to a "don't know" category you pick, so a few hundred new card transactions are filed in one pass with the doubtful ones gathered in one place to review. "Categorize older ones" also keeps going by itself, 200 at a time, until the whole history is read. Off by default (minimum 0): nothing changes until you set it.
 
 **2026-12-09 · [#45](https://github.com/caioamral/securo/pull/45) · Plugin tests pass when the suite runs as root.** Nothing changes in the app. Run as root (a cloud or dev container), the backend's plugin tests failed because each plugin ran as a user of its own that could not reach the test's files; the tests now run plugins as the test's own user, as CI already does.
