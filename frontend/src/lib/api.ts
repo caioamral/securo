@@ -13,6 +13,7 @@ import type {
   IncomeConsumption,
   CashPlan,
   InstallmentOverviewResponse,
+  CardBillsResponse,
   AppNotificationList,
   NotificationPreference,
   User,
@@ -1620,6 +1621,11 @@ export const recurring = {
   /** Installment purchases still being paid, months ahead, and loans. */
   installments: async (): Promise<InstallmentOverviewResponse> => {
     const { data } = await api.get('/forecast/installments')
+    return data
+  },
+  /** Each card's bills, and one opened (by card and due date; default: the open bill of the first card). */
+  cardBills: async (accountId?: string, dueDate?: string): Promise<CardBillsResponse> => {
+    const { data } = await api.get('/forecast/card-bills', { params: { account_id: accountId, due_date: dueDate } })
     return data
   },
   /** Name an installment purchase or a card subscription; blank clears the name. */

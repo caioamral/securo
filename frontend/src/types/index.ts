@@ -1565,6 +1565,64 @@ export interface InstallmentOverviewResponse {
   unconverted_currencies: string[]
 }
 
+export type CardBillLineKind = 'installment' | 'subscription' | 'one_off' | 'credit'
+export type CardBillStatus = 'closed' | 'open' | 'future'
+
+export interface CardBillLine {
+  kind: CardBillLineKind
+  status: 'charged' | 'upcoming'
+  date: string
+  description: string
+  display_name?: string | null
+  category_id: string | null
+  /** Workspace currency; a credit (refund) is negative. */
+  amount: string
+  installment_number: number | null
+  total_installments: number | null
+  transaction_id: string | null
+}
+
+export interface CardBillKinds {
+  installments_charged: string
+  installments_upcoming: string
+  subscriptions_charged: string
+  subscriptions_upcoming: string
+  one_off: string
+  credits: string
+  total: string
+}
+
+export interface CardBillCategory extends CardBillKinds {
+  category_id: string | null
+}
+
+export interface CardBillSummary {
+  due_date: string
+  close_date: string
+  status: CardBillStatus
+  charged_total: string
+  upcoming_total: string
+  projected_total: string
+  bank_total: string | null
+}
+
+export interface CardBillDetail extends CardBillSummary {
+  period_start: string
+  period_end: string
+  totals: CardBillKinds
+  categories: CardBillCategory[]
+  lines: CardBillLine[]
+}
+
+export interface CardBillsResponse {
+  workspace_id: string
+  currency: string
+  cards: { account_id: string; name: string; currency: string; assumed_cycle: boolean; bills: CardBillSummary[] }[]
+  account_id: string | null
+  bill: CardBillDetail | null
+  unconverted_currencies: string[]
+}
+
 export interface CardRecurringResponse {
   workspace_id: string
   currency: string

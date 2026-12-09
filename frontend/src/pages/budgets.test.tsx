@@ -179,6 +179,7 @@ describe('Budget settings page', () => {
     await user.type(rentInput, '950')
     await user.click(screen.getByRole('button', { name: t('budgets.repeatEveryMonthFor', { category: 'Archived utilities' }) }))
     await user.click(screen.getByRole('button', { name: t('common.save') }))
+    await user.click(await screen.findByRole('button', { name: t('budgets.scopeFollowing') }))
 
     await waitFor(() => {
       expect(api.budgets.create).toHaveBeenCalledWith({ category_id: 'hidden', amount: 120, card_amount: 0, month: '2026-10-01', is_recurring: false })
@@ -186,6 +187,45 @@ describe('Budget settings page', () => {
     })
     expect(api.budgets.update).toHaveBeenCalledWith('b-rent', { amount: 950, card_amount: 0, effective_month: '2026-10-01' })
     expect(api.budgets.delete).not.toHaveBeenCalledWith('b-food-zero')
+  })
+
+  it('asks whether an edited limit is only for this month and saves it as an override', async () => {
+    const { user } = renderWithProviders(<BudgetsPage />)
+    const rentInput = await screen.findByRole('textbox', { name: t('budgets.accountsFor', { category: 'Rent' }) })
+    await user.clear(rentInput)
+    await user.type(rentInput, '950')
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+    expect(api.budgets.update).not.toHaveBeenCalled()
+    await user.click(await screen.findByRole('button', { name: t('budgets.scopeThisMonth') }))
+
+    await waitFor(() => expect(api.budgets.create).toHaveBeenCalledWith({ category_id: 'rent', amount: 950, card_amount: 0, month: '2026-10-01', is_recurring: false }))
+    // The recurring rent keeps running for the months after.
+    expect(api.budgets.update).not.toHaveBeenCalled()
+    expect(api.budgets.delete).not.toHaveBeenCalled()
+  })
+
+  it('asks once for several edited limits and leaves a row with its own repeat switch out of the question', async () => {
+    const { user } = renderWithProviders(<BudgetsPage />)
+    const rentInput = await screen.findByRole('textbox', { name: t('budgets.accountsFor', { category: 'Rent' }) })
+    await user.clear(rentInput)
+    await user.type(rentInput, '950')
+    await user.type(await screen.findByRole('textbox', { name: t('budgets.accountsFor', { category: 'Groceries' }) }), '400')
+    await user.click(screen.getByRole('button', { name: t('budgets.repeatEveryMonthFor', { category: 'Archived utilities' }) }))
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/Rent, Groceries/)).toBeInTheDocument()
+    expect(within(dialog).queryByText(/Archived utilities/)).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: t('budgets.scopeThisMonth') }))
+
+    await waitFor(() => {
+      expect(api.budgets.create).toHaveBeenCalledWith({ category_id: 'rent', amount: 950, card_amount: 0, month: '2026-10-01', is_recurring: false })
+      expect(api.budgets.create).toHaveBeenCalledWith({ category_id: 'food', amount: 400, card_amount: 0, month: '2026-10-01', is_recurring: false })
+      // The switched-off row follows its own switch: it stops repeating after this month.
+      expect(api.budgets.update).toHaveBeenCalledWith('b-hidden', { amount: 0, effective_month: '2026-11-01' })
+    })
+    expect(api.budgets.update).not.toHaveBeenCalledWith('b-rent', expect.anything())
+    expect(api.budgets.update).not.toHaveBeenCalledWith('b-food-zero', expect.anything())
   })
 
   it('shows the limit error a rejected save answers with, in the page language', async () => {
@@ -208,6 +248,7 @@ describe('Budget settings page', () => {
     await user.clear(rentInput)
     await user.type(rentInput, '99999999999999')
     await user.click(screen.getByRole('button', { name: t('common.save') }))
+    await user.click(await screen.findByRole('button', { name: t('budgets.scopeFollowing') }))
 
     await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(t('budgets.amountTooLarge')))
     expect(await screen.findByText(t('budgets.amountTooLarge'))).toBeInTheDocument()
@@ -257,6 +298,7 @@ describe('The two amounts of a budget', () => {
     await user.type(cardInput('Groceries'), '400')
     expect(screen.getByText(t('budgets.total', { amount: '$1,470.00' }))).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: t('common.save') }))
+    await user.click(await screen.findByRole('button', { name: t('budgets.scopeFollowing') }))
 
     await waitFor(() => {
       expect(api.budgets.update).toHaveBeenCalledWith('b-rent', { amount: 950, card_amount: 250, effective_month: selectedMonth })
