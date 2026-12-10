@@ -98,7 +98,7 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
-**2026-12-10 · [#67](https://github.com/caioamral/securo/pull/67) · Contributor rules: clean up after a merge.** The pull request rules in `AGENTS.md` now ask contributors and their coding agents to remove the local worktrees and branches they created once a pull request is merged. No change to the app.
+**2026-12-10 · [#67](https://github.com/caioamral/securo/pull/67) · Contributor rules: clean up after a merge.** The pull request rules in `AGENTS.md` now ask contributors and their coding agents to remove the local worktrees and branches they created once a pull request is merged, and to hand the maintainer the command that pulls `main` and rebuilds the local stack. No change to the app.
 
 **2026-12-10 · [#62](https://github.com/caioamral/securo/pull/62) · Single container: the whole app in one service.** A new image, `deploy/single/Dockerfile`, runs the API, the frontend it serves, and the Celery worker and beat in one container, so Securo can live on a host that runs a single service, with Postgres and Redis outside. It applies the migrations on start, runs tasks one at a time, and starts the worker and its beat again together if either stops, so a job is never scheduled twice. About 370 MiB at rest. The Compose setup is unchanged.
 

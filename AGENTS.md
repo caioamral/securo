@@ -192,3 +192,4 @@ Passos para verificar, e quais testes foram rodados.
 
 - Quando o mantenedor pedir o merge, use sempre **squash**, com o título da PR como título do commit. O GitHub exclui a branch mergeada sozinho.
 - Depois do merge, remova o que você criou localmente: as worktrees (`git worktree remove`) e as branches locais (`git branch -D`), incluindo as de capturas de tela. A branch remota o GitHub já exclui. Não apague nada que você não criou.
+- Ao fim de cada PR, passe ao mantenedor o comando para atualizar e reconstruir a instância local: `git checkout main && git pull origin main && docker compose up --build -d`. Se a PR traz migration, antes `docker compose run --rm migrate`; se mexe no worker, depois `docker compose restart celery-worker`.
