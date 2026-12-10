@@ -3127,7 +3127,8 @@
     "purchasesCount_other": "{{count}} purchases",
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
-    "nameError": "Could not save the name."
+    "nameError": "Could not save the name.",
+    "tabHabits": "習慣"
   },
   "splitGroups": {
     "searchPlaceholder": "グループを検索...",
@@ -6010,5 +6011,28 @@
     "statusCheaper": "値下がり",
     "statusSaved": "貯蓄済み",
     "achievedRule": "数えるのは確かめられるものだけです：解約して請求が止まったサブスク、安くなったサブスク、終わってお金を貯めた分割払い。食費や娯楽の節約はここではなく「差異」に表示されます。"
+  },
+  "habits": {
+    "intro": "習慣とは、同じ店やブランドでの頻繁な支出で、金額が変わるものです。購入が2か月あると表示され、3か月で確定になります。",
+    "none": "習慣はまだありません。2か月以上購入があるブランドがここに表示されます。",
+    "summaryLabel": "月平均",
+    "summaryChip": "有効 {{active}} 件・形成中 {{emerging}} 件",
+    "spentLabel": "直近12か月の支出",
+    "avgTicket": "平均単価: {{amount}}",
+    "confirmed": "確定",
+    "emerging": "形成中",
+    "platform": "プラットフォーム",
+    "meta": "購入: {{count}}件 · 月数: {{months}} · 平均単価: {{ticket}} · 最終: {{date}}",
+    "soFar": "これまでに{{amount}}",
+    "alsoAs": "別名: {{names}}",
+    "filterAll": "すべて",
+    "filterConfirmed": "確定",
+    "filterEmerging": "形成中",
+    "sortBy": "並べ替え",
+    "sortValue": "金額",
+    "sortName": "名前",
+    "sortLast": "最終購入",
+    "notThis": "これではない",
+    "hiddenNote": "非表示にした行はこのブラウザにのみ保存されます。"
   }
 }

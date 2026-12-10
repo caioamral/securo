@@ -3129,7 +3129,8 @@
     "purchasesCount_other": "{{count}} purchases",
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
-    "nameError": "Could not save the name."
+    "nameError": "Could not save the name.",
+    "tabHabits": "Gewoontes"
   },
   "splitGroups": {
     "searchPlaceholder": "Groepen zoeken...",
@@ -6012,5 +6013,28 @@
     "statusCheaper": "Goedkoper",
     "statusSaved": "Opzijgezet",
     "achievedRule": "Alleen wat aantoonbaar is telt: een opgezegd abonnement dat niet meer afschrijft, een abonnement dat goedkoper werd en een afgelopen termijnbetaling waarvan het geld opzij is gezet. Bezuinigen op boodschappen of vrije tijd staat bij Afwijkingen, niet hier."
+  },
+  "habits": {
+    "intro": "Gewoontes zijn frequente uitgaven bij hetzelfde merk, met wisselende bedragen. Een merk verschijnt vanaf 2 maanden met aankopen en is bevestigd vanaf 3.",
+    "none": "Nog geen gewoontes. Een merk verschijnt hier zodra het aankopen heeft in minstens 2 maanden.",
+    "summaryLabel": "Gemiddeld per maand",
+    "summaryChip": "{{active}} actief · {{emerging}} ontstaand",
+    "spentLabel": "Uitgegeven in de afgelopen 12 maanden",
+    "avgTicket": "Gemiddeld bonbedrag: {{amount}}",
+    "confirmed": "Bevestigd",
+    "emerging": "Ontstaand",
+    "platform": "Platform",
+    "meta": "Aankopen: {{count}} · Maanden: {{months}} · Gemiddeld bonbedrag: {{ticket}} · Laatste: {{date}}",
+    "soFar": "{{amount}} tot nu toe",
+    "alsoAs": "Verschijnt ook als: {{names}}",
+    "filterAll": "Alle",
+    "filterConfirmed": "Bevestigd",
+    "filterEmerging": "Ontstaand",
+    "sortBy": "Sorteren op",
+    "sortValue": "Bedrag",
+    "sortName": "Naam",
+    "sortLast": "Laatste aankoop",
+    "notThis": "Niet dit",
+    "hiddenNote": "Verborgen rijen worden alleen in deze browser bewaard."
   }
 }

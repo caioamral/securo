@@ -3127,7 +3127,8 @@
     "purchasesCount_other": "{{count}} purchases",
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
-    "nameError": "Could not save the name."
+    "nameError": "Could not save the name.",
+    "tabHabits": "习惯"
   },
   "splitGroups": {
     "searchPlaceholder": "搜索群组…",
@@ -6010,5 +6011,28 @@
     "statusCheaper": "更便宜",
     "statusSaved": "已存下",
     "achievedRule": "只计算能够证实的部分：已取消且不再扣费的订阅、降价的订阅，以及已结束且钱已存下的分期。在买菜或娱乐上的节省显示在“偏差”中，而不在这里。"
+  },
+  "habits": {
+    "intro": "习惯是指在同一品牌的频繁消费，金额有所变化。品牌有 2 个月的购买记录即会显示，满 3 个月则确认。",
+    "none": "暂无习惯。品牌至少在 2 个月内有购买记录后会显示在这里。",
+    "summaryLabel": "月均",
+    "summaryChip": "{{active}} 个活跃 · {{emerging}} 个形成中",
+    "spentLabel": "近 12 个月支出",
+    "avgTicket": "平均单笔：{{amount}}",
+    "confirmed": "已确认",
+    "emerging": "形成中",
+    "platform": "平台",
+    "meta": "购买：{{count}} 次 · 月数：{{months}} · 平均单笔：{{ticket}} · 最近：{{date}}",
+    "soFar": "目前已花 {{amount}}",
+    "alsoAs": "也显示为：{{names}}",
+    "filterAll": "全部",
+    "filterConfirmed": "已确认",
+    "filterEmerging": "形成中",
+    "sortBy": "排序方式",
+    "sortValue": "金额",
+    "sortName": "名称",
+    "sortLast": "最近购买",
+    "notThis": "不是这个",
+    "hiddenNote": "隐藏的行只保存在此浏览器中。"
   }
 }

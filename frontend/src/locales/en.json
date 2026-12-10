@@ -3127,7 +3127,8 @@
     "purchasesCount_other": "{{count}} purchases",
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
-    "nameError": "Could not save the name."
+    "nameError": "Could not save the name.",
+    "tabHabits": "Habits"
   },
   "splitGroups": {
     "searchPlaceholder": "Search groups...",
@@ -6010,5 +6011,28 @@
     "statusCheaper": "Cheaper",
     "statusSaved": "Kept",
     "achievedRule": "Only what can be proven counts: a cancelled subscription that stopped charging, a subscription that got cheaper and an ended installment whose money was kept. Cutting groceries or leisure shows in Deviations, not here."
+  },
+  "habits": {
+    "intro": "Habits are frequent spending at the same brand, with amounts that vary. A brand shows from 2 months of purchases and is confirmed from 3.",
+    "none": "No habits yet. A brand appears here once it has purchases in at least 2 months.",
+    "summaryLabel": "Average per month",
+    "summaryChip": "{{active}} active · {{emerging}} emerging",
+    "spentLabel": "Spent in the last 12 months",
+    "avgTicket": "Average ticket: {{amount}}",
+    "confirmed": "Confirmed",
+    "emerging": "Emerging",
+    "platform": "Platform",
+    "meta": "Purchases: {{count}} · Months: {{months}} · Average ticket: {{ticket}} · Last: {{date}}",
+    "soFar": "{{amount}} so far",
+    "alsoAs": "Also appears as: {{names}}",
+    "filterAll": "All",
+    "filterConfirmed": "Confirmed",
+    "filterEmerging": "Emerging",
+    "sortBy": "Sort by",
+    "sortValue": "Value",
+    "sortName": "Name",
+    "sortLast": "Last purchase",
+    "notThis": "Not this",
+    "hiddenNote": "Hidden rows are kept only in this browser."
   }
 }

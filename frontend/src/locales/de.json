@@ -3128,7 +3128,8 @@
     "purchasesCount_other": "{{count}} purchases",
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
-    "nameError": "Could not save the name."
+    "nameError": "Could not save the name.",
+    "tabHabits": "Gewohnheiten"
   },
   "splitGroups": {
     "searchPlaceholder": "Gruppen suchen...",
@@ -6011,5 +6012,28 @@
     "statusCheaper": "Günstiger",
     "statusSaved": "Zurückgelegt",
     "achievedRule": "Es zählt nur, was sich belegen lässt: ein gekündigtes Abo, das nicht mehr abbucht, ein Abo, das günstiger wurde, und eine beendete Ratenzahlung, deren Geld zurückgelegt wurde. Einsparungen bei Lebensmitteln oder Freizeit erscheinen unter Abweichungen, nicht hier."
+  },
+  "habits": {
+    "intro": "Gewohnheiten sind häufige Ausgaben bei derselben Marke mit schwankenden Beträgen. Eine Marke erscheint ab 2 Monaten mit Käufen und gilt ab 3 als bestätigt.",
+    "none": "Noch keine Gewohnheiten. Eine Marke erscheint hier, sobald sie in mindestens 2 Monaten Käufe hat.",
+    "summaryLabel": "Durchschnitt pro Monat",
+    "summaryChip": "{{active}} aktiv · {{emerging}} entstehend",
+    "spentLabel": "Ausgegeben in den letzten 12 Monaten",
+    "avgTicket": "Durchschnittlicher Bon: {{amount}}",
+    "confirmed": "Bestätigt",
+    "emerging": "Entstehend",
+    "platform": "Plattform",
+    "meta": "Käufe: {{count}} · Monate: {{months}} · Durchschnittlicher Bon: {{ticket}} · Letzter: {{date}}",
+    "soFar": "{{amount}} bisher",
+    "alsoAs": "Erscheint auch als: {{names}}",
+    "filterAll": "Alle",
+    "filterConfirmed": "Bestätigt",
+    "filterEmerging": "Entstehend",
+    "sortBy": "Sortieren nach",
+    "sortValue": "Betrag",
+    "sortName": "Name",
+    "sortLast": "Letzter Kauf",
+    "notThis": "Nicht das",
+    "hiddenNote": "Ausgeblendete Zeilen werden nur in diesem Browser gespeichert."
   }
 }

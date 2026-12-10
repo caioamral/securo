@@ -3136,7 +3136,8 @@
     "purchasesCount_other": "{{count}} purchases",
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
-    "nameError": "Could not save the name."
+    "nameError": "Could not save the name.",
+    "tabHabits": "Habitudes"
   },
   "splitGroups": {
     "searchPlaceholder": "Rechercher des groupes...",
@@ -6036,5 +6037,28 @@
     "statusCheaper": "Moins cher",
     "statusSaved": "Mis de côté",
     "achievedRule": "Seul ce qui se prouve compte : un abonnement résilié qui ne prélève plus, un abonnement devenu moins cher et un paiement échelonné terminé dont l'argent a été mis de côté. Réduire les courses ou les loisirs apparaît dans Écarts, pas ici."
+  },
+  "habits": {
+    "intro": "Les habitudes sont des dépenses fréquentes chez la même enseigne, avec des montants variables. Une enseigne apparaît dès 2 mois d'achats et est confirmée à 3.",
+    "none": "Aucune habitude pour l'instant. Une enseigne apparaît ici dès qu'elle a des achats sur au moins 2 mois.",
+    "summaryLabel": "Moyenne par mois",
+    "summaryChip": "{{active}} actives · {{emerging}} émergentes",
+    "spentLabel": "Dépensé ces 12 derniers mois",
+    "avgTicket": "Panier moyen : {{amount}}",
+    "confirmed": "Confirmée",
+    "emerging": "Émergente",
+    "platform": "Plateforme",
+    "meta": "Achats : {{count}} · Mois : {{months}} · Panier moyen : {{ticket}} · Dernier : {{date}}",
+    "soFar": "{{amount}} jusqu'ici",
+    "alsoAs": "Apparaît aussi comme : {{names}}",
+    "filterAll": "Toutes",
+    "filterConfirmed": "Confirmées",
+    "filterEmerging": "Émergentes",
+    "sortBy": "Trier par",
+    "sortValue": "Montant",
+    "sortName": "Nom",
+    "sortLast": "Dernier achat",
+    "notThis": "Pas ça",
+    "hiddenNote": "Les lignes masquées ne sont conservées que dans ce navigateur."
   }
 }

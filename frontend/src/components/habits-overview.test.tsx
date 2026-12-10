@@ -1,0 +1,126 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, within } from '@testing-library/react'
+
+import { HabitsOverview } from '@/components/habits-overview'
+import { renderWithProviders, t } from '@/test/utils'
+import type { CardRecurringItem, CardRecurringResponse } from '@/types'
+
+const api = vi.hoisted(() => ({
+  recurring: { cardDetected: vi.fn() },
+  categories: { list: vi.fn() },
+}))
+vi.mock('@/lib/api', () => api)
+vi.mock('@/hooks/use-display-locale', () => ({
+  useDisplayLocale: () => 'en-US',
+  useDateLocale: () => 'en-US',
+}))
+vi.mock('@/hooks/use-privacy-mode', () => ({
+  usePrivacyMode: () => ({ mask: (value: string) => value, privacyMode: false, MASK: '••••' }),
+}))
+vi.mock('@/contexts/workspace-context', () => ({
+  useWorkspace: () => ({ current: { id: 'ws-1' } }),
+}))
+
+const habit = (over: Partial<CardRecurringItem>): CardRecurringItem => ({
+  key: 'uber:habit', brand: 'uber', kind: 'habit', merchant_names: ['UBER TRIP'], account_id: 'card',
+  occurrence_count: 60, months_with_charges: 12, first_seen_date: '2025-12-17', last_seen_date: '2026-12-09',
+  last_amount: '24.00', monthly_cost: '600.00', annual_cost: '7200.00', amount_varies: false,
+  currency: 'BRL', is_active: true, maturity: 'confirmed', is_platform: false, young: false,
+  category_totals: [{ category_id: 'cat-transport', amount: '7200.00' }], ...over,
+})
+
+const response = (items: CardRecurringItem[]): CardRecurringResponse => ({
+  workspace_id: 'ws-1', currency: 'BRL', items,
+  active_subscriptions_monthly: '0', active_subscriptions_annual: '0', habits_annual: '0',
+  installment_rows_left_out: 0, unconverted_currencies: [],
+})
+
+const platform = habit({
+  key: 'mercadolivre:habit', brand: 'mercadolivre', merchant_names: ['MERCADO*MERCADOLIVRE OSASCO', 'MERCADO*DISTRIBRASIL'],
+  occurrence_count: 8, months_with_charges: 5, monthly_cost: '400.00', annual_cost: '2000.00', is_platform: true,
+  category_totals: [
+    { category_id: 'cat-tech', amount: '1200.00' }, { category_id: 'cat-home', amount: '500.00' },
+    { category_id: 'cat-clothes', amount: '200.00' }, { category_id: null, amount: '100.00' },
+  ],
+})
+const emerging = habit({
+  key: 'cafeteria:habit', brand: 'cafeteria', merchant_names: ['CAFETERIA GRAO'], occurrence_count: 5,
+  months_with_charges: 2, first_seen_date: '2026-11-03', last_seen_date: '2026-12-06', monthly_cost: '46.00',
+  annual_cost: '92.00', maturity: 'emerging', young: true, category_totals: [],
+})
+
+describe('HabitsOverview', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    api.recurring.cardDetected.mockResolvedValue(response([
+      habit({}), platform, emerging,
+      habit({ key: 'netflix:monthly', brand: 'netflix', kind: 'subscription', merchant_names: ['NETFLIX.COM'], maturity: null }),
+    ]))
+    api.categories.list.mockResolvedValue([
+      { id: 'cat-transport', name: 'Transport' }, { id: 'cat-tech', name: 'Electronics' },
+      { id: 'cat-home', name: 'Home' }, { id: 'cat-clothes', name: 'Clothes' },
+    ])
+  })
+
+  it('lists only habits, with the maturity of each one', async () => {
+    renderWithProviders(<HabitsOverview />)
+
+    expect(await screen.findByText('UBER TRIP')).toBeInTheDocument()
+    expect(screen.queryByText('NETFLIX.COM')).not.toBeInTheDocument()
+    const badges = screen.getAllByTestId('habit-maturity').map((b) => b.textContent)
+    expect(badges).toContain(t('habits.emerging'))
+    expect(badges).toContain(t('habits.confirmed'))
+  })
+
+  it('shows every category of a platform with its value, and the other names it was seen under', async () => {
+    renderWithProviders(<HabitsOverview />)
+    await screen.findByText('UBER TRIP')
+
+    const chips = within(screen.getByTestId('habit-categories')).getAllByRole('listitem')
+    expect(chips.map((c) => c.textContent)).toEqual([
+      'Electronics R$1,200.00', 'Home R$500.00', 'Clothes R$200.00',
+      `${t('recurringOverview.noCategory')} R$100.00`,
+    ])
+    expect(screen.getByText(t('habits.platform'))).toBeInTheDocument()
+    expect(screen.getByText(t('habits.alsoAs', { names: 'MERCADO*DISTRIBRASIL' }))).toBeInTheDocument()
+  })
+
+  it('shows what a young habit spent so far instead of a year', async () => {
+    renderWithProviders(<HabitsOverview />)
+    await screen.findByText('UBER TRIP')
+
+    expect(screen.getByText(t('habits.soFar', { amount: 'R$92.00' }))).toBeInTheDocument()
+    expect(screen.getByText(t('cardRecurring.perYear', { amount: 'R$7,200.00' }))).toBeInTheDocument()
+  })
+
+  it('filters by maturity', async () => {
+    renderWithProviders(<HabitsOverview />)
+    await screen.findByText('UBER TRIP')
+
+    fireEvent.click(screen.getByRole('button', { name: t('habits.filterEmerging') }))
+
+    expect(screen.getByText('CAFETERIA GRAO')).toBeInTheDocument()
+    expect(screen.queryByText('UBER TRIP')).not.toBeInTheDocument()
+  })
+
+  it('hides a habit from the list and the summary, and brings it back', async () => {
+    renderWithProviders(<HabitsOverview />)
+    await screen.findByText('UBER TRIP')
+
+    const uber = screen.getAllByTestId('habit-row').find((r) => within(r).queryByText('UBER TRIP'))!
+    fireEvent.click(within(uber).getByRole('button', { name: t('cardRecurring.hide') }))
+
+    expect(screen.queryByText('UBER TRIP')).not.toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('securo.cardRecurring.hidden.ws-1')!)).toEqual(['uber:habit'])
+
+    fireEvent.click(screen.getByRole('button', { name: t('cardRecurring.showHidden', { count: 1 }) }))
+    expect(screen.getByText('UBER TRIP')).toBeInTheDocument()
+  })
+
+  it('says what a habit is when there is none', async () => {
+    api.recurring.cardDetected.mockResolvedValue(response([]))
+    renderWithProviders(<HabitsOverview />)
+
+    expect(await screen.findByText(t('habits.none'))).toBeInTheDocument()
+  })
+})

@@ -3273,7 +3273,8 @@
     "purchasesCount_other": "{{count}} purchases",
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
-    "nameError": "Could not save the name."
+    "nameError": "Could not save the name.",
+    "tabHabits": "Zvyky"
   },
   "splitGroups": {
     "searchPlaceholder": "Hľadať skupiny...",
@@ -6226,5 +6227,28 @@
     "statusCheaper": "Lacnejšie",
     "statusSaved": "Odložené",
     "achievedRule": "Počíta sa len to, čo sa dá doložiť: zrušené predplatné, ktoré prestalo strhávať, predplatné, ktoré zlacnelo, a skončené splátky, ktorých peniaze boli odložené. Úspory na potravinách alebo zábave sú v Odchýlkach, nie tu."
+  },
+  "habits": {
+    "intro": "Zvyky sú časté výdavky pri rovnakej značke s premenlivými sumami. Značka sa zobrazí po 2 mesiacoch nákupov a potvrdená je po 3.",
+    "none": "Zatiaľ žiadne zvyky. Značka sa tu objaví, keď má nákupy aspoň v 2 mesiacoch.",
+    "summaryLabel": "Priemer za mesiac",
+    "summaryChip": "{{active}} aktívnych · {{emerging}} vznikajúcich",
+    "spentLabel": "Minuté za posledných 12 mesiacov",
+    "avgTicket": "Priemerný nákup: {{amount}}",
+    "confirmed": "Potvrdený",
+    "emerging": "Vznikajúci",
+    "platform": "Platforma",
+    "meta": "Nákupy: {{count}} · Mesiace: {{months}} · Priemerný nákup: {{ticket}} · Posledný: {{date}}",
+    "soFar": "{{amount}} zatiaľ",
+    "alsoAs": "Objavuje sa aj ako: {{names}}",
+    "filterAll": "Všetky",
+    "filterConfirmed": "Potvrdené",
+    "filterEmerging": "Vznikajúce",
+    "sortBy": "Zoradiť podľa",
+    "sortValue": "Suma",
+    "sortName": "Názov",
+    "sortLast": "Posledný nákup",
+    "notThis": "Nie je to ono",
+    "hiddenNote": "Skryté riadky sa ukladajú iba v tomto prehliadači."
   }
 }

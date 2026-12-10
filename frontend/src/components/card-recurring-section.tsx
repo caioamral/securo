@@ -6,6 +6,7 @@ import { EyeOff, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EditableName } from '@/components/editable-name'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
+import { useHiddenCardRecurring } from '@/hooks/use-hidden-card-recurring'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { recurring as recurringApi } from '@/lib/api'
@@ -13,29 +14,12 @@ import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { CardRecurringItem } from '@/types'
 
-// "Not a subscription" is kept in this browser, per workspace: a hint about
-// what to show, not data, so it needs no table and no migration.
-const storageKey = (workspaceId: string | null | undefined) =>
-  `securo.cardRecurring.hidden.${workspaceId ?? 'none'}`
-
-function readHidden(key: string): Set<string> {
-  try {
-    return new Set(JSON.parse(localStorage.getItem(key) ?? '[]') as string[])
-  } catch {
-    return new Set()
-  }
-}
-
 export function CardRecurringSection() {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const { mask } = usePrivacyMode()
   const { current } = useWorkspace()
-  const key = storageKey(current?.id)
-  const [stored, setStored] = useState(() => ({ key, hidden: readHidden(key) }))
-  // Another workspace keeps its own list: re-read it when the key changes.
-  const hidden = stored.key === key ? stored.hidden : readHidden(key)
-  const setHidden = (next: Set<string>) => setStored({ key, hidden: next })
+  const { hidden, toggle: toggleHidden } = useHiddenCardRecurring(current?.id)
   const [showHidden, setShowHidden] = useState(false)
   const [onlyActive, setOnlyActive] = useState(false)
 
@@ -45,33 +29,28 @@ export function CardRecurringSection() {
   })
 
   const toggle = (item: CardRecurringItem) => {
+    toggleHidden(item.key)
+    // Restoring the last hidden row on screen removes the toggle; turn it off.
+    // Keys of items the list no longer returns don't count.
     const next = new Set(hidden)
     if (next.has(item.key)) next.delete(item.key)
     else next.add(item.key)
-    localStorage.setItem(key, JSON.stringify([...next]))
-    setHidden(next)
-    // Restoring the last hidden row on screen removes the toggle; turn it off.
-    // Keys of items the list no longer returns don't count.
     if (!(data?.items ?? []).some((i) => next.has(i.key))) setShowHidden(false)
   }
 
   const visible = useMemo(
     () =>
       (data?.items ?? []).filter(
-        (i) => (showHidden || !hidden.has(i.key)) && (!onlyActive || i.is_active),
+        (i) => i.kind === 'subscription' && (showHidden || !hidden.has(i.key)) && (!onlyActive || i.is_active),
       ),
     [data, hidden, showHidden, onlyActive],
   )
-  const hiddenCount = (data?.items ?? []).filter((i) => hidden.has(i.key)).length
-  const subscriptions = visible.filter((i) => i.kind === 'subscription')
-  const habits = visible.filter((i) => i.kind === 'habit')
+  const hiddenCount = (data?.items ?? []).filter((i) => i.kind === 'subscription' && hidden.has(i.key)).length
+  const subscriptions = visible
   // Totals leave out what was hidden, so they match the list on screen.
   const activeMonthly = subscriptions
     .filter((i) => i.is_active && !hidden.has(i.key))
     .reduce((sum, i) => sum + Number(i.monthly_cost), 0)
-  const habitsAnnual = habits
-    .filter((i) => !hidden.has(i.key))
-    .reduce((sum, i) => sum + Number(i.annual_cost), 0)
   const money = (value: number | string) =>
     mask(formatCurrency(Number(value), data?.currency ?? 'BRL', locale))
 
@@ -118,11 +97,9 @@ export function CardRecurringSection() {
         className="tabular-nums text-foreground whitespace-nowrap"
         title={item.amount_varies ? t('cardRecurring.lastCharge', { amount: money(item.last_amount) }) : undefined}
       >
-        {item.kind !== 'subscription'
-          ? t('cardRecurring.perYear', { amount: money(item.annual_cost) })
-          : item.amount_varies
-            ? t('cardRecurring.perMonthAverage', { amount: money(item.monthly_cost) })
-            : t('cardRecurring.perMonth', { amount: money(item.monthly_cost) })}
+        {item.amount_varies
+          ? t('cardRecurring.perMonthAverage', { amount: money(item.monthly_cost) })
+          : t('cardRecurring.perMonth', { amount: money(item.monthly_cost) })}
       </span>
       <Button
         variant="ghost"
@@ -195,12 +172,6 @@ export function CardRecurringSection() {
             t('cardRecurring.subscriptionsHint'),
             t('cardRecurring.activeTotal', { amount: money(activeMonthly) }),
             subscriptions,
-          )}
-          {group(
-            t('cardRecurring.habits'),
-            t('cardRecurring.habitsHint'),
-            t('cardRecurring.habitsTotal', { amount: money(habitsAnnual) }),
-            habits,
           )}
           {data.installment_rows_left_out > 0 && (
             <p className="text-xs text-muted-foreground">

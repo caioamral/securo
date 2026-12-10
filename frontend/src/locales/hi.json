@@ -3127,7 +3127,8 @@
     "purchasesCount_other": "{{count}} purchases",
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
-    "nameError": "Could not save the name."
+    "nameError": "Could not save the name.",
+    "tabHabits": "आदतें"
   },
   "splitGroups": {
     "searchPlaceholder": "समूह खोजें...",
@@ -6010,5 +6011,28 @@
     "statusCheaper": "सस्ती",
     "statusSaved": "बचाया",
     "achievedRule": "केवल वही गिना जाता है जो साबित हो सके: रद्द की गई सदस्यता जिसने शुल्क लेना बंद कर दिया, सस्ती हुई सदस्यता और खत्म हुई किस्तें जिनका पैसा बचाया गया। किराने या मनोरंजन में कटौती विचलन में दिखती है, यहाँ नहीं।"
+  },
+  "habits": {
+    "intro": "आदतें एक ही ब्रांड पर बार-बार होने वाले खर्च हैं, जिनकी राशि बदलती रहती है। कोई ब्रांड 2 महीने की खरीदारी के बाद दिखता है और 3 महीने पर पक्का माना जाता है।",
+    "none": "अभी कोई आदत नहीं है। कोई ब्रांड यहाँ तब दिखेगा जब उसकी कम से कम 2 महीनों में खरीदारी हो।",
+    "summaryLabel": "प्रति माह औसत",
+    "summaryChip": "{{active}} सक्रिय · {{emerging}} उभरती",
+    "spentLabel": "पिछले 12 महीनों में खर्च",
+    "avgTicket": "औसत खरीद: {{amount}}",
+    "confirmed": "पक्की",
+    "emerging": "उभरती",
+    "platform": "प्लेटफ़ॉर्म",
+    "meta": "खरीदारी: {{count}} · महीने: {{months}} · औसत खरीद: {{ticket}} · आखिरी: {{date}}",
+    "soFar": "अब तक {{amount}}",
+    "alsoAs": "इस नाम से भी दिखता है: {{names}}",
+    "filterAll": "सभी",
+    "filterConfirmed": "पक्की",
+    "filterEmerging": "उभरती",
+    "sortBy": "इसके अनुसार क्रमबद्ध करें",
+    "sortValue": "राशि",
+    "sortName": "नाम",
+    "sortLast": "आखिरी खरीद",
+    "notThis": "यह नहीं",
+    "hiddenNote": "छिपी हुई पंक्तियाँ सिर्फ़ इसी ब्राउज़र में सहेजी जाती हैं।"
   }
 }

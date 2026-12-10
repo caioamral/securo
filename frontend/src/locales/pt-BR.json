@@ -3136,7 +3136,8 @@
     "purchasesCount_other": "{{count}} compras",
     "leftToPay": "Falta pagar no total",
     "editName": "Renomear",
-    "nameError": "Não foi possível salvar o nome."
+    "nameError": "Não foi possível salvar o nome.",
+    "tabHabits": "Hábitos"
   },
   "splitGroups": {
     "searchPlaceholder": "Buscar grupos...",
@@ -6036,5 +6037,28 @@
     "statusCheaper": "Mais barata",
     "statusSaved": "Guardado",
     "achievedRule": "Só conta o que dá para provar: assinatura cancelada que parou de cobrar, assinatura que ficou mais barata e parcela que acabou e foi guardada. Corte em mercado ou lazer aparece em Desvios, não aqui."
+  },
+  "habits": {
+    "intro": "Hábitos são gastos frequentes na mesma marca, com valores que variam. Uma marca aparece a partir de 2 meses com compras e é confirmada com 3.",
+    "none": "Nenhum hábito ainda. Uma marca aparece aqui quando tem compras em pelo menos 2 meses.",
+    "summaryLabel": "Média por mês",
+    "summaryChip": "{{active}} ativos · {{emerging}} surgindo",
+    "spentLabel": "Gasto nos últimos 12 meses",
+    "avgTicket": "Ticket médio: {{amount}}",
+    "confirmed": "Confirmado",
+    "emerging": "Surgindo",
+    "platform": "Plataforma",
+    "meta": "Compras: {{count}} · Meses: {{months}} · Ticket médio: {{ticket}} · Última: {{date}}",
+    "soFar": "{{amount}} até agora",
+    "alsoAs": "Também aparece como: {{names}}",
+    "filterAll": "Todos",
+    "filterConfirmed": "Confirmados",
+    "filterEmerging": "Surgindo",
+    "sortBy": "Ordenar por",
+    "sortValue": "Valor",
+    "sortName": "Nome",
+    "sortLast": "Última compra",
+    "notThis": "Não é isso",
+    "hiddenNote": "As linhas ocultas ficam guardadas só neste navegador."
   }
 }

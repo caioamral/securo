@@ -3127,7 +3127,8 @@
     "purchasesCount_other": "{{count}} purchases",
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
-    "nameError": "Could not save the name."
+    "nameError": "Could not save the name.",
+    "tabHabits": "Szokások"
   },
   "splitGroups": {
     "searchPlaceholder": "Csoportok keresése...",
@@ -6010,5 +6011,28 @@
     "statusCheaper": "Olcsóbb",
     "statusSaved": "Félretéve",
     "achievedRule": "Csak az számít, ami igazolható: a lemondott előfizetés, amely már nem terhel, az olcsóbbá vált előfizetés és a lejárt részletfizetés, amelynek pénzét félretetted. Az élelmiszeren vagy szórakozáson spórolt összeg az Eltéréseknél látszik, nem itt."
+  },
+  "habits": {
+    "intro": "A szokások ugyanannál a márkánál végzett gyakori kiadások, változó összegekkel. Egy márka 2 hónapnyi vásárlás után jelenik meg, 3 hónaptól megerősített.",
+    "none": "Még nincs szokás. Egy márka akkor jelenik meg itt, ha legalább 2 hónapban vásároltál nála.",
+    "summaryLabel": "Havi átlag",
+    "summaryChip": "{{active}} aktív · {{emerging}} kialakuló",
+    "spentLabel": "Az elmúlt 12 hónapban elköltve",
+    "avgTicket": "Átlagos vásárlás: {{amount}}",
+    "confirmed": "Megerősített",
+    "emerging": "Kialakuló",
+    "platform": "Platform",
+    "meta": "Vásárlások: {{count}} · Hónapok: {{months}} · Átlagos vásárlás: {{ticket}} · Utolsó: {{date}}",
+    "soFar": "{{amount}} eddig",
+    "alsoAs": "Így is megjelenik: {{names}}",
+    "filterAll": "Mind",
+    "filterConfirmed": "Megerősített",
+    "filterEmerging": "Kialakuló",
+    "sortBy": "Rendezés",
+    "sortValue": "Összeg",
+    "sortName": "Név",
+    "sortLast": "Utolsó vásárlás",
+    "notThis": "Nem ez",
+    "hiddenNote": "Az elrejtett sorokat csak ez a böngésző őrzi."
   }
 }
