@@ -600,6 +600,8 @@ export interface Transaction {
   is_read?: boolean
   // Keeps the transaction in the ledger/balance while excluding it from P&L.
   exclude_from_pnl?: boolean
+  /** The asset this row pays into, or money back from (ADR 0090). */
+  asset_id?: string | null
   // A marker to come back to the row later, with an optional reminder date
   // (YYYY-MM-DD) and note; only the flagged views read them.
   is_flagged?: boolean
@@ -1967,6 +1969,8 @@ export interface Asset {
   total_invested: number | null
   realized_gain: number | null
   transaction_count: number
+  /** What the transactions linked to the asset paid in, less what came back from it (ADR 0090). */
+  contributed_amount?: number | null
   /** Sold holdings only: average buy and sell price, cost of what was sold and what it brought in. */
   average_buy_price?: number | null
   average_sell_price?: number | null
@@ -3806,4 +3810,30 @@ export interface MonthClose {
 export interface MonthCloseRequest {
   budgets: { category_id: string; amount: number; card_amount: number }[]
   decisions: MonthCloseDecisions
+}
+
+/** One transaction linked to the asset it pays into (ADR 0090). */
+export interface AssetContribution {
+  transaction_id: string
+  date: string
+  description: string
+  account_id: string | null
+  type: 'debit' | 'credit' | string
+  /** As the transaction has it, in its own currency. */
+  amount: number
+  currency: string
+  /** Signed in the asset's currency: positive paid in, negative paid back. */
+  asset_amount: number
+}
+
+export interface AssetContributions {
+  asset_id: string
+  currency: string
+  /** What was paid before the first linked row: the asset's purchase price. */
+  opening_amount: number | null
+  paid_in: number
+  paid_back: number
+  contributed_amount: number
+  total: number
+  items: AssetContribution[]
 }

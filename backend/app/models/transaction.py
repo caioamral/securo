@@ -222,6 +222,13 @@ class Transaction(Base):
     exclude_from_pnl: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default="false"
     )
+    # A payment into an asset bought in parts (a consortium, a property under
+    # construction, a fund's capital call), or money back from it when the row
+    # is a credit (ADR 0090). It stays in the account's balance and leaves
+    # income and expense, as a transfer would; the asset sums it as paid in.
+    asset_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("assets.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     # A marker the user sets to come back to a row later (issue #56), with an
     # optional reminder date and note. Only the flagged views read them; no
     # total, balance or report does. Both are cleared with the flag.

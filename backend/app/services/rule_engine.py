@@ -7,6 +7,8 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING
 
+from app.models.mortgage_payment_allocation import MORTGAGE_PRINCIPAL_SOURCE
+
 if TYPE_CHECKING:
     from app.models.transaction import Transaction
 
@@ -234,6 +236,11 @@ def merge_notes(existing: str | None, incoming: str | None) -> str | None:
     return f"{existing} {incoming[:room]}"
 
 
+# Rows a rule never links to an asset: an opening balance is not a payment,
+# and a loan's principal entry belongs to its payment's breakdown.
+_ASSET_UNLINKABLE_SOURCES = frozenset({"opening_balance", MORTGAGE_PRINCIPAL_SOURCE})
+
+
 def apply_rule_actions(
     actions: list[dict],
     tx: "Transaction",
@@ -244,6 +251,7 @@ def apply_rule_actions(
     assignable_category_ids: Collection[uuid.UUID] | None = None,
     existing_payee_ids: Collection[uuid.UUID] | None = None,
     ignored_category_ids: Collection[uuid.UUID] = (),
+    linkable_asset_ids: Collection[uuid.UUID] = (),
 ) -> bool:
     """Apply actions in-place and return the updated category-set flag.
 
@@ -268,6 +276,10 @@ def apply_rule_actions(
     without leaving the other. So on a leg `ignore` is skipped, and so is a
     `set_category` naming one of `ignored_category_ids`; the rule's other
     actions still apply, and a later rule may still categorize the leg.
+
+    `link_asset` links the row to the asset it pays into (ADR 0090), only to
+    an asset in `linkable_asset_ids` and never a transfer leg, an opening
+    balance or a row someone already linked (a link made by hand stays).
     """
     is_transfer_leg = getattr(tx, "transfer_pair_id", None) is not None
     for action in actions:
@@ -321,5 +333,19 @@ def apply_rule_actions(
 
         elif op == "ignore" and not is_transfer_leg:
             tx.is_ignored = True
+
+        elif op == "link_asset":
+            if (
+                is_transfer_leg
+                or getattr(tx, "asset_id", None) is not None
+                or getattr(tx, "source", None) in _ASSET_UNLINKABLE_SOURCES
+            ):
+                continue
+            try:
+                asset_id = uuid.UUID(str(value))
+            except (ValueError, AttributeError):
+                continue
+            if asset_id in linkable_asset_ids:
+                tx.asset_id = asset_id
 
     return category_already_set

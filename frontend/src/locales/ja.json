@@ -1959,7 +1959,9 @@
       "history": "履歴"
     },
     "activeHint": "ルールは有効です。クリックで無効にします",
-    "inactiveHint": "ルールは無効です。クリックで有効にします"
+    "inactiveHint": "ルールは無効です。クリックで有効にします",
+    "linkAsset": "資産に紐づける",
+    "selectAsset": "資産を選択"
   },
   "categoryFallback": {
     "title": "どのルールにも一致しないとき",
@@ -2650,7 +2652,47 @@
     "customBenchmarkDeleted": "カスタムベンチマーク「{{name}}」を削除しました",
     "customBenchmarkSaveError": "カスタムベンチマークを保存できませんでした。",
     "customBenchmarkDeleteError": "カスタムベンチマークを削除できませんでした。",
-    "viewHoldings": "資産"
+    "viewHoldings": "資産",
+    "typePreConstruction": "建設中の不動産",
+    "typeConsortium": "コンソーシアム",
+    "contributionsMethod": "払込額",
+    "contributionsMethodHint": "払い込んだ額がそのまま評価額になります：下の金額に、紐づけた取引を加えたものです。",
+    "paidBeforeLinks": "紐づけた取引より前の支払額",
+    "sourceContribution": "払込",
+    "contributions": {
+      "title": "この資産への払込",
+      "link": "取引を紐づける",
+      "empty": "まだ紐づいた取引はありません。口座からの支払いを紐づけると、支出ではなくここに合計されます。",
+      "opening": "以前の支払",
+      "paidIn": "払込",
+      "paidBack": "返金",
+      "total": "合計",
+      "moneyBack": "返金",
+      "unlink": "この資産から外す",
+      "unlinked": "紐づけを解除しました",
+      "linked": "資産に紐づけました",
+      "linkTitle": "{{name}} に支払いを紐づける",
+      "linkDescription": "口座からの支払いを選んでください。残高には残り、振替と同じく収入・支出には含まれません。",
+      "searchPlaceholder": "取引を検索",
+      "noCandidates": "取引が見つかりません。",
+      "linkSelected": "紐づける ({{n}})",
+      "transactionLabel": "資産への払込",
+      "none": "なし",
+      "transactionHint": "資産に紐づいた支払いは支出ではなく払込として扱われます。",
+      "noAssets": "払込を受け付ける資産はまだありません。手動評価または払込額で評価する資産を作成してください。"
+    },
+    "loanBalance": {
+      "enter": "残債を入力",
+      "none": "紐づいたローンはありません。残っている借入額を入力すると、実質の持ち分が表示されます。",
+      "update": "残債を更新",
+      "defaultName": "ローン – {{name}}",
+      "saved": "残債を保存しました",
+      "description": "この日付時点でのローンの残債です。以降に支払った返済額で減っていきます。",
+      "name": "ローン名",
+      "amount": "残債",
+      "date": "日付",
+      "termsHint": "金利・期間・返済方式は後でローン口座に追加すると、返済予定表を確認できます。"
+    }
   },
   "reports": {
     "section": "分析",

@@ -1965,7 +1965,9 @@
       "history": "Histórico"
     },
     "activeHint": "Regra ativa. Clique para desativar",
-    "inactiveHint": "Regra desativada. Clique para ativar"
+    "inactiveHint": "Regra desativada. Clique para ativar",
+    "linkAsset": "Ligar ao ativo",
+    "selectAsset": "Selecione um ativo"
   },
   "categoryFallback": {
     "title": "Quando nenhuma regra se aplicar",
@@ -2659,7 +2661,47 @@
     "customBenchmarkDeleted": "Benchmark personalizado “{{name}}” excluído",
     "customBenchmarkSaveError": "Não foi possível salvar o benchmark personalizado.",
     "customBenchmarkDeleteError": "Não foi possível excluir o benchmark personalizado.",
-    "viewHoldings": "Ativos"
+    "viewHoldings": "Ativos",
+    "typePreConstruction": "Imóvel na planta",
+    "typeConsortium": "Consórcio",
+    "contributionsMethod": "Total aportado",
+    "contributionsMethodHint": "Vale o que você pagou nele: o valor abaixo mais as transações que você ligar a ele.",
+    "paidBeforeLinks": "Pago antes das transações ligadas",
+    "sourceContribution": "Aportes",
+    "contributions": {
+      "title": "Aportes neste ativo",
+      "link": "Ligar transações",
+      "empty": "Nenhuma transação ligada ainda. Ligue os pagamentos feitos das suas contas e eles somam aqui, fora das suas despesas.",
+      "opening": "Pago antes",
+      "paidIn": "Aportado",
+      "paidBack": "Devolvido",
+      "total": "Total",
+      "moneyBack": "devolução",
+      "unlink": "Desligar deste ativo",
+      "unlinked": "Transação desligada",
+      "linked": "Ligada ao ativo",
+      "linkTitle": "Ligar pagamentos a {{name}}",
+      "linkDescription": "Escolha os pagamentos feitos das suas contas. Eles continuam no saldo e saem de receitas e despesas, como uma transferência.",
+      "searchPlaceholder": "Buscar transações",
+      "noCandidates": "Nenhuma transação encontrada.",
+      "linkSelected": "Ligar ({{n}})",
+      "transactionLabel": "Aporte em ativo",
+      "none": "Nenhum",
+      "transactionHint": "Um pagamento ligado a um ativo conta como aporte nele, não como despesa.",
+      "noAssets": "Nenhum ativo recebe aportes ainda. Crie um com valor manual ou por total aportado."
+    },
+    "loanBalance": {
+      "enter": "Informar saldo devedor",
+      "none": "Nenhum financiamento ligado. Informe quanto ainda deve para ver o que é seu de fato.",
+      "update": "Atualizar saldo devedor",
+      "defaultName": "Financiamento – {{name}}",
+      "saved": "Saldo devedor salvo",
+      "description": "Quanto o financiamento ainda deve nesta data. As parcelas pagas depois dela continuam abatendo o saldo.",
+      "name": "Nome do financiamento",
+      "amount": "Saldo devedor",
+      "date": "Em",
+      "termsHint": "Depois você pode informar taxa, prazo e sistema de amortização na conta do financiamento para ver o cronograma."
+    }
   },
   "reports": {
     "section": "Análises",

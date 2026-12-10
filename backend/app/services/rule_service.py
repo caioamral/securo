@@ -57,6 +57,7 @@ _ALLOWED_CONDITION_OPS = {
 }
 _ALLOWED_ACTION_OPS = {
     "set_category", "set_payee", "set_description", "append_notes", "ignore",
+    "link_asset",
 }
 # The provider category is free text, so a numeric comparison would read the
 # label as 0 and match every row, including those without provider data.
@@ -154,6 +155,8 @@ async def validate_rule_definition(
             )
             if exists_result.scalar_one_or_none() is None:
                 raise ValueError("Payee not found")
+        elif op == "link_asset":
+            await _check_rule_asset(session, workspace_id, value)
         elif op == "set_description":
             if not isinstance(value, str) or not value.strip():
                 raise ValueError("Description cannot be blank")
@@ -578,6 +581,13 @@ async def import_rules(
                     missing_required_reference = True
                     break
                 action_data["value"] = category_id
+            elif action_data["op"] == "link_asset":
+                # An asset id means nothing in another workspace: the link is
+                # dropped and the rule's other actions kept.
+                try:
+                    await _check_rule_asset(session, workspace_id, action_data["value"])
+                except ValueError:
+                    continue
             resolved_actions.append(action_data)
         if missing_required_reference:
             skipped += 1
@@ -732,6 +742,7 @@ _PREVIEW_COLUMNS = (
     Transaction.is_ignored,
     Transaction.has_category_lines,
     Transaction.transfer_pair_id,
+    Transaction.asset_id,
 )
 
 
@@ -756,6 +767,7 @@ def _rule_preview(transaction: Transaction, *, include_raw_data: bool = True) ->
         notes=transaction.notes,
         is_ignored=transaction.is_ignored,
         transfer_pair_id=transaction.transfer_pair_id,
+        asset_id=transaction.asset_id,
         raw_data=transaction.raw_data if include_raw_data else None,
     )
 
@@ -892,6 +904,53 @@ async def apply_rules_to_settled_transaction(
     transaction.is_ignored = preview.is_ignored
 
 
+async def _check_rule_asset(session: AsyncSession, workspace_id: uuid.UUID, value) -> None:
+    """A `link_asset` action names an asset of the workspace that takes links."""
+    from app.services import asset_contribution_service
+
+    try:
+        asset_id = uuid.UUID(str(value))
+    except (TypeError, ValueError):
+        raise ValueError("Asset not found")
+    asset = await asset_contribution_service.get_asset(session, workspace_id, asset_id)
+    if asset is None:
+        raise ValueError("Asset not found")
+    await asset_contribution_service.check_linkable_asset(session, asset)
+
+
+async def get_linkable_rule_asset_ids(
+    session: AsyncSession, workspace_id: uuid.UUID | None, rules: Iterable[Rule | dict]
+) -> set[uuid.UUID]:
+    """The assets the rules' `link_asset` actions name that can still take a
+    link: an action keeps the id in JSON, so it can outlive the asset or a
+    change that made it market-priced."""
+    from app.services import asset_contribution_service
+
+    asset_ids: set[uuid.UUID] = set()
+    for rule in rules:
+        actions = rule.get("actions") if isinstance(rule, dict) else rule.actions
+        for action in actions or []:
+            if _rule_item_value(action, "op") != "link_asset":
+                continue
+            try:
+                asset_ids.add(uuid.UUID(str(_rule_item_value(action, "value"))))
+            except ValueError:
+                continue
+    if workspace_id is None or not asset_ids:
+        return set()
+    linkable: set[uuid.UUID] = set()
+    for asset_id in asset_ids:
+        asset = await asset_contribution_service.get_asset(session, workspace_id, asset_id)
+        if asset is None:
+            continue
+        try:
+            await asset_contribution_service.check_linkable_asset(session, asset)
+        except asset_contribution_service.ContributionError:
+            continue
+        linkable.add(asset_id)
+    return linkable
+
+
 def rule_payee_ids(rules: Iterable[Rule]) -> set[uuid.UUID]:
     """Ids of the payees the rules' `set_payee` actions name."""
     payee_ids: set[uuid.UUID] = set()
@@ -959,6 +1018,7 @@ class WorkspaceRules:
     rules: tuple[Rule, ...]
     existing_payee_ids: frozenset[uuid.UUID]
     assignable_category_ids: frozenset[uuid.UUID]
+    linkable_asset_ids: frozenset[uuid.UUID] = frozenset()
 
 
 async def load_workspace_rules(
@@ -977,6 +1037,9 @@ async def load_workspace_rules(
         existing_payee_ids=frozenset(await get_existing_rule_payee_ids(session, rules)),
         assignable_category_ids=frozenset(
             await get_assignable_category_ids(session, workspace_id)
+        ),
+        linkable_asset_ids=frozenset(
+            await get_linkable_rule_asset_ids(session, workspace_id, rules)
         ),
     )
 
@@ -1004,6 +1067,7 @@ async def apply_rules_to_transaction(
         rules = workspace_rules.rules
         existing_payees = workspace_rules.existing_payee_ids
         assignable_categories = workspace_rules.assignable_category_ids
+        linkable_assets = workspace_rules.linkable_asset_ids
     else:
         rule_filter = Rule.user_id == user_id
         if workspace_id is not None:
@@ -1022,6 +1086,7 @@ async def apply_rules_to_transaction(
             if workspace_id is not None
             else None
         )
+        linkable_assets = await get_linkable_rule_asset_ids(session, workspace_id, rules)
 
     # A row split across categories is categorized: its lines hold the
     # categories and its own category_id stays null.
@@ -1034,6 +1099,7 @@ async def apply_rules_to_transaction(
         session, getattr(transaction, "workspace_id", None), [transaction]
     )
 
+    asset_before = getattr(transaction, "asset_id", None)
     for rule in rules:
         conditions = rule.conditions or []
         actions = rule.actions or []
@@ -1047,7 +1113,14 @@ async def apply_rules_to_transaction(
                 assignable_category_ids=assignable_categories,
                 existing_payee_ids=existing_payees,
                 ignored_category_ids=transfer_unsafe_categories,
+                linkable_asset_ids=linkable_assets,
             )
+    # The row is still being written; the asset is recounted after the commit.
+    asset_after = getattr(transaction, "asset_id", None)
+    if asset_after is not None and asset_after != asset_before and workspace_id is not None:
+        from app.services import asset_contribution_service
+
+        asset_contribution_service.mark_for_refresh(session, workspace_id, asset_after)
 
 
 def _rule_effect_state(tx: Transaction) -> tuple:
@@ -1064,6 +1137,7 @@ def _rule_effect_state(tx: Transaction) -> tuple:
         tx.description_is_rule_managed,
         tx.notes,
         tx.is_ignored,
+        tx.asset_id,
     )
 
 
@@ -1141,6 +1215,9 @@ async def preview_rule(
     transfer_unsafe_categories = await get_transfer_unsafe_category_ids(
         session, workspace_id, transactions
     )
+    linkable_assets = await get_linkable_rule_asset_ids(
+        session, workspace_id, [{"actions": action_dicts}]
+    )
 
     matched = 0
     changed = 0
@@ -1172,6 +1249,7 @@ async def preview_rule(
                 skip_description=_has_manual_description(tx),
                 assignable_category_ids=assignable_categories,
                 ignored_category_ids=transfer_unsafe_categories,
+                linkable_asset_ids=linkable_assets,
             )
             will_change = _rule_effect_state(draft) != before
             if will_change:
@@ -1240,6 +1318,8 @@ async def apply_single_rule(
     transfer_unsafe_categories = await get_transfer_unsafe_category_ids(
         session, workspace_id, transactions
     )
+    linkable_assets = await get_linkable_rule_asset_ids(session, workspace_id, [rule])
+    linked_assets: set[uuid.UUID] = set()
     count = 0
     for tx in transactions:
         matches = evaluate_conditions(rule.conditions_op, conditions, tx)
@@ -1260,6 +1340,7 @@ async def apply_single_rule(
             tx.description_is_rule_managed,
             tx.notes,
             tx.is_ignored,
+            tx.asset_id,
         )
         apply_rule_actions(
             actions,
@@ -1271,7 +1352,10 @@ async def apply_single_rule(
             assignable_category_ids=assignable_categories,
             existing_payee_ids=existing_payees,
             ignored_category_ids=transfer_unsafe_categories,
+            linkable_asset_ids=linkable_assets,
         )
+        if tx.asset_id is not None and tx.asset_id != before[-1]:
+            linked_assets.add(tx.asset_id)
         after = (
             tx.category_id,
             tx.payee_id,
@@ -1280,10 +1364,12 @@ async def apply_single_rule(
             tx.description_is_rule_managed,
             tx.notes,
             tx.is_ignored,
+            tx.asset_id,
         )
         if before != after:
             count += 1
 
+    await _refresh_linked_assets(session, workspace_id, linked_assets)
     await session.commit()
     return count
 
@@ -1310,6 +1396,8 @@ async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int
     transfer_unsafe_categories = await get_transfer_unsafe_category_ids(
         session, workspace_id, transactions
     )
+    linkable_assets = await get_linkable_rule_asset_ids(session, workspace_id, rules)
+    linked_assets: set[uuid.UUID] = set()
     count = 0
     for tx in transactions:
         preserve_manual_description = _has_manual_description(tx)
@@ -1321,6 +1409,7 @@ async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int
             tx.description_is_rule_managed,
             tx.notes,
             tx.is_ignored,
+            tx.asset_id,
         )
         if tx.description_is_rule_managed:
             if tx.original_description is not None:
@@ -1346,7 +1435,10 @@ async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int
                     assignable_category_ids=assignable_categories,
                     existing_payee_ids=existing_payees,
                     ignored_category_ids=transfer_unsafe_categories,
+                    linkable_asset_ids=linkable_assets,
                 )
+        if tx.asset_id is not None and tx.asset_id != before[-1]:
+            linked_assets.add(tx.asset_id)
 
         after = (
             tx.category_id,
@@ -1356,9 +1448,23 @@ async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int
             tx.description_is_rule_managed,
             tx.notes,
             tx.is_ignored,
+            tx.asset_id,
         )
         if matched or before != after:
             count += 1
 
+    await _refresh_linked_assets(session, workspace_id, linked_assets)
     await session.commit()
     return count
+
+
+async def _refresh_linked_assets(
+    session: AsyncSession, workspace_id: uuid.UUID, asset_ids: set[uuid.UUID]
+) -> None:
+    """Recount the assets a rule pass linked rows to (ADR 0090)."""
+    if not asset_ids:
+        return
+    from app.services import asset_contribution_service
+
+    await session.flush()
+    await asset_contribution_service.refresh_assets(session, workspace_id, asset_ids)

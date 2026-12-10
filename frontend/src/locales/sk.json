@@ -2063,7 +2063,9 @@
       "history": "História"
     },
     "activeHint": "Pravidlo je aktívne. Kliknutím ho vypnete",
-    "inactiveHint": "Pravidlo je neaktívne. Kliknutím ho zapnete"
+    "inactiveHint": "Pravidlo je neaktívne. Kliknutím ho zapnete",
+    "linkAsset": "Prepojiť s aktívom",
+    "selectAsset": "Vyberte aktívum"
   },
   "categoryFallback": {
     "title": "Keď žiadne pravidlo nesedí",
@@ -2784,7 +2786,47 @@
     "customBenchmarkDeleted": "Vlastný benchmark „{{name}}“ bol odstránený",
     "customBenchmarkSaveError": "Nepodarilo sa uložiť vlastný benchmark.",
     "customBenchmarkDeleteError": "Nepodarilo sa odstrániť vlastný benchmark.",
-    "viewHoldings": "Aktíva"
+    "viewHoldings": "Aktíva",
+    "typePreConstruction": "Nehnuteľnosť vo výstavbe",
+    "typeConsortium": "Konzorcium",
+    "contributionsMethod": "Vložené",
+    "contributionsMethodHint": "Má hodnotu toho, čo ste doň vložili: suma nižšie plus prepojené transakcie.",
+    "paidBeforeLinks": "Zaplatené pred prepojenými transakciami",
+    "sourceContribution": "Vklady",
+    "contributions": {
+      "title": "Vklady do tohto aktíva",
+      "link": "Prepojiť transakcie",
+      "empty": "Zatiaľ žiadne prepojené transakcie. Prepojte platby zo svojich účtov a sčítajú sa tu, mimo výdavkov.",
+      "opening": "Zaplatené skôr",
+      "paidIn": "Vložené",
+      "paidBack": "Vrátené",
+      "total": "Spolu",
+      "moneyBack": "vrátenie",
+      "unlink": "Odpojiť od tohto aktíva",
+      "unlinked": "Transakcia odpojená",
+      "linked": "Prepojené s aktívom",
+      "linkTitle": "Prepojiť platby s {{name}}",
+      "linkDescription": "Vyberte platby zo svojich účtov. Zostávajú v zostatku a nerátajú sa do príjmov ani výdavkov, ako prevod.",
+      "searchPlaceholder": "Hľadať transakcie",
+      "noCandidates": "Nenašli sa žiadne transakcie.",
+      "linkSelected": "Prepojiť ({{n}})",
+      "transactionLabel": "Vklad do aktíva",
+      "none": "Žiadne",
+      "transactionHint": "Platba prepojená s aktívom sa ráta ako vklad, nie ako výdavok.",
+      "noAssets": "Zatiaľ žiadne aktívum neprijíma vklady. Vytvorte také s ručnou hodnotou alebo podľa vkladov."
+    },
+    "loanBalance": {
+      "enter": "Zadať zostávajúci dlh",
+      "none": "Nie je prepojený žiadny úver. Zadajte, koľko ešte dlhujete, a uvidíte svoj vlastný kapitál.",
+      "update": "Aktualizovať zostávajúci dlh",
+      "defaultName": "Úver – {{name}}",
+      "saved": "Zostávajúci dlh uložený",
+      "description": "Koľko úver k tomuto dátumu ešte predstavuje. Splátky zaplatené potom ho ďalej znižujú.",
+      "name": "Názov úveru",
+      "amount": "Zostávajúci dlh",
+      "date": "K dňu",
+      "termsHint": "Sadzbu, dobu a splácanie môžete doplniť neskôr v účte úveru a zobraziť splátkový kalendár."
+    }
   },
   "reports": {
     "section": "Analytika",

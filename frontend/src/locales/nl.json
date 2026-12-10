@@ -1961,7 +1961,9 @@
       "history": "Geschiedenis"
     },
     "activeHint": "Regel actief. Klik om uit te zetten",
-    "inactiveHint": "Regel inactief. Klik om aan te zetten"
+    "inactiveHint": "Regel inactief. Klik om aan te zetten",
+    "linkAsset": "Koppelen aan bezit",
+    "selectAsset": "Kies een bezit"
   },
   "categoryFallback": {
     "title": "Als geen regel overeenkomt",
@@ -2652,7 +2654,47 @@
     "customBenchmarkDeleted": "Aangepaste benchmark “{{name}}” verwijderd",
     "customBenchmarkSaveError": "Kon aangepaste benchmark niet opslaan.",
     "customBenchmarkDeleteError": "Kon aangepaste benchmark niet verwijderen.",
-    "viewHoldings": "Bezittingen"
+    "viewHoldings": "Bezittingen",
+    "typePreConstruction": "Woning in aanbouw",
+    "typeConsortium": "Consortium",
+    "contributionsMethod": "Ingelegd",
+    "contributionsMethodHint": "Zoveel waard als je erin hebt gestort: het bedrag hieronder plus de gekoppelde transacties.",
+    "paidBeforeLinks": "Betaald vóór de gekoppelde transacties",
+    "sourceContribution": "Inleg",
+    "contributions": {
+      "title": "Inleg in dit bezit",
+      "link": "Transacties koppelen",
+      "empty": "Nog geen transacties gekoppeld. Koppel de betalingen van je rekeningen; ze tellen hier op, buiten je uitgaven.",
+      "opening": "Eerder betaald",
+      "paidIn": "Ingelegd",
+      "paidBack": "Terugbetaald",
+      "total": "Totaal",
+      "moneyBack": "terugbetaling",
+      "unlink": "Loskoppelen van dit bezit",
+      "unlinked": "Transactie losgekoppeld",
+      "linked": "Gekoppeld aan het bezit",
+      "linkTitle": "Betalingen koppelen aan {{name}}",
+      "linkDescription": "Kies de betalingen van je rekeningen. Ze blijven in je saldo en tellen niet mee als inkomsten of uitgaven, net als een overboeking.",
+      "searchPlaceholder": "Transacties zoeken",
+      "noCandidates": "Geen transacties gevonden.",
+      "linkSelected": "Koppelen ({{n}})",
+      "transactionLabel": "Inleg in een bezit",
+      "none": "Geen",
+      "transactionHint": "Een betaling gekoppeld aan een bezit telt als inleg, niet als uitgave.",
+      "noAssets": "Nog geen bezit neemt inleg aan. Maak er een met handmatige waarde of op basis van inleg."
+    },
+    "loanBalance": {
+      "enter": "Restschuld invoeren",
+      "none": "Geen lening gekoppeld. Voer in wat je nog schuldig bent om je eigen vermogen te zien.",
+      "update": "Restschuld bijwerken",
+      "defaultName": "Lening – {{name}}",
+      "saved": "Restschuld opgeslagen",
+      "description": "Wat de lening op deze datum nog schuldig is. Termijnen die je daarna betaalt, verlagen die verder.",
+      "name": "Naam van de lening",
+      "amount": "Restschuld",
+      "date": "Op",
+      "termsHint": "Rente, looptijd en aflossing kun je later in de leningrekening toevoegen om het schema te zien."
+    }
   },
   "reports": {
     "section": "Analyses",

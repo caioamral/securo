@@ -1960,7 +1960,9 @@
       "history": "Verlauf"
     },
     "activeHint": "Regel aktiv. Klicken zum Deaktivieren",
-    "inactiveHint": "Regel inaktiv. Klicken zum Aktivieren"
+    "inactiveHint": "Regel inaktiv. Klicken zum Aktivieren",
+    "linkAsset": "Mit Vermögenswert verknüpfen",
+    "selectAsset": "Vermögenswert wählen"
   },
   "categoryFallback": {
     "title": "Wenn keine Regel greift",
@@ -2651,7 +2653,47 @@
     "customBenchmarkDeleted": "Eigenen Vergleichsindex „{{name}}“ gelöscht",
     "customBenchmarkSaveError": "Eigener Vergleichsindex konnte nicht gespeichert werden.",
     "customBenchmarkDeleteError": "Eigener Vergleichsindex konnte nicht gelöscht werden.",
-    "viewHoldings": "Bestände"
+    "viewHoldings": "Bestände",
+    "typePreConstruction": "Immobilie im Bau",
+    "typeConsortium": "Konsortium",
+    "contributionsMethod": "Eingezahlt",
+    "contributionsMethodHint": "So viel wert wie eingezahlt: der Betrag unten plus die damit verknüpften Transaktionen.",
+    "paidBeforeLinks": "Vor den verknüpften Transaktionen gezahlt",
+    "sourceContribution": "Einzahlungen",
+    "contributions": {
+      "title": "Einzahlungen in diesen Vermögenswert",
+      "link": "Transaktionen verknüpfen",
+      "empty": "Noch keine Transaktionen verknüpft. Verknüpfe die Zahlungen von deinen Konten, dann summieren sie sich hier, außerhalb deiner Ausgaben.",
+      "opening": "Vorher gezahlt",
+      "paidIn": "Eingezahlt",
+      "paidBack": "Zurückerhalten",
+      "total": "Gesamt",
+      "moneyBack": "Rückzahlung",
+      "unlink": "Von diesem Vermögenswert lösen",
+      "unlinked": "Verknüpfung gelöst",
+      "linked": "Mit dem Vermögenswert verknüpft",
+      "linkTitle": "Zahlungen mit {{name}} verknüpfen",
+      "linkDescription": "Wähle die Zahlungen von deinen Konten. Sie bleiben im Saldo und zählen nicht zu Einnahmen und Ausgaben, wie eine Überweisung.",
+      "searchPlaceholder": "Transaktionen suchen",
+      "noCandidates": "Keine Transaktionen gefunden.",
+      "linkSelected": "Verknüpfen ({{n}})",
+      "transactionLabel": "Einzahlung in einen Vermögenswert",
+      "none": "Keiner",
+      "transactionHint": "Eine mit einem Vermögenswert verknüpfte Zahlung zählt als Einzahlung, nicht als Ausgabe.",
+      "noAssets": "Noch kein Vermögenswert nimmt Einzahlungen an. Lege einen mit manuellem Wert oder nach Einzahlungen an."
+    },
+    "loanBalance": {
+      "enter": "Restschuld eingeben",
+      "none": "Kein Kredit verknüpft. Gib ein, was du noch schuldest, um dein Eigenkapital zu sehen.",
+      "update": "Restschuld aktualisieren",
+      "defaultName": "Kredit – {{name}}",
+      "saved": "Restschuld gespeichert",
+      "description": "Was der Kredit an diesem Datum noch schuldet. Raten, die du danach zahlst, senken sie weiter.",
+      "name": "Name des Kredits",
+      "amount": "Restschuld",
+      "date": "Am",
+      "termsHint": "Zins, Laufzeit und Tilgung kannst du später im Kreditkonto ergänzen, um den Tilgungsplan zu sehen."
+    }
   },
   "reports": {
     "section": "Analysen",

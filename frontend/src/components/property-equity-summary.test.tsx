@@ -1,10 +1,13 @@
 import { screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { PropertyEquitySummary } from '@/components/property-equity-summary'
 import { formatCurrency } from '@/lib/format'
 import { renderWithProviders, t } from '@/test/utils'
 import type { Account, Asset } from '@/types'
+
+// The amount-owed dialog's date field reads the signed-in user's timezone.
+vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: null }) }))
 
 const home = { id: 'home', type: 'real_estate', currency: 'EUR', current_value: 500000, current_value_primary: null } as Asset
 
@@ -54,5 +57,29 @@ describe('PropertyEquitySummary', () => {
     expect(screen.getByText('Part A')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Part A' })).toHaveAttribute('href', '/accounts/a')
     expect(screen.queryByText(/equity/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('PropertyEquitySummary, entering the amount owed', () => {
+  it('offers to enter the amount owed for a property without a loan', async () => {
+    const { user } = renderWithProviders(
+      <PropertyEquitySummary asset={home} loans={[]} canWrite {...props} />,
+    )
+
+    expect(screen.getByText(t('assets.loanBalance.none'))).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: t('assets.loanBalance.enter') }))
+    expect(await screen.findByLabelText(t('assets.loanBalance.amount'))).toBeInTheDocument()
+    expect(screen.getByLabelText(t('assets.loanBalance.name'))).toHaveValue(
+      t('assets.loanBalance.defaultName', { name: home.name }),
+    )
+  })
+
+  it('offers to update what a manual loan still owes', () => {
+    renderWithProviders(
+      <PropertyEquitySummary asset={home} loans={[loan('a', 'Part A', -200000)]} canWrite {...props} />,
+    )
+
+    expect(screen.getByRole('button', { name: t('assets.loanBalance.update') })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: t('assets.loanBalance.enter') })).not.toBeInTheDocument()
   })
 })

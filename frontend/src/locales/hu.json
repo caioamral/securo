@@ -1959,7 +1959,9 @@
       "history": "Előzmények"
     },
     "activeHint": "A szabály aktív. Kattints a kikapcsoláshoz",
-    "inactiveHint": "A szabály inaktív. Kattints a bekapcsoláshoz"
+    "inactiveHint": "A szabály inaktív. Kattints a bekapcsoláshoz",
+    "linkAsset": "Kapcsolás eszközhöz",
+    "selectAsset": "Válassz eszközt"
   },
   "categoryFallback": {
     "title": "Ha egyik szabály sem illik",
@@ -2650,7 +2652,47 @@
     "customBenchmarkDeleted": "„{{name}}” egyéni benchmark törölve",
     "customBenchmarkSaveError": "Nem sikerült menteni az egyéni benchmarkot.",
     "customBenchmarkDeleteError": "Nem sikerült törölni az egyéni benchmarkot.",
-    "viewHoldings": "Eszközök"
+    "viewHoldings": "Eszközök",
+    "typePreConstruction": "Épülő ingatlan",
+    "typeConsortium": "Konzorcium",
+    "contributionsMethod": "Befizetve",
+    "contributionsMethodHint": "Annyit ér, amennyit befizettél: az alábbi összeg plusz a hozzá kapcsolt tranzakciók.",
+    "paidBeforeLinks": "A kapcsolt tranzakciók előtt fizetve",
+    "sourceContribution": "Befizetések",
+    "contributions": {
+      "title": "Befizetések ebbe az eszközbe",
+      "link": "Tranzakciók kapcsolása",
+      "empty": "Még nincs kapcsolt tranzakció. Kapcsold hozzá a számláidról történt befizetéseket, és itt összeadódnak, a kiadásaidon kívül.",
+      "opening": "Korábban fizetve",
+      "paidIn": "Befizetve",
+      "paidBack": "Visszakapva",
+      "total": "Összesen",
+      "moneyBack": "visszatérítés",
+      "unlink": "Leválasztás az eszközről",
+      "unlinked": "Tranzakció leválasztva",
+      "linked": "Az eszközhöz kapcsolva",
+      "linkTitle": "Befizetések kapcsolása ehhez: {{name}}",
+      "linkDescription": "Válaszd ki a számláidról történt befizetéseket. Az egyenlegben maradnak, és nem számítanak bevételnek vagy kiadásnak, mint egy átutalás.",
+      "searchPlaceholder": "Tranzakciók keresése",
+      "noCandidates": "Nincs találat.",
+      "linkSelected": "Kapcsolás ({{n}})",
+      "transactionLabel": "Befizetés egy eszközbe",
+      "none": "Nincs",
+      "transactionHint": "Az eszközhöz kapcsolt befizetés befizetésnek számít, nem kiadásnak.",
+      "noAssets": "Még egy eszköz sem fogad befizetést. Hozz létre egyet kézi értékkel vagy a befizetések alapján."
+    },
+    "loanBalance": {
+      "enter": "Fennálló tartozás megadása",
+      "none": "Nincs kapcsolt hitel. Add meg, mennyivel tartozol még, hogy lásd a saját tőkédet.",
+      "update": "Fennálló tartozás frissítése",
+      "defaultName": "Hitel – {{name}}",
+      "saved": "Fennálló tartozás mentve",
+      "description": "Mennyi a hitel tartozása ezen a napon. Az utána fizetett részletek tovább csökkentik.",
+      "name": "A hitel neve",
+      "amount": "Fennálló tartozás",
+      "date": "Dátum",
+      "termsHint": "A kamatot, futamidőt és törlesztést később a hitelszámlán adhatod meg a törlesztési terv megtekintéséhez."
+    }
   },
   "reports": {
     "section": "Elemzések",

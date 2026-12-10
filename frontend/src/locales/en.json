@@ -1959,7 +1959,9 @@
       "history": "History"
     },
     "activeHint": "Active rule. Click to turn it off",
-    "inactiveHint": "Inactive rule. Click to turn it on"
+    "inactiveHint": "Inactive rule. Click to turn it on",
+    "linkAsset": "Link to asset",
+    "selectAsset": "Select an asset"
   },
   "categoryFallback": {
     "title": "When no rule matches",
@@ -2650,7 +2652,47 @@
     "customBenchmarkDeleted": "Deleted custom benchmark “{{name}}”",
     "customBenchmarkSaveError": "Could not save custom benchmark.",
     "customBenchmarkDeleteError": "Could not delete custom benchmark.",
-    "viewHoldings": "Holdings"
+    "viewHoldings": "Holdings",
+    "typePreConstruction": "Property under construction",
+    "typeConsortium": "Consortium",
+    "contributionsMethod": "Paid in",
+    "contributionsMethodHint": "Worth what you paid into it: the amount below plus the transactions you link to it.",
+    "paidBeforeLinks": "Paid before the linked transactions",
+    "sourceContribution": "Payments",
+    "contributions": {
+      "title": "Payments into this asset",
+      "link": "Link transactions",
+      "empty": "No transactions linked yet. Link the payments made from your accounts and they add up here, out of your expenses.",
+      "opening": "Paid before",
+      "paidIn": "Paid in",
+      "paidBack": "Paid back",
+      "total": "Total",
+      "moneyBack": "money back",
+      "unlink": "Unlink from this asset",
+      "unlinked": "Transaction unlinked",
+      "linked": "Linked to the asset",
+      "linkTitle": "Link payments to {{name}}",
+      "linkDescription": "Pick the payments made from your accounts. They stay in your balance and leave income and expenses, like a transfer.",
+      "searchPlaceholder": "Search transactions",
+      "noCandidates": "No transactions found.",
+      "linkSelected": "Link ({{n}})",
+      "transactionLabel": "Payment into an asset",
+      "none": "None",
+      "transactionHint": "A payment linked to an asset counts as paid into it, not as an expense.",
+      "noAssets": "No asset takes payments yet. Create one valued by hand or by what was paid in."
+    },
+    "loanBalance": {
+      "enter": "Enter amount owed",
+      "none": "No loan linked. Enter what you still owe to see your equity.",
+      "update": "Update amount owed",
+      "defaultName": "Loan – {{name}}",
+      "saved": "Amount owed saved",
+      "description": "What the loan still owes on this date. The installments you pay after it keep lowering it.",
+      "name": "Loan name",
+      "amount": "Amount owed",
+      "date": "On",
+      "termsHint": "You can add the rate, term and amortization later in the loan account to see its schedule."
+    }
   },
   "reports": {
     "section": "Analytics",

@@ -1965,7 +1965,9 @@
       "history": "Historique"
     },
     "activeHint": "Règle active. Cliquez pour la désactiver",
-    "inactiveHint": "Règle inactive. Cliquez pour l'activer"
+    "inactiveHint": "Règle inactive. Cliquez pour l'activer",
+    "linkAsset": "Lier à un actif",
+    "selectAsset": "Choisir un actif"
   },
   "categoryFallback": {
     "title": "Quand aucune règle ne correspond",
@@ -2659,7 +2661,47 @@
     "customBenchmarkDeleted": "Indice personnalisé « {{name}} » supprimé",
     "customBenchmarkSaveError": "Impossible d’enregistrer l’indice personnalisé.",
     "customBenchmarkDeleteError": "Impossible de supprimer l’indice personnalisé.",
-    "viewHoldings": "Actifs"
+    "viewHoldings": "Actifs",
+    "typePreConstruction": "Bien en construction",
+    "typeConsortium": "Consortium",
+    "contributionsMethod": "Total versé",
+    "contributionsMethodHint": "Vaut ce que vous y avez versé : le montant ci-dessous plus les transactions que vous y liez.",
+    "paidBeforeLinks": "Versé avant les transactions liées",
+    "sourceContribution": "Versements",
+    "contributions": {
+      "title": "Versements dans cet actif",
+      "link": "Lier des transactions",
+      "empty": "Aucune transaction liée pour l'instant. Liez les paiements faits depuis vos comptes : ils s'additionnent ici, hors de vos dépenses.",
+      "opening": "Versé avant",
+      "paidIn": "Versé",
+      "paidBack": "Remboursé",
+      "total": "Total",
+      "moneyBack": "remboursement",
+      "unlink": "Délier de cet actif",
+      "unlinked": "Transaction déliée",
+      "linked": "Liée à l'actif",
+      "linkTitle": "Lier des paiements à {{name}}",
+      "linkDescription": "Choisissez les paiements faits depuis vos comptes. Ils restent dans le solde et sortent des revenus et dépenses, comme un virement.",
+      "searchPlaceholder": "Rechercher des transactions",
+      "noCandidates": "Aucune transaction trouvée.",
+      "linkSelected": "Lier ({{n}})",
+      "transactionLabel": "Versement dans un actif",
+      "none": "Aucun",
+      "transactionHint": "Un paiement lié à un actif compte comme un versement, pas comme une dépense.",
+      "noAssets": "Aucun actif n'accepte encore de versements. Créez-en un évalué à la main ou par le total versé."
+    },
+    "loanBalance": {
+      "enter": "Saisir le capital restant dû",
+      "none": "Aucun prêt lié. Saisissez ce que vous devez encore pour voir ce qui vous appartient.",
+      "update": "Mettre à jour le capital restant dû",
+      "defaultName": "Prêt – {{name}}",
+      "saved": "Capital restant dû enregistré",
+      "description": "Ce que le prêt doit encore à cette date. Les échéances payées ensuite continuent de le réduire.",
+      "name": "Nom du prêt",
+      "amount": "Capital restant dû",
+      "date": "Au",
+      "termsHint": "Vous pourrez ajouter le taux, la durée et l'amortissement dans le compte du prêt pour voir son échéancier."
+    }
   },
   "reports": {
     "section": "Analyses",

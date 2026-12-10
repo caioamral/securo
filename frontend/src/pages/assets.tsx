@@ -49,6 +49,8 @@ import { withInvested } from '@/lib/portfolio-invested'
 import {
   Home,
   Car,
+  Construction,
+  HandCoins,
   Gem,
   TrendingUp,
   Package,
@@ -87,6 +89,8 @@ import { PortfolioPerformance } from '@/components/portfolio-performance'
 import { ExchangeRateSetupAction, ExchangeRateSetupIcon } from '@/components/exchange-rate-setup-notice'
 import { needsConversion, useExchangeRatesNeedSetup } from '@/hooks/use-exchange-rates-need-setup'
 import { PropertyEquitySummary } from '@/components/property-equity-summary'
+import { AssetContributionsSection } from '@/components/asset-contributions'
+import { takesContributions } from '@/lib/asset-contributions'
 import { LOAN_COLLATERAL_TYPES } from '@/lib/property-equity'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useAuth } from '@/contexts/auth-context'
@@ -171,6 +175,8 @@ function formatRelativeTime(dateInput: string | null | undefined, locale: string
 
 const ASSET_TYPE_CONFIG: Record<string, { icon: React.ElementType; color: string; bg: string }> = {
   real_estate: { icon: Home, color: 'text-blue-600', bg: 'bg-blue-100' },
+  pre_construction: { icon: Construction, color: 'text-cyan-700', bg: 'bg-cyan-100' },
+  consortium: { icon: HandCoins, color: 'text-lime-700', bg: 'bg-lime-100' },
   vehicle: { icon: Car, color: 'text-violet-600', bg: 'bg-violet-100' },
   valuable: { icon: Gem, color: 'text-amber-600', bg: 'bg-amber-100' },
   investment: { icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-100' },
@@ -191,6 +197,8 @@ const ASSET_TYPES = [
   'crypto',
   'fund',
   'real_estate',
+  'pre_construction',
+  'consortium',
   'vehicle',
   'valuable',
   'investment',
@@ -215,7 +223,9 @@ function assetTypeFromQuoteType(quoteType: string | null | undefined): string {
       return 'investment'
   }
 }
-const VALUATION_METHODS = ['manual', 'growth_rule', 'market_price'] as const
+// `contributions`: worth what was paid in, the purchase price plus the
+// transactions linked to the asset (ADR 0090).
+const VALUATION_METHODS = ['manual', 'growth_rule', 'market_price', 'contributions'] as const
 const GROWTH_TYPES = ['percentage', 'absolute'] as const
 const GROWTH_FREQUENCIES = ['daily', 'weekly', 'monthly', 'yearly'] as const
 
@@ -1455,6 +1465,7 @@ function HoldingsView() {
               currency={userCurrency}
               locale={locale}
               mask={mask}
+              canWrite={canWrite}
             />
           )}
           {isMarketPriced ? (
@@ -1472,7 +1483,16 @@ function HoldingsView() {
               />
             </>
           ) : (
-            <AssetDetail assetId={asset.id} currency={asset.currency} locale={locale} dateLocale={dateLocale} purchasePrice={asset.purchase_price} purchaseDate={asset.purchase_date} valuationMethod={asset.valuation_method} transactionCount={asset.transaction_count ?? 0} canWrite={canWrite} />
+            <>
+              <AssetDetail assetId={asset.id} currency={asset.currency} locale={locale} dateLocale={dateLocale} purchasePrice={asset.purchase_price} purchaseDate={asset.purchase_date} valuationMethod={asset.valuation_method} transactionCount={asset.transaction_count ?? 0} canWrite={canWrite} />
+              {/* Payments into an asset bought in parts (ADR 0090): not for a
+                  synced holding or one kept by its own buy/sell ledger. */}
+              {takesContributions(asset) && (
+                <div className="border-t border-border px-5 py-4 bg-muted/5">
+                  <AssetContributionsSection asset={asset} canWrite={canWrite} locale={locale} dateLocale={dateLocale} mask={mask} />
+                </div>
+              )}
+            </>
           )}
           </div>
         )}
@@ -2141,7 +2161,7 @@ function HoldingsView() {
             {/* Valuation Method — locked on edit */}
             <div className="space-y-2">
               <Label>{t('assets.valuationMethod')}</Label>
-              <div className="grid gap-2 grid-cols-3">
+              <div className="grid gap-2 grid-cols-2 sm:grid-cols-4">
                 {VALUATION_METHODS.map(m => (
                   <button
                     key={m}
@@ -2158,10 +2178,15 @@ function HoldingsView() {
                       ? t('assets.marketPrice')
                       : m === 'growth_rule'
                         ? t('assets.growthRule')
-                        : t('assets.manual')}
+                        : m === 'contributions'
+                          ? t('assets.contributionsMethod')
+                          : t('assets.manual')}
                   </button>
                 ))}
               </div>
+              {formMethod === 'contributions' && (
+                <p className="text-xs text-muted-foreground">{t('assets.contributionsMethodHint')}</p>
+              )}
             </div>
 
             {/* Market Price (yfinance) — ticker search + quantity */}
@@ -2382,7 +2407,7 @@ function HoldingsView() {
               </div>
               {formMethod !== 'market_price' && (
                 <div className="space-y-2">
-                  <Label>{t('assets.purchasePrice')}</Label>
+                  <Label>{formMethod === 'contributions' ? t('assets.paidBeforeLinks') : t('assets.purchasePrice')}</Label>
                   <Input type="number" step="0.01" value={formPurchasePrice} onChange={e => setFormPurchasePrice(e.target.value)} />
                 </div>
               )}
@@ -3335,7 +3360,7 @@ function AssetDetail({ assetId, currency, locale: loc, dateLocale: dateLoc, purc
 
       {/* Add Value Form — only for manual assets */}
       {/* Stacked on a phone, each field the card's width; one line from sm up. */}
-      {!chartOnly && valuationMethod === 'manual' && canWrite && <div data-testid="asset-add-value-form" className="flex flex-col gap-2 sm:flex-row sm:items-end">
+      {!chartOnly && (valuationMethod === 'manual' || valuationMethod === 'contributions') && canWrite && <div data-testid="asset-add-value-form" className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <div className="sm:flex-1">
           <Label className="text-[11px] text-muted-foreground">{t('assets.amount')}</Label>
           <Input
@@ -3429,7 +3454,7 @@ function AssetDetail({ assetId, currency, locale: loc, dateLocale: dateLoc, purc
                     <span className="text-[11px] text-muted-foreground tabular-nums">
                       {new Date(v.date + 'T00:00:00').toLocaleDateString(dateLoc)}
                     </span>
-                    {valuationMethod === 'manual' && v.source === 'manual' && canWrite && (
+                    {(valuationMethod === 'manual' || valuationMethod === 'contributions') && v.source === 'manual' && canWrite && (
                       <button
                         onClick={() => deleteValueMutation.mutate(v.id)}
                         className="p-1 rounded text-muted-foreground/40 hover:text-rose-600 transition-colors"

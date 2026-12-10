@@ -2042,7 +2042,9 @@
       "history": "Historia"
     },
     "activeHint": "Reguła aktywna. Kliknij, aby ją wyłączyć",
-    "inactiveHint": "Reguła nieaktywna. Kliknij, aby ją włączyć"
+    "inactiveHint": "Reguła nieaktywna. Kliknij, aby ją włączyć",
+    "linkAsset": "Powiąż ze składnikiem",
+    "selectAsset": "Wybierz składnik"
   },
   "categoryFallback": {
     "title": "Gdy żadna reguła nie pasuje",
@@ -2757,7 +2759,47 @@
     "customBenchmarkDeleted": "Usunięto własny indeks „{{name}}”",
     "customBenchmarkSaveError": "Nie udało się zapisać własnego indeksu porównawczego.",
     "customBenchmarkDeleteError": "Nie udało się usunąć własnego indeksu porównawczego.",
-    "viewHoldings": "Aktywa"
+    "viewHoldings": "Aktywa",
+    "typePreConstruction": "Nieruchomość w budowie",
+    "typeConsortium": "Konsorcjum",
+    "contributionsMethod": "Wpłacono",
+    "contributionsMethodHint": "Wart tyle, ile do niego wpłacono: kwota poniżej plus powiązane transakcje.",
+    "paidBeforeLinks": "Zapłacono przed powiązanymi transakcjami",
+    "sourceContribution": "Wpłaty",
+    "contributions": {
+      "title": "Wpłaty na ten składnik",
+      "link": "Powiąż transakcje",
+      "empty": "Brak powiązanych transakcji. Powiąż płatności z kont, a zsumują się tutaj, poza wydatkami.",
+      "opening": "Zapłacono wcześniej",
+      "paidIn": "Wpłacono",
+      "paidBack": "Zwrócono",
+      "total": "Razem",
+      "moneyBack": "zwrot",
+      "unlink": "Odłącz od tego składnika",
+      "unlinked": "Transakcja odłączona",
+      "linked": "Powiązano ze składnikiem",
+      "linkTitle": "Powiąż płatności z {{name}}",
+      "linkDescription": "Wybierz płatności z kont. Zostają w saldzie i nie liczą się do przychodów ani wydatków, jak przelew.",
+      "searchPlaceholder": "Szukaj transakcji",
+      "noCandidates": "Nie znaleziono transakcji.",
+      "linkSelected": "Powiąż ({{n}})",
+      "transactionLabel": "Wpłata na składnik majątku",
+      "none": "Brak",
+      "transactionHint": "Płatność powiązana ze składnikiem liczy się jako wpłata, nie jako wydatek.",
+      "noAssets": "Żaden składnik nie przyjmuje jeszcze wpłat. Utwórz taki z wartością ręczną lub według wpłat."
+    },
+    "loanBalance": {
+      "enter": "Podaj pozostały dług",
+      "none": "Brak powiązanego kredytu. Podaj, ile jeszcze jesteś winien, by zobaczyć swój kapitał.",
+      "update": "Zaktualizuj pozostały dług",
+      "defaultName": "Kredyt – {{name}}",
+      "saved": "Zapisano pozostały dług",
+      "description": "Ile kredyt jeszcze wynosi na ten dzień. Raty zapłacone później dalej go zmniejszają.",
+      "name": "Nazwa kredytu",
+      "amount": "Pozostały dług",
+      "date": "Na dzień",
+      "termsHint": "Oprocentowanie, okres i spłatę możesz dodać później na koncie kredytu, by zobaczyć harmonogram."
+    }
   },
   "reports": {
     "section": "Analityka",
