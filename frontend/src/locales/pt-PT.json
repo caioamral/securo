@@ -1588,6 +1588,16 @@
     "darkMode": "Modo escuro"
   },
   "budgets": {
+    "selectMonths": "Selecione um ou mais meses",
+    "onlyCurrentMonth": "Só o atual",
+    "nextMonthsPreset": "Próximos {{count}}",
+    "showMonths": "Ver selecionados ({{count}})",
+    "monthsRange": "{{from}} – {{to}} ({{count}})",
+    "multiDescription": "Cada alteração aplica-se apenas ao mês editado.",
+    "undoRepeat": "Anular repetição",
+    "periodTotal": "Total",
+    "repeatForward": "Repetir",
+    "repeatForwardFor": "Repetir {{category}} de {{month}} nos meses seguintes",
     "spending": "Gastos",
     "spendingDescription": "Inclui gastos pendentes e projetados.",
     "spendingError": "Não foi possível carregar os gastos.",

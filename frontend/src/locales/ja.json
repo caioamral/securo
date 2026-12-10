@@ -1583,6 +1583,16 @@
     "darkMode": "ダークモード"
   },
   "budgets": {
+    "selectMonths": "1つ以上の月を選択",
+    "onlyCurrentMonth": "今月のみ",
+    "nextMonthsPreset": "今後{{count}}か月",
+    "showMonths": "選択した月を表示（{{count}}）",
+    "monthsRange": "{{from}} – {{to}}（{{count}}）",
+    "multiDescription": "変更は編集した月にのみ適用されます。",
+    "undoRepeat": "繰り返しを元に戻す",
+    "periodTotal": "合計",
+    "repeatForward": "繰り返す",
+    "repeatForwardFor": "{{month}}の{{category}}を以降の月に繰り返す",
     "spending": "支出",
     "spendingDescription": "保留中および予測支出を含みます。",
     "spendingError": "支出を読み込めませんでした。",

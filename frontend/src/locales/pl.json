@@ -1638,6 +1638,16 @@
     "darkMode": "Tryb ciemny"
   },
   "budgets": {
+    "selectMonths": "Wybierz jeden lub więcej miesięcy",
+    "onlyCurrentMonth": "Tylko bieżący",
+    "nextMonthsPreset": "Następne {{count}}",
+    "showMonths": "Pokaż wybrane ({{count}})",
+    "monthsRange": "{{from}} – {{to}} ({{count}})",
+    "multiDescription": "Każda zmiana dotyczy tylko edytowanego miesiąca.",
+    "undoRepeat": "Cofnij powtórzenie",
+    "periodTotal": "Razem",
+    "repeatForward": "Powtórz",
+    "repeatForwardFor": "Powtórz {{category}} z {{month}} w kolejnych miesiącach",
     "spending": "Wydatki",
     "spendingDescription": "Obejmuje oczekujące i prognozowane wydatki.",
     "spendingError": "Nie udało się wczytać wydatków.",

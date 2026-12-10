@@ -1584,6 +1584,16 @@
     "darkMode": "Dunkler Modus"
   },
   "budgets": {
+    "selectMonths": "Einen oder mehrere Monate wählen",
+    "onlyCurrentMonth": "Nur aktueller",
+    "nextMonthsPreset": "Nächste {{count}}",
+    "showMonths": "Auswahl anzeigen ({{count}})",
+    "monthsRange": "{{from}} – {{to}} ({{count}})",
+    "multiDescription": "Jede Änderung gilt nur für den bearbeiteten Monat.",
+    "undoRepeat": "Wiederholung rückgängig",
+    "periodTotal": "Summe",
+    "repeatForward": "Wiederholen",
+    "repeatForwardFor": "{{category}} aus {{month}} in den folgenden Monaten wiederholen",
     "spending": "Ausgaben",
     "spendingDescription": "Enthält ausstehende und prognostizierte Ausgaben.",
     "spendingError": "Ausgaben konnten nicht geladen werden.",
