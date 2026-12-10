@@ -23,6 +23,7 @@ Bank sync, recurring entries, FX rates and market prices have to happen without 
 - Redis is a required service (it also backs rate limiting, ADR 0012).
 - The worker does not hot reload; after changing task code, restart `celery-worker`.
 - A new periodic job is added to the beat schedule, gated by its capability's flag when it belongs to one (ADR 0004).
+- Extended by [0093](0093-single-container-image.md): an optional image runs the worker and beat inside the API's container, for hosts that run one service.
 
 ## Enforced by
 
