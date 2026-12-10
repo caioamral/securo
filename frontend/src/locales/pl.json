@@ -5993,7 +5993,13 @@
     },
     "averageHint": "* bieżący miesiąc · średnia liczy tylko zamknięte miesiące",
     "colLeft": "Zostało",
-    "overBudget": "przekroczono"
+    "overBudget": "przekroczono",
+    "incomeTitle": "Przychody",
+    "expenseTitle": "Wydatki",
+    "colExpected": "Oczekiwane",
+    "colReceived": "Otrzymane",
+    "colToReceive": "Do otrzymania",
+    "aboveExpected": "powyżej oczekiwań"
   },
   "incomeConsumption": {
     "intro": "Czy żyjesz w granicach tego, co zarabiasz, i czy jest lepiej, czy gorzej? Tu zakup kartą liczy się w dniu zakupu, a zakup na raty liczy się w całości w tym dniu.",

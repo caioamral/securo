@@ -5811,7 +5811,13 @@
     },
     "averageHint": "* 本月进行中 · 平均值只计算已结束的月份",
     "colLeft": "剩余",
-    "overBudget": "超支"
+    "overBudget": "超支",
+    "incomeTitle": "收入",
+    "expenseTitle": "支出",
+    "colExpected": "预期",
+    "colReceived": "已收到",
+    "colToReceive": "待收",
+    "aboveExpected": "高于预期"
   },
   "incomeConsumption": {
     "intro": "你是否量入为出？情况在变好还是变差？这里刷卡消费按消费当天计算，分期消费在当天按全额计算。",

@@ -106,3 +106,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0090](0090-payments-linked-to-an-asset.md) | A transaction linked to an asset is a payment into it, not spending |
 | [0091](0091-recurring-transactions-that-pay-into-an-asset.md) | A recurring transaction linked to an asset passes the link to its payments, and its occurrences to come are what is left to pay |
 | [0092](0092-built-in-mcp-server-in-the-api-process.md) | The built-in MCP server can run inside the API process |
+| [0093](0093-income-and-spending-apart-in-the-budget-report.md) | Income and spending apart in the budget report |

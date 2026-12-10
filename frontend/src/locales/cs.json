@@ -6043,7 +6043,13 @@
     },
     "averageHint": "* probíhající měsíc · průměr počítá jen uzavřené měsíce",
     "colLeft": "Zbývá",
-    "overBudget": "překročeno"
+    "overBudget": "překročeno",
+    "incomeTitle": "Příjmy",
+    "expenseTitle": "Výdaje",
+    "colExpected": "Očekáváno",
+    "colReceived": "Přijato",
+    "colToReceive": "K přijetí",
+    "aboveExpected": "nad očekávání"
   },
   "incomeConsumption": {
     "intro": "Žijete v rámci toho, co vyděláte, a zlepšuje se to, nebo zhoršuje? Tady se nákup kartou počítá v den nákupu a nákup na splátky se v ten den počítá celý.",

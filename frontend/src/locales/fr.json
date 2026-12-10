@@ -5837,7 +5837,13 @@
     },
     "averageHint": "* mois en cours · la moyenne ne compte que les mois clos",
     "colLeft": "Reste",
-    "overBudget": "dépassé"
+    "overBudget": "dépassé",
+    "incomeTitle": "Revenus",
+    "expenseTitle": "Dépenses",
+    "colExpected": "Prévu",
+    "colReceived": "Reçu",
+    "colToReceive": "À recevoir",
+    "aboveExpected": "au-dessus du prévu"
   },
   "incomeConsumption": {
     "intro": "Vivez-vous selon vos moyens, et cela s'améliore-t-il ou se dégrade-t-il ? Ici, un achat par carte compte le jour où il a été fait, et un achat en plusieurs fois compte en entier ce jour-là.",

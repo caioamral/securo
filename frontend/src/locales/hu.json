@@ -5811,7 +5811,13 @@
     },
     "averageHint": "* folyó hónap · az átlag csak a lezárt hónapokat számolja",
     "colLeft": "Maradt",
-    "overBudget": "túllépve"
+    "overBudget": "túllépve",
+    "incomeTitle": "Bevételek",
+    "expenseTitle": "Kiadások",
+    "colExpected": "Várt",
+    "colReceived": "Beérkezett",
+    "colToReceive": "Még várható",
+    "aboveExpected": "a vártnál több"
   },
   "incomeConsumption": {
     "intro": "A bevételeiden belül élsz, és ez javul vagy romlik? Itt a kártyás vásárlás a vásárlás napján számít, a részletre vásárlás pedig egészében azon a napon.",
