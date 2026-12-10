@@ -1,0 +1,86 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+import MonthClosePage from '@/pages/month-close'
+import { renderWithProviders } from '@/test/utils'
+import type { MonthClose } from '@/types'
+
+const api = vi.hoisted(() => ({
+  budgets: { closeData: vi.fn(), close: vi.fn() },
+  categories: { list: vi.fn() },
+}))
+vi.mock('@/lib/api', () => api)
+vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
+vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (v: string) => v, privacyMode: false, MASK: '••••' }) }))
+vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ canWrite: true }) }))
+
+const data: MonthClose = {
+  workspace_id: 'w',
+  currency: 'USD',
+  today: '2026-12-05',
+  month: '2026-11-01',
+  next_month: '2026-12-01',
+  closable: true,
+  closed_at: null,
+  decisions: null,
+  summary: { planned_outflow: 1900, actual_outflow: 2000, unbudgeted_outflow: 150, income: 5000, savings_rate: 0.2, savings_average_6: 0.15 },
+  over: [{ category_id: 'food', category_name: 'Groceries', group_name: null, planned: 1000, actual: 1300, difference: 300 }],
+  under: [{ category_id: 'fun', category_name: 'Leisure', group_name: null, planned: 500, actual: 300, difference: -200 }],
+  price_changes: [{ recurring_id: 'r1', description: 'Streaming', category_id: 'fun', on_card: true, currency: 'USD', previous_amount: 40, current_amount: 45, monthly_amount: 45 }],
+  ended_installments: [{ key: 'k1', description: 'Laptop', display_name: null, category_id: 'food', on_card: true, total_installments: 10, ended_on: '2026-11-10', monthly_amount: 150 }],
+  budgets: [
+    { category_id: 'food', category_name: 'Groceries', category_icon: null, category_color: null, group_name: null, amount: '1000.00' as unknown as number, card_amount: '600.00' as unknown as number, last_amount: 1000, last_card_amount: 600, last_actual: 1300 },
+    { category_id: 'fun', category_name: 'Leisure', category_icon: null, category_color: null, group_name: null, amount: 500, card_amount: 200, last_amount: 500, last_card_amount: 200, last_actual: 300 },
+  ],
+  savings_category_id: 'save',
+  unconverted_currencies: [],
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  api.budgets.closeData.mockResolvedValue(data)
+  api.budgets.close.mockResolvedValue(data)
+  api.categories.list.mockResolvedValue([{ id: 'save', name: 'Savings', icon: 'piggy-bank', color: '#10B981', is_hidden: false }])
+})
+
+describe('MonthClosePage', () => {
+  it('walks the steps and writes the next month with the decisions applied', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<MonthClosePage />, { route: '/budgets/close/2026-11', path: '/budgets/close/:month' })
+
+    expect(await screen.findByText('$1,900.00')).toBeInTheDocument()
+    expect(screen.getByText(/ended \$100\.00 over the budget/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByText('+$300.00')).toBeInTheDocument()
+    expect(screen.getByText('−$200.00')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('radio', { name: "I'll cancel" }))
+    await user.click(screen.getByRole('radio', { name: 'Send to savings' }))
+
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByText(/Savings found: \$2,340\.00 a year/)).toBeInTheDocument()
+    // The ended installment leaves the groceries card side; the cancelled
+    // subscription leaves the leisure card side; savings gets the installment.
+    expect(screen.getByLabelText('Groceries on the card')).toHaveValue('450')
+    expect(screen.getByLabelText('Leisure on the card')).toHaveValue('155')
+    expect(screen.getByLabelText('Savings from the accounts')).toHaveValue('150')
+
+    await user.click(screen.getByRole('button', { name: /Save the .* budget and close/ }))
+    await waitFor(() => expect(api.budgets.close).toHaveBeenCalled())
+    const [month, payload] = api.budgets.close.mock.calls[0]
+    expect(month).toBe('2026-11-01')
+    expect(payload.budgets).toEqual([
+      { category_id: 'food', amount: 850, card_amount: 450 },
+      { category_id: 'fun', amount: 455, card_amount: 155 },
+      { category_id: 'save', amount: 150, card_amount: 0 },
+    ])
+    expect(payload.decisions).toEqual({
+      subscriptions: [{ recurring_id: 'r1', action: 'cancel' }],
+      installments: [{ key: 'k1', action: 'save', category_id: 'save' }],
+      savings_found_monthly: 195,
+    })
+  })
+})

@@ -47,6 +47,7 @@ import { Check, CheckCircle2, CalendarIcon, ChevronDown, Clock, Paperclip, Plus,
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/page-header'
 import { GettingStartedCard } from '@/components/getting-started-card'
+import { MonthCloseBanner } from '@/components/month-close-banner'
 import { PageRefreshButton } from '@/components/page-refresh-button'
 import { BudgetSpendingProgress } from '@/components/budget-spending-progress'
 import { CategoryIcon } from '@/components/category-icon'
@@ -2082,6 +2083,7 @@ export default function DashboardPage() {
       />
 
       {!editing && <GettingStartedCard />}
+      {!editing && <MonthCloseBanner dismissible />}
 
       {editing && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-sm">

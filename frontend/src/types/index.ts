@@ -3701,3 +3701,85 @@ export interface IncomeConsumption {
   } | null
   unconverted_currencies: string[]
 }
+
+/** Closing a month (ADR 0086): how it went, what changed, the next month's budget. */
+export interface MonthCloseDeviation {
+  category_id: string
+  category_name: string
+  group_name: string | null
+  planned: number
+  actual: number
+  difference: number
+}
+
+export interface MonthClosePriceChange {
+  recurring_id: string
+  description: string
+  category_id: string | null
+  on_card: boolean
+  currency: string
+  previous_amount: number
+  current_amount: number
+  monthly_amount: number | null
+}
+
+export interface MonthCloseEndedInstallment {
+  key: string
+  description: string
+  display_name: string | null
+  category_id: string | null
+  on_card: boolean
+  total_installments: number
+  ended_on: string
+  monthly_amount: number | null
+}
+
+export interface MonthCloseBudgetRow {
+  category_id: string
+  category_name: string
+  category_icon: string | null
+  category_color: string | null
+  group_name: string | null
+  amount: number
+  card_amount: number
+  last_amount: number | null
+  last_card_amount: number
+  last_actual: number
+}
+
+export interface MonthCloseDecisions {
+  subscriptions: { recurring_id: string; action: 'keep' | 'cancel' }[]
+  installments: { key: string; action: 'save' | 'free'; category_id?: string | null }[]
+  savings_found_monthly: number
+}
+
+export interface MonthClose {
+  workspace_id: string
+  currency: string
+  today: string
+  month: string
+  next_month: string
+  closable: boolean
+  closed_at: string | null
+  decisions: MonthCloseDecisions | null
+  summary: {
+    planned_outflow: number
+    actual_outflow: number
+    unbudgeted_outflow: number
+    income: number | null
+    savings_rate: number | null
+    savings_average_6: number | null
+  }
+  over: MonthCloseDeviation[]
+  under: MonthCloseDeviation[]
+  price_changes: MonthClosePriceChange[]
+  ended_installments: MonthCloseEndedInstallment[]
+  budgets: MonthCloseBudgetRow[]
+  savings_category_id: string | null
+  unconverted_currencies: string[]
+}
+
+export interface MonthCloseRequest {
+  budgets: { category_id: string; amount: number; card_amount: number }[]
+  decisions: MonthCloseDecisions
+}

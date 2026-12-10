@@ -22,6 +22,7 @@ from app.models.recurring_transaction import RecurringTransaction
 from app.models.display_name import DisplayName
 from app.models.recurring_detection import RecurringDetectionState, RecurringDismissal
 from app.models.budget import Budget
+from app.models.month_close import MonthClose
 from app.models.import_log import ImportLog
 from app.models.asset import Asset
 from app.models.asset_group import AssetGroup
@@ -106,6 +107,7 @@ __all__ = [
     "DisplayName",
     "RecurringDismissal",
     "Budget",
+    "MonthClose",
     "ImportLog",
     "Asset",
     "AssetGroup",

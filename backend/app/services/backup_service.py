@@ -384,6 +384,7 @@ EXCLUDED_WORKSPACE_TABLES: dict[str, str] = {
     "notification_deliveries": "messages already sent, or about to be, about this instance's state",
     "recurring_detection_states": "when the recurring detection last ran; the next run starts it again",
     "display_names": "names a person gave detected installments and subscriptions; the detection finds them again and the name is set once more",
+    "month_closes": "the months a workspace closed (ADR 0086); the budgets they wrote are backed up, and a restore only asks again to close the month just over",
     "recurring_dismissals": "detected recurring patterns a person deleted; at worst one is detected again and deleted once more",
 }
 
