@@ -69,6 +69,15 @@ describe('Adding an asset valued by what was paid in (ADR 0090)', () => {
     expect(labels).toContain(t('assets.typePreConstruction'))
   })
 
+  it('asks for the contract total only for an asset valued by what was paid in', async () => {
+    const { user } = renderWithProviders(<AssetsPage />)
+    await user.click(await screen.findByRole('button', { name: t('assets.addAsset') }))
+
+    expect(screen.queryByText(t('assets.committedAmount'))).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: t('assets.contributionsMethod') }))
+    expect(screen.getByText(t('assets.committedAmount'))).toBeInTheDocument()
+  })
+
   it('creates a consortium valued by its contributions, with what was paid before the links', async () => {
     const { user } = renderWithProviders(<AssetsPage />)
     await user.click(await screen.findByRole('button', { name: t('assets.addAsset') }))
@@ -80,6 +89,7 @@ describe('Adding an asset valued by what was paid in (ADR 0090)', () => {
     // The purchase price is read as what was paid before the first linked payment.
     expect(screen.queryByText(t('assets.purchasePrice'))).not.toBeInTheDocument()
     await user.type(fieldUnder(t('assets.paidBeforeLinks')), '15120')
+    await user.type(fieldUnder(t('assets.committedAmount')), '80000')
     await user.click(screen.getByRole('button', { name: t('common.save') }))
 
     await waitFor(() => expect(api.assets.create).toHaveBeenCalledTimes(1))
@@ -88,6 +98,7 @@ describe('Adding an asset valued by what was paid in (ADR 0090)', () => {
       type: 'consortium',
       valuation_method: 'contributions',
       purchase_price: 15120,
+      committed_amount: 80000,
     })
   })
 })

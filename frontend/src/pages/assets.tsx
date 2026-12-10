@@ -488,6 +488,7 @@ function HoldingsView() {
   const pendingAssignWalletToFormRef = useRef(false)
   const [formPurchaseDate, setFormPurchaseDate] = useState<string>('')
   const [formPurchasePrice, setFormPurchasePrice] = useState('')
+  const [formCommitted, setFormCommitted] = useState('')
   const [formSellDate, setFormSellDate] = useState<string>('')
   const [formSellPrice, setFormSellPrice] = useState('')
   const [formCurrentValue, setFormCurrentValue] = useState('')
@@ -1038,6 +1039,7 @@ function HoldingsView() {
     setFormMethod('manual')
     setFormPurchaseDate('')
     setFormPurchasePrice('')
+    setFormCommitted('')
     setFormSellDate('')
     setFormSellPrice('')
     setFormCurrentValue('')
@@ -1058,6 +1060,7 @@ function HoldingsView() {
     setFormMethod(asset.valuation_method)
     setFormPurchaseDate(asset.purchase_date ?? '')
     setFormPurchasePrice(asset.purchase_price?.toString() ?? '')
+    setFormCommitted(asset.committed_amount?.toString() ?? '')
     setFormSellDate(asset.sell_date ?? '')
     setFormSellPrice(asset.sell_price?.toString() ?? '')
     setFormCurrentValue('')
@@ -1120,6 +1123,11 @@ function HoldingsView() {
       payload.purchase_price = formPurchasePrice ? parseFloat(formPurchasePrice) : null
       payload.sell_date = formSellDate || null
       payload.sell_price = formSellPrice ? parseFloat(formSellPrice) : null
+      // What the contract commits to in all (ADR 0091), for an asset valued
+      // by what was paid into it.
+      if (formMethod === 'contributions') {
+        payload.committed_amount = formCommitted ? parseFloat(formCommitted) : null
+      }
     } else if (!editingAsset) {
       payload.purchase_price = null
       payload.sell_date = null
@@ -2412,6 +2420,13 @@ function HoldingsView() {
                 </div>
               )}
             </div>
+            {formMethod === 'contributions' && (
+              <div className="space-y-2">
+                <Label>{t('assets.committedAmount')}</Label>
+                <Input type="number" step="0.01" min="0" value={formCommitted} onChange={e => setFormCommitted(e.target.value)} />
+                <p className="text-xs text-muted-foreground">{t('assets.committedAmountHint')}</p>
+              </div>
+            )}
 
             {/* Sell Info — manual assets only. Tickers record sells through the
                 buy/sell ledger, not the create form. */}

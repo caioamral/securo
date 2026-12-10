@@ -1945,6 +1945,14 @@ export const assets = {
     const { data } = await api.delete(`/assets/${id}/contributions/${transactionId}`)
     return data
   },
+  linkRecurring: async (id: string, recurringIds: string[]): Promise<AssetContributions> => {
+    const { data } = await api.post(`/assets/${id}/recurring`, { recurring_ids: recurringIds })
+    return data
+  },
+  unlinkRecurring: async (id: string, recurringId: string): Promise<AssetContributions> => {
+    const { data } = await api.delete(`/assets/${id}/recurring/${recurringId}`)
+    return data
+  },
   create: async (asset: Partial<Asset> & { name: string; type: string; current_value?: number }): Promise<Asset> => {
     const { data } = await api.post('/assets', asset)
     return data

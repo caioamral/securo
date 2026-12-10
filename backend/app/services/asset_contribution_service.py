@@ -12,17 +12,22 @@ refund), and counts against what was paid in.
 was paid in less what came back, in the asset's currency; and, for an asset
 valued by what was paid in (`valuation_method="contributions"`), its value
 history, one row per day the links moved it.
+
+A recurring transaction can be linked to the asset too (ADR 0091): every
+transaction linked to that bill, generated, synced, imported or matched by
+hand, is linked to the asset as it is written (`_inherit_from_recurring`), and
+the bill's occurrences still to come are what is left to pay (`schedule`).
 """
 
 import logging
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import delete, event, exists, select
+from sqlalchemy import delete, event, exists, inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
@@ -35,6 +40,7 @@ from app.models.mortgage_payment_allocation import (
     MORTGAGE_PRINCIPAL_SOURCE,
     MortgagePaymentAllocation,
 )
+from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.services.fx_rate_service import convert
 
@@ -160,6 +166,242 @@ async def unlink(
     tx.asset_id = None
     await session.flush()
     await refresh(session, asset)
+
+
+# --- Recurring transactions that pay into an asset (ADR 0091) -------------------
+
+
+def _inheritable(tx: Transaction) -> bool:
+    return tx.transfer_pair_id is None and tx.source not in _UNLINKABLE_SOURCES
+
+
+async def _recurring_in_workspace(
+    session: AsyncSession, workspace_id: uuid.UUID, recurring_ids: list[uuid.UUID]
+) -> list[RecurringTransaction]:
+    rows = list(
+        (
+            await session.execute(
+                select(RecurringTransaction).where(
+                    RecurringTransaction.id.in_(set(recurring_ids)),
+                    RecurringTransaction.workspace_id == workspace_id,
+                )
+            )
+        ).scalars()
+    )
+    if len(rows) != len(set(recurring_ids)):
+        raise LookupError("Recurring transaction not found")
+    return rows
+
+
+async def _bill_payments(
+    session: AsyncSession, workspace_id: uuid.UUID, recurring_id: uuid.UUID
+) -> list[Transaction]:
+    rows = (
+        await session.execute(
+            select(Transaction).where(
+                Transaction.workspace_id == workspace_id,
+                Transaction.recurring_transaction_id == recurring_id,
+            )
+        )
+    ).scalars()
+    result = []
+    for tx in rows:
+        if not _inheritable(tx):
+            continue
+        has_breakdown = await session.scalar(
+            select(exists().where(MortgagePaymentAllocation.payment_transaction_id == tx.id))
+        )
+        if not has_breakdown:
+            result.append(tx)
+    return result
+
+
+async def link_recurring(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    asset: Asset,
+    recurring_ids: list[uuid.UUID],
+) -> None:
+    """Link the recurring transactions to `asset`, with what they already paid.
+
+    A bill linked to another asset moves here with its payments. A payment
+    of the bill that is linked to an asset the bill was not, by hand or by a
+    rule, keeps that link.
+    """
+    await check_linkable_asset(session, asset)
+    bills = await _recurring_in_workspace(session, workspace_id, recurring_ids)
+    touched: set[uuid.UUID] = set()
+    for bill in bills:
+        previous = bill.asset_id
+        if previous is not None and previous != asset.id:
+            touched.add(previous)
+        bill.asset_id = asset.id
+        for tx in await _bill_payments(session, workspace_id, bill.id):
+            if tx.asset_id is None or tx.asset_id == previous:
+                if tx.asset_id is not None:
+                    touched.add(tx.asset_id)
+                tx.asset_id = asset.id
+    await session.flush()
+    await refresh(session, asset)
+    for other_id in touched - {asset.id}:
+        other = await get_asset(session, workspace_id, other_id)
+        if other is not None:
+            await refresh(session, other)
+
+
+async def unlink_recurring(
+    session: AsyncSession, workspace_id: uuid.UUID, asset: Asset, recurring_id: uuid.UUID
+) -> None:
+    """Unlink the bill and the payments it brought to `asset`."""
+    bill = await session.scalar(
+        select(RecurringTransaction).where(
+            RecurringTransaction.id == recurring_id,
+            RecurringTransaction.workspace_id == workspace_id,
+            RecurringTransaction.asset_id == asset.id,
+        )
+    )
+    if bill is None:
+        raise LookupError("Recurring transaction not found")
+    bill.asset_id = None
+    for tx in (
+        await session.execute(
+            select(Transaction).where(
+                Transaction.workspace_id == workspace_id,
+                Transaction.recurring_transaction_id == bill.id,
+                Transaction.asset_id == asset.id,
+            )
+        )
+    ).scalars():
+        tx.asset_id = None
+    await session.flush()
+    await refresh(session, asset)
+
+
+@event.listens_for(Session, "before_flush")
+def _inherit_from_recurring(session: Session, flush_context, instances) -> None:
+    """A payment of a bill linked to an asset is linked to it as it is written.
+
+    Generation, a sync's match, an import, a reconciliation or a person can
+    each tie a transaction to its bill; this is the one place that follows
+    the bill to its asset, so none of them has to. A row already linked to
+    an asset keeps it, and the asset is recounted once the work commits.
+    """
+    for tx in list(session.new) + list(session.dirty):
+        if not isinstance(tx, Transaction):
+            continue
+        if tx.asset_id is not None or tx.recurring_transaction_id is None:
+            continue
+        if tx not in session.new and not inspect(tx).attrs.recurring_transaction_id.history.has_changes():
+            continue
+        if not _inheritable(tx):
+            continue
+        bill = session.get(RecurringTransaction, tx.recurring_transaction_id)
+        if bill is None or bill.asset_id is None or bill.workspace_id != tx.workspace_id:
+            continue
+        tx.asset_id = bill.asset_id
+        mark_for_refresh(session, tx.workspace_id, bill.asset_id)
+
+
+async def _bill_amount(session: AsyncSession, bill: RecurringTransaction, currency: str) -> Decimal:
+    amount = abs(Decimal(str(bill.amount)))
+    if (bill.currency or "").upper() != currency.upper():
+        amount, _rate = await convert(
+            session, amount, bill.currency, currency, app_today(), allow_fetch=False
+        )
+        amount = abs(amount)
+    return amount if bill.type == "debit" else -amount
+
+
+async def schedule(session: AsyncSession, asset: Asset) -> dict:
+    """What the bills linked to `asset` still have to pay, in its currency.
+
+    Each active bill's occurrences from its next one up to its end date: the
+    same dates generation and the cash plan use. A bill with no end date has
+    no last occurrence, so what is left is not known and is reported apart.
+    """
+    from app.services.recurring_transaction_service import (
+        adjust_weekend_date,
+        get_occurrences_in_range,
+    )
+
+    bills = list(
+        (
+            await session.execute(
+                select(RecurringTransaction)
+                .where(
+                    RecurringTransaction.asset_id == asset.id,
+                    RecurringTransaction.workspace_id == asset.workspace_id,
+                )
+                .order_by(RecurringTransaction.next_occurrence, RecurringTransaction.description)
+            )
+        ).scalars()
+    )
+    remaining = Decimal("0")
+    open_ended = False
+    upcoming: list[tuple[date, Decimal]] = []
+    last_date: Optional[date] = None
+    items = []
+    for bill in bills:
+        amount = await _bill_amount(session, bill, asset.currency)
+        dates: list[date] = []
+        ended = (
+            not bill.is_active
+            or (bill.end_date is not None and bill.next_occurrence > bill.end_date)
+        )
+        if not ended:
+            first = adjust_weekend_date(bill.next_occurrence, bill.weekend_adjustment)
+            # The scan reads effective dates; a nominal date the weekend rule
+            # moved back can sit a few days before the pointer.
+            range_start = min(first, bill.next_occurrence)
+            range_end = (bill.end_date or bill.next_occurrence) + timedelta(days=4)
+            dates = [
+                day for day in get_occurrences_in_range(
+                    start=bill.start_date,
+                    frequency=bill.frequency,
+                    end_date=bill.end_date or bill.next_occurrence,
+                    range_start=range_start,
+                    range_end=range_end,
+                    intended_day=bill.day_of_month or bill.start_date.day,
+                    weekend_adjustment=bill.weekend_adjustment,
+                )
+                if day >= first
+            ]
+        if bill.end_date is None and not ended:
+            open_ended = True
+            left = None
+        else:
+            left = amount * len(dates)
+            remaining += left
+            if dates and (last_date is None or dates[-1] > last_date):
+                last_date = dates[-1]
+        if dates:
+            upcoming.append((dates[0], amount))
+        items.append(
+            {
+                "recurring_id": bill.id,
+                "description": bill.description,
+                "amount": float(bill.amount),
+                "currency": bill.currency,
+                "type": bill.type,
+                "frequency": bill.frequency,
+                "next_date": dates[0] if dates else None,
+                "end_date": bill.end_date,
+                "last_date": dates[-1] if dates and bill.end_date is not None else None,
+                "remaining_count": len(dates) if bill.end_date is not None else None,
+                "remaining": float(left.quantize(_CENT)) if left is not None else None,
+                "is_active": not ended,
+            }
+        )
+    next_date = min((day for day, _ in upcoming), default=None)
+    next_amount = sum((amount for day, amount in upcoming if day == next_date), Decimal("0"))
+    return {
+        "recurring": items,
+        "remaining": float(remaining.quantize(_CENT)) if bills else None,
+        "open_ended": open_ended,
+        "next_date": next_date,
+        "next_amount": float(next_amount.quantize(_CENT)) if next_date else None,
+        "last_date": None if open_ended else last_date,
+    }
 
 
 async def contributions(session: AsyncSession, asset: Asset) -> list[Contribution]:
@@ -298,6 +540,11 @@ async def summary(session: AsyncSession, asset: Asset) -> dict:
     paid_in = sum((c.amount for c in items if c.amount > 0), Decimal("0"))
     paid_back = -sum((c.amount for c in items if c.amount < 0), Decimal("0"))
     opening = Decimal(str(asset.purchase_price)) if asset.purchase_price is not None else None
+    total = (opening or Decimal("0")) + paid_in - paid_back
+    committed = (
+        Decimal(str(asset.committed_amount)) if asset.committed_amount is not None else None
+    )
+    plan = await schedule(session, asset)
     return {
         "asset_id": asset.id,
         "currency": asset.currency,
@@ -305,7 +552,14 @@ async def summary(session: AsyncSession, asset: Asset) -> dict:
         "paid_in": float(paid_in.quantize(_CENT)),
         "paid_back": float(paid_back.quantize(_CENT)),
         "contributed_amount": float((paid_in - paid_back).quantize(_CENT)),
-        "total": float(((opening or Decimal("0")) + paid_in - paid_back).quantize(_CENT)),
+        "total": float(total.quantize(_CENT)),
+        "committed_amount": float(committed) if committed is not None else None,
+        "uncovered": (
+            float((committed - total - Decimal(str(plan["remaining"] or 0))).quantize(_CENT))
+            if committed is not None and not plan["open_ended"]
+            else None
+        ),
+        **plan,
         "items": [
             {
                 "transaction_id": c.transaction.id,

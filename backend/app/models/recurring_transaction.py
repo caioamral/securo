@@ -113,6 +113,15 @@ class RecurringTransaction(Base):
     # The merchant key (`recurring_detector_service.merchant_key`) of the
     # pattern a detected record came from.
     detected_key: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    # The asset this bill pays into (ADR 0091): every transaction linked to the
+    # bill is linked to the asset as a payment into it, and the occurrences
+    # still to come are what is left to pay.
+    asset_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("assets.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
 
     user: Mapped["User"] = relationship()
     account: Mapped[Optional["Account"]] = relationship()
