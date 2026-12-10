@@ -118,6 +118,14 @@ class CardRecurringCategoryTotal(BaseModel):
     amount: Decimal
 
 
+class CardRecurringMonth(BaseModel):
+    """One calendar month of a habit: what was spent and how many purchases."""
+
+    month: str  # "2026-11"
+    total: Decimal
+    count: int
+
+
 class CardRecurringItem(BaseModel):
     """A brand charged again and again on a credit card: a fixed monthly
     subscription, or a habit (frequent charges of any amount)."""
@@ -158,6 +166,11 @@ class CardRecurringItem(BaseModel):
     # A habit seen for a few months only: annual_cost is what was spent so far
     # and monthly_cost the average of the months since the first purchase.
     young: bool = False
+    # Habits only: the last twelve calendar months (the current one included),
+    # and how the last three complete months compare with the three before
+    # them, in percent; None when there is no earlier spending to compare with.
+    monthly_series: list[CardRecurringMonth] = Field(default_factory=list)
+    trend_pct: Optional[Decimal] = None
     category_totals: list[CardRecurringCategoryTotal] = Field(default_factory=list)
 
 

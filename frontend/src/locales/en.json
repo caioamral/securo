@@ -6033,6 +6033,12 @@
     "sortName": "Name",
     "sortLast": "Last purchase",
     "notThis": "Not this",
-    "hiddenNote": "Hidden rows are kept only in this browser."
+    "hiddenNote": "Hidden rows are kept only in this browser.",
+    "trendUp": "+{{pct}}% in 3 months",
+    "trendDown": "−{{pct}}% in 3 months",
+    "trendFlat": "Stable",
+    "sparkLabel": "Monthly spending, last 12 months",
+    "growingTitle": "Habits that grew the most",
+    "growingNote": "Last 3 complete months against the 3 before."
   }
 }

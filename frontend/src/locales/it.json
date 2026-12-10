@@ -6059,6 +6059,12 @@
     "sortName": "Nome",
     "sortLast": "Ultimo acquisto",
     "notThis": "Non è questo",
-    "hiddenNote": "Le righe nascoste sono salvate solo in questo browser."
+    "hiddenNote": "Le righe nascoste sono salvate solo in questo browser.",
+    "trendUp": "+{{pct}}% in 3 mesi",
+    "trendDown": "−{{pct}}% in 3 mesi",
+    "trendFlat": "Stabile",
+    "sparkLabel": "Spesa al mese, ultimi 12 mesi",
+    "growingTitle": "Abitudini cresciute di più",
+    "growingNote": "Ultimi 3 mesi chiusi rispetto ai 3 precedenti."
   }
 }

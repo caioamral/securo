@@ -6033,6 +6033,12 @@
     "sortName": "名称",
     "sortLast": "最近购买",
     "notThis": "不是这个",
-    "hiddenNote": "隐藏的行只保存在此浏览器中。"
+    "hiddenNote": "隐藏的行只保存在此浏览器中。",
+    "trendUp": "3 个月 +{{pct}}%",
+    "trendDown": "3 个月 −{{pct}}%",
+    "trendFlat": "平稳",
+    "sparkLabel": "每月支出，近 12 个月",
+    "growingTitle": "增长最多的习惯",
+    "growingNote": "最近 3 个完整月份与之前 3 个月相比。"
   }
 }

@@ -6034,6 +6034,12 @@
     "sortName": "Name",
     "sortLast": "Letzter Kauf",
     "notThis": "Nicht das",
-    "hiddenNote": "Ausgeblendete Zeilen werden nur in diesem Browser gespeichert."
+    "hiddenNote": "Ausgeblendete Zeilen werden nur in diesem Browser gespeichert.",
+    "trendUp": "+{{pct}} % in 3 Monaten",
+    "trendDown": "−{{pct}} % in 3 Monaten",
+    "trendFlat": "Stabil",
+    "sparkLabel": "Ausgaben pro Monat, letzte 12 Monate",
+    "growingTitle": "Am stärksten gewachsene Gewohnheiten",
+    "growingNote": "Letzte 3 volle Monate gegenüber den 3 davor."
   }
 }

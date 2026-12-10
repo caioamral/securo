@@ -1139,3 +1139,43 @@ async def test_a_brand_written_two_ways_is_one_habit_under_the_bigger_key_but_ot
     assert bakery.merchant_names == ["PADARIA CENTRAL", "PADARIA CENTRL"]
     assert "padaria centrl:habit" not in by_key
     assert {"posto ipiranga:habit", "posto shell:habit"} <= set(by_key)
+
+
+@pytest.mark.asyncio
+async def test_a_habit_has_twelve_months_of_series_and_a_trend_over_complete_months(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    # Jun-Aug: R$ 100 a month; Sep-Nov: R$ 130 a month; Dec (in progress): R$ 20.
+    plan = {
+        6: ("37.00", "63.00"), 7: ("45.00", "55.00"), 8: ("21.00", "79.00"),
+        9: ("52.00", "78.00"), 10: ("61.00", "69.00"), 11: ("33.00", "97.00"),
+        12: ("20.00",),
+    }
+    for month, amounts in plan.items():
+        for i, amount in enumerate(amounts):
+            session.add(_tx(user_id, ws, card, "CAFETERIA GRAO", amount, date(2026, month, 3 + i * 10)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 9))
+
+    [habit] = result.items
+    assert [p.month for p in habit.monthly_series][0] == "2026-01"
+    assert [p.month for p in habit.monthly_series][-1] == "2026-12"
+    assert len(habit.monthly_series) == 12
+    by_month = {p.month: p for p in habit.monthly_series}
+    assert by_month["2026-02"].total == Decimal("0.00") and by_month["2026-02"].count == 0
+    assert by_month["2026-10"].total == Decimal("130.00") and by_month["2026-10"].count == 2
+    assert habit.trend_pct == Decimal("30.0")  # 390 against 300; December is left out
+
+
+@pytest.mark.asyncio
+async def test_a_young_habit_has_no_trend(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for d, amount in (("2026-11-03", "50.00"), ("2026-11-20", "40.00"), ("2026-12-02", "80.00")):
+        session.add(_tx(user_id, ws, card, "CAFETERIA GRAO", amount, date.fromisoformat(d)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 9))
+
+    [habit] = result.items
+    assert habit.trend_pct is None
+    assert len(habit.monthly_series) == 12

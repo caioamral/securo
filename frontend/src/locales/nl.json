@@ -6035,6 +6035,12 @@
     "sortName": "Naam",
     "sortLast": "Laatste aankoop",
     "notThis": "Niet dit",
-    "hiddenNote": "Verborgen rijen worden alleen in deze browser bewaard."
+    "hiddenNote": "Verborgen rijen worden alleen in deze browser bewaard.",
+    "trendUp": "+{{pct}}% in 3 maanden",
+    "trendDown": "−{{pct}}% in 3 maanden",
+    "trendFlat": "Stabiel",
+    "sparkLabel": "Uitgaven per maand, laatste 12 maanden",
+    "growingTitle": "Gewoontes die het meest groeiden",
+    "growingNote": "Laatste 3 volledige maanden tegenover de 3 ervoor."
   }
 }

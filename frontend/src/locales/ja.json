@@ -6033,6 +6033,12 @@
     "sortName": "名前",
     "sortLast": "最終購入",
     "notThis": "これではない",
-    "hiddenNote": "非表示にした行はこのブラウザにのみ保存されます。"
+    "hiddenNote": "非表示にした行はこのブラウザにのみ保存されます。",
+    "trendUp": "3か月で+{{pct}}%",
+    "trendDown": "3か月で−{{pct}}%",
+    "trendFlat": "横ばい",
+    "sparkLabel": "月ごとの支出（直近12か月）",
+    "growingTitle": "最も増えた習慣",
+    "growingNote": "直近3か月（確定分）と、その前の3か月の比較。"
   }
 }
