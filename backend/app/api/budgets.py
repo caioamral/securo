@@ -24,7 +24,8 @@ from app.schemas.budget import (
     BudgetUpdate,
     BudgetVsActual,
 )
-from app.services import budget_service
+from app.schemas.month_close import MonthClosePending, MonthCloseRequest, MonthCloseResponse
+from app.services import budget_service, month_close_service
 
 router = APIRouter(
     prefix="/api/budgets", tags=["budgets"],
@@ -185,3 +186,39 @@ async def get_budget_forecast_endpoint(
         start_month=start_month,
         num_months=months,
     )
+
+
+@router.get("/close/pending", response_model=MonthClosePending)
+async def month_close_pending(
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """The month just over, when it had a budget and was not closed yet (ADR 0086)."""
+    return await month_close_service.pending_month(session, ctx.workspace.id)
+
+
+@router.get("/close/{month}", response_model=MonthCloseResponse)
+async def month_close(
+    month: date,
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """A month to close: how it went, what changed in it, and the next month's budget."""
+    return await month_close_service.build_month_close(session, ctx.workspace.id, month)
+
+
+@router.post("/close/{month}", response_model=MonthCloseResponse)
+async def close_month(
+    month: date,
+    data: MonthCloseRequest,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Write the next month's budget and record the month as closed."""
+    try:
+        await month_close_service.close_month(session, ctx.workspace.id, ctx.user_id, month, data)
+    except month_close_service.MonthNotClosable as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    return await month_close_service.build_month_close(session, ctx.workspace.id, month)

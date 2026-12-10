@@ -367,7 +367,19 @@ async def get_recent_price_changes(
     selection (callers bound it to 1-50 at the route). Older observations
     remain baseline evidence; only the emitted events are windowed.
     """
-    today = app_today()
+    return _recent_from_evidence(await _price_evidence(session, workspace_id), limit, app_today())
+
+
+async def get_price_changes_between(
+    session: AsyncSession, workspace_id: uuid.UUID, start: date, end: date
+) -> list[RecurringPriceChangeRead]:
+    """Latest event per series whose new price showed up between ``start`` and
+    ``end`` (both included), newest first: a closed month's price changes."""
+    return _latest_per_series(await _price_evidence(session, workspace_id), start, end)
+
+
+async def _price_evidence(session: AsyncSession, workspace_id: uuid.UUID) -> Sequence[Row]:
+    """Every observed occurrence of the workspace's series, oldest first."""
     result = await session.execute(
         # Keep this scalar projection in the evidence dataclasses' field order.
         # In particular, do not materialize raw_data or any ORM relationships.
@@ -406,13 +418,16 @@ async def get_recent_price_changes(
         .order_by(RecurringTransaction.id, Transaction.date, Transaction.id)
     )
 
-    return _recent_from_evidence(result.all(), limit, today)
+    return result.all()
 
 
 def _recent_from_evidence(
     rows: Sequence[Row], limit: int, today: date
 ) -> list[RecurringPriceChangeRead]:
-    since = today - timedelta(days=30)
+    return _latest_per_series(rows, today - timedelta(days=30), today)[:limit]
+
+
+def _latest_per_series(rows: Sequence[Row], since: date, until: date) -> list[RecurringPriceChangeRead]:
     grouped: dict[uuid.UUID, tuple[_SeriesEvidence, list[_OccurrenceEvidence]]] = {}
     for row in rows:
         series_id = row[0]
@@ -424,7 +439,7 @@ def _recent_from_evidence(
     for series, occurrences in grouped.values():
         analysis = analyze_price_changes(series, occurrences)
         eligible_events = [
-            event for event in analysis.events if since <= event.current_date <= today
+            event for event in analysis.events if since <= event.current_date <= until
         ]
         if not eligible_events:
             continue
@@ -435,4 +450,4 @@ def _recent_from_evidence(
         latest.append(newest)
     # Newest current_date first; recurring_id keeps ties deterministic.
     latest.sort(key=lambda event: (-event.current_date.toordinal(), event.recurring_id))
-    return latest[:limit]
+    return latest

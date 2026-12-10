@@ -54,6 +54,7 @@ STATIC_PARAMS = {
     "surface": "dashboard",
     "kind": "budget_threshold",
     "channel": "in_app",
+    "month": "2020-01-01",  # a month that is over (budgets close)
 }
 
 # Parameters that identify a row, so the unknown_id variant swaps them out.
