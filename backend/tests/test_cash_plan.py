@@ -511,6 +511,11 @@ async def test_typical_figures_are_broken_down_by_category(session):
         session.add(_tx(user_id, ws, checking, f"CINEMA {n}", "60.00", TODAY - timedelta(days=n + 1), category_id=fun.id))
         session.add(_card_tx(user_id, ws, card, f"BAKERY {n}", f"{80 + n}.00", TODAY - timedelta(days=n), category_id=food.id))
         session.add(_card_tx(user_id, ws, card, f"SUPER {n}", f"{100 + n}.00", TODAY - timedelta(days=n), category_id=groceries.id))
+    # Charged today, these land on the bill due next month, which is open and
+    # holds them. The charges above can fall on a bill due today, which the plan
+    # does not list, so this one is what makes the bill check day-independent.
+    session.add(_card_tx(user_id, ws, card, "TODAY BAKERY", "40.00", TODAY, category_id=food.id))
+    session.add(_card_tx(user_id, ws, card, "TODAY SUPER", "60.00", TODAY, category_id=groceries.id))
     session.add(_budget(user_id, ws, groceries, "600.00"))
     await session.commit()
 
