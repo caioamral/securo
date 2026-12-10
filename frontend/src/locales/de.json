@@ -5946,6 +5946,25 @@
     "total": "Gesamt {{amount}}",
     "save": "Budget für {{next}} speichern und {{month}} abschließen",
     "saved": "{{month}} abgeschlossen. Das Budget für {{next}} ist bereit.",
-    "saveError": "Der Monat konnte nicht abgeschlossen werden."
+    "saveError": "Der Monat konnte nicht abgeschlossen werden.",
+    "cheaperTitle": "Günstiger gewordene Abos",
+    "cheaperHint": "Wiederkehrende Abbuchungen, deren Preis diesen Monat gesunken ist: die Differenz ist eine Ersparnis.",
+    "lessPerMonth": "{{amount}} weniger pro Monat",
+    "lowerBudget": "Budget senken",
+    "keepBudget": "Budget behalten",
+    "achievedTitle": "Erzielte Ersparnis",
+    "achievedSince": "gespart seit dem Abschluss von {{month}}",
+    "perMonth": "{{amount}} pro Monat",
+    "achievedYear": "{{amount}} pro Jahr, ab jetzt",
+    "achievedListTitle": "Was du bei früheren Abschlüssen entschieden hast, und ob es eingetreten ist",
+    "achievedCancelled": "Kündigung beim Abschluss von {{month}} beschlossen · {{amount}} pro Monat",
+    "achievedCheaper": "Im {{month}} günstiger geworden · {{amount}} weniger pro Monat",
+    "achievedSaved": "Beim Abschluss von {{month}} ins Sparen · {{amount}} pro Monat",
+    "achievedSoFar": "bisher {{amount}}",
+    "statusStopped": "Keine Abbuchung mehr",
+    "statusStillCharged": "Im {{month}} noch abgebucht",
+    "statusCheaper": "Günstiger",
+    "statusSaved": "Im Sparen",
+    "achievedRule": "Es zählt nur, was sich belegen lässt: ein gekündigtes Abo ohne weitere Abbuchung, ein günstiger gewordenes Abo und eine beendete Ratenzahlung, die ins Sparen ging. Einsparungen bei Lebensmitteln oder Freizeit stehen unter Abweichungen, nicht hier."
   }
 }

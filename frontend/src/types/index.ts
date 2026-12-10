@@ -3718,9 +3718,11 @@ export interface MonthClosePriceChange {
   category_id: string | null
   on_card: boolean
   currency: string
+  direction: 'up' | 'down'
   previous_amount: number
   current_amount: number
   monthly_amount: number | null
+  monthly_saving: number | null
 }
 
 export interface MonthCloseEndedInstallment {
@@ -3748,9 +3750,31 @@ export interface MonthCloseBudgetRow {
 }
 
 export interface MonthCloseDecisions {
-  subscriptions: { recurring_id: string; action: 'keep' | 'cancel' }[]
-  installments: { key: string; action: 'save' | 'free'; category_id?: string | null }[]
+  subscriptions: {
+    recurring_id: string
+    kind: 'dearer' | 'cheaper'
+    action: 'keep' | 'cancel' | 'lower'
+    description?: string | null
+    monthly_amount?: number | null
+  }[]
+  installments: {
+    key: string
+    action: 'save' | 'free'
+    category_id?: string | null
+    description?: string | null
+    monthly_amount?: number | null
+  }[]
   savings_found_monthly: number
+}
+
+export interface MonthCloseAchievement {
+  kind: 'cancelled' | 'cheaper' | 'saved'
+  description: string
+  decided_in: string
+  monthly_amount: number
+  accumulated: number
+  held: boolean
+  last_charge: string | null
 }
 
 export interface MonthClose {
@@ -3775,6 +3799,7 @@ export interface MonthClose {
   price_changes: MonthClosePriceChange[]
   ended_installments: MonthCloseEndedInstallment[]
   budgets: MonthCloseBudgetRow[]
+  savings: { since: string | null; monthly: number; accumulated: number; items: MonthCloseAchievement[] }
   savings_category_id: string | null
   unconverted_currencies: string[]
 }

@@ -208,3 +208,64 @@ async def test_the_routes_read_close_and_keep_viewers_out(
     closed = await client.post(f"/api/budgets/close/{last.isoformat()}", json=payload, headers=auth_headers)
     assert closed.status_code == 200 and closed.json()["closed_at"]
     assert (await client.get("/api/budgets/close/pending", headers=auth_headers)).json()["month"] is None
+
+
+@pytest.mark.asyncio
+async def test_a_subscription_that_got_cheaper_is_listed_with_what_it_saves(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    series = RecurringTransaction(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, account_id=checking.id,
+        description="Academia", amount=Decimal("89.90"), currency="BRL", type="debit",
+        frequency="monthly", day_of_month=10, start_date=date(2026, 6, 10),
+        next_occurrence=date(2026, 11, 10), is_active=True,
+    )
+    session.add(series)
+    for when, amount in ((date(2026, 7, 10), "119.90"), (date(2026, 8, 10), "119.90"),
+                         (date(2026, 9, 10), "119.90"), (date(2026, 10, 10), "89.90")):
+        session.add(_tx(user_id, ws, checking, "ACADEMIA", amount, when, recurring_transaction_id=series.id))
+    await session.commit()
+
+    [change] = (await build_month_close(session, ws.id, OCT, reference_date=NOV)).price_changes
+
+    assert change.direction == "down"
+    assert change.monthly_saving == Decimal("30.00")
+
+
+@pytest.mark.asyncio
+async def test_the_decisions_of_earlier_closings_add_up_and_a_cancelled_one_that_still_charges_is_flagged(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    streaming = RecurringTransaction(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, account_id=checking.id,
+        description="Streaming", amount=Decimal("45.00"), currency="BRL", type="debit",
+        frequency="monthly", day_of_month=15, start_date=date(2026, 6, 15),
+        next_occurrence=date(2027, 1, 15), is_active=True,
+    )
+    session.add(streaming)
+    # Said to be cancelled when closing October, but still charged in December.
+    session.add(_tx(user_id, ws, checking, "STREAMING", "45.00", date(2026, 12, 15), recurring_transaction_id=streaming.id))
+    await session.commit()
+    decisions = MonthCloseDecisions(
+        subscriptions=[
+            {"recurring_id": streaming.id, "action": "cancel", "description": "Streaming", "monthly_amount": "45.00"},
+            {"recurring_id": uuid.uuid4(), "kind": "cheaper", "action": "lower", "description": "Academia", "monthly_amount": "10.00"},
+            {"recurring_id": uuid.uuid4(), "action": "keep", "description": "Nuvem", "monthly_amount": "50.00"},
+        ],
+        installments=[{"key": "k", "action": "save", "description": "Notebook", "monthly_amount": "150.00"}],
+        savings_found_monthly=Decimal("205.00"),
+    )
+    await close_month(session, ws.id, user_id, OCT, MonthCloseRequest(decisions=decisions), reference_date=NOV)
+
+    # Closing December, two months after: November and December.
+    savings = (await build_month_close(session, ws.id, DEC, reference_date=date(2027, 1, 5))).savings
+
+    assert savings.since == OCT
+    by_name = {i.description: i for i in savings.items}
+    assert set(by_name) == {"Streaming", "Academia", "Notebook"}  # "keep" saved nothing
+    assert by_name["Streaming"].accumulated == Decimal("45.00") and not by_name["Streaming"].held
+    assert by_name["Streaming"].last_charge == date(2026, 12, 15)
+    assert by_name["Academia"].accumulated == Decimal("20.00")
+    assert by_name["Notebook"].accumulated == Decimal("300.00")
+    assert savings.monthly == Decimal("160.00")  # the cancelled one that still charges is out
+    assert savings.accumulated == Decimal("365.00")
+    # The month that took the decisions does not count them as achieved.
+    assert (await build_month_close(session, ws.id, OCT, reference_date=NOV)).savings.items == []

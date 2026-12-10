@@ -1,6 +1,7 @@
 """Closing a month (ADR 0086): how the month went against its budget, what
-changed in it (subscriptions that got dearer, installment purchases that
-ended), and the next month's budget, decided in one pass.
+the decisions of earlier closings saved, what changed in it (subscriptions
+that got dearer or cheaper, installment purchases that ended), and the next
+month's budget, decided in one pass.
 
 Closing writes the next month's budget the way copying a month does: month
 overrides only, so the recurring defaults and the months after stay as they
@@ -24,9 +25,11 @@ from app.models.category import Category
 from app.models.category_group import CategoryGroup
 from app.models.month_close import MonthClose
 from app.models.recurring_transaction import RecurringTransaction
+from app.models.transaction import Transaction
 from app.models.workspace import Workspace
 from app.schemas.forecast import FlowDirectionEnum
 from app.schemas.month_close import (
+    MonthCloseAchievement,
     MonthCloseBudgetRow,
     MonthCloseDecisions,
     MonthCloseDeviation,
@@ -35,6 +38,7 @@ from app.schemas.month_close import (
     MonthClosePriceChange,
     MonthCloseRequest,
     MonthCloseResponse,
+    MonthCloseSavings,
     MonthCloseSummary,
 )
 from app.services import budget_service, display_name_service
@@ -91,7 +95,7 @@ async def _price_changes(
     events = [
         e
         for e in await get_price_changes_between(session, workspace_id, month, _last_day(month))
-        if e.current_amount > e.previous_amount
+        if e.current_amount != e.previous_amount
     ]
     if not events:
         return []
@@ -117,6 +121,11 @@ async def _price_changes(
         if recurring.type != "debit":
             continue  # a raise in income is not something to cut
         converted, _ = await convert_or_none(session, e.current_amount, e.currency, currency, e.current_date)
+        drop = None
+        if e.current_amount < e.previous_amount:
+            drop, _ = await convert_or_none(
+                session, e.previous_amount - e.current_amount, e.currency, currency, e.current_date
+            )
         if converted is None:
             unconverted.add(e.currency)
         changes.append(
@@ -126,12 +135,14 @@ async def _price_changes(
                 category_id=recurring.category_id,
                 on_card=account_type == "credit_card",
                 currency=e.currency,
+                direction="down" if e.current_amount < e.previous_amount else "up",
                 previous_amount=e.previous_amount,
                 current_amount=e.current_amount,
                 monthly_amount=converted.quantize(CENT) if converted is not None else None,
+                monthly_saving=drop.quantize(CENT) if drop is not None else None,
             )
         )
-    changes.sort(key=lambda c: -(c.monthly_amount or ZERO))
+    changes.sort(key=lambda c: (c.direction != "up", -(c.monthly_amount or ZERO)))
     return changes
 
 
@@ -180,6 +191,81 @@ async def _ended_installments(
         item.display_name = names.get(item.key)
     ended.sort(key=lambda i: -(i.monthly_amount or ZERO))
     return ended
+
+
+def _months_between(earlier: date, later: date) -> int:
+    return (later.year - earlier.year) * 12 + later.month - earlier.month
+
+
+async def _savings(session: AsyncSession, workspace_id: uuid.UUID, month: date) -> MonthCloseSavings:
+    """What the decisions of the months closed before ``month`` saved up to it.
+
+    A decision taken when closing month M counts from M + 1 to ``month``. A
+    cancelled subscription counts only the months it did not charge, and is
+    flagged when it still charged in ``month``; a cheaper subscription and an
+    installment sent to savings count every month.
+    """
+    records = (
+        await session.execute(
+            select(MonthClose)
+            .where(MonthClose.workspace_id == workspace_id, MonthClose.month < month)
+            .order_by(MonthClose.month)
+        )
+    ).scalars().all()
+    end = _last_day(month)
+    items: list[MonthCloseAchievement] = []
+    since: Optional[date] = None
+    for record in records:
+        if not record.decisions:
+            continue
+        decisions = MonthCloseDecisions.model_validate(record.decisions)
+        months = _months_between(record.month, month)
+        start = add_months(record.month, 1)
+        found: list[MonthCloseAchievement] = []
+        for sub in decisions.subscriptions:
+            if not sub.monthly_amount:
+                continue
+            if sub.kind == "cheaper":
+                found.append(MonthCloseAchievement(
+                    kind="cheaper", description=sub.description or "", decided_in=record.month,
+                    monthly_amount=sub.monthly_amount, accumulated=(sub.monthly_amount * months).quantize(CENT),
+                ))
+            elif sub.action == "cancel":
+                charges = (
+                    await session.execute(
+                        select(Transaction.date).where(
+                            Transaction.workspace_id == workspace_id,
+                            Transaction.recurring_transaction_id == sub.recurring_id,
+                            Transaction.type == "debit",
+                            Transaction.is_ignored.is_(False),
+                            Transaction.date >= start,
+                            Transaction.date <= end,
+                        )
+                    )
+                ).scalars().all()
+                charged = {d.replace(day=1) for d in charges}
+                found.append(MonthCloseAchievement(
+                    kind="cancelled", description=sub.description or "", decided_in=record.month,
+                    monthly_amount=sub.monthly_amount,
+                    accumulated=(sub.monthly_amount * (months - len(charged))).quantize(CENT),
+                    held=month not in charged,
+                    last_charge=max(charges) if charges else None,
+                ))
+        for inst in decisions.installments:
+            if inst.action == "save" and inst.monthly_amount:
+                found.append(MonthCloseAchievement(
+                    kind="saved", description=inst.description or "", decided_in=record.month,
+                    monthly_amount=inst.monthly_amount, accumulated=(inst.monthly_amount * months).quantize(CENT),
+                ))
+        if found and since is None:
+            since = record.month
+        items.extend(found)
+    return MonthCloseSavings(
+        since=since,
+        monthly=sum((i.monthly_amount for i in items if i.held), ZERO),
+        accumulated=sum((i.accumulated for i in items), ZERO),
+        items=items,
+    )
 
 
 async def build_month_close(
@@ -289,6 +375,7 @@ async def build_month_close(
         price_changes=await _price_changes(session, workspace_id, month, currency, unconverted),
         ended_installments=await _ended_installments(session, workspace_id, month, currency, unconverted),
         budgets=rows,
+        savings=await _savings(session, workspace_id, month),
         savings_category_id=savings_guess,
         unconverted_currencies=sorted(unconverted | set(income.unconverted_currencies)),
     )

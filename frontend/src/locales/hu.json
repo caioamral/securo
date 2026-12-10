@@ -5945,6 +5945,25 @@
     "total": "Összesen {{amount}}",
     "save": "{{next}} költségvetésének mentése és {{month}} lezárása",
     "saved": "{{month}} lezárva. {{next}} költségvetése kész.",
-    "saveError": "A hónapot nem sikerült lezárni."
+    "saveError": "A hónapot nem sikerült lezárni.",
+    "cheaperTitle": "Olcsóbb lett előfizetések",
+    "cheaperHint": "Ismétlődő terhelések, amelyek ára ebben a hónapban csökkent: a különbség megtakarítás.",
+    "lessPerMonth": "havi {{amount}} kevesebb",
+    "lowerBudget": "Költségvetés csökkentése",
+    "keepBudget": "Költségvetés megtartása",
+    "achievedTitle": "Elért megtakarítás",
+    "achievedSince": "megtakarítva {{month}} lezárása óta",
+    "perMonth": "havi {{amount}}",
+    "achievedYear": "évi {{amount}}, mostantól",
+    "achievedListTitle": "Amit a korábbi lezárásoknál döntöttél, és megtörtént-e",
+    "achievedCancelled": "Lemondás eldöntve {{month}} lezárásakor · havi {{amount}}",
+    "achievedCheaper": "Olcsóbb lett: {{month}} · havi {{amount}} kevesebb",
+    "achievedSaved": "Megtakarításba {{month}} lezárásakor · havi {{amount}}",
+    "achievedSoFar": "eddig {{amount}}",
+    "statusStopped": "Már nem terhel",
+    "statusStillCharged": "{{month}}: még terhelt",
+    "statusCheaper": "Olcsóbb",
+    "statusSaved": "Megtakarításban",
+    "achievedRule": "Csak az számít, ami igazolható: lemondott előfizetés, amely már nem terhel, olcsóbb lett előfizetés és lejárt részletfizetés, amely megtakarításba került. A bevásárlás vagy szórakozás csökkentése az Eltéréseknél látszik, nem itt."
   }
 }

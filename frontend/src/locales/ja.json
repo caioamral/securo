@@ -5945,6 +5945,25 @@
     "total": "合計 {{amount}}",
     "save": "{{next}}の予算を保存して{{month}}を締める",
     "saved": "{{month}}を締めました。{{next}}の予算は準備完了です。",
-    "saveError": "月を締められませんでした。"
+    "saveError": "月を締められませんでした。",
+    "cheaperTitle": "値下がりしたサブスク",
+    "cheaperHint": "今月価格が下がった定期支払い: 差額は節約です。",
+    "lessPerMonth": "月{{amount}}安く",
+    "lowerBudget": "予算を下げる",
+    "keepBudget": "予算はそのまま",
+    "achievedTitle": "達成した節約",
+    "achievedSince": "{{month}}の締め以来の節約額",
+    "perMonth": "月{{amount}}",
+    "achievedYear": "今後は年{{amount}}",
+    "achievedListTitle": "以前の締めで決めたことと、その結果",
+    "achievedCancelled": "{{month}}の締めで解約を決定 · 月{{amount}}",
+    "achievedCheaper": "{{month}}に値下がり · 月{{amount}}安く",
+    "achievedSaved": "{{month}}の締めで貯蓄へ · 月{{amount}}",
+    "achievedSoFar": "これまで{{amount}}",
+    "statusStopped": "請求停止",
+    "statusStillCharged": "{{month}}にまだ請求あり",
+    "statusCheaper": "値下がり",
+    "statusSaved": "貯蓄済み",
+    "achievedRule": "証明できるものだけを数えます: 請求が止まった解約済みサブスク、値下がりしたサブスク、終わって貯蓄に回した分割払い。食費や娯楽の削減はここではなく差異に表示されます。"
   }
 }

@@ -5971,6 +5971,25 @@
     "total": "Total {{amount}}",
     "save": "Enregistrer le budget de {{next}} et clôturer {{month}}",
     "saved": "{{month}} clôturé. Le budget de {{next}} est prêt.",
-    "saveError": "Impossible de clôturer le mois."
+    "saveError": "Impossible de clôturer le mois.",
+    "cheaperTitle": "Abonnements devenus moins chers",
+    "cheaperHint": "Prélèvements récurrents dont le prix a baissé ce mois-ci : la différence est une économie.",
+    "lessPerMonth": "{{amount}} de moins par mois",
+    "lowerBudget": "Baisser le budget",
+    "keepBudget": "Garder le budget",
+    "achievedTitle": "Économies réalisées",
+    "achievedSince": "économisés depuis la clôture de {{month}}",
+    "perMonth": "{{amount}} par mois",
+    "achievedYear": "{{amount}} par an, à partir de maintenant",
+    "achievedListTitle": "Ce que vous avez décidé lors des clôtures précédentes, et si c'est arrivé",
+    "achievedCancelled": "Résiliation décidée à la clôture de {{month}} · {{amount}} par mois",
+    "achievedCheaper": "Moins cher depuis {{month}} · {{amount}} de moins par mois",
+    "achievedSaved": "Mis en épargne à la clôture de {{month}} · {{amount}} par mois",
+    "achievedSoFar": "{{amount}} jusqu'ici",
+    "statusStopped": "N'est plus prélevé",
+    "statusStillCharged": "Encore prélevé en {{month}}",
+    "statusCheaper": "Moins cher",
+    "statusSaved": "En épargne",
+    "achievedRule": "Seul ce qui peut être prouvé compte : un abonnement résilié qui n'est plus prélevé, un abonnement devenu moins cher et un paiement échelonné terminé mis en épargne. Les réductions de courses ou de loisirs apparaissent dans Écarts, pas ici."
   }
 }

@@ -5970,6 +5970,25 @@
     "total": "Total {{amount}}",
     "save": "Guardar o orçamento de {{next}} e fechar {{month}}",
     "saved": "{{month}} fechado. O orçamento de {{next}} está pronto.",
-    "saveError": "Não foi possível fechar o mês."
+    "saveError": "Não foi possível fechar o mês.",
+    "cheaperTitle": "Subscrições que ficaram mais baratas",
+    "cheaperHint": "Cobranças recorrentes cujo preço desceu este mês: a diferença é poupança.",
+    "lessPerMonth": "menos {{amount}} por mês",
+    "lowerBudget": "Baixar o orçamento",
+    "keepBudget": "Manter o orçamento",
+    "achievedTitle": "Poupança conquistada",
+    "achievedSince": "poupados desde o fecho de {{month}}",
+    "perMonth": "{{amount}} por mês",
+    "achievedYear": "{{amount}} por ano, daqui para a frente",
+    "achievedListTitle": "O que decidiu nos fechos anteriores, e se aconteceu",
+    "achievedCancelled": "Decidiu cancelar ao fechar {{month}} · {{amount}} por mês",
+    "achievedCheaper": "Ficou mais barata em {{month}} · menos {{amount}} por mês",
+    "achievedSaved": "Enviou para a poupança ao fechar {{month}} · {{amount}} por mês",
+    "achievedSoFar": "{{amount}} até agora",
+    "statusStopped": "Deixou de cobrar",
+    "statusStillCharged": "Ainda cobrou em {{month}}",
+    "statusCheaper": "Mais barata",
+    "statusSaved": "Na poupança",
+    "achievedRule": "Só conta o que se pode provar: subscrição cancelada que deixou de cobrar, subscrição que ficou mais barata e prestação que terminou e foi para a poupança. Cortes no supermercado ou lazer aparecem em Desvios, não aqui."
   }
 }

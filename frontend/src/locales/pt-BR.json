@@ -5971,6 +5971,25 @@
     "total": "Total {{amount}}",
     "save": "Salvar orçamento de {{next}} e fechar {{month}}",
     "saved": "{{month}} fechado. O orçamento de {{next}} está pronto.",
-    "saveError": "Não foi possível fechar o mês."
+    "saveError": "Não foi possível fechar o mês.",
+    "cheaperTitle": "Assinaturas que ficaram mais baratas",
+    "cheaperHint": "Cobranças recorrentes cujo preço caiu neste mês: a diferença é economia.",
+    "lessPerMonth": "{{amount}} a menos por mês",
+    "lowerBudget": "Baixar o orçamento",
+    "keepBudget": "Manter o orçamento",
+    "achievedTitle": "Economia conquistada",
+    "achievedSince": "economizados desde o fechamento de {{month}}",
+    "perMonth": "{{amount}} por mês",
+    "achievedYear": "{{amount}} por ano, daqui pra frente",
+    "achievedListTitle": "O que você decidiu nos fechamentos anteriores, e se aconteceu",
+    "achievedCancelled": "Decidiu cancelar ao fechar {{month}} · {{amount}} por mês",
+    "achievedCheaper": "Ficou mais barata em {{month}} · {{amount}} a menos por mês",
+    "achievedSaved": "Mandou para a poupança ao fechar {{month}} · {{amount}} por mês",
+    "achievedSoFar": "{{amount}} até agora",
+    "statusStopped": "Parou de cobrar",
+    "statusStillCharged": "Ainda cobrou em {{month}}",
+    "statusCheaper": "Mais barata",
+    "statusSaved": "Na poupança",
+    "achievedRule": "Só conta o que dá para provar: assinatura cancelada que parou de cobrar, assinatura que ficou mais barata e parcela que acabou e foi para a poupança. Corte em mercado ou lazer aparece em Desvios, não aqui."
   }
 }

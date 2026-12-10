@@ -6161,6 +6161,25 @@
     "total": "Spolu {{amount}}",
     "save": "Uložiť rozpočet na {{next}} a uzavrieť {{month}}",
     "saved": "{{month}} uzavretý. Rozpočet na {{next}} je pripravený.",
-    "saveError": "Mesiac sa nepodarilo uzavrieť."
+    "saveError": "Mesiac sa nepodarilo uzavrieť.",
+    "cheaperTitle": "Predplatné, ktoré zlacneli",
+    "cheaperHint": "Opakované platby, ktorých cena tento mesiac klesla: rozdiel je úspora.",
+    "lessPerMonth": "o {{amount}} menej mesačne",
+    "lowerBudget": "Znížiť rozpočet",
+    "keepBudget": "Ponechať rozpočet",
+    "achievedTitle": "Dosiahnutá úspora",
+    "achievedSince": "ušetrené od uzavretia {{month}}",
+    "perMonth": "{{amount}} mesačne",
+    "achievedYear": "{{amount}} ročne, odteraz",
+    "achievedListTitle": "Čo ste rozhodli pri skorších uzávierkach a či sa to stalo",
+    "achievedCancelled": "Zrušenie rozhodnuté pri uzavretí {{month}} · {{amount}} mesačne",
+    "achievedCheaper": "Zlacnelo v {{month}} · o {{amount}} menej mesačne",
+    "achievedSaved": "Do úspor pri uzavretí {{month}} · {{amount}} mesačne",
+    "achievedSoFar": "zatiaľ {{amount}}",
+    "statusStopped": "Prestalo účtovať",
+    "statusStillCharged": "Stále účtované v {{month}}",
+    "statusCheaper": "Lacnejšie",
+    "statusSaved": "V úsporách",
+    "achievedRule": "Počíta sa len to, čo sa dá doložiť: zrušené predplatné, ktoré prestalo účtovať, predplatné, ktoré zlacnelo, a skončené splátky poslané do úspor. Škrty v potravinách či zábave sú v Odchýlkach, nie tu."
   }
 }
