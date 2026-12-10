@@ -34,13 +34,11 @@ from app.schemas.forecast import (
     BudgetReportMonth,
     BudgetReportResponse,
     FlowDirectionEnum,
-    ProjectionKindEnum,
 )
 from app.services import account_service, budget_service, recurring_detector_service
 from app.services.recurring_transaction_service import get_occurrences_in_range
 from app.services.text_similarity import token_overlap
 from app.services.cash_plan_service import (
-    _habitual,
     _is_bill_payment,
     budget_by_month,
     budget_history,
@@ -58,6 +56,8 @@ GUESS_DAYS = 10
 CENT = Decimal("0.01")
 # How a category is usually paid: the last 90 days, as the cash plan's averages.
 MIX_WINDOW_DAYS = 90
+# Closed months before the one shown that make a category's usual amount.
+AVERAGE_MONTHS = 3
 
 
 def _period(tx: Transaction) -> date:
@@ -119,109 +119,8 @@ async def _done(
     return out
 
 
-# The pace of the month under way (ADR 0084): what a spending category is
-# likely to close the month at, from its habit over the last 90 days.
-PACE_WINDOW_DAYS = 90
-# Fewer purchases than this in the window is not a pace to follow: a bill paid
-# once a month, or a purchase now and then. Its projection is what is known.
-PACE_MIN_PURCHASES = 6
-
-
 def _month_last(first: date) -> date:
     return add_months(first, 1) - timedelta(days=1)
-
-
-async def _pace(
-    session: AsyncSession,
-    workspace_id: uuid.UUID,
-    currency: str,
-    liquid_ids: set[uuid.UUID],
-    card_ids: set[uuid.UUID],
-    today: date,
-    unconverted: set[str],
-) -> tuple[dict[uuid.UUID, Decimal], dict[uuid.UUID, Decimal]]:
-    """Two readings of each spending category for the rest of this month.
-
-    The daily habit: what it spent a day over the last ``PACE_WINDOW_DAYS``,
-    for a category bought often (``PACE_MIN_PURCHASES``) and on a habit
-    (``_habitual``, as the cash plan tells a habit from a one-off). Installments
-    and rows of a recurring transaction are left out: what is left to come of
-    them is known, not guessed.
-
-    What is known to come: the category's pending rows of the month, its
-    posted rows dated after today, and the occurrences of its recurring
-    transactions due after today that no row of the month answers yet.
-    """
-    first = today.replace(day=1)
-    last = _month_last(first)
-
-    spent_on: dict[uuid.UUID, list[tuple[date, Decimal]]] = defaultdict(list)
-    window = await _done(
-        session, workspace_id, currency, liquid_ids, card_ids,
-        today - timedelta(days=PACE_WINDOW_DAYS), today - timedelta(days=1), unconverted,
-    )
-    for tx, signed, _ in window:
-        if signed >= 0 or tx.recurring_transaction_id is not None or tx.total_installments or tx.installment_number:
-            continue
-        assert tx.category_id is not None  # the query reads categorized rows only
-        spent_on[tx.category_id].append((_period(tx), -signed))
-    daily: dict[uuid.UUID, Decimal] = {}
-    for category_id, on in spent_on.items():
-        if len(on) >= PACE_MIN_PURCHASES and _habitual(on, today):
-            daily[category_id] = (sum((v for _, v in on), ZERO) / PACE_WINDOW_DAYS).quantize(CENT)
-
-    known: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
-    linked: dict[uuid.UUID, int] = defaultdict(int)
-    month_rows = await _done(
-        session, workspace_id, currency, liquid_ids, card_ids, first, last, unconverted,
-        statuses=("posted", "pending"),
-    )
-    for tx, signed, _ in month_rows:
-        if tx.recurring_transaction_id is not None:
-            linked[tx.recurring_transaction_id] += 1
-        if tx.status == "pending" or _period(tx) > today:
-            assert tx.category_id is not None
-            known[tx.category_id] -= signed
-
-    recurring = (
-        await session.execute(
-            select(RecurringTransaction).where(
-                RecurringTransaction.workspace_id == workspace_id,
-                RecurringTransaction.is_active.is_(True),
-                RecurringTransaction.category_id.isnot(None),
-                RecurringTransaction.type == "debit",
-            )
-        )
-    ).scalars()
-    for rec in recurring:
-        assert rec.category_id is not None
-        dates = get_occurrences_in_range(
-            rec.start_date, rec.frequency, rec.end_date, first, add_months(first, 1),
-            intended_day=rec.day_of_month, weekend_adjustment=rec.weekend_adjustment or "none",
-        )
-        dates = [d for d in dates if d <= last]
-        unmet = max(len(dates) - linked.get(rec.id, 0), 0)
-        ahead = min(unmet, len([d for d in dates if d > today]))
-        if not ahead:
-            continue
-        amount = await budget_service.amount_in_currency(session, Decimal(str(rec.amount)), rec.currency, currency, first)
-        known[rec.category_id] += abs(amount) * ahead
-
-    return daily, {c: v.quantize(CENT) for c, v in known.items() if v > 0}
-
-
-def _project(line: BudgetReportLine, daily: Optional[Decimal], known: Decimal, days_left: int) -> None:
-    """Fill the line's projection for the month under way (ADR 0084)."""
-    pace = daily * days_left if daily else ZERO
-    line.scheduled = known
-    line.daily_typical = daily
-    line.projected = (line.actual + known + pace).quantize(CENT)
-    line.projection_kind = (
-        ProjectionKindEnum.PACE if daily else ProjectionKindEnum.SCHEDULED if known > 0 else ProjectionKindEnum.NONE
-    )
-    if line.planned is not None and daily and days_left > 0:
-        room = line.planned - line.actual - known
-        line.daily_allowance = max(room / days_left, ZERO).quantize(CENT)
 
 
 async def build_budget_report(
@@ -261,15 +160,14 @@ async def build_budget_report(
     done: dict[tuple[date, uuid.UUID, bool], Decimal] = defaultdict(Decimal)
     mix: dict[tuple[uuid.UUID, bool], Decimal] = defaultdict(Decimal)
     mix_from = today - timedelta(days=MIX_WINDOW_DAYS)
-    start = min(month_keys[0], mix_from)
+    start = min(add_months(month_keys[0], -AVERAGE_MONTHS), mix_from)
     for tx, signed, on_card in await _done(
         session, workspace_id, currency, liquid_ids, card_ids, start, today, unconverted
     ):
         m = _period(tx).replace(day=1)
         category_id = tx.category_id
         assert category_id is not None  # the query reads categorized rows only
-        if month_keys[0] <= m <= month_keys[-1]:
-            done[(m, category_id, on_card)] += signed
+        done[(m, category_id, on_card)] += signed
         if mix_from < _period(tx):
             mix[(category_id, on_card)] += signed
 
@@ -301,13 +199,16 @@ async def build_budget_report(
                 )
             )
         partial = m == today.replace(day=1)
-        days_left = (_month_last(m) - today).days if partial else None
-        if partial:
-            assert days_left is not None
-            daily, known = await _pace(session, workspace_id, currency, liquid_ids, card_ids, today, unconverted)
+        # What the category usually comes to: the closed months right before.
+        usual = [w for w in (add_months(m, -n) for n in range(1, AVERAGE_MONTHS + 1)) if add_months(w, 1) <= today]
+        if usual:
             for line in lines:
-                if line.direction == FlowDirectionEnum.OUTFLOW:
-                    _project(line, daily.get(line.category_id), known.get(line.category_id, ZERO), days_left)
+                sign = 1 if line.direction == FlowDirectionEnum.INFLOW else -1
+                total = sum(
+                    (done.get((w, line.category_id, side), ZERO) * sign for w in usual for side in (False, True)), ZERO
+                )
+                if total > 0:
+                    line.average = (total / len(usual)).quantize(CENT)
         lines.sort(key=lambda line: (line.planned is None, -(line.planned or line.actual), line.category_name))
         inflow = [line for line in lines if line.direction == FlowDirectionEnum.INFLOW]
         outflow = [line for line in lines if line.direction == FlowDirectionEnum.OUTFLOW]
@@ -315,13 +216,6 @@ async def build_budget_report(
             BudgetReportMonth(
                 month=m,
                 partial=partial,
-                days_left=days_left,
-                days_in_month=_month_last(m).day,
-                projected_outflow=(
-                    sum((line.projected or ZERO for line in outflow if line.planned is not None), ZERO)
-                    if partial
-                    else None
-                ),
                 planned_inflow=sum((line.planned or ZERO for line in inflow), ZERO),
                 planned_outflow=sum((line.planned or ZERO for line in outflow), ZERO),
                 actual_inflow=sum((line.actual for line in inflow if line.planned is not None), ZERO),
@@ -515,12 +409,7 @@ async def build_category_detail(
         actual_accounts=line.actual_accounts if line is not None else ZERO,
         actual_card=line.actual_card if line is not None else ZERO,
         actual=line.actual if line is not None else ZERO,
-        projected=line.projected if line is not None else None,
-        scheduled=line.scheduled if line is not None else ZERO,
-        daily_typical=line.daily_typical if line is not None else None,
-        daily_allowance=line.daily_allowance if line is not None else None,
-        projection_kind=line.projection_kind if line is not None else None,
-        days_left=report.months[-1].days_left,
+        average=line.average if line is not None else None,
         expected=expected,
         transactions=transactions,
         history=history,

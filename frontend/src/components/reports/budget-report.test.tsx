@@ -26,7 +26,7 @@ const month = (m: string, over: Partial<BudgetReportMonth> = {}): BudgetReportMo
     },
     {
       category_id: 'food', category_name: 'Groceries', direction: 'outflow', planned: '900.00', card_planned: '600.00',
-      actual_accounts: '350.00', actual_card: '700.00', actual: '1050.00',
+      actual_accounts: '350.00', actual_card: '700.00', actual: '1050.00', average: '820.00',
     },
     {
       category_id: 'dining', category_name: 'Dining', direction: 'outflow', planned: null, card_planned: '0.00',
@@ -84,9 +84,14 @@ describe('Budget vs. actual', () => {
     )
     expect(food).toHaveTextContent(t('budgetReport.plannedSplit', { accounts: '$300.00', card: '$600.00' }))
     expect(food).toHaveTextContent('117%')
-    // Spent with no budget: its own section, planned nothing.
-    expect(screen.getByText(t('budgetReport.unbudgetedTitle'))).toBeInTheDocument()
-    expect((screen.getByText('Dining').closest('li') as HTMLElement)).toHaveTextContent('—')
+    // What it usually comes to, next to where it was paid.
+    expect(within(food).getByTestId('budget-report-sources')).toHaveTextContent(t('budgets.average', { amount: '$820.00' }))
+    // One table for all of them, and spent with no budget reads as over it.
+    expect(screen.getAllByTestId('budget-report-table')).toHaveLength(1)
+    const dining = screen.getByText('Dining').closest('li') as HTMLElement
+    expect(dining).toHaveTextContent('—')
+    expect(dining).toHaveTextContent('-$80.00')
+    expect(within(dining).getByTestId('budget-report-over')).toHaveTextContent(t('budgetReport.overBudget'))
   })
 
   it('steps back a month and shows six months side by side', async () => {
@@ -107,56 +112,16 @@ describe('Budget vs. actual', () => {
     expect(within(groceries).getByTestId('budget-report-average')).toHaveTextContent('$1,050.00')
   })
 
-  it('projects the month under way: where it closes, what is at risk and what is left a day', async () => {
-    const paced = month('2026-12-01', {
-      partial: true, days_left: 22, days_in_month: 31, projected_outflow: '1500.00', planned_outflow: '1000.00',
-      actual_outflow: '540.00',
-      lines: [
-        {
-          category_id: 'gym', category_name: 'Gym', direction: 'outflow', planned: '100.00', card_planned: '0.00',
-          actual_accounts: '40.00', actual_card: '0.00', actual: '40.00', projected: '40.00', scheduled: '0.00',
-          daily_typical: null, daily_allowance: null, projection_kind: 'none',
-        },
-        {
-          category_id: 'food', category_name: 'Groceries', direction: 'outflow', planned: '900.00', card_planned: '600.00',
-          actual_accounts: '200.00', actual_card: '300.00', actual: '500.00', projected: '1460.00', scheduled: '120.00',
-          daily_typical: '38.18', daily_allowance: '12.73', projection_kind: 'pace',
-        },
-      ],
-    })
-    api.recurring.budgetReport.mockResolvedValue(report([paced]))
-    api.recurring.budgetReportCategory.mockResolvedValue({
-      ...detail, actual: '500.00', projected: '1460.00', scheduled: '120.00', daily_typical: '38.18',
-      daily_allowance: '12.73', projection_kind: 'pace', days_left: 22,
-    })
-    const { user } = renderWithProviders(<BudgetReportView />)
-
-    expect(await screen.findByTestId('budget-report-closes')).toHaveTextContent('~$1,500.00')
-    expect(screen.getByTestId('budget-report-closes')).toHaveTextContent(t('budgetReport.closesOver', { amount: '$500.00' }))
-    expect(screen.getByTestId('budget-pace-legend')).toBeInTheDocument()
-    const rows = screen.getAllByTestId('budget-pace-row')
-    // The one headed past its budget comes first.
-    expect(rows[0]).toHaveTextContent('Groceries')
-    expect(within(rows[0]).getByTestId('budget-pace-closes')).toHaveTextContent('$1,460.00')
-    expect(within(rows[0]).getByTestId('budget-pace-day')).toHaveTextContent(t('budgetReport.perDayUpTo', { amount: '$12.73' }))
-    expect(rows[1]).toHaveTextContent(t('budgetReport.noProjection'))
-
-    await user.click(within(rows[0]).getByText('Groceries'))
-    const pace = await screen.findByTestId('budget-detail-pace')
-    expect(pace).toHaveTextContent(t('budgetReport.detail.paceCloses', { amount: '~$1,460.00' }))
-    expect(pace).toHaveTextContent(
-      t('budgetReport.detail.paceHow', { actual: '$500.00', daily: '$38.18', days: 22, scheduled: '$120.00' }),
-    )
-    expect(pace).toHaveTextContent(t('budgetReport.detail.allowance', { amount: '$12.73', days: 22 }))
-  })
-
-  it('shows a closed month with the difference, the biggest overrun first', async () => {
-    api.recurring.budgetReport.mockResolvedValue(report([month('2026-11-01')]))
-    renderWithProviders(<BudgetReportView />)
-
-    expect(await screen.findByText(t('budgetReport.outflowByOverrun'))).toBeInTheDocument()
-    expect(screen.queryByTestId('budget-report-closes')).not.toBeInTheDocument()
-    expect(screen.getAllByText(t('budgetReport.colDifference')).length).toBeGreaterThan(0)
+  it('reads the month under way and a closed one alike, with no projection', async () => {
+    for (const m of [month('2026-12-01', { partial: true }), month('2026-11-01')]) {
+      api.recurring.budgetReport.mockResolvedValue(report([m]))
+      const { unmount } = renderWithProviders(<BudgetReportView />)
+      await screen.findByTestId('budget-report-table')
+      expect(screen.queryByTestId('budget-report-closes')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('budget-pace-legend')).not.toBeInTheDocument()
+      expect(screen.getAllByText(t('budgetReport.colLeft'))).toHaveLength(1)
+      unmount()
+    }
   })
 
   it('opens a category to the budget, the recurring it expected and the transactions behind the actual', async () => {

@@ -5592,10 +5592,6 @@
       "category_suggestions": {
         "label": "Kategórie navrhnuté agentom",
         "hint": "Agent navrhol kategórie pre transakcie, ktoré nezachytilo žiadne pravidlo."
-      },
-      "budget_pace": {
-        "label": "Tempo rozpočtu",
-        "hint": "Kategória pri súčasnom tempe prekročí rozpočet."
       }
     },
     "group": {
@@ -5618,11 +5614,6 @@
     },
     "routine": {
       "detail": "Rutina: {{name}}"
-    },
-    "budgetPace": {
-      "title": "{{name}}: nad tempom",
-      "detail": "Uzavrie na ~{{projected}} z {{budget}} · až {{allowance}}/deň",
-      "detailNoRoom": "Uzavrie na ~{{projected}} z {{budget}} · bez rezervy"
     }
   },
   "accessLog": {
@@ -5883,11 +5874,6 @@
     "unbudgeted": "Mimo rozpočtu",
     "unbudgetedHint": "v kategóriách bez rozpočtu",
     "empty": "Žiadny rozpočet ani výdavky tento mesiac.",
-    "inflow": "Príjmy",
-    "outflow": "Výdavky",
-    "unbudgetedTitle": "Bez rozpočtu (minuté aj tak)",
-    "restIn": "Ešte príde",
-    "restOut": "Zostáva",
     "colPlanned": "Rozpočet",
     "colActual": "Skutočnosť",
     "plannedSplit": "rozpočet: {{accounts}} z účtov · {{card}} kartou",
@@ -5949,36 +5935,9 @@
       "doneTitle": "Už pripísané ({{count}})",
       "billOf": "výpis {{month}}",
       "reportingDate": "počíta sa k {{date}}",
-      "historyHint": "Kliknite na mesiac a uvidíte transakcie, z ktorých sa skladá.",
-      "paceCloses": "Uzavrie na {{amount}}",
-      "scheduledCloses": "Uzavrie na {{amount}} s naplánovaným",
-      "paceHow": "{{actual}} doteraz + {{daily}}/deň × {{days}} dní + {{scheduled}} naplánované",
-      "paceHowNoScheduled": "{{actual}} doteraz + {{daily}}/deň × {{days}} dní",
-      "scheduledHow": "{{actual}} doteraz + {{scheduled}} naplánované",
-      "allowance": "Aby sa zmestil do rozpočtu: až {{amount}}/deň počas ďalších {{days}} dní",
-      "noRoom": "V rozpočte nezostáva rezerva na ďalších {{days}} dní"
+      "historyHint": "Kliknite na mesiac a uvidíte transakcie, z ktorých sa skladá."
     },
     "openHint": "Kliknite na kategóriu a uvidíte rozpočet a transakcie za skutočnosťou.",
-    "usedOfMonth": "{{percent}} % rozpočtu · {{elapsed}} % mesiaca",
-    "closesAt": "Uzavrie na",
-    "closesOver": "{{amount}} nad rozpočtom",
-    "closesUnder": "{{amount}} pod rozpočtom",
-    "outflowByOverrun": "Výdavky · najväčšie prekročenia prvé",
-    "colDifference": "Rozdiel",
-    "outflowAtRisk": "Výdavky · ohrozené prvé",
-    "colCloses": "Uzavrie na",
-    "colPerDay": "Za deň",
-    "noProjection": "bez projekcie",
-    "noProjectionHint": "jednorazové nákupy",
-    "scheduledHint": "{{amount}} naplánované",
-    "leftOver": "zostáva {{amount}}",
-    "perDayUpTo": "až {{amount}}/deň",
-    "perDayNone": "bez rezervy",
-    "atPace": "tempo {{amount}}/deň",
-    "legendDone": "Skutočnosť",
-    "legendPace": "Projekcia pri súčasnom tempe",
-    "legendOver": "Projekcia nad rozpočtom",
-    "legendBudget": "Rozpočet",
     "colAverage": "Priemer 6 m",
     "heatLegend": "Nad rozpočtom:",
     "heat": {
@@ -5986,7 +5945,9 @@
       "mid": "5–20 %",
       "high": "nad 20 %"
     },
-    "averageHint": "* prebiehajúci mesiac · priemer počíta len uzavreté mesiace"
+    "averageHint": "* prebiehajúci mesiac · priemer počíta len uzavreté mesiace",
+    "colLeft": "Zostáva",
+    "overBudget": "prekročené"
   },
   "incomeConsumption": {
     "intro": "Žijete v rámci toho, čo zarobíte, a zlepšuje sa to, alebo zhoršuje? Tu sa nákup kartou počíta v deň nákupu a nákup na splátky sa v ten deň počíta celý.",
