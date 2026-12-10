@@ -19,6 +19,7 @@ name, which ``recurring_detector_service`` handles.
 """
 
 import re
+from difflib import SequenceMatcher
 import statistics
 import uuid
 from collections import Counter, defaultdict
@@ -57,7 +58,17 @@ HABIT_EMERGING_MONTHS = 2  # a brand bought in this many months already shows, a
 HABIT_CONFIRMED_MONTHS = 3  # from here the habit is confirmed
 HABIT_YOUNG_DAYS = 183  # a habit first seen less than this ago shows its monthly average, not a year
 # Platforms sell for many sellers: the platform is the brand, and each purchase keeps its own category.
-PLATFORM_BRANDS = {"mercadolivre", "shopee", "ifood", "hotmart", "hubla", "nuvemshop", "htm", "nuv"}
+PLATFORM_NAMES = {
+    "mercadolivre": "Mercado Livre",
+    "shopee": "Shopee",
+    "ifood": "iFood",
+    "hotmart": "Hotmart",
+    "hubla": "Hubla",
+    "nuvemshop": "Nuvemshop",
+}
+PLATFORM_BRANDS = set(PLATFORM_NAMES)
+SIMILAR_BRANDS_RATIO = 0.85  # two brands this alike are one written two ways
+SIMILAR_BRANDS_MIN_LENGTH = 5
 ACTIVE_WITHIN_DAYS = 45
 PRICE_RISE_WITHIN_DAYS = 90  # a rise older than this is no longer news
 PRICE_RISE_MIN_SHARE = Decimal("0.01")  # cents of rounding are not a new price
@@ -65,9 +76,14 @@ PRICE_RISE_MIN_SHARE = Decimal("0.01")  # cents of rounding are not a new price
 # Card networks and payment facilitators print their own code before the
 # merchant: "EBN*SPOTIFY", "DL *UBER", "MP*MELIMAIS", "PG *TRADEMAP".
 _ACQUIRER_PREFIX = re.compile(
-    r"^\s*(ebn|dl|mp|pg|pag|pp|paypal|ec|sumup|stone|cielo|pagseguro|mercpago|iz|ton|hna|gpay|asaasip|asaas|asa)\s*\*+\s*",
+    r"^\s*(ebn|dl|mp|pg|pag|pp|paypal|ec|sumup|stone|cielo|pagseguro|mercpago|iz|ton|hna|gpay|asaasip|asaas|asa|jim(?:\.com(?:\.br)?)?|cappta|zig|s2p|picpay|paygo|infpay)\s*\*+\s*",
     re.IGNORECASE,
 )
+# A platform's own code before the "*": HTM*COURSE is Hotmart, NUV*SHOP is
+# Nuvemshop, and a bare MERCADO*SELLER is Mercado Livre (MERCADO GUANABARA, with
+# no "*", is a market).
+_PLATFORM_ALIAS = re.compile(r"^\s*(htm|nuv|mercado)\s*\*", re.IGNORECASE)
+_PLATFORM_ALIAS_BRANDS = {"htm": "hotmart", "nuv": "nuvemshop", "mercado": "mercadolivre"}
 # Delivery apps print their code before each restaurant: every "IFD*" order is iFood.
 _DELIVERY_PREFIX = re.compile(r"^\s*ifd\s*\*", re.IGNORECASE)
 _IFOOD_CLUB = re.compile(r"^\s*ifd\s*\*\s*ifood\s*club", re.IGNORECASE)
@@ -123,6 +139,9 @@ def brand_key(description: str) -> str:
     if _DELIVERY_PREFIX.match(description):
         # The club's fee is a subscription among the orders, not another order.
         return "ifood club" if _IFOOD_CLUB.match(description) else "ifood"
+    alias = _PLATFORM_ALIAS.match(description)
+    if alias:
+        return _PLATFORM_ALIAS_BRANDS[alias.group(1).lower()]
     text = _ACQUIRER_PREFIX.sub("", description.strip())
     # A seller code repeated after the "*" adds nothing: MERCADO*MERCADOLIVRE.
     before, star, after = text.partition("*")
@@ -416,6 +435,36 @@ def _merge_price_changes(
     return plans
 
 
+def _names_by_frequency(rows: list[tuple[Transaction, Decimal]]) -> list[str]:
+    """The lines the bank printed, the most frequent first (the name shown)."""
+    counts = Counter(tx.description for tx, _ in rows if tx.description)
+    return sorted(counts, key=lambda name: (-counts[name], name))
+
+
+def _can_merge(a: str, b: str) -> bool:
+    """Brands that are one written two ways ("padaria central", "padaria centrl")."""
+    if min(len(a), len(b)) < SIMILAR_BRANDS_MIN_LENGTH:
+        return False
+    # Platforms, Google products and delivery are told apart on purpose.
+    if a in PLATFORM_BRANDS or b in PLATFORM_BRANDS or a.startswith("google") or b.startswith("google"):
+        return False
+    return SequenceMatcher(None, a, b).ratio() >= SIMILAR_BRANDS_RATIO
+
+
+def _merge_similar_brands(
+    by_brand: dict[str, list[tuple[Transaction, Decimal]]],
+) -> dict[str, list[tuple[Transaction, Decimal]]]:
+    """One brand per spelling: a brand joins the biggest one it is alike.
+
+    The biggest keeps its key, so a row hidden or renamed by it stays so.
+    """
+    merged: dict[str, list[tuple[Transaction, Decimal]]] = {}
+    for brand, rows in sorted(by_brand.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        target = next((kept for kept in merged if _can_merge(kept, brand)), None)
+        merged.setdefault(target or brand, []).extend(rows)
+    return merged
+
+
 def _months_between(first: date, today: date) -> int:
     """Calendar months from the first purchase's month to today's, both included."""
     return max(1, (today.year - first.year) * 12 + today.month - first.month + 1)
@@ -494,7 +543,8 @@ def _item(
         key=key,
         brand=brand,
         kind=kind,
-        merchant_names=sorted({tx.description for tx, _ in rows if tx.description}),
+        merchant_names=_names_by_frequency(rows),
+        platform_name=PLATFORM_NAMES.get(brand) if kind == CardRecurringKindEnum.HABIT else None,
         account_id=last_tx.account_id,
         occurrence_count=len(rows),
         months_with_charges=_months(rows),
@@ -641,7 +691,7 @@ async def detect_card_recurring(
         by_brand[_brand_of(tx)].append((tx, amount))
 
     items: list[CardRecurringItem] = []
-    for brand, rows in by_brand.items():
+    for brand, rows in _merge_similar_brands(by_brand).items():
         habit_rows = rows
         if len(rows) / _months(rows) <= HABIT_ONLY_ABOVE_PER_MONTH:
             bands = amount_bands(rows, amount=lambda r: r[1])

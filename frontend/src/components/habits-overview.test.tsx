@@ -38,6 +38,7 @@ const response = (items: CardRecurringItem[]): CardRecurringResponse => ({
 const platform = habit({
   key: 'mercadolivre:habit', brand: 'mercadolivre', merchant_names: ['MERCADO*MERCADOLIVRE OSASCO', 'MERCADO*DISTRIBRASIL'],
   occurrence_count: 8, months_with_charges: 5, monthly_cost: '400.00', annual_cost: '2000.00', is_platform: true,
+  platform_name: 'Mercado Livre',
   category_totals: [
     { category_id: 'cat-tech', amount: '1200.00' }, { category_id: 'cat-home', amount: '500.00' },
     { category_id: 'cat-clothes', amount: '200.00' }, { category_id: null, amount: '100.00' },
@@ -82,7 +83,8 @@ describe('HabitsOverview', () => {
       `${t('recurringOverview.noCategory')} R$100.00`,
     ])
     expect(screen.getByText(t('habits.platform'))).toBeInTheDocument()
-    expect(screen.getByText(t('habits.alsoAs', { names: 'MERCADO*DISTRIBRASIL' }))).toBeInTheDocument()
+    expect(screen.getByText('Mercado Livre')).toBeInTheDocument()
+    expect(screen.getByText(t('habits.alsoAs', { names: 'MERCADO*MERCADOLIVRE OSASCO, MERCADO*DISTRIBRASIL' }))).toBeInTheDocument()
   })
 
   it('shows what a young habit spent so far instead of a year', async () => {
@@ -115,6 +117,15 @@ describe('HabitsOverview', () => {
 
     fireEvent.click(screen.getByRole('button', { name: t('cardRecurring.showHidden', { count: 1 }) }))
     expect(screen.getByText('UBER TRIP')).toBeInTheDocument()
+  })
+
+  it('keeps a habit hidden when it comes back from the API under the same key', async () => {
+    localStorage.setItem('securo.cardRecurring.hidden.ws-1', JSON.stringify(['uber:habit']))
+    renderWithProviders(<HabitsOverview />)
+
+    expect(await screen.findByText('CAFETERIA GRAO')).toBeInTheDocument()
+    expect(screen.queryByText('UBER TRIP')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: t('cardRecurring.showHidden', { count: 1 }) })).toBeInTheDocument()
   })
 
   it('says what a habit is when there is none', async () => {

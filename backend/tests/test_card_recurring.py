@@ -1072,3 +1072,70 @@ async def test_a_habit_keeps_what_each_purchase_took_by_category_and_marks_platf
     ]
     bakery = next(i for i in result.items if i.brand == "padaria central")
     assert not bakery.is_platform
+
+
+def test_a_maquininha_prefix_is_not_the_brand_but_a_platform_is():
+    # The card machine's code goes; the seller after it is the brand.
+    assert brand_key("JIM.COM*PADARIA DO ZE") == "padaria"
+    assert brand_key("JIM*SALAO DA ANA") == "salao"
+    assert brand_key("CAPPTA*RESTAURANTE SOL") == "restaurante sol"
+    assert brand_key("ZIG*BAR DO MAR") == "bar mar"
+    assert brand_key("S2P*LOJA AZUL") == "azul"
+    # A platform's own code is the platform.
+    assert brand_key("MERCADO*MERCADOLIVRE OSASCO BRA") == "mercadolivre"
+    assert brand_key("MERCADO*DISTRIBRASIL RIO DE JANEIR BRA") == "mercadolivre"
+    assert brand_key("HTM*CURSO DE EXCEL") == "hotmart"
+    assert brand_key("NUV*LOJA DA MARIA") == "nuvemshop"
+    # A market with no "*" stays a market.
+    assert brand_key("MERCADO GUANABARA") == "mercado guanabara"
+    assert brand_key("MERCADO GUANABARA*FILIAL 2") == "mercado guanabara"
+
+
+@pytest.mark.asyncio
+async def test_card_machine_sellers_are_not_one_habit_and_a_platform_is_one_with_its_name(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for month in (9, 10, 11):
+        session.add(_tx(user_id, ws, card, "JIM.COM*PADARIA DO ZE", f"{14 + (month * 37 + 3 * 11) % 29}.{(month * 13 + 3) % 90 + 10}", date(2026, month, 3)))
+        session.add(_tx(user_id, ws, card, "JIM.COM*PADARIA DO ZE", f"{18 + (month * 37 + 17 * 11) % 29}.{(month * 13 + 17) % 90 + 10}", date(2026, month, 17)))
+        session.add(_tx(user_id, ws, card, "JIM.COM*SALAO DA ANA", f"{60 + (month * 37 + 8 * 11) % 29}.{(month * 13 + 8) % 90 + 10}", date(2026, month, 8)))
+        session.add(_tx(user_id, ws, card, "JIM.COM*SALAO DA ANA", f"{75 + (month * 37 + 22 * 11) % 29}.{(month * 13 + 22) % 90 + 10}", date(2026, month, 22)))
+    for (month, day), amount in zip(
+        ((9, 5), (9, 20), (10, 5), (10, 20), (11, 5), (11, 20)),
+        ("49.90", "132.10", "87.40", "23.00", "211.50", "64.80"),
+    ):
+        session.add(_tx(user_id, ws, card, "MERCADO*MERCADOLIVRE OSASCO BRA", amount, date(2026, month, day)))
+    session.add(_tx(user_id, ws, card, "MERCADO*DISTRIBRASIL RIO BRA", "33.00", date(2026, 11, 9)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 9))
+
+    brands = {i.brand for i in result.items}
+    assert "jim" not in brands
+    assert {"padaria", "salao"} <= brands
+    platform = next(i for i in result.items if i.brand == "mercadolivre")
+    assert platform.platform_name == "Mercado Livre"
+    assert platform.occurrence_count == 7  # the seller's line joins the platform
+    assert platform.merchant_names[0] == "MERCADO*MERCADOLIVRE OSASCO BRA"  # the most frequent first
+
+
+@pytest.mark.asyncio
+async def test_a_brand_written_two_ways_is_one_habit_under_the_bigger_key_but_other_brands_stay_apart(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for month in (9, 10, 11):
+        session.add(_tx(user_id, ws, card, "PADARIA CENTRAL", f"{15 + (month * 37 + 5 * 11) % 29}.{(month * 13 + 5) % 90 + 10}", date(2026, month, 5)))
+        session.add(_tx(user_id, ws, card, "PADARIA CENTRAL", f"{17 + (month * 37 + 19 * 11) % 29}.{(month * 13 + 19) % 90 + 10}", date(2026, month, 19)))
+        session.add(_tx(user_id, ws, card, "PADARIA CENTRL", f"{9 + (month * 37 + 12 * 11) % 29}.{(month * 13 + 12) % 90 + 10}", date(2026, month, 12)))
+        session.add(_tx(user_id, ws, card, "POSTO IPIRANGA", f"{100 + (month * 37 + 6 * 11) % 29}.{(month * 13 + 6) % 90 + 10}", date(2026, month, 6)))
+        session.add(_tx(user_id, ws, card, "POSTO IPIRANGA", f"{120 + (month * 37 + 21 * 11) % 29}.{(month * 13 + 21) % 90 + 10}", date(2026, month, 21)))
+        session.add(_tx(user_id, ws, card, "POSTO SHELL", f"{90 + (month * 37 + 13 * 11) % 29}.{(month * 13 + 13) % 90 + 10}", date(2026, month, 13)))
+        session.add(_tx(user_id, ws, card, "POSTO SHELL", f"{80 + (month * 37 + 27 * 11) % 29}.{(month * 13 + 27) % 90 + 10}", date(2026, month, 27)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 9))
+
+    by_key = {i.key: i for i in result.items}
+    bakery = by_key["padaria central:habit"]
+    assert bakery.occurrence_count == 9
+    assert bakery.merchant_names == ["PADARIA CENTRAL", "PADARIA CENTRL"]
+    assert "padaria centrl:habit" not in by_key
+    assert {"posto ipiranga:habit", "posto shell:habit"} <= set(by_key)
