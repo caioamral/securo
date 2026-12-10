@@ -13,6 +13,12 @@
 #                         default to 3 and 2 here, not the app's 5 and 10, because
 #                         the API and the worker each hold a pool and a free
 #                         database allows few connections.
+#   FRONTEND_URL          the address people open. Left unset on a host that
+#                         gives the service its public address (Render's
+#                         RENDER_EXTERNAL_URL), that address is used.
+#   AGENTS_EXTERNAL_MCP_URL, AGENTS_BUILTIN_MCP_URL
+#                         with AGENTS_MCP_IN_PROCESS on, default to the public
+#                         address's /mcp and to this container's own port.
 set -eu
 
 cd /app
@@ -20,6 +26,25 @@ cd /app
 : "${DB_POOL_SIZE:=3}"
 : "${DB_MAX_OVERFLOW:=2}"
 export DB_POOL_SIZE DB_MAX_OVERFLOW
+
+# The addresses the app gives out: links, bank redirects, the MCP address shown
+# in Agents > Connections. A host that names the service's public address saves
+# typing it, and a FRONTEND_URL set by hand (a domain of your own) still wins.
+if [ -z "${FRONTEND_URL:-}" ] && [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
+  FRONTEND_URL="$RENDER_EXTERNAL_URL"
+  export FRONTEND_URL
+fi
+case "${AGENTS_MCP_IN_PROCESS:-false}" in
+  [Tt]rue | 1)
+    # The MCP server is the API itself (ADR 0092), on this container's port.
+    : "${AGENTS_BUILTIN_MCP_URL:=http://127.0.0.1:${PORT:-8000}/mcp}"
+    export AGENTS_BUILTIN_MCP_URL
+    if [ -z "${AGENTS_EXTERNAL_MCP_URL:-}" ] && [ -n "${FRONTEND_URL:-}" ]; then
+      AGENTS_EXTERNAL_MCP_URL="${FRONTEND_URL%/}/mcp"
+      export AGENTS_EXTERNAL_MCP_URL
+    fi
+    ;;
+esac
 
 # The worker command line. Every process it makes carries it: the worker itself
 # and the beat it embeds, which is a fork of it. `--pool solo` runs tasks in the

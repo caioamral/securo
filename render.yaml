@@ -1,0 +1,74 @@
+# Render Blueprint: Securo on Render's free plan, as one web service from the
+# single-container image (ADR 0093) plus a free Key Value for Redis. The database
+# and the attachments stay in Supabase. Step by step, with every value to paste:
+# docs/deploy-render-supabase.md (ADR 0095).
+#
+# One instance only: the image runs the Celery beat, and a second instance
+# would run every scheduled job twice.
+services:
+  - type: web
+    name: securo
+    runtime: docker
+    plan: free
+    # Next to the Supabase project's region (East US, N. Virginia): every
+    # request crosses from here to the database, so they belong together.
+    region: virginia
+    dockerfilePath: ./deploy/single/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      # Supabase's session pooler, with postgresql:// changed to
+      # postgresql+asyncpg:// (the guide shows where to find it).
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: securo-redis
+          property: connectionString
+      # Signs sessions and MCP tokens and encrypts saved bank credentials.
+      # Generated once by Render; keep a copy, the data needs it.
+      - key: SECRET_KEY
+        generateValue: true
+      - key: REQUIRE_SECRET_KEY
+        value: "true"
+      # A public address: nobody else signs up. You create your own account
+      # on the first-run page right after the first deploy.
+      - key: REGISTRATION_ENABLED
+        value: "false"
+      # Render's load balancer sits between the client and the app (ADR 0024).
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+      # Attachments in Supabase Storage, over its S3 API.
+      - key: STORAGE_PROVIDER
+        value: s3
+      - key: STORAGE_S3_BUCKET
+        value: securo
+      - key: STORAGE_S3_ADDRESSING_STYLE
+        value: path
+      - key: STORAGE_S3_ENDPOINT_URL
+        sync: false
+      - key: STORAGE_S3_REGION
+        sync: false
+      - key: STORAGE_S3_ACCESS_KEY
+        sync: false
+      - key: STORAGE_S3_SECRET_KEY
+        sync: false
+      # The agents module only to serve the MCP server, from the API itself
+      # (ADR 0092), so Claude can reach the app. The entrypoint fills in its
+      # addresses from Render's RENDER_EXTERNAL_URL.
+      - key: AGENTS_ENABLED
+        value: "true"
+      - key: AGENTS_MCP_IN_PROCESS
+        value: "true"
+
+  - type: keyvalue
+    name: securo-redis
+    plan: free
+    region: virginia
+    # Only the services in this account reach it.
+    ipAllowList: []
+    # A queue must not lose tasks to make room; 25 MB is far more than the
+    # queue, the locks and the rate limits use.
+    maxmemoryPolicy: noeviction

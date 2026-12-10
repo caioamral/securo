@@ -102,8 +102,77 @@ def test_the_image_starts_the_entrypoint():
 def test_the_small_host_pool_defaults_stay_under_the_apps():
     """The API and the worker each hold a pool; the image must not ask for more than the app does."""
     text = ENTRYPOINT.read_text()
-    pool = int(re.search(r":\s*\"\$\{DB_POOL_SIZE:=(\d+)\}\"", text).group(1))
-    overflow = int(re.search(r":\s*\"\$\{DB_MAX_OVERFLOW:=(\d+)\}\"", text).group(1))
+    pool_match = re.search(r":\s*\"\$\{DB_POOL_SIZE:=(\d+)\}\"", text)
+    overflow_match = re.search(r":\s*\"\$\{DB_MAX_OVERFLOW:=(\d+)\}\"", text)
+    assert pool_match and overflow_match
+    pool = int(pool_match.group(1))
+    overflow = int(overflow_match.group(1))
     defaults = Settings.model_fields
     assert pool < defaults["db_pool_size"].default
     assert overflow < defaults["db_max_overflow"].default
+
+
+def _run_entrypoint(tmp_path: Path, env: dict[str, str]) -> dict[str, str]:
+    """Runs the entrypoint up to the API with stand-ins for alembic and uvicorn.
+
+    The stand-in uvicorn prints the environment it was started with, which is
+    what the API would read its settings from.
+    """
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "alembic").write_text("#!/bin/sh\nexit 0\n")
+    (bin_dir / "uvicorn").write_text("#!/bin/sh\nenv\n")
+    for stub in bin_dir.iterdir():
+        stub.chmod(0o755)
+    script = tmp_path / "entrypoint.sh"
+    script.write_text(ENTRYPOINT.read_text().replace("cd /app", f"cd {tmp_path}"))
+    result = subprocess.run(
+        ["sh", str(script)],
+        env={"PATH": f"{bin_dir}:/usr/bin:/bin", "SINGLE_RUN_WORKER": "false", **env},
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    )
+    return dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+
+
+def test_the_public_address_comes_from_the_host_when_not_set(tmp_path):
+    env = _run_entrypoint(
+        tmp_path,
+        {
+            "RENDER_EXTERNAL_URL": "https://securo-x.onrender.com",
+            "AGENTS_MCP_IN_PROCESS": "true",
+            "PORT": "10000",
+        },
+    )
+    assert env["FRONTEND_URL"] == "https://securo-x.onrender.com"
+    assert env["AGENTS_EXTERNAL_MCP_URL"] == "https://securo-x.onrender.com/mcp"
+    assert env["AGENTS_BUILTIN_MCP_URL"] == "http://127.0.0.1:10000/mcp"
+
+
+def test_addresses_set_by_hand_win(tmp_path):
+    env = _run_entrypoint(
+        tmp_path,
+        {
+            "RENDER_EXTERNAL_URL": "https://securo-x.onrender.com",
+            "FRONTEND_URL": "https://financas.example.com/",
+            "AGENTS_MCP_IN_PROCESS": "True",
+            "AGENTS_BUILTIN_MCP_URL": "http://elsewhere:8765/mcp",
+        },
+    )
+    assert env["FRONTEND_URL"] == "https://financas.example.com/"
+    assert env["AGENTS_EXTERNAL_MCP_URL"] == "https://financas.example.com/mcp"
+    assert env["AGENTS_BUILTIN_MCP_URL"] == "http://elsewhere:8765/mcp"
+
+
+def test_no_mcp_addresses_without_the_mcp_in_the_api(tmp_path):
+    env = _run_entrypoint(tmp_path, {"RENDER_EXTERNAL_URL": "https://securo-x.onrender.com"})
+    assert env["FRONTEND_URL"] == "https://securo-x.onrender.com"
+    assert "AGENTS_EXTERNAL_MCP_URL" not in env
+    assert "AGENTS_BUILTIN_MCP_URL" not in env
+
+
+def test_nothing_is_derived_off_render(tmp_path):
+    env = _run_entrypoint(tmp_path, {})
+    assert "FRONTEND_URL" not in env
