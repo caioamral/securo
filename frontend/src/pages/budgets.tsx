@@ -18,6 +18,7 @@ import { MonthPicker } from '@/components/ui/monthpicker'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PageHeader } from '@/components/page-header'
 import { BudgetCopyDialog } from '@/components/budget-copy-dialog'
+import { MonthCloseBanner } from '@/components/month-close-banner'
 import { TransactionDrillDown } from '@/components/transaction-drill-down'
 import { CategoryIcon } from '@/components/category-icon'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -387,6 +388,8 @@ export default function BudgetsPage() {
           </div>
         }
       />
+
+      <MonthCloseBanner />
 
       <SectionCard>
         <SectionHeader

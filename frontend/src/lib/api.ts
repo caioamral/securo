@@ -13,6 +13,8 @@ import type {
   IncomeConsumption,
   CashPlan,
   FreeToSpend,
+  MonthClose,
+  MonthCloseRequest,
   InstallmentOverviewResponse,
   CardBillsResponse,
   AppNotificationList,
@@ -1754,6 +1756,19 @@ export const budgets = {
     overwrite_existing?: boolean
   }, workspaceId?: string | null): Promise<Budget[]> => {
     const { data } = await api.post('/budgets/copy-month', payload, workspaceHeader(workspaceId))
+    return data
+  },
+  // Closing a month (ADR 0086). `month` is its first day, `2026-11-01`.
+  closePending: async (): Promise<{ month: string | null }> => {
+    const { data } = await api.get('/budgets/close/pending')
+    return data
+  },
+  closeData: async (month: string): Promise<MonthClose> => {
+    const { data } = await api.get(`/budgets/close/${month}`)
+    return data
+  },
+  close: async (month: string, payload: MonthCloseRequest): Promise<MonthClose> => {
+    const { data } = await api.post(`/budgets/close/${month}`, payload)
     return data
   },
 }
