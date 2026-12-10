@@ -1,0 +1,63 @@
+"""What is free to spend until the end of the month (ADR 0085)."""
+import uuid
+from datetime import date
+from decimal import Decimal
+from typing import Optional
+
+from pydantic import BaseModel, Field
+
+
+class FreeToSpendBill(BaseModel):
+    """A card bill that falls due before the month ends."""
+
+    account_id: uuid.UUID
+    account_name: str
+    due_date: date
+    amount: Decimal
+    # The bill is still open: part of it is an estimate, not yet on the card.
+    estimated: bool = False
+
+
+class FreeToSpendCommitment(BaseModel):
+    """A recurring outflow from the accounts that has not happened yet this month."""
+
+    name: str
+    date: date
+    amount: Decimal
+
+
+class FreeToSpendGoal(BaseModel):
+    """What an active goal with a date asks to be set aside each month."""
+
+    goal_id: uuid.UUID
+    name: str
+    amount: Decimal
+
+
+class FreeToSpendResponse(BaseModel):
+    workspace_id: uuid.UUID
+    currency: str
+    today: date
+    month_end: date
+    # Days left in the month, today included.
+    days_left: int
+    # Money in the liquid accounts today.
+    available_now: Decimal
+    bills: list[FreeToSpendBill] = Field(default_factory=list)
+    bills_total: Decimal
+    commitments: list[FreeToSpendCommitment] = Field(default_factory=list)
+    commitments_total: Decimal
+    goals: list[FreeToSpendGoal] = Field(default_factory=list)
+    goals_total: Decimal
+    # available_now - bills_total - commitments_total - goals_total; negative
+    # when the month's obligations pass what is in the accounts.
+    free: Decimal
+    # free / days_left, or None when free is not positive.
+    per_day: Optional[Decimal] = None
+    # What already left the accounts this month, up to today.
+    spent_so_far: Decimal
+    # What the cards already hold on bills that fall due next month: it will
+    # reduce next month's free amount, not this one's.
+    next_cycle_card: Decimal = Decimal("0")
+    next_month: date
+    unconverted_currencies: list[str] = Field(default_factory=list)

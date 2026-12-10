@@ -5154,6 +5154,26 @@
       "ending": "Balance at the end",
       "runway": "Your money lasts about {{days}} days at this pace."
     },
+    "freeToSpend": {
+      "title": "Вільно для витрат",
+      "hint": "Скільки ще можна витратити до кінця місяця, рахуючи лише готівку.",
+      "basis": "До {{date}} · касовий метод",
+      "perDay": "≈ {{amount}} на день · {{days}} дн. до кінця місяця, рахуючи сьогодні",
+      "short": "не вистачає {{amount}}",
+      "shortHint": "Те, що потрібно сплатити до кінця місяця, перевищує гроші на рахунках.",
+      "spent": "Пішло з рахунків цього місяця",
+      "free": "Вільно",
+      "nextCycle": "{{amount}} на картках цього місяця → зменшує вільне у {{month}}.",
+      "how": "Як ми дійшли до цього числа",
+      "show": "Показати розрахунок",
+      "hide": "Сховати",
+      "available": "Гроші на рахунках сьогодні",
+      "bills": "Рахунки за картками до {{date}}",
+      "commitments": "Регулярні платежі й підписки, що ще спишуться з рахунків",
+      "goals": "Відкладено на цілі",
+      "footnote": "Рахунок за карткою враховується в місяці оплати, а не покупки.",
+      "openCash": "Відкрити «Гроші»"
+    },
     "trend": {
       "title": "Trend and top spending",
       "hint": "Income against spending for six months, net worth, and where the month's money goes.",

@@ -5100,6 +5100,26 @@
       "ending": "Balance at the end",
       "runway": "Your money lasts about {{days}} days at this pace."
     },
+    "freeToSpend": {
+      "title": "Libre à dépenser",
+      "hint": "Ce que vous pouvez encore dépenser d'ici la fin du mois, en comptant seulement la trésorerie.",
+      "basis": "Jusqu'au {{date}} · base de caisse",
+      "perDay": "≈ {{amount}} par jour · {{days}} jours avant la fin du mois, aujourd'hui compris",
+      "short": "il manque {{amount}}",
+      "shortHint": "Ce qui échoit avant la fin du mois dépasse l'argent de vos comptes.",
+      "spent": "Sorti des comptes ce mois-ci",
+      "free": "Libre",
+      "nextCycle": "{{amount}} sur les cartes ce mois-ci → réduit le libre de {{month}}.",
+      "how": "Comment nous arrivons à ce chiffre",
+      "show": "Voir le calcul",
+      "hide": "Masquer",
+      "available": "Argent sur vos comptes aujourd'hui",
+      "bills": "Relevés de carte dus avant le {{date}}",
+      "commitments": "Charges fixes et abonnements encore à payer depuis les comptes",
+      "goals": "Mis de côté pour les objectifs",
+      "footnote": "Un relevé de carte compte le mois de son échéance, pas celui de l'achat.",
+      "openCash": "Ouvrir Trésorerie"
+    },
     "trend": {
       "title": "Trend and top spending",
       "hint": "Income against spending for six months, net worth, and where the month's money goes.",

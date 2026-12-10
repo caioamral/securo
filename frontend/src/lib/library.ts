@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { CalendarCheck, CalendarClock, CalendarRange, ChartArea, ChartColumnBig, ChartPie, ChartSpline, Sigma, CreditCard, FileClock, Flag, Gauge, HandCoins, Hourglass, Lightbulb, LayoutList, Network, PiggyBank, Receipt, Repeat, Scale, Sparkles, Table2, Tags, Target, Wallet, Waves } from 'lucide-react'
+import { CalendarCheck, CalendarClock, CalendarRange, ChartArea, ChartColumnBig, ChartPie, ChartSpline, Coins, Sigma, CreditCard, FileClock, Flag, Gauge, HandCoins, Hourglass, Lightbulb, LayoutList, Network, PiggyBank, Receipt, Repeat, Scale, Sparkles, Table2, Tags, Target, Wallet, Waves } from 'lucide-react'
 
 import type { ModuleId } from '@/lib/modules'
 import type { InstalledPlugin, LocalizedText, PluginReportDefinition, PluginWidgetDefinition } from '@/types'
@@ -120,6 +120,7 @@ export function pluginWidgetEntries(plugins: InstalledPlugin[]): PluginWidgetEnt
 }
 
 export const DASHBOARD_WIDGETS: WidgetEntry[] = [
+  { id: 'free-to-spend', titleKey: 'widgets.freeToSpend.title', descriptionKey: 'widgets.freeToSpend.hint', icon: Coins, span: 12, minSpan: 6, requires: 'reports' },
   { id: 'overview', titleKey: 'library.widget.overview', descriptionKey: 'library.widget.overviewHint', icon: Wallet, span: 12, minSpan: 6 },
   { id: 'month-insights', titleKey: 'widgets.insights.title', descriptionKey: 'widgets.insights.hint', icon: Lightbulb, span: 6, minSpan: 4 },
   { id: 'cashflow-forecast', titleKey: 'widgets.cashflow.title', descriptionKey: 'widgets.cashflow.hint', icon: Waves, span: 6, minSpan: 4 },

@@ -12,6 +12,7 @@ import type {
   BudgetReportCategoryDetail,
   IncomeConsumption,
   CashPlan,
+  FreeToSpend,
   InstallmentOverviewResponse,
   CardBillsResponse,
   AppNotificationList,
@@ -1663,6 +1664,11 @@ export const recurring = {
   /** Income against consumption for one month (the last closed one by default). */
   incomeConsumption: async (month?: string): Promise<IncomeConsumption> => {
     const { data } = await api.get('/forecast/income-consumption', { params: { month } })
+    return data
+  },
+  /** What is free to spend until the end of the month. */
+  freeToSpend: async (): Promise<FreeToSpend> => {
+    const { data } = await api.get('/forecast/free-to-spend')
     return data
   },
   cashPlan: async (months = 6): Promise<CashPlan> => {

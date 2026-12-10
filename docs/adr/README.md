@@ -98,3 +98,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0082](0082-income-against-consumption.md) | Income against consumption, looking back |
 | [0083](0083-the-agent-applies-only-what-it-is-sure-of.md) | The agent applies only what it is sure of |
 | [0084](0084-the-pace-of-the-month-under-way.md) | The pace of the month under way |
+| [0085](0085-free-to-spend-until-the-end-of-the-month.md) | Free to spend until the end of the month |

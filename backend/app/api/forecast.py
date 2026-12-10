@@ -16,6 +16,7 @@ from app.schemas.forecast import (
     CashPlanResponse,
     RecurringDetectionResponse,
 )
+from app.schemas.free_to_spend import FreeToSpendResponse
 from app.schemas.income_consumption import IncomeConsumptionResponse
 from app.schemas.card_bills import CardBillsResponse, MoveToNextBillBody, MoveToNextBillOut
 from app.schemas.installments import InstallmentOverviewResponse
@@ -26,6 +27,7 @@ from app.services import (
     card_recurring_service,
     cashflow_forecast_service,
     display_name_service,
+    free_to_spend_service,
     income_consumption_service,
     installment_overview_service,
     recurring_detector_service,
@@ -110,6 +112,17 @@ async def get_cash_plan(
 ):
     """The money in the accounts day by day and month by month, card bills on their due dates."""
     return await cash_plan_service.build_cash_plan(session=session, workspace_id=ctx.workspace.id, months=months)
+
+
+@router.get("/free-to-spend", response_model=FreeToSpendResponse)
+async def get_free_to_spend(
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """What is free to spend until the end of the month (ADR 0085): the money in
+    the accounts less the card bills due, the commitments still to come and the
+    goals' monthly reserve. Built from the cash plan, on a cash basis."""
+    return await free_to_spend_service.build_free_to_spend(session, ctx.workspace.id, ctx.user_id)
 
 
 @router.get("/income-consumption", response_model=IncomeConsumptionResponse)

@@ -1,0 +1,169 @@
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+
+import { recurring } from '@/lib/api'
+import { formatCurrency } from '@/lib/format'
+import { useDisplayLocale } from '@/hooks/use-display-locale'
+import { usePrivacyMode } from '@/hooks/use-privacy-mode'
+import { useHasModule } from '@/contexts/workspace-context'
+import { Skeleton } from '@/components/ui/skeleton'
+import { CardLink, Failed, WidgetCard } from '@/components/dashboard-widgets'
+
+/** `2026-12-31` read as a day, not as UTC midnight. */
+function day(iso: string): Date {
+  return new Date(`${iso}T00:00:00`)
+}
+
+/**
+ * What is free to spend until the end of the month (ADR 0085): the money in the
+ * accounts less the card bills due, the recurring bills still to pay and what the
+ * goals set aside. Cash basis, read from the same figures as the Cash report.
+ */
+export function FreeToSpendWidget() {
+  const { t } = useTranslation()
+  const locale = useDisplayLocale()
+  const { mask } = usePrivacyMode()
+  const hasModule = useHasModule()
+  const [open, setOpen] = useState(true)
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['forecast', 'free-to-spend'],
+    queryFn: () => recurring.freeToSpend(),
+  })
+
+  const money = (value: number, currency: string) => mask(formatCurrency(value, currency, locale))
+  const shortDay = (iso: string) => day(iso).toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })
+
+  const link = hasModule('reports') ? <CardLink to="/reports?tab=cash_plan" label={t('widgets.freeToSpend.openCash')} /> : undefined
+
+  if (isLoading) {
+    return (
+      <WidgetCard title={t('widgets.freeToSpend.title')} action={link}>
+        <Skeleton className="h-32 w-full" />
+      </WidgetCard>
+    )
+  }
+  if (isError || !data) {
+    return (
+      <WidgetCard title={t('widgets.freeToSpend.title')} action={link}>
+        <Failed onRetry={() => void refetch()} />
+      </WidgetCard>
+    )
+  }
+
+  const m = (value: string | number) => money(Number(value), data.currency)
+  const free = Number(data.free)
+  const spent = Number(data.spent_so_far)
+  const short = free < 0
+  const spentShare = !short && spent + free > 0 ? Math.round((spent / (spent + free)) * 100) : 100
+  const nextMonthName = day(data.next_month).toLocaleDateString(locale, { month: 'long' })
+  const nextCycle = Number(data.next_cycle_card)
+
+  const rows: { key: string; label: string; hint?: string; value: string }[] = [
+    { key: 'available', label: t('widgets.freeToSpend.available'), value: `+ ${m(data.available_now)}` },
+  ]
+  if (Number(data.bills_total) > 0) {
+    rows.push({
+      key: 'bills',
+      label: t('widgets.freeToSpend.bills', { date: shortDay(data.month_end) }),
+      hint: data.bills.map((b) => `${b.account_name} (${shortDay(b.due_date)})`).join(' · '),
+      value: `− ${m(data.bills_total)}`,
+    })
+  }
+  if (Number(data.commitments_total) > 0) {
+    rows.push({
+      key: 'commitments',
+      label: t('widgets.freeToSpend.commitments'),
+      hint: data.commitments.map((c) => `${c.name} (${shortDay(c.date)})`).join(' · '),
+      value: `− ${m(data.commitments_total)}`,
+    })
+  }
+  if (Number(data.goals_total) > 0) {
+    rows.push({
+      key: 'goals',
+      label: t('widgets.freeToSpend.goals'),
+      hint: data.goals.map((g) => g.name).join(' · '),
+      value: `− ${m(data.goals_total)}`,
+    })
+  }
+
+  return (
+    <WidgetCard title={t('widgets.freeToSpend.title')} action={link}>
+      <div className="grid gap-6 @2xl:grid-cols-2">
+        <div className="min-w-0 space-y-4">
+          <div>
+            <p className="text-xs text-muted-foreground">{t('widgets.freeToSpend.basis', { date: shortDay(data.month_end) })}</p>
+            {short ? (
+              <>
+                <p className="mt-1 text-4xl font-extrabold tabular-nums text-rose-600 dark:text-rose-400">
+                  {t('widgets.freeToSpend.short', { amount: m(Math.abs(free)) })}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">{t('widgets.freeToSpend.shortHint')}</p>
+              </>
+            ) : (
+              <>
+                <p className="mt-1 text-4xl font-extrabold tabular-nums text-foreground">{m(free)}</p>
+                {data.per_day !== null && (
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {t('widgets.freeToSpend.perDay', { amount: m(data.per_day), days: data.days_left })}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+
+          <div>
+            <div className="mb-1.5 flex justify-between gap-3 text-xs text-muted-foreground">
+              <span>{t('widgets.freeToSpend.spent')}: <strong className="font-semibold text-foreground">{m(spent)}</strong></span>
+              <span>{t('widgets.freeToSpend.free')}: <strong className="font-semibold text-foreground">{m(short ? 0 : free)}</strong></span>
+            </div>
+            <div
+              role="img"
+              aria-label={`${t('widgets.freeToSpend.spent')}: ${m(spent)}. ${t('widgets.freeToSpend.free')}: ${m(short ? 0 : free)}`}
+              className="flex h-3 overflow-hidden rounded-full bg-muted"
+            >
+              <div className="bg-muted-foreground/50" style={{ width: `${spentShare}%` }} />
+              <div className="bg-emerald-500" style={{ width: `${100 - spentShare}%` }} />
+            </div>
+          </div>
+
+          {nextCycle > 0 && (
+            <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+              <span className="font-semibold">{t('widgets.freeToSpend.nextCycle', { amount: m(nextCycle), month: nextMonthName })}</span>
+            </p>
+          )}
+        </div>
+
+        <div className="min-w-0">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="flex min-h-9 w-full items-center justify-between gap-3 text-start text-sm font-semibold"
+          >
+            <span>{t('widgets.freeToSpend.how')}</span>
+            <span className="text-xs font-medium text-primary">{open ? t('widgets.freeToSpend.hide') : t('widgets.freeToSpend.show')}</span>
+          </button>
+          {open && (
+            <div className="mt-1 divide-y divide-border rounded-lg border border-border text-sm">
+              {rows.map((row) => (
+                <div key={row.key} className="flex justify-between gap-4 px-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="font-medium">{row.label}</p>
+                    {row.hint && <p className="mt-0.5 text-xs text-muted-foreground">{row.hint}</p>}
+                  </div>
+                  <p className="whitespace-nowrap font-semibold tabular-nums">{row.value}</p>
+                </div>
+              ))}
+              <div className="flex justify-between gap-4 rounded-b-lg bg-muted/40 px-3 py-2.5 font-bold">
+                <p>{t('widgets.freeToSpend.free')}</p>
+                <p className={`tabular-nums ${short ? 'text-rose-600 dark:text-rose-400' : ''}`}>{short ? `− ${m(Math.abs(free))}` : m(free)}</p>
+              </div>
+            </div>
+          )}
+          <p className="mt-2 text-xs text-muted-foreground">{t('widgets.freeToSpend.footnote')}</p>
+        </div>
+      </div>
+    </WidgetCard>
+  )
+}
