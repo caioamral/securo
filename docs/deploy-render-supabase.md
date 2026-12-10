@@ -158,12 +158,31 @@ O plano grátis do Render dá 750 horas por mês, o suficiente para um serviço 
 ## Depois de pronto
 
 - **Bancos (Pluggy):** em **Configurações Admin > Conexões bancárias**, cole o client id e o client secret da Pluggy e refaça a conexão com o banco.
+- **Atualizações:** o app online só muda quando você publica; veja [Atualizar o app online](#atualizar-o-app-online-primeiro-no-local-depois-no-render).
 - **Seus dados atuais:** faça um backup no Securo de hoje e restaure no novo (próxima fase do plano).
 - **Claude:** em **Agentes > Conexões > Acesso MCP externo**, o app já mostra o endereço `https://securo-xxxx.onrender.com/mcp` e gera o token que o Claude usa (próxima fase do plano).
 
+## Atualizar o app online: primeiro no local, depois no Render
+
+O app online **não atualiza sozinho** a cada merge (o `render.yaml` desliga o deploy automático). Toda mudança passa antes pelo Securo do seu computador:
+
+1. **A mudança entra na `main`** como sempre: PR, revisão, merge.
+2. **Teste no local.** Atualize e reconstrua o Securo do seu computador:
+   ```
+   git checkout main && git pull origin main && docker compose up --build -d
+   ```
+   (Com migration, antes `docker compose run --rm migrate`; se a PR mexe no worker, depois `docker compose restart celery-worker`.) Abra o app e confira o que mudou.
+3. **Se a mudança traz migration** (a PR avisa), baixe antes um backup do app online pela tela de backup. No Render, a migration roda no banco real assim que o app liga.
+4. **Publique.** No Render, abra **securo** e clique em **Manual Deploy > Deploy latest commit**. Ele publica a versão da `main` que você testou. Acompanhe em **Logs** até o status voltar a **Live** (uns 15 minutos).
+5. **Confira online** o mesmo que conferiu no local.
+
+Se algo der errado depois de publicar: em **securo > Events**, ache o deploy anterior e clique em **Rollback** para voltar à versão de antes. O rollback não desfaz uma migration; nesse caso, restaure o backup do passo 3.
+
+Juntar várias PRs e publicar de uma vez também economiza os minutos de build.
+
 ## O que esperar do plano grátis
 
-- **Atualizações automáticas:** cada mudança que entra na `main` gera um deploy novo. O Render dá 500 minutos de build por mês, e cada build leva uns 10. Se acabarem, o app segue no ar com a última versão até o mês seguinte. Para economizar, em **securo > Settings > Build & Deploy**, mude **Auto-Deploy** para **Off** e use **Manual Deploy** quando quiser atualizar.
+- **Builds:** o Render dá 500 minutos de build por mês, e cada deploy leva uns 10. Por isso o deploy é manual (veja abaixo). Se os minutos acabarem, o app segue no ar com a última versão até o mês seguinte.
 - **Uma instância só.** Não aumente o número de instâncias: as tarefas agendadas rodariam em dobro.
 - **Backups:** o disco do Render grátis é apagado a cada reinício, então backups agendados dentro do app se perdem. Baixe os backups pela tela de backup do app e guarde no seu computador ou na nuvem.
 - **Redis:** o Redis grátis perde o que tem quando reinicia. Isso não perde dados financeiros (eles estão no Supabase); no máximo uma tarefa na fila espera a próxima rodada de hora em hora.
