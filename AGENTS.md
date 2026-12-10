@@ -4,7 +4,7 @@ An open-source, self-hosted personal finance manager. This file is for contribut
 
 ## Stack
 
-FastAPI, SQLAlchemy (async), Alembic and Celery on Redis in `backend/`; React 19, TypeScript, Vite, Tailwind 4, TanStack Query and react-router in `frontend/`; PostgreSQL with the `vector` extension. Docker Compose runs everything: frontend on :3000, backend on :8000.
+FastAPI, SQLAlchemy (async), Alembic and Celery on Redis in `backend/`; React 19, TypeScript, Vite, Tailwind 4, TanStack Query and react-router in `frontend/`; PostgreSQL with the `vector` extension. Docker Compose runs everything: frontend on :3000, backend on :8000. For a host that runs one service, `deploy/single/Dockerfile` puts the API, the frontend, the worker and beat in one container (ADR 0093).
 
 ## Rules the code keeps
 

@@ -1,0 +1,19 @@
+# Read by BuildKit for deploy/single/Dockerfile, whose context is the repository root.
+.git
+.github
+docs
+charts
+examples
+data
+secrets
+**/.env
+**/node_modules
+**/.venv
+**/venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.ruff_cache
+**/.coverage
+**/htmlcov
+frontend/dist
