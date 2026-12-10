@@ -468,6 +468,12 @@ if os.getenv("AGENTS_ENABLED", "false").strip().lower() in ("1", "true", "yes", 
         app.include_router(document_ai_router)
         app.include_router(category_fallback_router)
         logger.info("Agents feature enabled — mounted /api/agents routes")
+
+        # The built-in MCP server inside this process, for hosts that run
+        # one process (ADR 0090). Off unless AGENTS_MCP_IN_PROCESS is set.
+        from app.agents.mcp.in_process import mount_builtin_mcp
+
+        mount_builtin_mcp(app)
     except Exception:
         logger.exception("Agents feature flag is on but import failed; routes not mounted")
 

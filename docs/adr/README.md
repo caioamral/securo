@@ -103,3 +103,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0087](0087-savings-achieved-in-the-month-close.md) | Savings achieved, in the month close |
 | [0088](0088-keeping-an-ended-installment-out-of-the-budget.md) | Keeping an ended installment out of the budget |
 | [0089](0089-budget-report-without-projection.md) | The budget report says what was done, not where it is headed |
+| [0090](0090-built-in-mcp-server-in-the-api-process.md) | The built-in MCP server can run inside the API process |
