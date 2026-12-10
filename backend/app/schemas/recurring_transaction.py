@@ -108,6 +108,8 @@ class RecurringTransactionRead(BaseModel):
     # "detected" when Securo created it from a pattern in the transactions
     # (ADR 0077); null when a person made it.
     source: Optional[str] = None
+    # The asset this bill pays into (ADR 0091).
+    asset_id: Optional[uuid.UUID] = None
 
     model_config = ConfigDict(from_attributes=True)
 

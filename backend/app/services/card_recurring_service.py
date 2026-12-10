@@ -54,7 +54,7 @@ PRICE_RISE_MIN_SHARE = Decimal("0.01")  # cents of rounding are not a new price
 # Card networks and payment facilitators print their own code before the
 # merchant: "EBN*SPOTIFY", "DL *UBER", "MP*MELIMAIS", "PG *TRADEMAP".
 _ACQUIRER_PREFIX = re.compile(
-    r"^\s*(ebn|dl|mp|pg|pag|pp|paypal|ec|sumup|stone|cielo|pagseguro|mercpago|iz|ton|hna|gpay)\s*\*+\s*",
+    r"^\s*(ebn|dl|mp|pg|pag|pp|paypal|ec|sumup|stone|cielo|pagseguro|mercpago|iz|ton|hna|gpay|asaasip|asaas|asa)\s*\*+\s*",
     re.IGNORECASE,
 )
 # Delivery apps print their code before each restaurant: every "IFD*" order is iFood.
@@ -133,6 +133,24 @@ def brand_key(description: str) -> str:
             return f"{significant[0]} {significant[1]}"
         return significant[0]
     return words[0] if words else description.strip().lower()
+
+
+def _brand_of(tx: Transaction) -> str:
+    """The brand a card line belongs to.
+
+    The payee names who was paid, and wins when someone renamed it ("Academia"
+    for SMARTFIT). A payee that is only the company's legal name ("GOOGLE
+    BRASIL INTERNET LTDA.", on every Google product) starts with the same word
+    as the bank's line, which carries the product: the line wins, or YouTube
+    Premium, Google One and the rest would all be one brand.
+    """
+    line = tx.description or ""
+    if tx.payee and line:
+        from_payee, from_line = brand_key(tx.payee), brand_key(line)
+        if from_payee.split()[0] == from_line.split()[0]:
+            return from_line
+        return from_payee
+    return brand_key(tx.payee or line)
 
 
 def _months(rows: list[tuple[Transaction, Decimal]]) -> int:
@@ -470,6 +488,46 @@ async def _amount_billed(
     return await amount_in_currency(session, tx, currency, amount)
 
 
+REFUND_WITHIN_DAYS = (-3, 10)  # a refund comes the same day or shortly after the charge
+
+
+def refund_pairs(txs: list[Transaction]) -> dict[uuid.UUID, uuid.UUID]:
+    """Debit id -> the id of the credit that undid it, on one card.
+
+    Each credit undoes at most one debit: the same card, the same amount, on
+    the same day or shortly after the charge.
+    """
+    credits = [t for t in txs if t.type == "credit"]
+    pairs: dict[uuid.UUID, uuid.UUID] = {}
+    low, high = REFUND_WITHIN_DAYS
+    for tx in sorted((t for t in txs if t.type == "debit"), key=lambda t: t.date):
+        undone = next(
+            (
+                c
+                for c in credits
+                if c.account_id == tx.account_id
+                and c.amount == tx.amount
+                and low <= (c.date - tx.date).days <= high
+            ),
+            None,
+        )
+        if undone is not None:
+            credits.remove(undone)
+            pairs[tx.id] = undone.id
+    return pairs
+
+
+def _without_refunded(found: list) -> list:
+    """The card's debits, less the ones a credit of the same amount undid.
+
+    A fee billed and reversed every month ("Tarifa Anuidade" and "Estorno
+    Tarifa Anuidade", R$ 98 each) costs nothing, so it is no subscription.
+    Credits are not charges and are dropped.
+    """
+    undone = refund_pairs([row[0] for row in found])
+    return [row for row in found if row[0].type == "debit" and row[0].id not in undone]
+
+
 async def detect_card_recurring(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -485,12 +543,13 @@ async def detect_card_recurring(
     reportable = pnl_transaction_amounts(workspace_id)
     result = await session.execute(
         select(Transaction, reportable.c.amount, Account.currency)
-        .join(reportable, reportable.c.transaction_id == Transaction.id)
+        .outerjoin(reportable, reportable.c.transaction_id == Transaction.id)
         .join(Account, Account.id == Transaction.account_id)
         .where(
             Transaction.workspace_id == workspace_id,
+            Transaction.is_ignored.is_(False),
             Account.type == "credit_card",
-            Transaction.type == "debit",
+            Transaction.type.in_(("debit", "credit")),
             # A card's charges not yet billed are charges: a sync can leave
             # months of history as pending, and a subscription seen for two
             # months out of five would never be found.
@@ -501,10 +560,15 @@ async def detect_card_recurring(
         )
     )
 
+    # A refund can sit in a category the reports leave out (they would drop
+    # the fee's credit but keep the fee), so credits are read whatever their
+    # category; a debit still has to count as spending.
+    found = _without_refunded(
+        [r for r in result.all() if r[0].type == "credit" or r[1] is not None]
+    )
     installments_left_out = 0
     unconverted: set[str] = set()
     by_brand: dict[str, list[tuple[Transaction, Decimal]]] = defaultdict(list)
-    found = result.all()
     thin = thin_months(
         Counter((tx.account_id, tx.date.year, tx.date.month) for tx, _, _ in found)
     )
@@ -524,7 +588,7 @@ async def detect_card_recurring(
         if amount is None:
             unconverted.add(tx.currency)
             continue
-        by_brand[brand_key(description)].append((tx, amount))
+        by_brand[_brand_of(tx)].append((tx, amount))
 
     items: list[CardRecurringItem] = []
     for brand, rows in by_brand.items():

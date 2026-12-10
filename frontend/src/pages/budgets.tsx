@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AlertCircle, CalendarIcon, Copy as CopyIcon, Repeat, Sparkles } from 'lucide-react'
-import { format } from 'date-fns'
+import { AlertCircle, Copy as CopyIcon, Repeat, Sparkles } from 'lucide-react'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { monthLabel, monthRange, shiftMonth } from '@/lib/month-utils'
 import { categories as categoriesApi, categoryGroups as groupsApi, budgets as budgetsApi, recurring as recurringApi } from '@/lib/api'
@@ -13,11 +12,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
-import { MonthPicker } from '@/components/ui/monthpicker'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PageHeader } from '@/components/page-header'
 import { BudgetCopyDialog } from '@/components/budget-copy-dialog'
+import { AmountInput } from '@/components/budget-amount-input'
+import { BudgetMonthsSelector, MAX_MONTHS } from '@/components/budget-months-selector'
+import { BudgetMultiMonth } from '@/components/budget-multi-month'
 import { MonthCloseBanner } from '@/components/month-close-banner'
 import { TransactionDrillDown } from '@/components/transaction-drill-down'
 import { CategoryIcon } from '@/components/category-icon'
@@ -28,7 +28,6 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useSidebarState } from '@/contexts/sidebar-state-context'
 import { cn } from '@/lib/utils'
 import { useEffectiveTimezone } from '@/hooks/use-timezone'
-import { resolveDateFnsLocale } from '@/lib/date-fns-locale'
 import { budgetDisplayAmount, budgetDisplayCard, parseBudgetDraft, planBudgetChange, type BudgetOperation } from '@/lib/budget-settings-utils'
 import { todayInTimezone } from '@/lib/date-utils'
 import { formatAmountInput, formatCurrency } from '@/lib/format'
@@ -76,49 +75,10 @@ function SpendHistory({ values, labels }: { values: number[]; labels: string[] }
   )
 }
 
-/** One of a category's two amounts: what the accounts pay, or what goes on a card. */
-function AmountInput({
-  label,
-  prefix,
-  masked,
-  invalid,
-  changed,
-  errorId,
-  disabled,
-  onFocus,
-  onBlur,
-  onChange,
-}: {
-  label: string
-  prefix: string
-  masked: string
-  invalid: boolean
-  changed: boolean
-  errorId?: string
-  disabled: boolean
-  onFocus: () => void
-  onBlur: () => void
-  onChange: (value: string) => void
-}) {
-  return (
-    <div className={`flex min-w-0 items-center gap-1 rounded-lg border bg-card px-2.5 focus-within:ring-2 focus-within:ring-primary ${invalid ? 'border-destructive' : changed ? 'border-primary/60' : 'border-border'}`}>
-      <span className="shrink-0 text-[11px] text-muted-foreground">{prefix}</span>
-      <input
-        type="text"
-        inputMode="decimal"
-        aria-label={label}
-        aria-invalid={invalid}
-        aria-describedby={errorId}
-        placeholder="0"
-        value={masked}
-        disabled={disabled}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-8 w-full min-w-0 bg-transparent text-end text-sm font-semibold tabular-nums text-foreground outline-none placeholder:text-muted-foreground/50 disabled:opacity-60"
-      />
-    </div>
-  )
+function parseMonthsParam(value: string | null): string[] {
+  const months = (value ?? '').split(',').filter((month) => /^\d{4}-(0[1-9]|1[0-2])$/.test(month))
+  const unique = [...new Set(months)].sort().slice(0, MAX_MONTHS)
+  return unique.length > 1 ? unique : []
 }
 
 export default function BudgetsPage() {
@@ -142,7 +102,9 @@ export default function BudgetsPage() {
   const queryClient = useQueryClient()
   const [monthOverride, setMonthOverride] = useState<string | null>(() => validRequestedMonth)
   const selectedMonth = monthOverride ?? today.slice(0, 7)
-  const [monthCalOpen, setMonthCalOpen] = useState(false)
+  // Two or more months open the side-by-side editor; one keeps the monthly view.
+  const [multiMonths, setMultiMonths] = useState<string[]>(() => parseMonthsParam(searchParams.get('months')))
+  const isMulti = multiMonths.length > 1
   const [drillDownCategoryId, setDrillDownCategoryId] = useState<string | null>(null)
   const [focusedCategoryId, setFocusedCategoryId] = useState<string | null>(null)
   const [suggestOpen, setSuggestOpen] = useState(false)
@@ -151,15 +113,29 @@ export default function BudgetsPage() {
   const [suggestRecurring, setSuggestRecurring] = useState(false)
   const [suggestEdits, setSuggestEdits] = useState<Record<string, { checked: boolean; amount: string }>>({})
   const uiLocale = i18n.resolvedLanguage ?? i18n.language
-  const dateFnsLocale = resolveDateFnsLocale(uiLocale)
   const monthParam = `${selectedMonth}-01`
   const monthTitle = monthLabel(selectedMonth, uiLocale).replace(/^\p{L}/u, (letter) => letter.toLocaleUpperCase(uiLocale))
   const selectMonth = (nextMonth: string) => {
     setMonthOverride(nextMonth)
     const next = new URLSearchParams(searchParams)
     next.set('month', nextMonth)
+    next.delete('months')
     setSearchParams(next)
   }
+  const selectMonths = (months: string[]) => {
+    if (months.length < 2) {
+      setMultiMonths([])
+      selectMonth(months[0] ?? today.slice(0, 7))
+      return
+    }
+    setMultiMonths(months)
+    const next = new URLSearchParams(searchParams)
+    next.set('months', months.join(','))
+    next.delete('month')
+    setSearchParams(next)
+  }
+  const stepMonths = (delta: number) =>
+    isMulti ? selectMonths(multiMonths.map((month) => shiftMonth(month, delta))) : selectMonth(shiftMonth(selectedMonth, delta))
   // Drafts are per month: switching month starts from what is saved there.
   // Each category takes two amounts: what the accounts pay and what goes on a
   // card (ADR 0080). The limit stored is their sum, the card part beside it.
@@ -345,7 +321,7 @@ export default function BudgetsPage() {
         title={t('budgets.settingsTitle')}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            {canWrite && (
+            {canWrite && !isMulti && (
               <Button
                 variant="outline"
                 size="sm"
@@ -360,30 +336,15 @@ export default function BudgetsPage() {
               </Button>
             )}
             <div className="flex flex-wrap items-center gap-1">
-              <button type="button" className={STEP_BUTTON} aria-label={t('budgets.previousMonth')} onClick={() => selectMonth(shiftMonth(selectedMonth, -1))}>‹</button>
-              <Popover open={monthCalOpen} onOpenChange={setMonthCalOpen}>
-                <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    className="inline-flex items-center justify-center gap-2 border border-border rounded-lg px-3 py-1.5 text-sm bg-card text-foreground hover:bg-muted/50 transition-all cursor-pointer min-w-[180px]"
-                  >
-                    <CalendarIcon className="size-3.5 text-muted-foreground" />
-                    {monthTitle}
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent align="center" className="w-auto p-0">
-                  <MonthPicker
-                    locale={dateFnsLocale}
-                    selectedMonth={new Date(`${selectedMonth}-01T00:00:00`)}
-                    onMonthSelect={(date) => {
-                      if (!date) return
-                      selectMonth(format(date, 'yyyy-MM'))
-                      setMonthCalOpen(false)
-                    }}
-                  />
-                </PopoverContent>
-              </Popover>
-              <button type="button" className={STEP_BUTTON} aria-label={t('budgets.nextMonth')} onClick={() => selectMonth(shiftMonth(selectedMonth, 1))}>›</button>
+              <button type="button" className={STEP_BUTTON} aria-label={t('budgets.previousMonth')} onClick={() => stepMonths(-1)}>‹</button>
+              <BudgetMonthsSelector
+                months={isMulti ? multiMonths : [selectedMonth]}
+                currentMonth={today.slice(0, 7)}
+                singleLabel={monthTitle}
+                locale={uiLocale}
+                onChange={selectMonths}
+              />
+              <button type="button" className={STEP_BUTTON} aria-label={t('budgets.nextMonth')} onClick={() => stepMonths(1)}>›</button>
             </div>
           </div>
         }
@@ -391,6 +352,15 @@ export default function BudgetsPage() {
 
       <MonthCloseBanner />
 
+      {isMulti ? (
+        <BudgetMultiMonth
+          months={multiMonths}
+          sections={sections}
+          loading={categoriesLoading || groupsLoading || !categoriesList || !groupsList}
+          loadError={categoriesLoadError ?? groupsLoadError}
+          onRetry={() => { void Promise.all([refetchCategories(), refetchGroups()]) }}
+        />
+      ) : (
       <SectionCard>
         <SectionHeader
           title={t('budgets.monthBudgets', { month: monthTitle })}
@@ -517,6 +487,7 @@ export default function BudgetsPage() {
           ))
         )}
       </SectionCard>
+      )}
 
       <Dialog open={suggestOpen} onOpenChange={(open) => { setSuggestOpen(open); if (!open) setSuggestEdits({}) }}>
         <DialogContent>
@@ -602,7 +573,7 @@ export default function BudgetsPage() {
 
       {/* Save bar: same fixed placement as the transactions bulk-action bar, so it
           stays in reach while editing a long list. */}
-      {canWrite && allCategories.length > 0 && !budgetsLoading && !categoriesLoading && !groupsLoading && !budgetsError && !categoriesError && !groupsError && budgetsList && budgetSeries && categoriesList && groupsList && (
+      {!isMulti && canWrite && allCategories.length > 0 && !budgetsLoading && !categoriesLoading && !groupsLoading && !budgetsError && !categoriesError && !groupsError && budgetsList && budgetSeries && categoriesList && groupsList && (
         <div className={cn(
           'fixed bottom-0 start-0 end-0 z-40',
           'transition-[left] duration-300 ease-in-out motion-reduce:transition-none',

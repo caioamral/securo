@@ -1,4 +1,4 @@
-# 0090. The built-in MCP server can run inside the API process
+# 0092. The built-in MCP server can run inside the API process
 
 - Status: Accepted
 - Date: 2026-12-10

@@ -424,6 +424,9 @@ class TransactionRead(TransactionBase):
     settled_by: list["TransactionSettledBy"] = []
     is_ignored: bool = False
     exclude_from_pnl: bool = False
+    # The asset this row pays into, or money back from (ADR 0090). Set and
+    # cleared through /api/assets/{id}/contributions.
+    asset_id: Optional[uuid.UUID] = None
     is_flagged: bool = False
     is_paid: bool = False
     flag_due_date: Optional[_Date] = None

@@ -197,10 +197,6 @@ def _asset_to_read(
 ) -> AssetRead:
     """Convert an Asset model + computed fields to AssetRead schema."""
     current_value = _compute_current_value(asset, latest_value)
-    gain_loss = None
-    if current_value is not None and asset.purchase_price is not None:
-        gain_loss = current_value - float(asset.purchase_price)
-
     # For ledger-backed holdings `purchase_price` caches the cost basis of the
     # held units, so it doubles as `total_invested`. `average_price != None`
     # is the signal that the holding is driven by the transactions ledger.
@@ -210,6 +206,15 @@ def _asset_to_read(
         if is_ledger and asset.purchase_price is not None
         else None
     )
+    # An asset paid in parts cost what was paid before the links plus what
+    # the links paid in (ADR 0090).
+    cost = float(asset.purchase_price) if asset.purchase_price is not None else None
+    if not is_ledger and asset.contributed_amount is not None:
+        cost = (cost or 0.0) + float(asset.contributed_amount)
+        total_invested = cost
+    gain_loss = None
+    if current_value is not None and cost is not None:
+        gain_loss = current_value - cost
 
     return AssetRead(
         id=asset.id,
@@ -249,6 +254,12 @@ def _asset_to_read(
         total_invested=total_invested,
         realized_gain=float(asset.realized_gain) if asset.realized_gain is not None else None,
         transaction_count=transaction_count,
+        contributed_amount=(
+            float(asset.contributed_amount) if asset.contributed_amount is not None else None
+        ),
+        committed_amount=(
+            float(asset.committed_amount) if asset.committed_amount is not None else None
+        ),
     )
 
 
@@ -1051,6 +1062,7 @@ async def create_asset(
         growth_frequency=data.growth_frequency,
         growth_start_date=data.growth_start_date,
         maturity_date=data.maturity_date,
+        committed_amount=data.committed_amount,
         is_archived=data.is_archived,
         position=data.position,
         group_id=data.group_id,
@@ -1172,6 +1184,13 @@ async def create_asset(
             rate_field="_no_rate",  # Asset has no rate field
             date_field="purchase_date",
         )
+
+    # Worth what was paid in: the value history starts at the purchase price.
+    if data.valuation_method == "contributions":
+        from app.services import asset_contribution_service
+
+        await session.flush()
+        await asset_contribution_service.refresh(session, asset)
 
     await session.commit()
     await session.refresh(asset)
@@ -1488,6 +1507,16 @@ async def update_asset(
     ):
         await upsert_today_value(session, asset, Decimal(str(asset.last_price)))
 
+    # What was paid in starts at the purchase price and is counted in the
+    # asset's currency, so a change to either is counted again (ADR 0090).
+    if (
+        asset.valuation_method == "contributions" or asset.contributed_amount is not None
+    ) and {"purchase_price", "purchase_date", "currency"} & update_data.keys():
+        from app.services import asset_contribution_service
+
+        await session.flush()
+        await asset_contribution_service.refresh(session, asset)
+
     await session.commit()
     await session.refresh(asset)
     latest = await _get_latest_value(session, asset.id)
@@ -1541,10 +1570,10 @@ async def add_asset_value(
 ) -> Optional[AssetValueRead]:
     """Add a new value entry for an asset."""
     # Verify ownership
-    owner_check = await session.execute(
-        select(Asset.id).where(Asset.id == asset_id, Asset.workspace_id == workspace_id)
+    asset = await session.scalar(
+        select(Asset).where(Asset.id == asset_id, Asset.workspace_id == workspace_id)
     )
-    if not owner_check.scalar_one_or_none():
+    if asset is None:
         return None
 
     value = AssetValue(
@@ -1555,6 +1584,7 @@ async def add_asset_value(
         source="manual",
     )
     session.add(value)
+    await _refresh_contribution_values(session, asset)
     await session.commit()
     await session.refresh(value)
     return AssetValueRead.model_validate(value)
@@ -1830,9 +1860,23 @@ async def delete_asset_value(
     value = result.scalar_one_or_none()
     if not value:
         return False
+    asset = await session.get(Asset, value.asset_id)
     await session.delete(value)
+    if asset is not None:
+        await _refresh_contribution_values(session, asset)
     await session.commit()
     return True
+
+
+async def _refresh_contribution_values(session: AsyncSession, asset: Asset) -> None:
+    """A value typed on an asset worth what was paid in rebases the running
+    total from its date on, so the history is rebuilt around it (ADR 0090)."""
+    if asset.valuation_method != "contributions":
+        return
+    from app.services import asset_contribution_service
+
+    await session.flush()
+    await asset_contribution_service.refresh(session, asset)
 
 
 async def get_asset_value_trend(

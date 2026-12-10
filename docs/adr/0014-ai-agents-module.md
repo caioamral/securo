@@ -19,7 +19,7 @@ Talking to your finances through an LLM is useful to some people and unwanted by
 
 - Extended by [0037](0037-document-reading.md): document reading uses the same LLM connections, one picked per workspace.
 - Extended by [0069](0069-mcp-servers-for-the-agents.md): a workspace adds MCP servers of its own, by hand or through a plugin, sent only what was configured for them.
-- Extended by [0090](0090-built-in-mcp-server-in-the-api-process.md): the built-in MCP server can run inside the API process instead of its own container.
+- Extended by [0092](0092-built-in-mcp-server-in-the-api-process.md): the built-in MCP server can run inside the API process instead of its own container.
 
 ## Consequences
 

@@ -1,4 +1,4 @@
-"""Serve the built-in MCP server from the API process (ADR 0090).
+"""Serve the built-in MCP server from the API process (ADR 0092).
 
 The MCP surface is a router (`mcp_server.main.router`) so that another
 FastAPI process can include it. This is the one place the API does: behind

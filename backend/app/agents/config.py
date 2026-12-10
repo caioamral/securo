@@ -14,7 +14,7 @@ class AgentSettings(BaseSettings):
     builtin_mcp_url: str = "http://mcp-server:8765/mcp"
 
     # Serve the built-in MCP server from the API process itself, at the same
-    # `POST /mcp`, instead of in the separate mcp-server container (ADR 0090).
+    # `POST /mcp`, instead of in the separate mcp-server container (ADR 0092).
     # For hosts that run a single process, where a second service costs a
     # second instance. Off by default: with it off nothing is mounted and the
     # container (Compose `agents` profile) stays the way to run it. It needs

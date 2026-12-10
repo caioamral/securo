@@ -11,7 +11,9 @@ import {
   parseRulePriority,
   previewableActions,
 } from '@/lib/rule-form-utils'
-import { rules as rulesApi } from '@/lib/api'
+import { assets as assetsApi, rules as rulesApi } from '@/lib/api'
+import { useHasModule } from '@/contexts/workspace-context'
+import { takesContributions } from '@/lib/asset-contributions'
 import { formatSignedAmount } from '@/lib/format'
 import { useDisplayLocale, useDateLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -512,6 +514,23 @@ export function RuleDialog({
   // Fall back to loading workspace rules when the host didn't pass them
   // (e.g. creating a rule from Transactions or Dashboard) so the payee
   // condition picker still hides payees already used by other rules (#1761).
+  // Assets a payment can be linked to (ADR 0090): those valued by hand or by
+  // what was paid in, never a market-priced, synced or ledger-kept holding.
+  const hasModule = useHasModule()
+  const assetsEnabled = hasModule('assets')
+  const usesAssetLink = actions.some((action) => action.op === 'link_asset')
+  const { data: assetOptions = [] } = useQuery({
+    queryKey: ['assets'],
+    queryFn: () => assetsApi.list(),
+    enabled: open && assetsEnabled && usesAssetLink,
+    select: (list) =>
+      list.filter(
+        (asset) =>
+          takesContributions(asset)
+          && (!asset.is_archived || actions.some((action) => action.value === asset.id)),
+      ),
+  })
+
   const { data: fetchedRules = [] } = useQuery({
     queryKey: ['rules'],
     queryFn: rulesApi.list,
@@ -805,6 +824,9 @@ export function RuleDialog({
                         <option value="set_payee">{t('rules.setPayee')}</option>
                         <option value="append_notes">{t('rules.appendNotes')}</option>
                         <option value="ignore">{t('rules.ignoreAction')}</option>
+                        {(assetsEnabled || action.op === 'link_asset') && (
+                          <option value="link_asset">{t('rules.linkAsset')}</option>
+                        )}
                       </select>
                       {action.op === 'ignore' ? (
                         <span className="min-w-0 text-sm italic text-muted-foreground sm:w-0 sm:flex-1">
@@ -825,6 +847,19 @@ export function RuleDialog({
                             className={`${SELECT_CLASS} w-full`}
                           />
                         </div>
+                      ) : action.op === 'link_asset' ? (
+                        <select
+                          className={`${SELECT_CLASS} w-full min-w-0 sm:w-0 sm:flex-1`}
+                          value={action.value}
+                          onChange={(e) => updateAction(i, 'value', e.target.value)}
+                          aria-label={t('rules.selectAsset')}
+                          required
+                        >
+                          <option value="">{t('rules.selectAsset')}</option>
+                          {assetOptions.map(asset => (
+                            <option key={asset.id} value={asset.id}>{asset.name}</option>
+                          ))}
+                        </select>
                       ) : action.op === 'set_payee' ? (
                         <select
                           className={`${SELECT_CLASS} w-full min-w-0 sm:w-0 sm:flex-1`}

@@ -1,4 +1,4 @@
-"""The built-in MCP server can be served by the API process (ADR 0090).
+"""The built-in MCP server can be served by the API process (ADR 0092).
 
 `AGENTS_MCP_IN_PROCESS` is a second switch on top of `AGENTS_ENABLED`: off,
 the API mounts nothing and `/mcp` is the dedicated container's business; on,

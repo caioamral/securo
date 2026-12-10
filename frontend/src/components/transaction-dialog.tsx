@@ -20,6 +20,7 @@ import { cn, normalizeText } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { AccountIcon } from '@/components/account-icon'
+import { TransactionAssetLink } from '@/components/asset-contributions'
 import { Input } from '@/components/ui/input'
 import { DescriptionInput } from '@/components/description-input'
 import { Label } from '@/components/ui/label'
@@ -2185,6 +2186,14 @@ function TransactionForm({
 
       {!isCreating && !splitByCategory && !transaction?.has_category_lines && transaction?.type === 'debit' && transaction.status === 'posted' && !transaction.is_ignored && !transaction.transfer_pair_id && !transaction.category?.is_ignored && Number(transaction.amount) > 0 && accounts.find(a => a.id === transaction.account_id)?.type !== 'loan' && accounts.some(a => a.type === 'loan' && Boolean(transaction.currency) && a.currency === transaction.currency) && (
         <MortgagePaymentEditor transaction={transaction} accounts={accounts} />
+      )}
+
+      {/* A payment into an asset bought in parts, or money back from it
+          (ADR 0090). Not a transfer leg, which already moves between accounts. */}
+      {!isCreating && transaction && !transaction.is_shared && !transaction.transfer_pair_id
+        && transaction.source !== 'opening_balance' && transaction.source !== 'mortgage_principal'
+        && hasModule('assets') && (
+        <TransactionAssetLink transaction={transaction} />
       )}
 
       {/* Rows reports already leave out, or net another way (settlements,

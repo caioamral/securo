@@ -16,8 +16,9 @@ if TYPE_CHECKING:
 
 
 
-# Asset types a loan can be secured against (a mortgage, a car financing).
-LOAN_COLLATERAL_TYPES = frozenset({"real_estate", "vehicle"})
+# Asset types a loan can be secured against (a mortgage, a car financing, the
+# bank loan that pays the keys of a property bought under construction).
+LOAN_COLLATERAL_TYPES = frozenset({"real_estate", "pre_construction", "vehicle"})
 
 # Decimal precision of the asset price fields (last_price, average_price,
 # Numeric(18,6)). FX conversions of asset values keep this many decimals so a
@@ -52,10 +53,13 @@ class Asset(Base):
         UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str] = mapped_column(String(255))
-    type: Mapped[str] = mapped_column(String(50))  # real_estate, vehicle, valuable, investment, other
+    # real_estate, pre_construction, consortium, vehicle, valuable, investment, other
+    type: Mapped[str] = mapped_column(String(50))
     currency: Mapped[str] = mapped_column(String(3), default="USD")
     units: Mapped[Optional[Decimal]] = mapped_column(Numeric(precision=17, scale=ASSET_QUANTITY_DECIMALS), nullable=True)
-    valuation_method: Mapped[str] = mapped_column(String(20), default="manual")  # manual, growth_rule
+    # manual, growth_rule, market_price, contributions (ADR 0090: the value is
+    # what was paid in, purchase_price plus the transactions linked to it)
+    valuation_method: Mapped[str] = mapped_column(String(20), default="manual")
     purchase_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     purchase_price: Mapped[Optional[Decimal]] = mapped_column(Numeric(precision=15, scale=2), nullable=True)
     sell_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
@@ -112,6 +116,18 @@ class Asset(Base):
     # assets when a logo provider is configured. Null means "no logo, use
     # the type icon". Frontend swaps to the type icon on <img> load error.
     logo_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    # What the transactions linked to this asset paid in, less what came back
+    # from it, in the asset's currency (ADR 0090). A cache of the links, kept
+    # by `asset_contribution_service.refresh`; null while nothing is linked.
+    contributed_amount: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(precision=15, scale=2), nullable=True
+    )
+    # What the contract commits to in all, in the asset's currency: a
+    # consortium's letter, a property's price, a fund's committed capital
+    # (ADR 0091). Optional; shown against what was paid and what is left.
+    committed_amount: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(precision=15, scale=2), nullable=True
+    )
 
     values: Mapped[list["AssetValue"]] = relationship(back_populates="asset", cascade="all, delete-orphan")
     transactions: Mapped[list["AssetTransaction"]] = relationship(

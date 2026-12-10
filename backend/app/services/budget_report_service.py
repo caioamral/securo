@@ -43,6 +43,7 @@ from app.services.cash_plan_service import (
     budget_by_month,
     budget_history,
 )
+from app.services.card_recurring_service import refund_pairs
 from app.services.cashflow_forecast_service import _LIQUID_ACCOUNT_TYPES
 from app.services.loan_schedule import add_months
 
@@ -58,6 +59,7 @@ CENT = Decimal("0.01")
 MIX_WINDOW_DAYS = 90
 # Closed months before the one shown that make a category's usual amount.
 AVERAGE_MONTHS = 3
+REFUND_PAD_DAYS = 15  # a refund can fall in the next month, or its charge in the last
 
 
 def _period(tx: Transaction) -> date:
@@ -69,6 +71,41 @@ def _period(tx: Transaction) -> date:
 
 def _period_col():
     return func.coalesce(Transaction.reporting_date_override, Transaction.date)
+
+
+async def _refunded_on_cards(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    card_ids: set[uuid.UUID],
+    start: date,
+    end: date,
+    statuses: tuple[str, ...],
+) -> set[uuid.UUID]:
+    """Card charges and the credits that undid them, as ids.
+
+    A fee billed and reversed ("Tarifa Anuidade" and "Estorno Tarifa
+    Anuidade") sits in two categories, the fee's and the refund's, so the
+    fee would read as spent and the refund as a credit nobody budgeted. Both
+    leave the report, whatever the credit's category.
+    """
+    if not card_ids:
+        return set()
+    pad = timedelta(days=REFUND_PAD_DAYS)
+    rows = (
+        await session.execute(
+            select(Transaction).where(
+                Transaction.workspace_id == workspace_id,
+                Transaction.account_id.in_(card_ids),
+                Transaction.is_ignored.is_(False),
+                Transaction.source != "opening_balance",
+                Transaction.status.in_(statuses),
+                _period_col() >= start - pad,
+                _period_col() <= end + pad,
+            )
+        )
+    ).scalars().all()
+    pairs = refund_pairs(list(rows))
+    return set(pairs) | set(pairs.values())
 
 
 async def _done(
@@ -108,7 +145,10 @@ async def _done(
     if category_id is not None:
         query = query.where(Transaction.category_id == category_id)
     out: list[tuple[Transaction, Decimal, bool]] = []
+    undone = await _refunded_on_cards(session, workspace_id, card_ids, start, end, statuses)
     for tx, amount in (await session.execute(query)).all():
+        if tx.id in undone:
+            continue
         if _is_bill_payment(tx.payee or tx.description):
             continue
         value = await recurring_detector_service.amount_in_currency(session, tx, currency, Decimal(str(amount)))

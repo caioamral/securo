@@ -926,3 +926,74 @@ async def test_bands_merge_only_when_one_follows_the_other_on_the_same_billing_d
     assert len(_merge_price_changes([old, _band(user_id, ws, card, 11, "45.85", (2, 3, 4, 5))])) == 2
     # Months apart: a plan that came back is not this one.
     assert len(_merge_price_changes([old, _band(user_id, ws, card, 10, "45.85", (10, 11))])) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_payee_that_is_only_the_legal_name_does_not_merge_a_companys_products(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    legal = "GOOGLE BRASIL INTERNET LTDA."
+    for month in (8, 9, 10, 11):
+        session.add(_tx(user_id, ws, card, "GOOGLE YOUTUBEPREMIUM  SAO PAULO     BRA", "53.90", date(2026, month, 28), payee=legal))
+        session.add(_tx(user_id, ws, card, "GOOGLE MINIMALIST PHO", "5.49", date(2026, month, 2), payee=legal))
+        session.add(_tx(user_id, ws, card, "GOOGLE ONE", "49.99", date(2026, month, 1), payee=legal))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 10))
+
+    assert {i.brand for i in result.items if i.kind == CardRecurringKindEnum.SUBSCRIPTION} == {
+        "google youtubepremium",
+        "google minimalist",
+        "google one",
+    }
+
+
+@pytest.mark.asyncio
+async def test_a_payee_someone_renamed_still_groups_the_charges(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for month, line in ((8, "SMARTFIT 08"), (9, "SMARTFIT MATRIZ"), (10, "PG *SMARTFIT"), (11, "SMARTFIT")):
+        session.add(_tx(user_id, ws, card, line, "119.90", date(2026, month, 5), payee="Academia"))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 10))
+
+    assert [i.brand for i in result.items] == ["academia"]
+
+
+@pytest.mark.asyncio
+async def test_one_insurer_printed_under_three_processor_codes_is_one_subscription(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    lines = [
+        (date(2026, 1, 23), "227.71", "ASAASIP*SUICA SEGURAD  ORLEANS       BRA"),
+        (date(2026, 2, 23), "227.71", "ASAASIP*SUICA SEGURAD  ORLEANS       BRA"),
+        (date(2026, 3, 23), "227.71", "ASAAS*SUICA SEGURADORA ORLEANS       BRA"),
+        (date(2026, 4, 23), "227.71", "ASAAS*SUICA SEGURADORA ORLEANS       BRA"),
+        (date(2026, 5, 23), "227.71", "ASA*SUICA SEGURADORA S ORLEANS       BRA"),
+        (date(2026, 6, 19), "245.26", "ASA*SUICA SEGURADORA S ORLEANS       BRA"),
+        (date(2026, 7, 19), "245.27", "ASA*SUICA SEGURADORA S ORLEANS       BRA"),
+        (date(2026, 8, 19), "245.27", "ASA*SUICA SEGURADORA S ORLEANS       BRA"),
+    ]
+    for day, amount, text in lines:
+        session.add(_tx(user_id, ws, card, text, amount, day))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 9, 5))
+
+    [item] = result.items
+    assert item.brand == "suica"
+    assert item.is_active and item.last_amount == Decimal("245.27")
+    assert len(item.merchant_names) == 3
+
+
+@pytest.mark.asyncio
+async def test_a_fee_billed_and_reversed_every_month_is_no_subscription(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for month in range(6, 12):
+        session.add(_tx(user_id, ws, card, "Tarifa Anuidade Diferenciada", "98.00", date(2026, month, 24)))
+        session.add(_tx(user_id, ws, card, "Estorno Tarifa Anuidade Diferenciada", "98.00", date(2026, month, 24), type="credit"))
+    # A month the reversal never came is a real charge, but one alone is no pattern.
+    session.add(_tx(user_id, ws, card, "Tarifa Anuidade Diferenciada", "98.00", date(2026, 12, 2)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 10))
+
+    assert result.items == []

@@ -483,3 +483,53 @@ describe('Copying the previous month', () => {
     expect(screen.queryByRole('button', { name: t('budgets.copyAction') })).not.toBeInTheDocument()
   })
 })
+
+describe('Budget settings page, several months', () => {
+  const route = '/budgets?months=2026-10,2026-11,2026-12'
+  const rentIn = (month: string) => `${t('budgets.accountsFor', { category: 'Rent' })}, ${monthLabel(month, 'en')}`
+
+  it('repeats a cell forward and saves month-only overrides without asking the scope', async () => {
+    const { user } = renderWithProviders(<BudgetsPage />, { route })
+    const november = await screen.findByRole('textbox', { name: rentIn('2026-11') })
+
+    await user.clear(november)
+    await user.type(november, '950')
+    await user.click(screen.getByRole('button', { name: t('budgets.repeatForwardFor', { category: 'Rent', month: monthLabel('2026-11', 'en') }) }))
+    expect(screen.getByRole('textbox', { name: rentIn('2026-12') })).toHaveValue('950')
+    expect(screen.getByRole('textbox', { name: rentIn('2026-10') })).toHaveValue('900')
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    await waitFor(() => expect(api.budgets.create).toHaveBeenCalledTimes(2))
+    for (const month of ['2026-11-01', '2026-12-01']) {
+      expect(api.budgets.create).toHaveBeenCalledWith({ category_id: 'rent', amount: 950, card_amount: 0, month, is_recurring: false })
+    }
+    expect(api.budgets.update).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('clears one month of a recurring budget with a zero override, leaving the series alone', async () => {
+    const { user } = renderWithProviders(<BudgetsPage />, { route })
+    const november = await screen.findByRole('textbox', { name: rentIn('2026-11') })
+
+    await user.clear(november)
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    // The API takes zero only in an update, so the override is created first.
+    await waitFor(() => expect(api.budgets.update).toHaveBeenCalledWith('b-rent', { amount: 0 }))
+    expect(api.budgets.create).toHaveBeenCalledTimes(1)
+    expect(api.budgets.create).toHaveBeenCalledWith({ category_id: 'rent', amount: 0.01, month: '2026-11-01', is_recurring: false })
+    expect(api.budgets.delete).not.toHaveBeenCalled()
+  })
+
+  it('selects several months from the selector and goes back to one', async () => {
+    const { user } = renderWithProviders(<BudgetsPage />)
+    await user.click(await screen.findByRole('button', { name: new RegExp(monthLabel('2026-10', 'en'), 'i') }))
+    await user.click(screen.getByRole('button', { name: t('budgets.nextMonthsPreset', { count: 3 }) }))
+    expect(await screen.findByRole('textbox', { name: rentIn('2026-12') })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /\(3\)/ }))
+    await user.click(screen.getByRole('button', { name: t('budgets.onlyCurrentMonth') }))
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: rentIn('2026-12') })).not.toBeInTheDocument())
+    expect(screen.getByRole('textbox', { name: t('budgets.accountsFor', { category: 'Rent' }) })).toBeInTheDocument()
+  })
+})

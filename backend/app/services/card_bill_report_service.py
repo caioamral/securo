@@ -46,7 +46,12 @@ from app.schemas.card_bills import (
     CardBillSummary,
 )
 from app.schemas.forecast import CardRecurringItem, CardRecurringKindEnum
-from app.services.card_recurring_service import _amount_billed, brand_key, detect_card_recurring
+from app.services.card_recurring_service import (
+    _amount_billed,
+    brand_key,
+    detect_card_recurring,
+    refund_pairs,
+)
 from app.services.cash_plan_service import _Card, _is_bill_payment, _payee_names, _shown_name
 from app.services.installment_overview_service import (
     _clean_description,
@@ -263,13 +268,19 @@ async def build_card_bills(
     # Subscriptions already charged on a bill, so their next charge is not
     # expected on it again.
     charged_subscriptions: set[tuple[uuid.UUID, date, str]] = set()
+    # A credit that undoes a charge of the same amount is a refund, whatever
+    # its category: without it the fee stays on the bill and its reversal
+    # does not, and the bill adds up to more than the bank's.
+    refunds = set(refund_pairs([row[0] for row in rows]).values())
     for tx, reportable_amount, card_currency in rows:
         card = cards[tx.account_id]
         due = card.bill_of(tx)
         if due < oldest_due:
             continue
         name = tx.payee or tx.description or ""
-        if tx.type == "credit" and (reportable_amount is None or _is_bill_payment(name)):
+        if tx.type == "credit" and (
+            (reportable_amount is None and tx.id not in refunds) or _is_bill_payment(name)
+        ):
             continue  # a payment of the bill, or a transfer: not on it
         value = await _amount_billed(session, tx, card_currency, currency, abs(Decimal(str(tx.amount))))
         if value is None:
