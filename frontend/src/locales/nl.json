@@ -5926,13 +5926,11 @@
     "keep": "Houden",
     "willCancel": "Ik ga opzeggen",
     "endedTitle": "Afgelopen termijnbetalingen",
-    "endedHint": "Hun geld is vrij vanaf {{next}}.",
+    "endedHint": "Hun geld is vrij vanaf {{next}}. Opzijzetten haalt de termijn uit het budget van de categorie, zodat die niet als uitgave wordt gepland.",
     "endedEmpty": "Er eindigde deze maand geen termijnaankoop.",
     "endedLine": "{{total}} termijnen van {{amount}}",
-    "toSavings": "Naar sparen",
+    "toSavings": "Opzijzetten",
     "leaveFree": "Vrij laten",
-    "savingsCategory": "Spaarcategorie:",
-    "savingsNone": "Kies een categorie",
     "savingsFound": "Gevonden besparing: {{year}} per jaar ({{month}} per maand).",
     "nextTitle": "Budget voor {{next}}",
     "nextHint": "Ingevuld met het huidige budget, met de keuzes hierboven. Gewijzigde rijen zijn gemarkeerd.",
@@ -5960,12 +5958,12 @@
     "achievedListTitle": "Wat je bij eerdere afsluitingen besloot, en of het gebeurde",
     "achievedCancelled": "Opzeggen besloten bij afsluiten van {{month}} · {{amount}} per maand",
     "achievedCheaper": "Goedkoper geworden in {{month}} · {{amount}} minder per maand",
-    "achievedSaved": "Naar sparen bij afsluiten van {{month}} · {{amount}} per maand",
+    "achievedSaved": "Opzijgezet bij het afsluiten van {{month}} · {{amount}} per maand",
     "achievedSoFar": "{{amount}} tot nu toe",
     "statusStopped": "Schrijft niet meer af",
     "statusStillCharged": "Nog afgeschreven in {{month}}",
     "statusCheaper": "Goedkoper",
-    "statusSaved": "In sparen",
-    "achievedRule": "Alleen wat te bewijzen is telt: een opgezegd abonnement dat niet meer afschrijft, een goedkoper geworden abonnement en een afgelopen termijnbetaling die naar sparen ging. Bezuinigen op boodschappen of vrije tijd staat bij Afwijkingen, niet hier."
+    "statusSaved": "Opzijgezet",
+    "achievedRule": "Alleen wat aantoonbaar is telt: een opgezegd abonnement dat niet meer afschrijft, een abonnement dat goedkoper werd en een afgelopen termijnbetaling waarvan het geld opzij is gezet. Bezuinigen op boodschappen of vrije tijd staat bij Afwijkingen, niet hier."
   }
 }

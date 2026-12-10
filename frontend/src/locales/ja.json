@@ -5924,13 +5924,11 @@
     "keep": "継続",
     "willCancel": "解約する",
     "endedTitle": "終わった分割払い",
-    "endedHint": "{{next}}からその分のお金が空きます。",
+    "endedHint": "これらのお金は{{next}}から自由に使えます。貯めると、その分割払いがカテゴリの予算から外れ、支出として計画されなくなります。",
     "endedEmpty": "今月終わった分割払いはありません。",
     "endedLine": "{{amount}} × {{total}}回",
-    "toSavings": "貯蓄へ回す",
+    "toSavings": "貯める",
     "leaveFree": "自由に使う",
-    "savingsCategory": "貯蓄カテゴリ:",
-    "savingsNone": "カテゴリを選択",
     "savingsFound": "見つかった節約: 年{{year}}（月{{month}}）。",
     "nextTitle": "{{next}}の予算",
     "nextHint": "現在の予算に上の決定を反映して入力済み。変更した行は強調表示されます。",
@@ -5958,12 +5956,12 @@
     "achievedListTitle": "以前の締めで決めたことと、その結果",
     "achievedCancelled": "{{month}}の締めで解約を決定 · 月{{amount}}",
     "achievedCheaper": "{{month}}に値下がり · 月{{amount}}安く",
-    "achievedSaved": "{{month}}の締めで貯蓄へ · 月{{amount}}",
+    "achievedSaved": "{{month}}の締めで貯蓄 · 月{{amount}}",
     "achievedSoFar": "これまで{{amount}}",
     "statusStopped": "請求停止",
     "statusStillCharged": "{{month}}にまだ請求あり",
     "statusCheaper": "値下がり",
     "statusSaved": "貯蓄済み",
-    "achievedRule": "証明できるものだけを数えます: 請求が止まった解約済みサブスク、値下がりしたサブスク、終わって貯蓄に回した分割払い。食費や娯楽の削減はここではなく差異に表示されます。"
+    "achievedRule": "数えるのは確かめられるものだけです：解約して請求が止まったサブスク、安くなったサブスク、終わってお金を貯めた分割払い。食費や娯楽の節約はここではなく「差異」に表示されます。"
   }
 }

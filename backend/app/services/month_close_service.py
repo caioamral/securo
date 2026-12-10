@@ -7,7 +7,6 @@ Closing writes the next month's budget the way copying a month does: month
 overrides only, so the recurring defaults and the months after stay as they
 were; a category that already resolves to what was chosen is left alone.
 """
-import re
 import uuid
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
@@ -62,7 +61,6 @@ CENT = Decimal("0.01")
 OVER_SHOWN = 3
 UNDER_SHOWN = 2
 # A category whose name says it is savings, to send freed money to.
-_SAVINGS_NAME = re.compile(r"poupan|invest|reserva|saving|econom|ahorro|épargne|risparm|spar", re.IGNORECASE)
 
 
 class MonthNotClosable(ValueError):
@@ -203,7 +201,7 @@ async def _savings(session: AsyncSession, workspace_id: uuid.UUID, month: date) 
     A decision taken when closing month M counts from M + 1 to ``month``. A
     cancelled subscription counts only the months it did not charge, and is
     flagged when it still charged in ``month``; a cheaper subscription and an
-    installment sent to savings count every month.
+    installment kept out of the budget count every month.
     """
     records = (
         await session.execute(
@@ -344,15 +342,6 @@ async def build_month_close(
             )
     rows.sort(key=lambda r: (r.group_name or "￿", -r.amount, r.category_name))
 
-    savings_category_id = (
-        await session.execute(
-            select(Category.id, Category.name)
-            .where(Category.workspace_id == workspace_id, Category.is_hidden.is_(False))
-            .order_by(Category.name)
-        )
-    ).all()
-    savings_guess = next((c_id for c_id, name in savings_category_id if _SAVINGS_NAME.search(name or "")), None)
-
     record = await session.scalar(
         select(MonthClose).where(MonthClose.workspace_id == workspace_id, MonthClose.month == month)
     )
@@ -376,7 +365,6 @@ async def build_month_close(
         ended_installments=await _ended_installments(session, workspace_id, month, currency, unconverted),
         budgets=rows,
         savings=await _savings(session, workspace_id, month),
-        savings_category_id=savings_guess,
         unconverted_currencies=sorted(unconverted | set(income.unconverted_currencies)),
     )
 

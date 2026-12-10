@@ -116,7 +116,6 @@ async def test_closing_writes_only_the_changed_categories_as_next_month_override
     ])
     await session.commit()
     assert (await pending_month(session, ws.id, reference_date=NOV)).month == OCT
-    assert (await build_month_close(session, ws.id, OCT, reference_date=NOV)).savings_category_id == savings.id
 
     request = MonthCloseRequest(
         budgets=[

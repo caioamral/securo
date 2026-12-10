@@ -5949,13 +5949,11 @@
     "keep": "Manter",
     "willCancel": "Vou cancelar",
     "endedTitle": "Prestações que terminaram",
-    "endedHint": "O dinheiro delas fica livre a partir de {{next}}.",
+    "endedHint": "O dinheiro deles fica livre a partir de {{next}}. Guardar retira a prestação do orçamento da categoria, para que não seja planeada como gasto.",
     "endedEmpty": "Nenhuma compra a prestações terminou este mês.",
     "endedLine": "{{total}} prestações de {{amount}}",
-    "toSavings": "Enviar para a poupança",
+    "toSavings": "Guardar",
     "leaveFree": "Deixar livre",
-    "savingsCategory": "Categoria da poupança:",
-    "savingsNone": "Escolha uma categoria",
     "savingsFound": "Poupança encontrada: {{year}} por ano ({{month}} por mês).",
     "nextTitle": "Orçamento de {{next}}",
     "nextHint": "Preenchido com o que o orçamento vale hoje, já com as decisões acima. As linhas alteradas ficam destacadas.",
@@ -5983,12 +5981,12 @@
     "achievedListTitle": "O que decidiu nos fechos anteriores, e se aconteceu",
     "achievedCancelled": "Decidiu cancelar ao fechar {{month}} · {{amount}} por mês",
     "achievedCheaper": "Ficou mais barata em {{month}} · menos {{amount}} por mês",
-    "achievedSaved": "Enviou para a poupança ao fechar {{month}} · {{amount}} por mês",
+    "achievedSaved": "Guardado ao fechar {{month}} · {{amount}} por mês",
     "achievedSoFar": "{{amount}} até agora",
     "statusStopped": "Deixou de cobrar",
     "statusStillCharged": "Ainda cobrou em {{month}}",
     "statusCheaper": "Mais barata",
-    "statusSaved": "Na poupança",
-    "achievedRule": "Só conta o que se pode provar: subscrição cancelada que deixou de cobrar, subscrição que ficou mais barata e prestação que terminou e foi para a poupança. Cortes no supermercado ou lazer aparecem em Desvios, não aqui."
+    "statusSaved": "Guardado",
+    "achievedRule": "Só conta o que se pode provar: uma subscrição cancelada que deixou de cobrar, uma subscrição que ficou mais barata e uma prestação que terminou e foi guardada. Cortes no supermercado ou no lazer aparecem em Desvios, não aqui."
   }
 }

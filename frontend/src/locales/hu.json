@@ -5924,13 +5924,11 @@
     "keep": "Megtartom",
     "willCancel": "Lemondom",
     "endedTitle": "Lejárt részletfizetések",
-    "endedHint": "A pénzük {{next}} hónaptól szabad.",
+    "endedHint": "A pénzük {{next}}-től szabad. A félretevés kiveszi a részletet a kategóriája költségvetéséből, így nem tervezi kiadásként.",
     "endedEmpty": "Ebben a hónapban egy részletfizetés sem járt le.",
     "endedLine": "{{total}} részlet, egyenként {{amount}}",
-    "toSavings": "Megtakarításba",
+    "toSavings": "Félreteszem",
     "leaveFree": "Szabadon hagyom",
-    "savingsCategory": "Megtakarítási kategória:",
-    "savingsNone": "Válassz kategóriát",
     "savingsFound": "Talált megtakarítás: évi {{year}} (havi {{month}}).",
     "nextTitle": "{{next}} költségvetése",
     "nextHint": "A mostani költségvetéssel kitöltve, a fenti döntésekkel együtt. A módosított sorok ki vannak emelve.",
@@ -5958,12 +5956,12 @@
     "achievedListTitle": "Amit a korábbi lezárásoknál döntöttél, és megtörtént-e",
     "achievedCancelled": "Lemondás eldöntve {{month}} lezárásakor · havi {{amount}}",
     "achievedCheaper": "Olcsóbb lett: {{month}} · havi {{amount}} kevesebb",
-    "achievedSaved": "Megtakarításba {{month}} lezárásakor · havi {{amount}}",
+    "achievedSaved": "Félretéve {{month}} zárásakor · havi {{amount}}",
     "achievedSoFar": "eddig {{amount}}",
     "statusStopped": "Már nem terhel",
     "statusStillCharged": "{{month}}: még terhelt",
     "statusCheaper": "Olcsóbb",
-    "statusSaved": "Megtakarításban",
-    "achievedRule": "Csak az számít, ami igazolható: lemondott előfizetés, amely már nem terhel, olcsóbb lett előfizetés és lejárt részletfizetés, amely megtakarításba került. A bevásárlás vagy szórakozás csökkentése az Eltéréseknél látszik, nem itt."
+    "statusSaved": "Félretéve",
+    "achievedRule": "Csak az számít, ami igazolható: a lemondott előfizetés, amely már nem terhel, az olcsóbbá vált előfizetés és a lejárt részletfizetés, amelynek pénzét félretetted. Az élelmiszeren vagy szórakozáson spórolt összeg az Eltéréseknél látszik, nem itt."
   }
 }

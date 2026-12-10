@@ -5924,13 +5924,11 @@
     "keep": "保留",
     "willCancel": "我会取消",
     "endedTitle": "已结束的分期",
-    "endedHint": "从{{next}}起这部分钱可自由支配。",
+    "endedHint": "这笔钱从{{next}}起可自由支配。存起来会把这笔分期从其类别的预算中移除，不再计划为支出。",
     "endedEmpty": "本月没有分期购买结束。",
     "endedLine": "{{total}}期，每期{{amount}}",
-    "toSavings": "转入储蓄",
+    "toSavings": "存起来",
     "leaveFree": "留作自由支配",
-    "savingsCategory": "储蓄类别：",
-    "savingsNone": "选择类别",
     "savingsFound": "发现的节省：每年{{year}}（每月{{month}}）。",
     "nextTitle": "{{next}}预算",
     "nextHint": "按当前预算填写，并已包含上面的决定。修改过的行会高亮显示。",
@@ -5958,12 +5956,12 @@
     "achievedListTitle": "你在之前结账时做的决定，以及是否实现",
     "achievedCancelled": "{{month}}结账时决定取消 · 每月{{amount}}",
     "achievedCheaper": "{{month}}降价 · 每月少{{amount}}",
-    "achievedSaved": "{{month}}结账时转入储蓄 · 每月{{amount}}",
+    "achievedSaved": "在结算{{month}}时存下 · 每月{{amount}}",
     "achievedSoFar": "迄今{{amount}}",
     "statusStopped": "已停止扣款",
     "statusStillCharged": "{{month}}仍有扣款",
     "statusCheaper": "更便宜",
-    "statusSaved": "已在储蓄",
-    "achievedRule": "只计算能证明的：已取消且停止扣款的订阅、降价的订阅，以及已结束并转入储蓄的分期。买菜或娱乐上的削减显示在偏差中，而不在这里。"
+    "statusSaved": "已存下",
+    "achievedRule": "只计算能够证实的部分：已取消且不再扣费的订阅、降价的订阅，以及已结束且钱已存下的分期。在买菜或娱乐上的节省显示在“偏差”中，而不在这里。"
   }
 }

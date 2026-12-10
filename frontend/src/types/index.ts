@@ -3800,7 +3800,6 @@ export interface MonthClose {
   ended_installments: MonthCloseEndedInstallment[]
   budgets: MonthCloseBudgetRow[]
   savings: { since: string | null; monthly: number; accumulated: number; items: MonthCloseAchievement[] }
-  savings_category_id: string | null
   unconverted_currencies: string[]
 }
 

@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-10
 - Extends: [0086](0086-closing-the-month.md)
+- Amended by [0088](0088-keeping-an-ended-installment-out-of-the-budget.md): an installment is kept out of the budget instead of sent to savings, and counts the same.
 
 ## Context
 

@@ -6140,13 +6140,11 @@
     "keep": "Ponechať",
     "willCancel": "Zruším",
     "endedTitle": "Skončené splátky",
-    "endedHint": "Ich peniaze sú voľné od {{next}}.",
+    "endedHint": "Ich peniaze sú voľné od {{next}}. Odloženie odoberie splátku z rozpočtu jej kategórie, aby nebola plánovaná ako výdavok.",
     "endedEmpty": "Tento mesiac neskončil žiadny nákup na splátky.",
     "endedLine": "{{total}} splátok po {{amount}}",
-    "toSavings": "Do úspor",
+    "toSavings": "Odložiť si",
     "leaveFree": "Nechať voľné",
-    "savingsCategory": "Kategória úspor:",
-    "savingsNone": "Vyberte kategóriu",
     "savingsFound": "Nájdená úspora: {{year}} ročne ({{month}} mesačne).",
     "nextTitle": "Rozpočet na {{next}}",
     "nextHint": "Vyplnené súčasným rozpočtom, vrátane rozhodnutí vyššie. Zmenené riadky sú zvýraznené.",
@@ -6174,12 +6172,12 @@
     "achievedListTitle": "Čo ste rozhodli pri skorších uzávierkach a či sa to stalo",
     "achievedCancelled": "Zrušenie rozhodnuté pri uzavretí {{month}} · {{amount}} mesačne",
     "achievedCheaper": "Zlacnelo v {{month}} · o {{amount}} menej mesačne",
-    "achievedSaved": "Do úspor pri uzavretí {{month}} · {{amount}} mesačne",
+    "achievedSaved": "Odložené pri uzavretí {{month}} · {{amount}} mesačne",
     "achievedSoFar": "zatiaľ {{amount}}",
     "statusStopped": "Prestalo účtovať",
     "statusStillCharged": "Stále účtované v {{month}}",
     "statusCheaper": "Lacnejšie",
-    "statusSaved": "V úsporách",
-    "achievedRule": "Počíta sa len to, čo sa dá doložiť: zrušené predplatné, ktoré prestalo účtovať, predplatné, ktoré zlacnelo, a skončené splátky poslané do úspor. Škrty v potravinách či zábave sú v Odchýlkach, nie tu."
+    "statusSaved": "Odložené",
+    "achievedRule": "Počíta sa len to, čo sa dá doložiť: zrušené predplatné, ktoré prestalo strhávať, predplatné, ktoré zlacnelo, a skončené splátky, ktorých peniaze boli odložené. Úspory na potravinách alebo zábave sú v Odchýlkach, nie tu."
   }
 }

@@ -5950,13 +5950,11 @@
     "keep": "Mantener",
     "willCancel": "Voy a cancelar",
     "endedTitle": "Compras a plazos que terminaron",
-    "endedHint": "Su dinero queda libre a partir de {{next}}.",
+    "endedHint": "Su dinero queda libre a partir de {{next}}. Guardar quita la cuota del presupuesto de su categoría, para que no se planifique como gasto.",
     "endedEmpty": "Ninguna compra a plazos terminó este mes.",
     "endedLine": "{{total}} cuotas de {{amount}}",
-    "toSavings": "Enviar al ahorro",
+    "toSavings": "Guardar",
     "leaveFree": "Dejar libre",
-    "savingsCategory": "Categoría de ahorro:",
-    "savingsNone": "Elige una categoría",
     "savingsFound": "Ahorro encontrado: {{year}} al año ({{month}} al mes).",
     "nextTitle": "Presupuesto de {{next}}",
     "nextHint": "Rellenado con lo que vale hoy el presupuesto, ya con las decisiones de arriba. Las filas cambiadas se resaltan.",
@@ -5984,12 +5982,12 @@
     "achievedListTitle": "Lo que decidiste en cierres anteriores, y si ocurrió",
     "achievedCancelled": "Decidiste cancelar al cerrar {{month}} · {{amount}} al mes",
     "achievedCheaper": "Bajó de precio en {{month}} · {{amount}} menos al mes",
-    "achievedSaved": "Enviado al ahorro al cerrar {{month}} · {{amount}} al mes",
+    "achievedSaved": "Guardado al cerrar {{month}} · {{amount}} al mes",
     "achievedSoFar": "{{amount}} hasta ahora",
     "statusStopped": "Dejó de cobrar",
     "statusStillCharged": "Aún cobró en {{month}}",
     "statusCheaper": "Más barata",
-    "statusSaved": "En el ahorro",
-    "achievedRule": "Solo cuenta lo que se puede probar: una suscripción cancelada que dejó de cobrar, una que bajó de precio y una compra a plazos que terminó y fue al ahorro. Recortes en supermercado u ocio aparecen en Desvíos, no aquí."
+    "statusSaved": "Guardado",
+    "achievedRule": "Solo cuenta lo que se puede probar: una suscripción cancelada que dejó de cobrar, una que bajó de precio y una compra a plazos que terminó y se guardó. Recortes en supermercado u ocio aparecen en Desvíos, no aquí."
   }
 }
