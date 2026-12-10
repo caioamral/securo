@@ -5085,6 +5085,26 @@
       "ending": "Balance at the end",
       "runway": "Your money lasts about {{days}} days at this pace."
     },
+    "freeToSpend": {
+      "title": "自由に使えるお金",
+      "hint": "現金ベースで、月末までにあといくら使えるかを示します。",
+      "basis": "{{date}}まで · 現金ベース",
+      "perDay": "≈ 1日あたり{{amount}} · 月末まで今日を含めて{{days}}日",
+      "short": "{{amount}}不足",
+      "shortHint": "月末までに支払期日が来る額が、口座のお金を上回っています。",
+      "spent": "今月口座から出た額",
+      "free": "自由",
+      "nextCycle": "今月のカード利用{{amount}} → {{month}}の自由額を減らします。",
+      "how": "この金額の求め方",
+      "show": "計算を表示",
+      "hide": "閉じる",
+      "available": "今日の口座のお金",
+      "bills": "{{date}}までに支払期日のカード請求",
+      "commitments": "口座からこれから引き落とされる固定費とサブスク",
+      "goals": "目標のために確保",
+      "footnote": "カード請求は購入月ではなく、支払期日の月に数えます。",
+      "openCash": "現金を開く"
+    },
     "trend": {
       "title": "Trend and top spending",
       "hint": "Income against spending for six months, net worth, and where the month's money goes.",

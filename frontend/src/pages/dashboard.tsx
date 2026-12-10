@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { ProjectedTransactionBadge } from '@/components/projected-transaction-badge'
 import { PaybackBadge } from '@/components/payback-badge'
 import { CashflowForecastWidget, CommitmentsWidget, MonthInsightsWidget, OwedToMeWidget, TrendWidget } from '@/components/dashboard-insights-widgets'
+import { FreeToSpendWidget } from '@/components/free-to-spend-widget'
 import {
   Select,
   SelectContent,
@@ -943,6 +944,7 @@ export default function DashboardPage() {
 
   // What each widget shows; the grid places them as this person arranged them.
   const widgetContent: Record<string, ReactNode> = {
+    'free-to-spend': <FreeToSpendWidget />,
     'month-insights': <MonthInsightsWidget scope={widgetScope} />,
     'cashflow-forecast': <CashflowForecastWidget scope={widgetScope} />,
     commitments: <CommitmentsWidget scope={widgetScope} />,

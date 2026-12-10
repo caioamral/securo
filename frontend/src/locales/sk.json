@@ -5277,6 +5277,26 @@
       "ending": "Balance at the end",
       "runway": "Your money lasts about {{days}} days at this pace."
     },
+    "freeToSpend": {
+      "title": "Voľné na útratu",
+      "hint": "Koľko môžete do konca mesiaca ešte minúť, počítané len v hotovosti.",
+      "basis": "Do {{date}} · hotovostný základ",
+      "perDay": "≈ {{amount}} denne · {{days}} dní do konca mesiaca vrátane dneška",
+      "short": "chýba {{amount}}",
+      "shortHint": "To, čo je splatné do konca mesiaca, prevyšuje peniaze na účtoch.",
+      "spent": "Tento mesiac odišlo z účtov",
+      "free": "Voľné",
+      "nextCycle": "{{amount}} na kartách tento mesiac → znižuje voľné v mesiaci {{month}}.",
+      "how": "Ako sme k číslu prišli",
+      "show": "Zobraziť výpočet",
+      "hide": "Skryť",
+      "available": "Peniaze na účtoch dnes",
+      "bills": "Vyúčtovania kariet splatné do {{date}}",
+      "commitments": "Pravidelné platby a predplatné, ktoré ešte odídu z účtov",
+      "goals": "Odložené na ciele",
+      "footnote": "Vyúčtovanie karty sa počíta v mesiaci splatnosti, nie nákupu.",
+      "openCash": "Otvoriť Hotovosť"
+    },
     "trend": {
       "title": "Trend and top spending",
       "hint": "Income against spending for six months, net worth, and where the month's money goes.",

@@ -5123,6 +5123,26 @@
       "ending": "Balance at the end",
       "runway": "Your money lasts about {{days}} days at this pace."
     },
+    "freeToSpend": {
+      "title": "פנוי להוצאה",
+      "hint": "כמה עוד אפשר להוציא עד סוף החודש, לפי תזרים מזומנים בלבד.",
+      "basis": "עד {{date}} · בסיס מזומן",
+      "perDay": "≈ {{amount}} ליום · {{days}} ימים עד סוף החודש, כולל היום",
+      "short": "חסרים {{amount}}",
+      "shortHint": "מה שמגיע לתשלום לפני סוף החודש גבוה מהכסף בחשבונות.",
+      "spent": "יצא מהחשבונות החודש",
+      "free": "פנוי",
+      "nextCycle": "{{amount}} בכרטיסים החודש → מקטין את הפנוי ב{{month}}.",
+      "how": "איך הגענו למספר הזה",
+      "show": "הצגת החישוב",
+      "hide": "הסתרה",
+      "available": "כסף בחשבונות היום",
+      "bills": "חיובי כרטיס שמגיעים לתשלום עד {{date}}",
+      "commitments": "תשלומים קבועים ומנויים שעוד יורדים מהחשבונות",
+      "goals": "הופרש ליעדים",
+      "footnote": "חיוב כרטיס נספר בחודש התשלום, לא בחודש הקנייה.",
+      "openCash": "פתיחת מזומנים"
+    },
     "trend": {
       "title": "Trend and top spending",
       "hint": "Income against spending for six months, net worth, and where the month's money goes.",

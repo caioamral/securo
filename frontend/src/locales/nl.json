@@ -5087,6 +5087,26 @@
       "ending": "Balance at the end",
       "runway": "Your money lasts about {{days}} days at this pace."
     },
+    "freeToSpend": {
+      "title": "Vrij te besteden",
+      "hint": "Wat je tot het einde van de maand nog kunt uitgeven, alleen op kasbasis.",
+      "basis": "Tot {{date}} · kasbasis",
+      "perDay": "≈ {{amount}} per dag · {{days}} dagen tot het einde van de maand, vandaag meegeteld",
+      "short": "{{amount}} tekort",
+      "shortHint": "Wat voor het einde van de maand vervalt, is meer dan het geld op je rekeningen.",
+      "spent": "Deze maand van de rekeningen gegaan",
+      "free": "Vrij",
+      "nextCycle": "{{amount}} op kaarten deze maand → verlaagt het vrije bedrag van {{month}}.",
+      "how": "Hoe we op dit getal komen",
+      "show": "Berekening tonen",
+      "hide": "Verbergen",
+      "available": "Geld op je rekeningen vandaag",
+      "bills": "Kaartafrekeningen die vervallen voor {{date}}",
+      "commitments": "Vaste lasten en abonnementen die nog van de rekeningen gaan",
+      "goals": "Opzijgezet voor doelen",
+      "footnote": "Een kaartafrekening telt mee in de maand van de vervaldatum, niet die van de aankoop.",
+      "openCash": "Kas openen"
+    },
     "trend": {
       "title": "Trend and top spending",
       "hint": "Income against spending for six months, net worth, and where the month's money goes.",

@@ -5099,6 +5099,26 @@
       "ending": "Saldo no fim do período",
       "runway": "Seu dinheiro dura cerca de {{days}} dias neste ritmo."
     },
+    "freeToSpend": {
+      "title": "Livre para gastar",
+      "hint": "Quanto ainda pode gastar até ao fim do mês, contando só a tesouraria.",
+      "basis": "Até {{date}} · regime de caixa",
+      "perDay": "≈ {{amount}} por dia · {{days}} dias até ao fim do mês, contando hoje",
+      "short": "faltam {{amount}}",
+      "shortHint": "O que vence antes do fim do mês ultrapassa o dinheiro que está nas contas.",
+      "spent": "Saiu das contas este mês",
+      "free": "Livre",
+      "nextCycle": "{{amount}} no cartão este mês → reduz o livre de {{month}}.",
+      "how": "Como chegámos a este número",
+      "show": "Ver cálculo",
+      "hide": "Recolher",
+      "available": "Dinheiro nas contas hoje",
+      "bills": "Faturas que vencem até {{date}}",
+      "commitments": "Contas fixas e subscrições ainda a pagar pelas contas",
+      "goals": "Reserva para metas",
+      "footnote": "A fatura conta no mês em que vence, não no da compra.",
+      "openCash": "Ver em Caixa"
+    },
     "trend": {
       "title": "Evolução e maiores gastos",
       "hint": "Receitas contra despesas em seis meses, patrimônio e para onde foi o dinheiro do mês.",

@@ -5085,6 +5085,26 @@
       "ending": "Balance at the end",
       "runway": "Your money lasts about {{days}} days at this pace."
     },
+    "freeToSpend": {
+      "title": "Szabadon elkölthető",
+      "hint": "Mennyit költhet még a hónap végéig, csak a készpénzforgalmat nézve.",
+      "basis": "{{date}}-ig · pénzforgalmi alap",
+      "perDay": "≈ {{amount}} naponta · {{days}} nap a hónap végéig, a mai nappal együtt",
+      "short": "hiányzik {{amount}}",
+      "shortHint": "A hónap vége előtt esedékes összeg meghaladja a számláin lévő pénzt.",
+      "spent": "Ebben a hónapban kiment a számlákról",
+      "free": "Szabad",
+      "nextCycle": "{{amount}} a kártyákon ebben a hónapban → csökkenti a(z) {{month}} szabad összegét.",
+      "how": "Hogyan jutottunk erre a számra",
+      "show": "Számítás mutatása",
+      "hide": "Elrejtés",
+      "available": "Pénz a számláin ma",
+      "bills": "{{date}}-ig esedékes kártyakivonatok",
+      "commitments": "Fix kiadások és előfizetések, amelyek még lemennek a számlákról",
+      "goals": "Célokra félretéve",
+      "footnote": "A kártyakivonat az esedékesség hónapjában számít, nem a vásárlásáéban.",
+      "openCash": "Pénzforgalom megnyitása"
+    },
     "trend": {
       "title": "Trend and top spending",
       "hint": "Income against spending for six months, net worth, and where the month's money goes.",

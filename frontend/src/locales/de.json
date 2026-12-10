@@ -5086,6 +5086,26 @@
       "ending": "Balance at the end",
       "runway": "Your money lasts about {{days}} days at this pace."
     },
+    "freeToSpend": {
+      "title": "Frei verfügbar",
+      "hint": "Was Sie bis Monatsende noch ausgeben können, nur nach Zahlungsfluss gerechnet.",
+      "basis": "Bis {{date}} · Kassenbasis",
+      "perDay": "≈ {{amount}} pro Tag · {{days}} Tage bis Monatsende, heute eingeschlossen",
+      "short": "{{amount}} fehlen",
+      "shortHint": "Was vor Monatsende fällig wird, übersteigt das Geld auf Ihren Konten.",
+      "spent": "Diesen Monat von den Konten abgegangen",
+      "free": "Frei",
+      "nextCycle": "{{amount}} auf Karten diesen Monat → verringert das Freie im {{month}}.",
+      "how": "So kommen wir auf diese Zahl",
+      "show": "Berechnung anzeigen",
+      "hide": "Ausblenden",
+      "available": "Geld auf Ihren Konten heute",
+      "bills": "Kartenabrechnungen fällig bis {{date}}",
+      "commitments": "Feste Zahlungen und Abos, die noch von den Konten abgehen",
+      "goals": "Für Ziele zurückgelegt",
+      "footnote": "Eine Kartenabrechnung zählt im Monat der Fälligkeit, nicht im Monat des Kaufs.",
+      "openCash": "Kasse öffnen"
+    },
     "trend": {
       "title": "Trend and top spending",
       "hint": "Income against spending for six months, net worth, and where the month's money goes.",

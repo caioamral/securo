@@ -1,0 +1,81 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+import { FreeToSpendWidget } from '@/components/free-to-spend-widget'
+import { renderWithProviders } from '@/test/utils'
+import type { FreeToSpend } from '@/types'
+
+const api = vi.hoisted(() => ({ recurring: { freeToSpend: vi.fn() } }))
+vi.mock('@/lib/api', () => api)
+vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
+vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (v: string) => v, privacyMode: false, MASK: '••••' }) }))
+vi.mock('@/contexts/workspace-context', () => ({ useHasModule: () => () => true }))
+
+const base: FreeToSpend = {
+  workspace_id: 'w',
+  currency: 'USD',
+  today: '2026-11-05',
+  month_end: '2026-11-30',
+  days_left: 26,
+  available_now: '8000.00',
+  bills: [{ account_id: 'c', account_name: 'Visa', due_date: '2026-11-10', amount: '1200.00', estimated: false }],
+  bills_total: '1200.00',
+  commitments: [{ name: 'Rent', date: '2026-11-20', amount: '2000.00' }],
+  commitments_total: '2000.00',
+  goals: [],
+  goals_total: '0.00',
+  free: '4800.00',
+  per_day: '184.62',
+  spent_so_far: '900.00',
+  next_cycle_card: '300.00',
+  next_month: '2026-12-01',
+  unconverted_currencies: [],
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+})
+
+describe('FreeToSpendWidget', () => {
+  it('shows the free amount, the daily figure, the calculation and the next cycle line', async () => {
+    api.recurring.freeToSpend.mockResolvedValue(base)
+    renderWithProviders(<FreeToSpendWidget />)
+    expect(await screen.findByText('$4,800.00', { selector: 'p.text-4xl' })).toBeInTheDocument()
+    expect(screen.getByText(/\$184\.62 a day/)).toBeInTheDocument()
+    expect(screen.getByText('Visa (11/10)')).toBeInTheDocument()
+    expect(screen.getByText('Rent (11/20)')).toBeInTheDocument()
+    expect(screen.getByText(/\$300\.00 on cards this month/)).toBeInTheDocument()
+    // No goal asks for a reserve: the line is not there.
+    expect(screen.queryByText('Set aside for goals')).not.toBeInTheDocument()
+  })
+
+  it('says how much is short, with no daily figure, when the month owes more than the accounts hold', async () => {
+    api.recurring.freeToSpend.mockResolvedValue({ ...base, free: '-1500.00', per_day: null, next_cycle_card: '0.00' })
+    renderWithProviders(<FreeToSpendWidget />)
+    expect(await screen.findByText('$1,500.00 short')).toBeInTheDocument()
+    expect(screen.queryByText(/a day/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/on cards this month/)).not.toBeInTheDocument()
+  })
+
+  it('lists the goals that set money aside and can hide the calculation', async () => {
+    api.recurring.freeToSpend.mockResolvedValue({
+      ...base,
+      goals: [{ goal_id: 'g', name: 'Emergency fund', amount: '500.00' }],
+      goals_total: '500.00',
+      free: '4300.00',
+      per_day: '165.38',
+    })
+    renderWithProviders(<FreeToSpendWidget />)
+    expect(await screen.findByText('Set aside for goals')).toBeInTheDocument()
+    expect(screen.getByText('Emergency fund')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /How we got to this number/ }))
+    expect(screen.queryByText('Set aside for goals')).not.toBeInTheDocument()
+  })
+
+  it('offers a retry when the load fails', async () => {
+    api.recurring.freeToSpend.mockRejectedValue(new Error('boom'))
+    renderWithProviders(<FreeToSpendWidget />)
+    expect(await screen.findByRole('button', { name: /retry/i })).toBeInTheDocument()
+  })
+})

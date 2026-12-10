@@ -3429,6 +3429,28 @@ export interface CashPlanDoneLine {
   items?: CashPlanSheetItem[]
 }
 
+/** What is free to spend until the end of the month, on a cash basis (ADR 0084). */
+export interface FreeToSpend {
+  workspace_id: string
+  currency: string
+  today: string
+  month_end: string
+  days_left: number
+  available_now: string
+  bills: { account_id: string; account_name: string; due_date: string; amount: string; estimated: boolean }[]
+  bills_total: string
+  commitments: { name: string; date: string; amount: string }[]
+  commitments_total: string
+  goals: { goal_id: string; name: string; amount: string }[]
+  goals_total: string
+  free: string
+  per_day: string | null
+  spent_so_far: string
+  next_cycle_card: string
+  next_month: string
+  unconverted_currencies: string[]
+}
+
 export interface CashPlan {
   workspace_id: string
   currency: string

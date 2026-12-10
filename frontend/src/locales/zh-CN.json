@@ -5085,6 +5085,26 @@
       "ending": "Balance at the end",
       "runway": "Your money lasts about {{days}} days at this pace."
     },
+    "freeToSpend": {
+      "title": "可自由支配",
+      "hint": "仅按现金计算，到月底前你还能花多少。",
+      "basis": "截至 {{date}} · 现金制",
+      "perDay": "≈ 每天 {{amount}} · 距月底还有 {{days}} 天（含今天）",
+      "short": "缺 {{amount}}",
+      "shortHint": "月底前到期的金额超过了账户里的钱。",
+      "spent": "本月已从账户支出",
+      "free": "可支配",
+      "nextCycle": "本月信用卡消费 {{amount}} → 会减少{{month}}的可支配金额。",
+      "how": "这个数字是怎么算的",
+      "show": "查看计算",
+      "hide": "收起",
+      "available": "今天账户里的钱",
+      "bills": "{{date}}前到期的信用卡账单",
+      "commitments": "仍将从账户扣款的固定支出和订阅",
+      "goals": "为目标预留",
+      "footnote": "信用卡账单按到期月份计入，而不是消费月份。",
+      "openCash": "打开现金"
+    },
     "trend": {
       "title": "Trend and top spending",
       "hint": "Income against spending for six months, net worth, and where the month's money goes.",

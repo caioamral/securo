@@ -5100,6 +5100,26 @@
       "ending": "Balance at the end",
       "runway": "Your money lasts about {{days}} days at this pace."
     },
+    "freeToSpend": {
+      "title": "Libre para gastar",
+      "hint": "Lo que aún puedes gastar hasta fin de mes, contando solo el efectivo.",
+      "basis": "Hasta {{date}} · base de caja",
+      "perDay": "≈ {{amount}} al día · {{days}} días hasta fin de mes, contando hoy",
+      "short": "faltan {{amount}}",
+      "shortHint": "Lo que vence antes de fin de mes supera el dinero de tus cuentas.",
+      "spent": "Salió de las cuentas este mes",
+      "free": "Libre",
+      "nextCycle": "{{amount}} en la tarjeta este mes → reduce lo libre de {{month}}.",
+      "how": "Cómo llegamos a este número",
+      "show": "Ver cálculo",
+      "hide": "Ocultar",
+      "available": "Dinero en tus cuentas hoy",
+      "bills": "Facturas de tarjeta que vencen hasta {{date}}",
+      "commitments": "Pagos fijos y suscripciones aún por pagar desde las cuentas",
+      "goals": "Reservado para metas",
+      "footnote": "Una factura cuenta en el mes en que vence, no en el de la compra.",
+      "openCash": "Ver en Caja"
+    },
     "trend": {
       "title": "Trend and top spending",
       "hint": "Income against spending for six months, net worth, and where the month's money goes.",
