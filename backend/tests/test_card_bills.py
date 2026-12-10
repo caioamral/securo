@@ -372,3 +372,28 @@ async def test_move_to_next_bill_refuses_what_is_not_a_card_purchase(session):
     _, ws, _ = await _workspace(session)
     with pytest.raises(NotACardPurchase):
         await move_to_next_bill(session, ws.id, uuid.uuid4())
+
+
+@pytest.mark.asyncio
+async def test_a_fee_and_its_reversal_both_stay_on_the_bill_even_when_the_refund_category_is_left_out_of_reports(session):
+    user_id, ws, [card] = await _workspace(session)
+    fee = Category(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Anuidade")
+    refund = Category(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Estorno", treat_as_transfer=True
+    )
+    session.add_all([fee, refund])
+    session.add(_card_tx(user_id, ws, card, "Tarifa Anuidade Diferenciada", "98.00", date(2026, 11, 10), category_id=fee.id))
+    session.add(
+        _card_tx(
+            user_id, ws, card, "Estorno Tarifa Anuidade Diferenciada", "98.00", date(2026, 11, 10),
+            type="credit", category_id=refund.id,
+        )
+    )
+    # A credit that undoes nothing and is left out of reports is still not on the bill.
+    session.add(_card_tx(user_id, ws, card, "AJUSTE", "33.00", date(2026, 11, 11), type="credit", category_id=refund.id))
+    await session.commit()
+
+    report = await build_card_bills(session, ws.id, reference_date=TODAY)
+
+    amounts = sorted(ln.amount for ln in report.bill.lines)
+    assert amounts == [Decimal("-98.00"), Decimal("98.00")]

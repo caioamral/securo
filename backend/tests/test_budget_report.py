@@ -295,3 +295,22 @@ async def test_linking_by_hand_turns_the_guess_into_a_link(client: AsyncClient, 
         headers=auth_headers,
     )
     assert missing.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_a_card_fee_and_its_refund_leave_the_report_together(session):
+    user_id, ws, _, _, card = await _workspace(session)
+    fee = _category(user_id, ws, "Card fee")
+    refund = _category(user_id, ws, "Refund")
+    dining = _category(user_id, ws, "Dining")
+    session.add_all([fee, refund, dining])
+    session.add(_card_tx(user_id, ws, card, "TARIFA ANUIDADE", "98.00", MONTH, category_id=fee.id))
+    session.add(_card_tx(user_id, ws, card, "ESTORNO TARIFA ANUIDADE", "98.00", MONTH, type="credit", category_id=refund.id))
+    session.add(_card_tx(user_id, ws, card, "PIZZA", "80.00", MONTH, category_id=dining.id))
+    await session.commit()
+
+    report = await build_budget_report(session, ws.id, reference_date=TODAY)
+
+    [month] = report.months
+    assert {line.category_name for line in month.lines} == {"Dining"}
+    assert month.unbudgeted_outflow == Decimal("80.00")
