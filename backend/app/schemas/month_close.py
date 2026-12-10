@@ -34,17 +34,21 @@ class MonthCloseDeviation(BaseModel):
 
 
 class MonthClosePriceChange(BaseModel):
-    """A recurring outflow whose price went up during the month."""
+    """A recurring outflow whose price changed during the month: ``up`` when
+    it got dearer, ``down`` when it got cheaper."""
 
     recurring_id: uuid.UUID
     description: str
     category_id: Optional[uuid.UUID] = None
     on_card: bool = False
     currency: str
+    direction: Literal["up", "down"] = "up"
     previous_amount: Decimal
     current_amount: Decimal
     # The new price in the report's currency, None without a rate.
     monthly_amount: Optional[Decimal] = None
+    # How much less it costs a month (cheaper ones), in the report's currency.
+    monthly_saving: Optional[Decimal] = None
 
 
 class MonthCloseEndedInstallment(BaseModel):
@@ -78,8 +82,15 @@ class MonthCloseBudgetRow(BaseModel):
 
 
 class MonthCloseSubscriptionDecision(BaseModel):
+    """A subscription whose price changed. Dearer: ``keep`` or ``cancel``;
+    cheaper: ``lower`` (the budget follows the new price) or ``keep``."""
+
     recurring_id: uuid.UUID
-    action: Literal["keep", "cancel"]
+    kind: Literal["dearer", "cheaper"] = "dearer"
+    action: Literal["keep", "cancel", "lower"]
+    description: Optional[str] = Field(default=None, max_length=500)
+    # What the decision saves a month: the price cancelled, or the price drop.
+    monthly_amount: Optional[Decimal] = Field(default=None, ge=0, le=MAX_BUDGET_AMOUNT)
 
 
 class MonthCloseInstallmentDecision(BaseModel):
@@ -87,13 +98,40 @@ class MonthCloseInstallmentDecision(BaseModel):
     action: Literal["save", "free"]
     # Where the installment's money goes when it is saved.
     category_id: Optional[uuid.UUID] = None
+    description: Optional[str] = Field(default=None, max_length=500)
+    monthly_amount: Optional[Decimal] = Field(default=None, ge=0, le=MAX_BUDGET_AMOUNT)
 
 
 class MonthCloseDecisions(BaseModel):
     subscriptions: list[MonthCloseSubscriptionDecision] = Field(default_factory=list, max_length=200)
     installments: list[MonthCloseInstallmentDecision] = Field(default_factory=list, max_length=200)
-    # What the decisions free each month: cancelled subscriptions and saved installments.
+    # What the decisions free each month: cancelled subscriptions, price drops and saved installments.
     savings_found_monthly: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_BUDGET_AMOUNT)
+
+
+class MonthCloseAchievement(BaseModel):
+    """A decision taken when closing an earlier month, and whether it held:
+    a cancelled subscription that stopped charging, a subscription that got
+    cheaper, an ended installment sent to savings."""
+
+    kind: Literal["cancelled", "cheaper", "saved"]
+    description: str
+    decided_in: date  # the month whose closing took the decision
+    monthly_amount: Decimal
+    # What it saved from the month after the decision to the month closed now.
+    accumulated: Decimal
+    # A cancelled subscription still charged in the month closed now: not held.
+    held: bool = True
+    last_charge: Optional[date] = None
+
+
+class MonthCloseSavings(BaseModel):
+    """What the decisions of the earlier closings saved, up to the month closed now."""
+
+    since: Optional[date] = None  # the first month closed with a decision
+    monthly: Decimal = Decimal("0")  # what the decisions that held save a month now
+    accumulated: Decimal = Decimal("0")
+    items: list[MonthCloseAchievement] = []
 
 
 class MonthCloseResponse(BaseModel):
@@ -112,6 +150,7 @@ class MonthCloseResponse(BaseModel):
     price_changes: list[MonthClosePriceChange] = []
     ended_installments: list[MonthCloseEndedInstallment] = []
     budgets: list[MonthCloseBudgetRow] = []
+    savings: MonthCloseSavings = Field(default_factory=MonthCloseSavings)
     # A category that looks like savings, to send freed money to.
     savings_category_id: Optional[uuid.UUID] = None
     unconverted_currencies: list[str] = []

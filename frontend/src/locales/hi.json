@@ -5945,6 +5945,25 @@
     "total": "कुल {{amount}}",
     "save": "{{next}} का बजट सहेजें और {{month}} बंद करें",
     "saved": "{{month}} बंद हुआ। {{next}} का बजट तैयार है।",
-    "saveError": "महीना बंद नहीं हो सका।"
+    "saveError": "महीना बंद नहीं हो सका।",
+    "cheaperTitle": "सस्ती हुई सदस्यताएँ",
+    "cheaperHint": "आवर्ती शुल्क जिनकी कीमत इस महीने घटी: अंतर बचत है।",
+    "lessPerMonth": "हर महीने {{amount}} कम",
+    "lowerBudget": "बजट घटाएँ",
+    "keepBudget": "बजट रखें",
+    "achievedTitle": "हासिल की गई बचत",
+    "achievedSince": "{{month}} बंद करने के बाद से बचाए",
+    "perMonth": "{{amount}} प्रति माह",
+    "achievedYear": "{{amount}} प्रति वर्ष, अब से",
+    "achievedListTitle": "पिछले क्लोज़िंग में आपने क्या तय किया, और क्या हुआ",
+    "achievedCancelled": "{{month}} बंद करते समय रद्द करना तय किया · {{amount}} प्रति माह",
+    "achievedCheaper": "{{month}} में सस्ती हुई · हर महीने {{amount}} कम",
+    "achievedSaved": "{{month}} बंद करते समय बचत में भेजा · {{amount}} प्रति माह",
+    "achievedSoFar": "अब तक {{amount}}",
+    "statusStopped": "शुल्क बंद",
+    "statusStillCharged": "{{month}} में अब भी शुल्क लगा",
+    "statusCheaper": "सस्ती",
+    "statusSaved": "बचत में",
+    "achievedRule": "सिर्फ़ वही गिना जाता है जो साबित हो सके: रद्द सदस्यता जिसका शुल्क बंद हुआ, सस्ती हुई सदस्यता और खत्म हुई किस्त जो बचत में गई। किराने या मनोरंजन में कटौती अंतर में दिखती है, यहाँ नहीं।"
   }
 }

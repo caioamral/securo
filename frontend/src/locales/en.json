@@ -5945,6 +5945,25 @@
     "total": "Total {{amount}}",
     "save": "Save the {{next}} budget and close {{month}}",
     "saved": "{{month}} closed. The {{next}} budget is ready.",
-    "saveError": "Could not close the month."
+    "saveError": "Could not close the month.",
+    "cheaperTitle": "Subscriptions that got cheaper",
+    "cheaperHint": "Recurring charges whose price went down this month: the difference is savings.",
+    "lessPerMonth": "{{amount}} a month less",
+    "lowerBudget": "Lower the budget",
+    "keepBudget": "Keep the budget",
+    "achievedTitle": "Savings achieved",
+    "achievedSince": "saved since the closing of {{month}}",
+    "perMonth": "{{amount}} a month",
+    "achievedYear": "{{amount}} a year, from now on",
+    "achievedListTitle": "What you decided in earlier closings, and whether it happened",
+    "achievedCancelled": "Decided to cancel when closing {{month}} · {{amount}} a month",
+    "achievedCheaper": "Got cheaper in {{month}} · {{amount}} a month less",
+    "achievedSaved": "Sent to savings when closing {{month}} · {{amount}} a month",
+    "achievedSoFar": "{{amount}} so far",
+    "statusStopped": "Stopped charging",
+    "statusStillCharged": "Still charged in {{month}}",
+    "statusCheaper": "Cheaper",
+    "statusSaved": "In savings",
+    "achievedRule": "Only what can be proven counts: a cancelled subscription that stopped charging, a subscription that got cheaper and an ended installment sent to savings. Cutting groceries or leisure shows in Deviations, not here."
   }
 }

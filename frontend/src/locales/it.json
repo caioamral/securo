@@ -5971,6 +5971,25 @@
     "total": "Totale {{amount}}",
     "save": "Salva il budget di {{next}} e chiudi {{month}}",
     "saved": "{{month}} chiuso. Il budget di {{next}} è pronto.",
-    "saveError": "Impossibile chiudere il mese."
+    "saveError": "Impossibile chiudere il mese.",
+    "cheaperTitle": "Abbonamenti diventati più economici",
+    "cheaperHint": "Addebiti ricorrenti il cui prezzo è sceso questo mese: la differenza è risparmio.",
+    "lessPerMonth": "{{amount}} in meno al mese",
+    "lowerBudget": "Abbassa il budget",
+    "keepBudget": "Mantieni il budget",
+    "achievedTitle": "Risparmio ottenuto",
+    "achievedSince": "risparmiati dalla chiusura di {{month}}",
+    "perMonth": "{{amount}} al mese",
+    "achievedYear": "{{amount}} all'anno, da ora in poi",
+    "achievedListTitle": "Cosa hai deciso nelle chiusure precedenti, e se è successo",
+    "achievedCancelled": "Disdetta decisa alla chiusura di {{month}} · {{amount}} al mese",
+    "achievedCheaper": "Più economico da {{month}} · {{amount}} in meno al mese",
+    "achievedSaved": "Messo nel risparmio alla chiusura di {{month}} · {{amount}} al mese",
+    "achievedSoFar": "{{amount}} finora",
+    "statusStopped": "Non addebita più",
+    "statusStillCharged": "Ancora addebitato a {{month}}",
+    "statusCheaper": "Più economico",
+    "statusSaved": "Nel risparmio",
+    "achievedRule": "Conta solo ciò che si può dimostrare: un abbonamento disdetto che non addebita più, uno diventato più economico e una rateizzazione finita messa nel risparmio. I tagli su spesa o svago compaiono in Scostamenti, non qui."
   }
 }

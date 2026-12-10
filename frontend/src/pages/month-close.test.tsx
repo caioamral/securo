@@ -27,12 +27,24 @@ const data: MonthClose = {
   summary: { planned_outflow: 1900, actual_outflow: 2000, unbudgeted_outflow: 150, income: 5000, savings_rate: 0.2, savings_average_6: 0.15 },
   over: [{ category_id: 'food', category_name: 'Groceries', group_name: null, planned: 1000, actual: 1300, difference: 300 }],
   under: [{ category_id: 'fun', category_name: 'Leisure', group_name: null, planned: 500, actual: 300, difference: -200 }],
-  price_changes: [{ recurring_id: 'r1', description: 'Streaming', category_id: 'fun', on_card: true, currency: 'USD', previous_amount: 40, current_amount: 45, monthly_amount: 45 }],
+  price_changes: [
+    { recurring_id: 'r1', description: 'Streaming', category_id: 'fun', on_card: true, currency: 'USD', direction: 'up', previous_amount: 40, current_amount: 45, monthly_amount: 45, monthly_saving: null },
+    { recurring_id: 'r2', description: 'Gym', category_id: 'fun', on_card: false, currency: 'USD', direction: 'down', previous_amount: 120, current_amount: 90, monthly_amount: 90, monthly_saving: 30 },
+  ],
   ended_installments: [{ key: 'k1', description: 'Laptop', display_name: null, category_id: 'food', on_card: true, total_installments: 10, ended_on: '2026-11-10', monthly_amount: 150 }],
   budgets: [
     { category_id: 'food', category_name: 'Groceries', category_icon: null, category_color: null, group_name: null, amount: '1000.00' as unknown as number, card_amount: '600.00' as unknown as number, last_amount: 1000, last_card_amount: 600, last_actual: 1300 },
     { category_id: 'fun', category_name: 'Leisure', category_icon: null, category_color: null, group_name: null, amount: 500, card_amount: 200, last_amount: 500, last_card_amount: 200, last_actual: 300 },
   ],
+  savings: {
+    since: '2026-09-01',
+    monthly: 20,
+    accumulated: 85,
+    items: [
+      { kind: 'cancelled', description: 'Music', decided_in: '2026-09-01', monthly_amount: 25, accumulated: 25, held: false, last_charge: '2026-11-03' },
+      { kind: 'saved', description: 'Phone', decided_in: '2026-09-01', monthly_amount: 20, accumulated: 60, held: true, last_charge: null },
+    ],
+  },
   savings_category_id: 'save',
   unconverted_currencies: [],
 }
@@ -51,6 +63,11 @@ describe('MonthClosePage', () => {
 
     expect(await screen.findByText('$1,900.00')).toBeInTheDocument()
     expect(screen.getByText(/ended \$100\.00 over the budget/)).toBeInTheDocument()
+    // What earlier closings decided, and whether it held.
+    expect(screen.getByText('Savings achieved')).toBeInTheDocument()
+    expect(screen.getByText('$85.00')).toBeInTheDocument()
+    expect(screen.getByText('Still charged in November 2026')).toBeInTheDocument()
+    expect(screen.getByText('In savings')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByText('+$300.00')).toBeInTheDocument()
@@ -61,11 +78,14 @@ describe('MonthClosePage', () => {
     await user.click(screen.getByRole('radio', { name: 'Send to savings' }))
 
     await user.click(screen.getByRole('button', { name: 'Next' }))
-    expect(screen.getByText(/Savings found: \$2,340\.00 a year/)).toBeInTheDocument()
+    // 45 cancelled + 30 cheaper + 150 to savings.
+    expect(screen.getByText(/Savings found: \$2,700\.00 a year/)).toBeInTheDocument()
     // The ended installment leaves the groceries card side; the cancelled
-    // subscription leaves the leisure card side; savings gets the installment.
+    // subscription leaves the leisure card side, the cheaper one its accounts
+    // side; savings gets the installment.
     expect(screen.getByLabelText('Groceries on the card')).toHaveValue('450')
     expect(screen.getByLabelText('Leisure on the card')).toHaveValue('155')
+    expect(screen.getByLabelText('Leisure from the accounts')).toHaveValue('270')
     expect(screen.getByLabelText('Savings from the accounts')).toHaveValue('150')
 
     await user.click(screen.getByRole('button', { name: /Save the .* budget and close/ }))
@@ -74,13 +94,16 @@ describe('MonthClosePage', () => {
     expect(month).toBe('2026-11-01')
     expect(payload.budgets).toEqual([
       { category_id: 'food', amount: 850, card_amount: 450 },
-      { category_id: 'fun', amount: 455, card_amount: 155 },
+      { category_id: 'fun', amount: 425, card_amount: 155 },
       { category_id: 'save', amount: 150, card_amount: 0 },
     ])
     expect(payload.decisions).toEqual({
-      subscriptions: [{ recurring_id: 'r1', action: 'cancel' }],
-      installments: [{ key: 'k1', action: 'save', category_id: 'save' }],
-      savings_found_monthly: 195,
+      subscriptions: [
+        { recurring_id: 'r1', kind: 'dearer', action: 'cancel', description: 'Streaming', monthly_amount: 45 },
+        { recurring_id: 'r2', kind: 'cheaper', action: 'lower', description: 'Gym', monthly_amount: 30 },
+      ],
+      installments: [{ key: 'k1', action: 'save', category_id: 'save', description: 'Laptop', monthly_amount: 150 }],
+      savings_found_monthly: 225,
     })
   })
 })

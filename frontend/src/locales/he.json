@@ -5996,6 +5996,25 @@
     "total": "סה״כ {{amount}}",
     "save": "שמירת תקציב {{next}} וסגירת {{month}}",
     "saved": "{{month}} נסגר. התקציב של {{next}} מוכן.",
-    "saveError": "לא ניתן לסגור את החודש."
+    "saveError": "לא ניתן לסגור את החודש.",
+    "cheaperTitle": "מינויים שהוזלו",
+    "cheaperHint": "חיובים חוזרים שמחירם ירד החודש: ההפרש הוא חיסכון.",
+    "lessPerMonth": "{{amount}} פחות בחודש",
+    "lowerBudget": "להוריד את התקציב",
+    "keepBudget": "להשאיר את התקציב",
+    "achievedTitle": "חיסכון שהושג",
+    "achievedSince": "נחסכו מאז סגירת {{month}}",
+    "perMonth": "{{amount}} בחודש",
+    "achievedYear": "{{amount}} בשנה, מעכשיו",
+    "achievedListTitle": "מה החלטתם בסגירות קודמות, והאם זה קרה",
+    "achievedCancelled": "החלטה לבטל בסגירת {{month}} · {{amount}} בחודש",
+    "achievedCheaper": "הוזל ב-{{month}} · {{amount}} פחות בחודש",
+    "achievedSaved": "לחיסכון בסגירת {{month}} · {{amount}} בחודש",
+    "achievedSoFar": "{{amount}} עד עכשיו",
+    "statusStopped": "הפסיק לחייב",
+    "statusStillCharged": "עדיין חויב ב-{{month}}",
+    "statusCheaper": "זול יותר",
+    "statusSaved": "בחיסכון",
+    "achievedRule": "נספר רק מה שאפשר להוכיח: מינוי שבוטל והפסיק לחייב, מינוי שהוזל ותשלומים שהסתיימו ועברו לחיסכון. קיצוץ בסופר או בפנאי מופיע בסטיות, לא כאן."
   }
 }

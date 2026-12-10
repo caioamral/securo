@@ -5947,6 +5947,25 @@
     "total": "Totaal {{amount}}",
     "save": "Budget voor {{next}} opslaan en {{month}} afsluiten",
     "saved": "{{month}} afgesloten. Het budget voor {{next}} staat klaar.",
-    "saveError": "De maand kon niet worden afgesloten."
+    "saveError": "De maand kon niet worden afgesloten.",
+    "cheaperTitle": "Goedkoper geworden abonnementen",
+    "cheaperHint": "Terugkerende afschrijvingen waarvan de prijs deze maand daalde: het verschil is besparing.",
+    "lessPerMonth": "{{amount}} minder per maand",
+    "lowerBudget": "Budget verlagen",
+    "keepBudget": "Budget houden",
+    "achievedTitle": "Behaalde besparing",
+    "achievedSince": "bespaard sinds het afsluiten van {{month}}",
+    "perMonth": "{{amount}} per maand",
+    "achievedYear": "{{amount}} per jaar, vanaf nu",
+    "achievedListTitle": "Wat je bij eerdere afsluitingen besloot, en of het gebeurde",
+    "achievedCancelled": "Opzeggen besloten bij afsluiten van {{month}} · {{amount}} per maand",
+    "achievedCheaper": "Goedkoper geworden in {{month}} · {{amount}} minder per maand",
+    "achievedSaved": "Naar sparen bij afsluiten van {{month}} · {{amount}} per maand",
+    "achievedSoFar": "{{amount}} tot nu toe",
+    "statusStopped": "Schrijft niet meer af",
+    "statusStillCharged": "Nog afgeschreven in {{month}}",
+    "statusCheaper": "Goedkoper",
+    "statusSaved": "In sparen",
+    "achievedRule": "Alleen wat te bewijzen is telt: een opgezegd abonnement dat niet meer afschrijft, een goedkoper geworden abonnement en een afgelopen termijnbetaling die naar sparen ging. Bezuinigen op boodschappen of vrije tijd staat bij Afwijkingen, niet hier."
   }
 }

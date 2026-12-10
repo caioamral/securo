@@ -17,7 +17,7 @@ import { PageHeader } from '@/components/page-header'
 import { CategoryIcon } from '@/components/category-icon'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { MonthClose, MonthCloseBudgetRow } from '@/types'
+import type { MonthClose, MonthCloseAchievement, MonthCloseBudgetRow, MonthClosePriceChange } from '@/types'
 
 const STEPS = ['summary', 'deviations', 'recurring', 'next'] as const
 const CENTS = 100
@@ -59,15 +59,34 @@ function Choice({ options, value, onChange, label }: {
   )
 }
 
+type SubscriptionAction = 'keep' | 'cancel' | 'lower'
+
+const ACHIEVED_KEY = {
+  cancelled: 'monthClose.achievedCancelled',
+  cheaper: 'monthClose.achievedCheaper',
+  saved: 'monthClose.achievedSaved',
+} as const
+
+/** A dearer subscription is kept unless marked; a cheaper one's budget follows its new price. */
+function actionOf(change: MonthClosePriceChange, chosen: Record<string, SubscriptionAction>): SubscriptionAction {
+  return chosen[change.recurring_id] ?? (change.direction === 'down' ? 'lower' : 'keep')
+}
+
+/** What a decision on a price change saves a month: the price cancelled, or the drop. */
+function savedBy(change: MonthClosePriceChange, action: SubscriptionAction): number {
+  if (change.direction === 'down') return n(change.monthly_saving)
+  return action === 'cancel' ? n(change.monthly_amount) : 0
+}
+
 /**
  * The next month's budget as the closing decisions leave it: each category
- * at what it resolves to, less the subscriptions to cancel and the
- * installments that ended and go to savings, which are added to the savings
- * category.
+ * at what it resolves to, less the subscriptions to cancel, the price drop
+ * of the cheaper ones whose budget follows them, and the installments that
+ * ended and go to savings, which are added to the savings category.
  */
 function planFrom(
   data: MonthClose,
-  subscriptions: Record<string, 'keep' | 'cancel'>,
+  subscriptions: Record<string, SubscriptionAction>,
   installments: Record<string, 'save' | 'free'>,
   savingsCategory: string | null,
 ): Plan {
@@ -80,9 +99,10 @@ function planFrom(
     plan[categoryId][side] = round(Math.max(0, plan[categoryId][side] - amount))
   }
   for (const change of data.price_changes) {
-    if (subscriptions[change.recurring_id] === 'cancel') {
-      take(change.category_id, change.on_card ? 'card' : 'accounts', n(change.monthly_amount))
-    }
+    const side = change.on_card ? 'card' : 'accounts'
+    const action = actionOf(change, subscriptions)
+    if (action === 'cancel') take(change.category_id, side, n(change.monthly_amount))
+    if (action === 'lower') take(change.category_id, side, n(change.monthly_saving))
   }
   for (const item of data.ended_installments) {
     if (installments[item.key] === 'save' && savingsCategory) {
@@ -114,7 +134,7 @@ export default function MonthClosePage() {
   const { data: categoryList } = useQuery({ queryKey: ['categories'], queryFn: () => categoriesApi.list() })
 
   const [step, setStep] = useState(0)
-  const [subscriptions, setSubscriptions] = useState<Record<string, 'keep' | 'cancel'>>({})
+  const [subscriptions, setSubscriptions] = useState<Record<string, SubscriptionAction>>({})
   const [installments, setInstallments] = useState<Record<string, 'save' | 'free'>>({})
   const [savingsChoice, setSavingsChoice] = useState<string | null>(null)
   const [edits, setEdits] = useState<Record<string, Partial<Record<Side, string>>>>({})
@@ -155,7 +175,7 @@ export default function MonthClosePage() {
 
   const savingsFound = data
     ? round(
-        data.price_changes.filter((c) => subscriptions[c.recurring_id] === 'cancel').reduce((s, c) => s + n(c.monthly_amount), 0) +
+        data.price_changes.reduce((s, c) => s + savedBy(c, actionOf(c, subscriptions)), 0) +
           (savingsCategory
             ? data.ended_installments.filter((i) => installments[i.key] === 'save').reduce((s, i) => s + n(i.monthly_amount), 0)
             : 0),
@@ -170,12 +190,26 @@ export default function MonthClosePage() {
           return { category_id: r.category_id, amount: round(valueOf(r.category_id, 'accounts') + card), card_amount: card }
         }),
         decisions: {
-          subscriptions: Object.entries(subscriptions).map(([recurring_id, action]) => ({ recurring_id, action })),
-          installments: Object.entries(installments).map(([key, action]) => ({
-            key,
-            action,
-            category_id: action === 'save' ? savingsCategory : null,
-          })),
+          subscriptions: data!.price_changes.map((c) => {
+            const action = actionOf(c, subscriptions)
+            return {
+              recurring_id: c.recurring_id,
+              kind: c.direction === 'down' ? ('cheaper' as const) : ('dearer' as const),
+              action,
+              description: c.description,
+              monthly_amount: c.direction === 'down' ? c.monthly_saving : c.monthly_amount,
+            }
+          }),
+          installments: data!.ended_installments.map((i) => {
+            const action = installments[i.key] === 'save' && savingsCategory ? ('save' as const) : ('free' as const)
+            return {
+              key: i.key,
+              action,
+              category_id: action === 'save' ? savingsCategory : null,
+              description: i.display_name || i.description,
+              monthly_amount: i.monthly_amount,
+            }
+          }),
           savings_found_monthly: savingsFound,
         },
       }),
@@ -203,6 +237,14 @@ export default function MonthClosePage() {
   }
 
   const savingsOptions = (categoryList ?? []).filter((c) => !c.is_hidden)
+  const dearer = data.price_changes.filter((c) => c.direction !== 'down')
+  const cheaper = data.price_changes.filter((c) => c.direction === 'down')
+  const statusOf = (item: MonthCloseAchievement) => {
+    if (item.kind === 'cancelled') {
+      return item.held ? t('monthClose.statusStopped') : t('monthClose.statusStillCharged', { month: name })
+    }
+    return item.kind === 'cheaper' ? t('monthClose.statusCheaper') : t('monthClose.statusSaved')
+  }
   const pct = (value: number | string | null) => (value === null ? '—' : `${Math.round(n(value) * 100)}%`)
 
   return (
@@ -264,6 +306,44 @@ export default function MonthClosePage() {
               : t('monthClose.overBudget', { amount: money(n(data.summary.actual_outflow) - n(data.summary.planned_outflow)) })}{' '}
             <Link to="/reports?tab=budget_report" className="text-primary hover:underline">{t('monthClose.openReport')}</Link>
           </p>
+          {data.savings.items.length > 0 && data.savings.since && (
+            <Card className="border-emerald-500/40 bg-emerald-500/5">
+              <h2 className="text-sm font-semibold">{t('monthClose.achievedTitle')}</h2>
+              <div className="mt-2 flex flex-wrap gap-x-10 gap-y-2">
+                <div>
+                  <p className="text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{money(data.savings.accumulated)}</p>
+                  <p className="text-xs text-muted-foreground">{t('monthClose.achievedSince', { month: monthLabel(data.savings.since.slice(0, 7), locale) })}</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold tabular-nums">{t('monthClose.perMonth', { amount: money(data.savings.monthly) })}</p>
+                  <p className="text-xs text-muted-foreground">{t('monthClose.achievedYear', { amount: money(n(data.savings.monthly) * 12) })}</p>
+                </div>
+              </div>
+              <p className="mt-4 text-xs font-medium">{t('monthClose.achievedListTitle')}</p>
+              <ul className="divide-y divide-border">
+                {data.savings.items.map((item, index) => (
+                  <li key={`${item.kind}-${item.description}-${index}`} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{item.description}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {t(ACHIEVED_KEY[item.kind], { month: monthLabel(item.decided_in.slice(0, 7), locale), amount: money(item.monthly_amount) })}
+                        {' · '}{t('monthClose.achievedSoFar', { amount: money(item.accumulated) })}
+                      </p>
+                    </div>
+                    <span
+                      className={cn(
+                        'rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                        item.held ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+                      )}
+                    >
+                      {statusOf(item)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-muted-foreground">{t('monthClose.achievedRule')}</p>
+            </Card>
+          )}
         </div>
       )}
 
@@ -305,11 +385,11 @@ export default function MonthClosePage() {
           <Card>
             <h2 className="text-sm font-semibold">{t('monthClose.dearerTitle')}</h2>
             <p className="mb-3 text-xs text-muted-foreground">{t('monthClose.dearerHint')}</p>
-            {data.price_changes.length === 0 ? (
+            {dearer.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t('monthClose.dearerEmpty')}</p>
             ) : (
               <ul className="divide-y divide-border">
-                {data.price_changes.map((c) => (
+                {dearer.map((c) => (
                   <li key={c.recurring_id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{c.description}</p>
@@ -319,8 +399,8 @@ export default function MonthClosePage() {
                     </div>
                     <Choice
                       label={c.description}
-                      value={subscriptions[c.recurring_id] ?? 'keep'}
-                      onChange={(v) => setSubscriptions((s) => ({ ...s, [c.recurring_id]: v as 'keep' | 'cancel' }))}
+                      value={actionOf(c, subscriptions)}
+                      onChange={(v) => setSubscriptions((s) => ({ ...s, [c.recurring_id]: v as SubscriptionAction }))}
                       options={[{ value: 'keep', label: t('monthClose.keep') }, { value: 'cancel', label: t('monthClose.willCancel') }]}
                     />
                   </li>
@@ -328,6 +408,31 @@ export default function MonthClosePage() {
               </ul>
             )}
           </Card>
+          {cheaper.length > 0 && (
+            <Card>
+              <h2 className="text-sm font-semibold">{t('monthClose.cheaperTitle')}</h2>
+              <p className="mb-3 text-xs text-muted-foreground">{t('monthClose.cheaperHint')}</p>
+              <ul className="divide-y divide-border">
+                {cheaper.map((c) => (
+                  <li key={c.recurring_id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{c.description}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {t('monthClose.priceFromTo', { from: money(c.previous_amount, c.currency), to: money(c.current_amount, c.currency) })}
+                        {c.monthly_saving !== null && <span className="text-emerald-600"> · {t('monthClose.lessPerMonth', { amount: money(c.monthly_saving) })}</span>}
+                      </p>
+                    </div>
+                    <Choice
+                      label={c.description}
+                      value={actionOf(c, subscriptions)}
+                      onChange={(v) => setSubscriptions((s) => ({ ...s, [c.recurring_id]: v as SubscriptionAction }))}
+                      options={[{ value: 'lower', label: t('monthClose.lowerBudget') }, { value: 'keep', label: t('monthClose.keepBudget') }]}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           <Card>
             <h2 className="text-sm font-semibold">{t('monthClose.endedTitle')}</h2>
             <p className="mb-3 text-xs text-muted-foreground">{t('monthClose.endedHint', { next: nextName })}</p>

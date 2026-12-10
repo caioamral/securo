@@ -5945,6 +5945,25 @@
     "total": "合计 {{amount}}",
     "save": "保存{{next}}预算并结账{{month}}",
     "saved": "{{month}}已结账。{{next}}预算已就绪。",
-    "saveError": "无法结账该月。"
+    "saveError": "无法结账该月。",
+    "cheaperTitle": "降价的订阅",
+    "cheaperHint": "本月价格下降的周期性扣款：差额就是节省。",
+    "lessPerMonth": "每月少{{amount}}",
+    "lowerBudget": "降低预算",
+    "keepBudget": "保持预算",
+    "achievedTitle": "已实现的节省",
+    "achievedSince": "自{{month}}结账以来节省",
+    "perMonth": "每月{{amount}}",
+    "achievedYear": "从现在起每年{{amount}}",
+    "achievedListTitle": "你在之前结账时做的决定，以及是否实现",
+    "achievedCancelled": "{{month}}结账时决定取消 · 每月{{amount}}",
+    "achievedCheaper": "{{month}}降价 · 每月少{{amount}}",
+    "achievedSaved": "{{month}}结账时转入储蓄 · 每月{{amount}}",
+    "achievedSoFar": "迄今{{amount}}",
+    "statusStopped": "已停止扣款",
+    "statusStillCharged": "{{month}}仍有扣款",
+    "statusCheaper": "更便宜",
+    "statusSaved": "已在储蓄",
+    "achievedRule": "只计算能证明的：已取消且停止扣款的订阅、降价的订阅，以及已结束并转入储蓄的分期。买菜或娱乐上的削减显示在偏差中，而不在这里。"
   }
 }

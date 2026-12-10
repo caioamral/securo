@@ -6127,6 +6127,25 @@
     "total": "Razem {{amount}}",
     "save": "Zapisz budżet na {{next}} i zamknij {{month}}",
     "saved": "{{month}} zamknięty. Budżet na {{next}} jest gotowy.",
-    "saveError": "Nie udało się zamknąć miesiąca."
+    "saveError": "Nie udało się zamknąć miesiąca.",
+    "cheaperTitle": "Subskrypcje, które potaniały",
+    "cheaperHint": "Płatności cykliczne, których cena spadła w tym miesiącu: różnica to oszczędność.",
+    "lessPerMonth": "{{amount}} mniej miesięcznie",
+    "lowerBudget": "Obniż budżet",
+    "keepBudget": "Zostaw budżet",
+    "achievedTitle": "Osiągnięte oszczędności",
+    "achievedSince": "zaoszczędzono od zamknięcia {{month}}",
+    "perMonth": "{{amount}} miesięcznie",
+    "achievedYear": "{{amount}} rocznie, od teraz",
+    "achievedListTitle": "Co postanowiłeś przy wcześniejszych zamknięciach i czy to się stało",
+    "achievedCancelled": "Postanowiono anulować przy zamknięciu {{month}} · {{amount}} miesięcznie",
+    "achievedCheaper": "Potaniała w {{month}} · {{amount}} mniej miesięcznie",
+    "achievedSaved": "Na oszczędności przy zamknięciu {{month}} · {{amount}} miesięcznie",
+    "achievedSoFar": "dotąd {{amount}}",
+    "statusStopped": "Przestała pobierać",
+    "statusStillCharged": "Nadal pobrano w {{month}}",
+    "statusCheaper": "Taniej",
+    "statusSaved": "W oszczędnościach",
+    "achievedRule": "Liczy się tylko to, co da się udowodnić: anulowana subskrypcja, która przestała pobierać, subskrypcja, która potaniała, i zakończone raty przeniesione na oszczędności. Cięcia w zakupach czy rozrywce są w Odchyleniach, nie tutaj."
   }
 }
