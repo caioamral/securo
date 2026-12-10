@@ -49,6 +49,30 @@ async def test_a_month_compares_the_budget_with_what_the_accounts_and_cards_did(
 
 
 @pytest.mark.asyncio
+async def test_a_category_says_what_it_usually_comes_to(session):
+    """ADR 0089: the mean of the closed months before, and nothing to project."""
+    user_id, ws, checking, _, card = await _workspace(session)
+    groceries = _category(user_id, ws, "Groceries")
+    dining = _category(user_id, ws, "Dining")
+    session.add_all([groceries, dining])
+    session.add(_budget(user_id, ws, groceries, "900.00"))
+    for back, amount in ((1, "300.00"), (2, "600.00"), (3, "900.00")):
+        day = add_months(MONTH, -back)
+        session.add(_tx(user_id, ws, checking, f"MARKET {back}", amount, day, category_id=groceries.id))
+    session.add(_card_tx(user_id, ws, card, "PIZZA", "90.00", add_months(MONTH, -1), category_id=dining.id))
+    session.add(_card_tx(user_id, ws, card, "PIZZA NOW", "50.00", MONTH, category_id=dining.id))
+    await session.commit()
+
+    report = await build_budget_report(session, ws.id, reference_date=TODAY)
+
+    by_name = {line.category_name: line for line in report.months[0].lines}
+    assert by_name["Groceries"].average == Decimal("600.00")
+    # Over three months, one of them with movement: 90 / 3.
+    assert by_name["Dining"].average == Decimal("30.00")
+    assert not hasattr(by_name["Dining"], "projected")
+
+
+@pytest.mark.asyncio
 async def test_months_end_at_the_month_asked_and_say_how_categories_are_paid(session):
     user_id, ws, checking, _, card = await _workspace(session)
     food = _category(user_id, ws, "Food")

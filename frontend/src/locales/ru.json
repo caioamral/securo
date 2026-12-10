@@ -5469,10 +5469,6 @@
       "category_suggestions": {
         "label": "Категории, предложенные агентом",
         "hint": "Агент предложил категории для транзакций, которые не подошли ни под одно правило."
-      },
-      "budget_pace": {
-        "label": "Темп бюджета",
-        "hint": "Категория при текущем темпе превысит бюджет."
       }
     },
     "group": {
@@ -5495,11 +5491,6 @@
     },
     "routine": {
       "detail": "Рутина: {{name}}"
-    },
-    "budgetPace": {
-      "title": "{{name}}: выше темпа",
-      "detail": "Закроется на ~{{projected}} из {{budget}} · до {{allowance}}/день",
-      "detailNoRoom": "Закроется на ~{{projected}} из {{budget}} · запаса нет"
     }
   },
   "accessLog": {
@@ -5760,11 +5751,6 @@
     "unbudgeted": "Вне бюджета",
     "unbudgetedHint": "в категориях без бюджета",
     "empty": "Нет бюджета и трат в этом месяце.",
-    "inflow": "Доходы",
-    "outflow": "Расходы",
-    "unbudgetedTitle": "Без бюджета (потрачено всё равно)",
-    "restIn": "Ещё поступит",
-    "restOut": "Осталось",
     "colPlanned": "План",
     "colActual": "Факт",
     "plannedSplit": "план: {{accounts}} со счетов · {{card}} картой",
@@ -5826,36 +5812,9 @@
       "doneTitle": "Уже поступило ({{count}})",
       "billOf": "выписка {{month}}",
       "reportingDate": "учтено на {{date}}",
-      "historyHint": "Нажмите на месяц, чтобы увидеть транзакции, из которых он сложился.",
-      "paceCloses": "Закроется на {{amount}}",
-      "scheduledCloses": "Закроется на {{amount}} с запланированным",
-      "paceHow": "{{actual}} на сегодня + {{daily}}/день × {{days}} дн. + {{scheduled}} запланировано",
-      "paceHowNoScheduled": "{{actual}} на сегодня + {{daily}}/день × {{days}} дн.",
-      "scheduledHow": "{{actual}} на сегодня + {{scheduled}} запланировано",
-      "allowance": "Чтобы уложиться в бюджет: до {{amount}}/день в ближайшие {{days}} дн.",
-      "noRoom": "В бюджете нет запаса на ближайшие {{days}} дн."
+      "historyHint": "Нажмите на месяц, чтобы увидеть транзакции, из которых он сложился."
     },
     "openHint": "Нажмите на категорию, чтобы увидеть бюджет и транзакции, из которых сложился факт.",
-    "usedOfMonth": "{{percent}}% бюджета · {{elapsed}}% месяца",
-    "closesAt": "Закроется на",
-    "closesOver": "{{amount}} сверх бюджета",
-    "closesUnder": "{{amount}} ниже бюджета",
-    "outflowByOverrun": "Расходы · сначала крупнейшие превышения",
-    "colDifference": "Разница",
-    "outflowAtRisk": "Расходы · сначала под угрозой",
-    "colCloses": "Закроется на",
-    "colPerDay": "В день",
-    "noProjection": "без прогноза",
-    "noProjectionHint": "разовые покупки",
-    "scheduledHint": "{{amount}} запланировано",
-    "leftOver": "останется {{amount}}",
-    "perDayUpTo": "до {{amount}}/день",
-    "perDayNone": "запаса нет",
-    "atPace": "темп {{amount}}/день",
-    "legendDone": "Факт",
-    "legendPace": "Прогноз при текущем темпе",
-    "legendOver": "Прогноз сверх бюджета",
-    "legendBudget": "Бюджет",
     "colAverage": "Среднее 6 м",
     "heatLegend": "Сверх бюджета:",
     "heat": {
@@ -5863,7 +5822,9 @@
       "mid": "5–20%",
       "high": "более 20%"
     },
-    "averageHint": "* текущий месяц · среднее учитывает только закрытые месяцы"
+    "averageHint": "* текущий месяц · среднее учитывает только закрытые месяцы",
+    "colLeft": "Осталось",
+    "overBudget": "превышено"
   },
   "incomeConsumption": {
     "intro": "Живёте ли вы по средствам, и становится ли лучше или хуже? Здесь покупка по карте учитывается в день покупки, а покупка в рассрочку — целиком в этот день.",

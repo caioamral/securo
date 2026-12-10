@@ -1,6 +1,6 @@
 # 0084. The pace of the month under way
 
-- Status: Accepted
+- Status: Superseded by 0089
 - Date: 2026-12-10
 - Extends: [0081](0081-budget-against-actual-by-accounts-and-cards.md), [0041](0041-in-app-notifications.md)
 

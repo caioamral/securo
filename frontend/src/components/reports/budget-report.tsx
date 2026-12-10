@@ -154,313 +154,103 @@ function MonthView({
   onOpen: Open
 }) {
   const { t } = useTranslation()
-  const planned = month.lines.filter((line) => line.planned !== null)
-  const inflow = planned.filter((line) => line.direction === 'inflow')
-  const outflow = planned.filter((line) => line.direction === 'outflow')
-  const unbudgeted = month.lines.filter((line) => line.planned === null)
   const used = Number(month.planned_outflow) > 0 ? Math.round((Number(month.actual_outflow) / Number(month.planned_outflow)) * 100) : null
   const day = asDate(today).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' })
-  // The month under way reads at its pace (ADR 0084): where it is headed, not only where it is.
-  const pace = month.partial && month.projected_outflow != null && month.days_left != null
-  const daysInMonth = month.days_in_month ?? 30
-  const elapsed = pace ? Math.round(((daysInMonth - (month.days_left ?? 0)) / daysInMonth) * 100) : null
-  const projectedOver = pace ? Number(month.projected_outflow) - Number(month.planned_outflow) : 0
-  const open = (id: string) => onOpen(id, month.month)
   return (
     <div className="space-y-5">
-      <div className={cn('grid gap-3', pace ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3')}>
+      <div className="grid gap-3 sm:grid-cols-3">
         <Stat label={t('budgetReport.plannedOut')} value={money(month.planned_outflow)} />
         <Stat
           label={month.partial ? t('budgetReport.actualUntil', { date: day }) : t('budgetReport.actual')}
           value={money(month.actual_outflow)}
-          hint={
-            used === null
-              ? undefined
-              : elapsed !== null
-                ? t('budgetReport.usedOfMonth', { percent: used, elapsed })
-                : t('budgetReport.usedShare', { percent: used })
-          }
+          hint={used !== null ? t('budgetReport.usedShare', { percent: used }) : undefined}
           negative={used !== null && used > 100}
         />
-        {pace && (
-          <Stat
-            label={t('budgetReport.closesAt')}
-            value={`~${money(month.projected_outflow)}`}
-            hint={
-              projectedOver > 0
-                ? t('budgetReport.closesOver', { amount: money(projectedOver) })
-                : t('budgetReport.closesUnder', { amount: money(-projectedOver) })
-            }
-            negative={projectedOver > 0}
-            testId="budget-report-closes"
-          />
-        )}
         <Stat label={t('budgetReport.unbudgeted')} value={money(month.unbudgeted_outflow)} hint={t('budgetReport.unbudgetedHint')} />
       </div>
       <div className="rounded-xl border border-border bg-card p-4 text-sm">
         {month.lines.length === 0 ? (
           <p className="py-6 text-center text-muted-foreground">{t('budgetReport.empty')}</p>
         ) : (
-          <div className="space-y-5">
-            {inflow.length > 0 && <Table title={t('budgetReport.inflow')} restLabel={t('budgetReport.restIn')} lines={inflow} money={money} onOpen={open} />}
-            {outflow.length > 0 &&
-              (pace ? (
-                <PaceTable lines={outflow} money={money} onOpen={open} />
-              ) : month.partial ? (
-                <Table title={t('budgetReport.outflow')} restLabel={t('budgetReport.restOut')} lines={outflow} money={money} onOpen={open} />
-              ) : (
-                <Table
-                  title={t('budgetReport.outflowByOverrun')}
-                  restLabel={t('budgetReport.colDifference')}
-                  lines={byOverrun(outflow)}
-                  money={money}
-                  onOpen={open}
-                  difference
-                />
-              ))}
-            {unbudgeted.length > 0 && <Table title={t('budgetReport.unbudgetedTitle')} lines={unbudgeted} money={money} onOpen={open} />}
-          </div>
+          <Table lines={month.lines} money={money} onOpen={(id) => onOpen(id, month.month)} />
         )}
       </div>
-      {pace && <PaceLegend />}
     </div>
   )
 }
 
-/** A closed month's spending, the biggest overrun first. */
-function byOverrun(lines: BudgetReportLine[]): BudgetReportLine[] {
-  const overrun = (line: BudgetReportLine) => Number(line.actual) - Number(line.planned ?? 0)
-  return [...lines].sort((a, b) => overrun(b) - overrun(a))
-}
+const COLS = 'grid grid-cols-[1fr_6.5rem_6.5rem_6.5rem_4.5rem] gap-2'
 
-/** The month under way's spending, the categories headed past their budget first. */
-function byRisk(lines: BudgetReportLine[]): BudgetReportLine[] {
-  const over = (line: BudgetReportLine) => Number(line.projected ?? line.actual) - Number(line.planned ?? 0)
-  return [...lines].sort((a, b) => {
-    const ra = over(a) > 0
-    const rb = over(b) > 0
-    if (ra !== rb) return ra ? -1 : 1
-    return ra ? over(b) - over(a) : Number(b.planned ?? 0) - Number(a.planned ?? 0)
-  })
-}
-
-const STRIPES = {
-  pace: 'repeating-linear-gradient(135deg, rgb(99 102 241 / 0.45) 0 3px, rgb(99 102 241 / 0.15) 3px 6px)',
-  over: 'repeating-linear-gradient(135deg, rgb(225 29 72 / 0.55) 0 3px, rgb(225 29 72 / 0.18) 3px 6px)',
-}
-
-/** Spent so far, solid; the projection to the end of the month, striped; the budget, a mark. */
-function PaceBar({ actual, projected, planned }: { actual: number; projected: number; planned: number }) {
-  const scale = Math.max(planned, projected, actual, 1)
-  const done = (Math.max(actual, 0) / scale) * 100
-  const ahead = (Math.max(projected - actual, 0) / scale) * 100
-  const mark = Math.min((planned / scale) * 100, 100)
-  return (
-    <div className="relative mt-1.5 h-2 max-w-sm rounded-full bg-muted" aria-hidden="true">
-      <i className="absolute inset-y-0 start-0 rounded-s-full bg-primary" style={{ width: `${done}%` }} />
-      <i
-        className="absolute inset-y-0 rounded-e-full"
-        style={{ insetInlineStart: `${done}%`, width: `${ahead}%`, backgroundImage: projected > planned ? STRIPES.over : STRIPES.pace }}
-      />
-      <i className="absolute -inset-y-1 w-0.5 bg-foreground" style={{ insetInlineStart: `calc(${mark}% - 1px)` }} />
-    </div>
-  )
-}
-
-function PaceLegend() {
-  const { t } = useTranslation()
-  const swatch = 'inline-block h-2 w-3.5 rounded-sm'
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground" data-testid="budget-pace-legend">
-      <span className="inline-flex items-center gap-1.5"><i className={cn(swatch, 'bg-primary')} />{t('budgetReport.legendDone')}</span>
-      <span className="inline-flex items-center gap-1.5"><i className={swatch} style={{ backgroundImage: STRIPES.pace }} />{t('budgetReport.legendPace')}</span>
-      <span className="inline-flex items-center gap-1.5"><i className={swatch} style={{ backgroundImage: STRIPES.over }} />{t('budgetReport.legendOver')}</span>
-      <span className="inline-flex items-center gap-1.5"><i className="inline-block h-3.5 w-0.5 bg-foreground" />{t('budgetReport.legendBudget')}</span>
-    </div>
-  )
-}
-
-const PACE_COLS = 'grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-[1fr_6.5rem_6.5rem_8rem_7.5rem] sm:gap-2'
-
-/** The month under way's budgeted spending (ADR 0084): budget, spent so far,
- *  where it closes at its pace, and what can still be spent a day. */
-function PaceTable({ lines, money, onOpen }: { lines: BudgetReportLine[]; money: Money; onOpen: (categoryId: string) => void }) {
-  const { t } = useTranslation()
-  const mobileLabel = 'text-[11px] text-muted-foreground sm:hidden'
-  return (
-    <div data-testid="budget-report-table">
-      <div className={cn(PACE_COLS, 'hidden pb-1 text-[11px] uppercase tracking-wide text-muted-foreground sm:grid')}>
-        <span>{t('budgetReport.outflowAtRisk')}</span>
-        <span className="text-end">{t('budgetReport.colPlanned')}</span>
-        <span className="text-end">{t('budgetReport.colActual')}</span>
-        <span className="text-end">{t('budgetReport.colCloses')}</span>
-        <span className="text-end">{t('budgetReport.colPerDay')}</span>
-      </div>
-      <p className="pb-1 text-[11px] uppercase tracking-wide text-muted-foreground sm:hidden">{t('budgetReport.outflowAtRisk')}</p>
-      <ul className="divide-y divide-dashed divide-border">
-        {byRisk(lines).map((line) => {
-          const planned = Number(line.planned ?? 0)
-          const actual = Number(line.actual)
-          const projected = Number(line.projected ?? line.actual)
-          const diff = projected - planned
-          const kind = line.projection_kind ?? 'none'
-          const allowance = line.daily_allowance == null ? null : Number(line.daily_allowance)
-          return (
-            <li key={line.category_id} data-testid="budget-pace-row">
-              <button
-                type="button"
-                onClick={() => onOpen(line.category_id)}
-                className={cn(
-                  PACE_COLS,
-                  '-mx-2 w-[calc(100%+1rem)] items-start rounded-md px-2 py-2 text-start hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none',
-                )}
-              >
-                <div className="col-span-2 min-w-0 sm:col-span-1">
-                  <p className="font-medium">{line.category_name}</p>
-                  <p className="text-[11px] text-muted-foreground" data-testid="budget-report-sources">
-                    {sources(line, money, t)}
-                  </p>
-                  <PaceBar actual={actual} projected={projected} planned={planned} />
-                </div>
-                <div className="sm:text-end">
-                  <p className={mobileLabel}>{t('budgetReport.colPlanned')}</p>
-                  <p className="tabular-nums">{money(planned)}</p>
-                </div>
-                <div className="text-end">
-                  <p className={mobileLabel}>{t('budgetReport.colActual')}</p>
-                  <p className={cn('font-semibold tabular-nums', actual > planned && 'text-rose-600 dark:text-rose-400')}>{money(actual)}</p>
-                </div>
-                <div className="sm:text-end" data-testid="budget-pace-closes">
-                  <p className={mobileLabel}>{t('budgetReport.colCloses')}</p>
-                  {kind === 'none' && projected === actual && actual < planned ? (
-                    <>
-                      <p className="text-muted-foreground">{t('budgetReport.noProjection')}</p>
-                      <p className="text-[11px] text-muted-foreground">{t('budgetReport.noProjectionHint')}</p>
-                    </>
-                  ) : (
-                    <>
-                      <p
-                        className={cn(
-                          'font-semibold tabular-nums',
-                          diff > 0 ? 'text-rose-600 dark:text-rose-400' : kind === 'pace' && 'text-emerald-700 dark:text-emerald-400',
-                        )}
-                      >
-                        {kind === 'pace' ? '~' : ''}
-                        {money(projected)}
-                      </p>
-                      <p className={cn('text-[11px] tabular-nums', diff > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground')}>
-                        {diff > 0
-                          ? `+${money(diff)}`
-                          : kind === 'scheduled'
-                            ? t('budgetReport.scheduledHint', { amount: money(line.scheduled ?? 0) })
-                            : t('budgetReport.leftOver', { amount: money(-diff) })}
-                      </p>
-                    </>
-                  )}
-                </div>
-                <div className="text-end" data-testid="budget-pace-day">
-                  <p className={mobileLabel}>{t('budgetReport.colPerDay')}</p>
-                  {kind === 'pace' && allowance !== null ? (
-                    <>
-                      <p className={cn('font-semibold tabular-nums', allowance === 0 && 'text-rose-600 dark:text-rose-400')}>
-                        {allowance > 0 ? t('budgetReport.perDayUpTo', { amount: money(allowance) }) : t('budgetReport.perDayNone')}
-                      </p>
-                      <p className="text-[11px] tabular-nums text-muted-foreground">
-                        {t('budgetReport.atPace', { amount: money(line.daily_typical) })}
-                      </p>
-                    </>
-                  ) : (
-                    <p className="text-muted-foreground">—</p>
-                  )}
-                </div>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
-  )
-}
-
-function Table({
-  title,
-  restLabel,
-  lines,
-  money,
-  onOpen,
-  difference = false,
-}: {
-  title: string
-  restLabel?: string
-  lines: BudgetReportLine[]
-  money: Money
-  onOpen: (categoryId: string) => void
-  /** A closed month: what was done minus the budget, an overrun with its sign. */
-  difference?: boolean
-}) {
+/** Every category of the month in one table: the budget, what was done, what
+ *  is left and the share spent, with the bar showing that share. A spending
+ *  category with no budget that spent anyway is over it (ADR 0089). */
+function Table({ lines, money, onOpen }: { lines: BudgetReportLine[]; money: Money; onOpen: (categoryId: string) => void }) {
   const { t } = useTranslation()
   return (
     <div data-testid="budget-report-table">
-      <div className="grid grid-cols-[1fr_6.5rem_6.5rem_6.5rem_3rem] gap-2 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
-        <span>{title}</span>
+      <div className={cn(COLS, 'pb-1 text-[11px] uppercase tracking-wide text-muted-foreground')}>
+        <span>{t('budgetReport.category')}</span>
         <span className="text-end">{t('budgetReport.colPlanned')}</span>
         <span className="text-end">{t('budgetReport.colActual')}</span>
-        <span className="text-end">{restLabel ?? ''}</span>
+        <span className="text-end">{t('budgetReport.colLeft')}</span>
         <span className="text-end">%</span>
       </div>
       <ul className="divide-y divide-dashed divide-border">
         {lines.map((line) => {
           const planned = line.planned === null ? null : Number(line.planned)
           const actual = Number(line.actual)
-          const percent = planned ? Math.round((actual / planned) * 100) : null
-          const over = percent !== null && percent > 100 && line.direction === 'outflow'
+          const outflow = line.direction === 'outflow'
+          const budgeted = planned !== null && planned > 0
+          const percent = budgeted ? Math.round((actual / planned) * 100) : null
+          // Spent with nothing planned is over the budget, a category with a budget past 100%.
+          const over = outflow && (budgeted ? actual > planned : actual > 0)
+          const left = (planned ?? 0) - actual
+          const average = line.average == null ? null : Number(line.average)
+          const notes = [
+            average === null ? null : t('budgets.average', { amount: money(average) }),
+            sources(line, money, t),
+            planned !== null && Number(line.card_planned) > 0
+              ? t('budgetReport.plannedSplit', { accounts: money(planned - Number(line.card_planned)), card: money(line.card_planned) })
+              : null,
+          ].filter(Boolean)
           return (
             <li key={line.category_id}>
               <button
                 type="button"
                 onClick={() => onOpen(line.category_id)}
-                className="-mx-2 grid w-[calc(100%+1rem)] grid-cols-[1fr_6.5rem_6.5rem_6.5rem_3rem] items-start gap-2 rounded-md px-2 py-1.5 text-start hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+                className={cn(
+                  COLS,
+                  '-mx-2 w-[calc(100%+1rem)] items-start rounded-md px-2 py-1.5 text-start hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none',
+                )}
               >
-              <div className="min-w-0">
-                <p className="font-medium">{line.category_name}</p>
-                <p className="text-[11px] text-muted-foreground" data-testid="budget-report-sources">
-                  {sources(line, money, t)}
-                </p>
-                {planned !== null && Number(line.card_planned) > 0 && (
-                  <p className="text-[11px] text-muted-foreground">
-                    {t('budgetReport.plannedSplit', {
-                      accounts: money(planned - Number(line.card_planned)),
-                      card: money(line.card_planned),
-                    })}
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {line.category_name}
+                    {!outflow && <span className="ms-1.5 text-[10px] font-normal text-muted-foreground">{t('budgetReport.inTag')}</span>}
                   </p>
-                )}
-                {percent !== null && (
-                  <div className="mt-1 h-1.5 max-w-sm overflow-hidden rounded bg-muted">
-                    <i
-                      className={cn('block h-full', over ? 'bg-rose-500' : 'bg-emerald-500')}
-                      style={{ width: `${Math.min(percent, 100)}%` }}
-                    />
-                  </div>
-                )}
-              </div>
-              <span className="text-end tabular-nums">{planned === null ? '—' : money(planned)}</span>
-              <span className={cn('text-end font-semibold tabular-nums', over && 'text-rose-600 dark:text-rose-400')}>{money(actual)}</span>
-              {difference && planned !== null ? (
-                <span
-                  className={cn(
-                    'text-end tabular-nums',
-                    actual > planned ? 'font-semibold text-rose-600 dark:text-rose-400' : actual < planned ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground',
+                  <p className="text-[11px] text-muted-foreground" data-testid="budget-report-sources">
+                    {notes.join(' · ')}
+                  </p>
+                  {(percent !== null || over) && (
+                    <div className="mt-1 h-1.5 max-w-sm overflow-hidden rounded bg-muted" aria-hidden="true">
+                      <i
+                        className={cn('block h-full', over ? 'bg-rose-500' : 'bg-emerald-500')}
+                        style={{ width: `${over ? 100 : Math.min(percent ?? 0, 100)}%` }}
+                      />
+                    </div>
                   )}
+                </div>
+                <span className="text-end tabular-nums">{planned === null ? '—' : money(planned)}</span>
+                <span className={cn('text-end font-semibold tabular-nums', over && 'text-rose-600 dark:text-rose-400')}>{money(actual)}</span>
+                <span className={cn('text-end tabular-nums', over ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground')}>
+                  {planned === null && !over ? '' : money(left)}
+                </span>
+                <span
+                  className={cn('text-end tabular-nums', over ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-muted-foreground')}
+                  data-testid={over && percent === null ? 'budget-report-over' : undefined}
                 >
-                  {actual > planned ? '+' : ''}
-                  {money(actual - planned)}
+                  {percent !== null ? `${percent}%` : over ? t('budgetReport.overBudget') : '—'}
                 </span>
-              ) : (
-                <span className="text-end tabular-nums text-muted-foreground">
-                  {planned === null ? '' : money(planned - actual)}
-                </span>
-              )}
-              <span className="text-end tabular-nums text-muted-foreground">{percent === null ? '—' : `${percent}%`}</span>
               </button>
             </li>
           )

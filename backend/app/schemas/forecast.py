@@ -28,17 +28,6 @@ class FlowDirectionEnum(str, Enum):
     OUTFLOW = "outflow"
 
 
-class ProjectionKindEnum(str, Enum):
-    """How a spending category's close of the month under way was projected
-    (ADR 0084): ``pace`` adds its daily habit to what is known to come,
-    ``scheduled`` only what is known to come (a bill, an installment),
-    ``none`` has nothing to add (a purchase now and then)."""
-
-    PACE = "pace"
-    SCHEDULED = "scheduled"
-    NONE = "none"
-
-
 class DetectedRecurringItem(BaseModel):
     merchant_name: str
     normalized_key: str
@@ -369,27 +358,15 @@ class BudgetReportLine(BaseModel):
     actual_accounts: Decimal = Decimal("0")
     actual_card: Decimal = Decimal("0")
     actual: Decimal = Decimal("0")
-    # The month under way, spending only (ADR 0084); None in other months.
-    # ``projected``: what the category is likely to close the month at;
-    # ``scheduled``: of it, what is known to come; ``daily_typical``: its
-    # daily habit, when it has one; ``daily_allowance``: what can still be
-    # spent a day to stay within the budget.
-    projected: Optional[Decimal] = None
-    scheduled: Decimal = Decimal("0")
-    daily_typical: Optional[Decimal] = None
-    daily_allowance: Optional[Decimal] = None
-    projection_kind: Optional[ProjectionKindEnum] = None
+    # What the category usually comes to: the average of the closed months
+    # before this one; None with no history.
+    average: Optional[Decimal] = None
 
 
 class BudgetReportMonth(BaseModel):
     month: date
     # The month under way: what was done counts up to today.
     partial: bool = False
-    # The month under way: days after today, and the projected close of the
-    # budgeted spending (ADR 0084).
-    days_left: Optional[int] = None
-    days_in_month: int = 30
-    projected_outflow: Optional[Decimal] = None
     planned_inflow: Decimal = Decimal("0")
     planned_outflow: Decimal = Decimal("0")
     actual_inflow: Decimal = Decimal("0")
@@ -491,13 +468,8 @@ class BudgetReportCategoryDetail(BaseModel):
     actual_accounts: Decimal = Decimal("0")
     actual_card: Decimal = Decimal("0")
     actual: Decimal = Decimal("0")
-    # As on the report's line (ADR 0084), for the month under way.
-    projected: Optional[Decimal] = None
-    scheduled: Decimal = Decimal("0")
-    daily_typical: Optional[Decimal] = None
-    daily_allowance: Optional[Decimal] = None
-    projection_kind: Optional[ProjectionKindEnum] = None
-    days_left: Optional[int] = None
+    # As on the report's line.
+    average: Optional[Decimal] = None
     expected: list[BudgetDetailExpected] = []
     transactions: list[BudgetDetailTransaction] = []
     history: list[BudgetDetailMonth] = []

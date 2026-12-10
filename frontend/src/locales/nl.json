@@ -5398,10 +5398,6 @@
       "category_suggestions": {
         "label": "Categorieën voorgesteld door de agent",
         "hint": "De agent stelde categorieën voor bij transacties die geen regel ving."
-      },
-      "budget_pace": {
-        "label": "Budgettempo",
-        "hint": "Een categorie gaat in het huidige tempo over haar budget."
       }
     },
     "group": {
@@ -5420,11 +5416,6 @@
     },
     "routine": {
       "detail": "Routine: {{name}}"
-    },
-    "budgetPace": {
-      "title": "{{name}}: boven het tempo",
-      "detail": "Sluit op ~{{projected}} van {{budget}} · tot {{allowance}}/dag",
-      "detailNoRoom": "Sluit op ~{{projected}} van {{budget}} · geen ruimte meer"
     }
   },
   "accessLog": {
@@ -5669,11 +5660,6 @@
     "unbudgeted": "Buiten het budget",
     "unbudgetedHint": "in categorieën zonder budget",
     "empty": "Geen budget en niets uitgegeven deze maand.",
-    "inflow": "Inkomsten",
-    "outflow": "Uitgaven",
-    "unbudgetedTitle": "Zonder budget (toch uitgegeven)",
-    "restIn": "Nog te ontvangen",
-    "restOut": "Over",
     "colPlanned": "Budget",
     "colActual": "Werkelijk",
     "plannedSplit": "budget: {{accounts}} van de rekeningen · {{card}} met kaart",
@@ -5735,36 +5721,9 @@
       "doneTitle": "Al binnen ({{count}})",
       "billOf": "afschrift {{month}}",
       "reportingDate": "telt op {{date}}",
-      "historyHint": "Klik op een maand om de transacties erachter te zien.",
-      "paceCloses": "Sluit op {{amount}}",
-      "scheduledCloses": "Sluit op {{amount}} met wat gepland staat",
-      "paceHow": "{{actual}} tot nu + {{daily}}/dag × {{days}} dagen + {{scheduled}} gepland",
-      "paceHowNoScheduled": "{{actual}} tot nu + {{daily}}/dag × {{days}} dagen",
-      "scheduledHow": "{{actual}} tot nu + {{scheduled}} gepland",
-      "allowance": "Om binnen het budget te blijven: tot {{amount}}/dag de komende {{days}} dagen",
-      "noRoom": "Geen ruimte meer in het budget voor de komende {{days}} dagen"
+      "historyHint": "Klik op een maand om de transacties erachter te zien."
     },
     "openHint": "Klik op een categorie om het budget en de transacties achter het werkelijke bedrag te zien.",
-    "usedOfMonth": "{{percent}}% van het budget · {{elapsed}}% van de maand",
-    "closesAt": "Sluit op",
-    "closesOver": "{{amount}} boven het budget",
-    "closesUnder": "{{amount}} onder het budget",
-    "outflowByOverrun": "Uitgaven · grootste overschrijdingen eerst",
-    "colDifference": "Verschil",
-    "outflowAtRisk": "Uitgaven · risico eerst",
-    "colCloses": "Sluit op",
-    "colPerDay": "Per dag",
-    "noProjection": "geen prognose",
-    "noProjectionHint": "eenmalige aankopen",
-    "scheduledHint": "{{amount}} gepland",
-    "leftOver": "{{amount}} over",
-    "perDayUpTo": "tot {{amount}}/dag",
-    "perDayNone": "geen ruimte meer",
-    "atPace": "tempo {{amount}}/dag",
-    "legendDone": "Werkelijk",
-    "legendPace": "Prognose in het huidige tempo",
-    "legendOver": "Prognose boven het budget",
-    "legendBudget": "Budget",
     "colAverage": "Gem. 6m",
     "heatLegend": "Boven het budget:",
     "heat": {
@@ -5772,7 +5731,9 @@
       "mid": "5–20%",
       "high": "meer dan 20%"
     },
-    "averageHint": "* lopende maand · het gemiddelde telt alleen afgesloten maanden"
+    "averageHint": "* lopende maand · het gemiddelde telt alleen afgesloten maanden",
+    "colLeft": "Over",
+    "overBudget": "overschreden"
   },
   "incomeConsumption": {
     "intro": "Leef je binnen wat je verdient, en wordt het beter of slechter? Hier telt een kaartaankoop op de dag van aankoop, en een aankoop in termijnen telt die dag in zijn geheel.",

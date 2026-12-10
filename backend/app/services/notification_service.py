@@ -49,7 +49,6 @@ logger = logging.getLogger(__name__)
 CONNECTION_ERROR: NotificationKind = "connection_error"
 RECURRING_FAILED: NotificationKind = "recurring_failed"
 BUDGET_THRESHOLD: NotificationKind = "budget_threshold"
-BUDGET_PACE: NotificationKind = "budget_pace"
 FLAG_OVERDUE: NotificationKind = "flag_overdue"
 RECONCILIATION_PENDING: NotificationKind = "reconciliation_pending"
 CATEGORY_SUGGESTIONS: NotificationKind = "category_suggestions"
@@ -86,8 +85,6 @@ class _Kind:
 _KINDS: dict[NotificationKind, _Kind] = {
     CONNECTION_ERROR: _Kind(),
     BUDGET_THRESHOLD: _Kind(ModuleId.BUDGETS, writers=False),
-    # A spending category on its way past the budget (ADR 0084).
-    BUDGET_PACE: _Kind(ModuleId.BUDGETS, writers=False),
     RECURRING_FAILED: _Kind(ModuleId.RECURRING),
     FLAG_OVERDUE: _Kind(ModuleId.TRANSACTIONS),
     RECONCILIATION_PENDING: _Kind(ModuleId.RULES),
@@ -117,7 +114,7 @@ _RECURRING_GRACE = timedelta(days=2)
 #: budgets: each threshold is told once a month.
 _REMIND_AFTER = timedelta(days=7)
 #: Budget kinds are told once a month, never reminded.
-_TOLD_ONCE_A_MONTH = (BUDGET_THRESHOLD, BUDGET_PACE)
+_TOLD_ONCE_A_MONTH = (BUDGET_THRESHOLD,)
 #: How long what is past stays on the page.
 _KEEP_RESOLVED = timedelta(days=90)
 
@@ -615,77 +612,6 @@ async def _check_budgets(session: AsyncSession, workspace: Workspace) -> None:
                     )
                 )
     await _reconcile(session, workspace.id, BUDGET_THRESHOLD, wanted)
-
-
-#: The pace is told from this day of the month: earlier, a few purchases
-#: weigh too much on what is left of it.
-PACE_FROM_DAY = 7
-#: Past the budget by at least this share of it, and this much, to be told.
-PACE_OVER_SHARE = Decimal("0.05")
-PACE_OVER_MIN = Decimal("10")
-#: Told again in the same month when the projection is worse by another step
-#: of this share of the budget.
-PACE_STEP = Decimal("0.25")
-
-
-async def _check_budget_pace(session: AsyncSession, workspace: Workspace) -> None:
-    """A spending category whose month, at its usual pace, closes past its
-    budget (ADR 0084), while what was spent is still within it: once
-    spent, the threshold says it. One that was told stays told while it is
-    still headed past the budget at all, so a day back near the line does not
-    tell it again; it is told again when the projection is worse by another
-    ``PACE_STEP``."""
-    from app.services.budget_report_service import build_budget_report
-    from app.services.fx_rate_service import stored_rates_only
-
-    today = app_today()
-    month = today.replace(day=1)
-    wanted: list[_Wanted] = []
-    recipients = (
-        await _recipients(session, workspace.id, BUDGET_PACE)
-        if _has(workspace, BUDGET_PACE) and today.day >= PACE_FROM_DAY
-        else []
-    )
-    if recipients:
-        told = set(
-            await session.scalars(
-                select(Notification.dedup_key).where(
-                    Notification.workspace_id == workspace.id,
-                    Notification.kind == BUDGET_PACE,
-                    Notification.resolved_at.is_(None),
-                )
-            )
-        )
-        with stored_rates_only():
-            report = await build_budget_report(session, workspace.id, reference_date=today)
-        current = report.months[-1]
-        for line in current.lines:
-            planned, projected = line.planned, line.projected
-            if (
-                planned is None
-                or planned <= 0
-                or projected is None
-                or line.daily_typical is None
-                or line.actual >= planned
-            ):
-                continue
-            key = f"{BUDGET_PACE}:{line.category_id}:{month.isoformat()}"
-            over = projected - planned
-            bar = Decimal("0") if key in told else max(planned * PACE_OVER_SHARE, PACE_OVER_MIN)
-            if over <= bar:
-                continue
-            step = int(over / planned / PACE_STEP)
-            data = {
-                "category_id": str(line.category_id),
-                "name": line.category_name,
-                "month": month.isoformat(),
-                "projected": str(projected),
-                "budget": str(planned),
-                "allowance": str(line.daily_allowance) if line.daily_allowance is not None else None,
-                "currency": report.currency,
-            }
-            wanted.extend(_Wanted(user_id, key, data, newest=f"{step:04d}") for user_id in recipients)
-    await _reconcile(session, workspace.id, BUDGET_PACE, wanted)
 
 
 # --- Reminders, matches and invoices ----------------------------------------
@@ -1260,7 +1186,6 @@ _CHECKS = (
     _check_connections,
     _check_recurring,
     _check_budgets,
-    _check_budget_pace,
     _check_flags,
     _check_reconciliation,
     _check_category_suggestions,

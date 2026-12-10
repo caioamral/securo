@@ -5411,10 +5411,6 @@
       "category_suggestions": {
         "label": "Catégories suggérées par l'agent",
         "hint": "L'agent a suggéré des catégories pour des transactions qu'aucune règle n'a couvertes."
-      },
-      "budget_pace": {
-        "label": "Rythme du budget",
-        "hint": "Une catégorie dépassera son budget au rythme actuel."
       }
     },
     "group": {
@@ -5435,11 +5431,6 @@
     },
     "routine": {
       "detail": "Routine : {{name}}"
-    },
-    "budgetPace": {
-      "title": "{{name}} : au-dessus du rythme",
-      "detail": "Clôture à ~{{projected}} sur {{budget}} · jusqu’à {{allowance}}/jour",
-      "detailNoRoom": "Clôture à ~{{projected}} sur {{budget}} · plus de marge"
     }
   },
   "accessLog": {
@@ -5693,11 +5684,6 @@
     "unbudgeted": "Hors budget",
     "unbudgetedHint": "dans des catégories sans budget",
     "empty": "Aucun budget et rien dépensé ce mois-ci.",
-    "inflow": "Revenus",
-    "outflow": "Dépenses",
-    "unbudgetedTitle": "Sans budget (dépensé quand même)",
-    "restIn": "Reste à recevoir",
-    "restOut": "Reste",
     "colPlanned": "Budgété",
     "colActual": "Réel",
     "plannedSplit": "budget : {{accounts}} par les comptes · {{card}} par carte",
@@ -5759,36 +5745,9 @@
       "doneTitle": "Déjà passés ({{count}})",
       "billOf": "relevé {{month}}",
       "reportingDate": "compte le {{date}}",
-      "historyHint": "Cliquez sur un mois pour voir les transactions qui le composent.",
-      "paceCloses": "Clôture à {{amount}}",
-      "scheduledCloses": "Clôture à {{amount}} avec ce qui est prévu",
-      "paceHow": "{{actual}} à ce jour + {{daily}}/jour × {{days}} jours + {{scheduled}} prévu",
-      "paceHowNoScheduled": "{{actual}} à ce jour + {{daily}}/jour × {{days}} jours",
-      "scheduledHow": "{{actual}} à ce jour + {{scheduled}} prévu",
-      "allowance": "Pour tenir le budget : jusqu’à {{amount}}/jour pendant les {{days}} prochains jours",
-      "noRoom": "Plus de marge dans le budget pour les {{days}} prochains jours"
+      "historyHint": "Cliquez sur un mois pour voir les transactions qui le composent."
     },
     "openHint": "Cliquez sur une catégorie pour voir le budget et les transactions derrière le réalisé.",
-    "usedOfMonth": "{{percent}} % du budget · {{elapsed}} % du mois",
-    "closesAt": "Clôture à",
-    "closesOver": "{{amount}} au-dessus du budget",
-    "closesUnder": "{{amount}} sous le budget",
-    "outflowByOverrun": "Dépenses · plus gros dépassements d’abord",
-    "colDifference": "Écart",
-    "outflowAtRisk": "Dépenses · à risque d’abord",
-    "colCloses": "Clôture à",
-    "colPerDay": "Par jour",
-    "noProjection": "sans projection",
-    "noProjectionHint": "achats ponctuels",
-    "scheduledHint": "{{amount}} prévu",
-    "leftOver": "reste {{amount}}",
-    "perDayUpTo": "jusqu’à {{amount}}/jour",
-    "perDayNone": "plus de marge",
-    "atPace": "rythme {{amount}}/jour",
-    "legendDone": "Réalisé",
-    "legendPace": "Projection au rythme actuel",
-    "legendOver": "Projection au-dessus du budget",
-    "legendBudget": "Budget",
     "colAverage": "Moyenne 6 m",
     "heatLegend": "Au-dessus du budget :",
     "heat": {
@@ -5796,7 +5755,9 @@
       "mid": "5–20 %",
       "high": "plus de 20 %"
     },
-    "averageHint": "* mois en cours · la moyenne ne compte que les mois clos"
+    "averageHint": "* mois en cours · la moyenne ne compte que les mois clos",
+    "colLeft": "Reste",
+    "overBudget": "dépassé"
   },
   "incomeConsumption": {
     "intro": "Vivez-vous selon vos moyens, et cela s'améliore-t-il ou se dégrade-t-il ? Ici, un achat par carte compte le jour où il a été fait, et un achat en plusieurs fois compte en entier ce jour-là.",
