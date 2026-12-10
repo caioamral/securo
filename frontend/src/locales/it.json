@@ -5837,7 +5837,13 @@
     },
     "averageHint": "* mese in corso · la media conta solo i mesi chiusi",
     "colLeft": "Resta",
-    "overBudget": "sforato"
+    "overBudget": "sforato",
+    "incomeTitle": "Entrate",
+    "expenseTitle": "Uscite",
+    "colExpected": "Previsto",
+    "colReceived": "Ricevuto",
+    "colToReceive": "Da ricevere",
+    "aboveExpected": "sopra il previsto"
   },
   "incomeConsumption": {
     "intro": "Stai vivendo entro quello che guadagni, e la situazione migliora o peggiora? Qui un acquisto con carta conta il giorno in cui è stato fatto, e un acquisto a rate conta per intero quel giorno.",

@@ -5837,7 +5837,13 @@
     },
     "averageHint": "* mês em curso · a média considera só meses fechados",
     "colLeft": "Resta",
-    "overBudget": "estourado"
+    "overBudget": "estourado",
+    "incomeTitle": "Receitas",
+    "expenseTitle": "Despesas",
+    "colExpected": "Previsto",
+    "colReceived": "Recebido",
+    "colToReceive": "A receber",
+    "aboveExpected": "acima do previsto"
   },
   "incomeConsumption": {
     "intro": "Você está vivendo dentro do que ganha, e isso está melhorando ou piorando? Aqui a compra no cartão conta no dia em que foi feita, e a compra parcelada conta inteira nesse dia.",
