@@ -101,3 +101,9 @@ def test_the_guide_asks_for_every_value_the_blueprint_prompts_for():
     for key, entry in _env().items():
         if entry.get("sync") is False:
             assert f"`{key}`" in guide, key
+
+
+def test_a_merge_does_not_deploy():
+    """Changes are tried locally first and published by hand (the guide's update flow)."""
+    assert _web()["autoDeployTrigger"] == "off"
+    assert "Manual Deploy" in GUIDE.read_text()

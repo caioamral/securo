@@ -16,7 +16,10 @@ services:
     dockerfilePath: ./deploy/single/Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
-    autoDeployTrigger: commit
+    # No deploy on every merge: a change is tried on a local install first and
+    # published with Manual Deploy (the guide's update flow), which also spares
+    # the free plan's build minutes.
+    autoDeployTrigger: "off"
     envVars:
       # Supabase's session pooler, with postgresql:// changed to
       # postgresql+asyncpg:// (the guide shows where to find it).
