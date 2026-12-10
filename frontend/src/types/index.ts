@@ -1660,6 +1660,8 @@ export interface RecurringTransaction {
   category_lines?: TransactionCategoryLine[]
   /** `detected` when Securo created it from a pattern in the transactions (ADR 0077); null when a person made it. */
   source?: 'detected' | null
+  /** The asset this bill pays into (ADR 0091). */
+  asset_id?: string | null
 }
 
 // Read-only price-change projections. Derived from linked transaction
@@ -1971,6 +1973,8 @@ export interface Asset {
   transaction_count: number
   /** What the transactions linked to the asset paid in, less what came back from it (ADR 0090). */
   contributed_amount?: number | null
+  /** What the contract commits to in all, in the asset's currency (ADR 0091). */
+  committed_amount?: number | null
   /** Sold holdings only: average buy and sell price, cost of what was sold and what it brought in. */
   average_buy_price?: number | null
   average_sell_price?: number | null
@@ -3805,4 +3809,34 @@ export interface AssetContributions {
   contributed_amount: number
   total: number
   items: AssetContribution[]
+  /** The asset's committed amount, and what it leaves after what was paid and
+   *  what the linked bills still pay; null when either is not known (ADR 0091). */
+  committed_amount?: number | null
+  uncovered?: number | null
+  recurring?: AssetRecurring[]
+  /** What the linked bills still pay up to their end dates; null with no bill. */
+  remaining?: number | null
+  /** A linked bill has no end date, so what is left is not known. */
+  open_ended?: boolean
+  next_date?: string | null
+  next_amount?: number | null
+  last_date?: string | null
+}
+
+/** A recurring transaction linked to the asset it pays into (ADR 0091). */
+export interface AssetRecurring {
+  recurring_id: string
+  description: string
+  /** As the bill has it, in its own currency. */
+  amount: number
+  currency: string
+  type: 'debit' | 'credit' | string
+  frequency: string
+  next_date: string | null
+  end_date: string | null
+  last_date: string | null
+  /** Null for a bill with no end date. */
+  remaining_count: number | null
+  remaining: number | null
+  is_active: boolean
 }

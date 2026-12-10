@@ -61,8 +61,10 @@ class AssetCreate(BaseModel):
     # médio model, consistent with the transaction ledger). When omitted, the
     # service seeds the buy at the live quote ("bought at market now").
     unit_price: Optional[Decimal] = None
+    # What the contract commits to in all (ADR 0091), in the asset's currency.
+    committed_amount: Optional[Decimal] = None
 
-    @field_validator("purchase_price", "sell_price", "current_value")
+    @field_validator("purchase_price", "sell_price", "current_value", "committed_amount")
     @classmethod
     def bound_amounts(cls, value: Optional[Decimal], info: ValidationInfo) -> Optional[Decimal]:
         return _bounded_asset_amount(value, info.field_name or "amount")
@@ -118,8 +120,9 @@ class AssetUpdate(BaseModel):
     group_id: Optional[uuid.UUID] = None
     ticker: Optional[str] = None
     ticker_exchange: Optional[str] = None
+    committed_amount: Optional[Decimal] = None
 
-    @field_validator("purchase_price", "sell_price")
+    @field_validator("purchase_price", "sell_price", "committed_amount")
     @classmethod
     def bound_amounts(cls, value: Optional[Decimal], info: ValidationInfo) -> Optional[Decimal]:
         return _bounded_asset_amount(value, info.field_name or "amount")
@@ -190,6 +193,8 @@ class AssetRead(BaseModel):
     # What the transactions linked to the asset paid in, less what came back
     # from it, in the asset's currency (ADR 0090). Null while nothing is linked.
     contributed_amount: Optional[float] = None
+    # What the contract commits to in all (ADR 0091); null when not given.
+    committed_amount: Optional[float] = None
     # Closed holdings only (is_sold), on list and single reads: what the
     # sold units cost (`sold_cost`) and brought in after sell fees
     # (`sale_proceeds`), and the average buy and sell price per unit, in the
@@ -602,3 +607,42 @@ class AssetContributionsRead(BaseModel):
     #: opening_amount + contributed_amount
     total: float
     items: list[AssetContributionRead]
+    #: The asset's committed amount (ADR 0091), and what it leaves after what
+    #: was paid and what the linked bills still pay; null when either is not
+    #: known (no committed amount, or a bill without an end date).
+    committed_amount: Optional[float] = None
+    uncovered: Optional[float] = None
+    recurring: list["AssetRecurringRead"] = []
+    #: What the linked bills still pay up to their end dates; null with no
+    #: bill linked. A bill with no end date is left out and sets open_ended.
+    remaining: Optional[float] = None
+    open_ended: bool = False
+    next_date: Optional[_date] = None
+    next_amount: Optional[float] = None
+    #: The last occurrence of the bills that end; null when one has no end.
+    last_date: Optional[_date] = None
+
+
+class AssetRecurringLink(BaseModel):
+    recurring_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
+
+
+class AssetRecurringRead(BaseModel):
+    recurring_id: uuid.UUID
+    description: str
+    #: As the bill has it, in its own currency.
+    amount: float
+    currency: str
+    type: str
+    frequency: str
+    next_date: Optional[_date] = None
+    end_date: Optional[_date] = None
+    last_date: Optional[_date] = None
+    #: Occurrences still to come and what they pay in the asset's currency;
+    #: null for a bill with no end date.
+    remaining_count: Optional[int] = None
+    remaining: Optional[float] = None
+    is_active: bool
+
+
+AssetContributionsRead.model_rebuild()

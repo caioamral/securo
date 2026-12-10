@@ -122,6 +122,12 @@ class Asset(Base):
     contributed_amount: Mapped[Optional[Decimal]] = mapped_column(
         Numeric(precision=15, scale=2), nullable=True
     )
+    # What the contract commits to in all, in the asset's currency: a
+    # consortium's letter, a property's price, a fund's committed capital
+    # (ADR 0091). Optional; shown against what was paid and what is left.
+    committed_amount: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(precision=15, scale=2), nullable=True
+    )
 
     values: Mapped[list["AssetValue"]] = relationship(back_populates="asset", cascade="all, delete-orphan")
     transactions: Mapped[list["AssetTransaction"]] = relationship(

@@ -11,9 +11,12 @@ const api = vi.hoisted(() => ({
     contributions: vi.fn(),
     linkContributions: vi.fn(),
     unlinkContribution: vi.fn(),
+    linkRecurring: vi.fn(),
+    unlinkRecurring: vi.fn(),
     list: vi.fn(),
   },
   transactions: { list: vi.fn() },
+  recurring: { list: vi.fn() },
 }))
 vi.mock('@/lib/api', () => api)
 
@@ -91,6 +94,96 @@ describe('AssetContributionsSection', () => {
     expect(await screen.findByText('PARCELA 12/80')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: t('assets.contributions.link') })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: t('assets.contributions.unlink') })).not.toBeInTheDocument()
+  })
+})
+
+describe('Scheduled installments (ADR 0091)', () => {
+  const withBills: AssetContributions = {
+    ...summary,
+    committed_amount: 80000,
+    uncovered: 52000,
+    remaining: 15000,
+    open_ended: false,
+    next_date: '2027-01-10',
+    next_amount: 1500,
+    last_date: '2027-10-10',
+    recurring: [
+      {
+        recurring_id: 'rec1', description: 'PARCELA CONSORCIO', amount: 1500, currency: 'BRL',
+        type: 'debit', frequency: 'monthly', next_date: '2027-01-10', end_date: '2027-10-10',
+        last_date: '2027-10-10', remaining_count: 10, remaining: 15000, is_active: true,
+      },
+    ],
+  }
+  const date = (value: string) => new Date(value + 'T00:00:00').toLocaleDateString('en-US')
+  const monthYear = (value: string) =>
+    new Date(value + 'T00:00:00').toLocaleDateString('en-US', { month: '2-digit', year: 'numeric' })
+
+  it('tells what was paid of the contract, what is left, the next and the last installment', async () => {
+    api.assets.contributions.mockResolvedValue(withBills)
+    renderWithProviders(<AssetContributionsSection asset={consortium} canWrite {...props} />)
+
+    const line = await screen.findByTestId('asset-commitment-summary')
+    expect(line).toHaveTextContent(t('assets.commitments.paidOf', { paid: brl(13000), committed: brl(80000) }))
+    expect(line).toHaveTextContent(t('assets.commitments.left', { amount: brl(15000) }))
+    expect(line).toHaveTextContent(t('assets.commitments.next', { amount: brl(1500), date: date('2027-01-10') }))
+    expect(line).toHaveTextContent(t('assets.commitments.last', { date: monthYear('2027-10-10') }))
+    expect(line).toHaveTextContent(t('assets.commitments.unscheduled', { amount: brl(52000) }))
+
+    const [row] = screen.getAllByTestId('asset-recurring-row')
+    expect(row).toHaveTextContent('PARCELA CONSORCIO')
+    expect(row).toHaveTextContent(
+      t('assets.commitments.billLeft', { n: 10, date: date('2027-01-10'), last: monthYear('2027-10-10') }),
+    )
+  })
+
+  it('says what is left is unknown when an installment has no end date', async () => {
+    api.assets.contributions.mockResolvedValue({
+      ...withBills, committed_amount: null, uncovered: null, open_ended: true, last_date: null,
+      recurring: [{ ...withBills.recurring![0], end_date: null, last_date: null, remaining_count: null, remaining: null }],
+    })
+    renderWithProviders(<AssetContributionsSection asset={consortium} canWrite {...props} />)
+
+    const line = await screen.findByTestId('asset-commitment-summary')
+    expect(line).toHaveTextContent(t('assets.commitments.leftOpen'))
+    expect(line).not.toHaveTextContent(t('assets.commitments.last', { date: monthYear('2027-10-10') }))
+    expect(screen.getByTestId('asset-recurring-row')).toHaveTextContent(
+      t('assets.commitments.billOpenEnded', { date: date('2027-01-10') }),
+    )
+  })
+
+  it('links the active recurring transactions picked in the dialog', async () => {
+    api.assets.contributions.mockResolvedValue(summary)
+    api.recurring.list.mockResolvedValue([
+      { id: 'rec1', description: 'PARCELA CONSORCIO', amount: 1500, currency: 'BRL', is_active: true, next_occurrence: '2027-01-10', end_date: '2027-10-10', asset_id: null },
+      { id: 'rec2', description: 'NETFLIX', amount: 55, currency: 'BRL', is_active: false, next_occurrence: '2027-01-05', end_date: null, asset_id: null },
+    ])
+    api.assets.linkRecurring.mockResolvedValue(withBills)
+    const { user } = renderWithProviders(<AssetContributionsSection asset={consortium} canWrite {...props} />)
+
+    expect(await screen.findByText(t('assets.commitments.empty'))).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: t('assets.commitments.link') }))
+    expect(await screen.findByRole('checkbox')).toBeInTheDocument()
+    // A stopped bill is not offered.
+    expect(screen.queryByText('NETFLIX')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: t('assets.commitments.linkSelected', { n: 1 }) }))
+    await waitFor(() => expect(api.assets.linkRecurring).toHaveBeenCalledWith('cons', ['rec1']))
+  })
+
+  it('unlinks a recurring transaction, and offers no changes to a viewer', async () => {
+    api.assets.contributions.mockResolvedValue(withBills)
+    api.assets.unlinkRecurring.mockResolvedValue(summary)
+    const { user, unmount } = renderWithProviders(<AssetContributionsSection asset={consortium} canWrite {...props} />)
+
+    await user.click(await screen.findByRole('button', { name: t('assets.commitments.unlink') }))
+    await waitFor(() => expect(api.assets.unlinkRecurring).toHaveBeenCalledWith('cons', 'rec1'))
+    unmount()
+
+    renderWithProviders(<AssetContributionsSection asset={consortium} canWrite={false} {...props} />)
+    expect(await screen.findByTestId('asset-recurring-row')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: t('assets.commitments.link') })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: t('assets.commitments.unlink') })).not.toBeInTheDocument()
   })
 })
 

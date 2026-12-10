@@ -257,6 +257,9 @@ def _asset_to_read(
         contributed_amount=(
             float(asset.contributed_amount) if asset.contributed_amount is not None else None
         ),
+        committed_amount=(
+            float(asset.committed_amount) if asset.committed_amount is not None else None
+        ),
     )
 
 
@@ -1059,6 +1062,7 @@ async def create_asset(
         growth_frequency=data.growth_frequency,
         growth_start_date=data.growth_start_date,
         maturity_date=data.maturity_date,
+        committed_amount=data.committed_amount,
         is_archived=data.is_archived,
         position=data.position,
         group_id=data.group_id,

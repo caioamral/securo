@@ -40,6 +40,7 @@ from app.schemas.asset import (
     AssetArchiveBatchResponse,
     AssetBuyCreate,
     AssetContributionsLink,
+    AssetRecurringLink,
     AssetContributionsRead,
     AssetCreate,
     AssetPriceRefreshResult,
@@ -940,6 +941,47 @@ async def unlink_asset_contribution(
     asset = await _contribution_asset(session, ctx, asset_id)
     try:
         await asset_contribution_service.unlink(session, ctx.workspace.id, asset, transaction_id)
+    except LookupError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    result = await asset_contribution_service.summary(session, asset)
+    await session.commit()
+    return result
+
+
+@router.post("/{asset_id}/recurring", response_model=AssetContributionsRead)
+async def link_asset_recurring(
+    asset_id: uuid.UUID,
+    data: AssetRecurringLink,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Link recurring transactions to the asset, with what they already paid (ADR 0091)."""
+    asset = await _contribution_asset(session, ctx, asset_id)
+    try:
+        await asset_contribution_service.link_recurring(
+            session, ctx.workspace.id, asset, data.recurring_ids
+        )
+    except asset_contribution_service.ContributionError as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
+    except LookupError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    result = await asset_contribution_service.summary(session, asset)
+    await session.commit()
+    return result
+
+
+@router.delete("/{asset_id}/recurring/{recurring_id}", response_model=AssetContributionsRead)
+async def unlink_asset_recurring(
+    asset_id: uuid.UUID,
+    recurring_id: uuid.UUID,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    asset = await _contribution_asset(session, ctx, asset_id)
+    try:
+        await asset_contribution_service.unlink_recurring(
+            session, ctx.workspace.id, asset, recurring_id
+        )
     except LookupError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
     result = await asset_contribution_service.summary(session, asset)
