@@ -16,7 +16,7 @@ function day(iso: string): Date {
 }
 
 /**
- * What is free to spend until the end of the month (ADR 0084): the money in the
+ * What is free to spend until the end of the month (ADR 0085): the money in the
  * accounts less the card bills due, the recurring bills still to pay and what the
  * goals set aside. Cash basis, read from the same figures as the Cash report.
  */

@@ -5411,6 +5411,10 @@
       "category_suggestions": {
         "label": "Categorías sugeridas por el agente",
         "hint": "El agente sugirió categorías para transacciones que ninguna regla cubrió."
+      },
+      "budget_pace": {
+        "label": "Ritmo del presupuesto",
+        "hint": "Una categoría superará su presupuesto al ritmo actual."
       }
     },
     "group": {
@@ -5431,6 +5435,11 @@
     },
     "routine": {
       "detail": "Rutina: {{name}}"
+    },
+    "budgetPace": {
+      "title": "{{name}}: por encima del ritmo",
+      "detail": "Cierra en ~{{projected}} de {{budget}} · hasta {{allowance}}/día",
+      "detailNoRoom": "Cierra en ~{{projected}} de {{budget}} · sin margen"
     }
   },
   "accessLog": {
@@ -5750,9 +5759,44 @@
       "doneTitle": "Ya entraron ({{count}})",
       "billOf": "factura {{month}}",
       "reportingDate": "cuenta el {{date}}",
-      "historyHint": "Haz clic en un mes para ver las transacciones que lo forman."
+      "historyHint": "Haz clic en un mes para ver las transacciones que lo forman.",
+      "paceCloses": "Cierra en {{amount}}",
+      "scheduledCloses": "Cierra en {{amount}} con lo programado",
+      "paceHow": "{{actual}} hasta hoy + {{daily}}/día × {{days}} días + {{scheduled}} programado",
+      "paceHowNoScheduled": "{{actual}} hasta hoy + {{daily}}/día × {{days}} días",
+      "scheduledHow": "{{actual}} hasta hoy + {{scheduled}} programado",
+      "allowance": "Para no pasarte: hasta {{amount}}/día los próximos {{days}} días",
+      "noRoom": "Sin margen en el presupuesto para los próximos {{days}} días"
     },
-    "openHint": "Haz clic en una categoría para ver lo presupuestado y las transacciones detrás de lo realizado."
+    "openHint": "Haz clic en una categoría para ver lo presupuestado y las transacciones detrás de lo realizado.",
+    "usedOfMonth": "{{percent}}% del presupuesto · {{elapsed}}% del mes",
+    "closesAt": "Cierra en",
+    "closesOver": "{{amount}} por encima del presupuesto",
+    "closesUnder": "{{amount}} por debajo del presupuesto",
+    "outflowByOverrun": "Gastos · mayores desvíos primero",
+    "colDifference": "Diferencia",
+    "outflowAtRisk": "Gastos · en riesgo primero",
+    "colCloses": "Cierra en",
+    "colPerDay": "Por día",
+    "noProjection": "sin proyección",
+    "noProjectionHint": "compras puntuales",
+    "scheduledHint": "{{amount}} programado",
+    "leftOver": "sobran {{amount}}",
+    "perDayUpTo": "hasta {{amount}}/día",
+    "perDayNone": "sin margen",
+    "atPace": "ritmo {{amount}}/día",
+    "legendDone": "Realizado",
+    "legendPace": "Proyección al ritmo actual",
+    "legendOver": "Proyección por encima del presupuesto",
+    "legendBudget": "Presupuesto",
+    "colAverage": "Media 6m",
+    "heatLegend": "Por encima del presupuesto:",
+    "heat": {
+      "low": "hasta 5%",
+      "mid": "5–20%",
+      "high": "más de 20%"
+    },
+    "averageHint": "* mes en curso · la media cuenta solo meses cerrados"
   },
   "incomeConsumption": {
     "intro": "¿Estás viviendo dentro de lo que ganas, y eso mejora o empeora? Aquí una compra con tarjeta cuenta el día en que se hizo, y una compra a plazos cuenta entera ese día.",

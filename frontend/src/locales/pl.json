@@ -5558,6 +5558,10 @@
       "category_suggestions": {
         "label": "Kategorie sugerowane przez agenta",
         "hint": "Agent zasugerował kategorie dla transakcji, których nie objęła żadna reguła."
+      },
+      "budget_pace": {
+        "label": "Tempo budżetu",
+        "hint": "Kategoria w obecnym tempie przekroczy budżet."
       }
     },
     "group": {
@@ -5580,6 +5584,11 @@
     },
     "routine": {
       "detail": "Rutyna: {{name}}"
+    },
+    "budgetPace": {
+      "title": "{{name}}: powyżej tempa",
+      "detail": "Zamknie się na ~{{projected}} z {{budget}} · do {{allowance}}/dzień",
+      "detailNoRoom": "Zamknie się na ~{{projected}} z {{budget}} · brak zapasu"
     }
   },
   "accessLog": {
@@ -5906,9 +5915,44 @@
       "doneTitle": "Już zaksięgowane ({{count}})",
       "billOf": "wyciąg {{month}}",
       "reportingDate": "liczone na {{date}}",
-      "historyHint": "Kliknij miesiąc, aby zobaczyć transakcje, z których się składa."
+      "historyHint": "Kliknij miesiąc, aby zobaczyć transakcje, z których się składa.",
+      "paceCloses": "Zamknie się na {{amount}}",
+      "scheduledCloses": "Zamknie się na {{amount}} z zaplanowanymi",
+      "paceHow": "{{actual}} do dziś + {{daily}}/dzień × {{days}} dni + {{scheduled}} zaplanowane",
+      "paceHowNoScheduled": "{{actual}} do dziś + {{daily}}/dzień × {{days}} dni",
+      "scheduledHow": "{{actual}} do dziś + {{scheduled}} zaplanowane",
+      "allowance": "Aby zmieścić się w budżecie: do {{amount}}/dzień przez następne {{days}} dni",
+      "noRoom": "Brak zapasu w budżecie na następne {{days}} dni"
     },
-    "openHint": "Kliknij kategorię, aby zobaczyć budżet i transakcje składające się na wykonanie."
+    "openHint": "Kliknij kategorię, aby zobaczyć budżet i transakcje składające się na wykonanie.",
+    "usedOfMonth": "{{percent}}% budżetu · {{elapsed}}% miesiąca",
+    "closesAt": "Zamknie się na",
+    "closesOver": "{{amount}} ponad budżet",
+    "closesUnder": "{{amount}} poniżej budżetu",
+    "outflowByOverrun": "Wydatki · największe przekroczenia najpierw",
+    "colDifference": "Różnica",
+    "outflowAtRisk": "Wydatki · zagrożone najpierw",
+    "colCloses": "Zamknie się na",
+    "colPerDay": "Dziennie",
+    "noProjection": "bez prognozy",
+    "noProjectionHint": "zakupy jednorazowe",
+    "scheduledHint": "{{amount}} zaplanowane",
+    "leftOver": "zostaje {{amount}}",
+    "perDayUpTo": "do {{amount}}/dzień",
+    "perDayNone": "brak zapasu",
+    "atPace": "tempo {{amount}}/dzień",
+    "legendDone": "Wykonanie",
+    "legendPace": "Prognoza w obecnym tempie",
+    "legendOver": "Prognoza ponad budżet",
+    "legendBudget": "Budżet",
+    "colAverage": "Średnia 6 m",
+    "heatLegend": "Ponad budżet:",
+    "heat": {
+      "low": "do 5%",
+      "mid": "5–20%",
+      "high": "ponad 20%"
+    },
+    "averageHint": "* bieżący miesiąc · średnia liczy tylko zamknięte miesiące"
   },
   "incomeConsumption": {
     "intro": "Czy żyjesz w granicach tego, co zarabiasz, i czy jest lepiej, czy gorzej? Tu zakup kartą liczy się w dniu zakupu, a zakup na raty liczy się w całości w tym dniu.",

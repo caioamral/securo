@@ -119,7 +119,7 @@ async def get_free_to_spend(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
-    """What is free to spend until the end of the month (ADR 0084): the money in
+    """What is free to spend until the end of the month (ADR 0085): the money in
     the accounts less the card bills due, the commitments still to come and the
     goals' monthly reserve. Built from the cash plan, on a cash basis."""
     return await free_to_spend_service.build_free_to_spend(session, ctx.workspace.id, ctx.user_id)

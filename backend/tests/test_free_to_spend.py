@@ -1,4 +1,4 @@
-"""Free to spend until the end of the month (ADR 0084): cash basis, from the cash plan."""
+"""Free to spend until the end of the month (ADR 0085): cash basis, from the cash plan."""
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal

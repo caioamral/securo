@@ -5396,6 +5396,10 @@
       "category_suggestions": {
         "label": "エージェントが提案したカテゴリ",
         "hint": "どのルールにも一致しなかった取引に、エージェントがカテゴリを提案しました。"
+      },
+      "budget_pace": {
+        "label": "予算のペース",
+        "hint": "現在のペースでカテゴリーが予算を超えそうです。"
       }
     },
     "group": {
@@ -5414,6 +5418,11 @@
     },
     "routine": {
       "detail": "ルーティン: {{name}}"
+    },
+    "budgetPace": {
+      "title": "{{name}}: ペース超過",
+      "detail": "着地見込み ~{{projected}} / {{budget}} · 1日{{allowance}}まで",
+      "detailNoRoom": "着地見込み ~{{projected}} / {{budget}} · 余裕なし"
     }
   },
   "accessLog": {
@@ -5724,9 +5733,44 @@
       "doneTitle": "計上済み（{{count}}）",
       "billOf": "請求 {{month}}",
       "reportingDate": "{{date}} に計上",
-      "historyHint": "月をクリックすると、その内訳の取引を確認できます。"
+      "historyHint": "月をクリックすると、その内訳の取引を確認できます。",
+      "paceCloses": "着地見込み {{amount}}",
+      "scheduledCloses": "予定分を含めて着地見込み {{amount}}",
+      "paceHow": "今日まで{{actual}} + 1日{{daily}} × {{days}}日 + 予定{{scheduled}}",
+      "paceHowNoScheduled": "今日まで{{actual}} + 1日{{daily}} × {{days}}日",
+      "scheduledHow": "今日まで{{actual}} + 予定{{scheduled}}",
+      "allowance": "予算内に収めるには: 残り{{days}}日、1日{{amount}}まで",
+      "noRoom": "残り{{days}}日、予算に余裕がありません"
     },
-    "openHint": "カテゴリをクリックすると、予算と実績の元になった取引を確認できます。"
+    "openHint": "カテゴリをクリックすると、予算と実績の元になった取引を確認できます。",
+    "usedOfMonth": "予算の{{percent}}% · 月の{{elapsed}}%",
+    "closesAt": "着地見込み",
+    "closesOver": "予算を{{amount}}超過",
+    "closesUnder": "予算より{{amount}}少ない",
+    "outflowByOverrun": "支出 · 超過の大きい順",
+    "colDifference": "差額",
+    "outflowAtRisk": "支出 · リスクの高い順",
+    "colCloses": "着地見込み",
+    "colPerDay": "1日あたり",
+    "noProjection": "見込みなし",
+    "noProjectionHint": "単発の購入",
+    "scheduledHint": "{{amount}} 予定",
+    "leftOver": "{{amount}} 残る",
+    "perDayUpTo": "1日{{amount}}まで",
+    "perDayNone": "余裕なし",
+    "atPace": "ペース 1日{{amount}}",
+    "legendDone": "実績",
+    "legendPace": "現在のペースでの見込み",
+    "legendOver": "予算超過の見込み",
+    "legendBudget": "予算",
+    "colAverage": "6か月平均",
+    "heatLegend": "予算超過:",
+    "heat": {
+      "low": "5%まで",
+      "mid": "5–20%",
+      "high": "20%超"
+    },
+    "averageHint": "* 進行中の月 · 平均は締まった月のみ"
   },
   "incomeConsumption": {
     "intro": "収入の範囲で暮らせていますか？それは良くなっていますか、悪くなっていますか？ここではカードの買い物は購入した日に、分割払いの買い物はその日に全額で数えます。",

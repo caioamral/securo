@@ -5411,6 +5411,10 @@
       "category_suggestions": {
         "label": "Categorias sugeridas pelo agente",
         "hint": "O agente sugeriu categorias para transações que nenhuma regra pegou."
+      },
+      "budget_pace": {
+        "label": "Ritmo do orçamento",
+        "hint": "Uma categoria vai passar do orçamento no ritmo atual."
       }
     },
     "group": {
@@ -5431,6 +5435,11 @@
     },
     "routine": {
       "detail": "Rotina: {{name}}"
+    },
+    "budgetPace": {
+      "title": "{{name}}: acima do ritmo",
+      "detail": "Fecha em ~{{projected}} de {{budget}} · até {{allowance}}/dia",
+      "detailNoRoom": "Fecha em ~{{projected}} de {{budget}} · sem folga"
     }
   },
   "accessLog": {
@@ -5750,9 +5759,44 @@
       "doneTitle": "Já entraram ({{count}})",
       "billOf": "fatura {{month}}",
       "reportingDate": "competência {{date}}",
-      "historyHint": "Clique num mês para ver as transações que formaram o valor."
+      "historyHint": "Clique num mês para ver as transações que formaram o valor.",
+      "paceCloses": "Fecha em {{amount}}",
+      "scheduledCloses": "Fecha em {{amount}} com o que está agendado",
+      "paceHow": "{{actual}} até hoje + {{daily}}/dia × {{days}} dias + {{scheduled}} agendado",
+      "paceHowNoScheduled": "{{actual}} até hoje + {{daily}}/dia × {{days}} dias",
+      "scheduledHow": "{{actual}} até hoje + {{scheduled}} agendado",
+      "allowance": "Para caber no orçado: até {{amount}}/dia nos próximos {{days}} dias",
+      "noRoom": "Sem folga no orçado para os próximos {{days}} dias"
     },
-    "openHint": "Clique numa categoria para ver o que foi orçado e as transações por trás do realizado."
+    "openHint": "Clique numa categoria para ver o que foi orçado e as transações por trás do realizado.",
+    "usedOfMonth": "{{percent}}% do orçado · {{elapsed}}% do mês",
+    "closesAt": "Fecha em",
+    "closesOver": "{{amount}} acima do orçado",
+    "closesUnder": "{{amount}} abaixo do orçado",
+    "outflowByOverrun": "Despesas · maiores estouros primeiro",
+    "colDifference": "Diferença",
+    "outflowAtRisk": "Despesas · em risco primeiro",
+    "colCloses": "Fecha em",
+    "colPerDay": "Por dia",
+    "noProjection": "sem projeção",
+    "noProjectionHint": "compras pontuais",
+    "scheduledHint": "{{amount}} agendado",
+    "leftOver": "sobram {{amount}}",
+    "perDayUpTo": "até {{amount}}/dia",
+    "perDayNone": "sem folga",
+    "atPace": "ritmo {{amount}}/dia",
+    "legendDone": "Realizado",
+    "legendPace": "Projeção no ritmo atual",
+    "legendOver": "Projeção acima do orçado",
+    "legendBudget": "Orçado",
+    "colAverage": "Média 6m",
+    "heatLegend": "Acima do orçado:",
+    "heat": {
+      "low": "até 5%",
+      "mid": "5–20%",
+      "high": "mais de 20%"
+    },
+    "averageHint": "* mês em curso · a média considera só meses fechados"
   },
   "incomeConsumption": {
     "intro": "Você está vivendo dentro do que ganha, e isso está melhorando ou piorando? Aqui a compra no cartão conta no dia em que foi feita, e a compra parcelada conta inteira nesse dia.",

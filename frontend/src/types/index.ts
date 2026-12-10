@@ -3205,6 +3205,7 @@ export type AppNotificationKind =
   | 'connection_error'
   | 'recurring_failed'
   | 'budget_threshold'
+  | 'budget_pace'
   | 'flag_overdue'
   | 'reconciliation_pending'
   | 'category_suggestions'
@@ -3262,6 +3263,18 @@ export type AppNotification = {
         threshold: number
         actual: string
         budget: string
+        currency: string
+      }
+    }
+  | {
+      kind: 'budget_pace'
+      data: {
+        category_id: string
+        name: string
+        month: string
+        projected: string
+        budget: string
+        allowance: string | null
         currency: string
       }
     }
@@ -3429,7 +3442,7 @@ export interface CashPlanDoneLine {
   items?: CashPlanSheetItem[]
 }
 
-/** What is free to spend until the end of the month, on a cash basis (ADR 0084). */
+/** What is free to spend until the end of the month, on a cash basis (ADR 0085). */
 export interface FreeToSpend {
   workspace_id: string
   currency: string
@@ -3485,11 +3498,26 @@ export interface BudgetReportLine {
   actual_accounts: string
   actual_card: string
   actual: string
+  /** The month under way, spending only (ADR 0084); absent in other months. */
+  projected?: string | null
+  scheduled?: string
+  daily_typical?: string | null
+  daily_allowance?: string | null
+  projection_kind?: BudgetProjectionKind | null
 }
+
+/** How a category's close of the month under way was projected (ADR 0084):
+ *  `pace` adds its daily habit to what is known to come, `scheduled` only
+ *  what is known to come, `none` has nothing to add. */
+export type BudgetProjectionKind = 'pace' | 'scheduled' | 'none'
 
 export interface BudgetReportMonth {
   month: string
   partial: boolean
+  /** The month under way: days after today and the projected close of the budgeted spending. */
+  days_left?: number | null
+  days_in_month?: number
+  projected_outflow?: string | null
   planned_inflow: string
   planned_outflow: string
   actual_inflow: string
@@ -3563,6 +3591,13 @@ export interface BudgetReportCategoryDetail {
   actual_accounts: string
   actual_card: string
   actual: string
+  /** The month under way, spending only (ADR 0084); absent in other months. */
+  projected?: string | null
+  scheduled?: string
+  daily_typical?: string | null
+  daily_allowance?: string | null
+  projection_kind?: BudgetProjectionKind | null
+  days_left?: number | null
   expected: BudgetDetailExpected[]
   transactions: BudgetDetailTransaction[]
   history: { month: string; planned: string | null; actual: string }[]
