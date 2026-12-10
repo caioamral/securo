@@ -1,4 +1,4 @@
-# 0093. Income and spending apart in the budget report
+# 0094. Income and spending apart in the budget report
 
 - Status: Accepted
 - Date: 2026-12-10
