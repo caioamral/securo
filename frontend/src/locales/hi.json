@@ -1583,6 +1583,16 @@
     "darkMode": "डार्क मोड"
   },
   "budgets": {
+    "selectMonths": "एक या अधिक महीने चुनें",
+    "onlyCurrentMonth": "केवल वर्तमान",
+    "nextMonthsPreset": "अगले {{count}}",
+    "showMonths": "चुने हुए देखें ({{count}})",
+    "monthsRange": "{{from}} – {{to}} ({{count}})",
+    "multiDescription": "हर बदलाव केवल संपादित महीने पर लागू होता है।",
+    "undoRepeat": "दोहराव पूर्ववत करें",
+    "periodTotal": "कुल",
+    "repeatForward": "दोहराएँ",
+    "repeatForwardFor": "{{month}} का {{category}} अगले महीनों में दोहराएँ",
     "spending": "खर्च",
     "spendingDescription": "इसमें लंबित और अनुमानित खर्च शामिल हैं।",
     "spendingError": "खर्च लोड नहीं हो सका।",

@@ -1583,6 +1583,16 @@
     "darkMode": "深色模式"
   },
   "budgets": {
+    "selectMonths": "选择一个或多个月份",
+    "onlyCurrentMonth": "仅当前月",
+    "nextMonthsPreset": "未来{{count}}个月",
+    "showMonths": "查看所选（{{count}}）",
+    "monthsRange": "{{from}} – {{to}}（{{count}}）",
+    "multiDescription": "每次更改仅适用于所编辑的月份。",
+    "undoRepeat": "撤销重复",
+    "periodTotal": "合计",
+    "repeatForward": "重复",
+    "repeatForwardFor": "将{{month}}的{{category}}重复到之后的月份",
     "spending": "支出",
     "spendingDescription": "包含待结算和预计支出。",
     "spendingError": "无法加载支出数据。",

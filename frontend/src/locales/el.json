@@ -1583,6 +1583,16 @@
     "reimbursementUnlinked": "Χωρίς σύνδεση"
   },
   "budgets": {
+    "selectMonths": "Επιλέξτε έναν ή περισσότερους μήνες",
+    "onlyCurrentMonth": "Μόνο ο τρέχων",
+    "nextMonthsPreset": "Επόμενοι {{count}}",
+    "showMonths": "Προβολή επιλεγμένων ({{count}})",
+    "monthsRange": "{{from}} – {{to}} ({{count}})",
+    "multiDescription": "Κάθε αλλαγή ισχύει μόνο για τον μήνα που επεξεργάζεστε.",
+    "undoRepeat": "Αναίρεση επανάληψης",
+    "periodTotal": "Σύνολο",
+    "repeatForward": "Επανάληψη",
+    "repeatForwardFor": "Επανάληψη {{category}} από {{month}} στους επόμενους μήνες",
     "spending": "Δαπάνες",
     "spendingDescription": "Περιλαμβάνει εκκρεμείς και προβλεπόμενες δαπάνες.",
     "spendingError": "Δεν ήταν δυνατή η φόρτωση των δαπανών.",

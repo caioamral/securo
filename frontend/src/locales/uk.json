@@ -1606,6 +1606,16 @@
     "darkMode": "Темний режим"
   },
   "budgets": {
+    "selectMonths": "Виберіть один або кілька місяців",
+    "onlyCurrentMonth": "Лише поточний",
+    "nextMonthsPreset": "Наступні {{count}}",
+    "showMonths": "Показати вибрані ({{count}})",
+    "monthsRange": "{{from}} – {{to}} ({{count}})",
+    "multiDescription": "Кожна зміна діє лише на редагований місяць.",
+    "undoRepeat": "Скасувати повтор",
+    "periodTotal": "Разом",
+    "repeatForward": "Повторити",
+    "repeatForwardFor": "Повторити {{category}} за {{month}} у наступних місяцях",
     "spending": "Витрати",
     "spendingDescription": "Включає очікувані та прогнозовані витрати.",
     "spendingError": "Не вдалося завантажити витрати.",

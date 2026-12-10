@@ -1589,6 +1589,16 @@
     "darkMode": "Mode sombre"
   },
   "budgets": {
+    "selectMonths": "Sélectionnez un ou plusieurs mois",
+    "onlyCurrentMonth": "Mois en cours",
+    "nextMonthsPreset": "{{count}} prochains",
+    "showMonths": "Afficher la sélection ({{count}})",
+    "monthsRange": "{{from}} – {{to}} ({{count}})",
+    "multiDescription": "Chaque modification ne vaut que pour le mois modifié.",
+    "undoRepeat": "Annuler la répétition",
+    "periodTotal": "Total",
+    "repeatForward": "Répéter",
+    "repeatForwardFor": "Répéter {{category}} de {{month}} sur les mois suivants",
     "spending": "Dépenses",
     "spendingDescription": "Inclut les dépenses en attente et prévisionnelles.",
     "spendingError": "Impossible de charger les dépenses.",

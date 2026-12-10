@@ -178,3 +178,35 @@ function planLimitChange({
   }
   return [{ type: 'create', data: { category_id: categoryId, amount, month, is_recurring: false } }]
 }
+
+export type MonthOnlyOperation =
+  | Exclude<BudgetOperation, { type: 'delete' }>
+  | { type: 'clear'; data: { category_id: string; month: string } }
+
+/**
+ * The calls that give `categoryId` a limit in `month` (`YYYY-MM-01`) and in no
+ * other month, for the side-by-side editor. A recurring series is left running:
+ * the month gets its own override, and clearing it stores a zero override.
+ */
+export function planMonthOnlyChange({
+  categoryId,
+  amount,
+  cardAmount,
+  current,
+  month,
+}: {
+  categoryId: string
+  amount: number
+  cardAmount: number
+  current: Budget | undefined
+  month: string
+}): MonthOnlyOperation[] {
+  const currentAmount = current ? budgetDisplayAmount(current) : 0
+  const currentCard = current && currentAmount > 0 ? budgetDisplayCard(current) : 0
+  if (currentAmount === amount && currentCard === cardAmount) return []
+  if (current && !current.is_recurring) {
+    return [{ type: 'update', id: current.id, data: { amount, card_amount: cardAmount } }]
+  }
+  if (amount === 0) return [{ type: 'clear', data: { category_id: categoryId, month } }]
+  return [{ type: 'create', data: { category_id: categoryId, amount, card_amount: cardAmount, month, is_recurring: false } }]
+}

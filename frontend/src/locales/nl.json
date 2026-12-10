@@ -1585,6 +1585,16 @@
     "darkMode": "Donkere modus"
   },
   "budgets": {
+    "selectMonths": "Kies een of meer maanden",
+    "onlyCurrentMonth": "Alleen huidige",
+    "nextMonthsPreset": "Volgende {{count}}",
+    "showMonths": "Selectie tonen ({{count}})",
+    "monthsRange": "{{from}} – {{to}} ({{count}})",
+    "multiDescription": "Elke wijziging geldt alleen voor de bewerkte maand.",
+    "undoRepeat": "Herhalen ongedaan maken",
+    "periodTotal": "Totaal",
+    "repeatForward": "Herhalen",
+    "repeatForwardFor": "{{category}} van {{month}} herhalen in de volgende maanden",
     "spending": "Uitgaven",
     "spendingDescription": "Inclusief openstaande en verwachte uitgaven.",
     "spendingError": "Uitgaven konden niet worden geladen.",

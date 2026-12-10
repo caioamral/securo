@@ -31,6 +31,8 @@ const MONTHS: Month[][] = [
 
 interface MonthPickerProps {
   selectedMonth?: Date
+  /** Several highlighted months; takes the place of `selectedMonth`. */
+  selectedMonths?: Date[]
   onMonthSelect?: (date: Date) => void
   locale?: Locale
   className?: string
@@ -40,13 +42,14 @@ interface MonthPickerProps {
 
 function MonthPicker({
   selectedMonth,
+  selectedMonths,
   onMonthSelect,
   locale,
   className,
   minDate,
   maxDate,
 }: MonthPickerProps) {
-  const initialYear = selectedMonth?.getFullYear() ?? new Date().getFullYear()
+  const initialYear = (selectedMonths?.[0] ?? selectedMonth)?.getFullYear() ?? new Date().getFullYear()
   const [menuYear, setMenuYear] = React.useState<number>(initialYear)
 
   const selectedYear = selectedMonth?.getFullYear()
@@ -92,7 +95,9 @@ function MonthPicker({
             <tr key={`row-${rIdx}`} className="flex w-full mt-2 gap-1">
               {monthRow.map((m) => {
                 const monthDate = new Date(menuYear, m.number, 1)
-                const isSelected = selectedYear === menuYear && selectedMonthIdx === m.number
+                const isSelected = selectedMonths
+                  ? selectedMonths.some((date) => date.getFullYear() === menuYear && date.getMonth() === m.number)
+                  : selectedYear === menuYear && selectedMonthIdx === m.number
 
                 let isDisabled = false
                 if (minDate) {
@@ -119,6 +124,7 @@ function MonthPicker({
                     <button
                       type="button"
                       disabled={isDisabled}
+                      aria-pressed={selectedMonths ? isSelected : undefined}
                       onClick={() => onMonthSelect?.(monthDate)}
                       className={cn(
                         'h-full w-full rounded-lg text-sm capitalize transition-colors flex items-center justify-center cursor-pointer',
