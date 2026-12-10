@@ -119,6 +119,15 @@ describe('HabitsOverview', () => {
     expect(screen.getByText('UBER TRIP')).toBeInTheDocument()
   })
 
+  it('keeps a habit hidden when it comes back from the API under the same key', async () => {
+    localStorage.setItem('securo.cardRecurring.hidden.ws-1', JSON.stringify(['uber:habit']))
+    renderWithProviders(<HabitsOverview />)
+
+    expect(await screen.findByText('CAFETERIA GRAO')).toBeInTheDocument()
+    expect(screen.queryByText('UBER TRIP')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: t('cardRecurring.showHidden', { count: 1 }) })).toBeInTheDocument()
+  })
+
   it('says what a habit is when there is none', async () => {
     api.recurring.cardDetected.mockResolvedValue(response([]))
     renderWithProviders(<HabitsOverview />)
