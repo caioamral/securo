@@ -191,3 +191,4 @@ Passos para verificar, e quais testes foram rodados.
 ### Merge
 
 - Quando o mantenedor pedir o merge, use sempre **squash**, com o título da PR como título do commit. O GitHub exclui a branch mergeada sozinho.
+- Depois do merge, remova o que você criou localmente: as worktrees (`git worktree remove`) e as branches locais (`git branch -D`), incluindo as de capturas de tela. A branch remota o GitHub já exclui. Não apague nada que você não criou.

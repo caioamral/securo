@@ -98,6 +98,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-10 · [#67](https://github.com/caioamral/securo/pull/67) · Contributor rules: clean up after a merge.** The pull request rules in `AGENTS.md` now ask contributors and their coding agents to remove the local worktrees and branches they created once a pull request is merged. No change to the app.
+
 **2026-12-10 · [#62](https://github.com/caioamral/securo/pull/62) · Single container: the whole app in one service.** A new image, `deploy/single/Dockerfile`, runs the API, the frontend it serves, and the Celery worker and beat in one container, so Securo can live on a host that runs a single service, with Postgres and Redis outside. It applies the migrations on start, runs tasks one at a time, and starts the worker and its beat again together if either stops, so a job is never scheduled twice. About 370 MiB at rest. The Compose setup is unchanged.
 
 **2026-12-10 · [#63](https://github.com/caioamral/securo/pull/63) · Budget vs. actual: income and spending apart.** The month shows income and spending in separate tables, each with its own totals and colors. Income reads Expected, Received and To receive, and going past what was expected shows as "above expected" in blue instead of a negative balance; spending keeps Budgeted, Actual and Left, with "over" in red when it passes the budget or has none.
