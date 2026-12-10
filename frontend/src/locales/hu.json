@@ -6033,6 +6033,12 @@
     "sortName": "Név",
     "sortLast": "Utolsó vásárlás",
     "notThis": "Nem ez",
-    "hiddenNote": "Az elrejtett sorokat csak ez a böngésző őrzi."
+    "hiddenNote": "Az elrejtett sorokat csak ez a böngésző őrzi.",
+    "trendUp": "+{{pct}}% 3 hónap alatt",
+    "trendDown": "−{{pct}}% 3 hónap alatt",
+    "trendFlat": "Stabil",
+    "sparkLabel": "Havi kiadás, az elmúlt 12 hónap",
+    "growingTitle": "Legjobban növekvő szokások",
+    "growingNote": "Az utolsó 3 lezárt hónap az előző 3-mal szemben."
   }
 }

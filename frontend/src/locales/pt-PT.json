@@ -6058,6 +6058,12 @@
     "sortName": "Nome",
     "sortLast": "Última compra",
     "notThis": "Não é isto",
-    "hiddenNote": "As linhas ocultas ficam guardadas só neste navegador."
+    "hiddenNote": "As linhas ocultas ficam guardadas só neste navegador.",
+    "trendUp": "+{{pct}}% em 3 meses",
+    "trendDown": "−{{pct}}% em 3 meses",
+    "trendFlat": "Estável",
+    "sparkLabel": "Gasto por mês, últimos 12 meses",
+    "growingTitle": "Hábitos que mais cresceram",
+    "growingNote": "Últimos 3 meses fechados contra os 3 anteriores."
   }
 }

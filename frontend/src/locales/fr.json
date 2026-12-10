@@ -6059,6 +6059,12 @@
     "sortName": "Nom",
     "sortLast": "Dernier achat",
     "notThis": "Pas ça",
-    "hiddenNote": "Les lignes masquées ne sont conservées que dans ce navigateur."
+    "hiddenNote": "Les lignes masquées ne sont conservées que dans ce navigateur.",
+    "trendUp": "+{{pct}} % en 3 mois",
+    "trendDown": "−{{pct}} % en 3 mois",
+    "trendFlat": "Stable",
+    "sparkLabel": "Dépense par mois, 12 derniers mois",
+    "growingTitle": "Habitudes en plus forte hausse",
+    "growingNote": "3 derniers mois complets contre les 3 précédents."
   }
 }

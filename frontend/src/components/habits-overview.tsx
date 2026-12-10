@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { EyeOff, RotateCcw } from 'lucide-react'
+import { EyeOff, RotateCcw, TrendingDown, TrendingUp } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { CategoryBreakdownCard } from '@/components/category-breakdown-card'
@@ -17,6 +17,39 @@ import type { CardRecurringItem } from '@/types'
 
 type Filter = 'all' | 'confirmed' | 'emerging'
 type Sort = 'value' | 'name' | 'last'
+
+/** A trend under this many percent, either way, reads as stable. */
+const STABLE_BELOW = 5
+/** The block of habits that grew shows those up by at least this much. */
+const GROWING_FROM = 10
+
+/** Twelve months of spending as a small line; the last (unfinished) month is dashed. */
+function Sparkline({ series, label }: { series: { total: string }[]; label: string }) {
+  const values = series.map((p) => Number(p.total))
+  const max = Math.max(...values, 1)
+  const w = 96
+  const h = 28
+  const pt = (v: number, i: number) =>
+    `${((i / Math.max(values.length - 1, 1)) * w).toFixed(1)},${(h - 2 - (v / max) * (h - 4)).toFixed(1)}`
+  const done = values.slice(0, -1).map(pt).join(' ')
+  const last = values.length > 1 ? [pt(values[values.length - 2], values.length - 2), pt(values[values.length - 1], values.length - 1)].join(' ') : ''
+  return (
+    <svg
+      role="img"
+      aria-label={label}
+      data-testid="habit-spark"
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      className="text-muted-foreground"
+    >
+      <polyline points={done} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      {last && (
+        <polyline points={last} fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 2" />
+      )}
+    </svg>
+  )
+}
 
 const dayMonth = (iso: string, locale: string) =>
   new Date(iso + 'T00:00:00').toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })
@@ -75,6 +108,15 @@ export function HabitsOverview() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [counted, categories, t])
 
+  const growing = useMemo(
+    () =>
+      counted
+        .filter((i) => i.trend_pct != null && Number(i.trend_pct) >= GROWING_FROM)
+        .sort((a, b) => Number(b.trend_pct) - Number(a.trend_pct))
+        .slice(0, 3),
+    [counted],
+  )
+
   const hiddenCount = habits.filter((i) => hidden.has(i.key)).length
   const visible = useMemo(() => {
     const rows = habits.filter(
@@ -100,6 +142,28 @@ export function HabitsOverview() {
     if (next.has(item.key)) next.delete(item.key)
     else next.add(item.key)
     if (!habits.some((i) => next.has(i.key))) setShowHidden(false)
+  }
+
+  const trendTag = (item: CardRecurringItem) => {
+    const pct = Number(item.trend_pct)
+    const abs = Math.abs(pct).toFixed(0)
+    const flat = Math.abs(pct) < STABLE_BELOW
+    return (
+      <span
+        data-testid="habit-trend"
+        className={cn(
+          'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+          flat
+            ? 'bg-muted text-muted-foreground'
+            : pct > 0
+              ? 'bg-rose-50 text-rose-700 dark:bg-rose-900/40 dark:text-rose-200'
+              : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200',
+        )}
+      >
+        {!flat && (pct > 0 ? <TrendingUp size={11} aria-hidden /> : <TrendingDown size={11} aria-hidden />)}
+        {flat ? t('habits.trendFlat') : pct > 0 ? t('habits.trendUp', { pct: abs }) : t('habits.trendDown', { pct: abs })}
+      </span>
+    )
   }
 
   const row = (item: CardRecurringItem) => {
@@ -145,6 +209,7 @@ export function HabitsOverview() {
                 {item.maturity === 'emerging' ? t('habits.emerging') : t('habits.confirmed')}
               </span>
             )}
+            {item.is_active && item.trend_pct != null && trendTag(item)}
             {item.is_platform && (
               <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-200">
                 {t('habits.platform')}
@@ -177,6 +242,11 @@ export function HabitsOverview() {
             </ul>
           )}
         </div>
+        {(item.monthly_series?.length ?? 0) > 1 && (
+          <div className="hidden sm:block self-center">
+            <Sparkline series={item.monthly_series!} label={t('habits.sparkLabel')} />
+          </div>
+        )}
         <div className="text-right min-w-36">
           <p className="font-semibold tabular-nums" data-testid="habit-monthly">
             {t('cardRecurring.perMonth', { amount: money(item.monthly_cost, item.currency) })}
@@ -237,6 +307,25 @@ export function HabitsOverview() {
               </p>
             )}
           </div>
+
+          {growing.length > 0 && (
+            <section className="max-w-2xl rounded-xl border border-border bg-card p-4 shadow-sm" data-testid="habit-growing">
+              <h3 className="text-sm font-semibold text-foreground">{t('habits.growingTitle')}</h3>
+              <p className="text-xs text-muted-foreground">{t('habits.growingNote')}</p>
+              <ul className="mt-2 space-y-1">
+                {growing.map((i) => (
+                  <li key={i.key} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="min-w-0 truncate">
+                      {i.display_name || i.platform_name || i.merchant_names[0] || i.brand}
+                    </span>
+                    <span className="shrink-0 font-semibold tabular-nums text-rose-600 dark:text-rose-300">
+                      {t('habits.trendUp', { pct: Number(i.trend_pct).toFixed(0) })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {data.unconverted_currencies.length > 0 && (
             <p className="text-xs text-amber-600">

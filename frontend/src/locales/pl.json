@@ -6215,6 +6215,12 @@
     "sortName": "Nazwa",
     "sortLast": "Ostatni zakup",
     "notThis": "To nie to",
-    "hiddenNote": "Ukryte wiersze są zapisane tylko w tej przeglądarce."
+    "hiddenNote": "Ukryte wiersze są zapisane tylko w tej przeglądarce.",
+    "trendUp": "+{{pct}}% w 3 miesiące",
+    "trendDown": "−{{pct}}% w 3 miesiące",
+    "trendFlat": "Stabilnie",
+    "sparkLabel": "Wydatki miesięcznie, ostatnie 12 miesięcy",
+    "growingTitle": "Nawyki, które urosły najbardziej",
+    "growingNote": "Ostatnie 3 pełne miesiące wobec 3 poprzednich."
   }
 }

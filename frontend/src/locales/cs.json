@@ -6265,6 +6265,12 @@
     "sortName": "Název",
     "sortLast": "Poslední nákup",
     "notThis": "Není to ono",
-    "hiddenNote": "Skryté řádky se ukládají jen v tomto prohlížeči."
+    "hiddenNote": "Skryté řádky se ukládají jen v tomto prohlížeči.",
+    "trendUp": "+{{pct}} % za 3 měsíce",
+    "trendDown": "−{{pct}} % za 3 měsíce",
+    "trendFlat": "Stabilní",
+    "sparkLabel": "Výdaje za měsíc, posledních 12 měsíců",
+    "growingTitle": "Zvyky, které nejvíc vzrostly",
+    "growingNote": "Poslední 3 uzavřené měsíce proti 3 předchozím."
   }
 }

@@ -40,6 +40,7 @@ from app.schemas.forecast import (
     CardRecurringItem,
     CardRecurringKindEnum,
     CardRecurringMaturityEnum,
+    CardRecurringMonth,
     CardRecurringResponse,
 )
 from app.services import display_name_service
@@ -435,6 +436,41 @@ def _merge_price_changes(
     return plans
 
 
+def _month_start(year: int, month: int, back: int) -> tuple[int, int]:
+    """The (year, month) ``back`` months before the given one."""
+    index = year * 12 + (month - 1) - back
+    return index // 12, index % 12 + 1
+
+
+def _monthly_series(
+    rows: list[tuple[Transaction, Decimal]], today: date
+) -> tuple[list[CardRecurringMonth], Optional[Decimal]]:
+    """A habit's last twelve calendar months, and its trend.
+
+    The trend compares the last three complete months with the three before
+    them; the month in progress is out of it, as it would always look low. It
+    is None when the earlier three months hold no spending (a young habit).
+    """
+    totals: dict[tuple[int, int], tuple[Decimal, int]] = {}
+    for tx, amount in rows:
+        key = (tx.date.year, tx.date.month)
+        spent, count = totals.get(key, (Decimal("0"), 0))
+        totals[key] = (spent + amount, count + 1)
+    months = [_month_start(today.year, today.month, back) for back in range(11, -1, -1)]
+    series = [
+        CardRecurringMonth(
+            month=f"{y:04d}-{m:02d}",
+            total=totals.get((y, m), (Decimal("0"), 0))[0].quantize(Decimal("0.01")),
+            count=totals.get((y, m), (Decimal("0"), 0))[1],
+        )
+        for y, m in months
+    ]
+    last = sum((p.total for p in series[8:11]), Decimal("0"))  # the three complete months
+    before = sum((p.total for p in series[5:8]), Decimal("0"))
+    trend = ((last - before) / before * 100).quantize(Decimal("0.1")) if before > 0 else None
+    return series, trend
+
+
 def _names_by_frequency(rows: list[tuple[Transaction, Decimal]]) -> list[str]:
     """The lines the bank printed, the most frequent first (the name shown)."""
     counts = Counter(tx.description for tx, _ in rows if tx.description)
@@ -539,6 +575,9 @@ def _item(
         if kind == CardRecurringKindEnum.SUBSCRIPTION and not variable
         else (None, None)
     )
+    series, trend = (
+        _monthly_series(rows, today) if kind == CardRecurringKindEnum.HABIT else ([], None)
+    )
     return CardRecurringItem(
         key=key,
         brand=brand,
@@ -570,6 +609,8 @@ def _item(
         ),
         is_platform=kind == CardRecurringKindEnum.HABIT and brand in PLATFORM_BRANDS,
         young=young,
+        monthly_series=series,
+        trend_pct=trend,
         category_totals=_category_totals(rows) if kind == CardRecurringKindEnum.HABIT else [],
     )
 

@@ -134,4 +134,26 @@ describe('HabitsOverview', () => {
 
     expect(await screen.findByText(t('habits.none'))).toBeInTheDocument()
   })
+
+  it('shows each habit\'s trend and a block with the ones that grew the most', async () => {
+    const series = Array.from({ length: 12 }, (_, n) => ({ month: `2026-${String(n + 1).padStart(2, '0')}`, total: String(10 * (n + 1)), count: 1 }))
+    api.recurring.cardDetected.mockResolvedValue(response([
+      habit({ trend_pct: '18.4', monthly_series: series }),
+      habit({ key: 'padaria:habit', brand: 'padaria', merchant_names: ['PADARIA CENTRAL'], trend_pct: '2.0', monthly_series: series }),
+      habit({ key: 'cinema:habit', brand: 'cinema', merchant_names: ['CINEMA'], trend_pct: '-30.0', monthly_series: series }),
+      emerging,
+    ]))
+    renderWithProviders(<HabitsOverview />)
+    await screen.findAllByTestId('habit-row')
+
+    const tags = screen.getAllByTestId('habit-trend').map((x) => x.textContent)
+    expect(tags).toContain(t('habits.trendUp', { pct: '18' }))
+    expect(tags).toContain(t('habits.trendDown', { pct: '30' }))
+    expect(tags).toContain(t('habits.trendFlat'))
+    expect(screen.getAllByTestId('habit-spark')).toHaveLength(3)
+    const growing = within(screen.getByTestId('habit-growing'))
+    expect(growing.getByText('UBER TRIP')).toBeInTheDocument()
+    expect(growing.queryByText('CINEMA')).not.toBeInTheDocument()
+    expect(growing.queryByText('PADARIA CENTRAL')).not.toBeInTheDocument()
+  })
 })

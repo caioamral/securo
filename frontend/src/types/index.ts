@@ -1531,6 +1531,10 @@ export interface CardRecurringItem {
   young?: boolean
   /** Habits only: what each category took of it, largest first. */
   category_totals?: { category_id: string | null; amount: string }[]
+  /** Habits only: the last twelve calendar months, oldest first. */
+  monthly_series?: { month: string; total: string; count: number }[]
+  /** Habits only: last 3 complete months against the 3 before, in percent. */
+  trend_pct?: string | null
 }
 
 export interface InstallmentPurchase {
