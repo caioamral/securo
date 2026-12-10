@@ -55,7 +55,7 @@ export function MonthCloseBanner({ dismissible = false }: { dismissible?: boolea
     >
       <CalendarCheck size={18} className="shrink-0 text-primary" aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-foreground">{t('monthClose.bannerTitle', { month: name })}</p>
+        <p className="text-sm font-semibold text-foreground">{t('monthClose.bannerTitle', { month: name.charAt(0).toUpperCase() + name.slice(1) })}</p>
         <p className="text-xs text-muted-foreground">{t('monthClose.bannerText', { next })}</p>
       </div>
       <div className="flex items-center gap-2">
