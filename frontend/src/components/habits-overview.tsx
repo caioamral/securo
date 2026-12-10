@@ -103,8 +103,9 @@ export function HabitsOverview() {
   }
 
   const row = (item: CardRecurringItem) => {
-    const printed = item.merchant_names[0] ?? item.brand
-    const others = item.merchant_names.slice(1)
+    const printed = item.platform_name ?? item.merchant_names[0] ?? item.brand
+    // The lines the bank printed: all of a platform's, the others of any other.
+    const others = item.platform_name ? item.merchant_names : item.merchant_names.slice(1)
     const ticket = item.occurrence_count ? Number(item.annual_cost) / item.occurrence_count : 0
     const isHidden = hidden.has(item.key)
     return (

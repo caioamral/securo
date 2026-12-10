@@ -1525,6 +1525,8 @@ export interface CardRecurringItem {
   maturity?: 'emerging' | 'confirmed' | null
   /** A brand that sells for many sellers (Mercado Livre, Shopee...). */
   is_platform?: boolean
+  /** The platform's own name ("Mercado Livre"), shown instead of a seller's line. */
+  platform_name?: string | null
   /** A habit seen for a few months: annual_cost is what was spent so far. */
   young?: boolean
   /** Habits only: what each category took of it, largest first. */

@@ -153,6 +153,8 @@ class CardRecurringItem(BaseModel):
     # many sellers, and what each category took of it (largest first).
     maturity: Optional[CardRecurringMaturityEnum] = None
     is_platform: bool = False
+    # The platform's own name ("Mercado Livre"), shown instead of a seller's line.
+    platform_name: Optional[str] = None
     # A habit seen for a few months only: annual_cost is what was spent so far
     # and monthly_cost the average of the months since the first purchase.
     young: bool = False
