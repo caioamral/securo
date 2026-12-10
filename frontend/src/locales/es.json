@@ -1975,7 +1975,9 @@
       "history": "Historial"
     },
     "activeHint": "Regla activa. Haz clic para desactivarla",
-    "inactiveHint": "Regla inactiva. Haz clic para activarla"
+    "inactiveHint": "Regla inactiva. Haz clic para activarla",
+    "linkAsset": "Vincular al activo",
+    "selectAsset": "Selecciona un activo"
   },
   "categoryFallback": {
     "title": "Cuando ninguna regla coincida",
@@ -2669,7 +2671,47 @@
     "customBenchmarkDeleted": "Índice personalizado «{{name}}» eliminado",
     "customBenchmarkSaveError": "No se pudo guardar el índice personalizado.",
     "customBenchmarkDeleteError": "No se pudo eliminar el índice personalizado.",
-    "viewHoldings": "Activos"
+    "viewHoldings": "Activos",
+    "typePreConstruction": "Inmueble en construcción",
+    "typeConsortium": "Consorcio",
+    "contributionsMethod": "Total aportado",
+    "contributionsMethodHint": "Vale lo que pagaste en él: el importe de abajo más las transacciones que le vincules.",
+    "paidBeforeLinks": "Pagado antes de las transacciones vinculadas",
+    "sourceContribution": "Aportes",
+    "contributions": {
+      "title": "Aportes en este activo",
+      "link": "Vincular transacciones",
+      "empty": "Aún no hay transacciones vinculadas. Vincula los pagos hechos desde tus cuentas y se suman aquí, fuera de tus gastos.",
+      "opening": "Pagado antes",
+      "paidIn": "Aportado",
+      "paidBack": "Devuelto",
+      "total": "Total",
+      "moneyBack": "devolución",
+      "unlink": "Desvincular de este activo",
+      "unlinked": "Transacción desvinculada",
+      "linked": "Vinculada al activo",
+      "linkTitle": "Vincular pagos a {{name}}",
+      "linkDescription": "Elige los pagos hechos desde tus cuentas. Siguen en el saldo y salen de ingresos y gastos, como una transferencia.",
+      "searchPlaceholder": "Buscar transacciones",
+      "noCandidates": "No se encontraron transacciones.",
+      "linkSelected": "Vincular ({{n}})",
+      "transactionLabel": "Aporte en un activo",
+      "none": "Ninguno",
+      "transactionHint": "Un pago vinculado a un activo cuenta como aporte, no como gasto.",
+      "noAssets": "Ningún activo admite aportes todavía. Crea uno con valor manual o por total aportado."
+    },
+    "loanBalance": {
+      "enter": "Indicar saldo pendiente",
+      "none": "No hay préstamo vinculado. Indica lo que aún debes para ver tu patrimonio real.",
+      "update": "Actualizar saldo pendiente",
+      "defaultName": "Préstamo – {{name}}",
+      "saved": "Saldo pendiente guardado",
+      "description": "Lo que el préstamo aún debe en esta fecha. Las cuotas que pagues después lo siguen reduciendo.",
+      "name": "Nombre del préstamo",
+      "amount": "Saldo pendiente",
+      "date": "El",
+      "termsHint": "Luego puedes añadir la tasa, el plazo y la amortización en la cuenta del préstamo para ver su calendario."
+    }
   },
   "reports": {
     "section": "Analítica",

@@ -484,11 +484,13 @@ def is_transfer(category_id):
 
     Either both legs were matched (`transfer_pair_id` set), or the category
     is flagged `treat_as_transfer` (one-sided movements such as an
-    investment application). `category_id` is `line_category_id()` after
+    investment application), or the row pays into an asset (`asset_id`,
+    ADR 0090). `category_id` is `line_category_id()` after
     `with_category_lines`, so a split row is judged part by part.
     """
     return or_(
         Transaction.transfer_pair_id.is_not(None),
+        Transaction.asset_id.is_not(None),
         category_id.in_(_transfer_category_ids()),
     )
 
@@ -501,6 +503,7 @@ def is_not_transfer(category_id):
     """
     return and_(
         Transaction.transfer_pair_id.is_(None),
+        Transaction.asset_id.is_(None),
         or_(category_id.is_(None), category_id.not_in(_transfer_category_ids())),
     )
 
@@ -556,6 +559,7 @@ def counts_as_pnl(category_id):
 
     Excludes:
       - paired transfers (both legs were matched; already cancel out),
+      - rows linked to an asset they pay into (`asset_id`, ADR 0090),
       - parts in categories flagged `treat_as_transfer` (one-sided
         movements like investment applications where the counterpart is
         an Asset/Holding, not another Account),
@@ -588,6 +592,8 @@ def counts_as_pnl(category_id):
         shared_outside.append(~shared_row_where(out))
     return and_(
         Transaction.transfer_pair_id.is_(None),
+        # A payment into an asset is money moved, not spent (ADR 0090).
+        Transaction.asset_id.is_(None),
         Transaction.is_ignored.is_(False),
         Transaction.exclude_from_pnl.is_(False),
         # Settlement *debits* are repayments of debts that were already
@@ -613,6 +619,7 @@ def user_pnl_parts(tx: Transaction) -> list[tuple[Optional[uuid.UUID], Optional[
     """
     if (
         tx.transfer_pair_id
+        or tx.asset_id
         or tx.is_ignored
         or tx.exclude_from_pnl
         or tx.source == "settlement"

@@ -1974,7 +1974,9 @@
       "history": "Histórico"
     },
     "activeHint": "Regra ativa. Clique para desativar",
-    "inactiveHint": "Regra desativada. Clique para ativar"
+    "inactiveHint": "Regra desativada. Clique para ativar",
+    "linkAsset": "Ligar ao ativo",
+    "selectAsset": "Selecione um ativo"
   },
   "categoryFallback": {
     "title": "Quando nenhuma regra se aplicar",
@@ -2668,7 +2670,47 @@
     "customBenchmarkDeleted": "Benchmark personalizado «{{name}}» eliminado",
     "customBenchmarkSaveError": "Não foi possível guardar o benchmark personalizado.",
     "customBenchmarkDeleteError": "Não foi possível eliminar o benchmark personalizado.",
-    "viewHoldings": "Ativos"
+    "viewHoldings": "Ativos",
+    "typePreConstruction": "Imóvel em construção",
+    "typeConsortium": "Consórcio",
+    "contributionsMethod": "Total investido",
+    "contributionsMethodHint": "Vale o que pagou nele: o valor abaixo mais as transações que lhe ligar.",
+    "paidBeforeLinks": "Pago antes das transações ligadas",
+    "sourceContribution": "Entregas",
+    "contributions": {
+      "title": "Entregas neste ativo",
+      "link": "Ligar transações",
+      "empty": "Ainda não há transações ligadas. Ligue os pagamentos feitos das suas contas e eles somam aqui, fora das suas despesas.",
+      "opening": "Pago antes",
+      "paidIn": "Entregue",
+      "paidBack": "Devolvido",
+      "total": "Total",
+      "moneyBack": "devolução",
+      "unlink": "Desligar deste ativo",
+      "unlinked": "Transação desligada",
+      "linked": "Ligada ao ativo",
+      "linkTitle": "Ligar pagamentos a {{name}}",
+      "linkDescription": "Escolha os pagamentos feitos das suas contas. Continuam no saldo e saem de receitas e despesas, como uma transferência.",
+      "searchPlaceholder": "Pesquisar transações",
+      "noCandidates": "Nenhuma transação encontrada.",
+      "linkSelected": "Ligar ({{n}})",
+      "transactionLabel": "Entrega num ativo",
+      "none": "Nenhum",
+      "transactionHint": "Um pagamento ligado a um ativo conta como entregue nele, não como despesa.",
+      "noAssets": "Ainda nenhum ativo recebe entregas. Crie um com valor manual ou pelo total investido."
+    },
+    "loanBalance": {
+      "enter": "Indicar capital em dívida",
+      "none": "Nenhum empréstimo ligado. Indique quanto ainda deve para ver o que é realmente seu.",
+      "update": "Atualizar capital em dívida",
+      "defaultName": "Empréstimo – {{name}}",
+      "saved": "Capital em dívida guardado",
+      "description": "Quanto o empréstimo ainda deve nesta data. As prestações pagas depois continuam a reduzi-lo.",
+      "name": "Nome do empréstimo",
+      "amount": "Capital em dívida",
+      "date": "Em",
+      "termsHint": "Pode indicar mais tarde a taxa, o prazo e a amortização na conta do empréstimo para ver o plano."
+    }
   },
   "reports": {
     "section": "Análises",

@@ -113,6 +113,7 @@ import type {
   WorkspaceRole,
   ArchivedAssetCounts,
   Asset,
+  AssetContributions,
   AssetGroup,
   AssetImportPreview,
   AssetImportResult,
@@ -1929,6 +1930,19 @@ export const assets = {
   },
   get: async (id: string): Promise<Asset> => {
     const { data } = await api.get(`/assets/${id}`)
+    return data
+  },
+  // Transactions linked to the asset they pay into (ADR 0090).
+  contributions: async (id: string): Promise<AssetContributions> => {
+    const { data } = await api.get(`/assets/${id}/contributions`)
+    return data
+  },
+  linkContributions: async (id: string, transactionIds: string[]): Promise<AssetContributions> => {
+    const { data } = await api.post(`/assets/${id}/contributions`, { transaction_ids: transactionIds })
+    return data
+  },
+  unlinkContribution: async (id: string, transactionId: string): Promise<AssetContributions> => {
+    const { data } = await api.delete(`/assets/${id}/contributions/${transactionId}`)
     return data
   },
   create: async (asset: Partial<Asset> & { name: string; type: string; current_value?: number }): Promise<Asset> => {

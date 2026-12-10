@@ -243,3 +243,31 @@ def refresh_market_prices() -> dict:
         result.get("rate_limited", 0),
     )
     return result
+
+
+async def _refresh_contributions(workspace_id: str, asset_ids: list[str]) -> int:
+    from app.core import row_security
+    from app.services import asset_contribution_service
+
+    engine, session_maker = _make_session_maker()
+    workspace = uuid.UUID(workspace_id)
+    try:
+        maker = (
+            row_security.scoped_maker(session_maker, workspace)
+            if row_security.enabled()
+            else session_maker
+        )
+        async with maker() as session, use_timezone(session, workspace, fresh=True):
+            ids = {uuid.UUID(value) for value in asset_ids}
+            await asset_contribution_service.refresh_assets(session, workspace, ids)
+            await session.commit()
+            return len(ids)
+    finally:
+        await engine.dispose()
+
+
+@celery_app.task(name="app.tasks.asset_tasks.refresh_asset_contributions")
+def refresh_asset_contributions(workspace_id: str, asset_ids: list[str]) -> int:
+    """Celery task: recount what the transactions a rule linked to an asset
+    paid into it (ADR 0090). Queued after the commit that linked them."""
+    return asyncio.run(_refresh_contributions(workspace_id, asset_ids))

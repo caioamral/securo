@@ -1341,14 +1341,18 @@ async def _cash_flows(
             if held_at_sale.get(asset.id, Decimal("0")) <= 0:
                 continue
         else:
+            first_seen: Optional[date] = None
             for row in trend_rows:
                 point_date = date.fromisoformat(str(row["date"]))
                 value = float(row.get(aid, 0.0) or 0.0)
                 if value <= 0:
                     continue
+                first_seen = point_date
                 if start_date < point_date <= end_date:
                     record(point_date, value)
                 break
+            if first_seen is not None and asset.contributed_amount is not None:
+                await _record_linked_contributions(session, asset, first_seen, add_flow)
 
         if asset.sell_date is None:
             continue
@@ -1394,6 +1398,25 @@ async def _cash_flows(
             record(liquidation_date, -proceeds)
 
     return flows
+
+
+async def _record_linked_contributions(session, asset: Asset, first_seen: date, add_flow) -> None:
+    """Payments linked to a holding without a ledger are money in or out (ADR 0090).
+
+    Without them a payment would read as the holding's gain. One dated on or
+    before the holding's first valuation is part of that valuation when the
+    holding is worth what was paid in, and moves to that day otherwise.
+    """
+    from app.services import asset_contribution_service
+
+    by_contributions = asset.valuation_method == "contributions"
+    for item in await asset_contribution_service.contributions(session, asset):
+        day = item.transaction.date
+        if day <= first_seen:
+            if by_contributions:
+                continue
+            day = first_seen
+        await add_flow(asset, day, item.amount)
 
 
 async def _require_workspace_holdings(

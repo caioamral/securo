@@ -3180,6 +3180,14 @@ async def update_transaction(
         for row in reached:
             await settlement_service.check_receiver_settlements(session, row)
 
+    # An asset counts what its linked rows paid in (ADR 0090).
+    linked_assets = {row.asset_id for row in rows if row.asset_id}
+    if linked_assets and {"amount", "currency", "type", "date", "account_id"} & update_data.keys():
+        from app.services import asset_contribution_service
+
+        await session.flush()
+        await asset_contribution_service.refresh_assets(session, workspace_id, linked_assets)
+
     await session.commit()
     await session.refresh(transaction, ["category", "payee_entity", "splits", "category_lines"])
     return transaction
@@ -3756,10 +3764,17 @@ async def delete_transaction(
 
     await cleanup_attachment_files(session, tx_ids_to_cleanup)
 
+    linked_assets = {row.asset_id for row in rows if row.asset_id}
     for paired_tx in paired_txs:
         await session.delete(paired_tx)
     for row in rows:
         await session.delete(row)
+    if linked_assets:
+        # What the rows paid into an asset leaves it with them (ADR 0090).
+        from app.services import asset_contribution_service
+
+        await session.flush()
+        await asset_contribution_service.refresh_assets(session, workspace_id, linked_assets)
     await session.commit()
     return True
 
@@ -3803,9 +3818,16 @@ async def bulk_delete_transactions(
     # attachment records, and after that their storage keys are unreachable.
     await cleanup_attachment_files(session, valid_ids + paired_ids)
 
+    from app.services import asset_contribution_service
+
+    linked_assets = await asset_contribution_service.linked_asset_ids(
+        session, valid_ids + paired_ids
+    )
     await session.execute(
         delete(Transaction).where(Transaction.id.in_(valid_ids + paired_ids))
     )
+    if linked_assets:
+        await asset_contribution_service.refresh_assets(session, workspace_id, linked_assets)
     await session.commit()
     return len(valid_ids)
 

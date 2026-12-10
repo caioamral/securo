@@ -26,10 +26,11 @@ def _bounded_asset_amount(value: Optional[Decimal], field: str) -> Optional[Deci
 
 
 #: How an asset's current value is kept: recorded by hand, projected by a
-#: growth rule, or read from the market through its ticker. The jobs, the
+#: growth rule, read from the market through its ticker, or what was paid
+#: into it through the transactions linked to it (ADR 0090). The jobs, the
 #: import and the screens know only these three, so anything else is refused
 #: when it arrives instead of being stored and never priced.
-AssetValuationMethod = Literal["manual", "growth_rule", "market_price"]
+AssetValuationMethod = Literal["manual", "growth_rule", "market_price", "contributions"]
 
 
 class AssetCreate(BaseModel):
@@ -186,6 +187,9 @@ class AssetRead(BaseModel):
     total_invested: Optional[float] = None
     realized_gain: Optional[float] = None
     transaction_count: int = 0
+    # What the transactions linked to the asset paid in, less what came back
+    # from it, in the asset's currency (ADR 0090). Null while nothing is linked.
+    contributed_amount: Optional[float] = None
     # Closed holdings only (is_sold), on list and single reads: what the
     # sold units cost (`sold_cost`) and brought in after sell fees
     # (`sale_proceeds`), and the average buy and sell price per unit, in the
@@ -567,3 +571,34 @@ class CustomBenchmarkRead(BaseModel):
     components: list[CustomBenchmarkComponentRead]
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class AssetContributionsLink(BaseModel):
+    transaction_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
+
+
+class AssetContributionRead(BaseModel):
+    transaction_id: uuid.UUID
+    date: _date
+    description: str
+    account_id: Optional[uuid.UUID] = None
+    type: str
+    #: As the transaction has it, in its own currency.
+    amount: float
+    currency: str
+    #: Signed in the asset's currency: positive paid in, negative paid back.
+    asset_amount: float
+
+
+class AssetContributionsRead(BaseModel):
+    asset_id: uuid.UUID
+    currency: str
+    #: What was paid before the first linked row (the asset's purchase price).
+    opening_amount: Optional[float] = None
+    paid_in: float
+    paid_back: float
+    #: paid_in - paid_back
+    contributed_amount: float
+    #: opening_amount + contributed_amount
+    total: float
+    items: list[AssetContributionRead]

@@ -394,7 +394,11 @@ def _is_transfer_part(tx: Transaction, category: Optional[Category]) -> bool:
     figures count it as income or expense. Badging it as a transfer here would
     make the calendar disagree with the totals of the same screen.
     """
-    return bool(tx.transfer_pair_id) or bool(category and category.treat_as_transfer)
+    return (
+        bool(tx.transfer_pair_id)
+        or bool(tx.asset_id)
+        or bool(category and category.treat_as_transfer)
+    )
 
 
 def _all_parts_are_transfers(
@@ -420,7 +424,7 @@ def _is_transfer_item(tx: Transaction, parts: list[tuple[Optional[Category], flo
     day's buckets. `source == "transfer"` without a pair is not enough, since
     the totals count that row as income or expense (issue #993).
     """
-    return bool(tx.transfer_pair_id) or _all_parts_are_transfers(parts)
+    return bool(tx.transfer_pair_id) or bool(tx.asset_id) or _all_parts_are_transfers(parts)
 
 
 def _activity_date(
