@@ -5925,13 +5925,11 @@
     "keep": "Behalten",
     "willCancel": "Ich kündige",
     "endedTitle": "Beendete Ratenzahlungen",
-    "endedHint": "Ihr Geld ist ab {{next}} frei.",
+    "endedHint": "Ihr Geld ist ab {{next}} frei. Zurücklegen nimmt die Rate aus dem Budget ihrer Kategorie, damit sie nicht als Ausgabe geplant wird.",
     "endedEmpty": "Diesen Monat endete keine Ratenzahlung.",
     "endedLine": "{{total}} Raten zu {{amount}}",
-    "toSavings": "Zum Sparen",
+    "toSavings": "Zurücklegen",
     "leaveFree": "Frei lassen",
-    "savingsCategory": "Sparkategorie:",
-    "savingsNone": "Kategorie wählen",
     "savingsFound": "Gefundene Ersparnis: {{year}} pro Jahr ({{month}} pro Monat).",
     "nextTitle": "Budget für {{next}}",
     "nextHint": "Ausgefüllt mit dem aktuellen Budget, inklusive der Entscheidungen oben. Geänderte Zeilen sind hervorgehoben.",
@@ -5959,12 +5957,12 @@
     "achievedListTitle": "Was du bei früheren Abschlüssen entschieden hast, und ob es eingetreten ist",
     "achievedCancelled": "Kündigung beim Abschluss von {{month}} beschlossen · {{amount}} pro Monat",
     "achievedCheaper": "Im {{month}} günstiger geworden · {{amount}} weniger pro Monat",
-    "achievedSaved": "Beim Abschluss von {{month}} ins Sparen · {{amount}} pro Monat",
+    "achievedSaved": "Beim Abschluss von {{month}} zurückgelegt · {{amount}} pro Monat",
     "achievedSoFar": "bisher {{amount}}",
     "statusStopped": "Keine Abbuchung mehr",
     "statusStillCharged": "Im {{month}} noch abgebucht",
     "statusCheaper": "Günstiger",
-    "statusSaved": "Im Sparen",
-    "achievedRule": "Es zählt nur, was sich belegen lässt: ein gekündigtes Abo ohne weitere Abbuchung, ein günstiger gewordenes Abo und eine beendete Ratenzahlung, die ins Sparen ging. Einsparungen bei Lebensmitteln oder Freizeit stehen unter Abweichungen, nicht hier."
+    "statusSaved": "Zurückgelegt",
+    "achievedRule": "Es zählt nur, was sich belegen lässt: ein gekündigtes Abo, das nicht mehr abbucht, ein Abo, das günstiger wurde, und eine beendete Ratenzahlung, deren Geld zurückgelegt wurde. Einsparungen bei Lebensmitteln oder Freizeit erscheinen unter Abweichungen, nicht hier."
   }
 }

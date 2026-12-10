@@ -5950,13 +5950,11 @@
     "keep": "Garder",
     "willCancel": "Je vais résilier",
     "endedTitle": "Paiements échelonnés terminés",
-    "endedHint": "Leur argent est libre à partir de {{next}}.",
+    "endedHint": "Leur argent est libre à partir de {{next}}. Le mettre de côté retire la mensualité du budget de sa catégorie, pour qu'elle ne soit pas prévue comme dépense.",
     "endedEmpty": "Aucun achat échelonné ne s'est terminé ce mois-ci.",
     "endedLine": "{{total}} échéances de {{amount}}",
-    "toSavings": "Mettre en épargne",
+    "toSavings": "Mettre de côté",
     "leaveFree": "Laisser libre",
-    "savingsCategory": "Catégorie d'épargne :",
-    "savingsNone": "Choisissez une catégorie",
     "savingsFound": "Économie trouvée : {{year}} par an ({{month}} par mois).",
     "nextTitle": "Budget de {{next}}",
     "nextHint": "Rempli avec ce que vaut le budget aujourd'hui, avec les décisions ci-dessus. Les lignes modifiées sont mises en évidence.",
@@ -5984,12 +5982,12 @@
     "achievedListTitle": "Ce que vous avez décidé lors des clôtures précédentes, et si c'est arrivé",
     "achievedCancelled": "Résiliation décidée à la clôture de {{month}} · {{amount}} par mois",
     "achievedCheaper": "Moins cher depuis {{month}} · {{amount}} de moins par mois",
-    "achievedSaved": "Mis en épargne à la clôture de {{month}} · {{amount}} par mois",
+    "achievedSaved": "Mis de côté à la clôture de {{month}} · {{amount}} par mois",
     "achievedSoFar": "{{amount}} jusqu'ici",
     "statusStopped": "N'est plus prélevé",
     "statusStillCharged": "Encore prélevé en {{month}}",
     "statusCheaper": "Moins cher",
-    "statusSaved": "En épargne",
-    "achievedRule": "Seul ce qui peut être prouvé compte : un abonnement résilié qui n'est plus prélevé, un abonnement devenu moins cher et un paiement échelonné terminé mis en épargne. Les réductions de courses ou de loisirs apparaissent dans Écarts, pas ici."
+    "statusSaved": "Mis de côté",
+    "achievedRule": "Seul ce qui se prouve compte : un abonnement résilié qui ne prélève plus, un abonnement devenu moins cher et un paiement échelonné terminé dont l'argent a été mis de côté. Réduire les courses ou les loisirs apparaît dans Écarts, pas ici."
   }
 }

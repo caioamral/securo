@@ -5950,13 +5950,11 @@
     "keep": "Mantieni",
     "willCancel": "Disdirò",
     "endedTitle": "Rateizzazioni terminate",
-    "endedHint": "Il loro denaro è libero da {{next}}.",
+    "endedHint": "Il loro denaro è libero da {{next}}. Metterlo da parte toglie la rata dal budget della sua categoria, così non viene pianificata come spesa.",
     "endedEmpty": "Nessun acquisto a rate è terminato questo mese.",
     "endedLine": "{{total}} rate da {{amount}}",
-    "toSavings": "Metti nel risparmio",
+    "toSavings": "Mettere da parte",
     "leaveFree": "Lascia libero",
-    "savingsCategory": "Categoria di risparmio:",
-    "savingsNone": "Scegli una categoria",
     "savingsFound": "Risparmio trovato: {{year}} all'anno ({{month}} al mese).",
     "nextTitle": "Budget di {{next}}",
     "nextHint": "Compilato con il budget attuale, già con le decisioni sopra. Le righe modificate sono evidenziate.",
@@ -5984,12 +5982,12 @@
     "achievedListTitle": "Cosa hai deciso nelle chiusure precedenti, e se è successo",
     "achievedCancelled": "Disdetta decisa alla chiusura di {{month}} · {{amount}} al mese",
     "achievedCheaper": "Più economico da {{month}} · {{amount}} in meno al mese",
-    "achievedSaved": "Messo nel risparmio alla chiusura di {{month}} · {{amount}} al mese",
+    "achievedSaved": "Messo da parte alla chiusura di {{month}} · {{amount}} al mese",
     "achievedSoFar": "{{amount}} finora",
     "statusStopped": "Non addebita più",
     "statusStillCharged": "Ancora addebitato a {{month}}",
     "statusCheaper": "Più economico",
-    "statusSaved": "Nel risparmio",
-    "achievedRule": "Conta solo ciò che si può dimostrare: un abbonamento disdetto che non addebita più, uno diventato più economico e una rateizzazione finita messa nel risparmio. I tagli su spesa o svago compaiono in Scostamenti, non qui."
+    "statusSaved": "Messo da parte",
+    "achievedRule": "Conta solo ciò che si può dimostrare: un abbonamento annullato che ha smesso di addebitare, uno diventato più economico e una rateizzazione finita il cui denaro è stato messo da parte. I tagli su spesa o svago compaiono in Scostamenti, non qui."
   }
 }

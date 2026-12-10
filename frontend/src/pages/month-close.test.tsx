@@ -45,7 +45,6 @@ const data: MonthClose = {
       { kind: 'saved', description: 'Phone', decided_in: '2026-09-01', monthly_amount: 20, accumulated: 60, held: true, last_charge: null },
     ],
   },
-  savings_category_id: 'save',
   unconverted_currencies: [],
 }
 
@@ -67,7 +66,7 @@ describe('MonthClosePage', () => {
     expect(screen.getByText('Savings achieved')).toBeInTheDocument()
     expect(screen.getByText('$85.00')).toBeInTheDocument()
     expect(screen.getByText('Still charged in November 2026')).toBeInTheDocument()
-    expect(screen.getByText('In savings')).toBeInTheDocument()
+    expect(screen.getByText('Kept')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByText('+$300.00')).toBeInTheDocument()
@@ -75,18 +74,18 @@ describe('MonthClosePage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(screen.getByRole('radio', { name: "I'll cancel" }))
-    await user.click(screen.getByRole('radio', { name: 'Send to savings' }))
+    await user.click(screen.getByRole('radio', { name: 'Keep it' }))
 
     await user.click(screen.getByRole('button', { name: 'Next' }))
-    // 45 cancelled + 30 cheaper + 150 to savings.
+    // 45 cancelled + 30 cheaper + 150 kept.
     expect(screen.getByText(/Savings found: \$2,700\.00 a year/)).toBeInTheDocument()
     // The ended installment leaves the groceries card side; the cancelled
     // subscription leaves the leisure card side, the cheaper one its accounts
-    // side; savings gets the installment.
+    // side. The installment's money goes nowhere else.
     expect(screen.getByLabelText('Groceries on the card')).toHaveValue('450')
     expect(screen.getByLabelText('Leisure on the card')).toHaveValue('155')
     expect(screen.getByLabelText('Leisure from the accounts')).toHaveValue('270')
-    expect(screen.getByLabelText('Savings from the accounts')).toHaveValue('150')
+    expect(screen.queryByLabelText('Savings from the accounts')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Save the .* budget and close/ }))
     await waitFor(() => expect(api.budgets.close).toHaveBeenCalled())
@@ -95,14 +94,13 @@ describe('MonthClosePage', () => {
     expect(payload.budgets).toEqual([
       { category_id: 'food', amount: 850, card_amount: 450 },
       { category_id: 'fun', amount: 425, card_amount: 155 },
-      { category_id: 'save', amount: 150, card_amount: 0 },
     ])
     expect(payload.decisions).toEqual({
       subscriptions: [
         { recurring_id: 'r1', kind: 'dearer', action: 'cancel', description: 'Streaming', monthly_amount: 45 },
         { recurring_id: 'r2', kind: 'cheaper', action: 'lower', description: 'Gym', monthly_amount: 30 },
       ],
-      installments: [{ key: 'k1', action: 'save', category_id: 'save', description: 'Laptop', monthly_amount: 150 }],
+      installments: [{ key: 'k1', action: 'save', category_id: 'food', description: 'Laptop', monthly_amount: 150 }],
       savings_found_monthly: 225,
     })
   })

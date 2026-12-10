@@ -82,13 +82,12 @@ function savedBy(change: MonthClosePriceChange, action: SubscriptionAction): num
  * The next month's budget as the closing decisions leave it: each category
  * at what it resolves to, less the subscriptions to cancel, the price drop
  * of the cheaper ones whose budget follows them, and the installments that
- * ended and go to savings, which are added to the savings category.
+ * ended and are kept, which leave the budget of the category they fell on.
  */
 function planFrom(
   data: MonthClose,
   subscriptions: Record<string, SubscriptionAction>,
   installments: Record<string, 'save' | 'free'>,
-  savingsCategory: string | null,
 ): Plan {
   const plan: Plan = {}
   for (const row of data.budgets) {
@@ -105,11 +104,7 @@ function planFrom(
     if (action === 'lower') take(change.category_id, side, n(change.monthly_saving))
   }
   for (const item of data.ended_installments) {
-    if (installments[item.key] === 'save' && savingsCategory) {
-      take(item.category_id, item.on_card ? 'card' : 'accounts', n(item.monthly_amount))
-      const target = (plan[savingsCategory] ??= { accounts: 0, card: 0 })
-      target.accounts = round(target.accounts + n(item.monthly_amount))
-    }
+    if (installments[item.key] === 'save') take(item.category_id, item.on_card ? 'card' : 'accounts', n(item.monthly_amount))
   }
   return plan
 }
@@ -136,13 +131,11 @@ export default function MonthClosePage() {
   const [step, setStep] = useState(0)
   const [subscriptions, setSubscriptions] = useState<Record<string, SubscriptionAction>>({})
   const [installments, setInstallments] = useState<Record<string, 'save' | 'free'>>({})
-  const [savingsChoice, setSavingsChoice] = useState<string | null>(null)
   const [edits, setEdits] = useState<Record<string, Partial<Record<Side, string>>>>({})
 
-  const savingsCategory = savingsChoice ?? data?.savings_category_id ?? null
   const plan = useMemo(
-    () => (data ? planFrom(data, subscriptions, installments, savingsCategory) : {}),
-    [data, subscriptions, installments, savingsCategory],
+    () => (data ? planFrom(data, subscriptions, installments) : {}),
+    [data, subscriptions, installments],
   )
 
   const money = (value: number | string | null | undefined, currency = data?.currency ?? 'BRL') =>
@@ -176,9 +169,7 @@ export default function MonthClosePage() {
   const savingsFound = data
     ? round(
         data.price_changes.reduce((s, c) => s + savedBy(c, actionOf(c, subscriptions)), 0) +
-          (savingsCategory
-            ? data.ended_installments.filter((i) => installments[i.key] === 'save').reduce((s, i) => s + n(i.monthly_amount), 0)
-            : 0),
+          data.ended_installments.filter((i) => installments[i.key] === 'save').reduce((s, i) => s + n(i.monthly_amount), 0),
       )
     : 0
 
@@ -201,11 +192,11 @@ export default function MonthClosePage() {
             }
           }),
           installments: data!.ended_installments.map((i) => {
-            const action = installments[i.key] === 'save' && savingsCategory ? ('save' as const) : ('free' as const)
+            const action = installments[i.key] === 'save' ? ('save' as const) : ('free' as const)
             return {
               key: i.key,
               action,
-              category_id: action === 'save' ? savingsCategory : null,
+              category_id: i.category_id,
               description: i.display_name || i.description,
               monthly_amount: i.monthly_amount,
             }
@@ -236,7 +227,6 @@ export default function MonthClosePage() {
     return <div>{header}<Skeleton className="h-64 w-full rounded-xl" /></div>
   }
 
-  const savingsOptions = (categoryList ?? []).filter((c) => !c.is_hidden)
   const dearer = data.price_changes.filter((c) => c.direction !== 'down')
   const cheaper = data.price_changes.filter((c) => c.direction === 'down')
   const statusOf = (item: MonthCloseAchievement) => {
@@ -439,39 +429,24 @@ export default function MonthClosePage() {
             {data.ended_installments.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t('monthClose.endedEmpty')}</p>
             ) : (
-              <>
-                <ul className="divide-y divide-border">
-                  {data.ended_installments.map((i) => (
-                    <li key={i.key} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{i.display_name || i.description}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {t('monthClose.endedLine', { total: i.total_installments, amount: money(i.monthly_amount) })}
-                        </p>
-                      </div>
-                      <Choice
-                        label={i.display_name || i.description}
-                        value={installments[i.key] ?? 'free'}
-                        onChange={(v) => setInstallments((s) => ({ ...s, [i.key]: v as 'save' | 'free' }))}
-                        options={[{ value: 'save', label: t('monthClose.toSavings') }, { value: 'free', label: t('monthClose.leaveFree') }]}
-                      />
-                    </li>
-                  ))}
-                </ul>
-                <label className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-                  <span className="text-muted-foreground">{t('monthClose.savingsCategory')}</span>
-                  <select
-                    className="h-9 rounded-lg border border-border bg-card px-2 text-sm"
-                    value={savingsCategory ?? ''}
-                    onChange={(e) => setSavingsChoice(e.target.value || null)}
-                  >
-                    <option value="">{t('monthClose.savingsNone')}</option>
-                    {savingsOptions.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                </label>
-              </>
+              <ul className="divide-y divide-border">
+                {data.ended_installments.map((i) => (
+                  <li key={i.key} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{i.display_name || i.description}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {t('monthClose.endedLine', { total: i.total_installments, amount: money(i.monthly_amount) })}
+                      </p>
+                    </div>
+                    <Choice
+                      label={i.display_name || i.description}
+                      value={installments[i.key] ?? 'free'}
+                      onChange={(v) => setInstallments((s) => ({ ...s, [i.key]: v as 'save' | 'free' }))}
+                      options={[{ value: 'save', label: t('monthClose.toSavings') }, { value: 'free', label: t('monthClose.leaveFree') }]}
+                    />
+                  </li>
+                ))}
+              </ul>
             )}
           </Card>
         </div>

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-10
+- Superseded in part by [0088](0088-keeping-an-ended-installment-out-of-the-budget.md): an ended installment is kept out of the budget, with no savings category.
 - Extends: [0080](0080-the-cash-plan-follows-the-budget.md), [0081](0081-budget-against-actual-by-accounts-and-cards.md)
 
 ## Context

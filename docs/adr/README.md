@@ -101,3 +101,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0085](0085-free-to-spend-until-the-end-of-the-month.md) | Free to spend until the end of the month |
 | [0086](0086-closing-the-month.md) | Closing the month |
 | [0087](0087-savings-achieved-in-the-month-close.md) | Savings achieved, in the month close |
+| [0088](0088-keeping-an-ended-installment-out-of-the-budget.md) | Keeping an ended installment out of the budget |

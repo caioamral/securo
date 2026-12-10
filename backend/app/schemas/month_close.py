@@ -96,7 +96,7 @@ class MonthCloseSubscriptionDecision(BaseModel):
 class MonthCloseInstallmentDecision(BaseModel):
     key: str = Field(max_length=300)
     action: Literal["save", "free"]
-    # Where the installment's money goes when it is saved.
+    # The category the installment fell on, whose budget it leaves when kept.
     category_id: Optional[uuid.UUID] = None
     description: Optional[str] = Field(default=None, max_length=500)
     monthly_amount: Optional[Decimal] = Field(default=None, ge=0, le=MAX_BUDGET_AMOUNT)
@@ -112,7 +112,7 @@ class MonthCloseDecisions(BaseModel):
 class MonthCloseAchievement(BaseModel):
     """A decision taken when closing an earlier month, and whether it held:
     a cancelled subscription that stopped charging, a subscription that got
-    cheaper, an ended installment sent to savings."""
+    cheaper, an ended installment kept out of the budget."""
 
     kind: Literal["cancelled", "cheaper", "saved"]
     description: str
@@ -151,8 +151,6 @@ class MonthCloseResponse(BaseModel):
     ended_installments: list[MonthCloseEndedInstallment] = []
     budgets: list[MonthCloseBudgetRow] = []
     savings: MonthCloseSavings = Field(default_factory=MonthCloseSavings)
-    # A category that looks like savings, to send freed money to.
-    savings_category_id: Optional[uuid.UUID] = None
     unconverted_currencies: list[str] = []
 
 

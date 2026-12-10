@@ -6106,13 +6106,11 @@
     "keep": "Zostaw",
     "willCancel": "Anuluję",
     "endedTitle": "Zakończone raty",
-    "endedHint": "Ich pieniądze są wolne od {{next}}.",
+    "endedHint": "Ich pieniądze są wolne od {{next}}. Odłożenie zdejmuje ratę z budżetu jej kategorii, by nie była planowana jako wydatek.",
     "endedEmpty": "W tym miesiącu nie skończył się żaden zakup na raty.",
     "endedLine": "{{total}} rat po {{amount}}",
-    "toSavings": "Na oszczędności",
+    "toSavings": "Odłożyć",
     "leaveFree": "Zostaw wolne",
-    "savingsCategory": "Kategoria oszczędności:",
-    "savingsNone": "Wybierz kategorię",
     "savingsFound": "Znaleziona oszczędność: {{year}} rocznie ({{month}} miesięcznie).",
     "nextTitle": "Budżet na {{next}}",
     "nextHint": "Wypełniony obecnym budżetem, z decyzjami powyżej. Zmienione wiersze są wyróżnione.",
@@ -6140,12 +6138,12 @@
     "achievedListTitle": "Co postanowiłeś przy wcześniejszych zamknięciach i czy to się stało",
     "achievedCancelled": "Postanowiono anulować przy zamknięciu {{month}} · {{amount}} miesięcznie",
     "achievedCheaper": "Potaniała w {{month}} · {{amount}} mniej miesięcznie",
-    "achievedSaved": "Na oszczędności przy zamknięciu {{month}} · {{amount}} miesięcznie",
+    "achievedSaved": "Odłożone przy zamknięciu {{month}} · {{amount}} miesięcznie",
     "achievedSoFar": "dotąd {{amount}}",
     "statusStopped": "Przestała pobierać",
     "statusStillCharged": "Nadal pobrano w {{month}}",
     "statusCheaper": "Taniej",
-    "statusSaved": "W oszczędnościach",
-    "achievedRule": "Liczy się tylko to, co da się udowodnić: anulowana subskrypcja, która przestała pobierać, subskrypcja, która potaniała, i zakończone raty przeniesione na oszczędności. Cięcia w zakupach czy rozrywce są w Odchyleniach, nie tutaj."
+    "statusSaved": "Odłożone",
+    "achievedRule": "Liczy się tylko to, co da się udowodnić: anulowana subskrypcja, która przestała pobierać opłaty, subskrypcja, która potaniała, i zakończone raty, których pieniądze odłożono. Cięcia w zakupach spożywczych czy rozrywce widać w Odchyleniach, nie tutaj."
   }
 }

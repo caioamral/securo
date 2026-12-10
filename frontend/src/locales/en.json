@@ -5924,13 +5924,11 @@
     "keep": "Keep",
     "willCancel": "I'll cancel",
     "endedTitle": "Installments that ended",
-    "endedHint": "Their money is free from {{next}} on.",
+    "endedHint": "Their money is free from {{next}} on. Keeping it takes the installment out of its category's budget, so it is not planned to be spent.",
     "endedEmpty": "No installment purchase ended this month.",
     "endedLine": "{{total}} installments of {{amount}}",
-    "toSavings": "Send to savings",
+    "toSavings": "Keep it",
     "leaveFree": "Leave it free",
-    "savingsCategory": "Savings category:",
-    "savingsNone": "Choose a category",
     "savingsFound": "Savings found: {{year}} a year ({{month}} a month).",
     "nextTitle": "Budget for {{next}}",
     "nextHint": "Filled in with what the budget resolves to now, with the decisions above. Changed rows are highlighted.",
@@ -5958,12 +5956,12 @@
     "achievedListTitle": "What you decided in earlier closings, and whether it happened",
     "achievedCancelled": "Decided to cancel when closing {{month}} · {{amount}} a month",
     "achievedCheaper": "Got cheaper in {{month}} · {{amount}} a month less",
-    "achievedSaved": "Sent to savings when closing {{month}} · {{amount}} a month",
+    "achievedSaved": "Kept when closing {{month}} · {{amount}} a month",
     "achievedSoFar": "{{amount}} so far",
     "statusStopped": "Stopped charging",
     "statusStillCharged": "Still charged in {{month}}",
     "statusCheaper": "Cheaper",
-    "statusSaved": "In savings",
-    "achievedRule": "Only what can be proven counts: a cancelled subscription that stopped charging, a subscription that got cheaper and an ended installment sent to savings. Cutting groceries or leisure shows in Deviations, not here."
+    "statusSaved": "Kept",
+    "achievedRule": "Only what can be proven counts: a cancelled subscription that stopped charging, a subscription that got cheaper and an ended installment whose money was kept. Cutting groceries or leisure shows in Deviations, not here."
   }
 }
