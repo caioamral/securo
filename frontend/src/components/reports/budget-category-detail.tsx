@@ -98,54 +98,6 @@ export function BudgetCategoryDetailDialog({
   )
 }
 
-/** The month under way at its pace (ADR 0084): where the category closes,
- *  how that was reckoned, and what can still be spent a day. */
-function PaceSummary({ data, money }: { data: BudgetReportCategoryDetail; money: Money }) {
-  const { t } = useTranslation()
-  const projected = Number(data.projected)
-  const planned = data.planned === null ? null : Number(data.planned)
-  const diff = planned === null ? null : projected - planned
-  const allowance = data.daily_allowance == null ? null : Number(data.daily_allowance)
-  const days = data.days_left ?? 0
-  const kind = data.projection_kind
-  if (kind === 'none') return null
-  return (
-    <section
-      className={cn(
-        'rounded-lg border p-3',
-        diff !== null && diff > 0 ? 'border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/40' : 'border-border',
-      )}
-      data-testid="budget-detail-pace"
-    >
-      <p className="font-semibold">
-        {t(kind === 'pace' ? 'budgetReport.detail.paceCloses' : 'budgetReport.detail.scheduledCloses', {
-          amount: `${kind === 'pace' ? '~' : ''}${money(projected)}`,
-        })}
-        {diff !== null && diff > 0 && (
-          <span className="text-rose-600 dark:text-rose-400"> ({t('budgetReport.closesOver', { amount: money(diff) })})</span>
-        )}
-      </p>
-      <p className="mt-0.5 text-xs text-muted-foreground">
-        {kind === 'pace'
-          ? t(Number(data.scheduled ?? 0) > 0 ? 'budgetReport.detail.paceHow' : 'budgetReport.detail.paceHowNoScheduled', {
-              actual: money(data.actual),
-              daily: money(data.daily_typical),
-              days,
-              scheduled: money(data.scheduled ?? 0),
-            })
-          : t('budgetReport.detail.scheduledHow', { actual: money(data.actual), scheduled: money(data.scheduled ?? 0) })}
-      </p>
-      {kind === 'pace' && allowance !== null && planned !== null && days > 0 && (
-        <p className={cn('mt-1.5 font-medium', allowance === 0 && 'text-rose-600 dark:text-rose-400')}>
-          {allowance > 0
-            ? t('budgetReport.detail.allowance', { amount: money(allowance), days })
-            : t('budgetReport.detail.noRoom', { days })}
-        </p>
-      )}
-    </section>
-  )
-}
-
 function budgetOrigin(data: BudgetReportCategoryDetail, dateLocale: string, t: (key: string, opts?: Record<string, unknown>) => string): string {
   if (data.budget_kind === 'month') return t('budgetReport.detail.budgetMonth')
   if (data.budget_kind === 'recurring' && data.budget_since) {
@@ -295,10 +247,6 @@ function Detail({
           </tbody>
         </table>
       </section>
-
-      {data.partial && !income && data.projected != null && data.projection_kind && data.days_left != null && (
-        <PaceSummary data={data} money={money} />
-      )}
 
       <section className="rounded-lg bg-muted/50 p-3" data-testid="budget-detail-breakdown">
         <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('budgetReport.detail.whereFrom')}</h3>

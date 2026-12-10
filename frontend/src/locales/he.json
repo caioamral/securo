@@ -5478,10 +5478,6 @@
       "category_suggestions": {
         "label": "קטגוריות שהסוכן הציע",
         "hint": "הסוכן הציע קטגוריות לעסקאות שאף כלל לא תפס."
-      },
-      "budget_pace": {
-        "label": "קצב התקציב",
-        "hint": "קטגוריה תחרוג מהתקציב בקצב הנוכחי."
       }
     },
     "group": {
@@ -5502,11 +5498,6 @@
     },
     "routine": {
       "detail": "שגרה: {{name}}"
-    },
-    "budgetPace": {
-      "title": "{{name}}: מעל הקצב",
-      "detail": "ייסגר על ~{{projected}} מתוך {{budget}} · עד {{allowance}} ליום",
-      "detailNoRoom": "ייסגר על ~{{projected}} מתוך {{budget}} · אין מרווח"
     }
   },
   "accessLog": {
@@ -5760,11 +5751,6 @@
     "unbudgeted": "מחוץ לתקציב",
     "unbudgetedHint": "בקטגוריות ללא תקציב",
     "empty": "אין תקציב ואין הוצאות החודש.",
-    "inflow": "הכנסות",
-    "outflow": "הוצאות",
-    "unbudgetedTitle": "ללא תקציב (הוצא בכל זאת)",
-    "restIn": "עוד ייכנס",
-    "restOut": "נותר",
     "colPlanned": "תקציב",
     "colActual": "בפועל",
     "plannedSplit": "תקציב: {{accounts}} מהחשבונות · {{card}} בכרטיס",
@@ -5826,36 +5812,9 @@
       "doneTitle": "כבר נכנסו ({{count}})",
       "billOf": "חיוב {{month}}",
       "reportingDate": "נספר ב־{{date}}",
-      "historyHint": "לחצו על חודש כדי לראות את התנועות שמאחוריו.",
-      "paceCloses": "ייסגר על {{amount}}",
-      "scheduledCloses": "ייסגר על {{amount}} עם המתוזמן",
-      "paceHow": "{{actual}} עד היום + {{daily}} ליום × {{days}} ימים + {{scheduled}} מתוזמן",
-      "paceHowNoScheduled": "{{actual}} עד היום + {{daily}} ליום × {{days}} ימים",
-      "scheduledHow": "{{actual}} עד היום + {{scheduled}} מתוזמן",
-      "allowance": "כדי להישאר בתקציב: עד {{amount}} ליום ב־{{days}} הימים הבאים",
-      "noRoom": "אין מרווח בתקציב ל־{{days}} הימים הבאים"
+      "historyHint": "לחצו על חודש כדי לראות את התנועות שמאחוריו."
     },
     "openHint": "לחצו על קטגוריה כדי לראות את התקציב ואת התנועות שמאחורי הביצוע.",
-    "usedOfMonth": "{{percent}}% מהתקציב · {{elapsed}}% מהחודש",
-    "closesAt": "ייסגר על",
-    "closesOver": "{{amount}} מעל התקציב",
-    "closesUnder": "{{amount}} מתחת לתקציב",
-    "outflowByOverrun": "הוצאות · החריגות הגדולות קודם",
-    "colDifference": "הפרש",
-    "outflowAtRisk": "הוצאות · בסיכון קודם",
-    "colCloses": "ייסגר על",
-    "colPerDay": "ליום",
-    "noProjection": "ללא תחזית",
-    "noProjectionHint": "רכישות חד־פעמיות",
-    "scheduledHint": "{{amount}} מתוזמן",
-    "leftOver": "נשארים {{amount}}",
-    "perDayUpTo": "עד {{amount}} ליום",
-    "perDayNone": "אין מרווח",
-    "atPace": "קצב {{amount}} ליום",
-    "legendDone": "בפועל",
-    "legendPace": "תחזית בקצב הנוכחי",
-    "legendOver": "תחזית מעל התקציב",
-    "legendBudget": "תקציב",
     "colAverage": "ממוצע 6 ח׳",
     "heatLegend": "מעל התקציב:",
     "heat": {
@@ -5863,7 +5822,9 @@
       "mid": "5–20%",
       "high": "מעל 20%"
     },
-    "averageHint": "* חודש נוכחי · הממוצע כולל רק חודשים סגורים"
+    "averageHint": "* חודש נוכחי · הממוצע כולל רק חודשים סגורים",
+    "colLeft": "נותר",
+    "overBudget": "חריגה"
   },
   "incomeConsumption": {
     "intro": "האם אתם חיים בגבולות מה שאתם מרוויחים, והאם המצב משתפר או מחמיר? כאן רכישה בכרטיס נספרת ביום שבו נעשתה, ורכישה בתשלומים נספרת במלואה באותו יום.",

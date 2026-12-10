@@ -5438,10 +5438,6 @@
       "category_suggestions": {
         "label": "एजेंट द्वारा सुझाई गई श्रेणियाँ",
         "hint": "एजेंट ने उन लेनदेन के लिए श्रेणियाँ सुझाईं जिन पर कोई नियम लागू नहीं हुआ।"
-      },
-      "budget_pace": {
-        "label": "बजट की गति",
-        "hint": "मौजूदा गति पर एक श्रेणी अपना बजट पार कर जाएगी।"
       }
     },
     "group": {
@@ -5460,11 +5456,6 @@
     },
     "routine": {
       "detail": "रूटीन: {{name}}"
-    },
-    "budgetPace": {
-      "title": "{{name}}: गति से ऊपर",
-      "detail": "~{{projected}} पर बंद होगा, बजट {{budget}} · {{allowance}}/दिन तक",
-      "detailNoRoom": "~{{projected}} पर बंद होगा, बजट {{budget}} · कोई गुंजाइश नहीं"
     }
   },
   "accessLog": {
@@ -5709,11 +5700,6 @@
     "unbudgeted": "बजट से बाहर",
     "unbudgetedHint": "बिना बजट वाली श्रेणियों में",
     "empty": "इस महीने न बजट, न खर्च।",
-    "inflow": "आय",
-    "outflow": "खर्च",
-    "unbudgetedTitle": "बिना बजट (फिर भी खर्च)",
-    "restIn": "अभी आना है",
-    "restOut": "बाकी",
     "colPlanned": "बजट",
     "colActual": "वास्तविक",
     "plannedSplit": "बजट: {{accounts}} खातों से · {{card}} कार्ड से",
@@ -5775,36 +5761,9 @@
       "doneTitle": "आ चुके ({{count}})",
       "billOf": "बिल {{month}}",
       "reportingDate": "{{date}} में गिना गया",
-      "historyHint": "किसी महीने पर क्लिक करके उसके लेन-देन देखें।",
-      "paceCloses": "{{amount}} पर बंद होगा",
-      "scheduledCloses": "निर्धारित के साथ {{amount}} पर बंद होगा",
-      "paceHow": "{{actual}} अब तक + {{daily}}/दिन × {{days}} दिन + {{scheduled}} निर्धारित",
-      "paceHowNoScheduled": "{{actual}} अब तक + {{daily}}/दिन × {{days}} दिन",
-      "scheduledHow": "{{actual}} अब तक + {{scheduled}} निर्धारित",
-      "allowance": "बजट में रहने के लिए: अगले {{days}} दिनों में {{amount}}/दिन तक",
-      "noRoom": "अगले {{days}} दिनों के लिए बजट में गुंजाइश नहीं"
+      "historyHint": "किसी महीने पर क्लिक करके उसके लेन-देन देखें।"
     },
     "openHint": "बजट और वास्तविक के पीछे के लेन-देन देखने के लिए किसी श्रेणी पर क्लिक करें।",
-    "usedOfMonth": "बजट का {{percent}}% · महीने का {{elapsed}}%",
-    "closesAt": "बंद होगा",
-    "closesOver": "बजट से {{amount}} ऊपर",
-    "closesUnder": "बजट से {{amount}} नीचे",
-    "outflowByOverrun": "खर्च · सबसे बड़ी अधिकता पहले",
-    "colDifference": "अंतर",
-    "outflowAtRisk": "खर्च · जोखिम वाले पहले",
-    "colCloses": "बंद होगा",
-    "colPerDay": "प्रति दिन",
-    "noProjection": "कोई अनुमान नहीं",
-    "noProjectionHint": "एकमुश्त खरीदारी",
-    "scheduledHint": "{{amount}} निर्धारित",
-    "leftOver": "{{amount}} बचेगा",
-    "perDayUpTo": "{{amount}}/दिन तक",
-    "perDayNone": "कोई गुंजाइश नहीं",
-    "atPace": "गति {{amount}}/दिन",
-    "legendDone": "वास्तविक",
-    "legendPace": "मौजूदा गति पर अनुमान",
-    "legendOver": "बजट से ऊपर अनुमान",
-    "legendBudget": "बजट",
     "colAverage": "6 म. औसत",
     "heatLegend": "बजट से ऊपर:",
     "heat": {
@@ -5812,7 +5771,9 @@
       "mid": "5–20%",
       "high": "20% से अधिक"
     },
-    "averageHint": "* चालू महीना · औसत में केवल बंद महीने गिने जाते हैं"
+    "averageHint": "* चालू महीना · औसत में केवल बंद महीने गिने जाते हैं",
+    "colLeft": "बाकी",
+    "overBudget": "सीमा से ऊपर"
   },
   "incomeConsumption": {
     "intro": "क्या आप अपनी कमाई के भीतर जी रहे हैं, और यह बेहतर हो रहा है या बदतर? यहाँ कार्ड से खरीद उसी दिन गिनी जाती है जिस दिन की गई, और किस्तों वाली खरीद उस दिन पूरी गिनी जाती है।",

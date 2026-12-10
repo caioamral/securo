@@ -269,52 +269,6 @@ async def test_budget_thresholds_follow_what_was_spent_not_the_projection(
     assert [row.data["threshold"] for row in rows] == [100]
 
 
-async def test_a_category_headed_past_its_budget_is_told_from_the_seventh(
-    session: AsyncSession, test_user: User, test_workspace: Workspace, test_account: Account, test_categories,
-    viewer_auth_headers,
-):
-    """The pace (ADR 0084): told while what was spent is still within the
-    budget, from the 7th, once a month, and again only when it gets worse."""
-    category = test_categories[0]
-    test_workspace.default_currency = test_account.currency
-    month = app_today().replace(day=1)
-    ref = month.replace(day=15)
-    session.add(
-        Budget(
-            user_id=test_user.id, workspace_id=test_workspace.id, category_id=category.id,
-            amount=Decimal("300"), month=month, is_recurring=True, currency=test_account.currency,
-        )
-    )
-    for n in range(3, 91, 7):
-        day = ref - timedelta(days=n)
-        session.add(
-            Transaction(
-                user_id=test_user.id, workspace_id=test_workspace.id, account_id=test_account.id,
-                category_id=category.id, description=f"Bistro {n}", amount=Decimal("100"),
-                amount_primary=Decimal("100"), currency=test_account.currency, date=day, effective_date=day,
-                type="debit", source="manual", status="posted",
-            )
-        )
-    await session.commit()
-
-    with patch("app.services.notification_service.app_today", return_value=month.replace(day=6)):
-        await _evaluate(session, test_workspace)
-    assert await _open(session, "budget_pace") == []
-
-    with patch("app.services.notification_service.app_today", return_value=ref):
-        await _evaluate(session, test_workspace)
-        rows = await _open(session, "budget_pace")
-        assert {row.user_id for row in rows} == {test_user.id, await _viewer_id(session)}
-        mine = next(row for row in rows if row.user_id == test_user.id)
-        assert mine.data["budget"] == "300.00" and mine.data["name"] == category.name
-        assert Decimal(mine.data["projected"]) > Decimal("300")
-        told_at = mine.notified_at
-        # The next run says the same: not told again.
-        await _evaluate(session, test_workspace)
-        await session.refresh(mine)
-        assert mine.notified_at == told_at
-
-
 async def test_evaluating_never_fetches_exchange_rates(
     session: AsyncSession, test_user: User, test_workspace: Workspace, test_categories
 ):
@@ -492,7 +446,7 @@ async def test_each_kind_of_workspace_gets_the_kinds_it_has_something_for():
     personal = Workspace(id=uuid.uuid4(), name="P", kind="personal")
     business = Workspace(id=uuid.uuid4(), name="B", kind="business")
     everywhere = {
-        "connection_error", "budget_threshold", "budget_pace", "recurring_failed", "flag_overdue",
+        "connection_error", "budget_threshold", "recurring_failed", "flag_overdue",
         "reconciliation_pending", "group_expense", "group_settlement", "backup_failed", "agent_routine",
         "category_suggestions", "recurring_detected",
     }
@@ -1174,12 +1128,12 @@ async def test_a_kind_turned_off_is_not_shown_and_back_on_shows_at_once(
         return {item["kind"]: item["channels"]["in_app"] for item in body}
 
     assert await preferences(owner) == {
-        "connection_error": True, "budget_threshold": True, "budget_pace": True, "recurring_failed": True,
+        "connection_error": True, "budget_threshold": True, "recurring_failed": True,
         "flag_overdue": True, "reconciliation_pending": True, "group_expense": True, "group_settlement": True,
         "backup_failed": True, "agent_routine": True, "category_suggestions": True, "recurring_detected": True,
     }
     # A viewer is offered what reaches a viewer, and may turn it off.
-    for_viewers = {"budget_threshold": True, "budget_pace": True, "group_expense": True, "group_settlement": True}
+    for_viewers = {"budget_threshold": True, "group_expense": True, "group_settlement": True}
     assert await preferences(viewer) == for_viewers
     await toggle("budget_threshold", False, viewer)
     assert await preferences(viewer) == {**for_viewers, "budget_threshold": False}
