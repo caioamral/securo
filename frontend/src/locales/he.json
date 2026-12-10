@@ -1598,6 +1598,16 @@
     "darkMode": "מצב כהה"
   },
   "budgets": {
+    "selectMonths": "בחרו חודש אחד או יותר",
+    "onlyCurrentMonth": "הנוכחי בלבד",
+    "nextMonthsPreset": "{{count}} הבאים",
+    "showMonths": "הצגת הנבחרים ({{count}})",
+    "monthsRange": "{{from}} – {{to}} ({{count}})",
+    "multiDescription": "כל שינוי חל רק על החודש שנערך.",
+    "undoRepeat": "ביטול החזרה",
+    "periodTotal": "סה״כ",
+    "repeatForward": "חזרה",
+    "repeatForwardFor": "חזרה על {{category}} מ-{{month}} בחודשים הבאים",
     "spending": "הוצאות",
     "spendingDescription": "כולל הוצאות ממתינות וצפויות.",
     "spendingError": "לא ניתן לטעון את ההוצאות.",

@@ -1583,6 +1583,16 @@
     "darkMode": "Sötét mód"
   },
   "budgets": {
+    "selectMonths": "Válasszon egy vagy több hónapot",
+    "onlyCurrentMonth": "Csak az aktuális",
+    "nextMonthsPreset": "Következő {{count}}",
+    "showMonths": "Kijelöltek megjelenítése ({{count}})",
+    "monthsRange": "{{from}} – {{to}} ({{count}})",
+    "multiDescription": "Minden módosítás csak a szerkesztett hónapra érvényes.",
+    "undoRepeat": "Ismétlés visszavonása",
+    "periodTotal": "Összesen",
+    "repeatForward": "Ismétlés",
+    "repeatForwardFor": "{{category}} ({{month}}) ismétlése a következő hónapokban",
     "spending": "Kiadások",
     "spendingDescription": "Tartalmazza a függőben lévő és előrejelzett kiadásokat.",
     "spendingError": "A kiadások betöltése sikertelen.",

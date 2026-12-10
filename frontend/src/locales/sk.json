@@ -1653,6 +1653,16 @@
     "darkMode": "Tmavý režim"
   },
   "budgets": {
+    "selectMonths": "Vyberte jeden alebo viac mesiacov",
+    "onlyCurrentMonth": "Len aktuálny",
+    "nextMonthsPreset": "Ďalšie {{count}}",
+    "showMonths": "Zobraziť vybrané ({{count}})",
+    "monthsRange": "{{from}} – {{to}} ({{count}})",
+    "multiDescription": "Každá zmena platí len pre upravený mesiac.",
+    "undoRepeat": "Vrátiť opakovanie",
+    "periodTotal": "Spolu",
+    "repeatForward": "Opakovať",
+    "repeatForwardFor": "Opakovať {{category}} z {{month}} v nasledujúcich mesiacoch",
     "spending": "Výdavky",
     "spendingDescription": "Zahŕňa čakajúce a predpokladané výdavky.",
     "spendingError": "Výdavky sa nepodarilo načítať.",

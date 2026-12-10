@@ -1606,6 +1606,16 @@
     "darkMode": "Тёмный режим"
   },
   "budgets": {
+    "selectMonths": "Выберите один или несколько месяцев",
+    "onlyCurrentMonth": "Только текущий",
+    "nextMonthsPreset": "Следующие {{count}}",
+    "showMonths": "Показать выбранные ({{count}})",
+    "monthsRange": "{{from}} – {{to}} ({{count}})",
+    "multiDescription": "Каждое изменение действует только на редактируемый месяц.",
+    "undoRepeat": "Отменить повтор",
+    "periodTotal": "Итого",
+    "repeatForward": "Повторить",
+    "repeatForwardFor": "Повторить {{category}} за {{month}} в следующих месяцах",
     "spending": "Расходы",
     "spendingDescription": "Включает ожидающие и прогнозируемые расходы.",
     "spendingError": "Не удалось загрузить расходы.",

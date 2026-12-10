@@ -483,3 +483,27 @@ describe('Copying the previous month', () => {
     expect(screen.queryByRole('button', { name: t('budgets.copyAction') })).not.toBeInTheDocument()
   })
 })
+
+describe('Budget settings page, several months', () => {
+  const route = '/budgets?months=2026-10,2026-11,2026-12'
+  const rentIn = (month: string) => `${t('budgets.accountsFor', { category: 'Rent' })}, ${monthLabel(month, 'en')}`
+
+  it('repeats a cell forward and saves month-only overrides without asking the scope', async () => {
+    const { user } = renderWithProviders(<BudgetsPage />, { route })
+    const november = await screen.findByRole('textbox', { name: rentIn('2026-11') })
+
+    await user.clear(november)
+    await user.type(november, '950')
+    await user.click(screen.getByRole('button', { name: t('budgets.repeatForwardFor', { category: 'Rent', month: monthLabel('2026-11', 'en') }) }))
+    expect(screen.getByRole('textbox', { name: rentIn('2026-12') })).toHaveValue('950')
+    expect(screen.getByRole('textbox', { name: rentIn('2026-10') })).toHaveValue('900')
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    await waitFor(() => expect(api.budgets.create).toHaveBeenCalledTimes(2))
+    for (const month of ['2026-11-01', '2026-12-01']) {
+      expect(api.budgets.create).toHaveBeenCalledWith({ category_id: 'rent', amount: 950, card_amount: 0, month, is_recurring: false })
+    }
+    expect(api.budgets.update).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})

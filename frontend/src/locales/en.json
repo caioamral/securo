@@ -1583,6 +1583,16 @@
     "darkMode": "Dark mode"
   },
   "budgets": {
+    "selectMonths": "Select one or more months",
+    "onlyCurrentMonth": "Current only",
+    "nextMonthsPreset": "Next {{count}}",
+    "showMonths": "Show selected ({{count}})",
+    "monthsRange": "{{from}} – {{to}} ({{count}})",
+    "multiDescription": "Each change applies only to the month you edit.",
+    "undoRepeat": "Undo repeat",
+    "periodTotal": "Total",
+    "repeatForward": "Repeat",
+    "repeatForwardFor": "Repeat {{category}} from {{month}} in the following months",
     "spending": "Spending",
     "spendingDescription": "Includes pending and projected spending.",
     "spendingError": "Spending could not be loaded.",
