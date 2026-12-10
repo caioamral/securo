@@ -6028,7 +6028,13 @@
     },
     "averageHint": "* prebiehajúci mesiac · priemer počíta len uzavreté mesiace",
     "colLeft": "Zostáva",
-    "overBudget": "prekročené"
+    "overBudget": "prekročené",
+    "incomeTitle": "Príjmy",
+    "expenseTitle": "Výdavky",
+    "colExpected": "Očakávané",
+    "colReceived": "Prijaté",
+    "colToReceive": "Na prijatie",
+    "aboveExpected": "nad očakávanie"
   },
   "incomeConsumption": {
     "intro": "Žijete v rámci toho, čo zarobíte, a zlepšuje sa to, alebo zhoršuje? Tu sa nákup kartou počíta v deň nákupu a nákup na splátky sa v ten deň počíta celý.",

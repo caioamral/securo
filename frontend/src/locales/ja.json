@@ -5812,7 +5812,13 @@
     },
     "averageHint": "* 進行中の月 · 平均は締まった月のみ",
     "colLeft": "残り",
-    "overBudget": "超過"
+    "overBudget": "超過",
+    "incomeTitle": "収入",
+    "expenseTitle": "支出",
+    "colExpected": "予定",
+    "colReceived": "受取済み",
+    "colToReceive": "受取予定",
+    "aboveExpected": "予定超過"
   },
   "incomeConsumption": {
     "intro": "収入の範囲で暮らせていますか？それは良くなっていますか、悪くなっていますか？ここではカードの買い物は購入した日に、分割払いの買い物はその日に全額で数えます。",

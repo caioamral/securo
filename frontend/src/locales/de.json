@@ -5813,7 +5813,13 @@
     },
     "averageHint": "* laufender Monat · der Durchschnitt zählt nur abgeschlossene Monate",
     "colLeft": "Übrig",
-    "overBudget": "überschritten"
+    "overBudget": "überschritten",
+    "incomeTitle": "Einnahmen",
+    "expenseTitle": "Ausgaben",
+    "colExpected": "Erwartet",
+    "colReceived": "Erhalten",
+    "colToReceive": "Noch offen",
+    "aboveExpected": "über dem Erwarteten"
   },
   "incomeConsumption": {
     "intro": "Leben Sie im Rahmen Ihres Einkommens, und wird es besser oder schlechter? Hier zählt ein Kartenkauf am Tag des Kaufs, und ein Ratenkauf zählt an diesem Tag ganz.",

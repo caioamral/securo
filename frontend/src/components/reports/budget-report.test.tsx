@@ -87,7 +87,8 @@ describe('Budget vs. actual', () => {
     // What it usually comes to, next to where it was paid.
     expect(within(food).getByTestId('budget-report-sources')).toHaveTextContent(t('budgets.average', { amount: '$820.00' }))
     // One table for all of them, and spent with no budget reads as over it.
-    expect(screen.getAllByTestId('budget-report-table')).toHaveLength(1)
+    // Income and spending each have their own table.
+    expect(screen.getAllByTestId('budget-report-table')).toHaveLength(2)
     const dining = screen.getByText('Dining').closest('li') as HTMLElement
     expect(dining).toHaveTextContent('—')
     expect(dining).toHaveTextContent('-$80.00')
@@ -116,12 +117,48 @@ describe('Budget vs. actual', () => {
     for (const m of [month('2026-12-01', { partial: true }), month('2026-11-01')]) {
       api.recurring.budgetReport.mockResolvedValue(report([m]))
       const { unmount } = renderWithProviders(<BudgetReportView />)
-      await screen.findByTestId('budget-report-table')
+      await screen.findByTestId('budget-report-expense')
       expect(screen.queryByTestId('budget-report-closes')).not.toBeInTheDocument()
       expect(screen.queryByTestId('budget-pace-legend')).not.toBeInTheDocument()
       expect(screen.getAllByText(t('budgetReport.colLeft'))).toHaveLength(1)
       unmount()
     }
+  })
+
+  it('keeps income and spending in their own tables, income past its expectation being good news', async () => {
+    const mixed = month('2026-12-01', {
+      partial: true,
+      lines: [
+        {
+          category_id: 'pay', category_name: 'Salary', direction: 'inflow', planned: '1000.00', card_planned: '0.00',
+          actual_accounts: '1200.00', actual_card: '0.00', actual: '1200.00',
+        },
+        {
+          category_id: 'rent', category_name: 'Rental income', direction: 'inflow', planned: '500.00', card_planned: '0.00',
+          actual_accounts: '0.00', actual_card: '0.00', actual: '0.00',
+        },
+        {
+          category_id: 'food', category_name: 'Groceries', direction: 'outflow', planned: '900.00', card_planned: '0.00',
+          actual_accounts: '300.00', actual_card: '0.00', actual: '300.00',
+        },
+      ],
+    })
+    api.recurring.budgetReport.mockResolvedValue(report([mixed]))
+    renderWithProviders(<BudgetReportView />)
+
+    const income = await screen.findByTestId('budget-report-income')
+    const expense = screen.getByTestId('budget-report-expense')
+    expect(within(income).getByText(t('budgetReport.incomeTitle'))).toBeInTheDocument()
+    expect(within(income).getByText(t('budgetReport.colToReceive'))).toBeInTheDocument()
+    expect(within(expense).getByText(t('budgetReport.colLeft'))).toBeInTheDocument()
+    expect(within(income).queryByText('Groceries')).not.toBeInTheDocument()
+    // Past what was expected is more, not a shortfall; what is not in yet is what is left to receive.
+    const salary = within(income).getByText('Salary').closest('li') as HTMLElement
+    expect(salary).toHaveTextContent(`+$200.00${t('budgetReport.aboveExpected')}`)
+    expect(salary).toHaveTextContent('120%')
+    expect(within(income).getByText('Rental income').closest('li')).toHaveTextContent('$500.00')
+    expect(within(expense).getByText('Groceries').closest('li')).toHaveTextContent('$600.00')
+    expect(screen.queryByText(t('budgetReport.overBudget'))).not.toBeInTheDocument()
   })
 
   it('opens a category to the budget, the recurring it expected and the transactions behind the actual', async () => {

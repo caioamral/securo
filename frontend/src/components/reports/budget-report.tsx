@@ -156,6 +156,8 @@ function MonthView({
   const { t } = useTranslation()
   const used = Number(month.planned_outflow) > 0 ? Math.round((Number(month.actual_outflow) / Number(month.planned_outflow)) * 100) : null
   const day = asDate(today).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' })
+  const income = month.lines.filter((line) => line.direction === 'inflow')
+  const expense = month.lines.filter((line) => line.direction === 'outflow')
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -168,94 +170,136 @@ function MonthView({
         />
         <Stat label={t('budgetReport.unbudgeted')} value={money(month.unbudgeted_outflow)} hint={t('budgetReport.unbudgetedHint')} />
       </div>
-      <div className="rounded-xl border border-border bg-card p-4 text-sm">
-        {month.lines.length === 0 ? (
+      {month.lines.length === 0 ? (
+        <div className="rounded-xl border border-border bg-card p-4 text-sm">
           <p className="py-6 text-center text-muted-foreground">{t('budgetReport.empty')}</p>
-        ) : (
-          <Table lines={month.lines} money={money} onOpen={(id) => onOpen(id, month.month)} />
-        )}
-      </div>
+        </div>
+      ) : (
+        <>
+          {income.length > 0 && <Table kind="income" lines={income} money={money} onOpen={(id) => onOpen(id, month.month)} />}
+          {expense.length > 0 && <Table kind="expense" lines={expense} money={money} onOpen={(id) => onOpen(id, month.month)} />}
+        </>
+      )}
     </div>
   )
 }
 
-const COLS = 'grid grid-cols-[1fr_6.5rem_6.5rem_6.5rem_4.5rem] gap-2'
+const COLS = 'grid grid-cols-[1fr_6.5rem_6.5rem_8rem_4rem] gap-2'
 
-/** Every category of the month in one table: the budget, what was done, what
- *  is left and the share spent, with the bar showing that share. A spending
- *  category with no budget that spent anyway is over it (ADR 0089). */
-function Table({ lines, money, onOpen }: { lines: BudgetReportLine[]; money: Money; onOpen: (categoryId: string) => void }) {
+/** One side of the month in its own table (ADR 0090): the income, where going
+ *  past what was expected is good news, or the spending, where it is over the
+ *  budget. Both show what was planned, what was done, what is left and the
+ *  share, with the bar showing that share. Spending with no budget is over it. */
+function Table({
+  kind,
+  lines,
+  money,
+  onOpen,
+}: {
+  kind: 'income' | 'expense'
+  lines: BudgetReportLine[]
+  money: Money
+  onOpen: (categoryId: string) => void
+}) {
   const { t } = useTranslation()
+  const income = kind === 'income'
+  const sum = (pick: (line: BudgetReportLine) => string | null) => lines.reduce((total, line) => total + Number(pick(line) ?? 0), 0)
   return (
-    <div data-testid="budget-report-table">
-      <div className={cn(COLS, 'pb-1 text-[11px] uppercase tracking-wide text-muted-foreground')}>
-        <span>{t('budgetReport.category')}</span>
-        <span className="text-end">{t('budgetReport.colPlanned')}</span>
-        <span className="text-end">{t('budgetReport.colActual')}</span>
-        <span className="text-end">{t('budgetReport.colLeft')}</span>
-        <span className="text-end">%</span>
+    <div
+      className={cn('rounded-xl border border-border border-t-[3px] bg-card p-4 text-sm', income ? 'border-t-blue-500' : 'border-t-rose-500')}
+      data-testid={`budget-report-${kind}`}
+    >
+      <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+        <i className={cn('inline-block h-2.5 w-2.5 rounded-full', income ? 'bg-blue-500' : 'bg-rose-500')} aria-hidden="true" />
+        <h3 className="text-[15px] font-semibold">{t(income ? 'budgetReport.incomeTitle' : 'budgetReport.expenseTitle')}</h3>
+        <p className="ms-auto text-xs text-muted-foreground tabular-nums">
+          {t(income ? 'budgetReport.colExpected' : 'budgetReport.colPlanned')} <b className="text-foreground">{money(sum((l) => l.planned))}</b>
+          {' · '}
+          {t(income ? 'budgetReport.colReceived' : 'budgetReport.colActual')} <b className="text-foreground">{money(sum((l) => l.actual))}</b>
+        </p>
       </div>
-      <ul className="divide-y divide-dashed divide-border">
-        {lines.map((line) => {
-          const planned = line.planned === null ? null : Number(line.planned)
-          const actual = Number(line.actual)
-          const outflow = line.direction === 'outflow'
-          const budgeted = planned !== null && planned > 0
-          const percent = budgeted ? Math.round((actual / planned) * 100) : null
-          // Spent with nothing planned is over the budget, a category with a budget past 100%.
-          const over = outflow && (budgeted ? actual > planned : actual > 0)
-          const left = (planned ?? 0) - actual
-          const average = line.average == null ? null : Number(line.average)
-          const notes = [
-            average === null ? null : t('budgets.average', { amount: money(average) }),
-            sources(line, money, t),
-            planned !== null && Number(line.card_planned) > 0
-              ? t('budgetReport.plannedSplit', { accounts: money(planned - Number(line.card_planned)), card: money(line.card_planned) })
-              : null,
-          ].filter(Boolean)
-          return (
-            <li key={line.category_id}>
-              <button
-                type="button"
-                onClick={() => onOpen(line.category_id)}
-                className={cn(
-                  COLS,
-                  '-mx-2 w-[calc(100%+1rem)] items-start rounded-md px-2 py-1.5 text-start hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none',
-                )}
-              >
-                <div className="min-w-0">
-                  <p className="font-medium">
-                    {line.category_name}
-                    {!outflow && <span className="ms-1.5 text-[10px] font-normal text-muted-foreground">{t('budgetReport.inTag')}</span>}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground" data-testid="budget-report-sources">
-                    {notes.join(' · ')}
-                  </p>
-                  {(percent !== null || over) && (
-                    <div className="mt-1 h-1.5 max-w-sm overflow-hidden rounded bg-muted" aria-hidden="true">
-                      <i
-                        className={cn('block h-full', over ? 'bg-rose-500' : 'bg-emerald-500')}
-                        style={{ width: `${over ? 100 : Math.min(percent ?? 0, 100)}%` }}
-                      />
-                    </div>
+      <div data-testid="budget-report-table">
+        <div className={cn(COLS, 'pb-1 text-[11px] uppercase tracking-wide text-muted-foreground')}>
+          <span>{t('budgetReport.category')}</span>
+          <span className="text-end">{t(income ? 'budgetReport.colExpected' : 'budgetReport.colPlanned')}</span>
+          <span className="text-end">{t(income ? 'budgetReport.colReceived' : 'budgetReport.colActual')}</span>
+          <span className="text-end">{t(income ? 'budgetReport.colToReceive' : 'budgetReport.colLeft')}</span>
+          <span className="text-end">%</span>
+        </div>
+        <ul className="divide-y divide-dashed divide-border">
+          {lines.map((line) => {
+            const planned = line.planned === null ? null : Number(line.planned)
+            const actual = Number(line.actual)
+            const budgeted = planned !== null && planned > 0
+            const percent = budgeted ? Math.round((actual / planned) * 100) : null
+            // Spending past its budget, or with none, is over it; income past what was expected is just more.
+            const over = !income && (budgeted ? actual > planned : actual > 0)
+            const above = income && budgeted && actual > planned
+            const left = (planned ?? 0) - actual
+            const average = line.average == null ? null : Number(line.average)
+            const notes = [
+              average === null ? null : t('budgets.average', { amount: money(average) }),
+              sources(line, money, t),
+              planned !== null && Number(line.card_planned) > 0
+                ? t('budgetReport.plannedSplit', { accounts: money(planned - Number(line.card_planned)), card: money(line.card_planned) })
+                : null,
+            ].filter(Boolean)
+            const tone = over ? 'text-rose-600 dark:text-rose-400' : above ? 'text-blue-600 dark:text-blue-400' : 'text-muted-foreground'
+            return (
+              <li key={line.category_id}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(line.category_id)}
+                  className={cn(
+                    COLS,
+                    '-mx-2 w-[calc(100%+1rem)] items-start rounded-md px-2 py-1.5 text-start hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none',
                   )}
-                </div>
-                <span className="text-end tabular-nums">{planned === null ? '—' : money(planned)}</span>
-                <span className={cn('text-end font-semibold tabular-nums', over && 'text-rose-600 dark:text-rose-400')}>{money(actual)}</span>
-                <span className={cn('text-end tabular-nums', over ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground')}>
-                  {planned === null && !over ? '' : money(left)}
-                </span>
-                <span
-                  className={cn('text-end tabular-nums', over ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-muted-foreground')}
-                  data-testid={over && percent === null ? 'budget-report-over' : undefined}
                 >
-                  {percent !== null ? `${percent}%` : over ? t('budgetReport.overBudget') : '—'}
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+                  <div className="min-w-0">
+                    <p className="font-medium">{line.category_name}</p>
+                    <p className="text-[11px] text-muted-foreground" data-testid="budget-report-sources">
+                      {notes.join(' · ')}
+                    </p>
+                    {(percent !== null || over) && (
+                      <div className="mt-1 h-1.5 max-w-sm overflow-hidden rounded bg-muted" aria-hidden="true">
+                        <i
+                          className={cn('block h-full', over ? 'bg-rose-500' : income ? 'bg-blue-500' : 'bg-emerald-500')}
+                          style={{ width: `${over ? 100 : Math.min(percent ?? 0, 100)}%` }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  <span className="text-end tabular-nums">{planned === null ? '—' : money(planned)}</span>
+                  <span className={cn('text-end font-semibold tabular-nums', over && 'text-rose-600 dark:text-rose-400')}>{money(actual)}</span>
+                  <span className={cn('text-end tabular-nums', tone)}>
+                    {above ? (
+                      <>
+                        <b className="block font-semibold">+{money(-left)}</b>
+                        <span className="block text-[11px]">{t('budgetReport.aboveExpected')}</span>
+                      </>
+                    ) : over ? (
+                      <>
+                        <b className="block font-semibold">{money(left)}</b>
+                        <span className="block text-[11px]">{t('budgetReport.overBudget')}</span>
+                      </>
+                    ) : planned === null ? (
+                      ''
+                    ) : (
+                      money(left)
+                    )}
+                  </span>
+                  <span
+                    className={cn('text-end tabular-nums', tone, over && 'font-semibold')}
+                    data-testid={over && percent === null ? 'budget-report-over' : undefined}
+                  >
+                    {percent !== null ? `${percent}%` : over ? t('budgetReport.overBudget') : '—'}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
     </div>
   )
 }

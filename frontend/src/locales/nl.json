@@ -5814,7 +5814,13 @@
     },
     "averageHint": "* lopende maand · het gemiddelde telt alleen afgesloten maanden",
     "colLeft": "Over",
-    "overBudget": "overschreden"
+    "overBudget": "overschreden",
+    "incomeTitle": "Inkomsten",
+    "expenseTitle": "Uitgaven",
+    "colExpected": "Verwacht",
+    "colReceived": "Ontvangen",
+    "colToReceive": "Nog te ontvangen",
+    "aboveExpected": "boven verwacht"
   },
   "incomeConsumption": {
     "intro": "Leef je binnen wat je verdient, en wordt het beter of slechter? Hier telt een kaartaankoop op de dag van aankoop, en een aankoop in termijnen telt die dag in zijn geheel.",

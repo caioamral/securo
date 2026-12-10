@@ -5837,7 +5837,13 @@
     },
     "averageHint": "* mês em curso · a média considera só meses fechados",
     "colLeft": "Resta",
-    "overBudget": "excedido"
+    "overBudget": "excedido",
+    "incomeTitle": "Receitas",
+    "expenseTitle": "Despesas",
+    "colExpected": "Previsto",
+    "colReceived": "Recebido",
+    "colToReceive": "A receber",
+    "aboveExpected": "acima do previsto"
   },
   "incomeConsumption": {
     "intro": "Está a viver dentro do que ganha, e isso está a melhorar ou a piorar? Aqui a compra com cartão conta no dia em que foi feita, e a compra a prestações conta inteira nesse dia.",

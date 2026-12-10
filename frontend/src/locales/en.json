@@ -5812,7 +5812,13 @@
     },
     "averageHint": "* month under way · the average counts closed months only",
     "colLeft": "Left",
-    "overBudget": "Over"
+    "overBudget": "Over",
+    "incomeTitle": "Income",
+    "expenseTitle": "Expenses",
+    "colExpected": "Expected",
+    "colReceived": "Received",
+    "colToReceive": "To receive",
+    "aboveExpected": "above expected"
   },
   "incomeConsumption": {
     "intro": "Are you living within what you earn, and is it getting better or worse? Here a card purchase counts on the day it was made, and a purchase in installments counts whole on that day.",

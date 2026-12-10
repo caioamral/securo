@@ -5838,7 +5838,13 @@
     },
     "averageHint": "* mes en curso · la media cuenta solo meses cerrados",
     "colLeft": "Queda",
-    "overBudget": "excedido"
+    "overBudget": "excedido",
+    "incomeTitle": "Ingresos",
+    "expenseTitle": "Gastos",
+    "colExpected": "Previsto",
+    "colReceived": "Recibido",
+    "colToReceive": "Por recibir",
+    "aboveExpected": "por encima de lo previsto"
   },
   "incomeConsumption": {
     "intro": "¿Estás viviendo dentro de lo que ganas, y eso mejora o empeora? Aquí una compra con tarjeta cuenta el día en que se hizo, y una compra a plazos cuenta entera ese día.",
