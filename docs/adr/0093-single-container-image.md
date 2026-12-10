@@ -23,6 +23,7 @@ Securo runs as several services: the API, the frontend behind nginx, a Celery wo
 - One instance only. Beat is inside it, so two instances would schedule every job twice, and two starting at once would race on the migrations. Scaling out means going back to separate services.
 - The API, the worker and the schedule share the instance's memory and CPU, and a long task slows the web traffic. Tasks wait their turn: a long bank sync delays the next task, not the API. A worker or beat that crashes is restarted after a pause without taking the API down; an API that exits ends the container, and the host restarts it.
 - Nothing changes for installs that use the Compose files.
+- Extended by [0095](0095-free-hosting-on-render-and-supabase.md): a Render Blueprint deploys the image for free with Supabase for the data, and the entrypoint takes the public address from the host.
 
 ## Enforced by
 

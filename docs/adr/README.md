@@ -108,3 +108,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0092](0092-built-in-mcp-server-in-the-api-process.md) | The built-in MCP server can run inside the API process |
 | [0093](0093-single-container-image.md) | An optional single-container image: API, frontend, worker and beat together |
 | [0094](0094-income-and-spending-apart-in-the-budget-report.md) | Income and spending apart in the budget report |
+| [0095](0095-free-hosting-on-render-and-supabase.md) | A free hosting recipe: Render for the container, Supabase for the data |
