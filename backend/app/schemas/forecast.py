@@ -106,6 +106,18 @@ class CardRecurringKindEnum(str, Enum):
     HABIT = "habit"
 
 
+class CardRecurringMaturityEnum(str, Enum):
+    """A habit seen in two months is emerging; in three or more, confirmed."""
+
+    EMERGING = "emerging"
+    CONFIRMED = "confirmed"
+
+
+class CardRecurringCategoryTotal(BaseModel):
+    category_id: Optional[uuid.UUID] = None
+    amount: Decimal
+
+
 class CardRecurringItem(BaseModel):
     """A brand charged again and again on a credit card: a fixed monthly
     subscription, or a habit (frequent charges of any amount)."""
@@ -137,6 +149,14 @@ class CardRecurringItem(BaseModel):
     # before, and the day the new price was first charged.
     previous_amount: Optional[Decimal] = None
     price_changed_on: Optional[date] = None
+    # Habits only: how settled it is, whether the brand is a platform with
+    # many sellers, and what each category took of it (largest first).
+    maturity: Optional[CardRecurringMaturityEnum] = None
+    is_platform: bool = False
+    # A habit seen for a few months only: annual_cost is what was spent so far
+    # and monthly_cost the average of the months since the first purchase.
+    young: bool = False
+    category_totals: list[CardRecurringCategoryTotal] = Field(default_factory=list)
 
 
 class CardRecurringResponse(BaseModel):

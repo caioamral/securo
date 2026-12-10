@@ -3243,7 +3243,8 @@
     "purchasesCount_other": "{{count}} purchases",
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
-    "nameError": "Could not save the name."
+    "nameError": "Could not save the name.",
+    "tabHabits": "Nawyki"
   },
   "splitGroups": {
     "searchPlaceholder": "Szukaj grup...",
@@ -6186,5 +6187,28 @@
     "statusCheaper": "Taniej",
     "statusSaved": "Odłożone",
     "achievedRule": "Liczy się tylko to, co da się udowodnić: anulowana subskrypcja, która przestała pobierać opłaty, subskrypcja, która potaniała, i zakończone raty, których pieniądze odłożono. Cięcia w zakupach spożywczych czy rozrywce widać w Odchyleniach, nie tutaj."
+  },
+  "habits": {
+    "intro": "Nawyki to częste wydatki w tej samej marce, o zmiennych kwotach. Marka pojawia się po 2 miesiącach z zakupami, a potwierdzona jest po 3.",
+    "none": "Brak nawyków. Marka pojawi się tutaj, gdy będzie miała zakupy w co najmniej 2 miesiącach.",
+    "summaryLabel": "Średnio miesięcznie",
+    "summaryChip": "{{active}} aktywnych · {{emerging}} wyłaniających się",
+    "spentLabel": "Wydano w ostatnich 12 miesiącach",
+    "avgTicket": "Średnia wartość zakupu: {{amount}}",
+    "confirmed": "Potwierdzony",
+    "emerging": "Wyłaniający się",
+    "platform": "Platforma",
+    "meta": "Zakupy: {{count}} · Miesiące: {{months}} · Średnia wartość zakupu: {{ticket}} · Ostatni: {{date}}",
+    "soFar": "{{amount}} dotychczas",
+    "alsoAs": "Występuje też jako: {{names}}",
+    "filterAll": "Wszystkie",
+    "filterConfirmed": "Potwierdzone",
+    "filterEmerging": "Wyłaniające się",
+    "sortBy": "Sortuj wg",
+    "sortValue": "Wartość",
+    "sortName": "Nazwa",
+    "sortLast": "Ostatni zakup",
+    "notThis": "To nie to",
+    "hiddenNote": "Ukryte wiersze są zapisane tylko w tej przeglądarce."
   }
 }

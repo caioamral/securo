@@ -39,11 +39,11 @@ describe('CardRecurringSection', () => {
     ]))
   })
 
-  it('lists subscriptions and habits with what was left out', async () => {
+  it('lists subscriptions, leaves habits to their own tab, and says what was left out', async () => {
     renderWithProviders(<CardRecurringSection />)
 
     expect(await screen.findByText('NETFLIX.COM')).toBeInTheDocument()
-    expect(screen.getByText('DL*UberRides')).toBeInTheDocument()
+    expect(screen.queryByText('DL*UberRides')).not.toBeInTheDocument()
     expect(screen.getByText(t('cardRecurring.unconverted', { currencies: 'USD' }))).toBeInTheDocument()
     expect(screen.getByText(t('cardRecurring.installmentsLeftOut', { count: 7 }))).toBeInTheDocument()
   })

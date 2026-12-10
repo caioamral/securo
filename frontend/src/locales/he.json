@@ -3150,7 +3150,8 @@
     "purchasesCount_other": "{{count}} purchases",
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
-    "nameError": "Could not save the name."
+    "nameError": "Could not save the name.",
+    "tabHabits": "הרגלים"
   },
   "splitGroups": {
     "searchPlaceholder": "חיפוש קבוצות...",
@@ -6055,5 +6056,28 @@
     "statusCheaper": "זול יותר",
     "statusSaved": "נחסך",
     "achievedRule": "נחשב רק מה שאפשר להוכיח: מנוי שבוטל והפסיק לחייב, מנוי שהוזל ותשלומים שהסתיימו והכסף שלהם נחסך. קיצוץ בסופר או בפנאי מופיע בסטיות, לא כאן."
+  },
+  "habits": {
+    "intro": "הרגלים הם הוצאות תכופות באותו מותג, בסכומים משתנים. מותג מופיע אחרי חודשיים עם רכישות ומאושר אחרי 3.",
+    "none": "עדיין אין הרגלים. מותג יופיע כאן כשיהיו לו רכישות בלפחות חודשיים.",
+    "summaryLabel": "ממוצע לחודש",
+    "summaryChip": "{{active}} פעילים · {{emerging}} מתהווים",
+    "spentLabel": "הוצאה ב-12 החודשים האחרונים",
+    "avgTicket": "קנייה ממוצעת: {{amount}}",
+    "confirmed": "מאושר",
+    "emerging": "מתהווה",
+    "platform": "פלטפורמה",
+    "meta": "רכישות: {{count}} · חודשים: {{months}} · קנייה ממוצעת: {{ticket}} · אחרונה: {{date}}",
+    "soFar": "{{amount}} עד כה",
+    "alsoAs": "מופיע גם בשם: {{names}}",
+    "filterAll": "הכול",
+    "filterConfirmed": "מאושרים",
+    "filterEmerging": "מתהווים",
+    "sortBy": "מיון לפי",
+    "sortValue": "סכום",
+    "sortName": "שם",
+    "sortLast": "רכישה אחרונה",
+    "notThis": "לא זה",
+    "hiddenNote": "שורות מוסתרות נשמרות רק בדפדפן הזה."
   }
 }

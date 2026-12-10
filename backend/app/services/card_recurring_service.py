@@ -34,7 +34,13 @@ from app.core.config import get_settings
 from app.models.account import Account
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
-from app.schemas.forecast import CardRecurringItem, CardRecurringKindEnum, CardRecurringResponse
+from app.schemas.forecast import (
+    CardRecurringCategoryTotal,
+    CardRecurringItem,
+    CardRecurringKindEnum,
+    CardRecurringMaturityEnum,
+    CardRecurringResponse,
+)
 from app.services import display_name_service
 from app.services.recurring_detector_service import amount_bands, amount_in_currency, pnl_transaction_amounts
 
@@ -46,7 +52,12 @@ SUBSCRIPTION_MIN_GAP_DAYS = 20  # two charges closer than this are not one a mon
 SUBSCRIPTION_MAX_PER_MONTH = 1.2
 SUBSCRIPTION_MAX_AMOUNT_CV = 0.15  # coefficient of variation of the amounts
 HABIT_ONLY_ABOVE_PER_MONTH = 3.0  # a brand charged this often is a habit, whatever the bands
-HABIT_MIN_MONTHS = 6
+HABIT_MIN_MONTHS = 6  # months to tell a habit from the shape of a brand's plans
+HABIT_EMERGING_MONTHS = 2  # a brand bought in this many months already shows, as an emerging habit
+HABIT_CONFIRMED_MONTHS = 3  # from here the habit is confirmed
+HABIT_YOUNG_DAYS = 183  # a habit first seen less than this ago shows its monthly average, not a year
+# Platforms sell for many sellers: the platform is the brand, and each purchase keeps its own category.
+PLATFORM_BRANDS = {"mercadolivre", "shopee", "ifood", "hotmart", "hubla", "nuvemshop", "htm", "nuv"}
 ACTIVE_WITHIN_DAYS = 45
 PRICE_RISE_WITHIN_DAYS = 90  # a rise older than this is no longer news
 PRICE_RISE_MIN_SHARE = Decimal("0.01")  # cents of rounding are not a new price
@@ -405,6 +416,22 @@ def _merge_price_changes(
     return plans
 
 
+def _months_between(first: date, today: date) -> int:
+    """Calendar months from the first purchase's month to today's, both included."""
+    return max(1, (today.year - first.year) * 12 + today.month - first.month + 1)
+
+
+def _category_totals(rows: list[tuple[Transaction, Decimal]]) -> list[CardRecurringCategoryTotal]:
+    totals: dict[Optional[uuid.UUID], Decimal] = {}
+    for tx, amount in rows:
+        totals[tx.category_id] = totals.get(tx.category_id, Decimal("0")) + amount
+    ordered = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
+    return [
+        CardRecurringCategoryTotal(category_id=cid, amount=amount.quantize(Decimal("0.01")))
+        for cid, amount in ordered
+    ]
+
+
 def _item(
     brand: str,
     kind: CardRecurringKindEnum,
@@ -417,6 +444,7 @@ def _item(
 ) -> CardRecurringItem:
     rows = sorted(rows, key=lambda r: r[0].date)
     last_tx, last_amount = rows[-1]
+    young = False
     if kind == CardRecurringKindEnum.SUBSCRIPTION:
         total = sum((a for _, a in rows), Decimal("0"))
         if variable:
@@ -444,8 +472,18 @@ def _item(
         else:
             key = f"{brand}:{statistics.median([a for _, a in rows]):.2f}"
     else:
-        annual = sum((a for _, a in rows), Decimal("0")) * 365 / window_days
-        monthly = annual / 12
+        total = sum((a for _, a in rows), Decimal("0"))
+        young = (today - rows[0][0].date).days < HABIT_YOUNG_DAYS
+        if young:
+            # Seen for a few months only: the monthly average of the months
+            # since the first purchase, and what was spent so far. No
+            # projection of a year that has not happened.
+            spanned = _months_between(rows[0][0].date, today)
+            monthly = total / spanned
+            annual = total
+        else:
+            annual = total * 365 / window_days
+            monthly = annual / 12
         key = f"{brand}:habit"
     previous_amount, price_changed_on = (
         _price_rise(rows, today)
@@ -471,6 +509,18 @@ def _item(
         category_id=last_tx.category_id,
         previous_amount=previous_amount,
         price_changed_on=price_changed_on,
+        maturity=(
+            None
+            if kind == CardRecurringKindEnum.SUBSCRIPTION
+            else (
+                CardRecurringMaturityEnum.CONFIRMED
+                if _months(rows) >= HABIT_CONFIRMED_MONTHS
+                else CardRecurringMaturityEnum.EMERGING
+            )
+        ),
+        is_platform=kind == CardRecurringKindEnum.HABIT and brand in PLATFORM_BRANDS,
+        young=young,
+        category_totals=_category_totals(rows) if kind == CardRecurringKindEnum.HABIT else [],
     )
 
 
@@ -656,7 +706,7 @@ async def detect_card_recurring(
                         or (len(billing) == 1 and billing[0] is band),
                     )
                 )
-        if habit_rows and _months(habit_rows) >= HABIT_MIN_MONTHS:
+        if habit_rows and _months(habit_rows) >= HABIT_EMERGING_MONTHS:
             items.append(
                 _item(
                     brand, CardRecurringKindEnum.HABIT, habit_rows, currency, today, LOOKBACK_DAYS

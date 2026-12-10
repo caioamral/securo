@@ -3136,7 +3136,8 @@
     "purchasesCount_other": "{{count}} purchases",
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
-    "nameError": "Could not save the name."
+    "nameError": "Could not save the name.",
+    "tabHabits": "Abitudini"
   },
   "splitGroups": {
     "searchPlaceholder": "Cerca gruppi...",
@@ -6030,5 +6031,28 @@
     "statusCheaper": "Più economico",
     "statusSaved": "Messo da parte",
     "achievedRule": "Conta solo ciò che si può dimostrare: un abbonamento annullato che ha smesso di addebitare, uno diventato più economico e una rateizzazione finita il cui denaro è stato messo da parte. I tagli su spesa o svago compaiono in Scostamenti, non qui."
+  },
+  "habits": {
+    "intro": "Le abitudini sono spese frequenti presso lo stesso marchio, con importi variabili. Un marchio compare da 2 mesi con acquisti ed è confermato con 3.",
+    "none": "Ancora nessuna abitudine. Un marchio compare qui quando ha acquisti in almeno 2 mesi.",
+    "summaryLabel": "Media al mese",
+    "summaryChip": "{{active}} attive · {{emerging}} emergenti",
+    "spentLabel": "Speso negli ultimi 12 mesi",
+    "avgTicket": "Scontrino medio: {{amount}}",
+    "confirmed": "Confermata",
+    "emerging": "Emergente",
+    "platform": "Piattaforma",
+    "meta": "Acquisti: {{count}} · Mesi: {{months}} · Scontrino medio: {{ticket}} · Ultimo: {{date}}",
+    "soFar": "{{amount}} finora",
+    "alsoAs": "Compare anche come: {{names}}",
+    "filterAll": "Tutte",
+    "filterConfirmed": "Confermate",
+    "filterEmerging": "Emergenti",
+    "sortBy": "Ordina per",
+    "sortValue": "Valore",
+    "sortName": "Nome",
+    "sortLast": "Ultimo acquisto",
+    "notThis": "Non è questo",
+    "hiddenNote": "Le righe nascoste sono salvate solo in questo browser."
   }
 }

@@ -7,7 +7,7 @@ import pytest
 from app.models.account import Account
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
-from app.schemas.forecast import CardRecurringKindEnum
+from app.schemas.forecast import CardRecurringKindEnum, CardRecurringMaturityEnum
 from app.services.card_recurring_service import amount_bands, brand_key, detect_card_recurring
 
 
@@ -414,7 +414,11 @@ async def test_a_store_visited_now_and_then_is_not_a_subscription(session):
 
     result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 10, 5))
 
-    assert result.items == []
+    # Not a subscription; its five months of purchases make it a confirmed habit.
+    assert [i for i in result.items if i.kind == CardRecurringKindEnum.SUBSCRIPTION] == []
+    assert [(i.brand, i.kind, i.maturity) for i in result.items] == [
+        ("carrefour", CardRecurringKindEnum.HABIT, CardRecurringMaturityEnum.CONFIRMED)
+    ]
 
 
 @pytest.mark.asyncio
@@ -787,7 +791,9 @@ async def test_a_store_bought_three_months_at_rising_amounts_is_not_a_subscripti
 
     result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 7))
 
-    assert result.items == []
+    assert [i for i in result.items if i.kind == CardRecurringKindEnum.SUBSCRIPTION] == []
+    [habit] = result.items
+    assert (habit.kind, habit.maturity) == (CardRecurringKindEnum.HABIT, CardRecurringMaturityEnum.CONFIRMED)
 
 
 @pytest.mark.asyncio
@@ -806,7 +812,7 @@ async def test_two_months_in_a_row_at_the_same_price_are_already_a_subscription(
 
 
 @pytest.mark.asyncio
-async def test_two_charges_that_do_not_look_like_a_plan_stay_unlisted(session):
+async def test_two_charges_that_do_not_look_like_a_plan_are_not_subscriptions(session):
     user_id, ws, card, _ = await _card_workspace(session)
     # Different prices, two months apart, and a store with other amounts besides.
     session.add(_tx(user_id, ws, card, "SPOTIFY", "21.90", date(2026, 10, 12)))
@@ -820,7 +826,10 @@ async def test_two_charges_that_do_not_look_like_a_plan_stay_unlisted(session):
 
     result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 7))
 
-    assert result.items == []
+    assert [i for i in result.items if i.kind == CardRecurringKindEnum.SUBSCRIPTION] == []
+    # Two months with purchases is enough to show as an emerging habit.
+    assert {i.maturity for i in result.items} == {CardRecurringMaturityEnum.EMERGING}
+    assert "padaria central" in {i.brand for i in result.items}
 
 
 TODAY = date(2026, 12, 9)
@@ -876,7 +885,9 @@ async def test_a_skipped_month_on_a_card_that_was_busy_still_breaks_it(session):
 
     result = await detect_card_recurring(session, ws.id, reference_date=TODAY)
 
-    assert not [i for i in result.items if i.brand == "productgurus"]
+    assert not [
+        i for i in result.items if i.brand == "productgurus" and i.kind == CardRecurringKindEnum.SUBSCRIPTION
+    ]
 
 
 def _plan(session, user_id, ws, card, description, rows):
@@ -997,3 +1008,67 @@ async def test_a_fee_billed_and_reversed_every_month_is_no_subscription(session)
     result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 10))
 
     assert result.items == []
+
+
+@pytest.mark.asyncio
+async def test_a_brand_bought_in_two_months_is_an_emerging_habit_and_in_one_it_is_not(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for d in ("2026-10-03", "2026-10-17", "2026-11-05", "2026-11-21"):
+        session.add(_tx(user_id, ws, card, "CAFETERIA GRAO", "20.00", date.fromisoformat(d)))
+    session.add(_tx(user_id, ws, card, "LIVRARIA DO CENTRO", "80.00", date(2026, 11, 8)))
+    session.add(_tx(user_id, ws, card, "LIVRARIA DO CENTRO", "45.00", date(2026, 11, 20)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 9))
+
+    [habit] = result.items
+    assert (habit.brand, habit.kind, habit.maturity) == (
+        "cafeteria", CardRecurringKindEnum.HABIT, CardRecurringMaturityEnum.EMERGING,
+    )
+    assert habit.months_with_charges == 2
+
+
+@pytest.mark.asyncio
+async def test_a_young_habit_shows_its_monthly_average_and_what_was_spent_so_far(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    # First purchase in October: three calendar months up to December, R$ 240 in all.
+    for d, amount in (("2026-10-03", "50.00"), ("2026-10-20", "40.00"), ("2026-11-09", "70.00"), ("2026-12-02", "80.00")):
+        session.add(_tx(user_id, ws, card, "CAFETERIA GRAO", amount, date.fromisoformat(d)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 9))
+
+    [habit] = result.items
+    assert habit.maturity == CardRecurringMaturityEnum.CONFIRMED  # three months with purchases
+    assert habit.monthly_cost == Decimal("80.00")  # 240 / 3 months, not 240 / 12
+    assert habit.annual_cost == Decimal("240.00")  # spent so far: no projection of a year
+    assert habit.young
+
+
+@pytest.mark.asyncio
+async def test_a_habit_keeps_what_each_purchase_took_by_category_and_marks_platforms(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    tech, home = uuid.uuid4(), uuid.uuid4()
+    rows = (
+        ("2026-09-04", "120.00", tech), ("2026-09-20", "60.00", home),
+        ("2026-10-11", "30.00", home), ("2026-11-02", "90.00", tech), ("2026-11-15", "10.00", None),
+    )
+    for d, amount, category in rows:
+        session.add(
+            _tx(user_id, ws, card, "MERCADO*MERCADOLIVRE OSASCO BRA", amount, date.fromisoformat(d),
+                category_id=category)
+        )
+    for month in (9, 10, 11):
+        session.add(_tx(user_id, ws, card, "PADARIA CENTRAL", "15.00", date(2026, month, 5)))
+        session.add(_tx(user_id, ws, card, "PADARIA CENTRAL", "17.00", date(2026, month, 19)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 9))
+
+    platform = next(i for i in result.items if i.brand == "mercadolivre")
+    assert platform.is_platform
+    assert [(c.category_id, c.amount) for c in platform.category_totals] == [
+        (tech, Decimal("210.00")), (home, Decimal("90.00")), (None, Decimal("10.00")),
+    ]
+    bakery = next(i for i in result.items if i.brand == "padaria central")
+    assert not bakery.is_platform

@@ -1521,6 +1521,14 @@ export interface CardRecurringItem {
   /** After a recent price rise: what it cost before, and since when. */
   previous_amount?: string | null
   price_changed_on?: string | null
+  /** Habits only: seen in two months (emerging) or three and more (confirmed). */
+  maturity?: 'emerging' | 'confirmed' | null
+  /** A brand that sells for many sellers (Mercado Livre, Shopee...). */
+  is_platform?: boolean
+  /** A habit seen for a few months: annual_cost is what was spent so far. */
+  young?: boolean
+  /** Habits only: what each category took of it, largest first. */
+  category_totals?: { category_id: string | null; amount: string }[]
 }
 
 export interface InstallmentPurchase {
