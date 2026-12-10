@@ -506,4 +506,30 @@ describe('Budget settings page, several months', () => {
     expect(api.budgets.update).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
+
+  it('clears one month of a recurring budget with a zero override, leaving the series alone', async () => {
+    const { user } = renderWithProviders(<BudgetsPage />, { route })
+    const november = await screen.findByRole('textbox', { name: rentIn('2026-11') })
+
+    await user.clear(november)
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    // The API takes zero only in an update, so the override is created first.
+    await waitFor(() => expect(api.budgets.update).toHaveBeenCalledWith('b-rent', { amount: 0 }))
+    expect(api.budgets.create).toHaveBeenCalledTimes(1)
+    expect(api.budgets.create).toHaveBeenCalledWith({ category_id: 'rent', amount: 0.01, month: '2026-11-01', is_recurring: false })
+    expect(api.budgets.delete).not.toHaveBeenCalled()
+  })
+
+  it('selects several months from the selector and goes back to one', async () => {
+    const { user } = renderWithProviders(<BudgetsPage />)
+    await user.click(await screen.findByRole('button', { name: new RegExp(monthLabel('2026-10', 'en'), 'i') }))
+    await user.click(screen.getByRole('button', { name: t('budgets.nextMonthsPreset', { count: 3 }) }))
+    expect(await screen.findByRole('textbox', { name: rentIn('2026-12') })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /\(3\)/ }))
+    await user.click(screen.getByRole('button', { name: t('budgets.onlyCurrentMonth') }))
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: rentIn('2026-12') })).not.toBeInTheDocument())
+    expect(screen.getByRole('textbox', { name: t('budgets.accountsFor', { category: 'Rent' }) })).toBeInTheDocument()
+  })
 })
