@@ -5376,6 +5376,10 @@
       "category_suggestions": {
         "label": "Categories suggested by the agent",
         "hint": "The agent suggested categories for transactions no rule matched."
+      },
+      "budget_pace": {
+        "label": "Budget pace",
+        "hint": "A category will pass its budget at the current pace."
       }
     },
     "group": {
@@ -5394,6 +5398,11 @@
     },
     "routine": {
       "detail": "Routine: {{name}}"
+    },
+    "budgetPace": {
+      "title": "{{name}}: above the pace",
+      "detail": "Closes at ~{{projected}} of {{budget}} · up to {{allowance}}/day",
+      "detailNoRoom": "Closes at ~{{projected}} of {{budget}} · no room left"
     }
   },
   "accessLog": {
@@ -5704,9 +5713,44 @@
       "doneTitle": "Already in ({{count}})",
       "billOf": "bill {{month}}",
       "reportingDate": "counts on {{date}}",
-      "historyHint": "Click a month to see the transactions behind it."
+      "historyHint": "Click a month to see the transactions behind it.",
+      "paceCloses": "Closes at {{amount}}",
+      "scheduledCloses": "Closes at {{amount}} with what is scheduled",
+      "paceHow": "{{actual}} so far + {{daily}}/day × {{days}} days + {{scheduled}} scheduled",
+      "paceHowNoScheduled": "{{actual}} so far + {{daily}}/day × {{days}} days",
+      "scheduledHow": "{{actual}} so far + {{scheduled}} scheduled",
+      "allowance": "To stay within the budget: up to {{amount}}/day for the next {{days}} days",
+      "noRoom": "No room left in the budget for the next {{days}} days"
     },
-    "openHint": "Click a category to see what was budgeted and the transactions behind what was done."
+    "openHint": "Click a category to see what was budgeted and the transactions behind what was done.",
+    "usedOfMonth": "{{percent}}% of the budget · {{elapsed}}% of the month",
+    "closesAt": "Closes at",
+    "closesOver": "{{amount}} over the budget",
+    "closesUnder": "{{amount}} under the budget",
+    "outflowByOverrun": "Spending · biggest overruns first",
+    "colDifference": "Difference",
+    "outflowAtRisk": "Spending · at risk first",
+    "colCloses": "Closes at",
+    "colPerDay": "Per day",
+    "noProjection": "no projection",
+    "noProjectionHint": "one-off purchases",
+    "scheduledHint": "{{amount}} scheduled",
+    "leftOver": "{{amount}} left over",
+    "perDayUpTo": "up to {{amount}}/day",
+    "perDayNone": "no room left",
+    "atPace": "pace {{amount}}/day",
+    "legendDone": "Spent",
+    "legendPace": "Projection at the current pace",
+    "legendOver": "Projected over the budget",
+    "legendBudget": "Budget",
+    "colAverage": "6m average",
+    "heatLegend": "Over the budget:",
+    "heat": {
+      "low": "up to 5%",
+      "mid": "5–20%",
+      "high": "over 20%"
+    },
+    "averageHint": "* month under way · the average counts closed months only"
   },
   "incomeConsumption": {
     "intro": "Are you living within what you earn, and is it getting better or worse? Here a card purchase counts on the day it was made, and a purchase in installments counts whole on that day.",

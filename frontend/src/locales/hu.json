@@ -5376,6 +5376,10 @@
       "category_suggestions": {
         "label": "Az ügynök által javasolt kategóriák",
         "hint": "Az ügynök kategóriát javasolt olyan tranzakciókhoz, amelyekre egyik szabály sem illett."
+      },
+      "budget_pace": {
+        "label": "Keret üteme",
+        "hint": "Egy kategória a jelenlegi ütemben túllépi a keretét."
       }
     },
     "group": {
@@ -5394,6 +5398,11 @@
     },
     "routine": {
       "detail": "Rutin: {{name}}"
+    },
+    "budgetPace": {
+      "title": "{{name}}: az ütem felett",
+      "detail": "Zárás ~{{projected}} / {{budget}} · legfeljebb {{allowance}}/nap",
+      "detailNoRoom": "Zárás ~{{projected}} / {{budget}} · nincs mozgástér"
     }
   },
   "accessLog": {
@@ -5704,9 +5713,44 @@
       "doneTitle": "Már beérkezett ({{count}})",
       "billOf": "kivonat: {{month}}",
       "reportingDate": "{{date}} napra számít",
-      "historyHint": "Kattintson egy hónapra a mögötte lévő tranzakciókért."
+      "historyHint": "Kattintson egy hónapra a mögötte lévő tranzakciókért.",
+      "paceCloses": "Zárás: {{amount}}",
+      "scheduledCloses": "Zárás: {{amount}} az ütemezettekkel",
+      "paceHow": "{{actual}} eddig + {{daily}}/nap × {{days}} nap + {{scheduled}} ütemezve",
+      "paceHowNoScheduled": "{{actual}} eddig + {{daily}}/nap × {{days}} nap",
+      "scheduledHow": "{{actual}} eddig + {{scheduled}} ütemezve",
+      "allowance": "Hogy beleférjen a keretbe: legfeljebb {{amount}}/nap a következő {{days}} napban",
+      "noRoom": "Nincs mozgástér a keretben a következő {{days}} napra"
     },
-    "openHint": "Kattintson egy kategóriára a keret és a tény mögötti tranzakciók megtekintéséhez."
+    "openHint": "Kattintson egy kategóriára a keret és a tény mögötti tranzakciók megtekintéséhez.",
+    "usedOfMonth": "A keret {{percent}}%-a · a hónap {{elapsed}}%-a",
+    "closesAt": "Zárás",
+    "closesOver": "{{amount}} a keret felett",
+    "closesUnder": "{{amount}} a keret alatt",
+    "outflowByOverrun": "Kiadások · legnagyobb túllépések elöl",
+    "colDifference": "Különbség",
+    "outflowAtRisk": "Kiadások · veszélyeztetettek elöl",
+    "colCloses": "Zárás",
+    "colPerDay": "Naponta",
+    "noProjection": "nincs előrejelzés",
+    "noProjectionHint": "egyszeri vásárlások",
+    "scheduledHint": "{{amount}} ütemezve",
+    "leftOver": "marad {{amount}}",
+    "perDayUpTo": "legfeljebb {{amount}}/nap",
+    "perDayNone": "nincs mozgástér",
+    "atPace": "ütem {{amount}}/nap",
+    "legendDone": "Tény",
+    "legendPace": "Előrejelzés a jelenlegi ütemben",
+    "legendOver": "Előrejelzés a keret felett",
+    "legendBudget": "Keret",
+    "colAverage": "6 h. átlag",
+    "heatLegend": "A keret felett:",
+    "heat": {
+      "low": "5%-ig",
+      "mid": "5–20%",
+      "high": "20% felett"
+    },
+    "averageHint": "* folyó hónap · az átlag csak a lezárt hónapokat számolja"
   },
   "incomeConsumption": {
     "intro": "A bevételeiden belül élsz, és ez javul vagy romlik? Itt a kártyás vásárlás a vásárlás napján számít, a részletre vásárlás pedig egészében azon a napon.",
