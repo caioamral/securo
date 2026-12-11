@@ -1,5 +1,7 @@
-"""The first-run conversation of a workspace (`onboarding_service`)."""
+"""The first-run conversation of a workspace (`onboarding_service`) and the
+guided trail after it (`onboarding_trail_service`)."""
 
+import uuid
 from decimal import Decimal
 from typing import Literal, Optional
 
@@ -12,7 +14,7 @@ from app.core.database import get_async_session
 from app.core.feature_flags import feature_flag
 from app.core.workspace_context import WorkspaceContext, current_workspace, current_writable_workspace
 from app.models.user import User
-from app.services import onboarding_discovery_service, onboarding_service
+from app.services import onboarding_discovery_service, onboarding_service, onboarding_trail_service
 
 router = APIRouter(prefix="/api/onboarding", tags=["onboarding"])
 
@@ -120,3 +122,64 @@ async def read_discovery(
 ) -> dict:
     """The first finding of their own, chosen by the intent put first."""
     return await onboarding_discovery_service.discover(session, ctx.workspace, ctx.user_id)
+
+
+# --- The guided trail (ADR 0101) ----------------------------------------------------
+
+
+class TrailGroup(BaseModel):
+    label: str
+    pattern: str
+    sample: str
+    count: int
+    total: Decimal
+    suggested_category_id: Optional[uuid.UUID] = None
+
+
+class TrailCategoryCount(BaseModel):
+    category_id: uuid.UUID
+    name: str
+    count: int
+
+
+class TrailUncategorized(BaseModel):
+    #: Transactions counted (the workspace's, not ignored) and how many of
+    #: them have a category.
+    total: int
+    categorized: int
+    active_rules: int
+    top_categories: list[TrailCategoryCount]
+    #: What is still uncategorized, grouped by the words its descriptions
+    #: share, most frequent first.
+    groups: list[TrailGroup]
+
+
+class TrailMarks(BaseModel):
+    marks: dict[str, str]
+
+
+@router.get("/trail/uncategorized", response_model=TrailUncategorized)
+async def read_trail_uncategorized(
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """The rules step: how much the rules categorized, and what is left."""
+    overview = await onboarding_trail_service.uncategorized_overview(session, ctx.workspace.id)
+    return TrailUncategorized(
+        total=overview.total,
+        categorized=overview.categorized,
+        active_rules=overview.active_rules,
+        top_categories=[TrailCategoryCount(**c.__dict__) for c in overview.top_categories],
+        groups=[TrailGroup(**g.__dict__) for g in overview.groups],
+    )
+
+
+@router.post("/trail/{what}", response_model=TrailMarks)
+async def mark_trail(
+    what: Literal["rules", "insight", "dismissed"],
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """A trail step that leaves no row of its own is done, or the trail is
+    dismissed. The first time is kept."""
+    return TrailMarks(marks=await onboarding_trail_service.mark(session, ctx.workspace, what))
