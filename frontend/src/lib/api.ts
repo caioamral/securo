@@ -1745,7 +1745,7 @@ export const budgets = {
   createBatch: async (payload: {
     month: string
     is_recurring: boolean
-    items: { category_id: string; amount: number }[]
+    items: { category_id: string; amount: number; card_amount?: number }[]
   }): Promise<Budget[]> => {
     const { data } = await api.post('/budgets/batch', payload)
     return data

@@ -1641,6 +1641,8 @@
     "suggestTitle": "予算を提案",
     "suggestDescription": "過去{{months}}ヶ月の平均月次支出に基づく、提案される上限額です。",
     "suggestPeriod": "期間",
+    "composition": "{{total}} = 分割払い {{installments}} + 平均 {{average}}",
+    "suggestInstallmentsNote": "その月に支払期日が来る分割払いは、残りの支出の平均に加算され、カード払いとして数えられます。",
     "suggestMonths": "ヶ月",
     "suggestSpent": "期間内の支出: {{amount}}",
     "suggestCreate": "予算を作成",

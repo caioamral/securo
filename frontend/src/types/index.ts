@@ -1938,6 +1938,13 @@ export interface BudgetSuggestion {
   total_spent: string
   months_with_data: number
   existing_budget: boolean
+  /** Average of the spending that is not an installment. */
+  variable_amount: string
+  /** Installments due in the month, and the part of them charged on a card. */
+  installments_amount: string
+  installments_card_amount: string
+  installments_count: number
+  has_installment_history: boolean
 }
 
 export interface BudgetSuggestionResponse {

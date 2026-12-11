@@ -1641,6 +1641,8 @@
     "suggestTitle": "Költségkeretek javaslása",
     "suggestDescription": "Javasolt limitek az elmúlt {{months}} hónap átlagos havi kiadásaid alapján.",
     "suggestPeriod": "Időtartam",
+    "composition": "{{total}} = {{installments}} részlet + {{average}} átlag",
+    "suggestInstallmentsNote": "A hónapban esedékes részletek hozzáadódnak a többi kiadás átlagához, és kártyás költésnek számítanak.",
     "suggestMonths": "hó",
     "suggestSpent": "Kiadás az időszakban: {{amount}}",
     "suggestCreate": "Költségkeretek létrehozása",

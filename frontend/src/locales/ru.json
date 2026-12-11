@@ -1664,6 +1664,8 @@
     "suggestTitle": "Предложить бюджеты",
     "suggestDescription": "Рекомендуемые лимиты на основе средних месячных расходов за последние {{months}} месяцев.",
     "suggestPeriod": "Период",
+    "composition": "{{total}} = {{installments}} рассрочек + {{average}} среднее",
+    "suggestInstallmentsNote": "Платежи по рассрочке в этом месяце добавляются к среднему по остальным расходам и считаются расходами по карте.",
     "suggestMonths": "мес.",
     "suggestSpent": "Потрачено за период: {{amount}}",
     "suggestCreate": "Создать бюджеты",

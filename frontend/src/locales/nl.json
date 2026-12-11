@@ -1643,6 +1643,8 @@
     "suggestTitle": "Budgetten suggereren",
     "suggestDescription": "Voorgestelde limieten op basis van je gemiddelde maandelijkse uitgaven van de laatste {{months}} maanden.",
     "suggestPeriod": "Periode",
+    "composition": "{{total}} = {{installments}} termijnen + {{average}} gemiddelde",
+    "suggestInstallmentsNote": "Termijnen die in de maand vervallen worden bij het gemiddelde van de rest opgeteld en tellen als kaartuitgave.",
     "suggestMonths": "maanden",
     "suggestSpent": "Besteed in de periode: {{amount}}",
     "suggestCreate": "Budgetten aanmaken",

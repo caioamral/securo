@@ -1647,6 +1647,8 @@
     "suggestTitle": "Sugerir presupuestos",
     "suggestDescription": "Límites propuestos según tu gasto mensual medio de los últimos {{months}} meses.",
     "suggestPeriod": "Período",
+    "composition": "{{total}} = {{installments}} en cuotas + {{average}} de promedio",
+    "suggestInstallmentsNote": "Las cuotas que vencen en el mes se suman al promedio del resto y cuentan en la tarjeta.",
     "suggestMonths": "meses",
     "suggestSpent": "Gastado {{amount}} en el período",
     "suggestCreate": "Crear presupuestos",
