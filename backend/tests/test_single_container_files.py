@@ -12,6 +12,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from app.core.config import Settings
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,11 +61,15 @@ def test_the_worker_embeds_its_beat_with_the_solo_pool():
     """Beat as a fork of a one-process worker: about 370 MiB for the three pieces,
     where a separate beat or a prefork pool takes some 500 (ADR 0093)."""
     code = _code(ENTRYPOINT)
-    assert "celery -A app.worker worker --pool solo --beat" in code
+    assert "celery -A app.worker worker --pool solo" in code
     # Started in one place only: a second start would be a second beat.
     starts = [ln for ln in code.splitlines() if ln.strip().startswith("celery ")]
     assert len(starts) == 1
     assert "celery -A app.worker beat" not in code
+    # Only the always-on watch embeds the beat; the windowed worker has none.
+    assert code.count("start_worker --beat") == 1
+    windowed = code[code.index("windowed_worker() {"):code.index("echo \"securo-single: applying migrations")]
+    assert "--beat" not in windowed
 
 
 def test_the_watch_counts_the_worker_and_its_beat_and_stops_the_whole_set():
@@ -73,7 +79,7 @@ def test_the_watch_counts_the_worker_and_its_beat_and_stops_the_whole_set():
     code = _code(ENTRYPOINT)
     assert '[ "$(worker_processes)" -ge 2 ]' in code
     loop = code[code.index("watch_worker() {"):]
-    assert loop.index("stop_worker_processes") < loop.index("celery -A app.worker worker")
+    assert loop.index("stop_worker_processes") < loop.index("start_worker")
     assert "signal_worker_processes KILL" in code
     # A host that runs the worker apart can leave it out.
     assert "SINGLE_RUN_WORKER" in code
@@ -176,3 +182,45 @@ def test_no_mcp_addresses_without_the_mcp_in_the_api(tmp_path):
 def test_nothing_is_derived_off_render(tmp_path):
     env = _run_entrypoint(tmp_path, {})
     assert "FRONTEND_URL" not in env
+
+
+def test_the_worker_is_the_first_to_go_when_memory_runs_out():
+    """On a 512 MB host the kernel must stop the worker, which starts again, before
+    the API, whose death takes the whole instance down (ADR 0097)."""
+    code = _code(ENTRYPOINT)
+    start = code[code.index("start_worker() {"):code.index("watch_worker() {")]
+    assert "echo 1000 > /proc/self/oom_score_adj" in start
+    assert 'exec "$@"' in start
+
+
+def test_the_windowed_worker_queues_what_is_due_then_runs_and_stops():
+    """Every SINGLE_WORKER_EVERY_HOURS hours: queue the due tasks, run the worker
+    for the window, stop it with time to finish a task (ADR 0097)."""
+    code = _code(ENTRYPOINT)
+    loop = code[code.index("windowed_worker() {"):code.index("echo \"securo-single: applying migrations")]
+    assert (
+        loop.index("stop_worker_processes")
+        < loop.index("python -m app.tasks.windowed_schedule")
+        < loop.index("start_worker")
+        < loop.index("stop_worker_processes 120")
+    )
+    assert code.index("windowed_worker &") < code.index("exec uvicorn app.main:app")
+
+
+@pytest.mark.parametrize("value", ["abc", "0", "06", "1.5"])
+def test_a_window_that_is_not_a_whole_number_of_hours_stops_the_start(tmp_path, value):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    for name in ("alembic", "uvicorn"):
+        (bin_dir / name).write_text("#!/bin/sh\nexit 0\n")
+        (bin_dir / name).chmod(0o755)
+    script = tmp_path / "entrypoint.sh"
+    script.write_text(ENTRYPOINT.read_text().replace("cd /app", f"cd {tmp_path}"))
+    result = subprocess.run(
+        ["sh", str(script)],
+        env={"PATH": f"{bin_dir}:/usr/bin:/bin", "SINGLE_RUN_WORKER": "true",
+             "SINGLE_WORKER_EVERY_HOURS": value},
+        capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode == 1
+    assert "whole number of hours" in result.stderr
