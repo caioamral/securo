@@ -42,6 +42,12 @@ def _card_tx(user_id, ws, card, description, amount, charged_on, **kw):
     return tx
 
 
+def _bill(report):
+    """The report's open bill, which these tests expect to exist."""
+    assert report.bill is not None
+    return report.bill
+
+
 @pytest.mark.asyncio
 async def test_the_open_bill_splits_installments_subscriptions_and_one_offs(session):
     user_id, ws, [card] = await _workspace(session)
@@ -66,7 +72,7 @@ async def test_the_open_bill_splits_installments_subscriptions_and_one_offs(sess
 
     report = await build_card_bills(session, ws.id, reference_date=TODAY)
 
-    bill = report.bill
+    bill = _bill(report)
     assert report.account_id == card.id
     assert bill.due_date == OPEN_DUE and bill.status == "open"
     assert bill.period_start == date(2026, 11, 3) and bill.close_date == date(2026, 12, 3)
@@ -96,7 +102,7 @@ async def test_the_open_bill_splits_installments_subscriptions_and_one_offs(sess
     assert summary.upcoming_total == Decimal("300.00") + Decimal("44.90") + Decimal("21.90")
 
     future = await build_card_bills(session, ws.id, card.id, date(2027, 1, 10), reference_date=TODAY)
-    [next_installment] = [ln for ln in future.bill.lines if ln.kind == "installment"]
+    [next_installment] = [ln for ln in _bill(future).lines if ln.kind == "installment"]
     assert next_installment.status == "upcoming" and next_installment.installment_number == 3
 
 
@@ -108,7 +114,7 @@ async def test_a_buy_from_a_subscriptions_brand_at_another_price_is_one_off(sess
     session.add(_card_tx(user_id, ws, card, "APPLE.COM/BILL", "499.00", date(2026, 11, 12)))
     await session.commit()
 
-    bill = (await build_card_bills(session, ws.id, reference_date=TODAY)).bill
+    bill = _bill(await build_card_bills(session, ws.id, reference_date=TODAY))
 
     assert bill.totals.subscriptions_charged == Decimal("19.90")
     assert bill.totals.one_off == Decimal("499.00")
@@ -149,7 +155,7 @@ async def test_each_card_has_its_own_bills(session):
 
     assert [c.name for c in report.cards] == ["Azul", "Black"]
     assert report.account_id == second.id
-    assert [ln.description for ln in report.bill.lines] == ["LOJA B"]
+    assert [ln.description for ln in _bill(report).lines] == ["LOJA B"]
     with pytest.raises(CardNotFound):
         await build_card_bills(session, ws.id, uuid.uuid4(), reference_date=TODAY)
 
@@ -176,7 +182,7 @@ async def test_a_subscription_charged_while_pending_is_not_expected_again(sessio
     session.add(pending)
     await session.commit()
 
-    bill = (await build_card_bills(session, ws.id, reference_date=TODAY)).bill
+    bill = _bill(await build_card_bills(session, ws.id, reference_date=TODAY))
 
     assert bill.totals.subscriptions_charged == Decimal("21.90")
     assert bill.totals.subscriptions_upcoming == Decimal("0.00")
@@ -199,11 +205,11 @@ async def test_a_manual_installment_series_counts_each_installment_once(session)
     report = await build_card_bills(session, ws.id, reference_date=TODAY)
     bills = {b.due_date: b for b in report.cards[0].bills}
 
-    assert report.bill.totals.installments_charged == Decimal("400.00")
+    assert _bill(report).totals.installments_charged == Decimal("400.00")
     nxt = bills[date(2027, 1, 10)]
     assert (nxt.status, nxt.charged_total, nxt.upcoming_total) == ("future", Decimal("0.00"), Decimal("400.00"))
     future = await build_card_bills(session, ws.id, card.id, date(2027, 1, 10), reference_date=TODAY)
-    [line] = future.bill.lines
+    [line] = _bill(future).lines
     assert (line.status, line.installment_number, line.total_installments) == ("upcoming", 3, 3)
     assert line.transaction_id is not None  # the series' own row, not a projection
 
@@ -219,7 +225,7 @@ async def test_a_foreign_purchase_counts_what_the_card_charged(session):
 
     report = await build_card_bills(session, ws.id, reference_date=TODAY)
 
-    assert report.bill.totals.one_off == Decimal("118.40")
+    assert _bill(report).totals.one_off == Decimal("118.40")
     assert report.unconverted_currencies == []
 
 
@@ -233,7 +239,7 @@ async def test_a_purchase_on_the_close_day_goes_to_the_next_bill(session):
     report = await build_card_bills(session, ws.id, reference_date=TODAY)
     bills = {b.due_date: b for b in report.cards[0].bills}
 
-    assert [ln.description for ln in report.bill.lines] == ["LOJA FECHAMENTO"]
+    assert [ln.description for ln in _bill(report).lines] == ["LOJA FECHAMENTO"]
     assert bills[date(2026, 11, 10)].charged_total == Decimal("60.00")
 
 
@@ -244,7 +250,7 @@ async def test_ignored_rows_are_left_out(session):
     session.add(_card_tx(user_id, ws, card, "DUPLICADA", "50.00", date(2026, 11, 10), is_ignored=True))
     await session.commit()
 
-    bill = (await build_card_bills(session, ws.id, reference_date=TODAY)).bill
+    bill = _bill(await build_card_bills(session, ws.id, reference_date=TODAY))
 
     assert [ln.description for ln in bill.lines] == ["LOJA"]
 
@@ -261,10 +267,10 @@ async def test_a_card_without_cycle_days_follows_the_assumed_cycle(session):
 
     assert report.cards[0].assumed_cycle is True
     # Closes on the 1st, due on the 10th of the next month.
-    assert report.bill.due_date == date(2026, 12, 10)
-    assert report.bill.close_date == date(2026, 12, 1)
-    assert report.bill.period_start == date(2026, 11, 1)
-    assert report.bill.charged_total == Decimal("70.00")
+    assert _bill(report).due_date == date(2026, 12, 10)
+    assert _bill(report).close_date == date(2026, 12, 1)
+    assert _bill(report).period_start == date(2026, 11, 1)
+    assert _bill(report).charged_total == Decimal("70.00")
 
 
 @pytest.mark.asyncio
@@ -293,7 +299,7 @@ async def test_categories_add_up_to_the_bill(session):
     session.add(_card_tx(user_id, ws, card, "ESTORNO", "5.00", date(2026, 11, 8), type="credit", category_id=cats[1].id))
     await session.commit()
 
-    bill = (await build_card_bills(session, ws.id, reference_date=TODAY)).bill
+    bill = _bill(await build_card_bills(session, ws.id, reference_date=TODAY))
 
     for field in ("installments_charged", "one_off", "credits", "total"):
         assert sum(getattr(c, field) for c in bill.categories) == getattr(bill.totals, field)
@@ -362,7 +368,7 @@ async def test_move_to_next_bill_takes_the_purchase_and_the_later_unlinked_ones(
     assert rows[ids["linked"]].effective_date == date(2026, 11, 10) and rows[ids["linked"]].effective_bill_date is None
 
     report = await build_card_bills(session, ws_id, card.id, date(2026, 12, 10), reference_date=date(2026, 11, 20))
-    assert {ln.description for ln in report.bill.lines} == {"CORTE", "DEPOIS"}
+    assert {ln.description for ln in _bill(report).lines} == {"CORTE", "DEPOIS"}
 
 
 @pytest.mark.asyncio
@@ -395,5 +401,5 @@ async def test_a_fee_and_its_reversal_both_stay_on_the_bill_even_when_the_refund
 
     report = await build_card_bills(session, ws.id, reference_date=TODAY)
 
-    amounts = sorted(ln.amount for ln in report.bill.lines)
+    amounts = sorted(ln.amount for ln in _bill(report).lines)
     assert amounts == [Decimal("-98.00"), Decimal("98.00")]

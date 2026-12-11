@@ -98,6 +98,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-11 · [#90](https://github.com/caioamral/securo/pull/90) · Type check clean again.** `ty check` passes with no warnings (there were 41, all in tests), so a failure it reports now is a new one. Nothing changes in the app.
+
 **2026-12-11 · [#88](https://github.com/caioamral/securo/pull/88) · Budget suggestions count the scheduled installments.** The suggestion for a category is now the installments that fall due in the month plus the average of the rest of its spending, and the installments already paid no longer weigh in that average: a purchase paid off last month stops raising the suggestion, and one made last week raises it at once. Installments on a card go to the card's part of the budget, and the suggestion dialog and the budgets page show what each number is made of ("R$ 370 = R$ 250 in installments + R$ 120 average"). Subscriptions, recurring transactions and Budget vs. actual are unchanged.
 
 **2026-12-11 · [#85](https://github.com/caioamral/securo/pull/85) · Rule behind each category.** In the transactions list, under each category, Securo now shows who filed it: the name of the rule that categorized the transaction, as a link that opens that rule ready to edit, or "Manual" when the category was picked by hand (and "Agent" when the categorization agent filed it). Changing a category by hand turns it into Manual; transactions categorized before this show no origin until the rules are re-applied.
