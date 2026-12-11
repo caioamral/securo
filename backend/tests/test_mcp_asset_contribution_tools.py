@@ -137,4 +137,4 @@ async def test_property_shows_the_loan_secured_on_it(
     assets = await REGISTRY["list_assets"].handler(session=session, ctx=ctx)
     item = next(i for i in assets["items"] if i["id"] == str(house.id))
     assert item["outstanding_debt_primary"] == 120000.0
-    assert [l["account_id"] for l in item["loans"]] == [str(loan.id)]
+    assert [loan_row["account_id"] for loan_row in item["loans"]] == [str(loan.id)]
