@@ -1003,16 +1003,12 @@ async def get_budget_suggestions(
     claimed = Transaction.recurring_transaction_id.is_not(None)
     if recurring.unlinked_ids:
         claimed = or_(claimed, Transaction.id.in_(recurring.unlinked_ids))
-    recurring_where = [*window_filters, claimed, Transaction.type == "debit"]
+    recurring_query = with_category_lines(
+        select(line_category_id(), func.sum(net_expr)).select_from(Transaction)
+    ).where(*window_filters, claimed, Transaction.type == "debit")
     if installments.row_ids:
-        recurring_where.append(Transaction.id.not_in(installments.row_ids))
-    recurring_result = await session.execute(
-        with_category_lines(
-            select(line_category_id(), func.sum(net_expr)).select_from(Transaction)
-        )
-        .where(*recurring_where)
-        .group_by(line_category_id())
-    )
+        recurring_query = recurring_query.where(Transaction.id.not_in(installments.row_ids))
+    recurring_result = await session.execute(recurring_query.group_by(line_category_id()))
     for cat_uuid, net in recurring_result.all():
         if net and net > 0:
             paid_recurring[str(cat_uuid)] = net
