@@ -137,6 +137,8 @@ import type {
   GettingStartedProgress,
   OnboardingAnswers,
   OnboardingDiscovery,
+  TrailBudget,
+  TrailUncategorized,
   OnboardingState,
   SpendingByCategory,
   MonthlyTrend,
@@ -1743,7 +1745,7 @@ export const budgets = {
   createBatch: async (payload: {
     month: string
     is_recurring: boolean
-    items: { category_id: string; amount: number }[]
+    items: { category_id: string; amount: number; card_amount?: number }[]
   }): Promise<Budget[]> => {
     const { data } = await api.post('/budgets/batch', payload)
     return data
@@ -1822,6 +1824,11 @@ export const onboarding = {
     await api.post('/onboarding/skip')
   },
   discovery: async (): Promise<OnboardingDiscovery> => (await api.get('/onboarding/discovery')).data,
+  /** The guided trail (ADR 0101). */
+  trailUncategorized: async (): Promise<TrailUncategorized> => (await api.get('/onboarding/trail/uncategorized')).data,
+  trailBudget: async (): Promise<TrailBudget> => (await api.get('/onboarding/trail/budget')).data,
+  trailMark: async (what: 'rules' | 'insight' | 'dismissed'): Promise<{ marks: Record<string, string> }> =>
+    (await api.post(`/onboarding/trail/${what}`)).data,
   /** The assistant reads a sentence into the tree's ids (agents on only). */
   interpret: async (text: string, audience?: string): Promise<Partial<OnboardingAnswers>> =>
     (await api.post('/agents/onboarding/interpret', { text, audience })).data,

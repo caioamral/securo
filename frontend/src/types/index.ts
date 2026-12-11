@@ -245,6 +245,46 @@ export interface GettingStartedProgress {
   budget: boolean
   goal: boolean
   shared: boolean
+  /** The guided trail (ADR 0101): an asset, the steps that leave no row. */
+  assets?: boolean
+  rules_reviewed?: boolean
+  insight_seen?: boolean
+  trail_dismissed?: boolean
+}
+
+/** The rules step of the guided trail: what the rules did and what is left. */
+export interface TrailUncategorized {
+  total: number
+  categorized: number
+  active_rules: number
+  top_categories: { category_id: string; name: string; count: number }[]
+  groups: {
+    label: string
+    pattern: string
+    sample: string
+    count: number
+    total: string
+    suggested_category_id: string | null
+  }[]
+}
+
+/** The budget step of the guided trail. */
+export interface TrailBudget {
+  month: string
+  months_analyzed: number
+  average_income: string | null
+  lines: {
+    category_id: string
+    name: string
+    icon: string
+    color: string
+    suggested: string
+    card_share: string
+    accounts_amount: string
+    card_amount: string
+    flexible: boolean
+    existing_budget: boolean
+  }[]
 }
 
 export interface UserPreferences {

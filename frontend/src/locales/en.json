@@ -3725,6 +3725,147 @@
     "askAssistant": "Ask the assistant",
     "askAssistantHint": "Not sure where to begin? The assistant can walk you through any step."
   },
+  "trail": {
+    "stepsLabel": "Getting started steps",
+    "stepOf": "Step {{step}} of {{total}}",
+    "later": "Do this later",
+    "back": "Back",
+    "skip": "Skip for now",
+    "continue": "Continue",
+    "steps": {
+      "transactions": {
+        "short": "Transactions",
+        "title": "Bring in your transactions",
+        "desc": "Everything else starts here: automatic categories, the suggested budget and your first numbers."
+      },
+      "rules": {
+        "short": "Rules",
+        "title": "Your transactions sorted themselves",
+        "desc": "Your workspace came with rules for common merchants. Every new transaction goes through them."
+      },
+      "budget": {
+        "short": "Budget",
+        "title": "Your monthly budget, already suggested",
+        "desc": "Based on your last closed months. Adjust what comes from your accounts and what goes on a card, or leave out what you don't want to limit."
+      },
+      "insight": {
+        "short": "Recurring",
+        "title": "What repeats every month",
+        "desc": "Found in your transactions, with nothing to set up."
+      },
+      "assets": {
+        "short": "Net worth",
+        "title": "Now, what you own",
+        "desc": "Add your home, car and other assets to see your real net worth."
+      }
+    },
+    "transactions": {
+      "connect": "Connect your bank",
+      "connectDesc": "Accounts and cards come in on their own, with history, and stay up to date.",
+      "connectAction": "Connect a bank",
+      "import": "Import a statement or bill",
+      "importDesc": "OFX, CSV or your card bill as a PDF. You can send several at once.",
+      "importAction": "Choose files",
+      "in": "Your transactions are in.",
+      "inDesc": "They were already sorted by the rules. Next, see how much was categorized.",
+      "syncing": "Bringing in your transactions…",
+      "syncingDesc": "This page moves on as soon as the first ones arrive. Meanwhile they are being categorized with the rules for your country."
+    },
+    "rules": {
+      "coverage": "of {{total}} transactions categorized",
+      "coverageLabel": "Transactions categorized",
+      "active": "Active rules: {{count}}",
+      "leftTitle": "Still without a category",
+      "leftDesc": "We grouped what repeats. Accept the suggested rule and the rest sorts itself out.",
+      "acceptAll": "Accept all",
+      "accept": "Accept",
+      "created": "Rule created",
+      "pickCategory": "Pick a category",
+      "groupCount": "Transactions: {{count}} · {{total}}",
+      "nothingLeft": "Everything has a category.",
+      "failed": "The rule could not be created.",
+      "next": "Continue to the budget"
+    },
+    "budget": {
+      "basis": "Average of the last closed months: {{count}}.",
+      "category": "Category",
+      "average": "Monthly average",
+      "accounts": "Accounts",
+      "card": "Card",
+      "include": "Include in budget",
+      "accountsFor": "Accounts, {{category}}",
+      "cardFor": "Card, {{category}}",
+      "includeFor": "Include {{category}} in the budget",
+      "paidCard": "paid by card",
+      "paidAccounts": "paid from accounts",
+      "paidMix": "{{share}}% by card",
+      "fixed": "fixed cost",
+      "total": "Total per month",
+      "fromAccounts": "From accounts",
+      "onCard": "On card",
+      "ofIncome": "{{share}}% of average income",
+      "income": "Income {{amount}}",
+      "note": "The split comes from how you paid each category in the last 90 days, in {{currency}}. The card part goes into the forecast of your next bills. A category left out still shows in the reports, just without a limit.",
+      "create": "Create budget",
+      "failed": "The budget could not be created.",
+      "noHistory": "There is no closed month yet to suggest a budget from. Come back after the first full month.",
+      "nothing": "Every category already has a budget."
+    },
+    "insight": {
+      "headline": "You spend {{amount}} a month on subscriptions ({{count}})",
+      "none": "No subscriptions found yet",
+      "perYear": "That is {{amount}} a year in charges that repeat.",
+      "top": "The largest",
+      "rose": "up {{share}}%",
+      "was": "It was {{amount}}",
+      "more": "Other subscriptions: {{count}}",
+      "review": "Any you no longer use?",
+      "reviewAction": "Review subscriptions",
+      "bills": "Recurring bills per month",
+      "billsDesc": "Scheduled bills: {{count}}. You'll be told when one comes in off pattern.",
+      "savings": "Average left over, last months: {{count}}",
+      "savingsDesc": "The share of your income that was not spent."
+    },
+    "assets": {
+      "kinds": {
+        "real_estate": {
+          "title": "Home",
+          "hint": "House or apartment. Link its mortgage later.",
+          "name": "My home"
+        },
+        "vehicle": {
+          "title": "Vehicle",
+          "hint": "Car or motorcycle, at today's value.",
+          "name": "My car"
+        },
+        "investment": {
+          "title": "Investments",
+          "hint": "What you have invested outside the connected accounts.",
+          "name": "Investments"
+        },
+        "other": {
+          "title": "Other asset",
+          "hint": "Land, a stake in a company, anything with value.",
+          "name": "Other asset"
+        }
+      },
+      "add": "+ Add",
+      "added": "Added: {{count}}",
+      "name": "Name",
+      "value": "Current value ({{currency}})",
+      "save": "Add",
+      "netWorth": "Net worth",
+      "failed": "The asset could not be added.",
+      "finish": "Go to the dashboard"
+    },
+    "resume": {
+      "start": "Set up Securo in five steps",
+      "continue": "Pick up where you left off",
+      "desc": "Steps done: {{done}} of {{total}}. Next: {{step}}.",
+      "startAction": "Start",
+      "continueAction": "Continue"
+    }
+  },
   "agents": {
     "templates": {
       "title": "Start from a template",

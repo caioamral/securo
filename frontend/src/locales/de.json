@@ -3726,6 +3726,147 @@
     "askAssistant": "Assistent fragen",
     "askAssistantHint": "Unsicher, wo du anfangen sollst? Der Assistent führt dich durch jeden Schritt."
   },
+  "trail": {
+    "stepsLabel": "Erste Schritte",
+    "stepOf": "Schritt {{step}} von {{total}}",
+    "later": "Später erledigen",
+    "back": "Zurück",
+    "skip": "Vorerst überspringen",
+    "continue": "Weiter",
+    "steps": {
+      "transactions": {
+        "short": "Buchungen",
+        "title": "Holen Sie Ihre Buchungen herein",
+        "desc": "Alles Weitere beginnt hier: automatische Kategorien, das vorgeschlagene Budget und Ihre ersten Zahlen."
+      },
+      "rules": {
+        "short": "Regeln",
+        "title": "Ihre Buchungen haben sich selbst sortiert",
+        "desc": "Ihr Arbeitsbereich kam mit Regeln für gängige Händler. Jede neue Buchung läuft durch sie."
+      },
+      "budget": {
+        "short": "Budget",
+        "title": "Ihr Monatsbudget, bereits vorgeschlagen",
+        "desc": "Auf Basis Ihrer letzten abgeschlossenen Monate. Passen Sie an, was von den Konten und was über die Karte geht, oder lassen Sie weg, was Sie nicht begrenzen möchten."
+      },
+      "insight": {
+        "short": "Wiederkehrend",
+        "title": "Was sich jeden Monat wiederholt",
+        "desc": "In Ihren Buchungen gefunden, ganz ohne Einrichtung."
+      },
+      "assets": {
+        "short": "Vermögen",
+        "title": "Jetzt das, was Ihnen gehört",
+        "desc": "Fügen Sie Wohnung, Auto und andere Werte hinzu, um Ihr echtes Nettovermögen zu sehen."
+      }
+    },
+    "transactions": {
+      "connect": "Bank verbinden",
+      "connectDesc": "Konten und Karten kommen von selbst, mit Verlauf, und bleiben aktuell.",
+      "connectAction": "Bank verbinden",
+      "import": "Kontoauszug oder Abrechnung importieren",
+      "importDesc": "OFX, CSV oder die Kartenabrechnung als PDF. Sie können mehrere auf einmal senden.",
+      "importAction": "Dateien auswählen",
+      "in": "Ihre Buchungen sind da.",
+      "inDesc": "Sie sind schon durch die Regeln gelaufen. Sehen Sie als Nächstes, wie viel kategorisiert wurde.",
+      "syncing": "Buchungen werden geholt…",
+      "syncingDesc": "Diese Seite geht weiter, sobald die ersten ankommen. Inzwischen werden sie mit den Regeln Ihres Landes kategorisiert."
+    },
+    "rules": {
+      "coverage": "von {{total}} Buchungen kategorisiert",
+      "coverageLabel": "Kategorisierte Buchungen",
+      "active": "Aktive Regeln: {{count}}",
+      "leftTitle": "Noch ohne Kategorie",
+      "leftDesc": "Wir haben Wiederkehrendes gruppiert. Übernehmen Sie die vorgeschlagene Regel, der Rest erledigt sich.",
+      "acceptAll": "Alle übernehmen",
+      "accept": "Übernehmen",
+      "created": "Regel erstellt",
+      "pickCategory": "Kategorie wählen",
+      "groupCount": "Buchungen: {{count}} · {{total}}",
+      "nothingLeft": "Alles hat eine Kategorie.",
+      "failed": "Die Regel konnte nicht erstellt werden.",
+      "next": "Weiter zum Budget"
+    },
+    "budget": {
+      "basis": "Durchschnitt der letzten abgeschlossenen Monate: {{count}}.",
+      "category": "Kategorie",
+      "average": "Monatsdurchschnitt",
+      "accounts": "Konten",
+      "card": "Karte",
+      "include": "Ins Budget aufnehmen",
+      "accountsFor": "Konten, {{category}}",
+      "cardFor": "Karte, {{category}}",
+      "includeFor": "{{category}} ins Budget aufnehmen",
+      "paidCard": "per Karte bezahlt",
+      "paidAccounts": "von den Konten bezahlt",
+      "paidMix": "{{share}} % per Karte",
+      "fixed": "Fixkosten",
+      "total": "Gesamt pro Monat",
+      "fromAccounts": "Von den Konten",
+      "onCard": "Per Karte",
+      "ofIncome": "{{share}} % des Durchschnittseinkommens",
+      "income": "Einkommen {{amount}}",
+      "note": "Die Aufteilung ergibt sich daraus, wie Sie jede Kategorie in den letzten 90 Tagen bezahlt haben, in {{currency}}. Der Kartenanteil fließt in die Prognose Ihrer nächsten Abrechnungen. Eine Kategorie außerhalb des Budgets bleibt in den Berichten, nur ohne Limit.",
+      "create": "Budget erstellen",
+      "failed": "Das Budget konnte nicht erstellt werden.",
+      "noHistory": "Es gibt noch keinen abgeschlossenen Monat für einen Vorschlag. Kommen Sie nach dem ersten vollen Monat wieder.",
+      "nothing": "Alle Kategorien haben bereits ein Budget."
+    },
+    "insight": {
+      "headline": "Sie geben {{amount}} im Monat für Abos aus ({{count}})",
+      "none": "Noch keine Abos gefunden",
+      "perYear": "Das sind {{amount}} im Jahr an wiederkehrenden Belastungen.",
+      "top": "Die größten",
+      "rose": "+{{share}} %",
+      "was": "Vorher {{amount}}",
+      "more": "Weitere Abos: {{count}}",
+      "review": "Eines, das Sie nicht mehr nutzen?",
+      "reviewAction": "Abos prüfen",
+      "bills": "Wiederkehrende Rechnungen pro Monat",
+      "billsDesc": "Geplante Rechnungen: {{count}}. Sie werden benachrichtigt, wenn eine aus der Reihe fällt.",
+      "savings": "Durchschnittlich übrig, letzte Monate: {{count}}",
+      "savingsDesc": "Der Teil Ihres Einkommens, der nicht ausgegeben wurde."
+    },
+    "assets": {
+      "kinds": {
+        "real_estate": {
+          "title": "Immobilie",
+          "hint": "Haus oder Wohnung. Verknüpfen Sie den Kredit später.",
+          "name": "Mein Zuhause"
+        },
+        "vehicle": {
+          "title": "Fahrzeug",
+          "hint": "Auto oder Motorrad, zum heutigen Wert.",
+          "name": "Mein Auto"
+        },
+        "investment": {
+          "title": "Geldanlagen",
+          "hint": "Was Sie außerhalb der verbundenen Konten angelegt haben.",
+          "name": "Geldanlagen"
+        },
+        "other": {
+          "title": "Anderer Wert",
+          "hint": "Grundstück, Firmenbeteiligung, alles mit Wert.",
+          "name": "Anderer Wert"
+        }
+      },
+      "add": "+ Hinzufügen",
+      "added": "Hinzugefügt: {{count}}",
+      "name": "Name",
+      "value": "Aktueller Wert ({{currency}})",
+      "save": "Hinzufügen",
+      "netWorth": "Nettovermögen",
+      "failed": "Der Wert konnte nicht hinzugefügt werden.",
+      "finish": "Zum Dashboard"
+    },
+    "resume": {
+      "start": "Securo in fünf Schritten einrichten",
+      "continue": "Dort weitermachen, wo Sie aufgehört haben",
+      "desc": "Erledigte Schritte: {{done}} von {{total}}. Als Nächstes: {{step}}.",
+      "startAction": "Starten",
+      "continueAction": "Weiter"
+    }
+  },
   "agents": {
     "templates": {
       "title": "Mit einer Vorlage starten",

@@ -41,6 +41,7 @@ const CategoriesPage = lazy(() => import('@/pages/categories'))
 const PeoplePage = lazy(() => import('@/pages/people'))
 const CollectionsPage = lazy(() => import('@/pages/collections'))
 const BudgetsPage = lazy(() => import('@/pages/budgets'))
+const OnboardingTrailPage = lazy(() => import('@/pages/onboarding-trail'))
 const MonthClosePage = lazy(() => import('@/pages/month-close'))
 const RecurringPage = lazy(() => import('@/pages/recurring'))
 const GoalsPage = lazy(() => import('@/pages/goals'))
@@ -147,6 +148,7 @@ function App() {
                   <Route path="/rules" element={<ModuleRoute module="rules"><RulesPage /></ModuleRoute>} />
                   <Route path="/categories" element={<ModuleRoute module="categories"><CategoriesPage /></ModuleRoute>} />
                   <Route path="/collections" element={<CollectionsPage />} />
+                  <Route path="/comecar/:step?" element={<OnboardingTrailPage />} />
                   <Route path="/budgets" element={<ModuleRoute module="budgets"><BudgetsPage /></ModuleRoute>} />
                   <Route path="/budgets/close/:month" element={<ModuleRoute module="budgets"><MonthClosePage /></ModuleRoute>} />
                   <Route path="/goals" element={<ModuleRoute module="goals"><GoalsPage /></ModuleRoute>} />

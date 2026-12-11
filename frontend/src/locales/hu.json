@@ -3725,6 +3725,147 @@
     "askAssistant": "Kérdezd az asszisztenst",
     "askAssistantHint": "Nem tudod, hol kezdd? Az asszisztens minden lépésen végigvezet."
   },
+  "trail": {
+    "stepsLabel": "Első lépések",
+    "stepOf": "{{step}}. lépés / {{total}}",
+    "later": "Később",
+    "back": "Vissza",
+    "skip": "Most kihagyom",
+    "continue": "Tovább",
+    "steps": {
+      "transactions": {
+        "short": "Tranzakciók",
+        "title": "Hozza be a tranzakcióit",
+        "desc": "Minden más innen indul: az automatikus kategóriák, a javasolt költségvetés és az első számai."
+      },
+      "rules": {
+        "short": "Szabályok",
+        "title": "A tranzakciói maguktól rendeződtek",
+        "desc": "A munkaterülete gyakori kereskedőkre szóló szabályokkal érkezett. Minden új tranzakció átmegy rajtuk."
+      },
+      "budget": {
+        "short": "Költségvetés",
+        "title": "A havi költségvetése, már javasolva",
+        "desc": "A legutóbbi lezárt hónapok alapján. Állítsa be, mi megy a számlákról és mi a kártyára, vagy hagyja ki, amit nem akar korlátozni."
+      },
+      "insight": {
+        "short": "Ismétlődő",
+        "title": "Ami minden hónapban ismétlődik",
+        "desc": "A tranzakcióiban találtuk, beállítás nélkül."
+      },
+      "assets": {
+        "short": "Vagyon",
+        "title": "Most az, ami az öné",
+        "desc": "Adja hozzá lakását, autóját és más vagyontárgyait, hogy lássa valódi nettó vagyonát."
+      }
+    },
+    "transactions": {
+      "connect": "Bank csatlakoztatása",
+      "connectDesc": "A számlák és kártyák maguktól érkeznek, előzményekkel, és naprakészek maradnak.",
+      "connectAction": "Bank csatlakoztatása",
+      "import": "Kivonat vagy számla importálása",
+      "importDesc": "OFX, CSV vagy a kártyakivonat PDF-ben. Egyszerre többet is küldhet.",
+      "importAction": "Fájlok kiválasztása",
+      "in": "A tranzakciói megérkeztek.",
+      "inDesc": "Már átmentek a szabályokon. Nézze meg, mennyi lett kategorizálva.",
+      "syncing": "Tranzakciók behozatala…",
+      "syncingDesc": "Az oldal továbblép, amint megérkeznek az elsők. Közben az országa szabályaival kategorizáljuk őket."
+    },
+    "rules": {
+      "coverage": "a(z) {{total}} tranzakcióból kategorizálva",
+      "coverageLabel": "Kategorizált tranzakciók",
+      "active": "Aktív szabályok: {{count}}",
+      "leftTitle": "Még kategória nélkül",
+      "leftDesc": "Csoportosítottuk az ismétlődőket. Fogadja el a javasolt szabályt, a többi megoldódik.",
+      "acceptAll": "Összes elfogadása",
+      "accept": "Elfogadás",
+      "created": "Szabály létrehozva",
+      "pickCategory": "Válasszon kategóriát",
+      "groupCount": "Tranzakciók: {{count}} · {{total}}",
+      "nothingLeft": "Mindennek van kategóriája.",
+      "failed": "A szabályt nem sikerült létrehozni.",
+      "next": "Tovább a költségvetéshez"
+    },
+    "budget": {
+      "basis": "A legutóbbi lezárt hónapok átlaga: {{count}}.",
+      "category": "Kategória",
+      "average": "Havi átlag",
+      "accounts": "Számlák",
+      "card": "Kártya",
+      "include": "Költségvetésbe",
+      "accountsFor": "Számlák, {{category}}",
+      "cardFor": "Kártya, {{category}}",
+      "includeFor": "{{category}} felvétele a költségvetésbe",
+      "paidCard": "kártyával fizetve",
+      "paidAccounts": "számlákról fizetve",
+      "paidMix": "{{share}}% kártyával",
+      "fixed": "fix költség",
+      "total": "Havi összesen",
+      "fromAccounts": "Számlákról",
+      "onCard": "Kártyával",
+      "ofIncome": "az átlagjövedelem {{share}}%-a",
+      "income": "Jövedelem {{amount}}",
+      "note": "A felosztás abból adódik, hogyan fizetett az egyes kategóriákban az elmúlt 90 napban, {{currency}} pénznemben. A kártyás rész bekerül a következő számlák előrejelzésébe. A költségvetésen kívüli kategória a riportokban marad, csak korlát nélkül.",
+      "create": "Költségvetés létrehozása",
+      "failed": "A költségvetést nem sikerült létrehozni.",
+      "noHistory": "Még nincs lezárt hónap a javaslathoz. Térjen vissza az első teljes hónap után.",
+      "nothing": "Minden kategóriának van már költségvetése."
+    },
+    "insight": {
+      "headline": "Havi {{amount}} megy előfizetésekre ({{count}})",
+      "none": "Még nincs talált előfizetés",
+      "perYear": "Ez évi {{amount}} ismétlődő terhelésben.",
+      "top": "A legnagyobbak",
+      "rose": "+{{share}}%",
+      "was": "Korábban {{amount}}",
+      "more": "További előfizetések: {{count}}",
+      "review": "Van, amit már nem használ?",
+      "reviewAction": "Előfizetések áttekintése",
+      "bills": "Ismétlődő számlák havonta",
+      "billsDesc": "Ütemezett számlák: {{count}}. Szólunk, ha valamelyik eltér a szokásostól.",
+      "savings": "Átlagosan megmaradt, utóbbi hónapok: {{count}}",
+      "savingsDesc": "A jövedelem el nem költött része."
+    },
+    "assets": {
+      "kinds": {
+        "real_estate": {
+          "title": "Ingatlan",
+          "hint": "Ház vagy lakás. A hitelt később kapcsolhatja hozzá.",
+          "name": "Az otthonom"
+        },
+        "vehicle": {
+          "title": "Jármű",
+          "hint": "Autó vagy motor, mai értéken.",
+          "name": "Az autóm"
+        },
+        "investment": {
+          "title": "Befektetések",
+          "hint": "Amit a csatlakoztatott számlákon kívül fektetett be.",
+          "name": "Befektetések"
+        },
+        "other": {
+          "title": "Egyéb vagyon",
+          "hint": "Telek, cégrészesedés, bármi, aminek értéke van.",
+          "name": "Egyéb vagyon"
+        }
+      },
+      "add": "+ Hozzáadás",
+      "added": "Hozzáadva: {{count}}",
+      "name": "Név",
+      "value": "Jelenlegi érték ({{currency}})",
+      "save": "Hozzáadás",
+      "netWorth": "Nettó vagyon",
+      "failed": "A vagyontárgyat nem sikerült hozzáadni.",
+      "finish": "Irány az irányítópult"
+    },
+    "resume": {
+      "start": "Állítsa be a Securót öt lépésben",
+      "continue": "Folytassa, ahol abbahagyta",
+      "desc": "Kész lépések: {{done}} / {{total}}. Következő: {{step}}.",
+      "startAction": "Kezdés",
+      "continueAction": "Folytatás"
+    }
+  },
   "agents": {
     "templates": {
       "title": "Kezdés sablontól",

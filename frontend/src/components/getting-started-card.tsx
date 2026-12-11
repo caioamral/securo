@@ -11,7 +11,8 @@ import { formatCurrency } from '@/lib/format'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { gettingStartedSteps } from '@/lib/getting-started'
-import type { OnboardingFinding, UserPreferences } from '@/types'
+import { TRAIL_STEPS, nextTrailStep, trailDone, trailOpen, trailPath } from '@/lib/onboarding-trail'
+import type { GettingStartedProgress, OnboardingFinding, UserPreferences } from '@/types'
 import { cn } from '@/lib/utils'
 
 /**
@@ -55,6 +56,10 @@ export function GettingStartedCard() {
   const finding = useFindingText(discovery?.finding ?? null)
 
   if (!active || !progress || !user) return null
+
+  // The guided trail comes first while it is open (ADR 0101): one card to
+  // pick it up at the step left open.
+  if (trailOpen(progress)) return <TrailResumeCard progress={progress} />
 
   const steps = gettingStartedSteps({
     progress,
@@ -263,4 +268,34 @@ function useFindingText(finding: OnboardingFinding | null): string | null {
         amount: money(finding.monthly),
       })
   }
+}
+
+/** The guided trail, picked up at the step left open. */
+function TrailResumeCard({ progress }: { progress: GettingStartedProgress }) {
+  const { t } = useTranslation()
+  const next = nextTrailStep(progress) ?? 'transactions'
+  const done = trailDone(progress)
+  const doneCount = TRAIL_STEPS.filter((s) => done[s]).length
+  return (
+    <section
+      data-tour="getting-started"
+      aria-labelledby="trail-resume-title"
+      className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5 shadow-sm sm:p-6"
+    >
+      <div className="min-w-0 space-y-1">
+        <h2 id="trail-resume-title" className="text-lg font-semibold">
+          {doneCount === 0 ? t('trail.resume.start') : t('trail.resume.continue')}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {t('trail.resume.desc', { done: doneCount, total: TRAIL_STEPS.length, step: t(`trail.steps.${next}.short`) })}
+        </p>
+      </div>
+      <Button asChild>
+        <Link to={trailPath(next)}>
+          {doneCount === 0 ? t('trail.resume.startAction') : t('trail.resume.continueAction')}
+          <ArrowRight size={14} className="ms-1.5 rtl:rotate-180" aria-hidden />
+        </Link>
+      </Button>
+    </section>
+  )
 }

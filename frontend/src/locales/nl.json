@@ -3727,6 +3727,147 @@
     "askAssistant": "Vraag het de assistent",
     "askAssistantHint": "Weet u niet waar te beginnen? De assistent helpt u bij elke stap."
   },
+  "trail": {
+    "stepsLabel": "Eerste stappen",
+    "stepOf": "Stap {{step}} van {{total}}",
+    "later": "Later doen",
+    "back": "Terug",
+    "skip": "Nu overslaan",
+    "continue": "Doorgaan",
+    "steps": {
+      "transactions": {
+        "short": "Transacties",
+        "title": "Haal je transacties binnen",
+        "desc": "Al het andere begint hier: automatische categorieën, het voorgestelde budget en je eerste cijfers."
+      },
+      "rules": {
+        "short": "Regels",
+        "title": "Je transacties hebben zichzelf gesorteerd",
+        "desc": "Je werkruimte kwam met regels voor veelvoorkomende winkels. Elke nieuwe transactie gaat erdoor."
+      },
+      "budget": {
+        "short": "Budget",
+        "title": "Je maandbudget, al voorgesteld",
+        "desc": "Op basis van je laatste afgesloten maanden. Pas aan wat van je rekeningen gaat en wat op de kaart, of laat weg wat je niet wilt begrenzen."
+      },
+      "insight": {
+        "short": "Terugkerend",
+        "title": "Wat elke maand terugkomt",
+        "desc": "Gevonden in je transacties, zonder iets in te stellen."
+      },
+      "assets": {
+        "short": "Vermogen",
+        "title": "Nu, wat je bezit",
+        "desc": "Voeg je woning, auto en andere bezittingen toe om je echte nettovermogen te zien."
+      }
+    },
+    "transactions": {
+      "connect": "Je bank koppelen",
+      "connectDesc": "Rekeningen en kaarten komen vanzelf binnen, met historie, en blijven bij.",
+      "connectAction": "Een bank koppelen",
+      "import": "Een afschrift of factuur importeren",
+      "importDesc": "OFX, CSV of je kaartafschrift als pdf. Je kunt er meerdere tegelijk sturen.",
+      "importAction": "Bestanden kiezen",
+      "in": "Je transacties zijn binnen.",
+      "inDesc": "Ze zijn al door de regels gegaan. Zie hierna hoeveel er gecategoriseerd is.",
+      "syncing": "Je transacties worden opgehaald…",
+      "syncingDesc": "Deze pagina gaat verder zodra de eerste binnenkomen. Ondertussen worden ze gecategoriseerd met de regels van je land."
+    },
+    "rules": {
+      "coverage": "van {{total}} transacties gecategoriseerd",
+      "coverageLabel": "Gecategoriseerde transacties",
+      "active": "Actieve regels: {{count}}",
+      "leftTitle": "Nog zonder categorie",
+      "leftDesc": "We hebben gegroepeerd wat terugkomt. Accepteer de voorgestelde regel en de rest volgt.",
+      "acceptAll": "Alles accepteren",
+      "accept": "Accepteren",
+      "created": "Regel aangemaakt",
+      "pickCategory": "Kies een categorie",
+      "groupCount": "Transacties: {{count}} · {{total}}",
+      "nothingLeft": "Alles heeft een categorie.",
+      "failed": "De regel kon niet worden aangemaakt.",
+      "next": "Door naar het budget"
+    },
+    "budget": {
+      "basis": "Gemiddelde van de laatste afgesloten maanden: {{count}}.",
+      "category": "Categorie",
+      "average": "Maandgemiddelde",
+      "accounts": "Rekeningen",
+      "card": "Kaart",
+      "include": "In budget opnemen",
+      "accountsFor": "Rekeningen, {{category}}",
+      "cardFor": "Kaart, {{category}}",
+      "includeFor": "{{category}} in het budget opnemen",
+      "paidCard": "met kaart betaald",
+      "paidAccounts": "van rekeningen betaald",
+      "paidMix": "{{share}}% met kaart",
+      "fixed": "vaste kosten",
+      "total": "Totaal per maand",
+      "fromAccounts": "Van rekeningen",
+      "onCard": "Met kaart",
+      "ofIncome": "{{share}}% van het gemiddelde inkomen",
+      "income": "Inkomen {{amount}}",
+      "note": "De verdeling komt van hoe je elke categorie de afgelopen 90 dagen betaalde, in {{currency}}. Het kaartdeel telt mee in de prognose van je volgende afschriften. Een categorie buiten het budget blijft in de rapporten, alleen zonder limiet.",
+      "create": "Budget aanmaken",
+      "failed": "Het budget kon niet worden aangemaakt.",
+      "noHistory": "Er is nog geen afgesloten maand om een budget voor te stellen. Kom terug na de eerste volle maand.",
+      "nothing": "Alle categorieën hebben al een budget."
+    },
+    "insight": {
+      "headline": "Je geeft {{amount}} per maand uit aan abonnementen ({{count}})",
+      "none": "Nog geen abonnementen gevonden",
+      "perYear": "Dat is {{amount}} per jaar aan terugkerende afschrijvingen.",
+      "top": "De grootste",
+      "rose": "+{{share}}%",
+      "was": "Was {{amount}}",
+      "more": "Andere abonnementen: {{count}}",
+      "review": "Eentje die je niet meer gebruikt?",
+      "reviewAction": "Abonnementen bekijken",
+      "bills": "Terugkerende rekeningen per maand",
+      "billsDesc": "Geplande rekeningen: {{count}}. Je krijgt een seintje als er een afwijkt.",
+      "savings": "Gemiddeld over, laatste maanden: {{count}}",
+      "savingsDesc": "Het deel van je inkomen dat niet is uitgegeven."
+    },
+    "assets": {
+      "kinds": {
+        "real_estate": {
+          "title": "Woning",
+          "hint": "Huis of appartement. Koppel de hypotheek later.",
+          "name": "Mijn woning"
+        },
+        "vehicle": {
+          "title": "Voertuig",
+          "hint": "Auto of motor, tegen de huidige waarde.",
+          "name": "Mijn auto"
+        },
+        "investment": {
+          "title": "Beleggingen",
+          "hint": "Wat je belegd hebt buiten de gekoppelde rekeningen.",
+          "name": "Beleggingen"
+        },
+        "other": {
+          "title": "Ander bezit",
+          "hint": "Grond, een aandeel in een bedrijf, alles met waarde.",
+          "name": "Ander bezit"
+        }
+      },
+      "add": "+ Toevoegen",
+      "added": "Toegevoegd: {{count}}",
+      "name": "Naam",
+      "value": "Huidige waarde ({{currency}})",
+      "save": "Toevoegen",
+      "netWorth": "Nettovermogen",
+      "failed": "Het bezit kon niet worden toegevoegd.",
+      "finish": "Naar het dashboard"
+    },
+    "resume": {
+      "start": "Stel Securo in in vijf stappen",
+      "continue": "Ga verder waar je gebleven was",
+      "desc": "Stappen klaar: {{done}} van {{total}}. Volgende: {{step}}.",
+      "startAction": "Beginnen",
+      "continueAction": "Doorgaan"
+    }
+  },
   "agents": {
     "templates": {
       "title": "Beginnen met een sjabloon",

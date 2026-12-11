@@ -3725,6 +3725,147 @@
     "askAssistant": "アシスタントに聞く",
     "askAssistantHint": "どこから始めればいいか迷ったら、アシスタントがどのステップでも案内します。"
   },
+  "trail": {
+    "stepsLabel": "はじめのステップ",
+    "stepOf": "ステップ {{step}} / {{total}}",
+    "later": "あとで",
+    "back": "戻る",
+    "skip": "今はスキップ",
+    "continue": "続ける",
+    "steps": {
+      "transactions": {
+        "short": "取引",
+        "title": "取引を取り込みましょう",
+        "desc": "自動カテゴリ、提案された予算、最初の数字。すべてはここから始まります。"
+      },
+      "rules": {
+        "short": "ルール",
+        "title": "取引が自動で分類されました",
+        "desc": "ワークスペースには、よくあるお店のルールが最初から入っています。新しい取引はすべてこのルールを通ります。"
+      },
+      "budget": {
+        "short": "予算",
+        "title": "月の予算、すでに提案済み",
+        "desc": "直近の締まった月をもとにしています。口座から払う分とカードで払う分を調整するか、制限したくないものを外してください。"
+      },
+      "insight": {
+        "short": "定期",
+        "title": "毎月くり返すもの",
+        "desc": "取引の中から見つけました。設定は不要です。"
+      },
+      "assets": {
+        "short": "資産",
+        "title": "最後に、あなたの持ち物",
+        "desc": "家や車などの資産を加えて、本当の純資産を確認しましょう。"
+      }
+    },
+    "transactions": {
+      "connect": "銀行を接続",
+      "connectDesc": "口座とカードが履歴つきで自動的に届き、常に最新に保たれます。",
+      "connectAction": "銀行を接続",
+      "import": "明細や請求書を取り込む",
+      "importDesc": "OFX、CSV、またはカード明細のPDF。まとめて送れます。",
+      "importAction": "ファイルを選ぶ",
+      "in": "取引が取り込まれました。",
+      "inDesc": "すでにルールを通っています。次に、どれだけ分類されたかを見てみましょう。",
+      "syncing": "取引を取り込んでいます…",
+      "syncingDesc": "最初の取引が届くとこのページは先へ進みます。その間に、お住まいの国のルールで分類しています。"
+    },
+    "rules": {
+      "coverage": "{{total}}件の取引のうち分類済み",
+      "coverageLabel": "分類済みの取引",
+      "active": "有効なルール: {{count}}",
+      "leftTitle": "まだカテゴリなし",
+      "leftDesc": "くり返すものをまとめました。提案されたルールを承認すれば、残りも片づきます。",
+      "acceptAll": "すべて承認",
+      "accept": "承認",
+      "created": "ルールを作成しました",
+      "pickCategory": "カテゴリを選択",
+      "groupCount": "取引: {{count}} · {{total}}",
+      "nothingLeft": "すべてにカテゴリがあります。",
+      "failed": "ルールを作成できませんでした。",
+      "next": "予算へ進む"
+    },
+    "budget": {
+      "basis": "直近の締まった月の平均: {{count}}。",
+      "category": "カテゴリ",
+      "average": "月平均",
+      "accounts": "口座",
+      "card": "カード",
+      "include": "予算に含める",
+      "accountsFor": "口座、{{category}}",
+      "cardFor": "カード、{{category}}",
+      "includeFor": "{{category}}を予算に含める",
+      "paidCard": "カード払い",
+      "paidAccounts": "口座払い",
+      "paidMix": "カード {{share}}%",
+      "fixed": "固定費",
+      "total": "月の合計",
+      "fromAccounts": "口座から",
+      "onCard": "カードで",
+      "ofIncome": "平均収入の{{share}}%",
+      "income": "収入 {{amount}}",
+      "note": "内訳は、過去90日間に各カテゴリをどう支払ったかにもとづいています（{{currency}}）。カードの分は次回以降の請求の予測に入ります。予算から外したカテゴリもレポートには残り、上限がないだけです。",
+      "create": "予算を作成",
+      "failed": "予算を作成できませんでした。",
+      "noHistory": "予算を提案できる締まった月がまだありません。最初のひと月が終わってから戻ってきてください。",
+      "nothing": "すべてのカテゴリに予算があります。"
+    },
+    "insight": {
+      "headline": "サブスクに毎月{{amount}}使っています（{{count}}件）",
+      "none": "サブスクはまだ見つかっていません",
+      "perYear": "くり返しの請求で年間{{amount}}になります。",
+      "top": "金額の大きいもの",
+      "rose": "+{{share}}%",
+      "was": "以前は{{amount}}",
+      "more": "その他のサブスク: {{count}}",
+      "review": "もう使っていないものはありませんか？",
+      "reviewAction": "サブスクを見直す",
+      "bills": "毎月の定期的な支払い",
+      "billsDesc": "予定された支払い: {{count}}。いつもと違うものがあればお知らせします。",
+      "savings": "平均の残り、直近の月数: {{count}}",
+      "savingsDesc": "使わずに残った収入の割合です。"
+    },
+    "assets": {
+      "kinds": {
+        "real_estate": {
+          "title": "不動産",
+          "hint": "家やマンション。ローンはあとでひも付けられます。",
+          "name": "自宅"
+        },
+        "vehicle": {
+          "title": "車両",
+          "hint": "車やバイク、今の価値で。",
+          "name": "自分の車"
+        },
+        "investment": {
+          "title": "投資",
+          "hint": "接続した口座以外で投資しているもの。",
+          "name": "投資"
+        },
+        "other": {
+          "title": "その他の資産",
+          "hint": "土地、会社の持分など、価値のあるもの。",
+          "name": "その他の資産"
+        }
+      },
+      "add": "+ 追加",
+      "added": "追加済み: {{count}}",
+      "name": "名前",
+      "value": "現在の価値（{{currency}}）",
+      "save": "追加",
+      "netWorth": "純資産",
+      "failed": "資産を追加できませんでした。",
+      "finish": "ダッシュボードへ"
+    },
+    "resume": {
+      "start": "5つのステップでSecuroを設定",
+      "continue": "中断したところから続ける",
+      "desc": "完了したステップ: {{done}} / {{total}}。次: {{step}}。",
+      "startAction": "始める",
+      "continueAction": "続ける"
+    }
+  },
   "agents": {
     "templates": {
       "title": "テンプレートから始める",

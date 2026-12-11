@@ -3907,6 +3907,147 @@
     "askAssistant": "Zeptat se asistenta",
     "askAssistantHint": "Nevíte, kde začít? Asistent vás provede každým krokem."
   },
+  "trail": {
+    "stepsLabel": "První kroky",
+    "stepOf": "Krok {{step}} z {{total}}",
+    "later": "Udělat později",
+    "back": "Zpět",
+    "skip": "Zatím přeskočit",
+    "continue": "Pokračovat",
+    "steps": {
+      "transactions": {
+        "short": "Transakce",
+        "title": "Načtěte své transakce",
+        "desc": "Všechno ostatní začíná tady: automatické kategorie, navržený rozpočet a vaše první čísla."
+      },
+      "rules": {
+        "short": "Pravidla",
+        "title": "Vaše transakce se roztřídily samy",
+        "desc": "Váš prostor přišel s pravidly pro běžné obchodníky. Každá nová transakce jimi projde."
+      },
+      "budget": {
+        "short": "Rozpočet",
+        "title": "Váš měsíční rozpočet, už navržený",
+        "desc": "Podle posledních uzavřených měsíců. Upravte, co jde z účtů a co na kartu, nebo vynechte, co nechcete omezovat."
+      },
+      "insight": {
+        "short": "Opakované",
+        "title": "Co se opakuje každý měsíc",
+        "desc": "Nalezeno ve vašich transakcích, bez jakéhokoli nastavení."
+      },
+      "assets": {
+        "short": "Majetek",
+        "title": "Teď to, co vlastníte",
+        "desc": "Přidejte bydlení, auto a další majetek a uvidíte svůj skutečný čistý majetek."
+      }
+    },
+    "transactions": {
+      "connect": "Připojit banku",
+      "connectDesc": "Účty a karty přijdou samy, s historií, a zůstanou aktuální.",
+      "connectAction": "Připojit banku",
+      "import": "Importovat výpis nebo vyúčtování",
+      "importDesc": "OFX, CSV nebo výpis z karty v PDF. Můžete poslat více najednou.",
+      "importAction": "Vybrat soubory",
+      "in": "Vaše transakce jsou tady.",
+      "inDesc": "Už prošly pravidly. Dále uvidíte, kolik se jich zařadilo.",
+      "syncing": "Načítání transakcí…",
+      "syncingDesc": "Stránka pokračuje, jakmile dorazí první. Mezitím se třídí podle pravidel vaší země."
+    },
+    "rules": {
+      "coverage": "z {{total}} transakcí zařazeno",
+      "coverageLabel": "Zařazené transakce",
+      "active": "Aktivní pravidla: {{count}}",
+      "leftTitle": "Zatím bez kategorie",
+      "leftDesc": "Seskupili jsme, co se opakuje. Přijměte navržené pravidlo a zbytek se vyřeší.",
+      "acceptAll": "Přijmout vše",
+      "accept": "Přijmout",
+      "created": "Pravidlo vytvořeno",
+      "pickCategory": "Vyberte kategorii",
+      "groupCount": "Transakce: {{count}} · {{total}}",
+      "nothingLeft": "Vše má kategorii.",
+      "failed": "Pravidlo se nepodařilo vytvořit.",
+      "next": "Pokračovat k rozpočtu"
+    },
+    "budget": {
+      "basis": "Průměr posledních uzavřených měsíců: {{count}}.",
+      "category": "Kategorie",
+      "average": "Měsíční průměr",
+      "accounts": "Účty",
+      "card": "Karta",
+      "include": "Zahrnout do rozpočtu",
+      "accountsFor": "Účty, {{category}}",
+      "cardFor": "Karta, {{category}}",
+      "includeFor": "Zahrnout {{category}} do rozpočtu",
+      "paidCard": "placeno kartou",
+      "paidAccounts": "placeno z účtů",
+      "paidMix": "{{share}} % kartou",
+      "fixed": "fixní náklad",
+      "total": "Celkem za měsíc",
+      "fromAccounts": "Z účtů",
+      "onCard": "Kartou",
+      "ofIncome": "{{share}} % průměrného příjmu",
+      "income": "Příjem {{amount}}",
+      "note": "Rozdělení vychází z toho, jak jste za posledních 90 dní platili v každé kategorii, v {{currency}}. Část na kartě vstupuje do odhadu dalších vyúčtování. Kategorie mimo rozpočet zůstává v přehledech, jen bez limitu.",
+      "create": "Vytvořit rozpočet",
+      "failed": "Rozpočet se nepodařilo vytvořit.",
+      "noHistory": "Zatím není uzavřený měsíc, ze kterého navrhnout rozpočet. Vraťte se po prvním celém měsíci.",
+      "nothing": "Všechny kategorie už rozpočet mají."
+    },
+    "insight": {
+      "headline": "Za předplatná utratíte {{amount}} měsíčně ({{count}})",
+      "none": "Zatím nenalezena žádná předplatná",
+      "perYear": "To je {{amount}} ročně v opakovaných platbách.",
+      "top": "Největší",
+      "rose": "+{{share}} %",
+      "was": "Bylo {{amount}}",
+      "more": "Další předplatná: {{count}}",
+      "review": "Nějaké, které už nepoužíváte?",
+      "reviewAction": "Projít předplatná",
+      "bills": "Opakované účty za měsíc",
+      "billsDesc": "Plánované účty: {{count}}. Upozorníme vás, když některý vybočí.",
+      "savings": "Průměrně zbylo, poslední měsíce: {{count}}",
+      "savingsDesc": "Část příjmu, která nebyla utracena."
+    },
+    "assets": {
+      "kinds": {
+        "real_estate": {
+          "title": "Nemovitost",
+          "hint": "Dům nebo byt. Hypotéku propojíte později.",
+          "name": "Můj byt"
+        },
+        "vehicle": {
+          "title": "Vozidlo",
+          "hint": "Auto nebo motorka, v dnešní hodnotě.",
+          "name": "Moje auto"
+        },
+        "investment": {
+          "title": "Investice",
+          "hint": "Co máte investováno mimo připojené účty.",
+          "name": "Investice"
+        },
+        "other": {
+          "title": "Jiný majetek",
+          "hint": "Pozemek, podíl ve firmě, cokoli s hodnotou.",
+          "name": "Jiný majetek"
+        }
+      },
+      "add": "+ Přidat",
+      "added": "Přidáno: {{count}}",
+      "name": "Název",
+      "value": "Aktuální hodnota ({{currency}})",
+      "save": "Přidat",
+      "netWorth": "Čistý majetek",
+      "failed": "Majetek se nepodařilo přidat.",
+      "finish": "Přejít na přehled"
+    },
+    "resume": {
+      "start": "Nastavte Securo v pěti krocích",
+      "continue": "Pokračujte, kde jste skončili",
+      "desc": "Hotové kroky: {{done}} z {{total}}. Další: {{step}}.",
+      "startAction": "Začít",
+      "continueAction": "Pokračovat"
+    }
+  },
   "agents": {
     "templates": {
       "title": "Začít šablonou",
