@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -119,7 +119,11 @@ async def uncategorized_overview(
 
     rows = (
         await session.execute(
-            select(Transaction.description, func.count(Transaction.id), func.sum(Transaction.amount))
+            select(
+                Transaction.description,
+                func.count(Transaction.id),
+                func.sum(case((Transaction.type == "credit", Transaction.amount), else_=-Transaction.amount)),
+            )
             .where(*where, Transaction.category_id.is_(None))
             .group_by(Transaction.description)
             .order_by(func.count(Transaction.id).desc(), Transaction.description)
@@ -207,3 +211,136 @@ async def mark(session: AsyncSession, workspace: Workspace, what: str) -> dict[s
     flag_modified(workspace, "onboarding")
     await session.commit()
     return marks_of(workspace)
+
+
+# --- The budget step ------------------------------------------------------------------
+
+#: How far back the split between the accounts and the cards is read, as the
+#: budgets page does (`budget_report_service.MIX_WINDOW_DAYS`).
+MIX_DAYS = 90
+
+
+@dataclass
+class BudgetLine:
+    category_id: uuid.UUID
+    name: str
+    icon: str
+    color: str
+    #: The monthly average of the months analyzed.
+    suggested: Decimal
+    #: The part of it paid on a card lately, 0 to 1.
+    card_share: Decimal
+    accounts_amount: Decimal
+    card_amount: Decimal
+    #: A cost nobody trims month to month (housing, taxes) or money that is
+    #: not spending: proposed switched off.
+    flexible: bool
+    #: The category already has a budget this month: left out of the batch.
+    existing_budget: bool
+
+
+@dataclass
+class BudgetProposal:
+    month: str
+    months_analyzed: int
+    #: The average monthly income of the same months, for the share the
+    #: budget takes of it; none when no income came in.
+    average_income: Optional[Decimal]
+    lines: list[BudgetLine]
+
+
+async def budget_proposal(session: AsyncSession, workspace_id: uuid.UUID, user_id: uuid.UUID) -> BudgetProposal:
+    """The budget step: each expense category's monthly average over the last
+    three closed months (`get_budget_suggestions`, the same base as budget vs.
+    actual), split between the accounts and the cards by how it was paid over
+    the last 90 days, plus the income of those months."""
+    from datetime import timedelta
+
+    from app.core.app_clock import app_today
+    from app.models.account import Account
+    from app.services import budget_service
+    from app.services._query_filters import is_not_transfer
+    from app.services.onboarding_discovery_service import _NOT_FLEXIBLE, _fold
+
+    today = app_today()
+    month = today.replace(day=1)
+    suggestions = await budget_service.get_budget_suggestions(session, workspace_id, user_id, month=month, months=3)
+
+    since = today - timedelta(days=MIX_DAYS)
+    mix_rows = (
+        await session.execute(
+            select(
+                Transaction.category_id,
+                Account.type == "credit_card",
+                func.sum(Transaction.amount),
+            )
+            .join(Account, Account.id == Transaction.account_id)
+            .where(
+                *_counted(workspace_id),
+                Transaction.category_id.is_not(None),
+                Transaction.type == "debit",
+                Transaction.date >= since,
+            )
+            .group_by(Transaction.category_id, Account.type == "credit_card")
+        )
+    ).all()
+    spent: dict[uuid.UUID, list[Decimal]] = defaultdict(lambda: [Decimal("0"), Decimal("0")])
+    for category_id, on_card, total in mix_rows:
+        spent[category_id][1 if on_card else 0] += Decimal(total or 0)
+
+    lines: list[BudgetLine] = []
+    for s in suggestions.suggestions:
+        suggested = Decimal(s.suggested_amount).quantize(Decimal("1"))
+        if suggested <= 0:
+            continue
+        accounts_out, card_out = spent.get(s.category_id, [Decimal("0"), Decimal("0")])
+        out = accounts_out + card_out
+        share = (card_out / out).quantize(Decimal("0.01")) if out > 0 else Decimal("0")
+        card_amount = (suggested * share).quantize(Decimal("1"))
+        lines.append(
+            BudgetLine(
+                category_id=s.category_id,
+                name=s.category_name,
+                icon=s.category_icon,
+                color=s.category_color,
+                suggested=suggested,
+                card_share=share,
+                accounts_amount=suggested - card_amount,
+                card_amount=card_amount,
+                flexible=_fold(s.category_name) not in _NOT_FLEXIBLE,
+                existing_budget=s.existing_budget,
+            )
+        )
+    lines.sort(key=lambda line: (not line.flexible, -line.suggested, line.name))
+
+    average_income: Optional[Decimal] = None
+    if suggestions.months_analyzed:
+        first = _months_back(month, suggestions.months_analyzed)
+        income = (
+            await session.execute(
+                select(func.sum(Transaction.amount))
+                .join(Account, Account.id == Transaction.account_id)
+                .where(
+                    *_counted(workspace_id),
+                    Transaction.type == "credit",
+                    Account.type != "credit_card",
+                    Transaction.date >= first,
+                    Transaction.date < month,
+                    is_not_transfer(Transaction.category_id),
+                )
+            )
+        ).scalar_one()
+        if income:
+            average_income = (Decimal(income) / suggestions.months_analyzed).quantize(Decimal("1"))
+
+    return BudgetProposal(
+        month=month.isoformat(),
+        months_analyzed=suggestions.months_analyzed,
+        average_income=average_income,
+        lines=lines,
+    )
+
+
+def _months_back(month, n: int):
+    year, index = divmod(month.year * 12 + month.month - 1 - n, 12)
+    return month.replace(year=year, month=index + 1)
