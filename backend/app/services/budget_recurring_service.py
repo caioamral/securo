@@ -15,13 +15,19 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
+from datetime import timedelta
+from typing import Optional
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.account import Account
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.recurring_transaction_category_line import RecurringTransactionCategoryLine
+from app.models.transaction import Transaction
+from app.services import recurring_detector_service
 from app.services.fx_rate_service import convert_or_none
+from app.services.recurring_detection_service import pattern_key
 from app.services.recurring_transaction_service import get_occurrences_in_range
 
 CENT = Decimal("0.01")
@@ -40,6 +46,11 @@ class MonthRecurring:
 @dataclass
 class BudgetRecurring:
     by_category: dict[uuid.UUID, MonthRecurring] = field(default_factory=dict)
+    # Payments in the history that no one linked to the schedule that stands for
+    # them, found by what they are (the same merchant and amount). A schedule
+    # that Securo detected starts after the payments it was detected from, so
+    # these are its past: left in the average they would count a second time.
+    unlinked_ids: set[uuid.UUID] = field(default_factory=set)
 
 
 async def budget_recurring(
@@ -47,6 +58,8 @@ async def budget_recurring(
     workspace_id: uuid.UUID,
     month: date,
     currency: str,
+    window_start: Optional[date] = None,
+    window_end: Optional[date] = None,
 ) -> BudgetRecurring:
     """The expenses the registered schedules put in ``month``, by category.
 
@@ -56,6 +69,11 @@ async def budget_recurring(
     in the month adds nothing. A schedule on a credit card counts on the card.
     Income schedules, schedules with no category, and amounts with no stored
     rate to the viewer's currency are left out.
+
+    With the history window, the payments in it that look like a schedule that
+    adds to the month, and are linked to no schedule, are listed too
+    (``unlinked_ids``), so the caller takes them out of the average with the
+    linked ones. A payment is listed for one schedule only.
     """
     first = month.replace(day=1)
     following = date(first.year + (first.month == 12), first.month % 12 + 1, 1)
@@ -93,6 +111,7 @@ async def budget_recurring(
         ).all():
             lines.setdefault(rid, []).append((cid, Decimal(str(amount))))
 
+    added: list[RecurringTransaction] = []
     for schedule in schedules:
         occurrences = get_occurrences_in_range(
             schedule.start_date,
@@ -123,4 +142,59 @@ async def budget_recurring(
             if not counted:
                 entry.count += 1
                 counted = True
+        if counted:
+            added.append(schedule)
+
+    if window_start is not None and window_end is not None and added:
+        await _claim_unlinked(session, workspace_id, added, window_start, window_end, out)
     return out
+
+
+def _close(a: Decimal, b: Decimal) -> bool:
+    larger = max(abs(a), abs(b))
+    return abs(abs(a) - abs(b)) <= recurring_detector_service.AUTO_CREATE_AMOUNT_BAND * larger
+
+
+async def _claim_unlinked(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    added: list[RecurringTransaction],
+    window_start: date,
+    window_end: date,
+    out: BudgetRecurring,
+) -> None:
+    """List the unlinked payments that stand for the schedules that added to the month.
+
+    The same test the detection uses to tell a schedule from a pattern
+    (`matches_record`): the merchant's key, and an amount in the same band
+    (any amount when the currencies differ).
+    """
+    rows = (
+        await session.execute(
+            select(Transaction).where(
+                Transaction.workspace_id == workspace_id,
+                Transaction.account_id.in_({s.account_id for s in added if s.account_id}),
+                Transaction.recurring_transaction_id.is_(None),
+                Transaction.type == "debit",
+                Transaction.status == "posted",
+                Transaction.date >= window_start - timedelta(days=31),
+                Transaction.date < window_end + timedelta(days=31),
+            )
+        )
+    ).scalars().all()
+    for tx in rows:
+        key = pattern_key(tx.description)
+        if not key:
+            continue
+        for schedule in added:
+            if schedule.account_id != tx.account_id:
+                continue
+            names = {pattern_key(schedule.description)}
+            if schedule.detected_key:
+                names.add(schedule.detected_key)
+            if key not in names:
+                continue
+            if tx.currency == schedule.currency and not _close(Decimal(str(tx.amount)), Decimal(str(schedule.amount))):
+                continue
+            out.unlinked_ids.add(tx.id)
+            break

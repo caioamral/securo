@@ -3,7 +3,7 @@ from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Optional
 
-from sqlalchemy import select, func, and_, case
+from sqlalchemy import select, func, and_, case, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -832,13 +832,14 @@ async def get_budget_suggestions(
     # Registered recurring transactions work the same way (ADR 0105): what they
     # paid leaves the history and what their schedule puts in the month is added.
     # A row is taken out once: an installment row is already out above.
-    recurring = await budget_recurring(session, workspace_id, target, viewer.currency)
+    recurring = await budget_recurring(session, workspace_id, target, viewer.currency, window_start, window_end)
     paid_recurring: dict[str, Decimal] = {}
-    recurring_where = [
-        *window_filters,
-        Transaction.recurring_transaction_id.is_not(None),
-        Transaction.type == "debit",
-    ]
+    # Linked to a schedule, or, with none to link them, standing for one that adds
+    # to the month: a detected schedule starts after the payments it came from.
+    claimed = Transaction.recurring_transaction_id.is_not(None)
+    if recurring.unlinked_ids:
+        claimed = or_(claimed, Transaction.id.in_(recurring.unlinked_ids))
+    recurring_where = [*window_filters, claimed, Transaction.type == "debit"]
     if installments.row_ids:
         recurring_where.append(Transaction.id.not_in(installments.row_ids))
     recurring_result = await session.execute(

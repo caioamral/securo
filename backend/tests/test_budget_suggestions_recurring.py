@@ -81,7 +81,7 @@ async def test_a_recurring_bill_is_counted_once_from_its_schedule(
 
 
 @pytest.mark.asyncio
-async def test_a_transaction_that_only_looks_like_the_bill_stays_in_the_average(
+async def test_a_transaction_that_is_not_the_bill_stays_in_the_average(
     session: AsyncSession, test_user, test_workspace, test_categories
 ):
     checking = await _account(session, test_user, "Checking")
@@ -91,14 +91,14 @@ async def test_a_transaction_that_only_looks_like_the_bill_stays_in_the_average(
     await session.flush()
     session.add_all([
         _row(test_user, checking, home, 700, date(2025, 4, 5), recurring=rent),
-        # The same description and amount, but not linked to the schedule.
-        _row(test_user, checking, home, 700, date(2025, 5, 5)),
+        # Same merchant, but nowhere near the bill's amount, and linked to nothing.
+        _row(test_user, checking, home, 1500, date(2025, 5, 5)),
     ])
     await session.commit()
 
     suggestion = _of(await _suggest(session, test_user, test_workspace), home)
 
-    assert suggestion.variable_amount == Decimal("233.33")  # the unlinked 700 over 3 months
+    assert suggestion.variable_amount == Decimal("500.00")  # the unlinked 1500 over 3 months
     assert suggestion.recurring_amount == Decimal("700.00")
 
 
@@ -205,3 +205,93 @@ async def test_a_payment_that_is_also_an_installment_leaves_the_average_once(
     # One 250 in the history, claimed by the installments and not again by the
     # schedule: the average is empty, never negative.
     assert suggestion.variable_amount == Decimal("0.00")
+
+
+def _detected(test_user, test_workspace, account, category, amount, *, start=date(2025, 6, 5), description="RENT"):
+    """What detection creates: a record that starts at the next charge, its past not linked."""
+    record = _schedule(test_user, test_workspace, account, category, amount, start=start, description=description)
+    record.source = "detected"
+    record.auto_generate = False
+    record.detected_key = description.lower()
+    return record
+
+
+@pytest.mark.asyncio
+async def test_the_past_of_a_detected_schedule_is_not_counted_a_second_time(
+    session: AsyncSession, test_user, test_workspace, test_categories
+):
+    checking = await _account(session, test_user, "Checking")
+    home = test_categories[0]
+    session.add(_detected(test_user, test_workspace, checking, home, 700))
+    # The payments it was detected from, linked to nothing.
+    session.add_all([_row(test_user, checking, home, 700, date(2025, m, 5)) for m in (3, 4, 5)])
+    await session.commit()
+
+    suggestion = _of(await _suggest(session, test_user, test_workspace), home)
+
+    assert suggestion.recurring_amount == Decimal("700.00")
+    assert suggestion.variable_amount == Decimal("0.00")
+    assert suggestion.suggested_amount == Decimal("700.00")  # not 1400
+
+
+@pytest.mark.asyncio
+async def test_a_linked_and_an_unlinked_payment_of_one_schedule_leave_the_average_once_each(
+    session: AsyncSession, test_user, test_workspace, test_categories
+):
+    checking = await _account(session, test_user, "Checking")
+    home = test_categories[0]
+    record = _detected(test_user, test_workspace, checking, home, 700)
+    session.add(record)
+    await session.flush()
+    session.add_all([
+        _row(test_user, checking, home, 700, date(2025, 3, 5)),  # before detection: no link
+        _row(test_user, checking, home, 700, date(2025, 4, 5), recurring=record),
+        _row(test_user, checking, home, 700, date(2025, 5, 5), recurring=record),
+    ])
+    await session.commit()
+
+    suggestion = _of(await _suggest(session, test_user, test_workspace), home)
+
+    assert suggestion.variable_amount == Decimal("0.00")
+    assert suggestion.suggested_amount == Decimal("700.00")
+
+
+@pytest.mark.asyncio
+async def test_only_what_stands_for_the_schedule_is_taken_out(
+    session: AsyncSession, test_user, test_workspace, test_categories
+):
+    checking = await _account(session, test_user, "Checking")
+    savings = await _account(session, test_user, "Savings")
+    home = test_categories[0]
+    session.add(_detected(test_user, test_workspace, checking, home, 700))
+    session.add_all([
+        _row(test_user, checking, home, 700, date(2025, 5, 5)),  # the bill
+        _row(test_user, checking, home, 1500, date(2025, 5, 6), "RENT"),  # same merchant, far from the amount
+        _row(test_user, savings, home, 700, date(2025, 5, 7), "RENT"),  # same merchant, another account
+        _row(test_user, checking, home, 700, date(2025, 5, 8), "REPAIRS"),  # same amount, another merchant
+    ])
+    await session.commit()
+
+    suggestion = _of(await _suggest(session, test_user, test_workspace), home)
+
+    assert suggestion.variable_amount == Decimal("966.67")  # (1500 + 700 + 700) over 3 months
+    assert suggestion.suggested_amount == Decimal("1666.67")
+
+
+@pytest.mark.asyncio
+async def test_a_schedule_that_adds_nothing_takes_nothing_out(
+    session: AsyncSession, test_user, test_workspace, test_categories
+):
+    checking = await _account(session, test_user, "Checking")
+    gym = test_categories[1]
+    ended = _detected(test_user, test_workspace, checking, gym, 150, description="GYM")
+    ended.end_date = date(2025, 5, 31)
+    session.add(ended)
+    session.add_all([_row(test_user, checking, gym, 150, date(2025, m, 8), "GYM") for m in (3, 4, 5)])
+    await session.commit()
+
+    suggestion = _of(await _suggest(session, test_user, test_workspace), gym)
+
+    # Nothing is added for the month, so nothing is taken from what was spent.
+    assert suggestion.recurring_amount == Decimal("0.00")
+    assert suggestion.variable_amount == Decimal("150.00")
