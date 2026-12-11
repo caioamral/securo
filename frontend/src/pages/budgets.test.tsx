@@ -182,12 +182,16 @@ describe('Budget settings page', () => {
         category_id: 'food', category_name: 'Groceries', category_icon: 'x', category_color: '#000', group_id: 'g', group_name: 'Housing',
         suggested_amount: '370.00', total_spent: '1110.00', months_with_data: 3, existing_budget: false,
         variable_amount: '120.00', installments_amount: '250.00', installments_card_amount: '250.00', installments_count: 1,
-        has_installment_history: true,
+        has_installment_history: true, recurring_amount: '0.00', recurring_card_amount: '0.00', recurring_count: 0,
+        has_recurring_history: false,
       }],
     })
     const { user } = renderWithProviders(<BudgetsPage />)
 
-    const composition = t('budgets.composition', { total: '$370.00', installments: '$250.00', average: '$120.00' })
+    const composition = t('budgets.composition', {
+      total: '$370.00',
+      parts: `${t('budgets.partInstallments', { amount: '$250.00' })} + ${t('budgets.partAverage', { amount: '$120.00' })}`,
+    })
     expect((await screen.findAllByText(composition)).length).toBeGreaterThan(0)
 
     await user.click(screen.getByRole('button', { name: t('budgets.suggest') }))
@@ -197,6 +201,39 @@ describe('Budget settings page', () => {
     await waitFor(() => {
       expect(api.budgets.createBatch).toHaveBeenCalledWith({
         month: '2026-10-01', is_recurring: false, items: [{ category_id: 'food', amount: 370, card_amount: 250 }],
+      })
+    })
+  })
+
+  it('adds registered recurring transactions to the composition and to the card part', async () => {
+    api.budgets.suggestions.mockResolvedValue({
+      month: '2026-10-01', months_requested: 3, months_analyzed: 3,
+      suggestions: [{
+        category_id: 'food', category_name: 'Groceries', category_icon: 'x', category_color: '#000', group_id: 'g', group_name: 'Housing',
+        suggested_amount: '500.00', total_spent: '1500.00', months_with_data: 3, existing_budget: false,
+        variable_amount: '100.00', installments_amount: '250.00', installments_card_amount: '250.00', installments_count: 1,
+        has_installment_history: true, recurring_amount: '150.00', recurring_card_amount: '50.00', recurring_count: 2,
+        has_recurring_history: true,
+      }],
+    })
+    const { user } = renderWithProviders(<BudgetsPage />)
+
+    const composition = t('budgets.composition', {
+      total: '$500.00',
+      parts: [
+        t('budgets.partInstallments', { amount: '$250.00' }),
+        t('budgets.partRecurring', { amount: '$150.00' }),
+        t('budgets.partAverage', { amount: '$100.00' }),
+      ].join(' + '),
+    })
+    expect((await screen.findAllByText(composition)).length).toBeGreaterThan(0)
+
+    await user.click(screen.getByRole('button', { name: t('budgets.suggest') }))
+    await user.click(await screen.findByRole('button', { name: t('budgets.suggestCreate') }))
+
+    await waitFor(() => {
+      expect(api.budgets.createBatch).toHaveBeenCalledWith({
+        month: '2026-10-01', is_recurring: false, items: [{ category_id: 'food', amount: 500, card_amount: 300 }],
       })
     })
   })

@@ -118,3 +118,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0102](0102-budget-suggestions-count-scheduled-installments.md) | Budget suggestions count the installments that are scheduled |
 | [0103](0103-new-workspaces-start-with-their-countrys-rule-packs.md) | New workspaces start with their country's rule packs |
 | [0104](0104-the-first-use-is-a-guided-trail.md) | The first use is a guided trail of five steps |
+| [0105](0105-budget-suggestions-count-registered-recurring-transactions.md) | Budget suggestions count registered recurring transactions |
