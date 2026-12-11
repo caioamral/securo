@@ -20,6 +20,7 @@ from mcp_server.tools import (  # noqa: F401
     transfers,
     routines,
     planning,
+    proposals_planning,
     reimbursements,
     loans,
 )

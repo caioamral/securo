@@ -81,7 +81,11 @@ class NotACardPurchase(Exception):
 
 
 async def move_to_next_bill(
-    session: AsyncSession, workspace_id: uuid.UUID, transaction_id: uuid.UUID
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    transaction_id: uuid.UUID,
+    *,
+    dry_run: bool = False,
 ) -> tuple[int, date]:
     """Send a card purchase and every later one of its bill to the next bill.
 
@@ -92,6 +96,7 @@ async def move_to_next_bill(
     the next bill's due date as a manual cycle override (``effective_bill_date``),
     which the sync leaves alone and which can be cleared on each transaction.
     Returns how many rows moved and the due date of the bill they went to.
+    With ``dry_run`` nothing is written: the same rows are counted, for a preview.
     """
     from app.services.transaction_service import _resync_bill_link_from_override  # same package
 
@@ -125,11 +130,14 @@ async def move_to_next_bill(
                 continue
             if row.type == "credit" and _is_bill_payment(row.payee or row.description or ""):
                 continue
+        moved += 1
+        if dry_run:
+            continue
         row.effective_bill_date = next_due
         await _resync_bill_link_from_override(session, row, account)
         apply_effective_date(row, account)
-        moved += 1
-    await session.commit()
+    if not dry_run:
+        await session.commit()
     return moved, next_due
 
 
