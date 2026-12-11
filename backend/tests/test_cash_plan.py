@@ -364,9 +364,10 @@ async def test_a_budgets_card_part_goes_to_the_bills_and_leaves_the_accounts(ses
     groceries = _category(user_id, ws, "Groceries")
     fuel = _category(user_id, ws, "Fuel")
     session.add_all([groceries, fuel])
+    # Counted back from the first of the month, so they stay in earlier months whatever day the test runs.
     for n in (10, 40):
-        session.add(_card_tx(user_id, ws, card, f"MARKET {n}", f"{140 + n}.00", TODAY - timedelta(days=n), category_id=groceries.id))
-        session.add(_card_tx(user_id, ws, card, f"GAS {n}", f"{60 + n}.00", TODAY - timedelta(days=n), category_id=fuel.id))
+        session.add(_card_tx(user_id, ws, card, f"MARKET {n}", f"{140 + n}.00", MONTH - timedelta(days=n), category_id=groceries.id))
+        session.add(_card_tx(user_id, ws, card, f"GAS {n}", f"{60 + n}.00", MONTH - timedelta(days=n), category_id=fuel.id))
     session.add(_card_tx(user_id, ws, card, "MARKET NOW", "100.00", MONTH, category_id=groceries.id))
     session.add(_tx(user_id, ws, checking, "FAIR", "50.00", MONTH, category_id=groceries.id))
     session.add(_budget(user_id, ws, groceries, "900.00", card="600.00"))
@@ -637,8 +638,9 @@ async def test_each_month_reads_as_a_cash_sheet(session):
         session.add(_tx(user_id, ws, checking, f"MARKET {n}", f"{100 + n}.00", TODAY - timedelta(days=n), category_id=food.id))
         session.add(_card_tx(user_id, ws, card, f"BAKERY {n}", f"{100 + n}.00", TODAY - timedelta(days=n), category_id=food.id))
     # Spending outside the budget, from the account.
+    # From the first of the month back: none of them lands in this month.
     for n in (15, 45, 75):
-        session.add(_tx(user_id, ws, checking, f"SHOP {n}", "90.00", TODAY - timedelta(days=n)))
+        session.add(_tx(user_id, ws, checking, f"SHOP {n}", "90.00", MONTH - timedelta(days=n)))
     session.add(
         RecurringTransaction(
             id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, account_id=checking.id, category_id=homes.id,
