@@ -126,8 +126,8 @@ class BudgetSuggestion(BaseModel):
     category_color: str
     group_id: Optional[uuid.UUID] = None
     group_name: Optional[str] = None
-    # What to budget: the installments due in the month plus the usual
-    # spending that is not an installment.
+    # What to budget: the installments and recurring transactions due in the
+    # month plus the usual spending that is neither.
     suggested_amount: Decimal
     total_spent: Decimal
     months_with_data: int
@@ -141,6 +141,13 @@ class BudgetSuggestion(BaseModel):
     installments_count: int = 0
     # Whether the history had installments, which the average leaves out.
     has_installment_history: bool = False
+    # The registered recurring transactions (bills, rent) due in the month,
+    # how much of them is charged on a card, and how many there are. Their
+    # past payments leave the average like the installments' do.
+    recurring_amount: Decimal = Decimal("0")
+    recurring_card_amount: Decimal = Decimal("0")
+    recurring_count: int = 0
+    has_recurring_history: bool = False
 
 
 class BudgetSuggestionResponse(BaseModel):

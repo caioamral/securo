@@ -258,15 +258,30 @@ export default function BudgetsPage() {
   const rowFor = (suggestion: BudgetSuggestion) =>
     suggestEdits[suggestion.category_id] ?? { checked: !suggestion.existing_budget, amount: String(suggestion.suggested_amount) }
   const suggestionByCategory = new Map((suggestionData?.suggestions ?? []).map((suggestion) => [suggestion.category_id, suggestion]))
-  // The installments are charged on a card; the rest follows how the category
-  // is usually paid, unless it has installments, whose habit is theirs.
+  // What a suggestion is made of when something scheduled is due in the month:
+  // installments, registered recurring transactions and the average of the rest.
+  const compositionOf = (suggestion: BudgetSuggestion) => {
+    const installments = Number(suggestion.installments_amount) || 0
+    const recurring = Number(suggestion.recurring_amount) || 0
+    if (installments <= 0 && recurring <= 0) return null
+    const parts = [
+      installments > 0 ? t('budgets.partInstallments', { amount: fmt(installments) }) : null,
+      recurring > 0 ? t('budgets.partRecurring', { amount: fmt(recurring) }) : null,
+      t('budgets.partAverage', { amount: fmt(Number(suggestion.variable_amount) || 0) }),
+    ].filter(Boolean).join(' + ')
+    return t('budgets.composition', { total: fmt(Number(suggestion.suggested_amount)), parts })
+  }
+  // What is scheduled on a card goes to the card's part; the rest follows how
+  // the category is usually paid, unless it has scheduled payments, whose habit
+  // is theirs.
   const cardPartFor = (suggestion: BudgetSuggestion) => {
     const amount = Number(rowFor(suggestion).amount)
-    const installmentsCard = Number(suggestion.installments_card_amount) || 0
-    const hasInstallments = Number(suggestion.installments_amount) > 0 || suggestion.has_installment_history === true
-    const share = hasInstallments ? 0 : Number(paymentMix.get(suggestion.category_id)?.card_share) || 0
-    const rest = Math.max(amount - installmentsCard, 0)
-    return Math.min(Math.round((installmentsCard + rest * share) * 100) / 100, amount)
+    const scheduledCard = (Number(suggestion.installments_card_amount) || 0) + (Number(suggestion.recurring_card_amount) || 0)
+    const hasScheduled = Number(suggestion.installments_amount) > 0 || Number(suggestion.recurring_amount) > 0
+      || suggestion.has_installment_history === true || suggestion.has_recurring_history === true
+    const share = hasScheduled ? 0 : Number(paymentMix.get(suggestion.category_id)?.card_share) || 0
+    const rest = Math.max(amount - scheduledCard, 0)
+    return Math.min(Math.round((scheduledCard + rest * share) * 100) / 100, amount)
   }
   const suggestable = (suggestionData?.suggestions ?? []).filter((suggestion) => !suggestion.existing_budget)
   const batchItems = suggestable.filter((suggestion) => {
@@ -440,13 +455,7 @@ export default function BudgetsPage() {
                             <p className="text-[11px] text-muted-foreground tabular-nums">
                               {[
                                 suggestion
-                                  ? Number(suggestion.installments_amount) > 0
-                                    ? t('budgets.composition', {
-                                        total: fmt(Number(suggestion.suggested_amount)),
-                                        installments: fmt(Number(suggestion.installments_amount)),
-                                        average: fmt(Number(suggestion.variable_amount)),
-                                      })
-                                    : t('budgets.average', { amount: fmt(Number(suggestion.suggested_amount)) })
+                                  ? compositionOf(suggestion) ?? t('budgets.average', { amount: fmt(Number(suggestion.suggested_amount)) })
                                   : null,
                                 cardShare === null ? null
                                   : cardShare >= 100 ? t('budgets.paidAllCard')
@@ -569,14 +578,8 @@ export default function BudgetsPage() {
                           />
                         </div>
                       </div>
-                      {Number(suggestion.installments_amount) > 0 && (
-                        <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
-                          {t('budgets.composition', {
-                            total: fmt(Number(suggestion.suggested_amount)),
-                            installments: fmt(Number(suggestion.installments_amount)),
-                            average: fmt(Number(suggestion.variable_amount)),
-                          })}
-                        </p>
+                      {compositionOf(suggestion) && (
+                        <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">{compositionOf(suggestion)}</p>
                       )}
                       </div>
                     </div>

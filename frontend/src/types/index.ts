@@ -1985,6 +1985,11 @@ export interface BudgetSuggestion {
   installments_card_amount: string
   installments_count: number
   has_installment_history: boolean
+  /** Registered recurring transactions due in the month, and the part on a card. */
+  recurring_amount: string
+  recurring_card_amount: string
+  recurring_count: number
+  has_recurring_history: boolean
 }
 
 export interface BudgetSuggestionResponse {
