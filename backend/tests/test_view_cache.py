@@ -291,14 +291,17 @@ HEAVY_VIEWS = [
 
 
 def test_every_heavy_view_is_kept():
+    from fastapi.routing import APIRoute
+
     from app.api import dashboard, forecast, reports
 
     kept = {
         route.path
         for router in (forecast.router, reports.router, dashboard.router)
         for route in router.routes
-        if getattr(getattr(route, "endpoint", None), "__wrapped__", None) is not None
-        and view_cache._view_id(route.endpoint.__wrapped__) in view_cache._views
+        if isinstance(route, APIRoute)
+        and view_cache._view_id(getattr(route.endpoint, "__wrapped__", route.endpoint)) in view_cache._views
+        and hasattr(route.endpoint, "__wrapped__")
     }
     assert set(HEAVY_VIEWS) <= kept
 

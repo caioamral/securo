@@ -8963,7 +8963,7 @@ async def test_sync_does_not_count_a_reversed_annual_fee_twice(
             await sync_connection(session, conn.id, test_workspace.id, test_user.id)
 
     rows = await _cc_rows(session, test_user.id)
-    assert sorted(row.external_id for row in rows) == ["tx-fee", "tx-fee-refund", "tx-shop"]
+    assert sorted(row.external_id or "" for row in rows) == ["tx-fee", "tx-fee-refund", "tx-shop"]
 
 
 @pytest.mark.asyncio
