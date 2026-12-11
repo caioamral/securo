@@ -185,13 +185,27 @@ async def active_count(session: AsyncSession) -> int:
     ) or 0
 
 
-async def purge_expired(session: AsyncSession, limit: Optional[int] = None) -> int:
-    """Delete demos past their time, oldest first; returns how many."""
+async def purge_expired(
+    session: AsyncSession,
+    limit: Optional[int] = None,
+    workspace_id: Optional[uuid.UUID] = None,
+) -> int:
+    """Delete demos past their time, oldest first; returns how many.
+
+    ``workspace_id`` limits it to the demo whose workspace that is, for a job
+    that runs one workspace at a time with row security on.
+    """
     query = (
         select(User)
         .where(User.demo_expires_at.is_not(None), User.demo_expires_at <= _now())
         .order_by(User.demo_expires_at)
     )
+    if workspace_id is not None:
+        query = query.where(
+            User.id.in_(
+                select(Workspace.created_by_user_id).where(Workspace.id == workspace_id)
+            )
+        )
     if limit is not None:
         query = query.limit(limit)
     expired = (await session.scalars(query)).all()

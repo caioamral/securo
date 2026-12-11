@@ -10,6 +10,7 @@ import logging
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import get_settings
+from app.core.row_security import bound_to, workspace_makers
 from app.worker import celery_app
 
 logger = logging.getLogger(__name__)
@@ -21,8 +22,15 @@ async def _purge() -> int:
     engine = create_async_engine(get_settings().database_url)
     try:
         maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
-        async with maker() as session:
-            return await demo_service.purge_expired(session)
+        removed = 0
+        # With row security on each workspace is its own session, so a demo is
+        # removed from the one it lives in; off, there is a single session.
+        for scoped in await workspace_makers(maker):
+            async with scoped() as session:
+                removed += await demo_service.purge_expired(
+                    session, workspace_id=bound_to(session)
+                )
+        return removed
     finally:
         await engine.dispose()
 
