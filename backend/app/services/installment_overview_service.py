@@ -67,6 +67,9 @@ def _month(d: date) -> date:
 ROUNDING_CENTS = Decimal("0.05")
 PRICE_TOLERANCE = Decimal("0.01")
 CLUSTER_GAP_DAYS = 40  # billing dates drift a few days from one installment to the next
+# Rows renamed by the bank mid-purchase are one purchase only when they start on
+# (nearly) the same day; the name no longer vouches for them.
+RENAMED_GAP_DAYS = 3
 
 
 def _installment(tx: Transaction) -> Optional[tuple[int, int]]:
@@ -127,7 +130,44 @@ def _group_purchases(rows: list[Transaction]) -> list[list[Transaction]]:
             else:
                 clusters.append((start, amount, [tx]))
         purchases.extend(members for _, _, members in clusters)
-    return purchases
+    return _merge_renamed(purchases)
+
+
+def _merge_renamed(purchases: list[list[Transaction]]) -> list[list[Transaction]]:
+    """Join the pieces of one purchase whose bank description changed midway.
+
+    A card can print "LOJA X" on the first installments and the merchant's
+    company name on the next, and the brand is what splits them. Pieces of one
+    card and count that began on the same day for the same price, and that
+    never repeat an installment number, are one purchase.
+    """
+    merged: list[list[Transaction]] = []
+    heads: list[tuple[uuid.UUID, int, date, Decimal, set[int]]] = []
+    for group in purchases:
+        if any(tx.installment_series_id for tx in group):
+            merged.append(group)
+            heads.append((uuid.UUID(int=0), 0, date.min, Decimal("0"), set()))  # never matched
+            continue
+        first = group[0]
+        total = (_installment(first) or (0, 0))[1]
+        start = _first_charge(first)
+        amount = abs(Decimal(str(first.amount)))
+        numbers = {(_installment(tx) or (0, 0))[0] for tx in group}
+        for i, (account_id, count, began, price, taken) in enumerate(heads):
+            if (
+                account_id == first.account_id
+                and count == total
+                and abs((start - began).days) <= RENAMED_GAP_DAYS
+                and abs(amount - price) <= ROUNDING_CENTS
+                and not (numbers & taken)
+            ):
+                merged[i].extend(group)
+                taken |= numbers
+                break
+        else:
+            merged.append(group)
+            heads.append((first.account_id, total, start, amount, numbers))
+    return merged
 
 
 def _clean_description(text: str) -> str:

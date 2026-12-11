@@ -98,6 +98,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-11 · [#76](https://github.com/caioamral/securo/pull/76) · Installments: a purchase the bank renamed midway is not listed twice.** When a bank prints another description on a later installment (the venue on the first two, the merchant's company name on the third), the purchase used to split in two and its remaining installments were counted twice in the installments list, the cash plan and the bills. Pieces of one card with the same count, price and first charge date (within three days) and no repeated installment number are now one purchase.
+
 **2026-12-11 · [#78](https://github.com/caioamral/securo/pull/78) · Guia dos tokens do MCP e da API REST: um documento novo explica que o MCP e a API usam tokens diferentes, qual serve para quê e como renovar o do MCP quando vence.** Só documentação, sem mudança no app.
 
 **2026-12-11 · [#77](https://github.com/caioamral/securo/pull/77) · MCP do Securo online em toda sessão: o projeto traz um `.mcp.json` apontando para o servidor MCP, então as sessões na nuvem o carregam sozinhas, sem pedir o token a cada vez.** O token continua fora do repositório; quem o envia é o proxy do ambiente.
