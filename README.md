@@ -98,6 +98,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-11 · [#71](https://github.com/caioamral/securo/pull/71) · Bank connections: connecting again after a restore takes back the restored accounts.** A backup leaves bank connections out, so restored accounts came back unconnected, and connecting the bank again created every account a second time with its history twice. Now each account the bank reports takes back the restored account it is (same type, currency and last four digits, or the same name when neither has digits), and the entries the bank sends again under new ids take back their restored rows with their categories, notes and splits. Anything less than certain is created as before. The deploy guide explains the order: restore first, then connect the bank.
+
 **2026-12-11 · [#70](https://github.com/caioamral/securo/pull/70) · Contributor rules: one rebuild command.** The pull request rules in `AGENTS.md` now give a single command to update and rebuild the local stack after any pull request, with no cases for migrations or the worker, since `docker compose up --build -d` already runs the migrations and recreates the worker. No change to the app.
 
 **2026-12-10 · [#69](https://github.com/caioamral/securo/pull/69) · Free hosting: publish only what was tried locally.** A merge no longer deploys to Render. The guide now has an update flow: try the change on the local install, download a backup when it brings a migration, publish with Render's Manual Deploy, and roll back from Render if something goes wrong.
