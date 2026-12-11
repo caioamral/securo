@@ -1337,7 +1337,14 @@
     "reimbursementLinked": "Prepojené s náhradami",
     "reimbursementAnchor": "Má náhrady",
     "reimbursementCounterpart": "Je náhradou",
-    "reimbursementUnlinked": "Neprepojené"
+    "reimbursementUnlinked": "Neprepojené",
+    "categoryOrigin": {
+      "rule": "Pravidlo",
+      "ruleHint": "Zaradené pravidlom „{{name}}“. Kliknutím ho otvoríte a upravíte.",
+      "ruleDeleted": "Pravidlo odstránené",
+      "manual": "Ručne",
+      "agent": "Agent"
+    }
   },
   "accounts": {
     "title": "Účty",
@@ -2075,7 +2082,8 @@
     "activeHint": "Pravidlo je aktívne. Kliknutím ho vypnete",
     "inactiveHint": "Pravidlo je neaktívne. Kliknutím ho zapnete",
     "linkAsset": "Prepojiť s aktívom",
-    "selectAsset": "Vyberte aktívum"
+    "selectAsset": "Vyberte aktívum",
+    "linkedRuleMissing": "Toto pravidlo už neexistuje."
   },
   "categoryFallback": {
     "title": "Keď žiadne pravidlo nesedí",

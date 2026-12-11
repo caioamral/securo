@@ -1287,7 +1287,14 @@
     "reimbursementLinked": "Collegate a rimborsi",
     "reimbursementAnchor": "Ha rimborsi",
     "reimbursementCounterpart": "È un rimborso",
-    "reimbursementUnlinked": "Non collegate"
+    "reimbursementUnlinked": "Non collegate",
+    "categoryOrigin": {
+      "rule": "Regola",
+      "ruleHint": "Categorizzata dalla regola “{{name}}”. Clicca per aprirla e modificarla.",
+      "ruleDeleted": "Regola eliminata",
+      "manual": "Manuale",
+      "agent": "Agente"
+    }
   },
   "accounts": {
     "title": "Conti",
@@ -1977,7 +1984,8 @@
     "activeHint": "Regola attiva. Fai clic per disattivarla",
     "inactiveHint": "Regola inattiva. Fai clic per attivarla",
     "linkAsset": "Collega a un bene",
-    "selectAsset": "Seleziona un bene"
+    "selectAsset": "Seleziona un bene",
+    "linkedRuleMissing": "Questa regola non esiste più."
   },
   "categoryFallback": {
     "title": "Quando nessuna regola corrisponde",

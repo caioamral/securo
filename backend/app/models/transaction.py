@@ -88,6 +88,12 @@ def default_is_paid(context) -> bool:
     return source in SETTLED_TRANSACTION_SOURCES
 
 
+#: Values of `Transaction.category_source` (ADR 0100).
+CATEGORY_SOURCE_RULE = "rule"
+CATEGORY_SOURCE_MANUAL = "manual"
+CATEGORY_SOURCE_AGENT = "agent"
+
+
 class Transaction(Base):
     __tablename__ = "transactions"
     __table_args__ = (
@@ -109,6 +115,15 @@ class Transaction(Base):
     )
     account_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("accounts.id"), nullable=False)
     category_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("categories.id"), nullable=True)
+    # Where the current category came from (ADR 0100): "rule" when a
+    # categorization rule set it, with the rule in `category_rule_id`;
+    # "manual" when the person chose it; "agent" when the fallback agent
+    # filed it on its own. Null for rows filed before this was kept, or by
+    # a path that keeps no origin (an import's category column, a merge).
+    category_source: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    category_rule_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("rules.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     external_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)  # Provider's transaction ID
     description: Mapped[str] = mapped_column(String(500))
     original_description: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)

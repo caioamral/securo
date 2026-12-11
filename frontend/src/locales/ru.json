@@ -1303,7 +1303,14 @@
     "reimbursementLinked": "Связанные с возмещениями",
     "reimbursementAnchor": "Есть возмещения",
     "reimbursementCounterpart": "Является возмещением",
-    "reimbursementUnlinked": "Не связаны"
+    "reimbursementUnlinked": "Не связаны",
+    "categoryOrigin": {
+      "rule": "Правило",
+      "ruleHint": "Категория задана правилом «{{name}}». Нажмите, чтобы открыть и изменить его.",
+      "ruleDeleted": "Правило удалено",
+      "manual": "Вручную",
+      "agent": "Агент"
+    }
   },
   "accounts": {
     "title": "Счета",
@@ -2004,7 +2011,8 @@
     "activeHint": "Правило включено. Нажмите, чтобы выключить",
     "inactiveHint": "Правило выключено. Нажмите, чтобы включить",
     "linkAsset": "Привязать к активу",
-    "selectAsset": "Выберите актив"
+    "selectAsset": "Выберите актив",
+    "linkedRuleMissing": "Этого правила больше нет."
   },
   "categoryFallback": {
     "title": "Когда ни одно правило не подошло",

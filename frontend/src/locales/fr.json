@@ -1287,7 +1287,14 @@
     "reimbursementLinked": "Liées à des remboursements",
     "reimbursementAnchor": "A des remboursements",
     "reimbursementCounterpart": "Est un remboursement",
-    "reimbursementUnlinked": "Non liées"
+    "reimbursementUnlinked": "Non liées",
+    "categoryOrigin": {
+      "rule": "Règle",
+      "ruleHint": "Catégorisée par la règle « {{name}} ». Cliquez pour l’ouvrir et la modifier.",
+      "ruleDeleted": "Règle supprimée",
+      "manual": "Manuel",
+      "agent": "Agent"
+    }
   },
   "accounts": {
     "title": "Comptes",
@@ -1977,7 +1984,8 @@
     "activeHint": "Règle active. Cliquez pour la désactiver",
     "inactiveHint": "Règle inactive. Cliquez pour l'activer",
     "linkAsset": "Lier à un actif",
-    "selectAsset": "Choisir un actif"
+    "selectAsset": "Choisir un actif",
+    "linkedRuleMissing": "Cette règle n’existe plus."
   },
   "categoryFallback": {
     "title": "Quand aucune règle ne correspond",

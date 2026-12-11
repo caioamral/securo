@@ -34,7 +34,7 @@ from app.models.category_suggestion import CategoryFallbackSettings, CategorySug
 from app.models.mortgage_payment_allocation import MORTGAGE_PRINCIPAL_SOURCE
 from app.models.payee import Payee
 from app.models.rule import Rule
-from app.models.transaction import Transaction
+from app.models.transaction import CATEGORY_SOURCE_AGENT, Transaction
 
 logger = logging.getLogger(__name__)
 
@@ -910,7 +910,15 @@ async def _apply(
     if not ids:
         return 0
     try:
-        await bulk_update_category(session, workspace_id, ids, category_id, only_uncategorized=True, commit=False)
+        await bulk_update_category(
+            session,
+            workspace_id,
+            ids,
+            category_id,
+            only_uncategorized=True,
+            commit=False,
+            category_source=CATEGORY_SOURCE_AGENT,
+        )
         written = set(
             (
                 await session.execute(

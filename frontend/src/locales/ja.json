@@ -1283,7 +1283,14 @@
     "reimbursementLinked": "精算に紐付け済み",
     "reimbursementAnchor": "精算あり",
     "reimbursementCounterpart": "精算にあたる",
-    "reimbursementUnlinked": "未紐付け"
+    "reimbursementUnlinked": "未紐付け",
+    "categoryOrigin": {
+      "rule": "ルール",
+      "ruleHint": "ルール「{{name}}」で分類されました。クリックして開き、編集できます。",
+      "ruleDeleted": "ルールは削除済み",
+      "manual": "手動",
+      "agent": "エージェント"
+    }
   },
   "accounts": {
     "title": "口座",
@@ -1971,7 +1978,8 @@
     "activeHint": "ルールは有効です。クリックで無効にします",
     "inactiveHint": "ルールは無効です。クリックで有効にします",
     "linkAsset": "資産に紐づける",
-    "selectAsset": "資産を選択"
+    "selectAsset": "資産を選択",
+    "linkedRuleMissing": "このルールはもう存在しません。"
   },
   "categoryFallback": {
     "title": "どのルールにも一致しないとき",

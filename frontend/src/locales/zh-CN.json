@@ -1283,7 +1283,14 @@
     "reimbursementLinked": "已关联报销",
     "reimbursementAnchor": "有报销",
     "reimbursementCounterpart": "是报销",
-    "reimbursementUnlinked": "未关联"
+    "reimbursementUnlinked": "未关联",
+    "categoryOrigin": {
+      "rule": "规则",
+      "ruleHint": "由规则“{{name}}”分类。点击打开并编辑。",
+      "ruleDeleted": "规则已删除",
+      "manual": "手动",
+      "agent": "智能体"
+    }
   },
   "accounts": {
     "title": "账户",
@@ -1971,7 +1978,8 @@
     "activeHint": "规则已启用。点击停用",
     "inactiveHint": "规则已停用。点击启用",
     "linkAsset": "关联到资产",
-    "selectAsset": "选择资产"
+    "selectAsset": "选择资产",
+    "linkedRuleMissing": "该规则已不存在。"
   },
   "categoryFallback": {
     "title": "当没有规则匹配时",

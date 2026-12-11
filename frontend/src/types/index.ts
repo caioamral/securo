@@ -507,6 +507,11 @@ export interface Transaction {
   account_id: string | null
   category_id: string | null
   category: Category | null
+  /** Who filed the category (ADR 0100): a rule (named by
+   *  `category_rule_id`, null once deleted), the person or the fallback
+   *  agent. Null when not known. */
+  category_source?: 'rule' | 'manual' | 'agent' | null
+  category_rule_id?: string | null
   external_id: string | null
   description: string
   original_description: string | null

@@ -1326,7 +1326,14 @@
     "reimbursementLinked": "Powiązane ze zwrotami",
     "reimbursementAnchor": "Ma zwroty",
     "reimbursementCounterpart": "Jest zwrotem",
-    "reimbursementUnlinked": "Niepowiązane"
+    "reimbursementUnlinked": "Niepowiązane",
+    "categoryOrigin": {
+      "rule": "Reguła",
+      "ruleHint": "Skategoryzowane przez regułę „{{name}}”. Kliknij, aby ją otworzyć i edytować.",
+      "ruleDeleted": "Reguła usunięta",
+      "manual": "Ręcznie",
+      "agent": "Agent"
+    }
   },
   "accounts": {
     "title": "Konta",
@@ -2054,7 +2061,8 @@
     "activeHint": "Reguła aktywna. Kliknij, aby ją wyłączyć",
     "inactiveHint": "Reguła nieaktywna. Kliknij, aby ją włączyć",
     "linkAsset": "Powiąż ze składnikiem",
-    "selectAsset": "Wybierz składnik"
+    "selectAsset": "Wybierz składnik",
+    "linkedRuleMissing": "Ta reguła już nie istnieje."
   },
   "categoryFallback": {
     "title": "Gdy żadna reguła nie pasuje",
