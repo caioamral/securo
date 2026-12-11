@@ -293,6 +293,10 @@ async def list_transactions(
             "payee_name": t.payee_entity.name if t.payee_entity else None,
             "tags": getattr(t, "tags", None),
             "is_transfer": bool(getattr(t, "transfer_pair_id", None)),
+            # The recurring bill this row paid, set by the match at sync or by hand.
+            "recurring_transaction_id": (
+                str(t.recurring_transaction_id) if getattr(t, "recurring_transaction_id", None) else None
+            ),
             "notes": getattr(t, "notes", None),
             "splits": _splits_summary(t),
             "category_lines": _category_lines_summary(t),

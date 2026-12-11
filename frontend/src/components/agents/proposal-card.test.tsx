@@ -218,6 +218,67 @@ describe('ProposalCard goal and budget kinds', () => {
     await waitFor(() => expect(updateBudget).toHaveBeenCalledWith('budget-1', { amount: 1200 }))
   })
 
+  it('applies a budget change from a month on, keeping earlier months', async () => {
+    updateBudget.mockResolvedValue({ id: 'budget-2' })
+    const { user } = renderWithProviders(
+      <ProposalCard
+        toolCallId="call-budget-from"
+        data={{
+          kind: 'update_budget',
+          target: { id: 'budget-1', category_name: 'Groceries', month: '2026-01-01', amount: 800, currency: 'USD' },
+          changes: { amount: 1200, scope: 'from_month_on', month: '2026-10-01' },
+        }}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /Apply/ }))
+
+    await waitFor(() =>
+      expect(updateBudget).toHaveBeenCalledWith('budget-1', { amount: 1200, effective_month: '2026-10-01' }),
+    )
+  })
+
+  it('applies a budget change for one month as a one-off, or edits the one that exists', async () => {
+    createBudget.mockResolvedValue({ id: 'budget-new' })
+    const first = renderWithProviders(
+      <ProposalCard
+        toolCallId="call-budget-once"
+        data={{
+          kind: 'update_budget',
+          target: { id: 'budget-1', category_name: 'Groceries', month: '2026-01-01', amount: 800, currency: 'USD' },
+          changes: {
+            amount: 1200, scope: 'this_month_only', month: '2026-10-01',
+            category_id: 'cat-1', direction: 'auto', override_id: null,
+          },
+        }}
+      />,
+    )
+    await first.user.click(screen.getByRole('button', { name: /Apply/ }))
+    await waitFor(() =>
+      expect(createBudget).toHaveBeenCalledWith({
+        category_id: 'cat-1', amount: 1200, month: '2026-10-01', is_recurring: false, direction: 'auto',
+      }),
+    )
+    first.unmount()
+
+    updateBudget.mockResolvedValue({ id: 'override-1' })
+    const second = renderWithProviders(
+      <ProposalCard
+        toolCallId="call-budget-once-2"
+        data={{
+          kind: 'update_budget',
+          target: { id: 'budget-1', category_name: 'Groceries', month: '2026-01-01', amount: 800, currency: 'USD' },
+          changes: {
+            amount: 1300, scope: 'this_month_only', month: '2026-10-01',
+            category_id: 'cat-1', direction: 'auto', override_id: 'override-1',
+          },
+        }}
+      />,
+    )
+    await second.user.click(screen.getByRole('button', { name: /Apply/ }))
+    await waitFor(() => expect(updateBudget).toHaveBeenCalledWith('override-1', { amount: 1300 }))
+  })
+
   it('deletes the budget on Apply and says when it covers every month', async () => {
     deleteBudget.mockResolvedValue(undefined)
     const { user } = renderWithProviders(
