@@ -1,0 +1,64 @@
+"""The worker that runs in windows queues what is due at each window (ADR 0097)."""
+
+import json
+from datetime import timedelta
+from types import SimpleNamespace
+
+from app.tasks.windowed_schedule import due_entries, queue_due
+
+HOUR = 60 * 60
+
+SCHEDULE = {
+    "hourly": {"task": "t.hourly", "schedule": HOUR},
+    "daily": {"task": "t.daily", "schedule": 24 * HOUR},
+    "minute": {"task": "t.minute", "schedule": 60, "args": [1], "kwargs": {"x": 2}},
+    "as-timedelta": {"task": "t.td", "schedule": timedelta(hours=12)},
+}
+
+
+class FakeApp:
+    def __init__(self, schedule):
+        self.conf = SimpleNamespace(beat_schedule=schedule)
+        self.sent = []
+
+    def send_task(self, name, args=(), kwargs=None):
+        self.sent.append((name, args, kwargs))
+
+
+def test_everything_is_due_the_first_time():
+    assert sorted(due_entries(SCHEDULE, {}, now=1000.0)) == sorted(SCHEDULE)
+
+
+def test_an_entry_waits_its_interval():
+    last = {name: 0.0 for name in SCHEDULE}
+    six_hours = 6 * HOUR
+    assert sorted(due_entries(SCHEDULE, last, now=six_hours)) == ["hourly", "minute"]
+    assert sorted(due_entries(SCHEDULE, last, now=12 * HOUR)) == ["as-timedelta", "hourly", "minute"]
+    assert "daily" in due_entries(SCHEDULE, last, now=24 * HOUR)
+
+
+def test_a_schedule_that_is_not_an_interval_runs_every_window():
+    schedule = {"cron": {"task": "t.cron", "schedule": object()}}
+    assert due_entries(schedule, {"cron": 999.0}, now=1000.0) == ["cron"]
+
+
+def test_queue_due_sends_the_tasks_with_their_arguments_and_remembers(tmp_path):
+    app = FakeApp(SCHEDULE)
+    state = tmp_path / "state.json"
+
+    first = queue_due(app, state, now=0.0)
+    assert sorted(first) == sorted(SCHEDULE)
+    assert ("t.minute", (1,), {"x": 2}) in app.sent
+    assert json.loads(state.read_text())["daily"] == 0.0
+
+    app.sent.clear()
+    second = queue_due(app, state, now=6 * HOUR)
+    assert sorted(second) == ["hourly", "minute"]
+    assert sorted(name for name, _, _ in app.sent) == ["t.hourly", "t.minute"]
+
+
+def test_a_lost_or_broken_state_file_queues_everything_again(tmp_path):
+    app = FakeApp(SCHEDULE)
+    state = tmp_path / "state.json"
+    state.write_text("not json")
+    assert sorted(queue_due(app, state, now=5.0)) == sorted(SCHEDULE)

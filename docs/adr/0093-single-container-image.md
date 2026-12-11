@@ -24,6 +24,7 @@ Securo runs as several services: the API, the frontend behind nginx, a Celery wo
 - The API, the worker and the schedule share the instance's memory and CPU, and a long task slows the web traffic. Tasks wait their turn: a long bank sync delays the next task, not the API. A worker or beat that crashes is restarted after a pause without taking the API down; an API that exits ends the container, and the host restarts it.
 - Nothing changes for installs that use the Compose files.
 - Extended by [0095](0095-free-hosting-on-render-and-supabase.md): a Render Blueprint deploys the image for free with Supabase for the data, and the entrypoint takes the public address from the host.
+- Extended by [0097](0097-worker-in-windows.md): the worker can run in windows every few hours instead of all the time, and is the first process the kernel takes when memory runs out.
 
 ## Enforced by
 
