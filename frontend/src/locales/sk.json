@@ -6264,5 +6264,20 @@
     "sparkLabel": "Výdavky za mesiac, posledných 12 mesiacov",
     "growingTitle": "Zvyky, ktoré najviac vzrástli",
     "growingNote": "Posledné 3 uzavreté mesiace oproti 3 predchádzajúcim."
+  },
+  "demo": {
+    "loginPrompt": "Chcete sa najprv poobzerať?",
+    "loginLink": "Vyskúšať demo",
+    "preparing": "Pripravujeme vaše demo s ukážkovými údajmi…",
+    "failure": {
+      "full": "Demo je teraz plné. Skúste to o chvíľu znova.",
+      "busy": "Odtiaľto sa spustilo priveľa dem. Skúste to znova o hodinu.",
+      "unavailable": "Demo teraz nie je k dispozícii."
+    },
+    "backToLogin": "Späť na prihlásenie",
+    "bannerTitle": "Demo:",
+    "bannerText": "údaje sú vymyslené. Vaše zmeny vidíte len vy a do 24 hodín sa vymažú.",
+    "restart": "Začať odznova",
+    "accountLabel": "Návštevník dema"
   }
 }

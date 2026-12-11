@@ -6049,5 +6049,20 @@
     "sparkLabel": "Ausgaben pro Monat, letzte 12 Monate",
     "growingTitle": "Am stärksten gewachsene Gewohnheiten",
     "growingNote": "Letzte 3 volle Monate gegenüber den 3 davor."
+  },
+  "demo": {
+    "loginPrompt": "Erst einmal umsehen?",
+    "loginLink": "Demo ausprobieren",
+    "preparing": "Deine Demo mit Beispieldaten wird vorbereitet…",
+    "failure": {
+      "full": "Die Demo ist gerade voll. Versuche es gleich noch einmal.",
+      "busy": "Von hier wurden zu viele Demos gestartet. Versuche es in einer Stunde erneut.",
+      "unavailable": "Die Demo ist gerade nicht verfügbar."
+    },
+    "backToLogin": "Zurück zur Anmeldung",
+    "bannerTitle": "Demo:",
+    "bannerText": "die Daten sind erfunden. Deine Änderungen siehst nur du, und sie werden nach 24 Stunden gelöscht.",
+    "restart": "Neu beginnen",
+    "accountLabel": "Demo-Besucher"
   }
 }

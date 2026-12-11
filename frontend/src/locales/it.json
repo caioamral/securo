@@ -6074,5 +6074,20 @@
     "sparkLabel": "Spesa al mese, ultimi 12 mesi",
     "growingTitle": "Abitudini cresciute di più",
     "growingNote": "Ultimi 3 mesi chiusi rispetto ai 3 precedenti."
+  },
+  "demo": {
+    "loginPrompt": "Vuoi dare un'occhiata prima?",
+    "loginLink": "Prova la demo",
+    "preparing": "Preparazione della demo con dati di esempio…",
+    "failure": {
+      "full": "La demo è piena in questo momento. Riprova tra poco.",
+      "busy": "Da qui sono state avviate troppe demo. Riprova tra un'ora.",
+      "unavailable": "La demo non è disponibile in questo momento."
+    },
+    "backToLogin": "Torna all'accesso",
+    "bannerTitle": "Demo:",
+    "bannerText": "i dati sono fittizi. Le tue modifiche restano solo a te e vengono cancellate entro 24 ore.",
+    "restart": "Ricomincia",
+    "accountLabel": "Visitatore della demo"
   }
 }

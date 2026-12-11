@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react'
 import { isAxiosError } from 'axios'
 import { useQueryClient } from '@tanstack/react-query'
 import { auth } from '@/lib/api'
+import { DEMO_SESSION_KEY } from '@/lib/demo-session'
+import { DemoSessionContext } from '@/contexts/demo-session-context'
 import type { User } from '@/types'
 import i18n from '@/lib/i18n'
 import { accountLanguageToApply, markLanguageFromAccount } from '@/lib/account-language'
@@ -139,6 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const accessToken = data.access_token
     localStorage.setItem('token', accessToken)
     localStorage.removeItem(OIDC_SESSION_KEY)
+    localStorage.removeItem(DEMO_SESSION_KEY)
     signInGeneration.current += 1
     setToken(accessToken)
     const me = await auth.me()
@@ -205,6 +208,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const generationAtSignOut = signInGeneration.current
     localStorage.removeItem('token')
     localStorage.removeItem(OIDC_SESSION_KEY)
+    localStorage.removeItem(DEMO_SESSION_KEY)
     setToken(null)
     setUser(null)
     queryClient.clear()
@@ -225,7 +229,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={{ user, token, isLoading, sessionUnreachable, retrySession, login, verify2fa, loginWithToken, register, updateUser, logout }}>
-      {children}
+      <DemoSessionContext.Provider value={!!user?.is_demo}>
+        {children}
+      </DemoSessionContext.Provider>
     </AuthContext.Provider>
   )
 }

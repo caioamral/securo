@@ -6230,5 +6230,20 @@
     "sparkLabel": "Wydatki miesięcznie, ostatnie 12 miesięcy",
     "growingTitle": "Nawyki, które urosły najbardziej",
     "growingNote": "Ostatnie 3 pełne miesiące wobec 3 poprzednich."
+  },
+  "demo": {
+    "loginPrompt": "Chcesz najpierw się rozejrzeć?",
+    "loginLink": "Wypróbuj demo",
+    "preparing": "Przygotowujemy Twoje demo z przykładowymi danymi…",
+    "failure": {
+      "full": "Demo jest teraz pełne. Spróbuj ponownie za chwilę.",
+      "busy": "Uruchomiono stąd zbyt wiele dem. Spróbuj ponownie za godzinę.",
+      "unavailable": "Demo jest teraz niedostępne."
+    },
+    "backToLogin": "Wróć do logowania",
+    "bannerTitle": "Demo:",
+    "bannerText": "dane są fikcyjne. Twoje zmiany widzisz tylko Ty i zostaną usunięte w ciągu 24 godzin.",
+    "restart": "Zacznij od nowa",
+    "accountLabel": "Gość demo"
   }
 }

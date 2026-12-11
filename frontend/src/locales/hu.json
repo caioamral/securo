@@ -6048,5 +6048,20 @@
     "sparkLabel": "Havi kiadás, az elmúlt 12 hónap",
     "growingTitle": "Legjobban növekvő szokások",
     "growingNote": "Az utolsó 3 lezárt hónap az előző 3-mal szemben."
+  },
+  "demo": {
+    "loginPrompt": "Előbb körülnéznél?",
+    "loginLink": "Demó kipróbálása",
+    "preparing": "A demó előkészítése mintaadatokkal…",
+    "failure": {
+      "full": "A demó most tele van. Próbáld újra egy kicsit később.",
+      "busy": "Innen túl sok demót indítottak. Próbáld újra egy óra múlva.",
+      "unavailable": "A demó most nem érhető el."
+    },
+    "backToLogin": "Vissza a bejelentkezéshez",
+    "bannerTitle": "Demó:",
+    "bannerText": "az adatok kitaláltak. A módosításaidat csak te látod, és 24 órán belül törlődnek.",
+    "restart": "Újrakezdés",
+    "accountLabel": "Demó látogató"
   }
 }

@@ -6074,5 +6074,20 @@
     "sparkLabel": "Dépense par mois, 12 derniers mois",
     "growingTitle": "Habitudes en plus forte hausse",
     "growingNote": "3 derniers mois complets contre les 3 précédents."
+  },
+  "demo": {
+    "loginPrompt": "Envie de jeter un œil d'abord ?",
+    "loginLink": "Essayer la démo",
+    "preparing": "Préparation de votre démo avec des données d'exemple…",
+    "failure": {
+      "full": "La démo est complète pour le moment. Réessayez dans un moment.",
+      "busy": "Trop de démos ont été lancées d'ici. Réessayez dans une heure.",
+      "unavailable": "La démo n'est pas disponible pour le moment."
+    },
+    "backToLogin": "Retour à la connexion",
+    "bannerTitle": "Démo :",
+    "bannerText": "les données sont fictives. Vos modifications ne sont visibles que par vous et sont effacées sous 24 heures.",
+    "restart": "Recommencer",
+    "accountLabel": "Visiteur de la démo"
   }
 }

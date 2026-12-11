@@ -6048,5 +6048,20 @@
     "sparkLabel": "Monthly spending, last 12 months",
     "growingTitle": "Habits that grew the most",
     "growingNote": "Last 3 complete months against the 3 before."
+  },
+  "demo": {
+    "loginPrompt": "Want to look around first?",
+    "loginLink": "Try the demo",
+    "preparing": "Preparing your demo with sample data…",
+    "failure": {
+      "full": "The demo is full right now. Try again in a little while.",
+      "busy": "Too many demos were started from here. Try again in an hour.",
+      "unavailable": "The demo isn't available right now."
+    },
+    "backToLogin": "Back to sign in",
+    "bannerTitle": "Demo:",
+    "bannerText": "the data is fictional. What you change stays only with you and is erased in 24 hours.",
+    "restart": "Start over",
+    "accountLabel": "Demo visitor"
   }
 }

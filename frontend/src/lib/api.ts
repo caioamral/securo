@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { DEMO_SESSION_KEY } from '@/lib/demo-session'
 import type { LayoutItem } from '@/lib/library'
 import { normalizeBudgetComparisonRows } from '@/lib/budget-settings-utils'
 import type { AxiosResponse } from 'axios'
@@ -204,7 +205,8 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('token')
-      window.location.href = '/login'
+      // A demo that ran out (ADR 0101) starts again instead of asking for a sign-in.
+      window.location.href = localStorage.getItem(DEMO_SESSION_KEY) ? '/demo' : '/login'
     }
     return Promise.reject(error)
   }
@@ -2780,7 +2782,7 @@ export const search = {
 
 // App-level feature flags (whether optional modules like agents are mounted)
 export interface AppInfo {
-  features: { agents: boolean; tesouro_direto?: boolean; performance_benchmarks?: boolean; plugins?: boolean; document_ai?: boolean; voice_input?: boolean; category_fallback?: boolean; category_fallback_settings?: boolean; managed?: boolean }
+  features: { agents: boolean; tesouro_direto?: boolean; performance_benchmarks?: boolean; plugins?: boolean; document_ai?: boolean; voice_input?: boolean; category_fallback?: boolean; category_fallback_settings?: boolean; managed?: boolean; demo?: boolean }
   /** The operator's page for the account holder's subscription; only a hosted instance sends one. */
   account_management_url?: string | null
 }
@@ -2788,6 +2790,15 @@ export interface AppInfo {
 export const info = {
   get: async (): Promise<AppInfo> => {
     const { data } = await api.get('/info')
+    return data
+  },
+}
+
+// The public demo (ADR 0101) -- only reachable when info.features.demo === true.
+export const demo = {
+  /** A new throwaway account with the demo's data, and its session token. */
+  start: async (language?: string): Promise<{ access_token: string; expires_at: string }> => {
+    const { data } = await api.post('/demo/session', { language }, readOnly)
     return data
   },
 }

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { ShellLogo } from '@/components/shell-logo'
+import { useFeatureFlags } from '@/hooks/use-feature-flags'
 import type { AxiosError } from 'axios'
 import { isServerUnreachable } from '@/lib/auth-errors'
 import { resolveLocalAuthEnabled } from '@/lib/auth-config-utils'
@@ -53,6 +54,7 @@ export default function LoginPage() {
   const [isPasskeyLoading, setIsPasskeyLoading] = useState(false)
   const [passkeySupported] = useState(isPasskeySupported)
   const [registrationEnabled, setRegistrationEnabled] = useState(true)
+  const { demoEnabled } = useFeatureFlags()
   const [oidcConfig, setOidcConfig] = useState<OIDCConfig | null>(null)
   const [oidcConfigFailed, setOidcConfigFailed] = useState(false)
 
@@ -508,6 +510,14 @@ export default function LoginPage() {
                   {t('auth.noAccount')}{' '}
                   <Link to="/register" className="text-primary font-medium hover:underline">
                     {t('auth.register')}
+                  </Link>
+                </p>
+              )}
+              {demoEnabled && (
+                <p className="text-sm text-muted-foreground">
+                  {t('demo.loginPrompt')}{' '}
+                  <Link to="/demo" className="text-primary font-medium hover:underline">
+                    {t('demo.loginLink')}
                   </Link>
                 </p>
               )}
