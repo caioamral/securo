@@ -103,6 +103,14 @@ async def test_english_demo_is_in_dollars(session, test_superuser):
 
 
 @pytest.mark.asyncio
+async def test_demo_defaults_to_portuguese_and_reais(session, test_superuser):
+    demo = await demo_service.start(session)
+    assert demo.user.primary_currency == "BRL"
+    assert demo.user.preferences["language"] == "pt-BR"
+    assert demo.workspace.name == "Demonstração"
+
+
+@pytest.mark.asyncio
 async def test_no_demo_before_the_instance_is_set_up(session, clean_db):
     with pytest.raises(demo_service.DemoUnavailable) as raised:
         await demo_service.start(session)

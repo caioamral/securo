@@ -9,6 +9,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ShellLogo } from '@/components/shell-logo'
 
+// The public demo is Brazilian: Portuguese and reais, whatever the browser speaks.
+const DEMO_LANGUAGE = 'pt-BR'
+
 type Failure = 'full' | 'busy' | 'unavailable'
 
 function failureOf(error: unknown): Failure {
@@ -26,7 +29,7 @@ function failureOf(error: unknown): Failure {
  * already holds is kept, so a visitor comes back to their own changes.
  */
 export default function DemoPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { token, user, isLoading, loginWithToken } = useAuth()
   const [failure, setFailure] = useState<Failure | null>(null)
@@ -41,7 +44,7 @@ export default function DemoPage() {
     if (token) return
     started.current = true
     demo
-      .start(i18n.resolvedLanguage ?? i18n.language)
+      .start(DEMO_LANGUAGE)
       .then(({ access_token }) => {
         localStorage.setItem(DEMO_SESSION_KEY, '1')
         localStorage.removeItem(WORKSPACE_STORAGE_KEY)
@@ -49,7 +52,7 @@ export default function DemoPage() {
         navigate('/', { replace: true })
       })
       .catch((error) => setFailure(failureOf(error)))
-  }, [token, user, isLoading, i18n.resolvedLanguage, i18n.language, loginWithToken, navigate])
+  }, [token, user, isLoading, loginWithToken, navigate])
 
   return (
     <div className="flex min-h-dvh items-center justify-center bg-background p-4">

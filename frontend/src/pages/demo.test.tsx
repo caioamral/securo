@@ -58,6 +58,7 @@ describe('DemoPage (ADR 0101)', () => {
     expect(screen.getByText(t('demo.preparing'))).toBeInTheDocument()
     await waitFor(() => expect(auth.loginWithToken).toHaveBeenCalledWith('demo-token'))
     expect(api.start).toHaveBeenCalledTimes(1)
+    expect(api.start).toHaveBeenCalledWith('pt-BR')
     expect(localStorage.getItem(DEMO_SESSION_KEY)).toBe('1')
     expect(navigate).toHaveBeenCalledWith('/', { replace: true })
   })
