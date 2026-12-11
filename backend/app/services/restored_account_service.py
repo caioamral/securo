@@ -182,12 +182,28 @@ async def find_restored_twin(
 ) -> Optional[Transaction]:
     """A restored row of a taken account that `txn_data` is, sent under a new id.
 
-    Only synced rows, not yet taken by another entry of this import, with the
-    same date, amount, type and status, and the same provider text (the
-    original description, or the description when none was kept).
+    The row that already has this entry's id, when the bank kept its ids;
+    otherwise only synced rows, not yet taken by another entry of this import,
+    with the same date, amount, type and status, and the same provider text
+    (the original description, or the description when none was kept).
     """
+    if not txn_data.external_id:
+        return None
+    # A bank that keeps its transaction ids between connections sends the
+    # restored row again under the id it already has: that is the same row,
+    # whatever its text says now. (Only the first import and the first sync of
+    # a restored account come here, so a normal sync still matches by id.)
+    same_id = (await session.execute(
+        select(Transaction).where(
+            Transaction.account_id == account_id,
+            Transaction.source == "sync",
+            Transaction.external_id == txn_data.external_id,
+        ).order_by(Transaction.created_at, Transaction.id)
+    )).scalars().first()
+    if same_id is not None and same_id.id not in taken:
+        return same_id
     text = _text(txn_data.description)
-    if not text or not txn_data.external_id:
+    if not text:
         return None
     candidates = (await session.execute(
         select(Transaction).where(
