@@ -91,7 +91,7 @@ async def create_admin(
     from app.services.rule_service import create_default_rules
 
     await create_default_categories(db_session, user.id, body.language, workspace_id=workspace.id)
-    await create_default_rules(db_session, user.id, body.language, workspace_id=workspace.id)
+    await create_default_rules(db_session, user.id, body.language, workspace_id=workspace.id, install_packs=True)
 
     # Refresh user to get updated preferences for token generation
     await db_session.refresh(user)

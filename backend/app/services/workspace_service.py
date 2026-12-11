@@ -295,7 +295,7 @@ async def create_workspace(
         )
         await create_default_rules(
             session, creator.id, workspace_locale, workspace_id=workspace.id,
-            commit=commit_defaults,
+            commit=commit_defaults, install_packs=True,
         )
     return workspace
 

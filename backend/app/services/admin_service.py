@@ -107,7 +107,7 @@ async def create_user(
     await session.commit()
 
     await create_default_categories(session, user.id, lang, workspace_id=workspace.id)
-    await create_default_rules(session, user.id, lang, workspace_id=workspace.id)
+    await create_default_rules(session, user.id, lang, workspace_id=workspace.id, install_packs=True)
 
     return user
 

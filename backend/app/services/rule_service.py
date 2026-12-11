@@ -289,13 +289,16 @@ async def create_default_rules(
     workspace_id: Optional[uuid.UUID] = None,
     *,
     commit: bool = True,
+    install_packs: bool = False,
 ) -> list[Rule]:
     """Create universal default categorization rules for a new user.
 
     `lang` is accepted for backwards compatibility but no longer affects
     category resolution — categories are matched by internal key across all
     language variants. ``commit=False`` leaves the rules in the caller's
-    transaction, flushed.
+    transaction, flushed. ``install_packs`` adds the rule packs of the
+    workspace's country (ADR 0100); the callers that seed a workspace being
+    created pass it.
     """
     # Scope category resolution to the target workspace so rules in a
     # newly-created workspace point at THAT workspace's categories
@@ -332,6 +335,14 @@ async def create_default_rules(
         )
         session.add(rule)
         rules.append(rule)
+
+    if install_packs and workspace_id is not None:
+        # The country's packs come with a new workspace (ADR 0100). Imported
+        # here: rule_packs imports this module.
+        from app.services.rule_packs import install_default_packs
+
+        await session.flush()
+        await install_default_packs(session, workspace_id, user_id, lang)
 
     if commit:
         await session.commit()

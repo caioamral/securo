@@ -1,0 +1,404 @@
+{
+  "id": "securo/rules-br-merchants",
+  "name": {
+    "en": "Brazil: merchants",
+    "pt-BR": "Brasil: estabelecimentos"
+  },
+  "description": {
+    "en": "Brazilian merchant chains and keywords (restaurants, supermarkets, pharmacies, fuel, apps, streaming), mapped to the default categories.",
+    "pt-BR": "Redes e palavras-chave de estabelecimentos brasileiros (restaurantes, mercados, farmácias, postos, apps, streaming), mapeados para as categorias padrão."
+  },
+  "version": "1.0.0",
+  "repository": "https://github.com/securo-finance/securo",
+  "license": "AGPL-3.0-only",
+  "min_securo_version": "0.19.0",
+  "contributes": {
+    "rules": [
+      {
+        "key": "restaurantes-padarias-cafes",
+        "name": "Restaurantes, padarias e cafés",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(RESTAURANTE|PANIFICADORA|PADARIA|CONFEITARIA|LANCHONETE|LANCHES|PIZZARIA|PIZZA|BURGER|HAMBURGUER|CHURRASCARIA|SUSHI|TEMAKI|RAMEN|CAFETERIA|COFFEE|BISTRO|PASTELARIA|SORVETERIA|ACAITERIA|MC ?DONALDS|BURGER KING|BK BRASIL|SUBWAY|OUTBACK|MADERO|COCO BAMBU|SPOLETO|HABIBS|STARBUCKS|ARCOS DOURADOS|CACAU SHOW|KOPENHAGEN)\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "food"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "delivery-apps",
+        "name": "Delivery (apps de comida)",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "^(IFD\\*|IFOOD|RAPPI|AIQFOME|99FOOD|ZE DELIVERY|ZEDELIVERY)"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "food"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "supermercados-redes",
+        "name": "Supermercados e atacarejos",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(SUPERMERCADOS?|HIPERMERCADO|MERCADINHO|MINIMERCADO|MINI ?MARKET|ATACADAO|ATACAREJO|ASSAI|CARREFOUR|PAO DE ACUCAR|EXTRA HIPER|BIG BOMPRECO|ANGELONI|GIASSI|KOCH|BISTEK|FORT ATACADISTA|COMPER|ZAFFARI|GUANABARA|PREZUNIC|MAKRO|SAMS CLUB|HORTIFRUTI|SACOLAO|ACOUGUE|CASA DE CARNES|OXXO)\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "groceries"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "farmacias-redes",
+        "name": "Farmácias e drogarias",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(FARMACIAS?|DROGARIAS?|DROGASIL|DROGA RAIA|PANVEL|PAGUE MENOS|NISSEI|ULTRAFARMA|DROGAL|RD SAUDE)\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "health"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "saude-clinicas",
+        "name": "Clínicas, laboratórios e óticas",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(CLINICA|HOSPITAL|LABORATORIO|LAB\\.? ?CLINICO|ODONTO|DENTISTA|FLEURY|DASA|SABIN|HERMES PARDINI|OTICAS?|OTICA)\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "health"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "combustivel-postos",
+        "name": "Postos de combustível",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(AUTO ?POSTO|POSTO|SHELL|SHELLBOX|IPIRANGA|PETROBRAS|BR MANIA|ALE COMBUSTIVEIS|ABASTEC\\w*|COMBUSTIVE(L|IS))\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "transport"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "estacionamento-pedagio",
+        "name": "Estacionamento e pedágio",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(ESTACIONAMENTO|ESTAPAR|ALLPARK|ZONA AZUL|PEDAGIO|SEM ?PARAR|VELOE|CONECTCAR|TAGGY|MOVE ?MAIS|CCR\\b|ARTERIS|ECOVIAS)"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "transport"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "apps-transporte",
+        "name": "Apps de transporte e mobilidade",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "(UBER ?\\*? ?TRIP|UBERRIDES|^UBER\\b(?!.*EATS)|^99 ?(APP|POP|TAXI)?\\b|CABIFY|INDRIVER|BLABLACAR|BUSER|CLICKBUS|METRO |RECARGA ?BILHETE|BILHETE UNICO)"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "transport"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "companhias-aereas",
+        "name": "Passagens aéreas",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(LATAM|GOL LINHAS|GOL TRANSPORTES|AZUL LINHAS|AZUL VIAGENS|TAP AIR|AMERICAN AIR|UNITED AIRLINES|DELTA AIR|COPA AIRLINES|AVIANCA|DECOLAR|123 ?MILHAS|MAXMILHAS)\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "transport"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "hospedagem",
+        "name": "Hotéis e hospedagem",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(HOTEL|HOTEIS|POUSADA|RESORT|HOSTEL|AIRBNB|BOOKING\\.COM|HOTELS\\.COM|EXPEDIA|IBIS|ACCOR)\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "leisure"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "streaming-assinaturas",
+        "name": "Streaming e assinaturas digitais",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(NETFLIX|SPOTIFY|DEEZER|DISNEY|HBO ?MAX|MAX\\.COM|PRIME VIDEO|AMAZON PRIME|APPLE\\.COM|ITUNES|ICLOUD|GLOBOPLAY|PARAMOUNT|CRUNCHYROLL|YOUTUBE ?PREMIUM|GOOGLE ?\\*? ?(YOUTUBE|STORAGE|ONE)|MELIMAIS|CLAUDE\\.AI|OPENAI|CHATGPT|CANVA|DROPBOX)\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "subscriptions"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "academias",
+        "name": "Academias e esportes",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(SMART ?FIT|BLUEFIT|BIO RITMO|SELFIT|ACADEMIA|CROSSFIT|WELLHUB|GYMPASS|TOTALPASS|PILATES|PADEL|BEACH TENNIS)\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "health"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "lazer-ingressos",
+        "name": "Ingressos, cinema e eventos",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(SYMPLA|INGRESSO\\.COM|INGRESSE|EVENTIM|TICKETMASTER|TICKET ?360|CINEMARK|CINEPOLIS|UCI|KINOPLEX|TEATRO|STEAM|PLAYSTATION|PSN|XBOX|NINTENDO)\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "leisure"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "compras-online",
+        "name": "Lojas online e marketplaces",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "^(MERCADOLIVRE|MERCADO LIVRE|MP ?\\*|SHOPEE|SHEIN|ALIEXPRESS|AMAZON|AMZN|MAGALU|MAGAZINE LUIZA|AMERICANAS|CASAS BAHIA|PONTO FRIO|KABUM|NETSHOES|TEMU)"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "shopping"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "vestuario-calcados",
+        "name": "Vestuário, calçados e esportivos",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(RENNER|RIACHUELO|C ?& ?A MODAS|CEA|ZARA|HERING|MARISA|CENTAURO|DECATHLON|NIKE|ADIDAS|HAVAIANAS|AREZZO|SCHUTZ|CALCADOS|ARTIGOS ESPORTIVOS)\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "shopping"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "casa-construcao",
+        "name": "Casa, decoração e construção",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(LEROY MERLIN|TELHANORTE|C ?& ?C|TOK ?& ?STOK|ETNA|CAMICADO|MOBLY|MADEIRAMADEIRA|LOJAS CEM|HAVAN|MATERIAIS DE CONSTRUCAO|FERRAGENS)\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "shopping"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "pet",
+        "name": "Pet shops e veterinários",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(PETZ|COBASI|PETLOVE|PET ?SHOP|PETSHOP|VETERINARI[AO]|AGROVET|AGROPECUARIA)\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "shopping"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "beleza-cuidados",
+        "name": "Salão, barbearia e beleza",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(BARBEARIA|BARBER|SALAO|CABELEIREIR[AO]|MANICURE|ESTETICA|BOTICARIO|O BOTICARIO|NATURA|AVON|SEPHORA|EUDORA|QUEM DISSE BERENICE)\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "personal_care"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "educacao-cursos",
+        "name": "Cursos, livros e educação",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(UDEMY|ALURA|COURSERA|DUOLINGO|HOTMART|ESCOLA|COLEGIO|FACULDADE|UNIVERSIDADE|LIVRARIA|SARAIVA|AMAZON KINDLE)\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "education"
+          }
+        ],
+        "priority": 15
+      },
+      {
+        "key": "internet-tv",
+        "name": "Internet e TV por assinatura",
+        "conditions_op": "and",
+        "conditions": [
+          {
+            "field": "type",
+            "op": "equals",
+            "value": "debit"
+          },
+          {
+            "field": "description",
+            "op": "regex",
+            "value": "\\b(VIVO FIBRA|CLARO NET|NET SERVICOS|OI FIBRA|TIM LIVE|SKY SERVICOS|SKY BRASIL)\\b"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set_category",
+            "value": "housing"
+          }
+        ],
+        "priority": 15
+      }
+    ]
+  }
+}
