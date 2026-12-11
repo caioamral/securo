@@ -215,7 +215,8 @@ async def get_card_recurring(*, session: AsyncSession, ctx: CallContext) -> dict
     name="get_budget_suggestions",
     description=(
         "Suggested budget amounts per category: the average of recent months plus the installments due in the "
-        "month and the registered recurring transactions."
+        "month, the registered recurring transactions and the card subscriptions found by the detection. Each "
+        "suggestion says how much of it is installments, recurring and subscriptions, and what stays as average."
     ),
     parameters={
         "type": "object",
