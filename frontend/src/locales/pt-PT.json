@@ -6075,5 +6075,20 @@
     "sparkLabel": "Gasto por mês, últimos 12 meses",
     "growingTitle": "Hábitos que mais cresceram",
     "growingNote": "Últimos 3 meses fechados contra os 3 anteriores."
+  },
+  "demo": {
+    "loginPrompt": "Quer dar uma vista de olhos primeiro?",
+    "loginLink": "Ver a demonstração",
+    "preparing": "A preparar a sua demonstração com dados de exemplo…",
+    "failure": {
+      "full": "A demonstração está cheia neste momento. Tente novamente daqui a pouco.",
+      "busy": "Foram abertas demasiadas demonstrações a partir daqui. Tente novamente dentro de uma hora.",
+      "unavailable": "A demonstração não está disponível neste momento."
+    },
+    "backToLogin": "Voltar ao início de sessão",
+    "bannerTitle": "Demonstração:",
+    "bannerText": "os dados são fictícios. O que alterar fica só consigo e é apagado em 24 horas.",
+    "restart": "Recomeçar",
+    "accountLabel": "Visitante da demonstração"
   }
 }

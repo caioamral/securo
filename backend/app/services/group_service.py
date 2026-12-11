@@ -9,7 +9,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.shared_scope import bound_workspace_id
 from app.models.group import Group, GroupMember
-from app.models.workspace import WorkspaceMember
+from app.models.workspace import Workspace, WorkspaceMember
 from app.schemas.group import (
     GroupCreate,
     GroupMemberCreate,
@@ -71,6 +71,17 @@ async def _resolve_member_email(
         return None
     account = await account_lookup_service.find_account_by_email(session, email)
     return account.id if account is not None else None
+
+
+async def _links_to_accounts(session: AsyncSession, workspace_id: uuid.UUID) -> bool:
+    """Whether members here may be linked to Securo accounts.
+
+    Never in a public demo's workspace (ADR 0101): a visitor must not reach a
+    real account, by probing which addresses have one or by sharing expenses
+    that land in its notifications.
+    """
+    is_demo = await session.scalar(select(Workspace.is_demo).where(Workspace.id == workspace_id))
+    return not is_demo
 
 
 def _visible_predicate(workspace_id: uuid.UUID, user_id: uuid.UUID):
@@ -308,7 +319,9 @@ async def create_member(
         payload["email"] = str(payload["email"])
     # Auto-link to a real Securo user if the email matches one. The
     # caller can override by passing linked_user_id explicitly.
-    if payload.get("linked_user_id") is None:
+    if not await _links_to_accounts(session, workspace_id):
+        payload["linked_user_id"] = None
+    elif payload.get("linked_user_id") is None:
         payload["linked_user_id"] = await _resolve_member_email(session, payload.get("email"))
     member = GroupMember(
         group_id=group_id, workspace_id=workspace_id, **payload
@@ -358,7 +371,9 @@ async def update_member(
 
     # Re-resolve the email link only when the caller is changing email
     # AND not explicitly overriding linked_user_id in the same request.
-    if "email" in update_data and "linked_user_id" not in update_data:
+    if not await _links_to_accounts(session, workspace_id):
+        update_data.pop("linked_user_id", None)
+    elif "email" in update_data and "linked_user_id" not in update_data:
         update_data["linked_user_id"] = await _resolve_member_email(
             session, update_data.get("email")
         )

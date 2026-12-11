@@ -28,7 +28,7 @@ class CreateAdminRequest(BaseModel):
 
 @router.get("/status", response_model=SetupStatus)
 async def get_setup_status(session: AsyncSession = Depends(get_async_session)):
-    result = await session.execute(select(func.count(User.id)))
+    result = await session.execute(select(func.count(User.id)).where(User.demo_expires_at.is_(None)))
     count = result.scalar() or 0
     return SetupStatus(has_users=count > 0)
 
@@ -40,7 +40,7 @@ async def create_admin(
     user_manager: UserManager = Depends(get_user_manager),
 ):
     # Check if users already exist
-    result = await session.execute(select(func.count(User.id)))
+    result = await session.execute(select(func.count(User.id)).where(User.demo_expires_at.is_(None)))
     count = result.scalar() or 0
     if count > 0:
         raise HTTPException(status_code=403, detail="Setup already completed")

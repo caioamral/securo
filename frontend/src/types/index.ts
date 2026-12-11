@@ -21,6 +21,8 @@ export interface User {
   closing_on?: string | null
   /** The operator of a managed instance opened this account, so it is the one that pays for it. */
   is_account_holder?: boolean
+  /** A visitor of the public demo (ADR 0101): the shell hides what such an account can't reach. */
+  is_demo?: boolean
 }
 
 export interface AdminUser {

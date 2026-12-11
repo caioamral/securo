@@ -114,4 +114,5 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0098](0098-heavy-views-kept-until-the-data-changes.md) | Heavy views kept until the data changes |
 | [0099](0099-view-reads-answered-once-per-request.md) | View reads answered once per request |
 | [0100](0100-transaction-category-origin.md) | Each transaction keeps who filed its category |
+| [0101](0101-public-demo.md) | A public demo with a throwaway account per visitor |
 | [0102](0102-budget-suggestions-count-scheduled-installments.md) | Budget suggestions count the installments that are scheduled |

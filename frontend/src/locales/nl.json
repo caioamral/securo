@@ -6052,5 +6052,20 @@
     "sparkLabel": "Uitgaven per maand, laatste 12 maanden",
     "growingTitle": "Gewoontes die het meest groeiden",
     "growingNote": "Laatste 3 volledige maanden tegenover de 3 ervoor."
+  },
+  "demo": {
+    "loginPrompt": "Eerst even rondkijken?",
+    "loginLink": "Probeer de demo",
+    "preparing": "Je demo met voorbeeldgegevens wordt voorbereid…",
+    "failure": {
+      "full": "De demo is nu vol. Probeer het zo opnieuw.",
+      "busy": "Er zijn van hieruit te veel demo's gestart. Probeer het over een uur opnieuw.",
+      "unavailable": "De demo is nu niet beschikbaar."
+    },
+    "backToLogin": "Terug naar inloggen",
+    "bannerTitle": "Demo:",
+    "bannerText": "de gegevens zijn fictief. Wat je wijzigt blijft alleen bij jou en wordt binnen 24 uur gewist.",
+    "restart": "Opnieuw beginnen",
+    "accountLabel": "Demobezoeker"
   }
 }

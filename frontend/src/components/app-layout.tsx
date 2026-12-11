@@ -46,6 +46,7 @@ import { ShellLogo } from '@/components/shell-logo'
 import { UpdateAvailableBanner } from '@/components/update-available-banner'
 import { AccountClosingNotice } from '@/components/account-closing-notice'
 import { QuotaExcessBanner } from '@/components/quota-excess-banner'
+import { DemoBanner } from '@/components/demo-banner'
 import { UpdateAvailableDialog } from '@/components/update-available-dialog'
 import { WorkspaceSwitcher } from '@/components/workspace-switcher'
 import { AccountSecurityItems } from '@/components/account-security-items'
@@ -849,6 +850,7 @@ export function AppLayout() {
           'flex-1 min-w-0 min-h-dvh overflow-x-clip transition-[margin] duration-300 ease-in-out motion-reduce:transition-none',
           desktopSidebarCollapsed ? 'lg:ms-16' : 'lg:ms-60',
         )}>
+          <DemoBanner />
           {/* The top bar: what the numbers below cover, and what is at hand
               from any page. Phones have the buttons in their own header, which
               is the one that sticks there. */}
@@ -1015,17 +1017,20 @@ function UserMenu({
             <DropdownMenuSeparator />
           </>
         )}
-        <AccountSecurityItems
-          managed={managedInstance}
-          localAuthEnabled={localAuthEnabled}
-          twoFactorEnabled={!!user?.is_2fa_enabled}
-          onChangePassword={onChangePassword}
-          onTwoFactor={onTwoFactor}
-          onPasskeys={onPasskeys}
-          onBackup={onBackup}
-          onAccessLog={onAccessLog}
-        />
-        {hasUsageLimits && (
+        {/* A public demo's visitor manages no account (ADR 0101). */}
+        {!user?.is_demo && (
+          <AccountSecurityItems
+            managed={managedInstance}
+            localAuthEnabled={localAuthEnabled}
+            twoFactorEnabled={!!user?.is_2fa_enabled}
+            onChangePassword={onChangePassword}
+            onTwoFactor={onTwoFactor}
+            onPasskeys={onPasskeys}
+            onBackup={onBackup}
+            onAccessLog={onAccessLog}
+          />
+        )}
+        {!user?.is_demo && hasUsageLimits && (
           <DropdownMenuItem
             onClick={onUsageLimits}
             className="flex items-center gap-2"
