@@ -1641,6 +1641,8 @@
     "suggestTitle": "预算建议",
     "suggestDescription": "根据过去 {{months}} 个月的月均支出生成的建议限额。",
     "suggestPeriod": "统计周期",
+    "composition": "{{total}} = 分期 {{installments}} + 平均 {{average}}",
+    "suggestInstallmentsNote": "当月到期的分期会加到其余支出的平均值上，并计入信用卡。",
     "suggestMonths": "个月",
     "suggestSpent": "本期支出 {{amount}}",
     "suggestCreate": "创建预算",

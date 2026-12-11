@@ -1641,6 +1641,8 @@
     "suggestTitle": "Suggest budgets",
     "suggestDescription": "Proposed limits based on your average monthly spending over the last {{months}} months.",
     "suggestPeriod": "Period",
+    "composition": "{{total}} = {{installments}} in installments + {{average}} average",
+    "suggestInstallmentsNote": "Installments due this month are added to the average of the rest and counted as card spending.",
     "suggestMonths": "months",
     "suggestSpent": "Spent {{amount}} in the period",
     "suggestCreate": "Create budgets",

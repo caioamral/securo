@@ -24,6 +24,7 @@ from app.schemas.budget import (
     BudgetUpdate,
     BudgetVsActual,
 )
+from app.services.installment_overview_service import budget_installments
 from app.services.viewer_currency import viewer_currency
 from app.services._query_filters import (
     counts_as_user_pnl,
@@ -811,6 +812,22 @@ async def get_budget_suggestions(
             key = (cat_id, month_start)
             monthly_net[key] = monthly_net.get(key, Decimal("0")) + expense
 
+    # Installments are not averaged: the ones already paid leave the history
+    # and the ones due in the month come from what is scheduled (ADR 0102).
+    installments = await budget_installments(session, workspace_id, target, viewer.currency, today)
+    paid_installments: dict[str, Decimal] = {}
+    if installments.row_ids:
+        paid_result = await session.execute(
+            with_category_lines(
+                select(line_category_id(), func.sum(net_expr)).select_from(Transaction)
+            )
+            .where(*window_filters, Transaction.id.in_(installments.row_ids))
+            .group_by(line_category_id())
+        )
+        for cat_uuid, net in paid_result.all():
+            if net and net > 0:
+                paid_installments[str(cat_uuid)] = net
+
     months_with_data: dict[str, set] = {}
     for (cat_id, month_start), net in monthly_net.items():
         if net > 0:
@@ -822,10 +839,12 @@ async def get_budget_suggestions(
     suggestions = []
     for category, group in all_categories:
         cat_id = str(category.id)
-        total = total_by_cat.get(cat_id)
-        if total is None or total <= 0:
-            continue
-        suggested = (total / divisor).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        total = total_by_cat.get(cat_id) or Decimal("0")
+        paid = paid_installments.get(cat_id, Decimal("0"))
+        ahead = installments.month.get(category.id)
+        variable = (max(total - paid, Decimal("0")) / divisor).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        owed = ahead.amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if ahead else Decimal("0")
+        suggested = variable + owed
         if suggested <= 0:
             continue
         suggestions.append(BudgetSuggestion(
@@ -838,6 +857,11 @@ async def get_budget_suggestions(
             suggested_amount=suggested,
             total_spent=total,
             months_with_data=len(months_with_data.get(cat_id, set())),
+            variable_amount=variable,
+            installments_amount=owed,
+            installments_card_amount=min(ahead.card_amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), owed) if ahead else Decimal("0"),
+            installments_count=ahead.purchases if ahead else 0,
+            has_installment_history=paid > 0,
         ))
 
     suggestions.sort(key=lambda s: s.suggested_amount, reverse=True)
