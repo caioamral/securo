@@ -30,6 +30,7 @@ import { formatCurrency } from '@/lib/format'
 import { useDisplayLocale, useDateLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { cn } from '@/lib/utils'
+import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 
 function SectionCard({ children }: { children: React.ReactNode }) {
   return (
@@ -130,7 +131,7 @@ export function ReconciliationQueue({ canWrite }: { canWrite: boolean }) {
   const dateLocale = useDateLocale()
   const { mask } = usePrivacyMode()
 
-  const { data: suggestions } = useQuery<ReconciliationSuggestion[]>({
+  const { data: suggestions, isPending } = useQuery<ReconciliationSuggestion[]>({
     queryKey: ['reconciliation-suggestions'],
     queryFn: reconciliationApi.suggestions,
   })
@@ -156,7 +157,20 @@ export function ReconciliationQueue({ canWrite }: { canWrite: boolean }) {
   const showDate = (iso: string) =>
     new Date(`${iso}T00:00:00`).toLocaleDateString(dateLocale)
 
-  if (!suggestions) return null
+  if (!suggestions) {
+    if (!isPending) return null
+    return (
+      <SectionCard>
+        <div className="px-4 sm:px-5 py-4 border-b border-border">
+          <p className="text-sm font-semibold text-foreground">{t('reconciliation.queue.title')}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{t('reconciliation.queue.hint')}</p>
+        </div>
+        <LoadingRegion testId="reconciliation-queue-skeleton">
+          <SkeletonRows rows={3} icon={false} rowClassName="px-4 sm:px-5 py-3" />
+        </LoadingRegion>
+      </SectionCard>
+    )
+  }
 
   return (
     <SectionCard>

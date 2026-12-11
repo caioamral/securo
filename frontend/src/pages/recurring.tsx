@@ -45,6 +45,7 @@ import { formatAmountInput, ltrAmount, parseAmountInput } from '@/lib/format'
 import { Pencil, Trash2, Plus, RefreshCw, Info, History, TrendingUp, TrendingDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/page-header'
+import { LoadingRegion, SkeletonRows, SkeletonTable } from '@/components/loading-skeleton'
 import { RecurringMonthSummary } from '@/components/recurring-month-summary'
 import { CardRecurringSection } from '@/components/card-recurring-section'
 import { HabitsOverview } from '@/components/habits-overview'
@@ -212,7 +213,7 @@ function RecurringTab() {
   const [deletingRecurring, setDeletingRecurring] = useState<RecurringTransaction | null>(null)
   const [historySeries, setHistorySeries] = useState<RecurringTransaction | null>(null)
 
-  const { data: recurringList, isError: recurringListFailed } = useQuery({
+  const { data: recurringList, isPending: recurringListPending, isError: recurringListFailed } = useQuery({
     queryKey: ['recurring'],
     queryFn: recurringApi.list,
   })
@@ -377,7 +378,11 @@ function RecurringTab() {
             </Button>
           </div>
         )}
-        {shownList && shownList.length > 0 ? (
+        {recurringListPending ? (
+          <LoadingRegion testId="recurring-skeleton">
+            <SkeletonTable columns={['w-1/3', 'w-24', 'w-20 hidden md:block', 'w-24 hidden md:block', 'w-16 hidden sm:block']} />
+          </LoadingRegion>
+        ) : shownList && shownList.length > 0 ? (
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
@@ -491,7 +496,9 @@ function RecurringTab() {
         {recentChangesFailed || (recurringListFailed && !recurringList) ? (
           <p className="text-sm text-muted-foreground text-center py-6">{t('common.error')}</p>
         ) : recentChangesPending ? (
-          <p className="text-sm text-muted-foreground text-center py-6">{t('common.loading')}</p>
+          <LoadingRegion testId="price-changes-skeleton">
+            <SkeletonRows rows={2} icon={false} />
+          </LoadingRegion>
         ) : recentChanges && recentChanges.length > 0 ? (
           <ul>
             {recentChanges.map((event) => (
@@ -534,7 +541,9 @@ function RecurringTab() {
               {priceHistoryFailed ? (
                 <p className="text-sm text-muted-foreground">{t('common.error')}</p>
               ) : priceHistoryPending ? (
-                <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
+                <LoadingRegion testId="price-history-skeleton" className="rounded-lg border border-border">
+                  <SkeletonRows rows={3} icon={false} rowClassName="px-4 py-3" />
+                </LoadingRegion>
               ) : priceHistory ? (
                 <div className="space-y-3">
                   {priceHistory.changes.length > 0 && (

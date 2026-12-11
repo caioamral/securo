@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch'
 import { agents } from '@/lib/api'
 import type { AgentToolHandle } from '@/lib/api'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 
 export function ToolsSection({ agentId }: { agentId: string }) {
   const { t } = useTranslation()
@@ -33,7 +34,13 @@ export function ToolsSection({ agentId }: { agentId: string }) {
     onError: () => toast.error(t('agents.tools.saveFailed')),
   })
 
-  if (isLoading) return <div className="text-sm text-muted-foreground">{t('agents.tools.loading')}</div>
+  if (isLoading) {
+    return (
+      <LoadingRegion testId="tools-skeleton">
+        <SkeletonRows rows={5} icon={false} rowClassName="px-0 py-3" />
+      </LoadingRegion>
+    )
+  }
 
   const grouped = draft.reduce<Record<string, AgentToolHandle[]>>((acc, tool) => {
     ;(acc[tool.server] ||= []).push(tool)

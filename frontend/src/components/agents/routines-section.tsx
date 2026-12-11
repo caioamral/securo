@@ -19,6 +19,8 @@ import type { AgentRoutine, RoutinePayload, RoutineRunSummary, RoutineSchedule }
 import { extractApiError } from '@/lib/api-errors'
 import { WEEKDAYS, describeSchedule, weekdayName } from '@/lib/routine-schedule'
 import { cn } from '@/lib/utils'
+import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const ROUTINES_KEY = 'agent-routines'
 
@@ -108,7 +110,9 @@ export function RoutinesSection({ agentId, onAsk }: { agentId: string; onAsk: (c
       </div>
 
       {isLoading ? (
-        <div className="text-sm text-muted-foreground">{t('agents.loading')}</div>
+        <LoadingRegion testId="routines-skeleton">
+          <SkeletonRows rows={3} rowClassName="px-0 py-3" iconClassName="h-8 w-8 rounded-md" />
+        </LoadingRegion>
       ) : isError && !routines ? (
         <div className="flex items-center gap-3 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
           <AlertCircle className="h-4 w-4 shrink-0" />
@@ -287,7 +291,13 @@ function ReportDialog({ runId, lang, tz, onClose, onAsk }: { runId: string; lang
         </DialogHeader>
         <div className="max-h-[60vh] overflow-y-auto text-sm">
           {isLoading ? (
-            <p className="text-muted-foreground">{t('agents.loading')}</p>
+            <LoadingRegion testId="routine-report-skeleton" className="space-y-2.5">
+              <Skeleton className="h-4 w-1/3" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-11/12" />
+              <Skeleton className="h-3 w-4/5" />
+              <Skeleton className="h-3 w-2/3" />
+            </LoadingRegion>
           ) : isError || !run ? (
             <p className="text-muted-foreground">{t('agents.routines.reportMissing')}</p>
           ) : run.report ? (

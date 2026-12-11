@@ -23,6 +23,7 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useAuth } from '@/contexts/auth-context'
 import { cn } from '@/lib/utils'
 import { ReconciliationPair, type PairSide } from '@/components/reconciliation-pair'
+import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 
 function SectionCard({ children }: { children: React.ReactNode }) {
   return (
@@ -68,12 +69,25 @@ export function ReconciliationHistory() {
   const { user } = useAuth()
   const displayCurrency = user?.preferences?.currency_display ?? 'USD'
 
-  const { data: events } = useQuery<ReconciliationHistoryEvent[]>({
+  const { data: events, isPending } = useQuery<ReconciliationHistoryEvent[]>({
     queryKey: ['reconciliation-history'],
     queryFn: () => reconciliationApi.history(),
   })
 
-  if (!events) return null
+  if (!events) {
+    if (!isPending) return null
+    return (
+      <SectionCard>
+        <div className="px-4 sm:px-5 py-4 border-b border-border">
+          <p className="text-sm font-semibold text-foreground">{t('reconciliation.history.title')}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{t('reconciliation.history.hint')}</p>
+        </div>
+        <LoadingRegion testId="reconciliation-history-skeleton">
+          <SkeletonRows rows={3} icon={true} rowClassName="px-4 sm:px-5 py-3" />
+        </LoadingRegion>
+      </SectionCard>
+    )
+  }
 
   const shown = expanded ? events : events.slice(0, SHOWN_AT_FIRST)
   // The event's own currency, never a guess: a workspace keeping invoices

@@ -7,6 +7,8 @@ import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { categories as categoriesApi, recurring as recurringApi } from '@/lib/api'
+import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { EditableName } from '@/components/editable-name'
 import { CategoryBreakdownCard } from '@/components/category-breakdown-card'
 import { formatCurrency } from '@/lib/format'
@@ -26,7 +28,7 @@ export function SubscriptionsOverview() {
   const { current } = useWorkspace()
   const [showStopped, setShowStopped] = useState(false)
 
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ['card-recurring', current?.id],
     queryFn: () => recurringApi.cardDetected(),
   })
@@ -49,6 +51,8 @@ export function SubscriptionsOverview() {
     }
     return [...totals.entries()].sort((a, b) => b[1] - a[1])
   }, [active, categories, t])
+
+  if (isPending) return <SubscriptionsSkeleton />
 
   if (!data || subs.length === 0) {
     return (
@@ -159,5 +163,31 @@ export function SubscriptionsOverview() {
         </div>
       )}
     </div>
+  )
+}
+
+/** The overview's shape while the card subscriptions load: the monthly total
+ *  with its category bars, then the list of active subscriptions. */
+export function SubscriptionsSkeleton() {
+  return (
+    <LoadingRegion className="space-y-4" testId="subscriptions-skeleton">
+      <div className="space-y-4 rounded-xl border border-border bg-card p-5">
+        <div className="space-y-2">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-7 w-36" />
+        </div>
+        <div className="space-y-2.5">
+          {['w-3/4', 'w-1/2', 'w-1/3', 'w-1/5'].map((w) => (
+            <div key={w} className="flex items-center gap-3">
+              <Skeleton className="h-3 w-24 shrink-0" />
+              <Skeleton className={`h-2 rounded-full ${w}`} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="rounded-xl border border-border bg-card">
+        <SkeletonRows rows={4} icon={false} />
+      </div>
+    </LoadingRegion>
   )
 }

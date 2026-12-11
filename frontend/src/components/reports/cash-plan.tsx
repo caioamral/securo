@@ -12,6 +12,7 @@ import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { CashPlanDays } from '@/components/reports/cash-plan-days'
 import { CashPlanSheet, DoneList } from '@/components/reports/cash-plan-sheet'
+import { LoadingRegion, SkeletonReport } from '@/components/loading-skeleton'
 
 type View = 'daily' | 'monthly'
 const MONTH_OPTIONS = [3, 6, 12] as const
@@ -58,7 +59,13 @@ export function CashPlanView() {
     }))
   }, [data])
 
-  if (isLoading) return <div className="h-64 animate-pulse rounded-xl border border-border bg-card" />
+  if (isLoading) {
+    return (
+      <LoadingRegion testId="cash-plan-skeleton">
+        <SkeletonReport figures={3} chart />
+      </LoadingRegion>
+    )
+  }
   if (isError || !data) {
     return <p className="py-10 text-center text-sm text-muted-foreground">{t('reports.loadError')}</p>
   }

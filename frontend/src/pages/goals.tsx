@@ -31,6 +31,8 @@ import {
 import { CategoryIcon } from '@/components/category-icon'
 import { IconPicker } from '@/components/icon-picker'
 import { PageHeader } from '@/components/page-header'
+import { LoadingRegion } from '@/components/loading-skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useAuth } from '@/contexts/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -155,7 +157,7 @@ export default function GoalsPage() {
   const [targetAmountInput, setTargetAmountInput] = useState('')
   const [initialAmountInput, setInitialAmountInput] = useState('')
 
-  const { data: goalsList } = useQuery({
+  const { data: goalsList, isPending: goalsPending } = useQuery({
     queryKey: ['goals', statusFilter],
     queryFn: () => goalsApi.list(statusFilter || undefined),
   })
@@ -295,7 +297,9 @@ export default function GoalsPage() {
             ) : undefined
           }
         />
-        {goalsList && goalsList.length > 0 ? (
+        {goalsPending ? (
+          <GoalsSkeleton />
+        ) : goalsList && goalsList.length > 0 ? (
           <div className="divide-y divide-border">
             {goalsList.map((goal) => {
               const days = goal.target_date ? daysUntil(goal.target_date) : null
@@ -741,5 +745,30 @@ export default function GoalsPage() {
         </DialogContent>
       </Dialog>
     </div>
+  )
+}
+
+/** The list's shape while the goals load: icon, name and status, the
+ *  progress bar and the amounts under it. */
+function GoalsSkeleton() {
+  return (
+    <LoadingRegion className="divide-y divide-border" testId="goals-skeleton">
+      {['w-2/5', 'w-1/3', 'w-1/2'].map((w) => (
+        <div key={w} className="flex items-start gap-4 px-4 py-4 sm:px-5">
+          <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />
+          <div className="flex-1 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <Skeleton className={`h-3.5 ${w}`} />
+              <Skeleton className="h-4 w-14 rounded-full" />
+            </div>
+            <Skeleton className="h-1.5 w-full rounded-full" />
+            <div className="flex justify-between">
+              <Skeleton className="h-3 w-1/4" />
+              <Skeleton className="h-3 w-16" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </LoadingRegion>
   )
 }

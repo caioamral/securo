@@ -98,6 +98,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-11 · [#84](https://github.com/caioamral/securo/pull/84) · Loading skeletons.** Screens that looked empty while loading now show a placeholder in the shape of their content: recurring (subscriptions, habits, installments, card bills, scheduled and its price history), goals, categories, rules (list, queue, history), import history, agents (list, connections, detail and its sections), backups and the reports (budget vs. actual, income × consumption, cash plan). A list no longer says "nothing here yet" before its data arrives.
+
 **2026-12-11 · [#83](https://github.com/caioamral/securo/pull/83) · Deploy no Render depois do merge: instruções do agente.** Quando uma PR é mergeada, o agente passa a disparar o deploy do Securo no Render e confirmar que ficou no ar, em vez de esperar alguém fazer isso à mão. Nada muda no app.
 
 **2026-12-11 · [#82](https://github.com/caioamral/securo/pull/82) · Faster heavy views, same numbers.** Reports, the recurring page (subscriptions, habits, installments, card bills), the budget report, income × consumption, free to spend, the cash plan and the dashboard take about half the time to work out, even on the first visit after a change: what a view asked the database many times in one request (exchange rates, budgets) is now read once, and view reads no longer load each transaction's raw bank payload. Every number on screen stays the same.
