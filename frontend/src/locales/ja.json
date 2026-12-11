@@ -1283,7 +1283,14 @@
     "reimbursementLinked": "精算に紐付け済み",
     "reimbursementAnchor": "精算あり",
     "reimbursementCounterpart": "精算にあたる",
-    "reimbursementUnlinked": "未紐付け"
+    "reimbursementUnlinked": "未紐付け",
+    "categoryOrigin": {
+      "rule": "ルール",
+      "ruleHint": "ルール「{{name}}」で分類されました。クリックして開き、編集できます。",
+      "ruleDeleted": "ルールは削除済み",
+      "manual": "手動",
+      "agent": "エージェント"
+    }
   },
   "accounts": {
     "title": "口座",
@@ -1634,6 +1641,8 @@
     "suggestTitle": "予算を提案",
     "suggestDescription": "過去{{months}}ヶ月の平均月次支出に基づく、提案される上限額です。",
     "suggestPeriod": "期間",
+    "composition": "{{total}} = 分割払い {{installments}} + 平均 {{average}}",
+    "suggestInstallmentsNote": "その月に支払期日が来る分割払いは、残りの支出の平均に加算され、カード払いとして数えられます。",
     "suggestMonths": "ヶ月",
     "suggestSpent": "期間内の支出: {{amount}}",
     "suggestCreate": "予算を作成",
@@ -1971,7 +1980,8 @@
     "activeHint": "ルールは有効です。クリックで無効にします",
     "inactiveHint": "ルールは無効です。クリックで有効にします",
     "linkAsset": "資産に紐づける",
-    "selectAsset": "資産を選択"
+    "selectAsset": "資産を選択",
+    "linkedRuleMissing": "このルールはもう存在しません。"
   },
   "categoryFallback": {
     "title": "どのルールにも一致しないとき",
@@ -6040,5 +6050,20 @@
     "sparkLabel": "月ごとの支出（直近12か月）",
     "growingTitle": "最も増えた習慣",
     "growingNote": "直近3か月（確定分）と、その前の3か月の比較。"
+  },
+  "demo": {
+    "loginPrompt": "まずは見てみますか？",
+    "loginLink": "デモを試す",
+    "preparing": "サンプルデータでデモを準備しています…",
+    "failure": {
+      "full": "現在デモが満員です。しばらくしてからもう一度お試しください。",
+      "busy": "ここから開始されたデモが多すぎます。1時間後にもう一度お試しください。",
+      "unavailable": "現在デモは利用できません。"
+    },
+    "backToLogin": "サインインに戻る",
+    "bannerTitle": "デモ：",
+    "bannerText": "データは架空のものです。変更はあなたにだけ表示され、24時間後に消去されます。",
+    "restart": "最初からやり直す",
+    "accountLabel": "デモの訪問者"
   }
 }

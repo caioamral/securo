@@ -1283,7 +1283,14 @@
     "reimbursementLinked": "已关联报销",
     "reimbursementAnchor": "有报销",
     "reimbursementCounterpart": "是报销",
-    "reimbursementUnlinked": "未关联"
+    "reimbursementUnlinked": "未关联",
+    "categoryOrigin": {
+      "rule": "规则",
+      "ruleHint": "由规则“{{name}}”分类。点击打开并编辑。",
+      "ruleDeleted": "规则已删除",
+      "manual": "手动",
+      "agent": "智能体"
+    }
   },
   "accounts": {
     "title": "账户",
@@ -1634,6 +1641,8 @@
     "suggestTitle": "预算建议",
     "suggestDescription": "根据过去 {{months}} 个月的月均支出生成的建议限额。",
     "suggestPeriod": "统计周期",
+    "composition": "{{total}} = 分期 {{installments}} + 平均 {{average}}",
+    "suggestInstallmentsNote": "当月到期的分期会加到其余支出的平均值上，并计入信用卡。",
     "suggestMonths": "个月",
     "suggestSpent": "本期支出 {{amount}}",
     "suggestCreate": "创建预算",
@@ -1971,7 +1980,8 @@
     "activeHint": "规则已启用。点击停用",
     "inactiveHint": "规则已停用。点击启用",
     "linkAsset": "关联到资产",
-    "selectAsset": "选择资产"
+    "selectAsset": "选择资产",
+    "linkedRuleMissing": "该规则已不存在。"
   },
   "categoryFallback": {
     "title": "当没有规则匹配时",
@@ -6040,5 +6050,20 @@
     "sparkLabel": "每月支出，近 12 个月",
     "growingTitle": "增长最多的习惯",
     "growingNote": "最近 3 个完整月份与之前 3 个月相比。"
+  },
+  "demo": {
+    "loginPrompt": "想先看看吗？",
+    "loginLink": "试用演示",
+    "preparing": "正在用示例数据准备你的演示…",
+    "failure": {
+      "full": "演示现在已满，请稍后再试。",
+      "busy": "从这里开启的演示太多了，请一小时后再试。",
+      "unavailable": "演示现在不可用。"
+    },
+    "backToLogin": "返回登录",
+    "bannerTitle": "演示：",
+    "bannerText": "数据是虚构的。你的改动只对你可见，并会在 24 小时内清除。",
+    "restart": "重新开始",
+    "accountLabel": "演示访客"
   }
 }

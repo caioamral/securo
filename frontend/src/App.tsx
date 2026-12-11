@@ -20,6 +20,7 @@ import { lazyWithPreload } from '@/lib/lazy-with-preload'
 
 const SetupPage = lazy(() => import('@/pages/setup'))
 const LoginPage = lazy(() => import('@/pages/login'))
+const DemoPage = lazy(() => import('@/pages/demo'))
 const RegisterPage = lazy(() => import('@/pages/register'))
 const ForgotPasswordPage = lazy(() => import('@/pages/forgot-password'))
 const ResetPasswordPage = lazy(() => import('@/pages/reset-password'))
@@ -108,6 +109,8 @@ function App() {
               <Routes>
                 <Route path="/setup" element={<SetupPage />} />
                 <Route path="/login" element={<LoginPage />} />
+                {/* The public demo (ADR 0101): no sign-in, a throwaway account. */}
+                <Route path="/demo" element={<DemoPage />} />
                 <Route path="/auth/oidc/callback" element={<OIDCCallbackPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 {/* Password recovery: the link the email carries lands on

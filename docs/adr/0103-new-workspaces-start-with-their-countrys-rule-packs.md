@@ -1,4 +1,4 @@
-# 0100. New workspaces start with their country's rule packs
+# 0103. New workspaces start with their country's rule packs
 
 - Status: Accepted
 - Date: 2026-12-11

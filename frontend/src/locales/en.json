@@ -1283,7 +1283,14 @@
     "reimbursementLinked": "Linked to reimbursements",
     "reimbursementAnchor": "Has reimbursements",
     "reimbursementCounterpart": "Is a reimbursement",
-    "reimbursementUnlinked": "Not linked"
+    "reimbursementUnlinked": "Not linked",
+    "categoryOrigin": {
+      "rule": "Rule",
+      "ruleHint": "Filed by the rule “{{name}}”. Click to open and edit it.",
+      "ruleDeleted": "Rule deleted",
+      "manual": "Manual",
+      "agent": "Agent"
+    }
   },
   "accounts": {
     "title": "Accounts",
@@ -1634,6 +1641,8 @@
     "suggestTitle": "Suggest budgets",
     "suggestDescription": "Proposed limits based on your average monthly spending over the last {{months}} months.",
     "suggestPeriod": "Period",
+    "composition": "{{total}} = {{installments}} in installments + {{average}} average",
+    "suggestInstallmentsNote": "Installments due this month are added to the average of the rest and counted as card spending.",
     "suggestMonths": "months",
     "suggestSpent": "Spent {{amount}} in the period",
     "suggestCreate": "Create budgets",
@@ -1971,7 +1980,8 @@
     "activeHint": "Active rule. Click to turn it off",
     "inactiveHint": "Inactive rule. Click to turn it on",
     "linkAsset": "Link to asset",
-    "selectAsset": "Select an asset"
+    "selectAsset": "Select an asset",
+    "linkedRuleMissing": "That rule no longer exists."
   },
   "categoryFallback": {
     "title": "When no rule matches",
@@ -6040,5 +6050,20 @@
     "sparkLabel": "Monthly spending, last 12 months",
     "growingTitle": "Habits that grew the most",
     "growingNote": "Last 3 complete months against the 3 before."
+  },
+  "demo": {
+    "loginPrompt": "Want to look around first?",
+    "loginLink": "Try the demo",
+    "preparing": "Preparing your demo with sample data…",
+    "failure": {
+      "full": "The demo is full right now. Try again in a little while.",
+      "busy": "Too many demos were started from here. Try again in an hour.",
+      "unavailable": "The demo isn't available right now."
+    },
+    "backToLogin": "Back to sign in",
+    "bannerTitle": "Demo:",
+    "bannerText": "the data is fictional. What you change stays only with you and is erased in 24 hours.",
+    "restart": "Start over",
+    "accountLabel": "Demo visitor"
   }
 }

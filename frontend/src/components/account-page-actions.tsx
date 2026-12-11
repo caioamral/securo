@@ -11,7 +11,8 @@ import {
 export type AccountPageActionsProps = {
   canWrite: boolean
   onAddAccount: () => void
-  onConnectBank: () => void
+  /** Left out where banks can't be connected (the public demo, ADR 0101). */
+  onConnectBank?: () => void
   onOpenCollections: () => void
   testId?: string
 }
@@ -24,7 +25,7 @@ function DesktopSecondaryActions(props: AccountPageActionsProps) {
         <Layers size={16} />
         {t('collections.title')}
       </Button>
-      {props.canWrite && (
+      {props.canWrite && props.onConnectBank && (
         <Button variant="outline" className="hidden gap-1.5 sm:inline-flex" onClick={props.onConnectBank}>
           <Plus size={16} />
           {t('accounts.connectBank')}
@@ -47,7 +48,7 @@ function MobileSecondaryMenu(props: AccountPageActionsProps) {
         <DropdownMenuItem onSelect={props.onOpenCollections}>
           <Layers size={16} />{t('collections.title')}
         </DropdownMenuItem>
-        {props.canWrite && <DropdownMenuItem onSelect={props.onConnectBank}><Plus size={16} />{t('accounts.connectBank')}</DropdownMenuItem>}
+        {props.canWrite && props.onConnectBank && <DropdownMenuItem onSelect={props.onConnectBank}><Plus size={16} />{t('accounts.connectBank')}</DropdownMenuItem>}
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -6798,6 +6798,9 @@ async def _sync_connection(
                         )
                     if placeholder.category_id is None and not placeholder.has_category_lines:
                         placeholder.category_id = preview.category_id or category_id
+                        if preview.category_id is not None:
+                            placeholder.category_source = preview.category_source
+                            placeholder.category_rule_id = preview.category_rule_id
                     if txn_data.payee and not placeholder.payee:
                         placeholder.payee = txn_data.payee
                     if placeholder.payee_id is None:

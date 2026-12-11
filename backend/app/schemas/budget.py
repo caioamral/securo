@@ -126,10 +126,21 @@ class BudgetSuggestion(BaseModel):
     category_color: str
     group_id: Optional[uuid.UUID] = None
     group_name: Optional[str] = None
+    # What to budget: the installments due in the month plus the usual
+    # spending that is not an installment.
     suggested_amount: Decimal
     total_spent: Decimal
     months_with_data: int
     existing_budget: bool = False
+    # Of `suggested_amount`: the average of the spending that is not an
+    # installment, and the installments due in the month (and how much of
+    # them is charged on a card, and how many purchases they come from).
+    variable_amount: Decimal = Decimal("0")
+    installments_amount: Decimal = Decimal("0")
+    installments_card_amount: Decimal = Decimal("0")
+    installments_count: int = 0
+    # Whether the history had installments, which the average leaves out.
+    has_installment_history: bool = False
 
 
 class BudgetSuggestionResponse(BaseModel):

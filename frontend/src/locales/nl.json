@@ -1283,7 +1283,14 @@
     "reimbursementLinked": "Gekoppeld aan terugbetalingen",
     "reimbursementAnchor": "Heeft terugbetalingen",
     "reimbursementCounterpart": "Is een terugbetaling",
-    "reimbursementUnlinked": "Niet gekoppeld"
+    "reimbursementUnlinked": "Niet gekoppeld",
+    "categoryOrigin": {
+      "rule": "Regel",
+      "ruleHint": "Gecategoriseerd door de regel “{{name}}”. Klik om hem te openen en te bewerken.",
+      "ruleDeleted": "Regel verwijderd",
+      "manual": "Handmatig",
+      "agent": "Agent"
+    }
   },
   "accounts": {
     "title": "Rekeningen",
@@ -1636,6 +1643,8 @@
     "suggestTitle": "Budgetten suggereren",
     "suggestDescription": "Voorgestelde limieten op basis van je gemiddelde maandelijkse uitgaven van de laatste {{months}} maanden.",
     "suggestPeriod": "Periode",
+    "composition": "{{total}} = {{installments}} termijnen + {{average}} gemiddelde",
+    "suggestInstallmentsNote": "Termijnen die in de maand vervallen worden bij het gemiddelde van de rest opgeteld en tellen als kaartuitgave.",
     "suggestMonths": "maanden",
     "suggestSpent": "Besteed in de periode: {{amount}}",
     "suggestCreate": "Budgetten aanmaken",
@@ -1973,7 +1982,8 @@
     "activeHint": "Regel actief. Klik om uit te zetten",
     "inactiveHint": "Regel inactief. Klik om aan te zetten",
     "linkAsset": "Koppelen aan bezit",
-    "selectAsset": "Kies een bezit"
+    "selectAsset": "Kies een bezit",
+    "linkedRuleMissing": "Die regel bestaat niet meer."
   },
   "categoryFallback": {
     "title": "Als geen regel overeenkomt",
@@ -6042,5 +6052,20 @@
     "sparkLabel": "Uitgaven per maand, laatste 12 maanden",
     "growingTitle": "Gewoontes die het meest groeiden",
     "growingNote": "Laatste 3 volledige maanden tegenover de 3 ervoor."
+  },
+  "demo": {
+    "loginPrompt": "Eerst even rondkijken?",
+    "loginLink": "Probeer de demo",
+    "preparing": "Je demo met voorbeeldgegevens wordt voorbereid…",
+    "failure": {
+      "full": "De demo is nu vol. Probeer het zo opnieuw.",
+      "busy": "Er zijn van hieruit te veel demo's gestart. Probeer het over een uur opnieuw.",
+      "unavailable": "De demo is nu niet beschikbaar."
+    },
+    "backToLogin": "Terug naar inloggen",
+    "bannerTitle": "Demo:",
+    "bannerText": "de gegevens zijn fictief. Wat je wijzigt blijft alleen bij jou en wordt binnen 24 uur gewist.",
+    "restart": "Opnieuw beginnen",
+    "accountLabel": "Demobezoeker"
   }
 }

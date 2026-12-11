@@ -847,7 +847,7 @@ async def test_rule_pack_install_is_scoped_to_selected_workspace(
         self_membership=True,
         seed_defaults=True,
         # A language with no country pack: a pt-BR workspace would start
-        # with the Brazil pack already (ADR 0100).
+        # with the Brazil pack already (ADR 0103).
         locale="en",
     )
     second_headers = {**auth_headers, "X-Workspace-Id": str(second.id)}

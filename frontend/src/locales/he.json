@@ -1298,7 +1298,14 @@
     "reimbursementLinked": "מקושרות להחזרים",
     "reimbursementAnchor": "יש לה החזרים",
     "reimbursementCounterpart": "היא החזר",
-    "reimbursementUnlinked": "לא מקושרות"
+    "reimbursementUnlinked": "לא מקושרות",
+    "categoryOrigin": {
+      "rule": "כלל",
+      "ruleHint": "סווג לפי הכלל „{{name}}”. לחצו כדי לפתוח ולערוך אותו.",
+      "ruleDeleted": "הכלל נמחק",
+      "manual": "ידני",
+      "agent": "סוכן"
+    }
   },
   "accounts": {
     "title": "חשבונות",
@@ -1649,6 +1656,8 @@
     "suggestTitle": "הצעת תקציבים",
     "suggestDescription": "מגבלות מוצעות לפי ממוצע ההוצאה החודשית ב-{{months}} החודשים האחרונים.",
     "suggestPeriod": "תקופה",
+    "composition": "{{total}} = {{installments}} תשלומים + {{average}} ממוצע",
+    "suggestInstallmentsNote": "תשלומים שמגיעים בחודש מתווספים לממוצע שאר ההוצאות ונספרים בכרטיס.",
     "suggestMonths": "חודשים",
     "suggestSpent": "הוצאו {{amount}} בתקופה",
     "suggestCreate": "יצירת תקציבים",
@@ -1991,7 +2000,8 @@
     "activeHint": "הכלל פעיל. לחצו כדי לכבות",
     "inactiveHint": "הכלל לא פעיל. לחצו כדי להפעיל",
     "linkAsset": "קישור לנכס",
-    "selectAsset": "בחר נכס"
+    "selectAsset": "בחר נכס",
+    "linkedRuleMissing": "הכלל הזה כבר לא קיים."
   },
   "categoryFallback": {
     "title": "כשאף כלל לא מתאים",
@@ -6091,5 +6101,20 @@
     "sparkLabel": "הוצאה לחודש, 12 החודשים האחרונים",
     "growingTitle": "ההרגלים שגדלו הכי הרבה",
     "growingNote": "3 החודשים המלאים האחרונים לעומת 3 לפניהם."
+  },
+  "demo": {
+    "loginPrompt": "רוצים להציץ קודם?",
+    "loginLink": "לנסות את ההדגמה",
+    "preparing": "מכינים את ההדגמה שלך עם נתוני דוגמה…",
+    "failure": {
+      "full": "ההדגמה מלאה כרגע. נסו שוב בעוד מעט.",
+      "busy": "הופעלו מכאן יותר מדי הדגמות. נסו שוב בעוד שעה.",
+      "unavailable": "ההדגמה אינה זמינה כרגע."
+    },
+    "backToLogin": "חזרה להתחברות",
+    "bannerTitle": "הדגמה:",
+    "bannerText": "הנתונים בדויים. מה שתשנו נשאר רק אצלכם ונמחק תוך 24 שעות.",
+    "restart": "להתחיל מחדש",
+    "accountLabel": "מבקר בהדגמה"
   }
 }

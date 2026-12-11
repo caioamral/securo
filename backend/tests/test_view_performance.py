@@ -15,6 +15,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from difflib import SequenceMatcher
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 from sqlalchemy import and_, func, select
@@ -127,7 +128,7 @@ def _brand(rng: random.Random) -> str:
 def test_merging_brands_gives_the_same_brands_as_before():
     rng = random.Random(7)
     for _ in range(300):
-        by_brand = {_brand(rng): [object()] * rng.randint(1, 6) for _ in range(rng.randint(1, 40))}
+        by_brand: Any = {_brand(rng): [object()] * rng.randint(1, 6) for _ in range(rng.randint(1, 40))}
         new = _merge_similar_brands(by_brand)
         old = _old_merge_similar_brands(by_brand)
         assert list(new) == list(old)
@@ -148,7 +149,7 @@ def test_pairing_refunds_gives_the_same_pairs_as_before():
             )
             for _ in range(rng.randint(0, 40))
         ]
-        assert refund_pairs(txs) == _old_refund_pairs(txs)
+        assert refund_pairs(cast(Any, txs)) == _old_refund_pairs(txs)
 
 
 def test_amount_bands_give_the_same_bands_as_before():
@@ -210,7 +211,7 @@ async def test_fx_rates_read_once_give_the_same_rates_as_each_query(session):
                            rate=Decimal(rng.randint(480, 620)) / 100, source="test"))
     await session.commit()
 
-    stand_in = SimpleNamespace(scalar=session.scalar)  # no memo: one query each, as before
+    stand_in: Any = SimpleNamespace(scalar=session.scalar)  # no memo: one query each, as before
     for d in range(-10, 220, 3):
         day = start + timedelta(days=d)
         for read in (fx_rate_service._get_exact_date_rate, fx_rate_service._get_closest_rate):

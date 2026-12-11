@@ -1287,7 +1287,14 @@
     "reimbursementLinked": "Liées à des remboursements",
     "reimbursementAnchor": "A des remboursements",
     "reimbursementCounterpart": "Est un remboursement",
-    "reimbursementUnlinked": "Non liées"
+    "reimbursementUnlinked": "Non liées",
+    "categoryOrigin": {
+      "rule": "Règle",
+      "ruleHint": "Catégorisée par la règle « {{name}} ». Cliquez pour l’ouvrir et la modifier.",
+      "ruleDeleted": "Règle supprimée",
+      "manual": "Manuel",
+      "agent": "Agent"
+    }
   },
   "accounts": {
     "title": "Comptes",
@@ -1640,6 +1647,8 @@
     "suggestTitle": "Suggérer des budgets",
     "suggestDescription": "Limites proposées sur la base de vos dépenses moyennes mensuelles des {{months}} derniers mois.",
     "suggestPeriod": "Période",
+    "composition": "{{total}} = {{installments}} d'échéances + {{average}} de moyenne",
+    "suggestInstallmentsNote": "Les échéances du mois s'ajoutent à la moyenne du reste et comptent sur la carte.",
     "suggestMonths": "mois",
     "suggestSpent": "Dépensé {{amount}} sur la période",
     "suggestCreate": "Créer les budgets",
@@ -1977,7 +1986,8 @@
     "activeHint": "Règle active. Cliquez pour la désactiver",
     "inactiveHint": "Règle inactive. Cliquez pour l'activer",
     "linkAsset": "Lier à un actif",
-    "selectAsset": "Choisir un actif"
+    "selectAsset": "Choisir un actif",
+    "linkedRuleMissing": "Cette règle n’existe plus."
   },
   "categoryFallback": {
     "title": "Quand aucune règle ne correspond",
@@ -6066,5 +6076,20 @@
     "sparkLabel": "Dépense par mois, 12 derniers mois",
     "growingTitle": "Habitudes en plus forte hausse",
     "growingNote": "3 derniers mois complets contre les 3 précédents."
+  },
+  "demo": {
+    "loginPrompt": "Envie de jeter un œil d'abord ?",
+    "loginLink": "Essayer la démo",
+    "preparing": "Préparation de votre démo avec des données d'exemple…",
+    "failure": {
+      "full": "La démo est complète pour le moment. Réessayez dans un moment.",
+      "busy": "Trop de démos ont été lancées d'ici. Réessayez dans une heure.",
+      "unavailable": "La démo n'est pas disponible pour le moment."
+    },
+    "backToLogin": "Retour à la connexion",
+    "bannerTitle": "Démo :",
+    "bannerText": "les données sont fictives. Vos modifications ne sont visibles que par vous et sont effacées sous 24 heures.",
+    "restart": "Recommencer",
+    "accountLabel": "Visiteur de la démo"
   }
 }

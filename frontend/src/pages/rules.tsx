@@ -1,5 +1,5 @@
 import { forwardArrow } from '@/lib/format'
-import { useRef, useState, useMemo } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -419,6 +419,30 @@ export default function RulesPage() {
     // back through tabs somebody clicked on the way.
     setSearchParams(next === 'rules' ? {} : { tab: next }, { replace: true })
   }
+
+  // `?rule=<id>` opens that rule for editing: the transactions list links
+  // each category a rule filed to the rule that filed it (ADR 0100). The
+  // parameter is dropped once read, so closing the dialog does not reopen it.
+  const requestedRule = searchParams.get('rule')
+  useEffect(() => {
+    if (!requestedRule || !rulesList) return
+    const rule = rulesList.find((r) => r.id === requestedRule)
+    if (rule) {
+      setEditing(rule)
+      setDialogInstance((n) => n + 1)
+      setDialogOpen(true)
+    } else {
+      toast.error(t('rules.linkedRuleMissing'))
+    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('rule')
+        return next
+      },
+      { replace: true },
+    )
+  }, [requestedRule, rulesList, setSearchParams, t])
 
   // Fetched here rather than inside the queue so the count can sit on the
   // tab: a queue nobody can see is not a queue.

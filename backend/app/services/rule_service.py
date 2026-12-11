@@ -1,6 +1,6 @@
 # backend/app/services/rule_service.py
 import uuid
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Optional
 
@@ -11,7 +11,7 @@ from sqlalchemy.orm import load_only
 from app.models.rule import Rule
 from app.models.category import Category
 from app.models.payee import Payee
-from app.models.transaction import Transaction, provider_category_text
+from app.models.transaction import CATEGORY_SOURCE_RULE, Transaction, provider_category_text
 
 from app.schemas.rule import (
     RuleCreate,
@@ -297,7 +297,7 @@ async def create_default_rules(
     category resolution — categories are matched by internal key across all
     language variants. ``commit=False`` leaves the rules in the caller's
     transaction, flushed. ``install_packs`` adds the rule packs of the
-    workspace's country (ADR 0100); the callers that seed a workspace being
+    workspace's country (ADR 0103); the callers that seed a workspace being
     created pass it.
     """
     # Scope category resolution to the target workspace so rules in a
@@ -337,7 +337,7 @@ async def create_default_rules(
         rules.append(rule)
 
     if install_packs and workspace_id is not None:
-        # The country's packs come with a new workspace (ADR 0100). Imported
+        # The country's packs come with a new workspace (ADR 0103). Imported
         # here: rule_packs imports this module.
         from app.services.rule_packs import install_default_packs
 
@@ -905,6 +905,9 @@ async def apply_rules_to_settled_transaction(
             and transaction.payee_id != synced_payee_id
         ),
     )
+    if preview.category_id != transaction.category_id:
+        transaction.category_source = preview.category_source
+        transaction.category_rule_id = preview.category_rule_id
     transaction.category_id = preview.category_id
     transaction.payee_id = preview.payee_id
     transaction.description = preview.description
@@ -1125,6 +1128,7 @@ async def apply_rules_to_transaction(
                 existing_payee_ids=existing_payees,
                 ignored_category_ids=transfer_unsafe_categories,
                 linkable_asset_ids=linkable_assets,
+                rule_id=rule.id,
             )
     # The row is still being written; the asset is recounted after the commit.
     asset_after = getattr(transaction, "asset_id", None)
@@ -1132,6 +1136,40 @@ async def apply_rules_to_transaction(
         from app.services import asset_contribution_service
 
         asset_contribution_service.mark_for_refresh(session, workspace_id, asset_after)
+
+
+def stamp_rule_category_origin(
+    transaction: Transaction,
+    rules: Iterable[Rule],
+    assignable_category_ids: Collection[uuid.UUID] | None = None,
+) -> None:
+    """Credit a category the rules suggested earlier to the rule that set it.
+
+    An import's review shows the category the rules suggest, and the row
+    lands with it already filled, so the rule pass on the new row has
+    nothing left to file and stamps nothing. The rule that filed it is the
+    first matching one whose `set_category` could be written, the same one
+    the suggestion came from; when it names this category, the row keeps it
+    as its origin (ADR 0103).
+    """
+    if transaction.category_id is None:
+        return
+    for rule in rules:
+        if not evaluate_conditions(rule.conditions_op, rule.conditions or [], transaction):
+            continue
+        for action in rule.actions or []:
+            if _rule_item_value(action, "op") != "set_category":
+                continue
+            try:
+                category_id = uuid.UUID(str(_rule_item_value(action, "value")))
+            except ValueError:
+                continue
+            if assignable_category_ids is not None and category_id not in assignable_category_ids:
+                continue
+            if category_id == transaction.category_id:
+                transaction.category_source = CATEGORY_SOURCE_RULE
+                transaction.category_rule_id = rule.id
+            return
 
 
 def _rule_effect_state(tx: Transaction) -> tuple:
@@ -1364,6 +1402,7 @@ async def apply_single_rule(
             existing_payee_ids=existing_payees,
             ignored_category_ids=transfer_unsafe_categories,
             linkable_asset_ids=linkable_assets,
+            rule_id=rule.id,
         )
         if tx.asset_id is not None and tx.asset_id != before[-1]:
             linked_assets.add(tx.asset_id)
@@ -1447,7 +1486,12 @@ async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int
                     existing_payee_ids=existing_payees,
                     ignored_category_ids=transfer_unsafe_categories,
                     linkable_asset_ids=linkable_assets,
+                    rule_id=rule.id,
                 )
+        if matched and tx.category_id is None and not tx.has_category_lines:
+            # The reset dropped the category and no rule filed it again.
+            tx.category_source = None
+            tx.category_rule_id = None
         if tx.asset_id is not None and tx.asset_id != before[-1]:
             linked_assets.add(tx.asset_id)
 

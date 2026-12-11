@@ -1286,7 +1286,14 @@
     "reimbursementLinked": "Associadas a reembolsos",
     "reimbursementAnchor": "Tem reembolsos",
     "reimbursementCounterpart": "É um reembolso",
-    "reimbursementUnlinked": "Sem associação"
+    "reimbursementUnlinked": "Sem associação",
+    "categoryOrigin": {
+      "rule": "Regra",
+      "ruleHint": "Categorizada pela regra “{{name}}”. Clique para abrir e editar.",
+      "ruleDeleted": "Regra eliminada",
+      "manual": "Manual",
+      "agent": "Agente"
+    }
   },
   "accounts": {
     "title": "Contas",
@@ -1639,6 +1646,8 @@
     "suggestTitle": "Sugerir orçamentos",
     "suggestDescription": "Limites propostos com base na sua média de gastos mensais nos últimos {{months}} meses.",
     "suggestPeriod": "Período",
+    "composition": "{{total}} = {{installments}} em prestações + {{average}} de média",
+    "suggestInstallmentsNote": "As prestações que vencem no mês somam-se à média do restante e contam no cartão.",
     "suggestMonths": "meses",
     "suggestSpent": "Gasto de {{amount}} no período",
     "suggestCreate": "Criar orçamentos",
@@ -1976,7 +1985,8 @@
     "activeHint": "Regra ativa. Clique para desativar",
     "inactiveHint": "Regra desativada. Clique para ativar",
     "linkAsset": "Ligar ao ativo",
-    "selectAsset": "Selecione um ativo"
+    "selectAsset": "Selecione um ativo",
+    "linkedRuleMissing": "Essa regra já não existe."
   },
   "categoryFallback": {
     "title": "Quando nenhuma regra se aplicar",
@@ -6065,5 +6075,20 @@
     "sparkLabel": "Gasto por mês, últimos 12 meses",
     "growingTitle": "Hábitos que mais cresceram",
     "growingNote": "Últimos 3 meses fechados contra os 3 anteriores."
+  },
+  "demo": {
+    "loginPrompt": "Quer dar uma vista de olhos primeiro?",
+    "loginLink": "Ver a demonstração",
+    "preparing": "A preparar a sua demonstração com dados de exemplo…",
+    "failure": {
+      "full": "A demonstração está cheia neste momento. Tente novamente daqui a pouco.",
+      "busy": "Foram abertas demasiadas demonstrações a partir daqui. Tente novamente dentro de uma hora.",
+      "unavailable": "A demonstração não está disponível neste momento."
+    },
+    "backToLogin": "Voltar ao início de sessão",
+    "bannerTitle": "Demonstração:",
+    "bannerText": "os dados são fictícios. O que alterar fica só consigo e é apagado em 24 horas.",
+    "restart": "Recomeçar",
+    "accountLabel": "Visitante da demonstração"
   }
 }

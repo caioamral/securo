@@ -1,4 +1,4 @@
-"""A new workspace starts with its country's rule packs (ADR 0100)."""
+"""A new workspace starts with its country's rule packs (ADR 0103)."""
 
 from types import SimpleNamespace
 

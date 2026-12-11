@@ -1283,7 +1283,14 @@
     "reimbursementLinked": "Visszatérítésekhez kapcsolva",
     "reimbursementAnchor": "Vannak visszatérítései",
     "reimbursementCounterpart": "Visszatérítés",
-    "reimbursementUnlinked": "Nincs kapcsolva"
+    "reimbursementUnlinked": "Nincs kapcsolva",
+    "categoryOrigin": {
+      "rule": "Szabály",
+      "ruleHint": "A(z) „{{name}}” szabály kategorizálta. Kattints a megnyitáshoz és szerkesztéshez.",
+      "ruleDeleted": "Szabály törölve",
+      "manual": "Kézi",
+      "agent": "Ügynök"
+    }
   },
   "accounts": {
     "title": "Számlák",
@@ -1634,6 +1641,8 @@
     "suggestTitle": "Költségkeretek javaslása",
     "suggestDescription": "Javasolt limitek az elmúlt {{months}} hónap átlagos havi kiadásaid alapján.",
     "suggestPeriod": "Időtartam",
+    "composition": "{{total}} = {{installments}} részlet + {{average}} átlag",
+    "suggestInstallmentsNote": "A hónapban esedékes részletek hozzáadódnak a többi kiadás átlagához, és kártyás költésnek számítanak.",
     "suggestMonths": "hó",
     "suggestSpent": "Kiadás az időszakban: {{amount}}",
     "suggestCreate": "Költségkeretek létrehozása",
@@ -1971,7 +1980,8 @@
     "activeHint": "A szabály aktív. Kattints a kikapcsoláshoz",
     "inactiveHint": "A szabály inaktív. Kattints a bekapcsoláshoz",
     "linkAsset": "Kapcsolás eszközhöz",
-    "selectAsset": "Válassz eszközt"
+    "selectAsset": "Válassz eszközt",
+    "linkedRuleMissing": "Ez a szabály már nem létezik."
   },
   "categoryFallback": {
     "title": "Ha egyik szabály sem illik",
@@ -6040,5 +6050,20 @@
     "sparkLabel": "Havi kiadás, az elmúlt 12 hónap",
     "growingTitle": "Legjobban növekvő szokások",
     "growingNote": "Az utolsó 3 lezárt hónap az előző 3-mal szemben."
+  },
+  "demo": {
+    "loginPrompt": "Előbb körülnéznél?",
+    "loginLink": "Demó kipróbálása",
+    "preparing": "A demó előkészítése mintaadatokkal…",
+    "failure": {
+      "full": "A demó most tele van. Próbáld újra egy kicsit később.",
+      "busy": "Innen túl sok demót indítottak. Próbáld újra egy óra múlva.",
+      "unavailable": "A demó most nem érhető el."
+    },
+    "backToLogin": "Vissza a bejelentkezéshez",
+    "bannerTitle": "Demó:",
+    "bannerText": "az adatok kitaláltak. A módosításaidat csak te látod, és 24 órán belül törlődnek.",
+    "restart": "Újrakezdés",
+    "accountLabel": "Demó látogató"
   }
 }
