@@ -75,6 +75,14 @@ class User(SQLAlchemyBaseUserTableUUID, Base):
         DateTime(timezone=True), nullable=True, default=None
     )
 
+    # A visitor of the public demo (ADR 0101): the account and its workspace
+    # are deleted at this moment. Null for every real account. Such an
+    # account has no password anyone knows and reaches only the routes
+    # `app.core.demo_guard` lets through.
+    demo_expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None, index=True
+    )
+
     preferences: Mapped[Optional[dict]] = mapped_column(
         JSON,
         default=lambda: {
@@ -104,6 +112,11 @@ class User(SQLAlchemyBaseUserTableUUID, Base):
         (#2093), as opposed to a person only invited to a workspace. Says so
         without handing out the reference itself."""
         return self.external_reference is not None
+
+    @property
+    def is_demo(self) -> bool:
+        """A throwaway account of the public demo (ADR 0101)."""
+        return self.demo_expires_at is not None
 
     @property
     def display_name(self) -> Optional[str]:

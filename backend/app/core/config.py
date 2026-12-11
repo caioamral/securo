@@ -399,6 +399,23 @@ class Settings(BaseSettings):
             raise ValueError(f"TRUSTED_PROXY_NETWORKS is not a list of networks: {exc}") from exc
         return value
 
+    # A public demonstration (ADR 0101): `/demo` hands each visitor a
+    # throwaway account and workspace filled with the same fictional data,
+    # with no sign-in. The account reaches only the everyday pages (no bank
+    # connections, imports, backups, agents, plugins, administration or
+    # account settings) and is deleted after DEMO_SESSION_HOURS. Off by
+    # default; nothing is mounted or scheduled while it is off.
+    demo_enabled: bool = False
+    # How long a visitor's demo lasts before it is deleted.
+    demo_session_hours: int = 24
+    # Demos alive at once on the instance; a new visitor past it is told to
+    # come back later instead of growing the database.
+    demo_max_sessions: int = 50
+    # New demos one address may start per hour.
+    demo_sessions_per_ip_per_hour: int = 5
+    # Changes one demo may make per hour (creating, editing, deleting).
+    demo_writes_per_hour: int = 300
+
     # Per-IP ceiling on the assistant chat endpoint, in requests per minute.
     # Every message spends provider tokens, so a public demo should keep it
     # low (for example 5); on a self-hosted instance one person uses, normal
