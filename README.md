@@ -98,6 +98,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-11 · [#75](https://github.com/caioamral/securo/pull/75) · Deploy guide: what the real migration taught.** The Render and Supabase guide now covers the 512 MB limit, switching the worker off while a backup is restored and the banks are connected one at a time, what to check when the instance runs out of memory or the health check times out at start, and what an MCP token is tied to. It also says plainly that a workspace can only be archived, not deleted.
+
 **2026-12-11 · [#74](https://github.com/caioamral/securo/pull/74) · Bank connections: a restored row the bank sends again under the same id is not added twice.** Some banks keep their transaction ids between connections, so after a restore the first read of the bank added a second copy of every restored row. The first read now takes the row that already holds the same id (keeping its category, notes and splits) before it looks for one with the same date, amount and text.
 
 **2026-12-11 · [#73](https://github.com/caioamral/securo/pull/73) · Bank connections: a sync that reads the first history of restored accounts reuses their rows.** After a restore, connecting the bank could add every restored transaction a second time when the first read of the bank was made by a sync (the first import timing out, or a retry) instead of the first import. The connection now remembers which restored accounts still wait for their first read, and that sync pairs the rows the same way the first import does, then forgets them.
