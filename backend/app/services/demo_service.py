@@ -160,11 +160,12 @@ _TEXTS: dict[str, dict[str, Any]] = {
 def _language(requested: Optional[str]) -> tuple[str, str, str, Decimal]:
     """(text key, stored language, currency, scale) for the language asked for.
 
-    Portuguese gets reais; anything else gets dollars, with the amounts scaled
-    to what the same life costs there.
+    The demo is Brazilian by default (reais, Portuguese): no language asked for
+    gets that. Only a visitor who explicitly asks for another language gets
+    English and dollars, with the amounts scaled to what the same life costs there.
     """
-    if requested and requested.lower().startswith("pt"):
-        return "pt", "pt-PT" if requested.lower() == "pt-pt" else "pt-BR", "BRL", Decimal("1")
+    if not requested or requested.lower().startswith("pt"):
+        return "pt", "pt-PT" if (requested or "").lower() == "pt-pt" else "pt-BR", "BRL", Decimal("1")
     return "en", "en", "USD", Decimal("0.4")
 
 
