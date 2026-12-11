@@ -225,7 +225,7 @@ async def test_two_restored_accounts_with_the_same_digits_are_left_alone(
 
     await _connect(
         session, test_workspace.id, test_user.id,
-        [AccountData(external_id="acc", name="A", type="checking", balance=Decimal("0"),
+        [AccountData(external_id="acc", name="C", type="checking", balance=Decimal("0"),
                      currency="BRL", masked_number="1234")],
     )
 
@@ -301,3 +301,30 @@ async def test_the_name_matches_only_where_neither_side_has_digits(
     assert by_name.external_id == "a" and by_name.connection_id is not None
     assert with_digits.connection_id is None
     assert len(await _accounts(session, test_workspace.id)) == 3
+
+
+@pytest.mark.asyncio
+async def test_the_name_breaks_a_tie_between_accounts_with_the_same_digits(
+    session: AsyncSession, test_user, test_workspace,
+):
+    """A bank's checking and investment accounts share digits: each takes its namesake."""
+    banking = _account(test_user.id, test_workspace.id, name="BTG Banking", masked_number="6824")
+    invest = _account(test_user.id, test_workspace.id, name="BTG Investimentos", masked_number="6824")
+    session.add_all([banking, invest])
+    await session.commit()
+
+    await _connect(
+        session, test_workspace.id, test_user.id,
+        [
+            AccountData(external_id="n-inv", name="BTG Investimentos", type="checking",
+                        balance=Decimal("0"), currency="BRL", masked_number="6824"),
+            AccountData(external_id="n-bank", name="btg  banking", type="checking",
+                        balance=Decimal("0"), currency="BRL", masked_number="6824"),
+        ],
+    )
+
+    await session.refresh(banking)
+    await session.refresh(invest)
+    assert banking.external_id == "n-bank" and banking.connection_id is not None
+    assert invest.external_id == "n-inv" and invest.connection_id is not None
+    assert len(await _accounts(session, test_workspace.id)) == 2
