@@ -98,6 +98,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-11 · [#68](https://github.com/caioamral/securo/pull/68) · Contributor rules: one rebuild command.** The pull request rules in `AGENTS.md` now give a single command to update and rebuild the local stack after any pull request, with no cases for migrations or the worker, since `docker compose up --build -d` already runs the migrations and recreates the worker. No change to the app.
+
 **2026-12-10 · [#69](https://github.com/caioamral/securo/pull/69) · Free hosting: publish only what was tried locally.** A merge no longer deploys to Render. The guide now has an update flow: try the change on the local install, download a backup when it brings a migration, publish with Render's Manual Deploy, and roll back from Render if something goes wrong.
 
 **2026-12-10 · [#68](https://github.com/caioamral/securo/pull/68) · Free hosting on Render + Supabase.** A `render.yaml` Blueprint puts Securo online on Render's free plan: one web service running the single-container image and a free Key Value as Redis, with the database and attachments in Supabase. A step-by-step guide in Portuguese, `docs/deploy-render-supabase.md`, covers what to click in each panel, the five values to paste, a Supabase schedule that keeps both awake, and the limits of the free plans. Open sign-up is off, and on Render the app takes its public address, and the MCP address shown to connect Claude, from the host.
