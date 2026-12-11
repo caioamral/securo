@@ -29,11 +29,11 @@ async def _account(session, user, workspace) -> Account:
     return account
 
 
-def _tx(user, workspace, account, description, amount="-10.00", category_id=None, days=0, **extra) -> Transaction:
+def _tx(user, workspace, account, description, amount="10.00", type_="debit", category_id=None, days=0, **extra) -> Transaction:
     return Transaction(
         id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, account_id=account.id,
         description=description, amount=Decimal(amount), currency="BRL", date=date(2026, 11, 1) + timedelta(days=days),
-        effective_date=date(2026, 11, 1) + timedelta(days=days), type="debit", status="posted",
+        effective_date=date(2026, 11, 1) + timedelta(days=days), type=type_, status="posted",
         category_id=category_id, source="manual", **extra,
     )
 
@@ -63,7 +63,7 @@ async def test_coverage_and_groups(client, session, test_user, test_workspace, a
     session.add_all(
         [_tx(test_user, test_workspace, account, "SUPERMERCADO KOCH", category_id=mercado.id, days=i) for i in range(3)]
         + [_tx(test_user, test_workspace, account, f"LOJAS CEM {i:02d}/06", days=i) for i in range(1, 5)]
-        + [_tx(test_user, test_workspace, account, "ESTAPAR CENTRO", amount="-8.00")]
+        + [_tx(test_user, test_workspace, account, "ESTAPAR CENTRO", amount="8.00")]
         + [_tx(test_user, test_workspace, account, "IGNORADA", is_ignored=True)]
     )
     await session.commit()
@@ -168,3 +168,43 @@ async def test_the_rules_step_reads_few_queries_on_a_large_history(session, test
     assert overview.total == 5000
     assert len(statements) <= 5
     assert elapsed < 1.0
+
+
+@pytest.mark.asyncio
+async def test_the_budget_step_splits_accounts_and_card(client, session, test_user, test_workspace, auth_headers):
+    from app.core.app_clock import app_today
+
+    checking = await _account(session, test_user, test_workspace)
+    card = Account(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Cartão",
+        type="credit_card", balance=Decimal("0"), currency="BRL",
+    )
+    session.add(card)
+    mercado = await _category(session, test_workspace, "Mercado")
+    moradia = await _category(session, test_workspace, "Moradia")
+    last_month = (app_today().replace(day=1) - timedelta(days=1)).replace(day=10)
+
+    def on(account, description, amount, category, type_="debit"):
+        tx = _tx(test_user, test_workspace, account, description, amount=amount, type_=type_, category_id=category)
+        tx.date = tx.effective_date = last_month
+        return tx
+
+    session.add_all([
+        on(card, "SUPERMERCADO", "300.00", mercado.id),
+        on(checking, "SUPERMERCADO", "100.00", mercado.id),
+        on(checking, "ALUGUEL", "1500.00", moradia.id),
+        on(checking, "SALARIO", "3000.00", None, type_="credit"),
+    ])
+    await session.commit()
+
+    body = (await client.get("/api/onboarding/trail/budget", headers=auth_headers)).json()
+
+    lines = {line["name"]: line for line in body["lines"]}
+    grocery = lines["Mercado"]
+    assert grocery["flexible"] is True
+    assert Decimal(grocery["card_share"]) == Decimal("0.75")
+    assert Decimal(grocery["accounts_amount"]) + Decimal(grocery["card_amount"]) == Decimal(grocery["suggested"])
+    assert lines["Moradia"]["flexible"] is False
+    # Flexible lines first.
+    assert body["lines"][0]["name"] == "Mercado"
+    assert Decimal(body["average_income"]) * body["months_analyzed"] == pytest.approx(Decimal("3000"), abs=Decimal("2"))

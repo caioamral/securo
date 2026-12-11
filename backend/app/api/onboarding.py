@@ -183,3 +183,38 @@ async def mark_trail(
     """A trail step that leaves no row of its own is done, or the trail is
     dismissed. The first time is kept."""
     return TrailMarks(marks=await onboarding_trail_service.mark(session, ctx.workspace, what))
+
+
+class TrailBudgetLine(BaseModel):
+    category_id: uuid.UUID
+    name: str
+    icon: str
+    color: str
+    suggested: Decimal
+    card_share: Decimal
+    accounts_amount: Decimal
+    card_amount: Decimal
+    flexible: bool
+    existing_budget: bool
+
+
+class TrailBudget(BaseModel):
+    month: str
+    months_analyzed: int
+    average_income: Optional[Decimal] = None
+    lines: list[TrailBudgetLine]
+
+
+@router.get("/trail/budget", response_model=TrailBudget)
+async def read_trail_budget(
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """The budget step: each category's suggestion, accounts and card apart."""
+    proposal = await onboarding_trail_service.budget_proposal(session, ctx.workspace.id, ctx.user_id)
+    return TrailBudget(
+        month=proposal.month,
+        months_analyzed=proposal.months_analyzed,
+        average_income=proposal.average_income,
+        lines=[TrailBudgetLine(**line.__dict__) for line in proposal.lines],
+    )
