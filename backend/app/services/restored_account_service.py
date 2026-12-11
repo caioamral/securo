@@ -8,8 +8,8 @@ more beside the restored one.
 
 When a new connection is created, each account it reports takes the restored
 account it is, instead of a new row, when exactly one matches: same type and
-currency, and the same last four digits (or, when neither side has digits, the
-same name). Anything less than one-to-one creates the account as before: a
+currency, and the same last four digits (the same name too, when several
+accounts share the digits) or, when neither side has digits, the same name. Anything less than one-to-one creates the account as before: a
 duplicate is visible and can be deleted, a wrong merge mixes two histories.
 
 The first import of a taken account then reuses the restored rows the provider
@@ -95,6 +95,15 @@ async def restored_accounts_for(
         lambda a: (a.type, a.currency, a.masked_number) if a.masked_number else None,
         lambda a: (a.type, a.currency, a.masked_number) if a.masked_number else None,
     )
+    # Two accounts that share their last digits (a bank's checking and
+    # investment accounts often do) tie on the number: the same name breaks it.
+    taken = {account.id for account in pairs.values()}
+    pairs.update(_pair_once(
+        [a for a in accounts if a.external_id not in pairs and a.masked_number],
+        [a for a in restored if a.id not in taken and a.masked_number],
+        lambda a: (a.type, a.currency, a.masked_number, _text(a.name)) if _text(a.name) else None,
+        lambda a: (a.type, a.currency, a.masked_number, _text(a.name)) if _text(a.name) else None,
+    ))
     # By name only where neither side has digits: an account whose number is
     # known is matched by it or not at all.
     taken = {account.id for account in pairs.values()}
