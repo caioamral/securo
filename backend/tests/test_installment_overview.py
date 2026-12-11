@@ -83,6 +83,36 @@ async def test_installments_that_a_bank_describes_differently_stay_one_purchase(
 
 
 @pytest.mark.asyncio
+async def test_a_purchase_the_bank_renamed_midway_is_not_counted_twice(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    bought = date(2026, 9, 10)
+    # Installments 1 and 2 print the venue, the 3rd the merchant's company name.
+    session.add(_parcel(user_id, ws, card, "Punta Caio & Shay ", "1140.76", 1, 12, date(2026, 9, 10), bought))
+    session.add(_parcel(user_id, ws, card, "Punta Caio & Shay", "1140.76", 2, 12, date(2026, 10, 13), bought))
+    session.add(_parcel(user_id, ws, card, "DECOLAR COM LTDA", "1140.76", 3, 12, date(2026, 11, 10), bought))
+    await session.commit()
+
+    overview = await installment_overview(session, ws.id, reference_date=TODAY)
+
+    [purchase] = overview.purchases
+    assert (purchase.paid_installments, purchase.total_installments) == (3, 12)
+    assert purchase.remaining_amount == Decimal("1140.76") * 9
+
+
+@pytest.mark.asyncio
+async def test_two_shops_with_the_same_count_and_price_on_one_day_stay_two_purchases(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    # Both are installment 2 of 12: the same number twice means two purchases.
+    session.add(_parcel(user_id, ws, card, "PADARIA CENTRAL", "100.00", 2, 12, date(2026, 12, 1), date(2026, 11, 1)))
+    session.add(_parcel(user_id, ws, card, "LIVRARIA CULTURA", "100.00", 2, 12, date(2026, 12, 1), date(2026, 11, 1)))
+    await session.commit()
+
+    purchases = (await installment_overview(session, ws.id, reference_date=TODAY)).purchases
+
+    assert len(purchases) == 2
+
+
+@pytest.mark.asyncio
 async def test_the_same_brand_bought_in_two_different_months_stays_two_purchases(session):
     user_id, ws, card, _ = await _card_workspace(session)
     session.add(_parcel(user_id, ws, card, "APPLE.COM/BR", "133.25", 5, 12, date(2026, 12, 5), date(2026, 8, 5)))
