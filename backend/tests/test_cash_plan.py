@@ -52,6 +52,19 @@ def _card_tx(user_id, ws, card, description, amount, charged_on, **kw):
     return tx
 
 
+def _monthly(day, count):
+    """The last `count` monthly dates on `day` (up to the 28th), the latest the most recent one up to today.
+
+    A month back from today clamps at the end of the month (the 31st becomes the 30th, then the
+    31st again) and blurs the day. A fixed day keeps the series steady, and its next date is
+    always still ahead.
+    """
+    latest = TODAY.replace(day=day)
+    if latest > TODAY:
+        latest = add_months(latest, -1)
+    return [add_months(latest, -k) for k in range(count)]
+
+
 @pytest.mark.asyncio
 async def test_the_money_available_leaves_card_debt_out(session):
     user_id, ws, checking, savings, card = await _workspace(session)
@@ -75,9 +88,9 @@ async def test_a_future_bill_adds_installments_subscriptions_and_typical_spendin
     # An installment purchase, 2 of 6 charged: the rest are projected.
     session.add(_card_tx(user_id, ws, card, "MAGAZINE 1/6", "300.00", add_months(TODAY, -1) - timedelta(days=1)))
     session.add(_card_tx(user_id, ws, card, "MAGAZINE 2/6", "300.00", TODAY - timedelta(days=1)))
-    # A subscription billed every month.
-    for n in range(1, 5):
-        session.add(_card_tx(user_id, ws, card, "NETFLIX.COM", "44.90", add_months(TODAY, -n) + timedelta(days=1)))
+    # A subscription billed every month, on the 15th.
+    for charged_on in _monthly(15, 4):
+        session.add(_card_tx(user_id, ws, card, "NETFLIX.COM", "44.90", charged_on))
     # Everyday spending, 900 in the window.
     for n in range(1, 4):
         session.add(_card_tx(user_id, ws, card, f"PADARIA {n}", "300.00", TODAY - timedelta(days=10 * n)))
@@ -136,8 +149,8 @@ async def test_a_card_without_cycle_days_is_billed_on_an_assumed_cycle(session):
 @pytest.mark.asyncio
 async def test_a_monthly_paycheck_enters_the_months_ahead(session):
     user_id, ws, checking, _, _ = await _workspace(session)
-    for n in range(1, 5):
-        session.add(_tx(user_id, ws, checking, "ACME LTDA SALARIO", "10000.00", add_months(TODAY, -n), type="credit"))
+    for paid_on in _monthly(15, 4):
+        session.add(_tx(user_id, ws, checking, "ACME LTDA SALARIO", "10000.00", paid_on, type="credit"))
     await session.commit()
 
     plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
@@ -350,7 +363,9 @@ async def test_the_budget_is_what_the_accounts_pay_and_the_card_is_estimated(ses
 
     [line] = plan.months[0].budget_lines
     assert line.actual == Decimal("50.00")
-    assert all(m.budget_spending > 0 for m in plan.months)
+    # The current month plans what is left of it: nothing on its last day.
+    assert plan.months[0].budget_spending >= 0
+    assert all(m.budget_spending > 0 for m in plan.months[1:])
     assert plan.months[2].budget_spending == Decimal("900.00")
     # The card's bill counts what is usually bought on it, budgeted or not.
     full_cycle = [b for b in plan.bills if b.due_date >= add_months(MONTH, 3)]
@@ -364,9 +379,10 @@ async def test_a_budgets_card_part_goes_to_the_bills_and_leaves_the_accounts(ses
     groceries = _category(user_id, ws, "Groceries")
     fuel = _category(user_id, ws, "Fuel")
     session.add_all([groceries, fuel])
+    # Counted back from the first of the month, so they stay in earlier months whatever day the test runs.
     for n in (10, 40):
-        session.add(_card_tx(user_id, ws, card, f"MARKET {n}", f"{140 + n}.00", TODAY - timedelta(days=n), category_id=groceries.id))
-        session.add(_card_tx(user_id, ws, card, f"GAS {n}", f"{60 + n}.00", TODAY - timedelta(days=n), category_id=fuel.id))
+        session.add(_card_tx(user_id, ws, card, f"MARKET {n}", f"{140 + n}.00", MONTH - timedelta(days=n), category_id=groceries.id))
+        session.add(_card_tx(user_id, ws, card, f"GAS {n}", f"{60 + n}.00", MONTH - timedelta(days=n), category_id=fuel.id))
     session.add(_card_tx(user_id, ws, card, "MARKET NOW", "100.00", MONTH, category_id=groceries.id))
     session.add(_tx(user_id, ws, checking, "FAIR", "50.00", MONTH, category_id=groceries.id))
     session.add(_budget(user_id, ws, groceries, "900.00", card="600.00"))
@@ -637,8 +653,9 @@ async def test_each_month_reads_as_a_cash_sheet(session):
         session.add(_tx(user_id, ws, checking, f"MARKET {n}", f"{100 + n}.00", TODAY - timedelta(days=n), category_id=food.id))
         session.add(_card_tx(user_id, ws, card, f"BAKERY {n}", f"{100 + n}.00", TODAY - timedelta(days=n), category_id=food.id))
     # Spending outside the budget, from the account.
+    # From the first of the month back: none of them lands in this month.
     for n in (15, 45, 75):
-        session.add(_tx(user_id, ws, checking, f"SHOP {n}", "90.00", TODAY - timedelta(days=n)))
+        session.add(_tx(user_id, ws, checking, f"SHOP {n}", "90.00", MONTH - timedelta(days=n)))
     session.add(
         RecurringTransaction(
             id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, account_id=checking.id, category_id=homes.id,
