@@ -29,8 +29,18 @@ from app.services.rule_service import existing_rule_names
 PACKS_DIR = Path(__file__).resolve().parent.parent / "data" / "rule_packs"
 
 #: The built-in packs, in the order they are listed. Each one is
-#: `PACKS_DIR/<name>.json` with the manifest id `securo/rules-<name>`.
-PACK_FILES = ("br", "us", "eu", "gb")
+#: `PACKS_DIR/<name>.json` with the manifest id `securo/rules-<name>` (an
+#: underscore in the file name is a dash in the id).
+PACK_FILES = ("br", "br_merchants", "us", "eu", "gb")
+
+#: The packs a new workspace starts with, by the language it is created in
+#: (ADR 0103). A language with no country of its own gets none.
+DEFAULT_PACKS_BY_LANGUAGE: dict[str, tuple[str, ...]] = {
+    "pt-br": ("BR", "BR_MERCHANTS"),
+    "pt": ("BR", "BR_MERCHANTS"),
+    "en-us": ("US",),
+    "en-gb": ("GB",),
+}
 
 
 @dataclass(frozen=True)
@@ -59,8 +69,10 @@ class RulePack:
 
     @property
     def flag(self) -> str:
-        """The regional-indicator flag for the code (EU has one too)."""
-        return "".join(chr(0x1F1E6 + ord(letter) - ord("A")) for letter in self.code)
+        """The regional-indicator flag for the country the code starts with
+        (EU has one too): `BR_MERCHANTS` shows Brazil's."""
+        country = self.code.split("_", 1)[0]
+        return "".join(chr(0x1F1E6 + ord(letter) - ord("A")) for letter in country)
 
 
 def load_pack(path: Path) -> RulePack:
@@ -81,6 +93,35 @@ def get_pack(code: str) -> RulePack | None:
 
 
 # --- Installing, listing and removing ----------------------------------------------
+
+
+def default_packs_for(lang: str | None) -> tuple[str, ...]:
+    """The packs a workspace created in `lang` starts with."""
+    tag = (lang or "").replace("_", "-").lower()
+    return DEFAULT_PACKS_BY_LANGUAGE.get(tag, ())
+
+
+async def install_default_packs(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    user_id: uuid.UUID,
+    lang: str | None,
+) -> int:
+    """Install the packs a new workspace starts with, in the caller's
+    transaction (flushed, not committed). Their rules map to the default
+    categories, which the caller has already created; a rule whose category
+    is missing is skipped. Returns how many rules were created."""
+    created = 0
+    for code in default_packs_for(lang):
+        pack = get_pack(code)
+        if pack is None:
+            continue
+        plan = await sync.plan_sync(session, workspace_id, pack.source, pack.manifest, lang=lang or "en")
+        result = await sync.apply_sync(
+            session, workspace_id, user_id, pack.source, pack.manifest, plan.token, lang=lang or "en"
+        )
+        created += len(result.created[sync.RULES])
+    return created
 
 
 @dataclass(frozen=True)

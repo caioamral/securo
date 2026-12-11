@@ -593,7 +593,7 @@ async def _get_or_create_oidc_user(
     db_session.add(wallet)
     await db_session.commit()
     await create_default_categories(db_session, user.id, "en", workspace_id=workspace.id)
-    await create_default_rules(db_session, user.id, "en", workspace_id=workspace.id)
+    await create_default_rules(db_session, user.id, "en", workspace_id=workspace.id, install_packs=True)
     await _sync_oidc_roles(user, merged, db_session)
     await db_session.commit()
     await db_session.refresh(user)
