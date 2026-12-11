@@ -1,4 +1,4 @@
-"""The guided trail of a new workspace's first steps (ADR 0101).
+"""The guided trail of a new workspace's first steps (ADR 0104).
 
 Five steps in a fixed order: bring the transactions in, review what the
 rules did, create the suggested budget, see the recurring charges, add the

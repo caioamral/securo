@@ -42,7 +42,11 @@ from app.core.shared_scope import (
     invited_group_member_ids,
     viewer_member_predicate,
 )
-from app.models.transaction import USER_EDITED_KEY, Transaction
+from app.models.transaction import (
+    CATEGORY_SOURCE_MANUAL,
+    USER_EDITED_KEY,
+    Transaction,
+)
 from app.models.reimbursement_allocation import ReimbursementAllocation
 from app.models.transaction_attachment import TransactionAttachment
 from app.models.account import Account
@@ -1815,6 +1819,10 @@ async def create_transaction(
         workspace_id=workspace_id,
         account_id=data.account_id,
         category_id=data.category_id,  # use provided category if given
+        # A category or split given here is the person's (ADR 0100).
+        category_source=(
+            CATEGORY_SOURCE_MANUAL if data.category_id or splits_by_category else None
+        ),
         payee_id=data.payee_id,
         external_id=data.external_id,
         description=data.description,
@@ -1953,6 +1961,9 @@ async def create_installment_series(
             workspace_id=workspace_id,
             account_id=base.account_id,
             category_id=base.category_id,
+            category_source=(
+                CATEGORY_SOURCE_MANUAL if base.category_id or splits_by_category else None
+            ),
             payee_id=base.payee_id,
             description=base.description,
             amount=base.amount,
@@ -2624,6 +2635,10 @@ async def _apply_update_to_row(
     account_inputs_changed = money_inputs_changed or (
         "date" in update_data and update_data["date"] != tx.date
     )
+    if "category_id" in update_data and update_data["category_id"] != tx.category_id:
+        # A category the person picks replaces whatever filed the row (ADR 0100).
+        tx.category_source = CATEGORY_SOURCE_MANUAL if update_data["category_id"] else None
+        tx.category_rule_id = None
     fx_keys = {"amount_primary", "fx_rate_used"}
     for key, value in update_data.items():
         if key in fx_keys:
@@ -2720,6 +2735,8 @@ async def _apply_update_to_row(
                 requested_cascade_fields -= {"amount", "date"}
             if should_cascade_category:
                 paired_tx.category_id = tx.category_id
+                paired_tx.category_source = tx.category_source
+                paired_tx.category_rule_id = tx.category_rule_id
             # When the user typed both amounts, neither is a conversion of the
             # other: correcting one leg leaves the amount that actually landed
             # on the other account untouched. Re-converting here would throw
@@ -3129,6 +3146,8 @@ async def update_transaction(
         await session.flush()
         for row in rows:
             await category_line_service.replace_lines(session, row, lines_payload)
+            row.category_source = CATEGORY_SOURCE_MANUAL
+            row.category_rule_id = None
     elif {"type", "account_id"} & update_data.keys():
         # Every split installment the edit reached, not only the one opened.
         await session.flush()
@@ -3218,8 +3237,12 @@ async def bulk_update_category(
     *,
     only_uncategorized: bool = False,
     commit: bool = True,
+    category_source: str = CATEGORY_SOURCE_MANUAL,
 ) -> int:
     """Set one category on these transactions.
+
+    `category_source` says who filed them (ADR 0100): the person by default,
+    the fallback agent when it files on its own.
 
     `only_uncategorized` is for a category nobody typed (ADR 0076): it writes
     only rows still without a category, not a transfer leg and not ignored, checked in
@@ -3275,7 +3298,13 @@ async def bulk_update_category(
     for row in held:
         _mark_user_edited_hold(row, {"category_id": category_id})
     result = await session.execute(
-        update(Transaction).where(*target).values(category_id=category_id)
+        update(Transaction)
+        .where(*target)
+        .values(
+            category_id=category_id,
+            category_source=category_source if category_id is not None else None,
+            category_rule_id=None,
+        )
     )
     if commit:
         await session.commit()

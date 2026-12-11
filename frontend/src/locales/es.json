@@ -1287,7 +1287,14 @@
     "reimbursementLinked": "Vinculadas a reembolsos",
     "reimbursementAnchor": "Tiene reembolsos",
     "reimbursementCounterpart": "Es un reembolso",
-    "reimbursementUnlinked": "Sin vincular"
+    "reimbursementUnlinked": "Sin vincular",
+    "categoryOrigin": {
+      "rule": "Regla",
+      "ruleHint": "Categorizada por la regla “{{name}}”. Haz clic para abrirla y editarla.",
+      "ruleDeleted": "Regla eliminada",
+      "manual": "Manual",
+      "agent": "Agente"
+    }
   },
   "accounts": {
     "title": "Cuentas",
@@ -1640,6 +1647,8 @@
     "suggestTitle": "Sugerir presupuestos",
     "suggestDescription": "Límites propuestos según tu gasto mensual medio de los últimos {{months}} meses.",
     "suggestPeriod": "Período",
+    "composition": "{{total}} = {{installments}} en cuotas + {{average}} de promedio",
+    "suggestInstallmentsNote": "Las cuotas que vencen en el mes se suman al promedio del resto y cuentan en la tarjeta.",
     "suggestMonths": "meses",
     "suggestSpent": "Gastado {{amount}} en el período",
     "suggestCreate": "Crear presupuestos",
@@ -1977,7 +1986,8 @@
     "activeHint": "Regla activa. Haz clic para desactivarla",
     "inactiveHint": "Regla inactiva. Haz clic para activarla",
     "linkAsset": "Vincular al activo",
-    "selectAsset": "Selecciona un activo"
+    "selectAsset": "Selecciona un activo",
+    "linkedRuleMissing": "Esa regla ya no existe."
   },
   "categoryFallback": {
     "title": "Cuando ninguna regla coincida",
@@ -6207,5 +6217,20 @@
     "sparkLabel": "Gasto por mes, últimos 12 meses",
     "growingTitle": "Hábitos que más crecieron",
     "growingNote": "Últimos 3 meses cerrados frente a los 3 anteriores."
+  },
+  "demo": {
+    "loginPrompt": "¿Quieres echar un vistazo primero?",
+    "loginLink": "Ver la demo",
+    "preparing": "Preparando tu demo con datos de ejemplo…",
+    "failure": {
+      "full": "La demo está llena ahora mismo. Inténtalo de nuevo en un rato.",
+      "busy": "Se abrieron demasiadas demos desde aquí. Inténtalo de nuevo en una hora.",
+      "unavailable": "La demo no está disponible ahora mismo."
+    },
+    "backToLogin": "Volver a iniciar sesión",
+    "bannerTitle": "Demo:",
+    "bannerText": "los datos son ficticios. Lo que cambies queda solo para ti y se borra en 24 horas.",
+    "restart": "Empezar de nuevo",
+    "accountLabel": "Visitante de la demo"
   }
 }

@@ -1,7 +1,7 @@
 import type { GettingStartedProgress } from '@/types'
 
 /**
- * The guided trail after the first-run conversation (ADR 0101): five steps
+ * The guided trail after the first-run conversation (ADR 0104): five steps
  * in a fixed order, each using what the one before left behind.
  */
 export const TRAIL_STEPS = ['transactions', 'rules', 'budget', 'insight', 'assets'] as const

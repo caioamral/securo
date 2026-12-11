@@ -1,4 +1,4 @@
-"""The guided trail after the first-run conversation (ADR 0101)."""
+"""The guided trail after the first-run conversation (ADR 0104)."""
 
 import time
 import uuid

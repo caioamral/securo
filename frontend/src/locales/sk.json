@@ -1337,7 +1337,14 @@
     "reimbursementLinked": "Prepojené s náhradami",
     "reimbursementAnchor": "Má náhrady",
     "reimbursementCounterpart": "Je náhradou",
-    "reimbursementUnlinked": "Neprepojené"
+    "reimbursementUnlinked": "Neprepojené",
+    "categoryOrigin": {
+      "rule": "Pravidlo",
+      "ruleHint": "Zaradené pravidlom „{{name}}“. Kliknutím ho otvoríte a upravíte.",
+      "ruleDeleted": "Pravidlo odstránené",
+      "manual": "Ručne",
+      "agent": "Agent"
+    }
   },
   "accounts": {
     "title": "Účty",
@@ -1704,6 +1711,8 @@
     "suggestTitle": "Navrhnúť rozpočty",
     "suggestDescription": "Navrhnuté limity na základe vášho priemerného mesačného výdavku za posledné {{months}} mesiace.",
     "suggestPeriod": "Obdobie",
+    "composition": "{{total}} = {{installments}} splátok + {{average}} priemer",
+    "suggestInstallmentsNote": "Splátky splatné v mesiaci sa pripočítajú k priemeru ostatných výdavkov a počítajú sa na kartu.",
     "suggestMonths": "mesiacov",
     "suggestSpent": "Vynaložené za obdobie: {{amount}}",
     "suggestCreate": "Vytvoriť rozpočty",
@@ -2075,7 +2084,8 @@
     "activeHint": "Pravidlo je aktívne. Kliknutím ho vypnete",
     "inactiveHint": "Pravidlo je neaktívne. Kliknutím ho zapnete",
     "linkAsset": "Prepojiť s aktívom",
-    "selectAsset": "Vyberte aktívum"
+    "selectAsset": "Vyberte aktívum",
+    "linkedRuleMissing": "Toto pravidlo už neexistuje."
   },
   "categoryFallback": {
     "title": "Keď žiadne pravidlo nesedí",
@@ -6397,5 +6407,20 @@
     "sparkLabel": "Výdavky za mesiac, posledných 12 mesiacov",
     "growingTitle": "Zvyky, ktoré najviac vzrástli",
     "growingNote": "Posledné 3 uzavreté mesiace oproti 3 predchádzajúcim."
+  },
+  "demo": {
+    "loginPrompt": "Chcete sa najprv poobzerať?",
+    "loginLink": "Vyskúšať demo",
+    "preparing": "Pripravujeme vaše demo s ukážkovými údajmi…",
+    "failure": {
+      "full": "Demo je teraz plné. Skúste to o chvíľu znova.",
+      "busy": "Odtiaľto sa spustilo priveľa dem. Skúste to znova o hodinu.",
+      "unavailable": "Demo teraz nie je k dispozícii."
+    },
+    "backToLogin": "Späť na prihlásenie",
+    "bannerTitle": "Demo:",
+    "bannerText": "údaje sú vymyslené. Vaše zmeny vidíte len vy a do 24 hodín sa vymažú.",
+    "restart": "Začať odznova",
+    "accountLabel": "Návštevník dema"
   }
 }

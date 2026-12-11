@@ -34,7 +34,7 @@ PACKS_DIR = Path(__file__).resolve().parent.parent / "data" / "rule_packs"
 PACK_FILES = ("br", "br_merchants", "us", "eu", "gb")
 
 #: The packs a new workspace starts with, by the language it is created in
-#: (ADR 0100). A language with no country of its own gets none.
+#: (ADR 0103). A language with no country of its own gets none.
 DEFAULT_PACKS_BY_LANGUAGE: dict[str, tuple[str, ...]] = {
     "pt-br": ("BR", "BR_MERCHANTS"),
     "pt": ("BR", "BR_MERCHANTS"),

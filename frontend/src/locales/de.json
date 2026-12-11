@@ -1283,7 +1283,14 @@
     "reimbursementLinked": "Mit Erstattungen verknüpft",
     "reimbursementAnchor": "Hat Erstattungen",
     "reimbursementCounterpart": "Ist eine Erstattung",
-    "reimbursementUnlinked": "Nicht verknüpft"
+    "reimbursementUnlinked": "Nicht verknüpft",
+    "categoryOrigin": {
+      "rule": "Regel",
+      "ruleHint": "Von der Regel „{{name}}“ kategorisiert. Klicken, um sie zu öffnen und zu bearbeiten.",
+      "ruleDeleted": "Regel gelöscht",
+      "manual": "Manuell",
+      "agent": "Agent"
+    }
   },
   "accounts": {
     "title": "Konten",
@@ -1635,6 +1642,8 @@
     "suggestTitle": "Budgets vorschlagen",
     "suggestDescription": "Vorgeschlagene Limits auf Basis deines durchschnittlichen monatlichen Verbrauchs der letzten {{months}} Monate.",
     "suggestPeriod": "Zeitraum",
+    "composition": "{{total}} = {{installments}} Raten + {{average}} Durchschnitt",
+    "suggestInstallmentsNote": "Im Monat fällige Raten werden zum Durchschnitt der übrigen Ausgaben addiert und der Karte zugerechnet.",
     "suggestMonths": "Monate",
     "suggestSpent": "Ausgegeben im Zeitraum: {{amount}}",
     "suggestCreate": "Budgets erstellen",
@@ -1972,7 +1981,8 @@
     "activeHint": "Regel aktiv. Klicken zum Deaktivieren",
     "inactiveHint": "Regel inaktiv. Klicken zum Aktivieren",
     "linkAsset": "Mit Vermögenswert verknüpfen",
-    "selectAsset": "Vermögenswert wählen"
+    "selectAsset": "Vermögenswert wählen",
+    "linkedRuleMissing": "Diese Regel gibt es nicht mehr."
   },
   "categoryFallback": {
     "title": "Wenn keine Regel greift",
@@ -6182,5 +6192,20 @@
     "sparkLabel": "Ausgaben pro Monat, letzte 12 Monate",
     "growingTitle": "Am stärksten gewachsene Gewohnheiten",
     "growingNote": "Letzte 3 volle Monate gegenüber den 3 davor."
+  },
+  "demo": {
+    "loginPrompt": "Erst einmal umsehen?",
+    "loginLink": "Demo ausprobieren",
+    "preparing": "Deine Demo mit Beispieldaten wird vorbereitet…",
+    "failure": {
+      "full": "Die Demo ist gerade voll. Versuche es gleich noch einmal.",
+      "busy": "Von hier wurden zu viele Demos gestartet. Versuche es in einer Stunde erneut.",
+      "unavailable": "Die Demo ist gerade nicht verfügbar."
+    },
+    "backToLogin": "Zurück zur Anmeldung",
+    "bannerTitle": "Demo:",
+    "bannerText": "die Daten sind erfunden. Deine Änderungen siehst nur du, und sie werden nach 24 Stunden gelöscht.",
+    "restart": "Neu beginnen",
+    "accountLabel": "Demo-Besucher"
   }
 }

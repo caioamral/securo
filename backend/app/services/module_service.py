@@ -201,9 +201,28 @@ class AccountModuleLimitProvider:
         return frozenset(current & allowed)
 
 
+class DemoWorkspaceProvider:
+    """Layer 3 — a public demo's workspace (ADR 0101).
+
+    Reads only `is_demo` on the workspace row. Restricts only: a visitor
+    imports nothing and issues no invoices, whatever the kind would show.
+    """
+
+    #: What a demo never shows.
+    WITHHELD: frozenset[ModuleId] = frozenset({ModuleId.IMPORT, ModuleId.INVOICES})
+
+    def apply(
+        self, current: frozenset[ModuleId], workspace: Workspace
+    ) -> Optional[frozenset[ModuleId]]:
+        if not getattr(workspace, "is_demo", False):
+            return None
+        return frozenset(current - self.WITHHELD)
+
+
 DEFAULT_PROVIDERS: Sequence[ModuleProvider] = (
     WorkspaceOverrideProvider(),
     AccountModuleLimitProvider(),
+    DemoWorkspaceProvider(),
     SupplementalProvider(),
 )
 

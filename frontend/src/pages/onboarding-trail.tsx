@@ -44,7 +44,7 @@ import type { GettingStartedProgress, TrailBudget } from '@/types'
 const PROGRESS_KEY = ['dashboard', 'getting-started']
 
 /**
- * The guided trail after the first-run conversation (ADR 0101): bring the
+ * The guided trail after the first-run conversation (ADR 0104): bring the
  * transactions in, review what the rules did, create the suggested budget,
  * see the recurring charges, add the assets. Each step reads only its own
  * data and the next one is fetched while this one is open.

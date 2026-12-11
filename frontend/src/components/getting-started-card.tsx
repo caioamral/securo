@@ -57,7 +57,7 @@ export function GettingStartedCard() {
 
   if (!active || !progress || !user) return null
 
-  // The guided trail comes first while it is open (ADR 0101): one card to
+  // The guided trail comes first while it is open (ADR 0104): one card to
   // pick it up at the step left open.
   if (trailOpen(progress)) return <TrailResumeCard progress={progress} />
 

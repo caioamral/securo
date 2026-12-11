@@ -1326,7 +1326,14 @@
     "reimbursementLinked": "Powiązane ze zwrotami",
     "reimbursementAnchor": "Ma zwroty",
     "reimbursementCounterpart": "Jest zwrotem",
-    "reimbursementUnlinked": "Niepowiązane"
+    "reimbursementUnlinked": "Niepowiązane",
+    "categoryOrigin": {
+      "rule": "Reguła",
+      "ruleHint": "Skategoryzowane przez regułę „{{name}}”. Kliknij, aby ją otworzyć i edytować.",
+      "ruleDeleted": "Reguła usunięta",
+      "manual": "Ręcznie",
+      "agent": "Agent"
+    }
   },
   "accounts": {
     "title": "Konta",
@@ -1689,6 +1696,8 @@
     "suggestTitle": "Sugeruj budżety",
     "suggestDescription": "Proponowane limity na podstawie średnich miesięcznych wydatków z ostatnich {{months}} miesięcy.",
     "suggestPeriod": "Okres",
+    "composition": "{{total}} = {{installments}} rat + {{average}} średniej",
+    "suggestInstallmentsNote": "Raty płatne w miesiącu dodajemy do średniej z pozostałych wydatków i liczymy na karcie.",
     "suggestMonths": "mies.",
     "suggestSpent": "Wydatki w okresie: {{amount}}",
     "suggestCreate": "Utwórz budżety",
@@ -2054,7 +2063,8 @@
     "activeHint": "Reguła aktywna. Kliknij, aby ją wyłączyć",
     "inactiveHint": "Reguła nieaktywna. Kliknij, aby ją włączyć",
     "linkAsset": "Powiąż ze składnikiem",
-    "selectAsset": "Wybierz składnik"
+    "selectAsset": "Wybierz składnik",
+    "linkedRuleMissing": "Ta reguła już nie istnieje."
   },
   "categoryFallback": {
     "title": "Gdy żadna reguła nie pasuje",
@@ -6363,5 +6373,20 @@
     "sparkLabel": "Wydatki miesięcznie, ostatnie 12 miesięcy",
     "growingTitle": "Nawyki, które urosły najbardziej",
     "growingNote": "Ostatnie 3 pełne miesiące wobec 3 poprzednich."
+  },
+  "demo": {
+    "loginPrompt": "Chcesz najpierw się rozejrzeć?",
+    "loginLink": "Wypróbuj demo",
+    "preparing": "Przygotowujemy Twoje demo z przykładowymi danymi…",
+    "failure": {
+      "full": "Demo jest teraz pełne. Spróbuj ponownie za chwilę.",
+      "busy": "Uruchomiono stąd zbyt wiele dem. Spróbuj ponownie za godzinę.",
+      "unavailable": "Demo jest teraz niedostępne."
+    },
+    "backToLogin": "Wróć do logowania",
+    "bannerTitle": "Demo:",
+    "bannerText": "dane są fikcyjne. Twoje zmiany widzisz tylko Ty i zostaną usunięte w ciągu 24 godzin.",
+    "restart": "Zacznij od nowa",
+    "accountLabel": "Gość demo"
   }
 }

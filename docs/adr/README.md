@@ -113,5 +113,8 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0097](0097-worker-in-windows.md) | The single-container worker can run in windows |
 | [0098](0098-heavy-views-kept-until-the-data-changes.md) | Heavy views kept until the data changes |
 | [0099](0099-view-reads-answered-once-per-request.md) | View reads answered once per request |
-| [0100](0100-new-workspaces-start-with-their-countrys-rule-packs.md) | New workspaces start with their country's rule packs |
-| [0101](0101-the-first-use-is-a-guided-trail.md) | The first use is a guided trail of five steps |
+| [0100](0100-transaction-category-origin.md) | Each transaction keeps who filed its category |
+| [0101](0101-public-demo.md) | A public demo with a throwaway account per visitor |
+| [0102](0102-budget-suggestions-count-scheduled-installments.md) | Budget suggestions count the installments that are scheduled |
+| [0103](0103-new-workspaces-start-with-their-countrys-rule-packs.md) | New workspaces start with their country's rule packs |
+| [0104](0104-the-first-use-is-a-guided-trail.md) | The first use is a guided trail of five steps |

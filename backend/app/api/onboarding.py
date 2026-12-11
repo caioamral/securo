@@ -124,7 +124,7 @@ async def read_discovery(
     return await onboarding_discovery_service.discover(session, ctx.workspace, ctx.user_id)
 
 
-# --- The guided trail (ADR 0101) ----------------------------------------------------
+# --- The guided trail (ADR 0104) ----------------------------------------------------
 
 
 class TrailGroup(BaseModel):

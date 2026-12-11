@@ -18,6 +18,7 @@ contract schedule.
 
 import uuid
 from collections import defaultdict
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
@@ -311,6 +312,87 @@ async def projected_installment_charges(
             if due > today:
                 charges.append((latest.account_id, due, latest))
     return charges
+
+
+@dataclass
+class MonthInstallments:
+    """What one category owes in installments in one month."""
+
+    amount: Decimal = Decimal("0")
+    card_amount: Decimal = Decimal("0")
+    purchases: int = 0
+
+
+@dataclass
+class BudgetInstallments:
+    """Installments as a budget reads them (ADR 0102)."""
+
+    # Every row that belongs to an installment purchase, so a history average
+    # can leave them out and count them once, from what is scheduled.
+    row_ids: set[uuid.UUID] = field(default_factory=set)
+    # Per category, the installments that fall due in the month asked for.
+    month: dict[uuid.UUID, MonthInstallments] = field(default_factory=dict)
+
+
+async def budget_installments(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    month: date,
+    currency: str,
+    reference_date: Optional[date] = None,
+) -> BudgetInstallments:
+    """The installments a budget for ``month`` can count on, by category.
+
+    An installment counts in the month it is paid (the due date of its bill):
+    its own row when there is one (a manual series, or one already charged),
+    else the latest amount seen, a month after the previous one, as the overview
+    projects it. Purchases on a card are told apart from the rest so the card's
+    part of the budget can follow. Purchases with no category are left out.
+    """
+    today = reference_date or app_today()
+    target = _month(month)
+    out = BudgetInstallments()
+    groups = await _purchase_groups(session, workspace_id, today)
+    if not groups:
+        return out
+    account_ids = {tx.account_id for group in groups for tx in group}
+    card_accounts = set(
+        (
+            await session.execute(
+                select(Account.id).where(Account.id.in_(account_ids), Account.type == "credit_card")
+            )
+        ).scalars()
+    )
+    for group in groups:
+        out.row_ids.update(tx.id for tx in group)
+        by_number: dict[int, Transaction] = {(_installment(tx) or (0, 0))[0]: tx for tx in sorted(group, key=_due)}
+        total = max((_installment(tx) or (0, 0))[1] for tx in group)
+        latest_number = max(by_number)
+        latest = by_number[latest_number]
+        if latest.category_id is None:
+            continue
+        counted = False
+        for number in range(1, total + 1):
+            tx = by_number.get(number)
+            if tx is not None:
+                due = _due(tx)
+            elif number > latest_number:
+                due = add_months(_due(latest), number - latest_number)
+            else:
+                continue  # an installment before the latest that left no row
+            if _month(due) != target:
+                continue
+            value = await amount_in_currency(session, tx or latest, currency)
+            if value is None:
+                continue
+            entry = out.month.setdefault(latest.category_id, MonthInstallments())
+            entry.amount += value
+            if latest.account_id in card_accounts:
+                entry.card_amount += value
+            counted = True
+        if counted:
+            out.month[latest.category_id].purchases += 1
+    return out
 
 
 async def installment_overview(

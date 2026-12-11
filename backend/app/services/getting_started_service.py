@@ -39,7 +39,7 @@ class GettingStartedProgress:
     shared: bool
     #: An asset of any kind (a home, a car, investments), open or archived.
     assets: bool = False
-    #: The guided trail's steps that leave no row of their own (ADR 0101).
+    #: The guided trail's steps that leave no row of their own (ADR 0104).
     rules_reviewed: bool = False
     insight_seen: bool = False
     trail_dismissed: bool = False

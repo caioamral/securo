@@ -106,7 +106,7 @@ export default function AccountsPage() {
   const { isFetched: quotasFetched } = useMyQuotas()
   const connectRequestHandled = useRef<string | null>(null)
   const onConnectRequest = useEffectEvent(() => {
-    if (canWrite) openConnectBank()
+    if (canWrite && !user?.is_demo) openConnectBank()
   })
   useEffect(() => {
     if (!connectRequested || !quotasFetched || connectRequestHandled.current === location.key) return
@@ -388,7 +388,8 @@ export default function AccountsPage() {
             <AccountPageActions
               canWrite={canWrite}
               onAddAccount={() => { setEditingAccount(null); setDialogOpen(true) }}
-              onConnectBank={openConnectBank}
+              // The public demo connects no banks (ADR 0101).
+              onConnectBank={user?.is_demo ? undefined : openConnectBank}
               onOpenCollections={() => navigate('/collections')}
             />
           </div>

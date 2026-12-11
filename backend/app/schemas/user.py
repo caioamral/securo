@@ -31,6 +31,9 @@ class UserRead(schemas.BaseUser[uuid.UUID]):
     #: The operator of a managed instance opened this account (#2093); the
     #: reference it gave the account stays on the server.
     is_account_holder: bool = False
+    #: A visitor of the public demo (ADR 0101): the app hides what such an
+    #: account cannot reach.
+    is_demo: bool = False
 
 
 class UserCreate(schemas.BaseUserCreate):

@@ -21,6 +21,8 @@ export interface User {
   closing_on?: string | null
   /** The operator of a managed instance opened this account, so it is the one that pays for it. */
   is_account_holder?: boolean
+  /** A visitor of the public demo (ADR 0104): the shell hides what such an account can't reach. */
+  is_demo?: boolean
 }
 
 export interface AdminUser {
@@ -245,7 +247,7 @@ export interface GettingStartedProgress {
   budget: boolean
   goal: boolean
   shared: boolean
-  /** The guided trail (ADR 0101): an asset, the steps that leave no row. */
+  /** The guided trail (ADR 0104): an asset, the steps that leave no row. */
   assets?: boolean
   rules_reviewed?: boolean
   insight_seen?: boolean
@@ -547,6 +549,11 @@ export interface Transaction {
   account_id: string | null
   category_id: string | null
   category: Category | null
+  /** Who filed the category (ADR 0100): a rule (named by
+   *  `category_rule_id`, null once deleted), the person or the fallback
+   *  agent. Null when not known. */
+  category_source?: 'rule' | 'manual' | 'agent' | null
+  category_rule_id?: string | null
   external_id: string | null
   description: string
   original_description: string | null
@@ -1971,6 +1978,13 @@ export interface BudgetSuggestion {
   total_spent: string
   months_with_data: number
   existing_budget: boolean
+  /** Average of the spending that is not an installment. */
+  variable_amount: string
+  /** Installments due in the month, and the part of them charged on a card. */
+  installments_amount: string
+  installments_card_amount: string
+  installments_count: number
+  has_installment_history: boolean
 }
 
 export interface BudgetSuggestionResponse {

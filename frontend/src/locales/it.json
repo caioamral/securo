@@ -1287,7 +1287,14 @@
     "reimbursementLinked": "Collegate a rimborsi",
     "reimbursementAnchor": "Ha rimborsi",
     "reimbursementCounterpart": "È un rimborso",
-    "reimbursementUnlinked": "Non collegate"
+    "reimbursementUnlinked": "Non collegate",
+    "categoryOrigin": {
+      "rule": "Regola",
+      "ruleHint": "Categorizzata dalla regola “{{name}}”. Clicca per aprirla e modificarla.",
+      "ruleDeleted": "Regola eliminata",
+      "manual": "Manuale",
+      "agent": "Agente"
+    }
   },
   "accounts": {
     "title": "Conti",
@@ -1640,6 +1647,8 @@
     "suggestTitle": "Suggerisci budget",
     "suggestDescription": "Limiti proposti in base alla tua spesa media mensile degli ultimi {{months}} mesi.",
     "suggestPeriod": "Periodo",
+    "composition": "{{total}} = {{installments}} di rate + {{average}} di media",
+    "suggestInstallmentsNote": "Le rate in scadenza nel mese si sommano alla media del resto e contano sulla carta.",
     "suggestMonths": "mesi",
     "suggestSpent": "Speso {{amount}} nel periodo",
     "suggestCreate": "Crea budget",
@@ -1977,7 +1986,8 @@
     "activeHint": "Regola attiva. Fai clic per disattivarla",
     "inactiveHint": "Regola inattiva. Fai clic per attivarla",
     "linkAsset": "Collega a un bene",
-    "selectAsset": "Seleziona un bene"
+    "selectAsset": "Seleziona un bene",
+    "linkedRuleMissing": "Questa regola non esiste più."
   },
   "categoryFallback": {
     "title": "Quando nessuna regola corrisponde",
@@ -6207,5 +6217,20 @@
     "sparkLabel": "Spesa al mese, ultimi 12 mesi",
     "growingTitle": "Abitudini cresciute di più",
     "growingNote": "Ultimi 3 mesi chiusi rispetto ai 3 precedenti."
+  },
+  "demo": {
+    "loginPrompt": "Vuoi dare un'occhiata prima?",
+    "loginLink": "Prova la demo",
+    "preparing": "Preparazione della demo con dati di esempio…",
+    "failure": {
+      "full": "La demo è piena in questo momento. Riprova tra poco.",
+      "busy": "Da qui sono state avviate troppe demo. Riprova tra un'ora.",
+      "unavailable": "La demo non è disponibile in questo momento."
+    },
+    "backToLogin": "Torna all'accesso",
+    "bannerTitle": "Demo:",
+    "bannerText": "i dati sono fittizi. Le tue modifiche restano solo a te e vengono cancellate entro 24 ore.",
+    "restart": "Ricomincia",
+    "accountLabel": "Visitatore della demo"
   }
 }
