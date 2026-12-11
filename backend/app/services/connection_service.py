@@ -78,6 +78,7 @@ from app.services import admin_service
 from app.services import quota_service
 from app.services import category_line_service, notification_service, reconciliation_service, recurring_match_service
 from app.services import recurring_detection_service
+from app.services import restored_account_service
 from app.services.text_similarity import normalize_words, token_overlap
 from app.services.account_service import (
     LIABILITY_ACCOUNT_TYPES,
@@ -2546,11 +2547,23 @@ async def handle_oauth_callback(
     institution_cache: dict[str, Institution] = {}
     synced_accounts: list[tuple[Account, AccountData]] = []
     provider_name = connection.provider
+    # Accounts a backup restored without their connection are taken back
+    # instead of created again (ADR 0096).
+    restored = await restored_account_service.restored_accounts_for(
+        session, workspace_id, connection_data.accounts
+    )
     for acc_data in connection_data.accounts:
         is_cc = acc_data.type == "credit_card"
         institution = await _resolve_institution(
             session, connection.id, institution_cache, acc_data
         )
+        taken_back = restored.get(acc_data.external_id)
+        if taken_back is not None:
+            restored_account_service.adopt(taken_back, connection, acc_data, institution)
+            await session.flush()
+            await _sync_reserved_balances(session, taken_back, acc_data)
+            synced_accounts.append((taken_back, acc_data))
+            continue
         account = Account(
             user_id=user_id,
             workspace_id=workspace_id,
@@ -2620,6 +2633,7 @@ async def handle_oauth_callback(
             user_currency=user_currency,
             use_provider_cats=use_provider_cats,
             holdings=holdings,
+            restored_account_ids={a.id for a in restored.values()},
         )
         connection.last_sync_at = datetime.now(timezone.utc)
         landed_account_ids = await _accounts_of(session, new_tx_ids)
@@ -2710,9 +2724,14 @@ async def _run_first_import(
     user_currency: str,
     use_provider_cats: bool,
     holdings: Optional[list[HoldingData]],
+    restored_account_ids: frozenset[uuid.UUID] | set[uuid.UUID] = frozenset(),
 ) -> list[uuid.UUID]:
     """Read the first history of a newly authorized connection, and return
     the ids of the transactions it wrote.
+
+    An account in ``restored_account_ids`` came back from a backup and already
+    holds rows: an entry the provider sends again under a new id takes its
+    restored row instead of a second one (ADR 0096).
 
     Runs inside the OAuth callback's request on purpose: the provider treats
     these reads as user-present, which is what its PSU headers and the wider
@@ -2736,11 +2755,13 @@ async def _run_first_import(
         )
         incoming_external_ids = {txn.external_id for txn in transactions_data}
         seen_external_ids: set[str] = set()
+        restored_rows_taken: set[uuid.UUID] = set()
         for txn_data in transactions_data:
             # Providers should return each external transaction once, but an
             # upstream pagination bug can repeat a page. This account was just
-            # created, so batch-local tracking avoids both duplicate inserts
-            # and an unnecessary SELECT for every imported transaction.
+            # created (or restored, with rows under the old ids only), so
+            # batch-local tracking avoids both duplicate inserts and an
+            # unnecessary SELECT for every imported transaction.
             if txn_data.external_id in seen_external_ids:
                 continue
             seen_external_ids.add(txn_data.external_id)
@@ -2755,6 +2776,18 @@ async def _run_first_import(
             synced_dup = await _find_synced_duplicate(
                 session, account.id, txn_data, incoming_external_ids
             )
+            if account.id in restored_account_ids:
+                if synced_dup is None:
+                    restored_twin = await restored_account_service.find_restored_twin(
+                        session, account.id, txn_data, restored_rows_taken
+                    )
+                    if restored_twin is not None:
+                        restored_rows_taken.add(restored_twin.id)
+                        await _refresh_twin_payee(session, restored_twin, txn_data)
+                        _merge_sync_metadata(restored_twin, txn_data, replace_external_id=True)
+                        continue
+                else:
+                    restored_rows_taken.add(synced_dup.id)
             if synced_dup:
                 settles = synced_dup.status == "pending" and txn_data.status == "posted"
                 if settles:

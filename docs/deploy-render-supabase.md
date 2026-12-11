@@ -157,10 +157,23 @@ O plano grátis do Render dá 750 horas por mês, o suficiente para um serviço 
 
 ## Depois de pronto
 
-- **Bancos (Pluggy):** em **Configurações Admin > Conexões bancárias**, cole o client id e o client secret da Pluggy e refaça a conexão com o banco.
+- **Bancos (Pluggy):** em **Configurações Admin > Conexões bancárias**, cole o client id e o client secret da Pluggy. Se você vai trazer dados do Securo local, **conecte o banco só depois de restaurar** (veja a seção abaixo).
 - **Atualizações:** o app online só muda quando você publica; veja [Atualizar o app online](#atualizar-o-app-online-primeiro-no-local-depois-no-render).
-- **Seus dados atuais:** faça um backup no Securo de hoje e restaure no novo (próxima fase do plano).
+- **Seus dados atuais:** veja [Trazer seus dados do Securo local](#trazer-seus-dados-do-securo-local).
 - **Claude:** em **Agentes > Conexões > Acesso MCP externo**, o app já mostra o endereço `https://securo-xxxx.onrender.com/mcp` e gera o token que o Claude usa (próxima fase do plano).
+
+## Trazer seus dados do Securo local
+
+Contas, transações, categorias, regras, orçamentos, metas, recorrentes e anexos vêm num backup. As conexões com o banco não vêm (elas guardam senhas e sessões), então o banco é conectado de novo no app online. **A ordem importa: primeiro restaurar, depois conectar o banco.** Assim o app reconhece as contas restauradas e não cria nenhuma de novo.
+
+1. **No Securo local**, abra **Backups**, escolha **Configuração e dados** e clique em **Baixar ZIP**.
+2. **No app online**, abra **Backups**, envie o arquivo em **Arquivo ZIP de backup**, deixe o destino em **Novo workspace** e clique em **Restaurar**. Seus dados entram num workspace novo, chamado "(restored)", sem mexer no que já existe.
+3. **Troque para o workspace "(restored)"** no seletor de workspace, no topo do menu.
+4. **Confira** os saldos e a quantidade de transações contra o Securo local.
+5. **Conecte o banco nesse workspace**, em **Contas**, como no app local. O app reconhece cada conta restaurada (mesmo tipo, moeda e últimos 4 dígitos) e liga a conexão a ela, em vez de criar outra. As transações que o banco mandar de novo ficam com a categoria, as notas e as divisões que você já deu; só as novas entram.
+6. **Confira de novo:** o número de contas deve ser o mesmo de antes. Se aparecer uma conta repetida (por exemplo, o banco mudou o nome e o app não teve certeza), ela vem vazia de categorias; me avise antes de apagar qualquer coisa.
+
+O workspace que o app criou na primeira configuração fica vazio; pode deixá-lo assim.
 
 ## Atualizar o app online: primeiro no local, depois no Render
 

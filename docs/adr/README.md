@@ -109,3 +109,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0093](0093-single-container-image.md) | An optional single-container image: API, frontend, worker and beat together |
 | [0094](0094-income-and-spending-apart-in-the-budget-report.md) | Income and spending apart in the budget report |
 | [0095](0095-free-hosting-on-render-and-supabase.md) | A free hosting recipe: Render for the container, Supabase for the data |
+| [0096](0096-a-new-connection-takes-back-restored-accounts.md) | A new connection takes back the accounts a backup restored |
