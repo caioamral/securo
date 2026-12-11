@@ -260,8 +260,18 @@ async def lifespan(app: FastAPI):
 
     if feature_flag("PLUGINS_ENABLED") and runner.configured():
         app.state.plugin_runner_check_task = asyncio.create_task(_check_plugin_runner())
+    if settings.view_cache_enabled:
+        from app.core import view_cache
+
+        # After the data changes, the recent views are worked out again in
+        # the background (ADR 0098).
+        app.state.view_cache_warm_task = asyncio.create_task(view_cache.warm_loop())
     yield
     # Shutdown
+    warm = getattr(app.state, "view_cache_warm_task", None)
+    if warm is not None and not warm.done():
+        warm.cancel()
+        await asyncio.gather(warm, return_exceptions=True)
     task = getattr(app.state, "plugin_runner_check_task", None)
     if task is not None and not task.done():
         task.cancel()

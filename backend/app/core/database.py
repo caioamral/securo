@@ -137,6 +137,13 @@ def create_app_engine(database_url: str | None = None) -> AsyncEngine:
 engine = create_app_engine()
 async_session_maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
+if settings.view_cache_enabled:
+    # Every commit that changes data, in the API or the worker, replaces the
+    # data version the kept views are filed under (ADR 0098).
+    from app.core import view_cache
+
+    view_cache.install()
+
 
 class Base(DeclarativeBase):
     pass
