@@ -10,6 +10,7 @@ import { recurring as recurringApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
 import { cn, upperFirst } from '@/lib/utils'
 import type { BudgetReportLine, BudgetReportMonth } from '@/types'
+import { LoadingRegion, SkeletonReport } from '@/components/loading-skeleton'
 
 type View = 'month' | 'months'
 type Money = (v: string | number | null | undefined) => string
@@ -93,7 +94,11 @@ export function BudgetReportView() {
       </div>
 
       {isLoading ? (
-        <div className="h-64 animate-pulse rounded-xl border border-border bg-card" />
+        (
+        <LoadingRegion testId="budget-report-skeleton">
+          <SkeletonReport figures={3} rows={6} />
+        </LoadingRegion>
+      )
       ) : isError || !data ? (
         <p className="py-10 text-center text-sm text-muted-foreground">{t('reports.loadError')}</p>
       ) : view === 'month' ? (

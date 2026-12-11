@@ -43,6 +43,12 @@ How Securo's screens behave, for anyone changing the frontend. This is a living 
 - **A dialog does not squeeze the page.** Radix stands in for the scrollbar it hides with a `margin-right` on `body[data-scroll-locked]`; with the gutter reserved that would count it twice, so `index.css` sets it back to 0, inside `@supports (scrollbar-gutter: stable)`: a browser that cannot reserve the gutter (Safari before 18.2) keeps Radix's margin.
 - **A component that sizes itself from its own width keeps its height until it has measured.** Before the first measurement it reserves the height it will have at least, and it measures in a layout effect, so it never paints an empty frame. An empty frame collapses the page for that moment, and the browser sends a scrolled page back to the top. `CashflowSankey` in `frontend/src/components/reports/CashflowSankey.tsx` does this.
 
+## Loading
+
+- **A list shows its empty state only after its query answered.** While it loads, it shows a skeleton in the shape of the content (same card, same columns, three to five rows), never the "nothing here yet" text, never a blank area and never a lone "Loading...". Someone who has data must not read, even for a second, that they have none. `frontend/src/components/loading-skeleton.tsx` holds the pieces (`LoadingRegion`, `SkeletonRows`, `SkeletonTable`, `SkeletonReport`); the page header, tabs and action buttons stay on screen.
+- **A skeleton is one `LoadingRegion`**: `role="status"`, `aria-busy="true"` and a `sr-only` "Loading" text, so a screen reader announces it once. Give it a `testId` named after the screen.
+- Enforced by `frontend/src/components/loading-states.test.tsx` and `frontend/src/pages/loading-states.test.tsx`, which hold each request pending and check the skeleton is there and the empty text is not.
+
 ## Keeping this current
 
 Add a section when a pull request settles a new convention: a component's sizes, an icon button's hover, a switch's colours. Remove a line when the code stops doing it. A convention that a test or lint rule enforces names that test or rule here.

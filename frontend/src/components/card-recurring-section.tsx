@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { EyeOff, RotateCcw } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 import { EditableName } from '@/components/editable-name'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { useHiddenCardRecurring } from '@/hooks/use-hidden-card-recurring'
@@ -157,7 +158,11 @@ export function CardRecurringSection() {
         </div>
       </div>
 
-      {isLoading && <p className="text-sm text-muted-foreground">{t('common.loading')}</p>}
+      {isLoading && (
+        <LoadingRegion testId="card-recurring-skeleton" className="rounded-xl border border-border bg-card">
+          <SkeletonRows rows={4} />
+        </LoadingRegion>
+      )}
       {isError && <p className="text-sm text-rose-500">{t('common.error')}</p>}
 
       {data && (

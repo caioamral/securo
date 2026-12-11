@@ -28,6 +28,8 @@ import { IconPicker } from '@/components/icon-picker'
 import { ColorField } from '@/components/color-field'
 import { parseColor } from '@/lib/color'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { LoadingRegion } from '@/components/loading-skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 
 function SectionCard({ children }: { children: React.ReactNode }) {
   return (
@@ -83,12 +85,12 @@ export default function CategoriesPage() {
   >(null)
   const [transferTargetId, setTransferTargetId] = useState('')
 
-  const { data: groups } = useQuery({
+  const { data: groups, isPending: groupsPending } = useQuery({
     queryKey: ['category-groups', 'management'],
     queryFn: groupsApi.listIncludingHidden,
   })
 
-  const { data: categoriesList, isFetching: categoriesFetching } = useQuery({
+  const { data: categoriesList, isPending: categoriesPending, isFetching: categoriesFetching } = useQuery({
     queryKey: ['categories', 'management'],
     queryFn: categoriesApi.listIncludingHidden,
   })
@@ -392,6 +394,7 @@ export default function CategoriesPage() {
             ) : undefined
           }
         />
+        {groupsPending || categoriesPending ? <CategoriesSkeleton /> : (
         <div>
           {groups?.map((group) => {
             const isCollapsed = collapsedGroups.has(group.id)
@@ -451,6 +454,7 @@ export default function CategoriesPage() {
             </div>
           )}
         </div>
+        )}
       </SectionCard>
 
       {/* Category Dialog */}
@@ -747,5 +751,29 @@ export default function CategoriesPage() {
         </DialogContent>
       </Dialog>
     </div>
+  )
+}
+
+/** The list's shape while the groups and categories load: each group's
+ *  header band with its categories under it. */
+function CategoriesSkeleton() {
+  return (
+    <LoadingRegion testId="categories-skeleton">
+      {[['w-1/4', 'w-1/3', 'w-1/5'], ['w-1/5', 'w-1/4'], ['w-1/3', 'w-1/4', 'w-2/5']].map((items, g) => (
+        <div key={g}>
+          <div className="flex items-center gap-2 border-b border-border bg-muted/40 px-4 py-3 sm:px-5">
+            <Skeleton className="h-3.5 w-3.5" />
+            <Skeleton className="h-7 w-7 rounded-full" />
+            <Skeleton className="h-3.5 w-32" />
+          </div>
+          {items.map((w, i) => (
+            <div key={i} className="flex items-center gap-3 border-b border-border py-2.5 ps-10 pe-4 sm:pe-5">
+              <Skeleton className="h-6 w-6 rounded-full" />
+              <Skeleton className={`h-3.5 ${w}`} />
+            </div>
+          ))}
+        </div>
+      ))}
+    </LoadingRegion>
   )
 }

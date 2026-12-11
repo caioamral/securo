@@ -12,6 +12,7 @@ import { AgentFormDialog } from '@/components/agents/agent-form-dialog'
 import { AgentTemplatesSection } from '@/components/agents/agent-templates'
 import { BUILTIN_MCP_SERVER, type AgentTemplate } from '@/lib/agent-templates'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 
 export default function AgentsListPage() {
   const { t } = useTranslation()
@@ -111,9 +112,9 @@ export default function AgentsListPage() {
       )}
 
       {isLoading ? (
-        <div className="bg-card rounded-xl border border-border shadow-sm p-6 text-sm text-muted-foreground">
-          {t('agents.loading')}
-        </div>
+        <LoadingRegion testId="agents-skeleton" className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+          <SkeletonRows rows={3} trailing={false} iconClassName="h-10 w-10 rounded-md" rowClassName="px-4 sm:px-5 py-4" />
+        </LoadingRegion>
       ) : (list?.length ?? 0) === 0 ? (
         <div className="bg-card rounded-xl border border-border shadow-sm p-10 text-center">
           <div className="h-12 w-12 mx-auto rounded-full bg-muted flex items-center justify-center mb-3">

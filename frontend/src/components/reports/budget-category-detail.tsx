@@ -9,6 +9,7 @@ import { WorkspaceContext } from '@/contexts/workspace-context'
 import { recurring as recurringApi, transactions as transactionsApi } from '@/lib/api'
 import { cn, upperFirst } from '@/lib/utils'
 import type { BudgetDetailExpected, BudgetReportCategoryDetail } from '@/types'
+import { LoadingRegion, SkeletonReport } from '@/components/loading-skeleton'
 
 type Money = (v: string | number | null | undefined) => string
 type Sort = 'date' | 'amount'
@@ -87,7 +88,11 @@ export function BudgetCategoryDetailDialog({
           </DialogDescription>
         </DialogHeader>
         {isLoading ? (
-          <div className="h-48 animate-pulse rounded-lg bg-muted" />
+          (
+          <LoadingRegion testId="budget-category-detail-skeleton">
+            <SkeletonReport figures={2} rows={4} />
+          </LoadingRegion>
+        )
         ) : isError || !data ? (
           <p className="py-6 text-center text-sm text-muted-foreground">{t('reports.loadError')}</p>
         ) : (

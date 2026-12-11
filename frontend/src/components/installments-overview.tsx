@@ -9,6 +9,8 @@ import { categories as categoriesApi, recurring as recurringApi } from '@/lib/ap
 import { formatCurrency } from '@/lib/format'
 import { CategoryBreakdownCard } from '@/components/category-breakdown-card'
 import { EditableName } from '@/components/editable-name'
+import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { InstallmentPurchase } from '@/types'
 import { cn } from '@/lib/utils'
 
@@ -26,7 +28,7 @@ export function InstallmentsOverview() {
   const { current } = useWorkspace()
   const [sortBy, setSortBy] = useState<SortBy>('largest')
 
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ['installments-overview', current?.id],
     queryFn: () => recurringApi.installments(),
   })
@@ -49,7 +51,7 @@ export function InstallmentsOverview() {
 
   const categoryName = (p: InstallmentPurchase) => categories.find((c) => c.id === p.category_id)?.name
 
-  if (!data) return null
+  if (!data) return isPending ? <InstallmentsSkeleton /> : null
   const months = data.committed_by_month
   const peak = Math.max(1, ...months.map((m) => Number(m.amount)))
   const first = months[0]
@@ -227,5 +229,38 @@ export function InstallmentsOverview() {
         </div>
       )}
     </div>
+  )
+}
+
+/** The tab's shape while the installments load: the amount committed next
+ *  month with the bars of the months after it, then the purchases. */
+function InstallmentsSkeleton() {
+  return (
+    <LoadingRegion className="space-y-4" testId="installments-skeleton">
+      <div className="space-y-4 rounded-xl border border-border bg-card p-5">
+        <div className="space-y-2">
+          <Skeleton className="h-3.5 w-40" />
+          <Skeleton className="h-9 w-44" />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Skeleton className="h-14 rounded-lg" />
+          <Skeleton className="h-14 rounded-lg" />
+        </div>
+        <div className="space-y-2">
+          {['w-full', 'w-4/5', 'w-3/5', 'w-2/5', 'w-1/4'].map((w) => (
+            <div key={w} className="flex items-center gap-3">
+              <Skeleton className="h-3 w-10 shrink-0" />
+              <div className="flex-1">
+                <Skeleton className={`h-2.5 rounded-full ${w}`} />
+              </div>
+              <Skeleton className="h-3 w-20 shrink-0" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="rounded-xl border border-border bg-card">
+        <SkeletonRows rows={4} icon={false} />
+      </div>
+    </LoadingRegion>
   )
 }

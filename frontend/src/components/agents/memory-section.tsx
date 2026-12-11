@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { agents } from '@/lib/api'
 import type { AgentMemoryEntry, MemoryScope } from '@/lib/api'
+import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 
 export const MEMORY_KEY = 'agent-memory'
 
@@ -195,7 +196,9 @@ export function MemorySection({ agentId, canEditAgent }: { agentId: string; canE
           <Button size="sm" variant="outline" onClick={() => refetch()}>{t('agents.memory.retry')}</Button>
         </div>
       ) : isLoading || !data ? (
-        <div className="text-sm text-muted-foreground">{t('agents.loading')}</div>
+        <LoadingRegion testId="memory-skeleton">
+          <SkeletonRows rows={4} icon={false} rowClassName="px-0 py-3" />
+        </LoadingRegion>
       ) : (
         <div className={data.enabled ? 'space-y-5' : 'space-y-5 opacity-60'}>
           {!data.enabled && <p className="text-xs text-muted-foreground">{t('agents.memory.offHint')}</p>}

@@ -16,6 +16,7 @@ import { VoiceProviderDialog } from '@/components/agents/voice-provider-dialog'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
 import { providerCapabilities, type ProviderCapability } from '@/lib/provider-capabilities'
+import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 
 export default function AgentConnectionsPage() {
   const { t } = useTranslation()
@@ -133,9 +134,9 @@ export default function AgentConnectionsPage() {
       <p className="text-sm text-muted-foreground mb-6 max-w-2xl">{t('agents.connections.subtitle')}</p>
 
       {isLoading ? (
-        <div className="bg-card rounded-xl border border-border shadow-sm p-6 text-sm text-muted-foreground">
-          {t('agents.loading')}
-        </div>
+        <LoadingRegion testId="agent-connections-skeleton" className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+          <SkeletonRows rows={3} iconClassName="h-10 w-10 rounded-md" rowClassName="px-4 sm:px-5 py-4" />
+        </LoadingRegion>
       ) : (list?.length ?? 0) === 0 ? (
         <div className="bg-card rounded-xl border border-border shadow-sm p-10 text-center">
           <div className="h-12 w-12 mx-auto rounded-full bg-muted flex items-center justify-center mb-3">

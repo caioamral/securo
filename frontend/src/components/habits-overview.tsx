@@ -14,6 +14,7 @@ import { categories as categoriesApi, recurring as recurringApi } from '@/lib/ap
 import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { CardRecurringItem } from '@/types'
+import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 
 type Filter = 'all' | 'confirmed' | 'emerging'
 type Sort = 'value' | 'name' | 'last'
@@ -280,7 +281,11 @@ export function HabitsOverview() {
     <div className="space-y-4">
       <p className="max-w-2xl text-sm text-muted-foreground">{t('habits.intro')}</p>
 
-      {isLoading && <p className="text-sm text-muted-foreground">{t('common.loading')}</p>}
+      {isLoading && (
+        <LoadingRegion testId="habits-skeleton" className="max-w-2xl rounded-xl border border-border bg-card">
+          <SkeletonRows rows={5} />
+        </LoadingRegion>
+      )}
       {isError && <p className="text-sm text-rose-500">{t('common.error')}</p>}
 
       {data && habits.length === 0 && (
