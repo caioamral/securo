@@ -87,12 +87,17 @@ _ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
 )
 
 
+def denied(method: str, path: str) -> bool:
+    """Whether this request is one a demo is refused by name (`_DENIED`)."""
+    method = method.upper()
+    return any(method in methods and pattern.search(path) for methods, pattern in _DENIED)
+
+
 def allows(method: str, path: str) -> bool:
     """Whether a demo session may make this request."""
     method = method.upper()
-    for methods, pattern in _DENIED:
-        if method in methods and pattern.search(path):
-            return False
+    if denied(method, path):
+        return False
     return any(method in methods and pattern.search(path) for methods, pattern in _ALLOWED)
 
 
