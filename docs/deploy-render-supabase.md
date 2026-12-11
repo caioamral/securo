@@ -31,7 +31,8 @@ Você / Claude / Pluggy
    - **Name:** `securo`
    - **Database Password:** clique em **Generate a password**. Confira que a senha tem só letras e números (se tiver símbolos como `@`, `:`, `/`, `?` ou `#`, gere outra). **Guarde essa senha** no gerenciador de senhas.
    - **Region:** **East US (North Virginia)**. O Render vai ficar na mesma região; os dois perto um do outro deixam o app rápido.
-4. Clique em **Create new project** e espere uns 2 minutos.
+4. Na parte de acesso aos dados, **desligue** a Data API e o RLS automático: o Securo fala direto com o banco e não usa nenhum dos dois.
+5. Clique em **Create new project** e espere uns 2 minutos.
 
 ### 1.2 Copiar o endereço do banco (`DATABASE_URL`)
 
@@ -116,10 +117,10 @@ O repositório já traz o arquivo `render.yaml`, que diz ao Render o que criar: 
 
 O Render gerou sozinho uma chave que assina os logins e os tokens do Claude e protege as senhas de banco salvas no app.
 
-1. Em **securo** > **Environment**, ache `SECRET_KEY` e clique para revelar.
-2. Copie para o gerenciador de senhas.
+1. Em **securo** > **Environment**, procure `SECRET_KEY`. Se o Render deixar revelar o valor, copie para o gerenciador de senhas.
+2. Se o Render não mostrar o valor, tudo bem: ele continua guardado lá. O que não pode acontecer é a variável ser apagada ou trocada. Se for trocada, todo mundo é desconectado e as senhas de banco salvas no app deixam de abrir (basta conectar o banco de novo).
 
-Se essa variável for apagada, o app se recusa a ligar (de propósito, para não perder o acesso às credenciais salvas). Com a cópia, é só colar de volta.
+Se essa variável for apagada, o app se recusa a ligar (de propósito, para não perder o acesso às credenciais salvas).
 
 ---
 
@@ -160,18 +161,28 @@ O plano grátis do Render dá 750 horas por mês, o suficiente para um serviço 
 - **Bancos (Pluggy):** em **Configurações Admin > Conexões bancárias**, cole o client id e o client secret da Pluggy. Se você vai trazer dados do Securo local, **conecte o banco só depois de restaurar** (veja a seção abaixo).
 - **Atualizações:** o app online só muda quando você publica; veja [Atualizar o app online](#atualizar-o-app-online-primeiro-no-local-depois-no-render).
 - **Seus dados atuais:** veja [Trazer seus dados do Securo local](#trazer-seus-dados-do-securo-local).
-- **Claude:** em **Agentes > Conexões > Acesso MCP externo**, o app já mostra o endereço `https://securo-xxxx.onrender.com/mcp` e gera o token que o Claude usa (próxima fase do plano).
+- **Claude:** em **Agentes > Conexões > Acesso MCP externo**, o app mostra o endereço `https://securo-xxxx.onrender.com/mcp` e gera o token que o Claude usa. O token vale para a **sua conta** e para o **workspace que estava ativo** quando você o criou: se você arquivar esse workspace ou mudar de workspace, crie outro. Ele age com o seu papel (dono); as alterações passam por uma segunda confirmação (`propose_*`). Cole o token só no formulário seguro, nunca no chat.
 
 ## Trazer seus dados do Securo local
 
-Contas, transações, categorias, regras, orçamentos, metas, recorrentes e anexos vêm num backup. As conexões com o banco não vêm (elas guardam senhas e sessões), então o banco é conectado de novo no app online. **A ordem importa: primeiro restaurar, depois conectar o banco.** Assim o app reconhece as contas restauradas e não cria nenhuma de novo.
+Contas, transações, categorias, regras, orçamentos, metas, recorrentes e anexos vêm num backup. As conexões com o banco não vêm (elas guardam senhas e sessões), então o banco é conectado de novo no app online. **A ordem importa: primeiro restaurar, depois conectar o banco.** Assim o app reconhece as contas restauradas e as linhas que o banco manda de novo, e não cria nada em dobro.
+
+**Antes de começar:** o plano grátis tem 512 MB de memória, e restaurar ou ler o histórico de um banco grande junto com o worker pode estourar esse limite (o Render mostra "Ran out of memory" em **Events** e o app volta sozinho). Por isso, durante a migração, desligue o worker:
+
+- Em **securo > Environment**, crie `SINGLE_RUN_WORKER` com o valor `false` e salve com **Save and deploy** (não precisa de "rebuild"). Espere ficar **Live**.
+- Ao terminar tudo (passo 9), apague essa variável, ou ponha `true`, e salve com **Save and deploy**. O worker liga de novo, e a sincronização de hora em hora volta.
 
 1. **No Securo local**, abra **Backups**, escolha **Configuração e dados** e clique em **Baixar ZIP**.
-2. **No app online**, abra **Backups**, envie o arquivo em **Arquivo ZIP de backup**, deixe o destino em **Novo workspace** e clique em **Restaurar**. Seus dados entram num workspace novo, chamado "(restored)", sem mexer no que já existe.
-3. **Troque para o workspace "(restored)"** no seletor de workspace, no topo do menu.
-4. **Confira** os saldos e a quantidade de transações contra o Securo local.
-5. **Conecte o banco nesse workspace**, em **Contas**, como no app local. O app reconhece cada conta restaurada (mesmo tipo, moeda e últimos 4 dígitos) e liga a conexão a ela, em vez de criar outra. As transações que o banco mandar de novo ficam com a categoria, as notas e as divisões que você já deu; só as novas entram.
-6. **Confira de novo:** o número de contas deve ser o mesmo de antes. Se aparecer uma conta repetida (por exemplo, o banco mudou o nome e o app não teve certeza), ela vem vazia de categorias; me avise antes de apagar qualquer coisa.
+2. **No app online**, abra **Backups**, envie o arquivo em **Arquivo ZIP de backup**, deixe o destino em **Novo workspace** e clique em **Restaurar**. Seus dados entram num workspace novo, chamado "(restored)", sem mexer no que já existe. Não use o destino "Workspace atual" no plano grátis: ele apaga e regrava tudo numa vez só e pesa mais.
+3. **Troque para o workspace "(restored)"** no seletor de workspace, no topo do menu. Em **Contas** devem aparecer as mesmas contas do local.
+4. **Confira** a quantidade de transações contra o Securo local.
+5. **Conecte os bancos um por vez**, em **Contas**, esperando cada um terminar antes de começar o próximo. Deixe os que têm mais histórico (muitos milhares de linhas) por último.
+6. **Durante a leitura, não clique em nada**: nem em sincronizar, nem em tentar de novo. Se o app cair (erro 502 ou "Não foi possível falar com o servidor"), espere ele voltar sozinho e olhe **Contas** antes de repetir qualquer coisa. Conectar de novo uma conta que já foi ligada cria contas repetidas.
+7. O app reconhece cada conta restaurada (mesmo tipo, moeda e últimos 4 dígitos; se duas contas do mesmo banco terminam igual, o nome desempata) e liga a conexão a ela. As transações que o banco manda de novo (pelo mesmo código ou pela mesma data, valor e texto) ficam com a categoria, as notas e as divisões que você já deu; só as novas entram.
+8. **Confira de novo:** o número de contas é o mesmo de antes, e o de transações por conta é o do backup mais só as novas. Se alguma conta aparecer repetida, **não apague nada**; veja a tabela de problemas abaixo.
+9. Religue o worker (veja acima).
+
+**Dados antigos não se apagam do app:** um workspace só pode ser **arquivado** (some da lista e para de sincronizar, mas os dados ficam no banco). O espaço ocupado é pequeno perto dos 500 MB do Supabase grátis.
 
 O workspace que o app criou na primeira configuração fica vazio; pode deixá-lo assim.
 
@@ -199,7 +210,7 @@ Juntar várias PRs e publicar de uma vez também economiza os minutos de build.
 - **Uma instância só.** Não aumente o número de instâncias: as tarefas agendadas rodariam em dobro.
 - **Backups:** o disco do Render grátis é apagado a cada reinício, então backups agendados dentro do app se perdem. Baixe os backups pela tela de backup do app e guarde no seu computador ou na nuvem.
 - **Redis:** o Redis grátis perde o que tem quando reinicia. Isso não perde dados financeiros (eles estão no Supabase); no máximo uma tarefa na fila espera a próxima rodada de hora em hora.
-- **Memória:** 512 MB. Se os logs do Render mostrarem que o app foi encerrado por falta de memória, a alternativa é o plano B (uma VM grátis na Oracle Cloud).
+- **Memória:** 512 MB, e o app (API, worker e agendador) usa uns 370 MB parado. Operações pesadas e únicas (restaurar um backup, ler o histórico inteiro de um banco) podem estourar o limite: faça-as com o worker desligado (`SINGLE_RUN_WORKER=false`, veja acima). Se mesmo no uso do dia a dia os eventos mostrarem "Ran out of memory", a alternativa é o plano B (uma VM grátis na Oracle Cloud).
 
 ## Se algo der errado
 
@@ -210,6 +221,10 @@ Juntar várias PRs e publicar de uma vez também economiza os minutos de build.
 | `Network is unreachable` ao conectar no banco | Foi usada a "Direct connection". Troque pelo endereço do **Session pooler** (passo 1.2). |
 | `max clients reached` | Crie em **Environment** a variável `DB_POOL_SIZE` com `2` e `DB_MAX_OVERFLOW` com `1`. |
 | `SignatureDoesNotMatch` ou erro ao anexar arquivo | Gere outra chave S3 no Supabase (passo 1.4) e confira que o endpoint termina em `/storage/v1/s3`. |
+| Em **Events**: `Ran out of memory (used over 512MB)` | O app passou dos 512 MB. Ele reinicia sozinho em um ou dois minutos. Se foi numa restauração ou ao conectar um banco, repita com o worker desligado (`SINGLE_RUN_WORKER=false`) e sem abrir outras telas. |
+| Em **Events**: `HTTP health check failed (timed out after 5 seconds)` logo depois de um deploy | O arranque (migrations, worker e API juntos) demorou. Costuma aparecer uma vez e o Render registra `Service recovered` em seguida. Só é problema se não voltar em 2 ou 3 minutos. |
+| O app mostra erro 502 ou "Não foi possível falar com o servidor" | O app está reiniciando (depois de uma queda ou de acordar do sono). Espere um ou dois minutos. Seus dados estão no Supabase e nada se perdeu. |
+| Depois de conectar o banco, uma conta ou as transações aparecem em dobro | Não apague nada. Baixe um backup do app online e compare com o do local: o número de transações por conta deve ser o do backup mais só as novas. A versão atual do app evita isso; se acontecer, abra uma issue com o nome e o tipo das contas repetidas. |
 | O Render não aceita o plano Free no Blueprint | Crie o serviço à mão: **New > Web Service**, repositório `securo`, runtime **Docker**, Dockerfile `./deploy/single/Dockerfile`, plano **Free**, health check `/api/health`, e as mesmas variáveis do `render.yaml`. O Redis: **New > Key Value**, plano **Free**. |
 
 Limites conferidos em dezembro de 2026, nas páginas dos fornecedores: [Render grátis](https://render.com/docs/free), [Render Key Value](https://render.com/docs/key-value), [Blueprint do Render](https://render.com/docs/blueprint-spec), [S3 do Supabase](https://supabase.com/docs/guides/storage/s3/authentication), [pausa do Supabase](https://supabase.com/docs/guides/platform/free-project-pausing). Eles podem mudar.
