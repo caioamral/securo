@@ -108,6 +108,13 @@ if feature_flag("AGENTS_ENABLED"):
         "schedule": 60,
     }
 
+if get_settings().demo_enabled:
+    # The public demo (ADR 0101): its visitors are deleted when their time is up.
+    celery_app.conf.beat_schedule["purge-expired-demos"] = {
+        "task": "app.tasks.demo_tasks.purge_expired_demos",
+        "schedule": 60 * 60,
+    }
+
 celery_app.conf.include = [
     "app.tasks.sync_tasks",
     "app.tasks.recurring_tasks",
@@ -128,3 +135,5 @@ celery_app.conf.include = [
     # Queued after a first sync or an import, only with AGENTS_ENABLED (ADR 0078).
     "app.agents.tasks.first_look",
 ]
+if get_settings().demo_enabled:
+    celery_app.conf.include.append("app.tasks.demo_tasks")
