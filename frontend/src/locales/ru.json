@@ -1667,6 +1667,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "{{amount}} рассрочек",
     "partRecurring": "{{amount}} регулярных",
+    "partSubscriptions": "{{amount}} подписок",
     "partAverage": "{{amount}} среднее",
     "suggestInstallmentsNote": "Платежи по рассрочке и регулярные платежи этого месяца добавляются к среднему по остальным расходам, а то, что на карте, считается расходами по карте.",
     "suggestMonths": "мес.",

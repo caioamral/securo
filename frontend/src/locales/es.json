@@ -1650,6 +1650,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "{{amount}} en cuotas",
     "partRecurring": "{{amount}} de recurrentes",
+    "partSubscriptions": "{{amount}} de suscripciones",
     "partAverage": "{{amount}} de promedio",
     "suggestInstallmentsNote": "Las cuotas y los recurrentes que vencen en el mes se suman al promedio del resto, y lo que va en la tarjeta cuenta como tarjeta.",
     "suggestMonths": "meses",

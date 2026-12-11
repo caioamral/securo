@@ -1659,6 +1659,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "{{amount}} תשלומים",
     "partRecurring": "{{amount}} קבועות",
+    "partSubscriptions": "{{amount}} מנויים",
     "partAverage": "{{amount}} ממוצע",
     "suggestInstallmentsNote": "תשלומים ותנועות קבועות שמגיעים בחודש מתווספים לממוצע שאר ההוצאות, ומה שעל הכרטיס נספר כהוצאת כרטיס.",
     "suggestMonths": "חודשים",

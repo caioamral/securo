@@ -103,3 +103,38 @@ async def test_list_transactions_says_who_filed_the_category(session, ctx, test_
     assert result["items"], "fixture should provide transactions"
     for item in result["items"]:
         assert "category_source" in item and "category_rule_id" in item
+
+
+@pytest.mark.asyncio
+async def test_budget_suggestions_tell_what_comes_from_card_subscriptions(session, ctx, test_user, test_categories):
+    from datetime import date, datetime, timezone
+    from decimal import Decimal
+
+    from app.core.app_clock import app_today
+    from app.models.account import Account
+    from app.models.transaction import Transaction
+
+    card = Account(
+        id=uuid.uuid4(), user_id=test_user.id, name="Card", type="credit_card", balance=Decimal("0"), currency="BRL"
+    )
+    session.add(card)
+    first = app_today().replace(day=1)
+    for back in range(1, 5):
+        year, month = first.year, first.month - back
+        while month < 1:
+            year, month = year - 1, month + 12
+        day = date(year, month, 5)
+        session.add(Transaction(
+            id=uuid.uuid4(), user_id=test_user.id, account_id=card.id, category_id=test_categories[0].id,
+            description="NETFLIX.COM", amount=Decimal("44.90"), amount_primary=Decimal("44.90"), currency="BRL",
+            date=day, effective_date=day, type="debit", source="sync", status="posted",
+            created_at=datetime.now(timezone.utc),
+        ))
+    await session.commit()
+
+    result = await REGISTRY["get_budget_suggestions"].handler(session=session, ctx=ctx)
+
+    item = next(s for s in result["suggestions"] if s["category_id"] == str(test_categories[0].id))
+    assert Decimal(str(item["subscriptions_amount"])) == Decimal("44.90")
+    assert item["subscriptions_count"] == 1
+    assert "subscriptions" in REGISTRY["get_budget_suggestions"].description

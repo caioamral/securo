@@ -121,3 +121,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0105](0105-budget-suggestions-count-registered-recurring-transactions.md) | Budget suggestions count registered recurring transactions |
 | [0106](0106-the-past-of-a-detected-schedule-leaves-the-budget-average.md) | The past of a detected schedule leaves the budget average |
 | [0107](0107-category-with-separate-directions.md) | A category can show what came in and what went out apart, with a budget per side |
+| [0108](0108-budget-suggestions-count-card-subscriptions.md) | Budget suggestions count card subscriptions |

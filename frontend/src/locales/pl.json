@@ -1699,6 +1699,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "{{amount}} rat",
     "partRecurring": "{{amount}} cyklicznych",
+    "partSubscriptions": "{{amount}} subskrypcji",
     "partAverage": "{{amount}} średniej",
     "suggestInstallmentsNote": "Raty i płatności cykliczne przypadające w miesiącu dodajemy do średniej z pozostałych wydatków, a to, co jest na karcie, liczymy jako wydatki kartą.",
     "suggestMonths": "mies.",

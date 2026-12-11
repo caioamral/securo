@@ -1667,6 +1667,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "{{amount}} розстрочок",
     "partRecurring": "{{amount}} регулярних",
+    "partSubscriptions": "{{amount}} підписок",
     "partAverage": "{{amount}} середнє",
     "suggestInstallmentsNote": "Платежі за розстрочкою та регулярні платежі цього місяця додаються до середнього за рештою витрат, а те, що на картці, враховується як витрати карткою.",
     "suggestMonths": "міс.",

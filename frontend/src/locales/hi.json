@@ -1644,6 +1644,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "{{amount}} किस्तें",
     "partRecurring": "{{amount}} आवर्ती",
+    "partSubscriptions": "{{amount}} सदस्यताएँ",
     "partAverage": "{{amount}} औसत",
     "suggestInstallmentsNote": "महीने में देय किस्तें और आवर्ती लेन-देन बाकी खर्च के औसत में जुड़ते हैं, और कार्ड पर जो है वह कार्ड खर्च गिना जाता है।",
     "suggestMonths": "महीने",

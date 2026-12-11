@@ -1644,6 +1644,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "分期 {{amount}}",
     "partRecurring": "定期 {{amount}}",
+    "partSubscriptions": "订阅 {{amount}}",
     "partAverage": "平均 {{amount}}",
     "suggestInstallmentsNote": "当月到期的分期和定期交易会加到其余支出的平均值上，信用卡上的部分计入信用卡。",
     "suggestMonths": "个月",

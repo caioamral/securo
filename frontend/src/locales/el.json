@@ -1644,6 +1644,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "{{amount}} δόσεις",
     "partRecurring": "{{amount}} επαναλαμβανόμενα",
+    "partSubscriptions": "{{amount}} συνδρομές",
     "partAverage": "{{amount}} μέσος όρος",
     "suggestInstallmentsNote": "Οι δόσεις και οι επαναλαμβανόμενες συναλλαγές που λήγουν μέσα στον μήνα προστίθενται στον μέσο όρο των υπόλοιπων, και ό,τι είναι στην κάρτα μετράει ως δαπάνη κάρτας.",
     "suggestMonths": "μήνες",

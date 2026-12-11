@@ -1644,6 +1644,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "{{amount}} részlet",
     "partRecurring": "{{amount}} ismétlődő",
+    "partSubscriptions": "{{amount}} előfizetés",
     "partAverage": "{{amount}} átlag",
     "suggestInstallmentsNote": "A hónapban esedékes részletek és ismétlődő tételek hozzáadódnak a többi kiadás átlagához, a kártyán lévők pedig kártyás költésnek számítanak.",
     "suggestMonths": "hó",
