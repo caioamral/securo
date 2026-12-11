@@ -98,6 +98,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-11 · [#83](https://github.com/caioamral/securo/pull/83) · Deploy no Render depois do merge: instruções do agente.** Quando uma PR é mergeada, o agente passa a disparar o deploy do Securo no Render e confirmar que ficou no ar, em vez de esperar alguém fazer isso à mão. Nada muda no app.
+
 **2026-12-11 · [#82](https://github.com/caioamral/securo/pull/82) · Faster heavy views, same numbers.** Reports, the recurring page (subscriptions, habits, installments, card bills), the budget report, income × consumption, free to spend, the cash plan and the dashboard take about half the time to work out, even on the first visit after a change: what a view asked the database many times in one request (exchange rates, budgets) is now read once, and view reads no longer load each transaction's raw bank payload. Every number on screen stays the same.
 
 **2026-12-11 · [#81](https://github.com/caioamral/securo/pull/81) · Heavy views kept until the data changes.** With `VIEW_CACHE_ENABLED=true`, reports, the recurring page (subscriptions, habits, installments, card bills), the cash plan, the budget report and the dashboard keep their answer and only work it out again when some data changes: a sync, an edit, a new rule. A second visit opens at once, and after a change the views opened in the last few days are worked out again in the background. Every change invalidates every kept answer, so a view never shows old numbers. Off by default; on in the Render Blueprint.
