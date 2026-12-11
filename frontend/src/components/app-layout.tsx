@@ -25,6 +25,7 @@ import { useChooseLanguage } from '@/hooks/use-choose-language'
 import { OnboardingTour } from '@/components/onboarding-tour'
 import { markOnboardingDoneHere, onboardingDoneHere } from '@/lib/onboarding-done'
 import { OnboardingConversation, type OnboardingResult } from '@/components/onboarding-conversation'
+import { TRAIL_PATH } from '@/lib/onboarding-trail'
 import { accounts as accountsApi, transactions as transactionsApi } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -400,9 +401,11 @@ export function AppLayout() {
     (result: OnboardingResult) => {
       setOnboardingLeaving(true)
       setOnboardingFrom(location.key)
-      // "Connect my bank" lands with the bank picker open.
+      // "Connect my bank" lands with the bank picker open. Otherwise the
+      // guided trail picks up where the conversation leaves off (ADR 0101),
+      // unless the person skipped it all.
       navigateTo(
-        result.destination === 'dashboard' ? '/' : `/${result.destination}`,
+        result.destination !== 'dashboard' ? `/${result.destination}` : result.skipped ? '/' : TRAIL_PATH,
         result.destination === 'accounts' ? { state: { connectBank: true } } : undefined,
       )
     },
