@@ -284,6 +284,9 @@ async def list_transactions(
             "status": getattr(t, "status", None),
             "category_id": str(t.category_id) if t.category_id else None,
             "category_name": t.category.name if t.category else None,
+            # Who filed the category: a rule (with its id) or the person (ADR 0100).
+            "category_source": getattr(t, "category_source", None),
+            "category_rule_id": str(t.category_rule_id) if getattr(t, "category_rule_id", None) else None,
             "account_id": str(t.account_id) if t.account_id else None,
             "account_name": t.account.name if getattr(t, "account", None) else None,
             "payee_id": str(t.payee_id) if getattr(t, "payee_id", None) else None,

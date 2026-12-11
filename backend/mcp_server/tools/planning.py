@@ -1,0 +1,325 @@
+"""Read tools for the planning screens: the budget report, income against
+consumption, free to spend, the cash plan, installments, card bills, card
+subscriptions, budget suggestions, rollover, month close, category statement.
+
+Each one calls the same service its HTTP route calls, so the assistant sees
+what the screen shows (ADR 0081, 0082, 0085, 0086, 0102, 0105, 0107).
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi.encoders import jsonable_encoder
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.user import User
+from app.services import (
+    budget_report_service,
+    budget_service,
+    card_bill_report_service,
+    card_recurring_service,
+    cash_plan_service,
+    category_statement_service,
+    free_to_spend_service,
+    getting_started_service,
+    income_consumption_service,
+    installment_overview_service,
+    month_close_service,
+    onboarding_trail_service,
+)
+from mcp_server.auth import CallContext
+from mcp_server.registry import ToolInputError, tool
+from mcp_server.tools._helpers import parse_date, parse_uuid, resolve_workspace_id
+
+_MONTH = {"type": "string", "format": "date", "description": "Any date inside the month (YYYY-MM-DD)"}
+
+
+def _out(value: Any) -> dict[str, Any]:
+    return jsonable_encoder(value)
+
+
+@tool(
+    name="get_budget_report",
+    description=(
+        "The Budget vs. actual screen: for each category its budget, what was done (accounts and card apart), "
+        "the usual amount from earlier closed months and how it was paid lately. Use `months` for a longer "
+        "window ending in `month`. For one category's detail use get_budget_category_detail."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "month": {**_MONTH, "description": "Last month of the window; default the current month"},
+            "months": {"type": "integer", "minimum": 1, "maximum": 12, "default": 1},
+        },
+        "additionalProperties": False,
+    },
+    tags=["read", "budgets", "reports"],
+)
+async def get_budget_report(
+    *, session: AsyncSession, ctx: CallContext, month: str | None = None, months: int = 1
+) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    rep = await budget_report_service.build_budget_report(
+        session, ws_id, month=parse_date(month), months=int(months)
+    )
+    return _out(rep)
+
+
+@tool(
+    name="get_budget_category_detail",
+    description=(
+        "One category of the budget report opened: where its budget came from, the recurring transactions it "
+        "expected and whether they arrived, the transactions behind the actual, and the months before. For a "
+        "category that keeps money in and out apart, pass direction."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "category_id": {"type": "string", "format": "uuid"},
+            "month": _MONTH,
+            "direction": {"type": "string", "enum": ["inflow", "outflow"]},
+        },
+        "required": ["category_id"],
+        "additionalProperties": False,
+    },
+    tags=["read", "budgets", "reports"],
+)
+async def get_budget_category_detail(
+    *,
+    session: AsyncSession,
+    ctx: CallContext,
+    category_id: str,
+    month: str | None = None,
+    direction: str | None = None,
+) -> dict[str, Any]:
+    if direction is not None and direction not in ("inflow", "outflow"):
+        raise ToolInputError("direction must be inflow or outflow")
+    ws_id = await resolve_workspace_id(session, ctx)
+    cid = parse_uuid(category_id)
+    kwargs: dict[str, Any] = {"month": parse_date(month)}
+    if direction:
+        from app.schemas.forecast import FlowDirectionEnum
+
+        kwargs["direction"] = FlowDirectionEnum(direction)
+    try:
+        detail = await budget_report_service.build_category_detail(session, ws_id, cid, **kwargs)
+    except budget_report_service.CategoryNotFound:
+        return {"error": "category not found"}
+    return _out(detail)
+
+
+@tool(
+    name="get_income_consumption",
+    description=(
+        "Income against consumption: the savings rate, the month against the average, the net's trend, the "
+        "months that weigh most, and the card bills still to pay from what was consumed. Default month is "
+        "the last closed one."
+    ),
+    parameters={"type": "object", "properties": {"month": _MONTH}, "additionalProperties": False},
+    tags=["read", "reports"],
+)
+async def get_income_consumption(
+    *, session: AsyncSession, ctx: CallContext, month: str | None = None
+) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    return _out(await income_consumption_service.build_income_consumption(session, ws_id, month=parse_date(month)))
+
+
+@tool(
+    name="get_free_to_spend",
+    description=(
+        "What is free to spend until the end of the month: the money in the accounts less the card bills due, "
+        "the commitments still to come and the goals' monthly reserve (cash basis)."
+    ),
+    parameters={"type": "object", "properties": {}, "additionalProperties": False},
+    tags=["read", "forecast", "reports"],
+)
+async def get_free_to_spend(*, session: AsyncSession, ctx: CallContext) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    return _out(await free_to_spend_service.build_free_to_spend(session, ws_id, ctx.user_id))
+
+
+@tool(
+    name="get_cash_plan",
+    description=(
+        "The money in the accounts day by day and month by month for the coming months, card bills on their "
+        "due dates, with what is expected in and out."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {"months": {"type": "integer", "minimum": 1, "maximum": 12, "default": 6}},
+        "additionalProperties": False,
+    },
+    tags=["read", "forecast", "reports"],
+)
+async def get_cash_plan(*, session: AsyncSession, ctx: CallContext, months: int = 6) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    return _out(await cash_plan_service.build_cash_plan(session, ws_id, months=int(months)))
+
+
+@tool(
+    name="get_installments",
+    description=(
+        "Purchases paid in installments, what they commit in the next months, the total still to pay by "
+        "category, and the loans."
+    ),
+    parameters={"type": "object", "properties": {}, "additionalProperties": False},
+    tags=["read", "forecast"],
+)
+async def get_installments(*, session: AsyncSession, ctx: CallContext) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    return _out(await installment_overview_service.installment_overview(session, ws_id))
+
+
+@tool(
+    name="get_card_bills",
+    description=(
+        "Each credit card's bills, and one bill opened: installments, subscriptions and one-off purchases by "
+        "category, charged and still expected. Without arguments it opens the first card's open bill."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "account_id": {"type": "string", "format": "uuid", "description": "The card to open"},
+            "due_date": {"type": "string", "format": "date", "description": "The bill to open, by due date"},
+        },
+        "additionalProperties": False,
+    },
+    tags=["read", "forecast", "accounts"],
+)
+async def get_card_bills(
+    *, session: AsyncSession, ctx: CallContext, account_id: str | None = None, due_date: str | None = None
+) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    try:
+        rep = await card_bill_report_service.build_card_bills(
+            session, ws_id, account_id=parse_uuid(account_id), due_date=parse_date(due_date)
+        )
+    except card_bill_report_service.CardNotFound:
+        return {"error": "card not found"}
+    return _out(rep)
+
+
+@tool(
+    name="get_card_recurring",
+    description="Subscriptions and habits detected on credit cards over the last 12 months.",
+    parameters={"type": "object", "properties": {}, "additionalProperties": False},
+    tags=["read", "forecast", "recurring"],
+)
+async def get_card_recurring(*, session: AsyncSession, ctx: CallContext) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    return _out(await card_recurring_service.detect_card_recurring(session, ws_id))
+
+
+@tool(
+    name="get_budget_suggestions",
+    description=(
+        "Suggested budget amounts per category: the average of recent months plus the installments due in the "
+        "month and the registered recurring transactions."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {"month": _MONTH, "months": {"type": "integer", "minimum": 1, "maximum": 24, "default": 3}},
+        "additionalProperties": False,
+    },
+    tags=["read", "budgets"],
+)
+async def get_budget_suggestions(
+    *, session: AsyncSession, ctx: CallContext, month: str | None = None, months: int = 3
+) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    rep = await budget_service.get_budget_suggestions(session, ws_id, ctx.user_id, parse_date(month), int(months))
+    return _out(rep)
+
+
+@tool(
+    name="get_budget_rollover_summary",
+    description="End-of-month surplus or deficit per budgeted category, for carrying the balance to the next month.",
+    parameters={
+        "type": "object",
+        "properties": {"month": _MONTH},
+        "required": ["month"],
+        "additionalProperties": False,
+    },
+    tags=["read", "budgets"],
+)
+async def get_budget_rollover_summary(*, session: AsyncSession, ctx: CallContext, month: str) -> dict[str, Any]:
+    target = parse_date(month)
+    if target is None:
+        raise ToolInputError("month is required")
+    ws_id = await resolve_workspace_id(session, ctx)
+    return _out(await budget_service.get_budget_rollover_summary(session, ws_id, ctx.user_id, target))
+
+
+@tool(
+    name="get_month_close",
+    description=(
+        "Closing a month: how it went, what changed in it (price changes, installments that ended, savings) "
+        "and the proposed budget for the next month. Without `month` it says which month is waiting to be "
+        "closed, if any. Read only: it does not close the month."
+    ),
+    parameters={"type": "object", "properties": {"month": _MONTH}, "additionalProperties": False},
+    tags=["read", "budgets"],
+)
+async def get_month_close(*, session: AsyncSession, ctx: CallContext, month: str | None = None) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    target = parse_date(month)
+    if target is None:
+        return _out(await month_close_service.pending_month(session, ws_id))
+    return _out(await month_close_service.build_month_close(session, ws_id, target.replace(day=1)))
+
+
+@tool(
+    name="get_category_statement",
+    description=(
+        "Net income and expenses per category group for a month and the months before it, like an income "
+        "statement. `month` is YYYY-MM, default the current month."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "month": {"type": "string", "pattern": r"^\d{4}-(0[1-9]|1[0-2])$"},
+            "months": {"type": "integer", "minimum": 1, "maximum": 12, "default": 3},
+        },
+        "additionalProperties": False,
+    },
+    tags=["read", "reports"],
+)
+async def get_category_statement(
+    *, session: AsyncSession, ctx: CallContext, month: str | None = None, months: int = 3
+) -> dict[str, Any]:
+    from datetime import date
+
+    from app.core.app_clock import app_today
+
+    try:
+        selected = date.fromisoformat(f"{month}-01") if month else app_today().replace(day=1)
+    except ValueError:
+        raise ToolInputError("month must be YYYY-MM")
+    ws_id = await resolve_workspace_id(session, ctx)
+    user = await session.get(User, ctx.user_id)
+    rep = await category_statement_service.get_category_statement(
+        session, ws_id, ctx.user_id, selected, int(months),
+        primary_currency=user.primary_currency if user else None,
+    )
+    return _out(rep)
+
+
+@tool(
+    name="get_getting_started",
+    description=(
+        "The first-steps trail of this workspace: which steps (accounts, transactions, categories, budget, "
+        "and so on) are done, read from the workspace's own rows and the person's marks."
+    ),
+    parameters={"type": "object", "properties": {}, "additionalProperties": False},
+    tags=["read", "onboarding"],
+)
+async def get_getting_started(*, session: AsyncSession, ctx: CallContext) -> dict[str, Any]:
+    from app.models.workspace import Workspace
+
+    ws_id = await resolve_workspace_id(session, ctx)
+    workspace = await session.get(Workspace, ws_id)
+    progress = await getting_started_service.get_progress(
+        session, ws_id, onboarding_trail_service.marks_of(workspace)
+    )
+    return _out(progress.__dict__)
