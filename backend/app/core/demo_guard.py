@@ -77,6 +77,12 @@ _ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (_READ, r"^/api/workspaces(/current)?$"),
         (_READ, r"^/api/workspaces/[^/]+/(members|stats)$"),
         (_READ, r"^/api/settings/attachments$"),
+        # The instance's display settings every account reads.
+        (_READ, r"^/api/admin/(date-format|number-format|default-colors|accounting-mode)$"),
+        (_READ, r"^/api/auth/oidc/config$"),
+        # The accounts page lists the workspace's connections (none) and the
+        # providers; creating or syncing one stays closed.
+        (_READ, r"^/api/connections(/providers)?$"),
     )
 )
 

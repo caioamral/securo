@@ -8,11 +8,6 @@ import { renderWithProviders, t } from '@/test/utils'
 const auth = vi.hoisted(() => ({ user: null as { is_demo?: boolean } | null, logout: vi.fn() }))
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => auth }))
 
-const navigate = vi.hoisted(() => vi.fn())
-vi.mock('react-router-dom', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('react-router-dom')>()),
-  useNavigate: () => navigate,
-}))
 
 afterEach(() => {
   vi.resetAllMocks()
@@ -28,6 +23,8 @@ describe('DemoBanner (ADR 0101)', () => {
 
   it('tells a visitor the data is fictional and starts over on request', async () => {
     auth.user = { is_demo: true }
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign })
     const user = userEvent.setup()
     renderWithProviders(<DemoBanner />)
 
@@ -35,6 +32,7 @@ describe('DemoBanner (ADR 0101)', () => {
     await user.click(screen.getByRole('button', { name: t('demo.restart') }))
 
     expect(auth.logout).toHaveBeenCalled()
-    expect(navigate).toHaveBeenCalledWith('/demo', { replace: true })
+    expect(assign).toHaveBeenCalledWith('/demo')
+    vi.unstubAllGlobals()
   })
 })

@@ -1,4 +1,3 @@
-import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { FlaskConical, RotateCcw } from 'lucide-react'
 import { useAuth } from '@/contexts/auth-context'
@@ -11,12 +10,13 @@ import { Button } from '@/components/ui/button'
 export function DemoBanner() {
   const { t } = useTranslation()
   const { user, logout } = useAuth()
-  const navigate = useNavigate()
   if (!user?.is_demo) return null
 
+  // A full load, not a route change: signing out sends the protected shell
+  // to the sign-in page, and that redirect would win over a navigation.
   const restart = () => {
     logout()
-    navigate('/demo', { replace: true })
+    window.location.assign('/demo')
   }
 
   return (

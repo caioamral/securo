@@ -238,6 +238,8 @@ async def start(session: AsyncSession, language: Optional[str] = None) -> DemoSe
     workspace = await create_personal_workspace_for_user(session, user)
     workspace.name = texts["workspace"]
     workspace.is_demo = True
+    workspace.icon = "sparkles"
+    workspace.color = "#f59e0b"
     workspace.onboarding = onboarding_service.skipped_record()
     await create_default_categories(session, user.id, stored_language, workspace_id=workspace.id, commit=False)
     await create_default_rules(session, user.id, stored_language, workspace_id=workspace.id, commit=False)

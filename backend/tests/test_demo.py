@@ -180,6 +180,8 @@ def test_a_normal_session_is_not_a_demo(test_user):
         ("PATCH", "/api/users/me"),
         ("GET", "/api/workspaces"),
         ("GET", "/api/assets/performance"),
+        ("GET", "/api/admin/date-format"),
+        ("GET", "/api/connections"),
     ],
 )
 def test_guard_lets_the_everyday_pages_through(method, path):
@@ -193,7 +195,9 @@ def test_guard_lets_the_everyday_pages_through(method, path):
         ("POST", "/api/transactions/import/preview"),
         ("POST", "/api/transactions/abc/attachments"),
         ("POST", "/api/connections"),
-        ("GET", "/api/connections"),
+        ("POST", "/api/connections/abc/sync"),
+        ("GET", "/api/connections/abc/accounts"),
+        ("PATCH", "/api/admin/date-format"),
         ("GET", "/api/backups"),
         ("GET", "/api/export/transactions"),
         ("GET", "/api/admin/users"),
@@ -224,7 +228,7 @@ async def test_demo_token_reaches_its_pages_and_nothing_else(demo_client, demo):
     assert (await demo_client.get("/api/accounts", headers=headers)).status_code == 200
     refused = await demo_client.get("/api/admin/users", headers=headers)
     assert refused.status_code == 403
-    assert (await demo_client.get("/api/connections", headers=headers)).status_code == 403
+    assert (await demo_client.post("/api/connections", headers=headers, json={})).status_code == 403
     me = await demo_client.get("/api/users/me", headers=headers)
     assert me.json()["is_demo"] is True
 
