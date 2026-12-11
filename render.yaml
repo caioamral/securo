@@ -65,6 +65,11 @@ services:
         value: "true"
       - key: AGENTS_MCP_IN_PROCESS
         value: "true"
+      # Keep reports, the recurring page and the dashboard until the data
+      # changes, instead of working them out on every visit (ADR 0098): the
+      # free plan's CPU is a tenth of a core.
+      - key: VIEW_CACHE_ENABLED
+        value: "true"
 
   - type: keyvalue
     name: securo-redis

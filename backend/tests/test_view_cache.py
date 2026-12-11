@@ -1,0 +1,322 @@
+"""The heavy read views kept until the data changes (ADR 0098)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date
+from decimal import Decimal
+
+import pytest
+import pytest_asyncio
+from sqlalchemy import event
+from sqlalchemy.orm import Session
+
+from app.core import view_cache
+from app.core.config import get_settings
+from app.models.notification import Notification
+from app.models.transaction import Transaction
+from app.services import installment_overview_service
+from tests.conftest import TestSessionLocal
+
+
+class _FakeRedis:
+    """The commands the view cache uses, in memory, async and sync alike."""
+
+    def __init__(self, store: dict, down: bool = False):
+        self.store = store
+        self.down = down
+
+    def _check(self):
+        if self.down:
+            raise ConnectionError("redis is down")
+
+    def _get(self, key):
+        self._check()
+        return self.store.get(key)
+
+    def _set(self, key, value, nx=False, ex=None):
+        self._check()
+        if nx and key in self.store:
+            return None
+        self.store[key] = value.encode() if isinstance(value, str) else value
+        return True
+
+
+class _AsyncFake(_FakeRedis):
+    async def get(self, key):
+        return self._get(key)
+
+    async def set(self, key, value, nx=False, ex=None):
+        return self._set(key, value, nx=nx, ex=ex)
+
+    async def exists(self, key):
+        self._check()
+        return int(key in self.store)
+
+    async def hset(self, name, field, value):
+        self._check()
+        self.store.setdefault(name, {})[field.encode()] = str(value).encode()
+
+    async def hgetall(self, name):
+        self._check()
+        return dict(self.store.get(name, {}))
+
+    async def hdel(self, name, field):
+        self._check()
+        self.store.get(name, {}).pop(field if isinstance(field, bytes) else field.encode(), None)
+
+
+class _SyncFake(_FakeRedis):
+    def set(self, key, value, nx=False, ex=None):
+        return self._set(key, value, nx=nx, ex=ex)
+
+
+@pytest.fixture
+def store():
+    return {}
+
+
+@pytest_asyncio.fixture
+async def cache_on(monkeypatch, store):
+    """The cache on, over an in-memory Redis, watching every session."""
+    monkeypatch.setattr(get_settings(), "view_cache_enabled", True)
+    monkeypatch.setattr(view_cache, "_async_redis", _AsyncFake(store))
+    monkeypatch.setattr(view_cache, "_sync_redis", _SyncFake(store))
+    monkeypatch.setattr(view_cache, "_installed", False)
+    view_cache.install()
+    yield store
+    for name, listener in (
+        ("before_flush", view_cache._changes_data),
+        ("do_orm_execute", view_cache._statement_changes_data),
+        ("after_commit", view_cache._committed),
+        ("after_rollback", view_cache._rolled_back),
+    ):
+        if event.contains(Session, name, listener):
+            event.remove(Session, name, listener)
+
+
+@pytest.fixture
+def calls(monkeypatch):
+    """Count how many times the installments are worked out."""
+    counted = []
+    original = installment_overview_service.installment_overview
+
+    async def counting(**kwargs):
+        counted.append(kwargs)
+        return await original(**kwargs)
+
+    monkeypatch.setattr(installment_overview_service, "installment_overview", counting)
+    return counted
+
+
+def _version(store) -> bytes | None:
+    return store.get(view_cache.VERSION_KEY)
+
+
+def _answers(store) -> list[str]:
+    return [k for k in store if k.startswith(f"{view_cache.PREFIX}:answer:")]
+
+
+async def _add_transaction(session, user, account, description="Coffee") -> None:
+    session.add(
+        Transaction(
+            id=uuid.uuid4(),
+            user_id=user.id,
+            workspace_id=account.workspace_id,
+            account_id=account.id,
+            description=description,
+            amount=Decimal("10.00"),
+            currency="BRL",
+            date=date(2026, 12, 1),
+            type="debit",
+            source="manual",
+        )
+    )
+    await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_a_view_opened_twice_is_worked_out_once(cache_on, calls, client, auth_headers, test_account):
+    first = await client.get("/api/forecast/installments", headers=auth_headers)
+    second = await client.get("/api/forecast/installments", headers=auth_headers)
+
+    assert first.status_code == second.status_code == 200
+    assert second.json() == first.json()
+    assert len(calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_change_to_the_data_works_the_view_out_again(
+    cache_on, calls, client, auth_headers, session, test_user, test_account
+):
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    before = _version(cache_on)
+
+    await _add_transaction(session, test_user, test_account)
+
+    assert _version(cache_on) != before
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    assert len(calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_change_that_is_rolled_back_keeps_the_answer(cache_on, session, test_user, test_account):
+    version = await view_cache.data_version()
+    session.add(
+        Transaction(
+            id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_account.workspace_id,
+            account_id=test_account.id, description="Never", amount=Decimal("1.00"),
+            currency="BRL", date=date(2026, 12, 1), type="debit", source="manual",
+        )
+    )
+    await session.flush()
+    await session.rollback()
+
+    assert await view_cache.data_version() == version
+
+
+@pytest.mark.asyncio
+async def test_a_notification_does_not_change_the_data(cache_on, session, test_user, test_workspace):
+    version = await view_cache.data_version()
+    session.add(
+        Notification(
+            workspace_id=test_workspace.id, user_id=test_user.id, kind="test",
+            dedup_key="view-cache-test", data={},
+        )
+    )
+    await session.commit()
+
+    assert await view_cache.data_version() == version
+
+
+@pytest.mark.asyncio
+async def test_other_parameters_and_other_people_get_their_own_answer(
+    cache_on, client, auth_headers, viewer_auth_headers, test_account
+):
+    await client.get("/api/forecast/cash-plan", params={"months": 6}, headers=auth_headers)
+    await client.get("/api/forecast/cash-plan", params={"months": 3}, headers=auth_headers)
+    await client.get("/api/forecast/cash-plan", params={"months": 6}, headers=viewer_auth_headers)
+
+    assert len(_answers(cache_on)) == 3
+
+
+@pytest.mark.asyncio
+async def test_a_lost_version_never_brings_back_an_old_answer(cache_on, calls, client, auth_headers, test_account):
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    old = _version(cache_on)
+    del cache_on[view_cache.VERSION_KEY]
+
+    await client.get("/api/forecast/installments", headers=auth_headers)
+
+    assert _version(cache_on) not in (None, old)
+    assert len(calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_without_redis_the_view_is_worked_out_as_before(
+    cache_on, calls, monkeypatch, client, auth_headers, test_account
+):
+    monkeypatch.setattr(view_cache, "_async_redis", _AsyncFake({}, down=True))
+
+    first = await client.get("/api/forecast/installments", headers=auth_headers)
+    second = await client.get("/api/forecast/installments", headers=auth_headers)
+
+    assert first.status_code == second.status_code == 200
+    assert len(calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_off_nothing_is_kept(monkeypatch, store, calls, client, auth_headers, test_account):
+    monkeypatch.setattr(view_cache, "_async_redis", _AsyncFake(store))
+
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await client.get("/api/forecast/installments", headers=auth_headers)
+
+    assert len(calls) == 2
+    assert store == {}
+
+
+@pytest.mark.asyncio
+async def test_after_a_change_the_recent_views_are_worked_out_in_the_background(
+    cache_on, calls, client, auth_headers, session, test_user, test_account
+):
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await client.get("/api/forecast/card-bills", headers=auth_headers)
+    await _add_transaction(session, test_user, test_account)
+
+    assert await view_cache.warm_once(TestSessionLocal) == 2
+    assert len(calls) == 2
+
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    assert len(calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_view_asked_with_an_access_token_is_not_remembered(cache_on, client, auth_headers, test_account):
+    from app.core import shared_scope
+
+    with shared_scope.bound_to_workspace(test_account.workspace_id):
+        ctx = type("Ctx", (), {"user_id": uuid.uuid4(), "id": test_account.workspace_id, "role": "owner"})()
+
+        async def view(ctx, session):
+            return {"ok": True}
+
+        await view_cache._answer("test.view", view, ctx, {}, {"ctx": ctx, "session": None})
+
+    assert view_cache.RECENT_KEY not in cache_on
+
+
+HEAVY_VIEWS = [
+    "/api/forecast/recurring",
+    "/api/forecast/card-recurring",
+    "/api/forecast/installments",
+    "/api/forecast/card-bills",
+    "/api/forecast/cash-plan",
+    "/api/forecast/free-to-spend",
+    "/api/forecast/income-consumption",
+    "/api/forecast/budget-report",
+    "/api/forecast/cashflow",
+    "/api/reports/data-range",
+    "/api/reports/net-worth",
+    "/api/reports/income-expenses",
+    "/api/reports/cash-flow",
+    "/api/reports/category-statement",
+    "/api/dashboard/summary",
+    "/api/dashboard/spending-by-category",
+    "/api/dashboard/monthly-trend",
+    "/api/dashboard/balance-history",
+    "/api/dashboard/balance-history/months",
+    "/api/dashboard/projected-transactions",
+]
+
+
+def test_every_heavy_view_is_kept():
+    from app.api import dashboard, forecast, reports
+
+    kept = {
+        route.path
+        for router in (forecast.router, reports.router, dashboard.router)
+        for route in router.routes
+        if getattr(getattr(route, "endpoint", None), "__wrapped__", None) is not None
+        and view_cache._view_id(route.endpoint.__wrapped__) in view_cache._views
+    }
+    assert set(HEAVY_VIEWS) <= kept
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", HEAVY_VIEWS)
+async def test_opening_a_view_does_not_change_the_data(
+    cache_on, path, client, auth_headers, test_transactions
+):
+    """A view that wrote on every visit would replace the version each time
+    and never be served from the cache."""
+    first = await client.get(path, headers=auth_headers)
+    assert first.status_code == 200, first.text
+    version = _version(cache_on)
+    answers = len(_answers(cache_on))
+
+    second = await client.get(path, headers=auth_headers)
+
+    assert second.json() == first.json()
+    assert _version(cache_on) == version
+    assert len(_answers(cache_on)) == answers == 1

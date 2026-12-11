@@ -18,6 +18,8 @@ from app.schemas.report import (
 )
 from app.services import category_statement_service, plugin_report_service, report_service
 
+from app.core.view_cache import cached_view
+
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
 # Cap the user-picked custom range so wide windows can't tie up the DB with
@@ -97,6 +99,7 @@ def _resolve_custom_range(
 
 
 @router.get("/data-range", response_model=ReportDataRange)
+@cached_view
 async def get_data_range(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
@@ -117,6 +120,7 @@ async def get_data_range(
 
 
 @router.get("/net-worth", response_model=ReportResponse)
+@cached_view
 async def get_net_worth(
     months: int = Query(12, ge=1, le=24),
     interval: str = Query("monthly", pattern="^(daily|weekly|monthly|yearly)$"),
@@ -143,6 +147,7 @@ async def get_net_worth(
 
 
 @router.get("/income-expenses", response_model=ReportResponse)
+@cached_view
 async def get_income_expenses(
     months: int = Query(12, ge=1, le=24),
     interval: str = Query("monthly", pattern="^(daily|weekly|monthly|yearly)$"),
@@ -179,6 +184,7 @@ async def get_income_expenses(
 
 
 @router.get("/cash-flow", response_model=ReportResponse)
+@cached_view
 async def get_cash_flow(
     months: int = Query(6, ge=1, le=12),
     interval: str = Query("daily", pattern="^(daily|weekly|monthly)$"),
@@ -194,6 +200,7 @@ async def get_cash_flow(
 
 
 @router.get("/category-statement", response_model=CategoryStatementResponse)
+@cached_view
 async def get_category_statement(
     month: str | None = Query(None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
     months: int = Query(3, ge=1, le=12),

@@ -1,0 +1,396 @@
+"""The heavy read views, kept until the data changes (ADR 0098).
+
+Reports, the recurring page (subscriptions, habits, installments, card bills),
+the cash plan and the dashboard work their answer out from the transactions on
+every request, which is slow on a small host. With ``VIEW_CACHE_ENABLED`` a
+route marked ``@cached_view`` keeps its answer in Redis, under a key made of
+everything the answer depends on: the view, the person, the workspace, their
+role, whether an access token asked, the query parameters, the day and the
+timezone, and the *data version*.
+
+The data version is one token for the whole instance. Every commit that
+changes a row replaces it (``after_commit`` on every SQLAlchemy session, in the
+API and in the worker alike), so an answer kept before the change is never
+served after it: the key it was kept under is not asked for again and expires.
+One token rather than one per workspace, because a view also reads what other
+workspaces share with its reader.
+
+A token that goes missing (Redis restarted or evicted it) is replaced by a new
+random one, never by an earlier value, so a lost token can only cost a
+recalculation, never bring back an old answer.
+
+The browser's recent views are also remembered, without any credential, so
+that after the data changes the API works them out again in the background
+(``warm_loop``): after the worker's window the next visit finds them ready.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import functools
+import hashlib
+import inspect
+import json
+import logging
+import time
+import uuid
+import zlib
+from collections.abc import Awaitable, Callable
+from typing import Any, get_type_hints
+
+from fastapi.encoders import jsonable_encoder
+from pydantic import BaseModel, TypeAdapter
+
+from app.core.config import get_settings
+
+logger = logging.getLogger(__name__)
+
+PREFIX = "securo:view-cache"
+VERSION_KEY = f"{PREFIX}:version"
+RECENT_KEY = f"{PREFIX}:recent"
+# An answer is kept this long at most, changed data or not.
+ANSWER_TTL_SECONDS = 12 * 3600
+# Answers bigger than this, compressed, are not kept: Redis is small and
+# holds the worker's queue too.
+MAX_ANSWER_BYTES = 512 * 1024
+# A view not opened for this long is no longer worked out in the background.
+RECENT_FOR_SECONDS = 7 * 24 * 3600
+# How often the background loop looks for a new data version, and how many
+# views it works out each time.
+WARM_EVERY_SECONDS = 60
+WARM_AT_MOST = 30
+
+# Tables whose rows no view reads: writing them does not change the data
+# version. Anything not listed counts, a new table included.
+IGNORED_TABLES = frozenset(
+    {
+        "notifications",
+        "notification_deliveries",
+        "access_tokens",
+        "admin_access_log",
+        "admin_access_log_viewer",
+        "agent_conversations",
+        "agent_messages",
+        "agent_memories",
+        "agent_llm_usage",
+        "agent_routine_runs",
+    }
+)
+
+# Route parameters that are dependencies, not part of the question.
+_DEPENDENCY_PARAMETERS = frozenset({"ctx", "session"})
+
+_views: dict[str, Callable[..., Awaitable[Any]]] = {}
+_inflight: dict[str, asyncio.Future] = {}
+_async_redis = None
+_sync_redis = None
+_SESSION_KEY = "view_cache_changed"
+
+
+def enabled() -> bool:
+    return get_settings().view_cache_enabled
+
+
+# ---------------------------------------------------------------- Redis
+
+
+def _redis():
+    global _async_redis
+    if _async_redis is None:
+        import redis.asyncio as aioredis
+
+        _async_redis = aioredis.from_url(get_settings().redis_url, socket_timeout=2)
+    return _async_redis
+
+
+def _redis_sync():
+    global _sync_redis
+    if _sync_redis is None:
+        import redis
+
+        _sync_redis = redis.Redis.from_url(get_settings().redis_url, socket_timeout=2)
+    return _sync_redis
+
+
+async def data_version() -> str:
+    """The current data version; a new random one if there is none."""
+    client = _redis()
+    current = await client.get(VERSION_KEY)
+    if current is None:
+        await client.set(VERSION_KEY, uuid.uuid4().hex, nx=True)
+        current = await client.get(VERSION_KEY)
+    return current.decode() if isinstance(current, bytes) else str(current)
+
+
+def bump_version() -> None:
+    """Replace the data version, so every kept answer stops being served."""
+    try:
+        _redis_sync().set(VERSION_KEY, uuid.uuid4().hex)
+    except Exception:
+        # The kept answers still expire on their own (ANSWER_TTL_SECONDS).
+        logger.warning("view cache: could not replace the data version", exc_info=True)
+
+
+# ---------------------------------------------------------------- changes
+
+
+def _changes_data(session, flush_context, instances) -> None:
+    for obj in (*session.new, *session.deleted, *session.dirty):
+        table = getattr(getattr(obj, "__table__", None), "name", None)
+        if table in IGNORED_TABLES:
+            continue
+        if obj in session.dirty and not session.is_modified(obj, include_collections=False):
+            continue
+        session.info[_SESSION_KEY] = True
+        return
+
+
+def _statement_changes_data(orm_execute_state) -> None:
+    if orm_execute_state.is_select:
+        return
+    statement = orm_execute_state.statement
+    if orm_execute_state.is_insert or orm_execute_state.is_update or orm_execute_state.is_delete:
+        table = getattr(getattr(statement, "table", None), "name", None)
+        if table in IGNORED_TABLES:
+            return
+        orm_execute_state.session.info[_SESSION_KEY] = True
+        return
+    text = str(getattr(statement, "text", "")).lstrip().upper()
+    if text.startswith(("INSERT", "UPDATE", "DELETE", "TRUNCATE")):
+        orm_execute_state.session.info[_SESSION_KEY] = True
+
+
+def _committed(session) -> None:
+    if session.info.pop(_SESSION_KEY, False):
+        bump_version()
+
+
+def _rolled_back(session) -> None:
+    session.info.pop(_SESSION_KEY, None)
+
+
+_installed = False
+
+
+def install() -> None:
+    """Watch every session for commits that change data. Called once per
+    process, and only with the cache on."""
+    global _installed
+    if _installed:
+        return
+    from sqlalchemy import event
+    from sqlalchemy.orm import Session
+
+    event.listen(Session, "before_flush", _changes_data)
+    event.listen(Session, "do_orm_execute", _statement_changes_data)
+    event.listen(Session, "after_commit", _committed)
+    event.listen(Session, "after_rollback", _rolled_back)
+    _installed = True
+
+
+# ---------------------------------------------------------------- views
+
+
+def _view_id(func: Callable) -> str:
+    return f"{func.__module__}.{getattr(func, '__qualname__', repr(func))}"
+
+
+def _question(func: Callable, kwargs: dict[str, Any]) -> dict[str, Any] | None:
+    """The view's parameters as JSON, or None when one cannot be told apart."""
+    params = {k: v for k, v in kwargs.items() if k not in _DEPENDENCY_PARAMETERS}
+    try:
+        encoded = jsonable_encoder(params)
+        json.dumps(encoded, sort_keys=True)
+    except Exception:
+        return None
+    return encoded
+
+
+def _answer_key(version: str, view: str, user_id, workspace_id, role, bound, question, today, timezone) -> str:
+    spec = json.dumps(
+        [view, str(user_id), str(workspace_id), role, str(bound), question, str(today), str(timezone)],
+        sort_keys=True,
+        default=str,
+    )
+    return f"{PREFIX}:answer:{version}:{hashlib.sha256(spec.encode()).hexdigest()}"
+
+
+def _keepable(result: Any) -> bool:
+    return isinstance(result, (BaseModel, dict, list))
+
+
+def cached_view(func: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
+    """Keep the route's answer until the data changes. The route takes its
+    workspace as ``ctx`` and its session as ``session``; every other
+    parameter is part of the question."""
+    view = _view_id(func)
+    _views[view] = func
+
+    @functools.wraps(func)
+    async def wrapper(*args, **kwargs):
+        if args or not enabled():
+            return await func(*args, **kwargs)
+        ctx = kwargs.get("ctx")
+        question = _question(func, kwargs)
+        if ctx is None or question is None:
+            return await func(**kwargs)
+        try:
+            return await _answer(view, func, ctx, question, kwargs)
+        except _RedisUnavailable:
+            return await func(**kwargs)
+
+    return wrapper
+
+
+class _RedisUnavailable(Exception):
+    pass
+
+
+async def _answer(view: str, func: Callable, ctx, question: dict, kwargs: dict, remember: bool = True) -> Any:
+    from app.core.app_clock import app_timezone, app_today
+    from app.core.shared_scope import bound_workspace_id
+
+    bound = bound_workspace_id()
+    try:
+        version = await data_version()
+        key = _answer_key(
+            version, view, ctx.user_id, ctx.id, ctx.role, bound, question, app_today(), app_timezone()
+        )
+        kept = await _redis().get(key)
+    except Exception:
+        logger.warning("view cache: Redis unavailable, working the view out", exc_info=True)
+        raise _RedisUnavailable from None
+
+    if bound is None and remember:
+        await _remember(view, ctx, question)
+    if kept is not None:
+        return json.loads(zlib.decompress(kept))
+
+    # One calculation per key at a time in this process: a second request
+    # for the same view waits for the first.
+    running = _inflight.get(key)
+    if running is not None:
+        return await asyncio.shield(running)
+    future = asyncio.get_running_loop().create_future()
+    _inflight[key] = future
+    try:
+        result = await func(**kwargs)
+        future.set_result(result)
+    except BaseException as error:
+        future.set_exception(error)
+        future.exception()  # read, so an unawaited future does not warn
+        raise
+    finally:
+        _inflight.pop(key, None)
+    if _keepable(result):
+        await _keep(key, result)
+    return result
+
+
+async def _keep(key: str, result: Any) -> None:
+    try:
+        payload = zlib.compress(json.dumps(jsonable_encoder(result)).encode())
+        if len(payload) > MAX_ANSWER_BYTES:
+            return
+        await _redis().set(key, payload, ex=ANSWER_TTL_SECONDS)
+    except Exception:
+        logger.warning("view cache: could not keep an answer", exc_info=True)
+
+
+async def _remember(view: str, ctx, question: dict) -> None:
+    entry = json.dumps(
+        {"view": view, "user": str(ctx.user_id), "workspace": str(ctx.id), "question": question},
+        sort_keys=True,
+    )
+    try:
+        await _redis().hset(RECENT_KEY, entry, int(time.time()))
+    except Exception:
+        logger.debug("view cache: could not remember a view", exc_info=True)
+
+
+# ---------------------------------------------------------------- warming
+
+
+def _arguments(func: Callable, question: dict) -> dict[str, Any]:
+    """Turn a remembered question back into the route's argument types."""
+    parameters = inspect.signature(func).parameters
+    hints = get_type_hints(func)
+    arguments = {}
+    for name, value in question.items():
+        if name not in parameters:
+            raise ValueError(f"the view no longer takes {name}")
+        annotation = hints.get(name)
+        arguments[name] = value if annotation is None else TypeAdapter(annotation).validate_python(value)
+    return arguments
+
+
+async def warm_once(session_maker=None) -> int:
+    """Work out again the recent views that have no answer for the current
+    data version. Returns how many views it went through."""
+    from app.core.app_clock import use_resolved_timezone, workspace_timezone
+    from app.core.row_security import bind_workspace
+    from app.core.workspace_context import resolve_workspace
+    from app.models.user import User
+
+    if session_maker is None:
+        from app.core.database import async_session_maker as session_maker
+
+    client = _redis()
+    recent = await client.hgetall(RECENT_KEY)
+    now = time.time()
+    entries = []
+    for raw, seen in recent.items():
+        if now - float(seen) > RECENT_FOR_SECONDS:
+            await client.hdel(RECENT_KEY, raw)
+            continue
+        entries.append((float(seen), raw))
+    entries.sort(reverse=True)
+
+    worked = 0
+    for _seen, raw in entries[:WARM_AT_MOST]:
+        try:
+            entry = json.loads(raw)
+            func = _views.get(entry["view"])
+            if func is None:
+                await client.hdel(RECENT_KEY, raw)
+                continue
+            async with session_maker() as session:
+                user = await session.get(User, uuid.UUID(entry["user"]))
+                if user is None or not user.is_active:
+                    await client.hdel(RECENT_KEY, raw)
+                    continue
+                ctx = await resolve_workspace(entry["workspace"], user, session)
+                await bind_workspace(session, ctx.id, user.id)
+                with use_resolved_timezone(workspace_timezone(ctx.workspace.timezone)):
+                    arguments = _arguments(func, entry["question"])
+                    await _answer(
+                        entry["view"], func, ctx, entry["question"],
+                        {**arguments, "ctx": ctx, "session": session}, remember=False,
+                    )
+                    worked += 1
+        except Exception:
+            # A view that can no longer be worked out (workspace gone, access
+            # lost, a parameter renamed) is forgotten.
+            logger.info("view cache: dropped a remembered view", exc_info=True)
+            await client.hdel(RECENT_KEY, raw)
+        # Let the requests in between.
+        await asyncio.sleep(0)
+    return worked
+
+
+async def warm_loop() -> None:
+    """Every minute, if the data version changed, work out the recent views
+    again, one at a time."""
+    last = None
+    while True:
+        await asyncio.sleep(WARM_EVERY_SECONDS)
+        try:
+            version = await data_version()
+            if version == last:
+                continue
+            await warm_once()
+            last = version
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.warning("view cache: background pass failed", exc_info=True)

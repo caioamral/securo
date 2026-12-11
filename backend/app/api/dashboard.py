@@ -19,10 +19,13 @@ from app.schemas.dashboard import (
 )
 from app.services import dashboard_service, getting_started_service
 
+from app.core.view_cache import cached_view
+
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
 
 @router.get("/summary", response_model=DashboardSummary)
+@cached_view
 async def get_summary(
     month: Optional[date] = Query(None),
     balance_date: Optional[date] = Query(None),
@@ -48,6 +51,7 @@ async def get_getting_started(
 
 
 @router.get("/spending-by-category", response_model=list[SpendingByCategory])
+@cached_view
 async def get_spending_by_category(
     month: Optional[date] = Query(None),
     account_ids: Optional[list[uuid.UUID]] = Query(None),
@@ -60,6 +64,7 @@ async def get_spending_by_category(
 
 
 @router.get("/monthly-trend", response_model=list[MonthlyTrend])
+@cached_view
 async def get_monthly_trend(
     months: int = Query(6, ge=1, le=12),
     account_ids: Optional[list[uuid.UUID]] = Query(None),
@@ -72,6 +77,7 @@ async def get_monthly_trend(
 
 
 @router.get("/balance-history", response_model=BalanceHistory)
+@cached_view
 async def get_balance_history(
     month: Optional[date] = Query(None),
     account_ids: Optional[list[uuid.UUID]] = Query(None),
@@ -93,6 +99,7 @@ async def get_balance_history(
 
 
 @router.get("/balance-history/months", response_model=list[str])
+@cached_view
 async def get_balance_history_months(
     account_ids: Optional[list[uuid.UUID]] = Query(None),
     ctx: WorkspaceContext = Depends(current_workspace),
@@ -104,6 +111,7 @@ async def get_balance_history_months(
 
 
 @router.get("/projected-transactions", response_model=list[ProjectedTransaction])
+@cached_view
 async def get_projected_transactions(
     month: Optional[date] = Query(None),
     account_id: Optional[uuid.UUID] = Query(None),

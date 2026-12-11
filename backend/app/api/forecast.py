@@ -33,10 +33,13 @@ from app.services import (
     recurring_detector_service,
 )
 
+from app.core.view_cache import cached_view
+
 router = APIRouter(prefix="/api/forecast", tags=["forecast"])
 
 
 @router.get("/recurring", response_model=RecurringDetectionResponse)
+@cached_view
 async def get_detected_recurring_transactions(
     min_occurrences: int = Query(2, ge=2, le=20, description="Minimum occurrences to classify as recurring"),
     lookback_days: int = Query(365, ge=30, le=730, description="Number of days to analyze historical stream"),
@@ -53,6 +56,7 @@ async def get_detected_recurring_transactions(
 
 
 @router.get("/card-recurring", response_model=CardRecurringResponse)
+@cached_view
 async def get_card_recurring(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
@@ -62,6 +66,7 @@ async def get_card_recurring(
 
 
 @router.get("/installments", response_model=InstallmentOverviewResponse)
+@cached_view
 async def get_installments(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
@@ -71,6 +76,7 @@ async def get_installments(
 
 
 @router.get("/card-bills", response_model=CardBillsResponse)
+@cached_view
 async def get_card_bills(
     account_id: Optional[uuid.UUID] = Query(None, description="The card opened; default: the first one"),
     due_date: Optional[date] = Query(None, description="The bill opened, by due date; default: the open one"),
@@ -105,6 +111,7 @@ async def move_card_purchases_to_next_bill(
 
 
 @router.get("/cash-plan", response_model=CashPlanResponse)
+@cached_view
 async def get_cash_plan(
     months: int = Query(6, ge=1, le=12, description="Months ahead, the current one included"),
     ctx: WorkspaceContext = Depends(current_workspace),
@@ -115,6 +122,7 @@ async def get_cash_plan(
 
 
 @router.get("/free-to-spend", response_model=FreeToSpendResponse)
+@cached_view
 async def get_free_to_spend(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
@@ -126,6 +134,7 @@ async def get_free_to_spend(
 
 
 @router.get("/income-consumption", response_model=IncomeConsumptionResponse)
+@cached_view
 async def get_income_consumption(
     month: Optional[date] = Query(None, description="The month to show (any day in it); the last closed month by default."),
     ctx: WorkspaceContext = Depends(current_workspace),
@@ -138,6 +147,7 @@ async def get_income_consumption(
 
 
 @router.get("/budget-report", response_model=BudgetReportResponse)
+@cached_view
 async def get_budget_report(
     month: Optional[date] = Query(None, description="The last month shown (any day in it); default: this month"),
     months: int = Query(1, ge=1, le=12, description="Months shown, ending at `month`"),
@@ -151,6 +161,7 @@ async def get_budget_report(
 
 
 @router.get("/budget-report/categories/{category_id}", response_model=BudgetReportCategoryDetail)
+@cached_view
 async def get_budget_report_category(
     category_id: uuid.UUID,
     month: Optional[date] = Query(None, description="The month opened (any day in it); default: this month"),
@@ -168,6 +179,7 @@ async def get_budget_report_category(
 
 
 @router.get("/cashflow", response_model=CashflowForecastResponse)
+@cached_view
 async def get_cashflow_forecast(
     horizon_days: int = Query(90, ge=7, le=365, description="Forecast horizon in days (e.g. 30, 60, 90)"),
     include_discretionary: bool = Query(True, description="Include 90-day daily discretionary baseline burn"),

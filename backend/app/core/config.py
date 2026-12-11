@@ -354,6 +354,9 @@ class Settings(BaseSettings):
 
     # Celery
     redis_url: str = "redis://localhost:6379/0"
+    # Keep the heavy read views (reports, recurring, cash plan, dashboard) in
+    # Redis until the data changes (ADR 0098). Off by default.
+    view_cache_enabled: bool = False
     # Minimum age of a successful sync before automatic polling retries it.
     # Set to 6 for banks limiting unattended account access to four times/day.
     bank_sync_min_interval_hours: float = 4
