@@ -1283,7 +1283,14 @@
     "reimbursementLinked": "प्रतिपूर्ति से जुड़े",
     "reimbursementAnchor": "प्रतिपूर्ति वाले",
     "reimbursementCounterpart": "स्वयं प्रतिपूर्ति",
-    "reimbursementUnlinked": "जुड़े नहीं"
+    "reimbursementUnlinked": "जुड़े नहीं",
+    "categoryOrigin": {
+      "rule": "नियम",
+      "ruleHint": "नियम “{{name}}” द्वारा वर्गीकृत। खोलने और संपादित करने के लिए क्लिक करें।",
+      "ruleDeleted": "नियम हटाया गया",
+      "manual": "मैन्युअल",
+      "agent": "एजेंट"
+    }
   },
   "accounts": {
     "title": "खाते",
@@ -1971,7 +1978,8 @@
     "activeHint": "नियम सक्रिय है। बंद करने के लिए क्लिक करें",
     "inactiveHint": "नियम निष्क्रिय है। चालू करने के लिए क्लिक करें",
     "linkAsset": "संपत्ति से जोड़ें",
-    "selectAsset": "संपत्ति चुनें"
+    "selectAsset": "संपत्ति चुनें",
+    "linkedRuleMissing": "यह नियम अब मौजूद नहीं है।"
   },
   "categoryFallback": {
     "title": "जब कोई नियम मेल न खाए",

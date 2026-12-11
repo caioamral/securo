@@ -1303,7 +1303,14 @@
     "reimbursementLinked": "Пов'язані з відшкодуваннями",
     "reimbursementAnchor": "Має відшкодування",
     "reimbursementCounterpart": "Є відшкодуванням",
-    "reimbursementUnlinked": "Не пов'язані"
+    "reimbursementUnlinked": "Не пов'язані",
+    "categoryOrigin": {
+      "rule": "Правило",
+      "ruleHint": "Категорію задано правилом «{{name}}». Натисніть, щоб відкрити й змінити його.",
+      "ruleDeleted": "Правило видалено",
+      "manual": "Вручну",
+      "agent": "Агент"
+    }
   },
   "accounts": {
     "title": "Рахунки",
@@ -2004,7 +2011,8 @@
     "activeHint": "Правило увімкнено. Натисніть, щоб вимкнути",
     "inactiveHint": "Правило вимкнено. Натисніть, щоб увімкнути",
     "linkAsset": "Прив'язати до активу",
-    "selectAsset": "Виберіть актив"
+    "selectAsset": "Виберіть актив",
+    "linkedRuleMissing": "Цього правила більше немає."
   },
   "categoryFallback": {
     "title": "Коли жодне правило не підійшло",

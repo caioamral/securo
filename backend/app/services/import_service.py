@@ -24,7 +24,7 @@ from app.models.account import Account
 from app.models.bank_connection import BankConnection
 from app.models.category import Category
 from app.models.rule import Rule
-from app.models.transaction import Transaction, statement_rows_of, with_statement_row
+from app.models.transaction import CATEGORY_SOURCE_MANUAL, Transaction, statement_rows_of, with_statement_row
 from app.models.user import User
 from pydantic import ValidationError
 
@@ -48,6 +48,7 @@ from app.services.rule_service import (
     apply_rules_to_transaction,
     load_workspace_rules,
     preview_rules_for_transaction,
+    stamp_rule_category_origin,
 )
 from app.services.fx_rate_service import stamp_account_amount, stamp_primary_amount
 from app.services.payee_service import get_or_create_payee
@@ -2018,6 +2019,9 @@ async def import_transactions(
                     await session.refresh(placeholder)
             if placeholder.category_id is None and not placeholder.has_category_lines:
                 placeholder.category_id = preview.category_id
+                if preview.category_id is not None:
+                    placeholder.category_source = preview.category_source
+                    placeholder.category_rule_id = preview.category_rule_id
             if import_payee_raw and not placeholder.payee:
                 placeholder.payee = import_payee_raw
             if placeholder.payee_id is None:
@@ -2066,6 +2070,19 @@ async def import_transactions(
             skip_category_rules=txn_data.force_uncategorized or split_payload is not None,
             workspace_rules=workspace_rules,
         )
+        if user_category_id is not None and category_id is not None:
+            # A category picked in the review is the person's (ADR 0100).
+            incoming.category_source = CATEGORY_SOURCE_MANUAL
+        elif (
+            incoming.category_source is None
+            and category_id is not None
+            and incoming.category_id == suggested_category_id
+        ):
+            stamp_rule_category_origin(
+                incoming,
+                workspace_rules.rules,
+                workspace_rules.assignable_category_ids,
+            )
         if split_payload is not None:
             try:
                 async with session.begin_nested():

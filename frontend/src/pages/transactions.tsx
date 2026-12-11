@@ -57,6 +57,7 @@ import { flagFilterToParam, parseFlagFilter, type FlagFilter } from '@/lib/trans
 import { PageHeader } from '@/components/page-header'
 import { calculateRangeSelection } from '@/lib/selection-utils'
 import { TransactionCategoryIcon, TransactionCategoryLabel } from '@/components/category-lines-display'
+import { CategoryOrigin } from '@/components/category-origin'
 import { CategorySelect } from '@/components/category-select'
 import { CategoryPicker } from '@/components/category-picker'
 import { TransactionDialog, type SaveAction, type TransactionSavePayload } from '@/components/transaction-dialog'
@@ -702,7 +703,9 @@ export default function TransactionsPage() {
   const { data: rulesForOffer = [] } = useQuery({
     queryKey: ['rules'],
     queryFn: rulesApi.list,
-    enabled: rulesOn && canWrite,
+    // Read by viewers too: the category column names the rule that filed
+    // each row (ADR 0100).
+    enabled: rulesOn,
   })
   const ruleOfferRef = useRef<Transaction | null>(null)
 
@@ -1623,7 +1626,14 @@ export default function TransactionsPage() {
       case 'category':
         return (
           <TableCell key={col.id} style={widthStyle} className={baseClass}>
-            {isFullyAllocatedReimbursement(tx) ? <ReimbursementBadge /> : <TransactionCategoryLabel tx={tx} />}
+            {isFullyAllocatedReimbursement(tx) ? (
+              <ReimbursementBadge />
+            ) : (
+              <div className="flex min-w-0 flex-col items-start gap-0.5">
+                <TransactionCategoryLabel tx={tx} />
+                <CategoryOrigin tx={tx} rules={rulesForOffer} linkToRule={rulesOn} />
+              </div>
+            )}
           </TableCell>
         )
       case 'account': {

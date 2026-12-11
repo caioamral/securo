@@ -1283,7 +1283,14 @@
     "reimbursementLinked": "Visszatérítésekhez kapcsolva",
     "reimbursementAnchor": "Vannak visszatérítései",
     "reimbursementCounterpart": "Visszatérítés",
-    "reimbursementUnlinked": "Nincs kapcsolva"
+    "reimbursementUnlinked": "Nincs kapcsolva",
+    "categoryOrigin": {
+      "rule": "Szabály",
+      "ruleHint": "A(z) „{{name}}” szabály kategorizálta. Kattints a megnyitáshoz és szerkesztéshez.",
+      "ruleDeleted": "Szabály törölve",
+      "manual": "Kézi",
+      "agent": "Ügynök"
+    }
   },
   "accounts": {
     "title": "Számlák",
@@ -1971,7 +1978,8 @@
     "activeHint": "A szabály aktív. Kattints a kikapcsoláshoz",
     "inactiveHint": "A szabály inaktív. Kattints a bekapcsoláshoz",
     "linkAsset": "Kapcsolás eszközhöz",
-    "selectAsset": "Válassz eszközt"
+    "selectAsset": "Válassz eszközt",
+    "linkedRuleMissing": "Ez a szabály már nem létezik."
   },
   "categoryFallback": {
     "title": "Ha egyik szabály sem illik",

@@ -1283,7 +1283,14 @@
     "reimbursementLinked": "Linked to reimbursements",
     "reimbursementAnchor": "Has reimbursements",
     "reimbursementCounterpart": "Is a reimbursement",
-    "reimbursementUnlinked": "Not linked"
+    "reimbursementUnlinked": "Not linked",
+    "categoryOrigin": {
+      "rule": "Rule",
+      "ruleHint": "Filed by the rule “{{name}}”. Click to open and edit it.",
+      "ruleDeleted": "Rule deleted",
+      "manual": "Manual",
+      "agent": "Agent"
+    }
   },
   "accounts": {
     "title": "Accounts",
@@ -1971,7 +1978,8 @@
     "activeHint": "Active rule. Click to turn it off",
     "inactiveHint": "Inactive rule. Click to turn it on",
     "linkAsset": "Link to asset",
-    "selectAsset": "Select an asset"
+    "selectAsset": "Select an asset",
+    "linkedRuleMissing": "That rule no longer exists."
   },
   "categoryFallback": {
     "title": "When no rule matches",

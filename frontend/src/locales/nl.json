@@ -1283,7 +1283,14 @@
     "reimbursementLinked": "Gekoppeld aan terugbetalingen",
     "reimbursementAnchor": "Heeft terugbetalingen",
     "reimbursementCounterpart": "Is een terugbetaling",
-    "reimbursementUnlinked": "Niet gekoppeld"
+    "reimbursementUnlinked": "Niet gekoppeld",
+    "categoryOrigin": {
+      "rule": "Regel",
+      "ruleHint": "Gecategoriseerd door de regel “{{name}}”. Klik om hem te openen en te bewerken.",
+      "ruleDeleted": "Regel verwijderd",
+      "manual": "Handmatig",
+      "agent": "Agent"
+    }
   },
   "accounts": {
     "title": "Rekeningen",
@@ -1973,7 +1980,8 @@
     "activeHint": "Regel actief. Klik om uit te zetten",
     "inactiveHint": "Regel inactief. Klik om aan te zetten",
     "linkAsset": "Koppelen aan bezit",
-    "selectAsset": "Kies een bezit"
+    "selectAsset": "Kies een bezit",
+    "linkedRuleMissing": "Die regel bestaat niet meer."
   },
   "categoryFallback": {
     "title": "Als geen regel overeenkomt",

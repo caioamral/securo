@@ -1298,7 +1298,14 @@
     "reimbursementLinked": "מקושרות להחזרים",
     "reimbursementAnchor": "יש לה החזרים",
     "reimbursementCounterpart": "היא החזר",
-    "reimbursementUnlinked": "לא מקושרות"
+    "reimbursementUnlinked": "לא מקושרות",
+    "categoryOrigin": {
+      "rule": "כלל",
+      "ruleHint": "סווג לפי הכלל „{{name}}”. לחצו כדי לפתוח ולערוך אותו.",
+      "ruleDeleted": "הכלל נמחק",
+      "manual": "ידני",
+      "agent": "סוכן"
+    }
   },
   "accounts": {
     "title": "חשבונות",
@@ -1991,7 +1998,8 @@
     "activeHint": "הכלל פעיל. לחצו כדי לכבות",
     "inactiveHint": "הכלל לא פעיל. לחצו כדי להפעיל",
     "linkAsset": "קישור לנכס",
-    "selectAsset": "בחר נכס"
+    "selectAsset": "בחר נכס",
+    "linkedRuleMissing": "הכלל הזה כבר לא קיים."
   },
   "categoryFallback": {
     "title": "כשאף כלל לא מתאים",

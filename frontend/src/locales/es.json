@@ -1287,7 +1287,14 @@
     "reimbursementLinked": "Vinculadas a reembolsos",
     "reimbursementAnchor": "Tiene reembolsos",
     "reimbursementCounterpart": "Es un reembolso",
-    "reimbursementUnlinked": "Sin vincular"
+    "reimbursementUnlinked": "Sin vincular",
+    "categoryOrigin": {
+      "rule": "Regla",
+      "ruleHint": "Categorizada por la regla “{{name}}”. Haz clic para abrirla y editarla.",
+      "ruleDeleted": "Regla eliminada",
+      "manual": "Manual",
+      "agent": "Agente"
+    }
   },
   "accounts": {
     "title": "Cuentas",
@@ -1977,7 +1984,8 @@
     "activeHint": "Regla activa. Haz clic para desactivarla",
     "inactiveHint": "Regla inactiva. Haz clic para activarla",
     "linkAsset": "Vincular al activo",
-    "selectAsset": "Selecciona un activo"
+    "selectAsset": "Selecciona un activo",
+    "linkedRuleMissing": "Esa regla ya no existe."
   },
   "categoryFallback": {
     "title": "Cuando ninguna regla coincida",
