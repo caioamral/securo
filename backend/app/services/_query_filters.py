@@ -1585,3 +1585,14 @@ async def matching_foreign_category_ids(
         for fid, vcat in resolved.items()
         if vcat is not None and vcat.id in target_ids
     }
+
+
+def without_payload():
+    """Load option for views that read transactions to work something out:
+    leave out ``raw_data``, the payload as the bank sent it. It is most of a
+    row's size and was read and decoded for every row of every view; a view
+    that touched it would fail loudly (``raiseload``), not read it row by row.
+    """
+    from sqlalchemy.orm import defer
+
+    return defer(Transaction.raw_data, raiseload=True)

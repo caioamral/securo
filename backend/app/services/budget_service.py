@@ -1,12 +1,13 @@
 import uuid
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
-from typing import Optional
+from typing import Any, Optional
 
 from sqlalchemy import select, func, and_, case
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import session_memo
 from app.core.app_clock import app_today
 from app.models.budget import Budget
 from app.models.category import Category
@@ -114,54 +115,41 @@ async def resolved_budgets(
     session: AsyncSession, workspace_id: uuid.UUID, month_start: date
 ) -> dict[str, Budget]:
     """The budget row each category resolves to in a month, by category id:
-    the month's own override, else the latest recurring default."""
+    the month's own override, else the latest recurring default.
+
+    The workspace's budgets are read once per session and each month is
+    resolved from them (``app.core.session_memo``): a view asks for many
+    months, and each used to cost two queries."""
+    budgets = await _workspace_budgets(session, workspace_id)
     budget_map: dict[str, Budget] = {}
 
-    # Query 1: Get effective recurring defaults (most recent per category where month <= M)
-    # Use a subquery to get the max month per category for recurring budgets
-    max_month_subq = (
-        select(
-            Budget.category_id,
-            func.max(Budget.month).label("max_month"),
-        )
-        .where(
-            Budget.workspace_id == workspace_id,
-            Budget.is_recurring == True,  # noqa: E712
-            Budget.month <= month_start,
-        )
-        .group_by(Budget.category_id)
-        .subquery()
-    )
+    # The most recent recurring default per category, month <= M.
+    latest: dict[Any, date] = {}
+    for b in budgets:
+        # A budget without a category never joins in SQL (NULL = NULL is not true).
+        if b.is_recurring and b.category_id is not None and b.month <= month_start:
+            if b.category_id not in latest or b.month > latest[b.category_id]:
+                latest[b.category_id] = b.month
+    for b in budgets:
+        if b.is_recurring and b.category_id is not None and latest.get(b.category_id) == b.month:
+            budget_map[str(b.category_id)] = b
 
-    recurring_result = await session.execute(
-        select(Budget)
-        .join(
-            max_month_subq,
-            and_(
-                Budget.category_id == max_month_subq.c.category_id,
-                Budget.month == max_month_subq.c.max_month,
-            ),
-        )
-        .where(
-            Budget.workspace_id == workspace_id,
-            Budget.is_recurring == True,  # noqa: E712
-        )
-    )
-    for b in recurring_result.scalars().all():
-        budget_map[str(b.category_id)] = b
-
-    # Query 2: Month-specific overrides (take priority over recurring)
-    overrides_result = await session.execute(
-        select(Budget).where(
-            Budget.workspace_id == workspace_id,
-            Budget.is_recurring == False,  # noqa: E712
-            Budget.month == month_start,
-        )
-    )
-    for b in overrides_result.scalars().all():
-        budget_map[str(b.category_id)] = b
+    # The month's own overrides win over the recurring default.
+    for b in budgets:
+        if not b.is_recurring and b.month == month_start:
+            budget_map[str(b.category_id)] = b
 
     return budget_map
+
+
+async def _workspace_budgets(session: AsyncSession, workspace_id: uuid.UUID) -> list[Budget]:
+    memo = session_memo.memo(session, "budgets")
+    if memo is not None and workspace_id in memo:
+        return memo[workspace_id]
+    rows = list((await session.execute(select(Budget).where(Budget.workspace_id == workspace_id))).scalars().all())
+    if memo is not None:
+        memo[workspace_id] = rows
+    return rows
 
 
 async def get_budgets(

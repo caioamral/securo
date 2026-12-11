@@ -46,6 +46,7 @@ from app.schemas.card_bills import (
     CardBillSummary,
 )
 from app.schemas.forecast import CardRecurringItem, CardRecurringKindEnum
+from app.services._query_filters import without_payload
 from app.services.card_recurring_service import (
     _amount_billed,
     brand_key,
@@ -252,7 +253,7 @@ async def build_card_bills(
     reportable = pnl_transaction_amounts(workspace_id)
     rows = (
         await session.execute(
-            select(Transaction, reportable.c.amount, Account.currency)
+            select(Transaction, reportable.c.amount, Account.currency).options(without_payload())
             .outerjoin(reportable, reportable.c.transaction_id == Transaction.id)
             .join(Account, Account.id == Transaction.account_id)
             .where(

@@ -36,6 +36,7 @@ from app.schemas.installments import (
     InstallmentPurchase,
     LoanOverview,
 )
+from app.services._query_filters import without_payload
 from app.services import display_name_service
 from app.services.card_recurring_service import _INSTALLMENT_MARK, brand_key, installment_from_text
 from app.services.loan_schedule import add_months
@@ -234,7 +235,7 @@ async def _purchase_groups(
     marked = and_(Account.type == "credit_card", Transaction.description.like("%/%"))
     found = (
         await session.execute(
-            select(Transaction)
+            select(Transaction).options(without_payload())
             .join(Account, Account.id == Transaction.account_id)
             .where(
                 Transaction.workspace_id == workspace_id,

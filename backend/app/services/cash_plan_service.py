@@ -56,6 +56,7 @@ from app.schemas.forecast import (
     FlowDirectionEnum,
     SubscriptionStatusEnum,
 )
+from app.services._query_filters import without_payload
 from app.services import account_service, budget_service, recurring_detector_service
 from app.services.card_recurring_service import brand_key, detect_card_recurring
 from app.services.cashflow_forecast_service import (
@@ -238,7 +239,7 @@ async def budget_history(
     reportable = recurring_detector_service.pnl_transaction_amounts(workspace_id)
     rows = (
         await session.execute(
-            select(Transaction, reportable.c.amount)
+            select(Transaction, reportable.c.amount).options(without_payload())
             .join(reportable, reportable.c.transaction_id == Transaction.id)
             .where(
                 Transaction.workspace_id == workspace_id,
@@ -372,7 +373,7 @@ async def _month_so_far(
     payee_names = payee_names or {}
     rows = (
         await session.execute(
-            select(Transaction).where(
+            select(Transaction).options(without_payload()).where(
                 Transaction.workspace_id == workspace_id,
                 Transaction.account_id.in_(liquid_ids),
                 Transaction.source != "opening_balance",
@@ -730,7 +731,7 @@ async def build_cash_plan(
     window_start = today - timedelta(days=TYPICAL_WINDOW_DAYS)
     history = (
         await session.execute(
-            select(Transaction, reportable.c.amount)
+            select(Transaction, reportable.c.amount).options(without_payload())
             .join(reportable, reportable.c.transaction_id == Transaction.id)
             .where(
                 and_(
@@ -769,7 +770,7 @@ async def build_cash_plan(
     # repeat on a clean cadence is not left out while the spending is not.
     earned_rows = (
         await session.execute(
-            select(Transaction, reportable.c.amount)
+            select(Transaction, reportable.c.amount).options(without_payload())
             .join(reportable, reportable.c.transaction_id == Transaction.id)
             .where(
                 and_(
@@ -841,7 +842,7 @@ async def build_cash_plan(
 
         card_rows = (
             await session.execute(
-                select(Transaction, reportable.c.amount)
+                select(Transaction, reportable.c.amount).options(without_payload())
                 .outerjoin(reportable, reportable.c.transaction_id == Transaction.id)
                 .where(
                     Transaction.workspace_id == workspace_id,

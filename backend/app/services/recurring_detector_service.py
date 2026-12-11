@@ -1,7 +1,6 @@
 import calendar
 import math
 import re
-import statistics
 import unicodedata
 import uuid
 from datetime import date, timedelta
@@ -22,7 +21,13 @@ from app.schemas.forecast import (
     RecurringDetectionResponse,
     SubscriptionStatusEnum,
 )
-from app.services._query_filters import counts_as_pnl, line_amount, line_category_id, with_category_lines
+from app.services._query_filters import (
+    counts_as_pnl,
+    line_amount,
+    line_category_id,
+    with_category_lines,
+    without_payload,
+)
 from app.services.fx_rate_service import convert_or_none
 
 # Common subscription & utility indicators
@@ -66,18 +71,33 @@ CONCURRENT_PLANS_PER_MONTH = 1.2
 T = TypeVar("T")
 
 
+def _sorted_median(values: list[Decimal]) -> Decimal:
+    """``statistics.median`` of values already in order, without sorting again."""
+    n = len(values)
+    middle = n // 2
+    if n % 2:
+        return values[middle]
+    return (values[middle - 1] + values[middle]) / 2
+
+
 def amount_bands(items: list[T], amount: Callable[[T], Decimal] = lambda x: x) -> list[list[T]]:
-    """Group items whose amounts are within BAND_TOLERANCE of their band's median."""
+    """Group items whose amounts are within BAND_TOLERANCE of their band's median.
+
+    Items are taken from the smallest amount up, so each band's amounts are
+    kept in order as they come and its median is read off the middle."""
     bands: list[list[T]] = []
+    values: list[list[Decimal]] = []
     for item in sorted(items, key=amount):
         value = amount(item)
-        for band in bands:
-            median = statistics.median([amount(x) for x in band])
+        for band, kept in zip(bands, values):
+            median = _sorted_median(kept)
             if abs(value - median) <= median * BAND_TOLERANCE:
                 band.append(item)
+                kept.append(value)
                 break
         else:
             bands.append([item])
+            values.append([value])
     return bands
 
 
@@ -372,6 +392,7 @@ async def detect_recurring_patterns(
             )
         )
         .order_by(Transaction.date.asc())
+        .options(without_payload())
     )
     if account_ids is not None:
         query = query.where(Transaction.account_id.in_(account_ids))

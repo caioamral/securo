@@ -35,6 +35,7 @@ from app.schemas.forecast import (
     BudgetReportResponse,
     FlowDirectionEnum,
 )
+from app.services._query_filters import without_payload
 from app.services import account_service, budget_service, recurring_detector_service
 from app.services.recurring_transaction_service import get_occurrences_in_range
 from app.services.text_similarity import token_overlap
@@ -93,7 +94,7 @@ async def _refunded_on_cards(
     pad = timedelta(days=REFUND_PAD_DAYS)
     rows = (
         await session.execute(
-            select(Transaction).where(
+            select(Transaction).options(without_payload()).where(
                 Transaction.workspace_id == workspace_id,
                 Transaction.account_id.in_(card_ids),
                 Transaction.is_ignored.is_(False),
@@ -129,7 +130,7 @@ async def _done(
         return []
     reportable = recurring_detector_service.pnl_transaction_amounts(workspace_id)
     query = (
-        select(Transaction, reportable.c.amount)
+        select(Transaction, reportable.c.amount).options(without_payload())
         .join(reportable, reportable.c.transaction_id == Transaction.id)
         .where(
             Transaction.workspace_id == workspace_id,
@@ -474,7 +475,7 @@ async def _pending(
         return []
     rows = (
         await session.execute(
-            select(Transaction).where(
+            select(Transaction).options(without_payload()).where(
                 Transaction.workspace_id == workspace_id,
                 Transaction.account_id.in_(account_ids),
                 Transaction.category_id == category_id,
