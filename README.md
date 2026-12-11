@@ -98,6 +98,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-11 · [#78](https://github.com/caioamral/securo/pull/78) · Guia dos tokens do MCP e da API REST: um documento novo explica que o MCP e a API usam tokens diferentes, qual serve para quê e como renovar o do MCP quando vence.** Só documentação, sem mudança no app.
+
 **2026-12-11 · [#77](https://github.com/caioamral/securo/pull/77) · MCP do Securo online em toda sessão: o projeto traz um `.mcp.json` apontando para o servidor MCP, então as sessões na nuvem o carregam sozinhas, sem pedir o token a cada vez.** O token continua fora do repositório; quem o envia é o proxy do ambiente.
 
 **2026-12-11 · [#75](https://github.com/caioamral/securo/pull/75) · Deploy guide: what the real migration taught.** The Render and Supabase guide now covers the 512 MB limit, switching the worker off while a backup is restored and the banks are connected one at a time, what to check when the instance runs out of memory or the health check times out at start, and what an MCP token is tied to. It also says plainly that a workspace can only be archived, not deleted.
