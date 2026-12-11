@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "securo": {
+      "type": "http",
+      "url": "https://securo-5b4f.onrender.com/mcp"
+    }
+  }
+}
