@@ -100,6 +100,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-11 · [#100](https://github.com/caioamral/securo/pull/100) · Public demo: type check of its tests.** The demo's tests no longer trip the type checker; nothing changes in the app.
+
 **2026-12-11 · [#95](https://github.com/caioamral/securo/pull/95) · Budget suggestions count card subscriptions.** A subscription billed to a card that Securo detected (Netflix, a streaming plan) used to weigh in the suggestion like any spending: one that began last month was diluted over three, one that ended kept weighing. Now the charges it was read from leave the average and its monthly price is added once, on the card (a R$ 44,90 plan charged only last month reads R$ 44,90, not R$ 14,97). It adds nothing, and takes nothing out, when an installment or a registered recurring transaction already claimed one of its charges, or an active registered schedule on the same card has the same brand; stopped subscriptions and habits stay in the average.
 
 **2026-12-11 · [#96](https://github.com/caioamral/securo/pull/96) · Public demo: every new route gets a decision.** Every API route now has to be open to the demo, refused by name or in an area listed as closed, or the tests fail, so a new feature can't quietly answer "not available in the demo" to visitors. Nothing changes in what the demo reaches today.
