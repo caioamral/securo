@@ -72,7 +72,7 @@ Open [http://localhost:3000](http://localhost:3000) and create an account. That'
 - Passkeys, two-factor authentication (TOTP), and OIDC single sign-on
 - Bank sync via providers (Pluggy, Enable Banking, SimpleFIN, extensible)
 - AI Agents (optional): self-hosted LLM chat with tool-use over your data
-- Public demo (optional): `/demo` opens, with no sign-in, a throwaway account filled with the same fictional data for every visitor (accounts, a card with bills and installments, salary, subscriptions, six months of spending, budgets, goals, an investment); each visitor's changes stay with them and the demo is deleted after 24 hours. It reaches only the everyday pages: no bank connections, imports, backups, agents, account settings or administration ([ADR 0101](docs/adr/0101-public-demo.md))
+- Public demo (optional): `/demo` opens, with no sign-in, a throwaway account filled with the same fictional data for every visitor (accounts, a card with bills and installments, salary, subscriptions, six months of spending, budgets, goals, an investment); each visitor's changes stay with them and the demo is deleted after 24 hours. It reaches only the everyday pages: no bank connections, imports, backups, agents, account settings or administration ([ADR 0101](docs/adr/0101-public-demo.md), [#89](https://github.com/caioamral/securo/pull/89))
 
 ### Reporting dates and bank balances
 
@@ -98,6 +98,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 ### Changelog
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
+
+**2026-12-11 · [#89](https://github.com/caioamral/securo/pull/89) · Public demo: try Securo without an account.** With `DEMO_ENABLED=true`, the sign-in page links to `/demo`, which opens Securo with fictional data (accounts, a card with installments, salary, subscriptions, six months of spending, budgets, goals and an investment) and no sign-in. Each visitor gets their own copy: what they record stays with them, the next visitor starts from the same data, and the copy is deleted after 24 hours. Bank connections, imports, attachments, backups, agents, account settings and administration stay closed to it.
 
 **2026-12-11 · [#85](https://github.com/caioamral/securo/pull/85) · Rule behind each category.** In the transactions list, under each category, Securo now shows who filed it: the name of the rule that categorized the transaction, as a link that opens that rule ready to edit, or "Manual" when the category was picked by hand (and "Agent" when the categorization agent filed it). Changing a category by hand turns it into Manual; transactions categorized before this show no origin until the rules are re-applied.
 
@@ -283,7 +285,7 @@ Everything beyond the core is off by default and costs nothing until you turn it
 - **Document reading**: PDF statements and receipt photos read by one of your AI providers, picked in the workspace settings. [Guide](https://docs.usesecuro.com/docs/features/agents/#document-reading)
 - **Voice input**: dictate chat messages through a transcription model, turned on per workspace under **Voice input**. [Guide](https://docs.usesecuro.com/docs/features/agents/#voice-input)
 - **Agent for what the rules miss**: with agents on, an agent can suggest or set the category no rule matched, chosen on the last line of the rules. In apply mode it sets a category only above a minimum confidence and files the unsure ones under a "don't know" category you pick. ([ADR 0076](docs/adr/0076-an-agent-for-what-the-rules-miss.md), [ADR 0083](docs/adr/0083-the-agent-applies-only-what-it-is-sure-of.md), [#46](https://github.com/caioamral/securo/pull/46))
-- **Public demo**: `DEMO_ENABLED=true` opens `/demo`, linked from the sign-in page, where anyone tries Securo with fictional data and no account, each visitor in a throwaway workspace deleted after `DEMO_SESSION_HOURS`. Nothing that calls out or reaches the instance is open to it; `DEMO_MAX_SESSIONS`, `DEMO_SESSIONS_PER_IP_PER_HOUR` and `DEMO_WRITES_PER_HOUR` bound what visitors can grow. ([ADR 0101](docs/adr/0101-public-demo.md))
+- **Public demo**: `DEMO_ENABLED=true` opens `/demo`, linked from the sign-in page, where anyone tries Securo with fictional data and no account, each visitor in a throwaway workspace deleted after `DEMO_SESSION_HOURS`. Nothing that calls out or reaches the instance is open to it; `DEMO_MAX_SESSIONS`, `DEMO_SESSIONS_PER_IP_PER_HOUR` and `DEMO_WRITES_PER_HOUR` bound what visitors can grow. ([ADR 0101](docs/adr/0101-public-demo.md), [#89](https://github.com/caioamral/securo/pull/89))
 - **Hosted instances**: `MANAGED_INSTANCE`, with `ACCOUNT_MANAGEMENT_URL` (account link), `MANAGED_ASSISTANT_*` (one assistant per workspace) and `MANAGED_CATEGORY_FALLBACK*`, is for operators running Securo as a service; see `.env.example`.
 
 ## AI-Assisted Development
