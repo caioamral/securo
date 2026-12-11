@@ -96,6 +96,8 @@ async def get_budget_category_detail(
         raise ToolInputError("direction must be inflow or outflow")
     ws_id = await resolve_workspace_id(session, ctx)
     cid = parse_uuid(category_id)
+    if cid is None:
+        raise ToolInputError("category_id is required")
     kwargs: dict[str, Any] = {"month": parse_date(month)}
     if direction:
         from app.schemas.forecast import FlowDirectionEnum
@@ -301,7 +303,7 @@ async def get_category_statement(
     user = await session.get(User, ctx.user_id)
     rep = await category_statement_service.get_category_statement(
         session, ws_id, ctx.user_id, selected, int(months),
-        primary_currency=user.primary_currency if user else None,
+        primary_currency=user.primary_currency if user else "USD",
     )
     return _out(rep)
 
@@ -320,6 +322,8 @@ async def get_getting_started(*, session: AsyncSession, ctx: CallContext) -> dic
 
     ws_id = await resolve_workspace_id(session, ctx)
     workspace = await session.get(Workspace, ws_id)
+    if workspace is None:
+        raise ToolInputError("workspace not found")
     progress = await getting_started_service.get_progress(
         session, ws_id, onboarding_trail_service.marks_of(workspace)
     )
