@@ -325,7 +325,12 @@ export interface Category {
   is_hidden: boolean
   treat_as_transfer: boolean
   is_ignored: boolean
+  /** What comes in and what goes out are shown apart, each with its own budget (ADR 0107). */
+  separate_directions?: boolean
 }
+
+/** The side a budget plans: `auto` follows the category; `inflow`/`outflow` for a category with separate directions. */
+export type BudgetDirection = 'auto' | 'inflow' | 'outflow'
 
 /** Active rules that assign a category, used when retiring one. */
 export interface CategoryRuleUsage {
@@ -1949,6 +1954,8 @@ export interface Budget {
   is_recurring: boolean
   /** The part of `amount` paid on a card (ADR 0080), in `currency`. */
   card_amount?: number | string
+  /** Which side it plans (ADR 0107). */
+  direction?: BudgetDirection
 }
 
 export interface BudgetVsActual {
@@ -1965,6 +1972,10 @@ export interface BudgetVsActual {
   projected_prev_month_amount: number
   percentage_used: number | null
   is_recurring: boolean
+  /** `auto`, or the side of a category with separate directions (ADR 0107). */
+  direction?: BudgetDirection
+  /** Money invested or back from investments (ADR 0107). */
+  investment?: boolean
 }
 
 export interface BudgetSuggestion {
@@ -3571,6 +3582,10 @@ export interface BudgetReportLine {
   actual: string
   /** What the category usually comes to: the mean of the closed months before. */
   average?: string | null
+  /** One of the two lines of a category with separate directions (ADR 0107). */
+  separate_directions?: boolean
+  /** Money invested or back from investments, a section of its own (ADR 0107). */
+  investment?: boolean
 }
 
 export interface BudgetReportMonth {

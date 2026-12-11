@@ -1,7 +1,8 @@
 import uuid
+from collections import defaultdict
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
-from typing import Any, Optional
+from typing import Optional
 
 from sqlalchemy import select, func, and_, case, or_
 from sqlalchemy.exc import IntegrityError
@@ -120,27 +121,47 @@ async def resolved_budgets(
     """The budget row each category resolves to in a month, by category id:
     the month's own override, else the latest recurring default.
 
+    Only budgets that follow the category's side (`direction` `auto`); a
+    category with separate directions has one per side, in
+    :func:`resolved_budgets_by_side` (ADR 0107)."""
+    return {
+        category_id: b
+        for (category_id, direction), b in (await resolved_budgets_by_side(session, workspace_id, month_start)).items()
+        if direction == "auto"
+    }
+
+
+async def resolved_budgets_by_side(
+    session: AsyncSession, workspace_id: uuid.UUID, month_start: date
+) -> dict[tuple[str, str], Budget]:
+    """The budget row each category and side resolves to in a month, by
+    (category id, direction): the month's own override, else the latest
+    recurring default of that side.
+
     The workspace's budgets are read once per session and each month is
     resolved from them (``app.core.session_memo``): a view asks for many
     months, and each used to cost two queries."""
     budgets = await _workspace_budgets(session, workspace_id)
-    budget_map: dict[str, Budget] = {}
+    budget_map: dict[tuple[str, str], Budget] = {}
 
-    # The most recent recurring default per category, month <= M.
-    latest: dict[Any, date] = {}
+    def key(b: Budget) -> tuple[str, str]:
+        return str(b.category_id), b.direction or "auto"
+
+    # The most recent recurring default per category and side, month <= M.
+    latest: dict[tuple[str, str], date] = {}
     for b in budgets:
         # A budget without a category never joins in SQL (NULL = NULL is not true).
         if b.is_recurring and b.category_id is not None and b.month <= month_start:
-            if b.category_id not in latest or b.month > latest[b.category_id]:
-                latest[b.category_id] = b.month
+            if key(b) not in latest or b.month > latest[key(b)]:
+                latest[key(b)] = b.month
     for b in budgets:
-        if b.is_recurring and b.category_id is not None and latest.get(b.category_id) == b.month:
-            budget_map[str(b.category_id)] = b
+        if b.is_recurring and b.category_id is not None and latest.get(key(b)) == b.month:
+            budget_map[key(b)] = b
 
     # The month's own overrides win over the recurring default.
     for b in budgets:
         if not b.is_recurring and b.month == month_start:
-            budget_map[str(b.category_id)] = b
+            budget_map[key(b)] = b
 
     return budget_map
 
@@ -174,12 +195,13 @@ async def get_budgets(
         )
     )
     overrides = list(overrides_result.scalars().all())
-    override_category_ids = {str(b.category_id) for b in overrides}
+    override_keys = {(str(b.category_id), b.direction) for b in overrides}
 
     # Get effective recurring defaults for this month
     max_month_subq = (
         select(
             Budget.category_id,
+            Budget.direction,
             func.max(Budget.month).label("max_month"),
         )
         .where(
@@ -187,7 +209,7 @@ async def get_budgets(
             Budget.is_recurring == True,  # noqa: E712
             Budget.month <= month_start,
         )
-        .group_by(Budget.category_id)
+        .group_by(Budget.category_id, Budget.direction)
         .subquery()
     )
 
@@ -197,6 +219,7 @@ async def get_budgets(
             max_month_subq,
             and_(
                 Budget.category_id == max_month_subq.c.category_id,
+                Budget.direction == max_month_subq.c.direction,
                 Budget.month == max_month_subq.c.max_month,
             ),
         )
@@ -207,7 +230,7 @@ async def get_budgets(
     )
     recurring = [
         b for b in recurring_result.scalars().all()
-        if str(b.category_id) not in override_category_ids
+        if (str(b.category_id), b.direction) not in override_keys
     ]
 
     return sorted(overrides + recurring, key=lambda b: b.month, reverse=True)
@@ -220,6 +243,15 @@ async def get_budget(
         select(Budget).where(Budget.id == budget_id, Budget.workspace_id == workspace_id)
     )
     return result.scalar_one_or_none()
+
+
+def check_direction(separate_directions: bool, direction: str) -> None:
+    """A category with separate directions takes a budget per side; any other
+    takes one that follows its side (ADR 0107)."""
+    if separate_directions and direction == "auto":
+        raise ValueError("Say whether this budget is money to receive (inflow) or to pay (outflow)")
+    if not separate_directions and direction != "auto":
+        raise ValueError("This category does not keep separate budgets for what comes in and goes out")
 
 
 async def create_budget(
@@ -236,7 +268,7 @@ async def create_budget(
     """
     known = (
         await session.execute(
-            select(Category.id).where(
+            select(Category.separate_directions).where(
                 Category.id == data.category_id,
                 Category.workspace_id == workspace_id,
             )
@@ -244,6 +276,7 @@ async def create_budget(
     ).scalar_one_or_none()
     if known is None:
         raise ValueError("Category not found")
+    check_direction(known, data.direction)
 
     budget = Budget(
         user_id=user_id,
@@ -254,6 +287,7 @@ async def create_budget(
         currency=await _primary_currency(session, user_id),
         month=data.month.replace(day=1),
         is_recurring=data.is_recurring,
+        direction=data.direction,
     )
     session.add(budget)
     try:
@@ -295,6 +329,7 @@ async def update_budget(
                 currency=currency,
                 month=effective,
                 is_recurring=True,
+                direction=budget.direction,
             )
             if new_budget.card_amount > new_budget.amount:
                 if data.card_amount is not None:
@@ -332,6 +367,90 @@ async def delete_budget(
     await session.delete(budget)
     await session.commit()
     return True
+
+
+async def _separate_sides(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    category_ids: set[str],
+    viewer,
+    report_date,
+    month: tuple[date, date],
+    prev_month: tuple[date, date],
+    forecast_transactions: list[Transaction],
+    projections: list[dict],
+    prev_projections: list[dict],
+    primary_currency: str,
+) -> dict[tuple[str, str], dict[str, Decimal]]:
+    """What came in and what went out of each category with separate
+    directions, whole, neither taken off the other (ADR 0107): by
+    (category id, `inflow` or `outflow`), the month's and the previous
+    month's actual, and each with what is still expected in it (recurring
+    transactions and pending or future ones).
+
+    Splits and reimbursements are not taken off here: the category exists
+    to show someone else's purchases and their payments both, in full. A
+    transfer-like one (money invested and back from investments) counts
+    toward no P&L, so the rows are read from the accounts and cards the
+    person spends from, never from the investment account on the other leg."""
+    from app.models.account import Account
+
+    out: dict[tuple[str, str], dict[str, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
+
+    async def posted(start: date, end: date, label: str) -> None:
+        result = await session.execute(
+            with_category_lines(
+                select(line_category_id(), Transaction.type, func.sum(line_primary_or_amount(viewer)))
+                .select_from(Transaction)
+            )
+            .where(
+                Transaction.workspace_id == workspace_id,
+                report_date >= start,
+                report_date < end,
+                report_date <= app_today(),
+                Transaction.status == "posted",
+                Transaction.source != "opening_balance",
+                Transaction.is_ignored.is_(False),
+                line_category_id().in_([uuid.UUID(c) for c in category_ids]),
+                Transaction.account_id.in_(
+                    select(Account.id).where(
+                        Account.workspace_id == workspace_id,
+                        Account.type.in_(("checking", "savings", "wallet", "credit_card")),
+                    )
+                ),
+            )
+            .group_by(line_category_id(), Transaction.type)
+        )
+        for category_id, tx_type, total in result.all():
+            direction = "inflow" if tx_type == "credit" else "outflow"
+            out[(str(category_id), direction)][label] += Decimal(str(total or 0))
+
+    await posted(*month, "actual")
+    await posted(*prev_month, "prev")
+    for key, values in out.items():
+        values["projected"] += values["actual"]
+        values["prev_projected"] += values["prev"]
+
+    for items, label, (start, end) in ((projections, "projected", month), (prev_projections, "prev_projected", prev_month)):
+        for proj in items:
+            if not proj["category_id"] or str(proj["category_id"]) not in category_ids:
+                continue
+            converted, _ = await convert(session, Decimal(str(proj["amount"])), proj["currency"], primary_currency)
+            direction = "inflow" if proj["type"] == "credit" else "outflow"
+            out[(str(proj["category_id"]), direction)][label] += converted
+
+    for tx in forecast_transactions:
+        tx_day = tx.reporting_date_override or tx.date
+        label = "projected" if month[0] <= tx_day < month[1] else "prev_projected"
+        direction = "inflow" if tx.type == "credit" else "outflow"
+        for part_category_id, _, ratio in user_pnl_parts(tx):
+            if part_category_id is None or str(part_category_id) not in category_ids:
+                continue
+            converted, _ = await convert(
+                session, Decimal(str(abs(tx.amount))), tx.currency, primary_currency,
+            )
+            out[(str(part_category_id), direction)][label] += converted * ratio
+    return out
 
 
 async def get_budget_vs_actual(
@@ -611,9 +730,54 @@ async def get_budget_vs_actual(
         if total <= 0:
             del projected_prev_spending_map[cat_id]
 
+    separate = {
+        str(category.id) for category, _ in all_categories if category.separate_directions and not category.is_ignored
+    }
+    sides = await _separate_sides(
+        session, workspace_id, separate, viewer, report_date,
+        (month_start, month_end), (prev_month_start, prev_month_end),
+        forecast_transactions + prev_forecast_transactions,
+        projections, prev_projections, primary_currency,
+    ) if separate else {}
+    by_side = await resolved_budgets_by_side(session, workspace_id, month_start)
+
     comparisons = []
     for category, group in all_categories:
         cat_id = str(category.id)
+        if cat_id in separate:
+            for direction in ("inflow", "outflow"):
+                side = sides.get((cat_id, direction), {})
+                row = by_side.get((cat_id, direction))
+                side_budget = (
+                    await amount_in_currency(session, row.amount, row.currency, primary_currency, month_start)
+                    if row is not None else None
+                )
+                side_actual = side.get("actual", Decimal("0"))
+                side_projected = side.get("projected", Decimal("0"))
+                side_prev = side.get("prev", Decimal("0"))
+                side_prev_projected = side.get("prev_projected", Decimal("0"))
+                if not any((side_actual, side_projected, side_prev, side_prev_projected)) and side_budget is None:
+                    continue
+                comparisons.append(BudgetVsActual(
+                    category_id=category.id,
+                    category_name=category.name,
+                    category_icon=category.icon,
+                    category_color=category.color,
+                    group_id=group.id if group else None,
+                    group_name=group.name if group else None,
+                    budget_amount=side_budget,
+                    actual_amount=side_actual,
+                    projected_amount=side_projected,
+                    prev_month_amount=side_prev,
+                    projected_prev_month_amount=side_prev_projected,
+                    percentage_used=(
+                        round(float(side_projected / side_budget * 100), 1) if side_budget else None
+                    ),
+                    is_recurring=row.is_recurring if row is not None else False,
+                    direction=direction,
+                    investment=category.treat_as_transfer,
+                ))
+            continue
         actual = spending_map.get(cat_id, Decimal("0"))
         projected = projected_spending_map.get(cat_id, Decimal("0"))
         prev_actual = prev_spending_map.get(cat_id, Decimal("0"))
@@ -840,14 +1004,14 @@ async def get_budget_suggestions(
     claimed = Transaction.recurring_transaction_id.is_not(None)
     if recurring.unlinked_ids:
         claimed = or_(claimed, Transaction.id.in_(recurring.unlinked_ids))
-    recurring_where = [*window_filters, claimed, Transaction.type == "debit"]
+    recurring_extra = [claimed, Transaction.type == "debit"]
     if installments.row_ids:
-        recurring_where.append(Transaction.id.not_in(installments.row_ids))
+        recurring_extra.append(Transaction.id.not_in(installments.row_ids))
     recurring_result = await session.execute(
         with_category_lines(
             select(line_category_id(), func.sum(net_expr)).select_from(Transaction)
         )
-        .where(*recurring_where)
+        .where(*window_filters, *recurring_extra)
         .group_by(line_category_id())
     )
     for cat_uuid, net in recurring_result.all():
@@ -855,7 +1019,7 @@ async def get_budget_suggestions(
             paid_recurring[str(cat_uuid)] = net
 
     # Subscriptions billed to a card, found by the detection, the same way
-    # (ADR 0107): only the ones nothing above already took out.
+    # (ADR 0108): only the ones nothing above already took out.
     taken_ids = set(installments.row_ids) | set(recurring.unlinked_ids)
     subscriptions = await budget_card_subscriptions(
         session, workspace_id, target, viewer.currency, today, taken_ids, recurring.brands
@@ -953,11 +1117,13 @@ async def create_budgets_batch(
     month = data.month.replace(day=1)
     currency = await _primary_currency(session, user_id)
     seen: set[uuid.UUID] = set()
+    seen_sides: set[tuple[uuid.UUID, str]] = set()
     budgets: list[Budget] = []
     for item in data.items:
-        if item.category_id in seen:
+        if (item.category_id, item.direction) in seen_sides:
             continue
         seen.add(item.category_id)
+        seen_sides.add((item.category_id, item.direction))
         budgets.append(
             Budget(
                 user_id=user_id,
@@ -968,23 +1134,27 @@ async def create_budgets_batch(
                 currency=currency,
                 month=month,
                 is_recurring=data.is_recurring,
+                direction=item.direction,
             )
         )
     if not budgets:
         raise ValueError("No budgets to create")
 
-    known = set(
-        (
+    separate: dict[uuid.UUID, bool] = {
+        category_id: flag
+        for category_id, flag in (
             await session.execute(
-                select(Category.id).where(
+                select(Category.id, Category.separate_directions).where(
                     Category.workspace_id == workspace_id,
                     Category.id.in_(seen),
                 )
             )
-        ).scalars()
-    )
-    if known != seen:
+        ).all()
+    }
+    if set(separate) != seen:
         raise ValueError("Category not found")
+    for category_id, direction in seen_sides:
+        check_direction(separate[category_id], direction)
 
     session.add_all(budgets)
     try:
@@ -1029,9 +1199,12 @@ async def copy_monthly_budgets(
     if source_first == target_first:
         raise ValueError("source_month and target_month must be different months")
 
-    source_rows = await resolved_budgets(db, workspace_id, source_first)
+    source_rows = await resolved_budgets_by_side(db, workspace_id, source_first)
     source_map = {k: (b.amount, b.is_recurring, b.currency) for k, b in source_rows.items()}
-    target_map = await _build_budget_map(db, workspace_id, target_first)
+    target_map = {
+        k: (b.amount, b.is_recurring, b.currency)
+        for k, b in (await resolved_budgets_by_side(db, workspace_id, target_first)).items()
+    }
 
     overrides_result = await db.execute(
         select(Budget).where(
@@ -1040,28 +1213,28 @@ async def copy_monthly_budgets(
             Budget.month == target_first,
         )
     )
-    target_overrides: dict[str, list[Budget]] = {}
+    target_overrides: dict[tuple[str, str], list[Budget]] = {}
     for b in overrides_result.scalars().all():
-        target_overrides.setdefault(str(b.category_id), []).append(b)
+        target_overrides.setdefault((str(b.category_id), b.direction), []).append(b)
 
     multiplier = Decimal("1.0") + (adjustment_percentage / Decimal("100.0"))
     changed: list[Budget] = []
 
     # A copy keeps the source limit's currency, so it is the same limit.
-    for cat_id, (amount, _is_recurring, currency) in source_map.items():
+    for side_key, (amount, _is_recurring, currency) in source_map.items():
         new_amount = (amount * multiplier).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         if new_amount > MAX_BUDGET_AMOUNT:
             raise ValueError("Adjusted budget amount is too large")
         new_card = min(
-            (source_rows[cat_id].card_amount * multiplier).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
+            (source_rows[side_key].card_amount * multiplier).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
             new_amount,
         )
-        if cat_id in target_map and (
+        if side_key in target_map and (
             not overwrite_existing
-            or (target_map[cat_id][0], target_map[cat_id][2]) == (new_amount, currency)
+            or (target_map[side_key][0], target_map[side_key][2]) == (new_amount, currency)
         ):
             continue
-        overrides = target_overrides.get(cat_id)
+        overrides = target_overrides.get(side_key)
         if overrides:
             for override in overrides:
                 override.amount = new_amount
@@ -1072,12 +1245,13 @@ async def copy_monthly_budgets(
             new_budget = Budget(
                 workspace_id=workspace_id,
                 user_id=user_id,
-                category_id=uuid.UUID(cat_id),
+                category_id=uuid.UUID(side_key[0]),
                 amount=new_amount,
                 card_amount=new_card,
                 currency=currency,
                 month=target_first,
                 is_recurring=False,
+                direction=side_key[1],
             )
             db.add(new_budget)
             changed.append(new_budget)

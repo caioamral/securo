@@ -1,4 +1,4 @@
-# 0107. Budget suggestions count card subscriptions
+# 0108. Budget suggestions count card subscriptions
 
 - Status: Accepted
 - Date: 2026-12-11

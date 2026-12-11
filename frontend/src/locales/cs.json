@@ -1770,7 +1770,11 @@
     "copySuccess": "Zkopírované rozpočty: {{count}}",
     "copyNothing": "Nebyly zkopírovány žádné rozpočty.",
     "copyError": "Rozpočty se nepodařilo zkopírovat.",
-    "copyEmptyHint": "Zkopírujte rozpočty z předchozího měsíce, abyste z nich začali."
+    "copyEmptyHint": "Zkopírujte rozpočty z předchozího měsíce, abyste z nich začali.",
+    "sideInflow": "k přijetí",
+    "sideOutflow": "k zaplacení",
+    "receiveFor": "{{category}}: očekávaný příjem",
+    "receiveShort": "Příjem"
   },
   "goals": {
     "title": "Cíle",
@@ -2192,7 +2196,15 @@
     "hideWithRulesTitle": "Skrýt {{name}}?",
     "hideWithRulesDescription": "Tuto kategorii přiřazuje {{count}} aktivních pravidel. Skrytí kategorie jim zabrání kategorizovat nové transakce. Jejich vypnutí zastaví celé pravidlo včetně příjemce nebo poznámek, které také nastavuje.",
     "hideKeepRules": "Jen skrýt",
-    "hideAndTurnOffRules": "Skrýt a vypnout pravidla"
+    "hideAndTurnOffRules": "Skrýt a vypnout pravidla",
+    "separateDirections": "Zobrazovat příjmy a výdaje odděleně",
+    "separateDirectionsDesc": "Pro nákupy jiné osoby vaší kartou a platby, kterými vám je vrací: příjmy a výdaje se zobrazují vedle sebe, aniž by se odečítaly, a každá strana má vlastní rozpočet.",
+    "separateDirectionsBadge": "Příjmy a výdaje",
+    "existingBudgetsSide": "Dosavadní rozpočty této kategorie jsou peníze",
+    "existingBudgetsInflow": "k přijetí",
+    "existingBudgetsOutflow": "k zaplacení",
+    "existingBudgetsSideHint": "Zachovají si částky a přejdou na tuto stranu.",
+    "separateDirectionsTransferDesc": "Zařadí tuto kategorii převodů do rozpočtu, do sekce Investice: co investujete a co se vrací, má každé vlastní rozpočet a nepočítá se jako příjem ani výdaj."
   },
   "categoryIcons": {
     "house": "Domov / Bydlení",
@@ -6205,7 +6217,9 @@
     "colExpected": "Očekáváno",
     "colReceived": "Přijato",
     "colToReceive": "K přijetí",
-    "aboveExpected": "nad očekávání"
+    "aboveExpected": "nad očekávání",
+    "investedTitle": "Investice: vklady",
+    "redeemedTitle": "Investice: výběry"
   },
   "incomeConsumption": {
     "intro": "Žijete v rámci toho, co vyděláte, a zlepšuje se to, nebo zhoršuje? Tady se nákup kartou počítá v den nákupu a nákup na splátky se v ten den počítá celý.",

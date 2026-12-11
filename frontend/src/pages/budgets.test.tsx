@@ -625,3 +625,38 @@ describe('Budget settings page, several months', () => {
     expect(screen.getByRole('textbox', { name: t('budgets.accountsFor', { category: 'Rent' }) })).toBeInTheDocument()
   })
 })
+
+describe('A category with money in and out apart (ADR 0107)', () => {
+  const shay: Category = { ...category('shay', 'Shay'), separate_directions: true }
+  const received: Budget = { id: 'b-shay-in', user_id: 'u', category_id: 'shay', amount: 2547, month: '2026-10-01', is_recurring: true, direction: 'inflow' }
+
+  beforeEach(() => {
+    api.budgets.list.mockResolvedValue([received])
+    api.categoryGroups.listIncludingHidden.mockResolvedValue([{
+      id: 'g', user_id: 'u', name: 'People', icon: 'home', color: '#000', position: 0, is_system: false, is_hidden: false,
+      categories: [shay],
+    }])
+  })
+
+  it('gives each side its own row and saves a new limit on the side it was typed', async () => {
+    const { user } = renderWithProviders(<BudgetsPage />)
+    const toReceive = `Shay · ${t('budgets.sideInflow')}`
+    const toPay = `Shay · ${t('budgets.sideOutflow')}`
+
+    expect(await screen.findByRole('textbox', { name: t('budgets.receiveFor', { category: toReceive }) })).toHaveValue('2547')
+    // Money to receive has no card part.
+    expect(screen.queryByRole('textbox', { name: t('budgets.cardFor', { category: toReceive }) })).not.toBeInTheDocument()
+
+    const paying = screen.getByRole('textbox', { name: t('budgets.accountsFor', { category: toPay }) })
+    await user.type(paying, '900')
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+    await user.click(await screen.findByRole('button', { name: t('budgets.scopeFollowing') }))
+
+    await waitFor(() => {
+      expect(api.budgets.create).toHaveBeenCalledWith({
+        category_id: 'shay', amount: 900, card_amount: 0, month: '2026-10-01', is_recurring: true, direction: 'outflow',
+      })
+    })
+    expect(api.budgets.update).not.toHaveBeenCalled()
+  })
+})

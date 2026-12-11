@@ -159,43 +159,136 @@ class _Card:
 
 async def budget_by_month(
     session: AsyncSession, workspace_id: uuid.UUID, currency: str, month_keys: list[date]
-) -> tuple[dict[date, dict[uuid.UUID, Decimal]], dict[date, dict[uuid.UUID, Decimal]]]:
-    """The budget of each month, by category, in ``currency``, and the part
-    of each that the person said is paid on a card.
+) -> tuple[dict[date, dict[tuple[uuid.UUID, str], Decimal]], dict[date, dict[tuple[uuid.UUID, str], Decimal]]]:
+    """The budget of each month, by (category, direction), in ``currency``,
+    and the part of each that the person said is paid on a card.
 
+    The direction is `auto` for a budget that follows its category's side,
+    `inflow` or `outflow` for a category with separate directions (ADR 0107).
     A limit for that month alone wins over the recurring one, as on the
     budgets page. Categories that move money rather than earn or spend it
-    (transfers, ignored) have no place in the plan.
+    (transfers, ignored) have no place in the plan, unless such a category
+    shows money in and out apart: its budget plans what is invested and what
+    comes back from investments (ADR 0107).
     """
     excluded = set(
         (
             await session.execute(
                 select(Category.id).where(
                     Category.workspace_id == workspace_id,
-                    (Category.treat_as_transfer.is_(True)) | (Category.is_ignored.is_(True)),
+                    (
+                        (Category.treat_as_transfer.is_(True)) & (Category.separate_directions.is_(False))
+                    ) | (Category.is_ignored.is_(True)),
                 )
             )
         ).scalars()
     )
-    out: dict[date, dict[uuid.UUID, Decimal]] = {}
-    on_card: dict[date, dict[uuid.UUID, Decimal]] = {}
+    out: dict[date, dict[tuple[uuid.UUID, str], Decimal]] = {}
+    on_card: dict[date, dict[tuple[uuid.UUID, str], Decimal]] = {}
     for m in month_keys:
-        planned: dict[uuid.UUID, Decimal] = {}
-        card_part: dict[uuid.UUID, Decimal] = {}
-        for key, row in (await budget_service.resolved_budgets(session, workspace_id, m)).items():
+        planned: dict[tuple[uuid.UUID, str], Decimal] = {}
+        card_part: dict[tuple[uuid.UUID, str], Decimal] = {}
+        for (key, direction), row in (await budget_service.resolved_budgets_by_side(session, workspace_id, m)).items():
             category_id = uuid.UUID(key)
             amount = row.amount
             if category_id in excluded or amount is None or amount <= 0:
                 continue
-            planned[category_id] = await budget_service.amount_in_currency(
+            side = (category_id, direction)
+            planned[side] = await budget_service.amount_in_currency(
                 session, Decimal(str(amount)), row.currency, currency, m
             )
             card = Decimal(str(row.card_amount or 0))
-            if card > 0:
-                card_part[category_id] = planned[category_id] * min(card / Decimal(str(amount)), Decimal(1))
+            if card > 0 and direction != "inflow":
+                card_part[side] = planned[side] * min(card / Decimal(str(amount)), Decimal(1))
         out[m] = planned
         on_card[m] = card_part
     return out, on_card
+
+
+async def investment_categories(session: AsyncSession, workspace_id: uuid.UUID) -> set[uuid.UUID]:
+    """Categories that move money rather than earn or spend it, planned in
+    the budget all the same: a transfer-like category with separate
+    directions, such as money invested and money back from investments
+    (ADR 0107)."""
+    return set(
+        (
+            await session.execute(
+                select(Category.id).where(
+                    Category.workspace_id == workspace_id,
+                    Category.treat_as_transfer.is_(True),
+                    Category.separate_directions.is_(True),
+                    Category.is_ignored.is_(False),
+                )
+            )
+        ).scalars()
+    )
+
+
+async def moved(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    currency: str,
+    account_ids: set[uuid.UUID],
+    start: date,
+    end: date,
+    unconverted: set[str],
+    category_ids: Optional[set[uuid.UUID]] = None,
+    statuses: tuple[str, ...] = ("posted",),
+) -> list[tuple[Transaction, Decimal]]:
+    """The transactions of the investment categories (`investment_categories`)
+    in ``account_ids`` between ``start`` and ``end`` on their reporting
+    period, each signed (in minus out) in ``currency``.
+
+    They count toward no P&L, so the reports' readers leave them out; read
+    here only from the accounts and cards, the money the person spends from,
+    so the other leg of a move into an investment account is not counted.
+    """
+    from app.services.budget_report_service import _period_col
+
+    ids = await investment_categories(session, workspace_id) if category_ids is None else category_ids
+    ids = ids & await investment_categories(session, workspace_id)
+    if not ids or not account_ids or start > end:
+        return []
+    rows = (
+        await session.execute(
+            select(Transaction).options(without_payload()).where(
+                Transaction.workspace_id == workspace_id,
+                Transaction.account_id.in_(account_ids),
+                Transaction.category_id.in_(ids),
+                Transaction.is_ignored.is_(False),
+                Transaction.source != "opening_balance",
+                Transaction.status.in_(statuses),
+                _period_col() >= start,
+                _period_col() <= end,
+            )
+            .order_by(_period_col(), Transaction.date, Transaction.created_at)
+        )
+    ).scalars().all()
+    out: list[tuple[Transaction, Decimal]] = []
+    for tx in rows:
+        value = await recurring_detector_service.amount_in_currency(session, tx, currency)
+        if value is None:
+            unconverted.add(tx.currency)
+            continue
+        out.append((tx, value if tx.type == "credit" else -value))
+    return out
+
+
+async def moved_by_side(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    currency: str,
+    account_ids: set[uuid.UUID],
+    start: date,
+    end: date,
+    unconverted: set[str],
+) -> dict[tuple[uuid.UUID, str], Decimal]:
+    """`moved`, whole by (category, `inflow` or `outflow`)."""
+    out: dict[tuple[uuid.UUID, str], Decimal] = defaultdict(Decimal)
+    for tx, signed in await moved(session, workspace_id, currency, account_ids, start, end, unconverted):
+        assert tx.category_id is not None
+        out[(tx.category_id, "inflow" if signed > 0 else "outflow")] += abs(signed)
+    return out
 
 
 async def zeroed_by_month(
@@ -223,6 +316,7 @@ async def budget_history(
     account_ids: set[uuid.UUID],
     paid_from: set[uuid.UUID],
     unconverted: set[str],
+    month_sides: Optional[dict[tuple[uuid.UUID, str], Decimal]] = None,
 ) -> tuple[dict[uuid.UUID, str], set[uuid.UUID], dict[uuid.UUID, Decimal]]:
     """What the categories' own history says, for planning by budget.
 
@@ -230,7 +324,9 @@ async def budget_history(
     the last months, or, with no history, most of their group's categories
     do); and the net of each this month so far (in minus out) in the
     ``paid_from`` accounts: a card purchase reaches them with next month's
-    bill, not in this month's budget.
+    bill, not in this month's budget. ``month_sides``, when given, takes the
+    same month whole by side, (category, `inflow` or `outflow`): what came in
+    and what went out, for a category with separate directions (ADR 0107).
     """
     categories = list(
         (await session.execute(select(Category).where(Category.workspace_id == workspace_id))).scalars()
@@ -265,6 +361,8 @@ async def budget_history(
         net[tx.category_id] += signed
         if tx.date >= month_start and tx.account_id in paid_from:
             month_actual[tx.category_id] += signed
+            if month_sides is not None:
+                month_sides[(tx.category_id, "inflow" if tx.type == "credit" else "outflow")] += value
     group_votes: dict[Optional[uuid.UUID], int] = defaultdict(int)
     for c in categories:
         if net.get(c.id, ZERO) != 0 and c.group_id is not None:
@@ -530,9 +628,17 @@ async def build_cash_plan(
         if category_id is not None and day > today:
             card_dated[(day.replace(day=1), category_id)] += value
 
-    def _dated(day: date, category_id: Optional[uuid.UUID], value: Decimal) -> None:
+    # The same, by direction, for the categories with separate directions,
+    # whose budget plans each side on its own (ADR 0107).
+    dated_sides: dict[tuple[date, uuid.UUID, str], Decimal] = defaultdict(Decimal)
+
+    def _dated(
+        day: date, category_id: Optional[uuid.UUID], value: Decimal, direction: Optional[FlowDirectionEnum] = None
+    ) -> None:
         if category_id is not None and day > today:
             dated[(day.replace(day=1), category_id)] += value
+            if direction is not None:
+                dated_sides[(day.replace(day=1), category_id, direction.value)] += value
 
     # 1. Manual recurring records. One on a card is part of that card's bill.
     rules = list(
@@ -595,7 +701,7 @@ async def build_cash_plan(
                 card_charges[card_id]["subscriptions"].append((day, amount))
                 _card_dated(day, rule.category_id, amount)
             else:
-                _dated(day, rule.category_id, amount)
+                _dated(day, rule.category_id, amount, direction)
                 events.append(
                     CashPlanEvent(
                         date=day,
@@ -695,7 +801,7 @@ async def build_cash_plan(
         # A late one (its day moves, or it has not come yet) is expected tomorrow.
         late = item.next_expected_date <= today
         if late:
-            _dated(today + timedelta(days=1), item.category_id, item.average_amount)
+            _dated(today + timedelta(days=1), item.category_id, item.average_amount, item.direction)
             events.append(
                 CashPlanEvent(
                     date=today + timedelta(days=1), name=name, kind=kind,
@@ -708,7 +814,7 @@ async def build_cash_plan(
         day = today + timedelta(days=2 if late else 1)
         while day <= horizon_end:
             if day >= item.next_expected_date and _date_matches_cadence(day, item.next_expected_date, item.cadence):
-                _dated(day, item.category_id, item.average_amount)
+                _dated(day, item.category_id, item.average_amount, item.direction)
                 events.append(
                     CashPlanEvent(
                         date=day, name=name, kind=kind,
@@ -918,10 +1024,11 @@ async def build_cash_plan(
     # it leaves the averages, on the accounts and on the cards, and what was
     # only guessed for it (a detected pattern) has no date in it.
     zeroed = await zeroed_by_month(session, workspace_id, month_keys)
-    budgeted_in: dict[date, set[uuid.UUID]] = {m: set(b) | zeroed[m] for m, b in budget.items()}
+    budget_cats: dict[date, set[uuid.UUID]] = {m: {c for c, _ in b} for m, b in budget.items()}
+    budgeted_in: dict[date, set[uuid.UUID]] = {m: budget_cats[m] | zeroed[m] for m in budget}
     # Categories whose budget has a card part leave the cards' typical
     # spending in that month: the part stands for it (no double count).
-    card_budgeted_in: dict[date, set[uuid.UUID]] = {m: set(b) | zeroed[m] for m, b in budget_card.items()}
+    card_budgeted_in: dict[date, set[uuid.UUID]] = {m: {c for c, _ in b} | zeroed[m] for m, b in budget_card.items()}
     events = [
         e
         for e in events
@@ -931,31 +1038,46 @@ async def build_cash_plan(
     card_budget: dict[uuid.UUID, list[tuple[date, Decimal, uuid.UUID]]] = defaultdict(list)
     # Per month and category: the card part, what was already bought on a
     # card, and what still goes on one (dated charges and the rest spread).
-    card_sheet: dict[tuple[date, uuid.UUID], tuple[Decimal, Decimal, Decimal]] = {}
+    card_sheet: dict[tuple[date, uuid.UUID, FlowDirectionEnum], tuple[Decimal, Decimal, Decimal]] = {}
     budget_daily_income: dict[date, Decimal] = defaultdict(Decimal)
     budget_daily_spending: dict[date, Decimal] = defaultdict(Decimal)
     budget_lines: dict[date, list[CashPlanBudgetLine]] = defaultdict(list)
     # What each budgeted category spreads over a month from the accounts
     # (its card share reaches them with the bill): its line on the sheet.
-    budget_from_accounts: dict[tuple[date, uuid.UUID], Decimal] = defaultdict(Decimal)
+    budget_from_accounts: dict[tuple[date, uuid.UUID, FlowDirectionEnum], Decimal] = defaultdict(Decimal)
+    # Categories with separate directions plan each side on its own line.
+    two_sided: set[uuid.UUID] = set()
     # Income the budget plans for each month, whole: it stands for income
     # whatever category the deposits land in, so it takes the place of the
     # average of what came in outside budgeted categories.
     planned_income: dict[date, Decimal] = defaultdict(Decimal)
     if any(budget.values()):
+        month_sides: dict[tuple[uuid.UUID, str], Decimal] = defaultdict(Decimal)
         names, income_cats, month_actual = await budget_history(
-            session, workspace_id, currency, today, month_start, liquid_ids | set(cards), liquid_ids, unconverted
+            session, workspace_id, currency, today, month_start, liquid_ids | set(cards), liquid_ids, unconverted,
+            month_sides,
         )
         income_cats |= income_rule_categories
+        for (category_id, side), value in (
+            await moved_by_side(session, workspace_id, currency, liquid_ids, month_start, today, unconverted)
+        ).items():
+            month_sides[(category_id, side)] += value
         for m in month_keys:
             month_end = _month_end(m)
             first = today + timedelta(days=1) if m == month_start else m
             days = [first + timedelta(days=i) for i in range((month_end - first).days + 1)]
-            for category_id, planned in sorted(budget[m].items(), key=lambda kv: names.get(kv[0], "")):
-                income = category_id in income_cats
-                if income:
+            for (category_id, side), planned in sorted(
+                budget[m].items(), key=lambda kv: (names.get(kv[0][0], ""), kv[0][1])
+            ):
+                income = side == "inflow" or (side == "auto" and category_id in income_cats)
+                direction = FlowDirectionEnum.INFLOW if income else FlowDirectionEnum.OUTFLOW
+                if side != "auto":
+                    two_sided.add(category_id)
+                if income and side == "auto":
+                    # Money someone pays back or an investment returns is not
+                    # income: it does not stand in for the income average.
                     planned_income[m] += planned
-                card_part = ZERO if income or not cards else budget_card[m].get(category_id, ZERO)
+                card_part = ZERO if income or not cards else budget_card[m].get((category_id, side), ZERO)
                 if card_part > 0:
                     # The card part goes to the bills: what was already bought
                     # and what has a date on a card count in it, and the rest
@@ -963,7 +1085,7 @@ async def build_cash_plan(
                     bought = max(card_month_spent.get(category_id, ZERO), ZERO) if m == month_start else ZERO
                     on_card_dated = card_dated.get((m, category_id), ZERO)
                     rest = max(card_part - bought - on_card_dated, ZERO) if days else ZERO
-                    card_sheet[(m, category_id)] = (card_part, bought, on_card_dated + rest)
+                    card_sheet[(m, category_id, direction)] = (card_part, bought, on_card_dated + rest)
                     if rest > 0:
                         shares = {a: by_cat.get(category_id, ZERO) for a, by_cat in typical_by_cat.items() if a in cards}
                         total_share = sum(shares.values(), ZERO)
@@ -974,17 +1096,25 @@ async def build_cash_plan(
                             if share > 0:
                                 for d in days:
                                     card_budget[card_id].append((d, rest / len(days) * share / total_share, category_id))
-                covered = dated.get((m, category_id), ZERO)
+                # A side counts only what has a date in its own direction (ADR 0107).
+                covered = (
+                    dated.get((m, category_id), ZERO)
+                    if side == "auto"
+                    else dated_sides.get((m, category_id, side), ZERO)
+                )
                 already = ZERO
                 if m == month_start:
-                    net = month_actual.get(category_id, ZERO)
-                    already = max(net if income else -net, ZERO)
+                    if side == "auto":
+                        net = month_actual.get(category_id, ZERO)
+                        already = max(net if income else -net, ZERO)
+                    else:
+                        already = month_sides.get((category_id, side), ZERO)
                 remaining = max(planned - card_part - covered - already, ZERO) if days else ZERO
                 budget_lines[m].append(
                     CashPlanBudgetLine(
                         category_id=category_id,
                         category_name=names.get(category_id, ""),
-                        direction=FlowDirectionEnum.INFLOW if income else FlowDirectionEnum.OUTFLOW,
+                        direction=direction,
                         planned=planned.quantize(CENT),
                         dated=covered.quantize(CENT),
                         actual=already.quantize(CENT),
@@ -999,7 +1129,7 @@ async def build_cash_plan(
                 daily = budget_daily_income if income else budget_daily_spending
                 for d in days:
                     daily[d] += per_day
-                budget_from_accounts[(m, category_id)] += remaining
+                budget_from_accounts[(m, category_id, direction)] += remaining
 
     def _without_budgeted(total: Decimal, by_cat: dict, month: date) -> Decimal:
         return (total - sum((by_cat.get(c, ZERO) for c in budgeted_in.get(month, ())), ZERO)) / TYPICAL_WINDOW_DAYS
@@ -1036,7 +1166,7 @@ async def build_cash_plan(
         if e.done
         or e.direction != FlowDirectionEnum.INFLOW
         or planned_income[e.date.replace(day=1)] <= 0
-        or e.category_id in budget.get(e.date.replace(day=1), {})
+        or e.category_id in budget_cats.get(e.date.replace(day=1), set())
     ]
 
     # 6. The bills themselves.
@@ -1138,7 +1268,7 @@ async def build_cash_plan(
             if e.kind == CashPlanEventKind.BILL and e.bill is not None:
                 key: tuple = ("bill", e.bill.account_id, e.direction)
                 sheet_bills[(m, e.bill.account_id)] = e.bill
-            elif e.category_id is not None and e.category_id in budget.get(m, {}):
+            elif e.category_id is not None and e.category_id in budget_cats.get(m, set()):
                 key = ("budget", e.category_id, e.direction)
                 sheet_dated[m][key].append(CashPlanSheetItem(date=e.date, name=e.name, amount=e.amount.quantize(CENT)))
             else:
@@ -1195,9 +1325,8 @@ async def build_cash_plan(
         session, workspace_id, currency, month_start, today, liquid_ids, cards, category_names, unconverted,
         _bill_held, payee_names, _bill_of_amount,
     )
-    for (m, category_id), value in budget_from_accounts.items():
-        line = next(b for b in budget_lines[m] if b.category_id == category_id)
-        sheet_due[m][("budget", category_id, line.direction)] += value
+    for (m, category_id, direction), value in budget_from_accounts.items():
+        sheet_due[m][("budget", category_id, direction)] += value
 
     def _sheet(m: date) -> list[CashPlanSheetLine]:
         out: list[CashPlanSheetLine] = []
@@ -1205,10 +1334,11 @@ async def build_cash_plan(
         for line in budget_lines.get(m, []):
             key = ("budget", line.category_id, line.direction)
             from_accounts = Decimal(due.get(key, ZERO))
-            card_planned, card_done, card_due = card_sheet.get((m, line.category_id), (ZERO, ZERO, ZERO))
+            card_planned, card_done, card_due = card_sheet.get((m, line.category_id, line.direction), (ZERO, ZERO, ZERO))
+            side_key = f":{line.direction.value}" if line.category_id in two_sided else ""
             out.append(
                 CashPlanSheetLine(
-                    key=f"budget:{line.category_id}",
+                    key=f"budget:{line.category_id}{side_key}",
                     kind="budget",
                     name=line.category_name,
                     direction=line.direction,

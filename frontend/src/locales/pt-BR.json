@@ -1690,7 +1690,11 @@
     "copySuccess": "Orçamentos copiados: {{count}}",
     "copyNothing": "Nenhum orçamento foi copiado.",
     "copyError": "Não foi possível copiar os orçamentos.",
-    "copyEmptyHint": "Copie os orçamentos de um mês anterior para começar a partir deles."
+    "copyEmptyHint": "Copie os orçamentos de um mês anterior para começar a partir deles.",
+    "sideInflow": "a receber",
+    "sideOutflow": "a pagar",
+    "receiveFor": "{{category}}: previsto para entrar",
+    "receiveShort": "Entra"
   },
   "goals": {
     "title": "Metas",
@@ -2078,7 +2082,15 @@
     "hideWithRulesTitle": "Ocultar {{name}}?",
     "hideWithRulesDescription": "{{count}} regras ativas atribuem esta categoria. Ocultá-la já impede que elas categorizem novas transações. Desligá-las para a regra inteira, incluindo a pessoa ou as notas que ela também define.",
     "hideKeepRules": "Apenas ocultar",
-    "hideAndTurnOffRules": "Ocultar e desligar as regras"
+    "hideAndTurnOffRules": "Ocultar e desligar as regras",
+    "separateDirections": "Mostrar entradas e saídas separadas",
+    "separateDirectionsDesc": "Para compras de outra pessoa no seu cartão e os pagamentos que ela te faz: o que entra e o que sai aparecem lado a lado, sem um abater o outro, e cada lado tem sua própria previsão.",
+    "separateDirectionsBadge": "Entradas e saídas",
+    "existingBudgetsSide": "As previsões que esta categoria já tem são",
+    "existingBudgetsInflow": "a receber",
+    "existingBudgetsOutflow": "a pagar",
+    "existingBudgetsSideHint": "Elas mantêm os valores e passam para esse lado.",
+    "separateDirectionsTransferDesc": "Coloca esta categoria de transferência no orçamento, na seção de Investimentos: o que você aplica e o que resgata têm cada um sua previsão, sem contar como renda nem como gasto."
   },
   "categoryIcons": {
     "house": "Casa / Moradia",
@@ -5999,7 +6011,9 @@
     "colExpected": "Previsto",
     "colReceived": "Recebido",
     "colToReceive": "A receber",
-    "aboveExpected": "acima do previsto"
+    "aboveExpected": "acima do previsto",
+    "investedTitle": "Investimentos: aplicações",
+    "redeemedTitle": "Investimentos: resgates"
   },
   "incomeConsumption": {
     "intro": "Você está vivendo dentro do que ganha, e isso está melhorando ou piorando? Aqui a compra no cartão conta no dia em que foi feita, e a compra parcelada conta inteira nesse dia.",

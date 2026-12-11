@@ -583,6 +583,15 @@ def _budget_amount_refusal(amount: Decimal, *, allow_zero: bool = False) -> str 
             "amount": {"type": "number", "exclusiveMinimum": 0},
             "currency": {"type": "string"},
             "is_recurring": {"type": "boolean", "default": False},
+            "direction": {
+                "type": "string",
+                "enum": ["auto", "inflow", "outflow"],
+                "default": "auto",
+                "description": (
+                    "auto for an ordinary category. A category with separate_directions takes "
+                    "inflow (money to receive) or outflow (money to pay)."
+                ),
+            },
             "apply": _APPLY_FIELD,
         },
         "required": ["category_id", "month", "amount"],
@@ -600,11 +609,14 @@ async def propose_create_budget(
     amount: float,
     currency: str | None = None,
     is_recurring: bool = False,
+    direction: str = "auto",
     apply: bool = False,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
     cat_id = parse_uuid(category_id)
     target_month = (parse_date(month) or app_today()).replace(day=1)
+    if direction not in ("auto", "inflow", "outflow"):
+        return {"error": "direction must be auto, inflow or outflow"}
     new_amount = Decimal(str(amount))
     refusal = _budget_amount_refusal(new_amount)
     if refusal:
@@ -617,6 +629,10 @@ async def propose_create_budget(
     ).scalar_one_or_none()
     if cat is None:
         return {"error": "category not found"}
+    try:
+        budget_service.check_direction(cat.separate_directions, direction)
+    except ValueError as exc:
+        return {"error": str(exc)}
 
     preview = {
         "kind": "create_budget",
@@ -627,6 +643,7 @@ async def propose_create_budget(
             "amount": float(new_amount),
             "currency": currency,
             "is_recurring": is_recurring,
+            "direction": direction,
         },
         "apply_endpoint": "POST /api/budgets",
     }
@@ -641,6 +658,7 @@ async def propose_create_budget(
                 amount=new_amount,
                 month=target_month,
                 is_recurring=is_recurring,
+                direction=direction,  # type: ignore[arg-type]  # checked above
             ),
         )
         return {**preview, "applied": True, "id": str(created.id)}

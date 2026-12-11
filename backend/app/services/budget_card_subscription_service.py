@@ -1,4 +1,4 @@
-"""Card subscriptions, as a budget suggestion reads them (ADR 0107).
+"""Card subscriptions, as a budget suggestion reads them (ADR 0108).
 
 A subscription billed to a card every month used to weigh in the average like
 any other spending: one that began last month was diluted over three, one that

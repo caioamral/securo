@@ -53,7 +53,7 @@ class BudgetRecurring:
     # these are its past: left in the average they would count a second time.
     unlinked_ids: set[uuid.UUID] = field(default_factory=set)
     # (account, brand) of every active expense schedule: a card subscription
-    # that one of them already stands for is not counted again (ADR 0107).
+    # that one of them already stands for is not counted again (ADR 0108).
     brands: set[tuple[uuid.UUID, str]] = field(default_factory=set)
 
 

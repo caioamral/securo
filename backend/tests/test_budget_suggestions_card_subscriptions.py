@@ -1,4 +1,4 @@
-"""Budget suggestions count card subscriptions once (ADR 0107).
+"""Budget suggestions count card subscriptions once (ADR 0108).
 
 The transactions a subscription was detected from leave the average and its
 monthly price is added, and only what nothing else already claimed.

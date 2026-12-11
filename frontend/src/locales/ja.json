@@ -1684,7 +1684,11 @@
     "copySuccess": "コピーした予算: {{count}}",
     "copyNothing": "コピーされた予算はありません。",
     "copyError": "予算をコピーできませんでした。",
-    "copyEmptyHint": "前の月の予算をコピーして、そこから始めましょう。"
+    "copyEmptyHint": "前の月の予算をコピーして、そこから始めましょう。",
+    "sideInflow": "受取予定",
+    "sideOutflow": "支払予定",
+    "receiveFor": "{{category}}：入金予定",
+    "receiveShort": "入金"
   },
   "goals": {
     "title": "目標",
@@ -2072,7 +2076,15 @@
     "hideWithRulesTitle": "{{name}}を非表示にしますか?",
     "hideWithRulesDescription": "{{count}}件の有効なルールがこのカテゴリを割り当てています。非表示にするだけでも新しい取引の分類は停止されます。ルールを無効にすると、取引相手やメモの設定を含むルール全体が停止されます。",
     "hideKeepRules": "非表示のみ",
-    "hideAndTurnOffRules": "非表示にしてルールを無効化"
+    "hideAndTurnOffRules": "非表示にしてルールを無効化",
+    "separateDirections": "入金と出金を分けて表示",
+    "separateDirectionsDesc": "あなたのカードでの他人の購入と、その人からの返済のためのものです。入金と出金を相殺せずに並べて表示し、それぞれに予算を設定します。",
+    "separateDirectionsBadge": "入出金",
+    "existingBudgetsSide": "このカテゴリの既存の予算は",
+    "existingBudgetsInflow": "受け取るお金",
+    "existingBudgetsOutflow": "支払うお金",
+    "existingBudgetsSideHint": "金額はそのままで、その側に移ります。",
+    "separateDirectionsTransferDesc": "この振替カテゴリを予算の「投資」セクションに入れます。投資した額と戻ってきた額にそれぞれ予算を設定し、収入や支出には数えません。"
   },
   "categoryIcons": {
     "house": "家 / 住居",
@@ -5973,7 +5985,9 @@
     "colExpected": "予定",
     "colReceived": "受取済み",
     "colToReceive": "受取予定",
-    "aboveExpected": "予定超過"
+    "aboveExpected": "予定超過",
+    "investedTitle": "投資：積立",
+    "redeemedTitle": "投資：払い戻し"
   },
   "incomeConsumption": {
     "intro": "収入の範囲で暮らせていますか？それは良くなっていますか、悪くなっていますか？ここではカードの買い物は購入した日に、分割払いの買い物はその日に全額で数えます。",

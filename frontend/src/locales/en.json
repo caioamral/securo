@@ -1684,7 +1684,11 @@
     "copySuccess": "Budgets copied: {{count}}",
     "copyNothing": "No budgets were copied.",
     "copyError": "Could not copy the budgets.",
-    "copyEmptyHint": "Copy a previous month's budgets to start from them."
+    "copyEmptyHint": "Copy a previous month's budgets to start from them.",
+    "sideInflow": "to receive",
+    "sideOutflow": "to pay",
+    "receiveFor": "{{category}}: expected to come in",
+    "receiveShort": "In"
   },
   "goals": {
     "title": "Goals",
@@ -2072,7 +2076,15 @@
     "hideWithRulesTitle": "Hide {{name}}?",
     "hideWithRulesDescription": "{{count}} active rules assign this category. Hiding it already stops them from categorizing new transactions. Turning them off stops the whole rule, including any payee or notes it also sets.",
     "hideKeepRules": "Hide only",
-    "hideAndTurnOffRules": "Hide and turn off the rules"
+    "hideAndTurnOffRules": "Hide and turn off the rules",
+    "separateDirections": "Show money in and out separately",
+    "separateDirectionsDesc": "For someone else's purchases on your card and the payments that pay you back: what comes in and what goes out are shown side by side, never one taken off the other, and each gets its own budget.",
+    "separateDirectionsBadge": "In and out",
+    "existingBudgetsSide": "This category's budgets so far are money",
+    "existingBudgetsInflow": "to receive",
+    "existingBudgetsOutflow": "to pay",
+    "existingBudgetsSideHint": "They keep their amounts and move to that side.",
+    "separateDirectionsTransferDesc": "Puts this transfer category in the budget, in the Investments section: what you invest and what comes back each get their own budget, without counting as income or spending."
   },
   "categoryIcons": {
     "house": "Home / Housing",
@@ -5973,7 +5985,9 @@
     "colExpected": "Expected",
     "colReceived": "Received",
     "colToReceive": "To receive",
-    "aboveExpected": "above expected"
+    "aboveExpected": "above expected",
+    "investedTitle": "Invested",
+    "redeemedTitle": "Back from investments"
   },
   "incomeConsumption": {
     "intro": "Are you living within what you earn, and is it getting better or worse? Here a card purchase counts on the day it was made, and a purchase in installments counts whole on that day.",

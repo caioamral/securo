@@ -161,6 +161,46 @@ describe('Budget vs. actual', () => {
     expect(screen.queryByText(t('budgetReport.overBudget'))).not.toBeInTheDocument()
   })
 
+  it('shows a category with money in and out on both sides and investments in a section of their own (ADR 0107)', async () => {
+    const both = month('2026-12-01', {
+      lines: [
+        {
+          category_id: 'shay', category_name: 'Shay', direction: 'inflow', planned: '2547.00', card_planned: '0.00',
+          actual_accounts: '2547.00', actual_card: '0.00', actual: '2547.00', separate_directions: true,
+        },
+        {
+          category_id: 'shay', category_name: 'Shay', direction: 'outflow', planned: null, card_planned: '0.00',
+          actual_accounts: '0.00', actual_card: '583.32', actual: '583.32', separate_directions: true,
+        },
+        {
+          category_id: 'invest', category_name: 'Investing', direction: 'outflow', planned: '5000.00', card_planned: '0.00',
+          actual_accounts: '6000.00', actual_card: '0.00', actual: '6000.00', separate_directions: true, investment: true,
+        },
+        {
+          category_id: 'redeem', category_name: 'Redemptions', direction: 'inflow', planned: '20000.00', card_planned: '0.00',
+          actual_accounts: '0.00', actual_card: '0.00', actual: '0.00', separate_directions: true, investment: true,
+        },
+      ],
+    })
+    api.recurring.budgetReport.mockResolvedValue(report([both]))
+    api.recurring.budgetReportCategory.mockResolvedValue(detail)
+    const { user } = renderWithProviders(<BudgetReportView />)
+
+    const income = await screen.findByTestId('budget-report-income')
+    const expense = screen.getByTestId('budget-report-expense')
+    expect(within(income).getByText('Shay')).toBeInTheDocument()
+    expect(within(expense).getByText('Shay')).toBeInTheDocument()
+    expect(within(income).queryByText('Redemptions')).not.toBeInTheDocument()
+    const invested = screen.getByTestId('budget-report-invested')
+    expect(within(invested).getByText(t('budgetReport.investedTitle'))).toBeInTheDocument()
+    // Investing more than planned is not over a budget.
+    expect(within(invested).getByText('Investing').closest('li')).not.toHaveTextContent(t('budgetReport.overBudget'))
+    expect(within(screen.getByTestId('budget-report-redeemed')).getByText('Redemptions')).toBeInTheDocument()
+
+    await user.click(within(income).getByText('Shay'))
+    expect(api.recurring.budgetReportCategory).toHaveBeenCalledWith('shay', '2026-12-01', 'inflow')
+  })
+
   it('opens a category to the budget, the recurring it expected and the transactions behind the actual', async () => {
     const { user } = renderWithProviders(<BudgetReportView />)
     await screen.findAllByTestId('budget-report-table')

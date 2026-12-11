@@ -173,7 +173,7 @@ class CardRecurringItem(BaseModel):
     trend_pct: Optional[Decimal] = None
     category_totals: list[CardRecurringCategoryTotal] = Field(default_factory=list)
     # The transactions the detection read this item from. Internal: the budget
-    # takes exactly these out of its average (ADR 0107); never sent to clients.
+    # takes exactly these out of its average (ADR 0108); never sent to clients.
     transaction_ids: list[uuid.UUID] = Field(default_factory=list, exclude=True)
 
 
@@ -399,6 +399,12 @@ class BudgetReportLine(BaseModel):
     # What the category usually comes to: the average of the closed months
     # before this one; None with no history.
     average: Optional[Decimal] = None
+    # The category shows what came in and what went out on lines of their
+    # own, one per direction (ADR 0107).
+    separate_directions: bool = False
+    # Money invested or back from investments: a transfer-like category with
+    # separate directions, shown apart from income and spending (ADR 0107).
+    investment: bool = False
 
 
 class BudgetReportMonth(BaseModel):
