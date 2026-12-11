@@ -1649,6 +1649,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "{{amount}} em prestações",
     "partRecurring": "{{amount}} de recorrentes",
+    "partSubscriptions": "{{amount}} de subscrições",
     "partAverage": "{{amount}} de média",
     "suggestInstallmentsNote": "As prestações e as recorrentes que vencem no mês somam-se à média do restante, e o que está no cartão conta como cartão.",
     "suggestMonths": "meses",

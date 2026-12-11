@@ -1644,6 +1644,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "分割払い {{amount}}",
     "partRecurring": "定期 {{amount}}",
+    "partSubscriptions": "サブスク {{amount}}",
     "partAverage": "平均 {{amount}}",
     "suggestInstallmentsNote": "その月に支払期日が来る分割払いと定期取引は、残りの支出の平均に加算され、カードにあるものはカード払いとして数えられます。",
     "suggestMonths": "ヶ月",

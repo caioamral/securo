@@ -238,6 +238,35 @@ describe('Budget settings page', () => {
     })
   })
 
+  it('adds card subscriptions to the composition and sends them whole as card spending', async () => {
+    api.budgets.suggestions.mockResolvedValue({
+      month: '2026-10-01', months_requested: 3, months_analyzed: 3,
+      suggestions: [{
+        category_id: 'food', category_name: 'Groceries', category_icon: 'x', category_color: '#000', group_id: 'g', group_name: 'Housing',
+        suggested_amount: '200.00', total_spent: '600.00', months_with_data: 3, existing_budget: false,
+        variable_amount: '100.00', installments_amount: '0.00', installments_card_amount: '0.00', installments_count: 0,
+        has_installment_history: false, recurring_amount: '0.00', recurring_card_amount: '0.00', recurring_count: 0,
+        has_recurring_history: false, subscriptions_amount: '100.00', subscriptions_count: 2, has_subscription_history: true,
+      }],
+    })
+    const { user } = renderWithProviders(<BudgetsPage />)
+
+    const composition = t('budgets.composition', {
+      total: '$200.00',
+      parts: `${t('budgets.partSubscriptions', { amount: '$100.00' })} + ${t('budgets.partAverage', { amount: '$100.00' })}`,
+    })
+    expect((await screen.findAllByText(composition)).length).toBeGreaterThan(0)
+
+    await user.click(screen.getByRole('button', { name: t('budgets.suggest') }))
+    await user.click(await screen.findByRole('button', { name: t('budgets.suggestCreate') }))
+
+    await waitFor(() => {
+      expect(api.budgets.createBatch).toHaveBeenCalledWith({
+        month: '2026-10-01', is_recurring: false, items: [{ category_id: 'food', amount: 200, card_amount: 100 }],
+      })
+    })
+  })
+
   it('saves budget edits together and persists a recurring toggle-off without changing amount', async () => {
     const { user } = renderWithProviders(<BudgetsPage />)
     const rentInput = await screen.findByRole('textbox', { name: t('budgets.accountsFor', { category: 'Rent' }) })

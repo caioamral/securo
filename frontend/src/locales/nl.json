@@ -1646,6 +1646,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "{{amount}} termijnen",
     "partRecurring": "{{amount}} terugkerend",
+    "partSubscriptions": "{{amount}} abonnementen",
     "partAverage": "{{amount}} gemiddelde",
     "suggestInstallmentsNote": "Termijnen en terugkerende transacties die in de maand vervallen worden bij het gemiddelde van de rest opgeteld; wat op de kaart staat telt als kaartuitgave.",
     "suggestMonths": "maanden",

@@ -1650,6 +1650,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "{{amount}} d'échéances",
     "partRecurring": "{{amount}} de récurrents",
+    "partSubscriptions": "{{amount}} d'abonnements",
     "partAverage": "{{amount}} de moyenne",
     "suggestInstallmentsNote": "Les échéances et les récurrents du mois s'ajoutent à la moyenne du reste, et ce qui passe sur la carte compte comme dépense de carte.",
     "suggestMonths": "mois",

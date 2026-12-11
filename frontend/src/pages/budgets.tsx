@@ -298,10 +298,12 @@ export default function BudgetsPage() {
   const compositionOf = (suggestion: BudgetSuggestion) => {
     const installments = Number(suggestion.installments_amount) || 0
     const recurring = Number(suggestion.recurring_amount) || 0
-    if (installments <= 0 && recurring <= 0) return null
+    const subscriptions = Number(suggestion.subscriptions_amount) || 0
+    if (installments <= 0 && recurring <= 0 && subscriptions <= 0) return null
     const parts = [
       installments > 0 ? t('budgets.partInstallments', { amount: fmt(installments) }) : null,
       recurring > 0 ? t('budgets.partRecurring', { amount: fmt(recurring) }) : null,
+      subscriptions > 0 ? t('budgets.partSubscriptions', { amount: fmt(subscriptions) }) : null,
       t('budgets.partAverage', { amount: fmt(Number(suggestion.variable_amount) || 0) }),
     ].filter(Boolean).join(' + ')
     return t('budgets.composition', { total: fmt(Number(suggestion.suggested_amount)), parts })
@@ -311,9 +313,13 @@ export default function BudgetsPage() {
   // is theirs.
   const cardPartFor = (suggestion: BudgetSuggestion) => {
     const amount = Number(rowFor(suggestion).amount)
+    // A subscription found on a card is card spending whole.
     const scheduledCard = (Number(suggestion.installments_card_amount) || 0) + (Number(suggestion.recurring_card_amount) || 0)
+      + (Number(suggestion.subscriptions_amount) || 0)
     const hasScheduled = Number(suggestion.installments_amount) > 0 || Number(suggestion.recurring_amount) > 0
+      || Number(suggestion.subscriptions_amount) > 0
       || suggestion.has_installment_history === true || suggestion.has_recurring_history === true
+      || suggestion.has_subscription_history === true
     const share = hasScheduled ? 0 : Number(paymentMix.get(suggestion.category_id)?.card_share) || 0
     const rest = Math.max(amount - scheduledCard, 0)
     return Math.min(Math.round((scheduledCard + rest * share) * 100) / 100, amount)

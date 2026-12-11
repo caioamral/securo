@@ -651,6 +651,7 @@ def _item(
         monthly_series=series,
         trend_pct=trend,
         category_totals=_category_totals(rows) if kind == CardRecurringKindEnum.HABIT else [],
+        transaction_ids=[tx.id for tx, _ in rows],
     )
 
 
