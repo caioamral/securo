@@ -285,6 +285,12 @@ async def update_category(
     ):
         raise CategoryVisibilityError(_CARD_CREDIT_TRANSFER)
 
+    existing_direction = changes.pop("existing_budgets_direction", None)
+    if "separate_directions" in changes and changes["separate_directions"] != category.separate_directions:
+        await _switch_budget_directions(
+            session, workspace_id, category_id, changes["separate_directions"], existing_direction
+        )
+
     for key, value in changes.items():
         setattr(category, key, value)
 
@@ -294,6 +300,47 @@ async def update_category(
     await session.commit()
     await session.refresh(category)
     return category
+
+
+async def _switch_budget_directions(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    category_id: uuid.UUID,
+    separate: bool,
+    existing_direction: Optional[str],
+) -> None:
+    """Carry a category's budgets across `separate_directions` (ADR 0107).
+
+    Turned on, its budgets plan the side the person names: they were planning
+    one side, and only the person knows which (the history can point either
+    way). Turned off, the budgets of the one side left go back to `auto`; with
+    budgets on both sides there is no single figure to keep, so it is refused.
+    """
+    rows = list(
+        (
+            await session.execute(
+                select(Budget).where(Budget.workspace_id == workspace_id, Budget.category_id == category_id)
+            )
+        ).scalars()
+    )
+    if separate:
+        auto = [b for b in rows if b.direction == "auto"]
+        if not auto:
+            return
+        if existing_direction is None:
+            raise CategoryVisibilityError(
+                "This category has budgets. Say whether they are money to receive or to pay."
+            )
+        for budget in auto:
+            budget.direction = existing_direction
+        return
+    if {b.direction for b in rows} >= {"inflow", "outflow"}:
+        raise CategoryVisibilityError(
+            "This category has budgets for what comes in and for what goes out. "
+            "Remove the budgets of one side first."
+        )
+    for budget in rows:
+        budget.direction = "auto"
 
 
 @dataclass
@@ -422,6 +469,11 @@ _MERGE_NEEDS_RATE = (
     "for their month to combine them."
 )
 
+_MERGE_SIDES = (
+    "One of these categories keeps separate budgets for what comes in and what "
+    "goes out. Turn that off before moving its budgets."
+)
+
 # (amount, amount_primary, currency) of one member's limit.
 _Limit = tuple[Decimal, Decimal | None, str | None]
 
@@ -465,6 +517,10 @@ async def _merge_budgets(
         .scalars()
         .all()
     )
+    if any(b.direction != "auto" for b in [*moving, *existing]):
+        # A budget per side cannot be added to one with a single side, and
+        # this merge sums slots by month only (ADR 0107).
+        raise CategoryTransferError(_MERGE_SIDES)
     # Readers take every member's row in a category's latest slot, so the rows
     # of each (month, kind) slot must add up to both categories' limits. Each
     # member keeps one row carrying their own limits, as the unique constraint

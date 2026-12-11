@@ -1685,7 +1685,11 @@
     "copySuccess": "Budgetten gekopieerd: {{count}}",
     "copyNothing": "Er zijn geen budgetten gekopieerd.",
     "copyError": "De budgetten konden niet worden gekopieerd.",
-    "copyEmptyHint": "Kopieer de budgetten van een vorige maand om ermee te beginnen."
+    "copyEmptyHint": "Kopieer de budgetten van een vorige maand om ermee te beginnen.",
+    "sideInflow": "te ontvangen",
+    "sideOutflow": "te betalen",
+    "receiveFor": "{{category}}: verwachte inkomst",
+    "receiveShort": "In"
   },
   "goals": {
     "title": "Doelen",
@@ -2073,7 +2077,15 @@
     "hideKeepRules": "Alleen verbergen",
     "hideWithRulesDescription": "{{count}} actieve regels wijzen deze categorie toe. Verbergen zorgt er al voor dat ze geen nieuwe transacties meer categoriseren. Ze uitschakelen stopt de hele regel, inclusief de begunstigde of notities die de regel ook instelt.",
     "hideWithRulesTitle": "{{name}} verbergen?",
-    "showDefault": "Standaardcategorie tonen"
+    "showDefault": "Standaardcategorie tonen",
+    "separateDirections": "In- en uitgaand geld apart tonen",
+    "separateDirectionsDesc": "Voor aankopen van iemand anders met jouw kaart en de betalingen waarmee die persoon je terugbetaalt: wat binnenkomt en wat uitgaat staan naast elkaar, zonder elkaar te verrekenen, en elke kant heeft een eigen budget.",
+    "separateDirectionsBadge": "In en uit",
+    "existingBudgetsSide": "De huidige budgetten van deze categorie zijn geld",
+    "existingBudgetsInflow": "te ontvangen",
+    "existingBudgetsOutflow": "te betalen",
+    "existingBudgetsSideHint": "Ze houden hun bedragen en gaan naar die kant.",
+    "separateDirectionsTransferDesc": "Neemt deze overboekingscategorie op in het budget, in de sectie Beleggingen: wat je inlegt en wat terugkomt krijgen elk een eigen budget, zonder als inkomen of uitgave te tellen."
   },
   "categoryIcons": {
     "house": "Woning / Huisvesting",
@@ -5974,7 +5986,9 @@
     "colExpected": "Verwacht",
     "colReceived": "Ontvangen",
     "colToReceive": "Nog te ontvangen",
-    "aboveExpected": "boven verwacht"
+    "aboveExpected": "boven verwacht",
+    "investedTitle": "Beleggingen: ingelegd",
+    "redeemedTitle": "Beleggingen: terug"
   },
   "incomeConsumption": {
     "intro": "Leef je binnen wat je verdient, en wordt het beter of slechter? Hier telt een kaartaankoop op de dag van aankoop, en een aankoop in termijnen telt die dag in zijn geheel.",

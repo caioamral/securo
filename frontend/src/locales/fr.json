@@ -1689,7 +1689,11 @@
     "copySuccess": "Budgets copiés : {{count}}",
     "copyNothing": "Aucun budget n'a été copié.",
     "copyError": "Impossible de copier les budgets.",
-    "copyEmptyHint": "Copiez les budgets d'un mois précédent pour partir de ceux-ci."
+    "copyEmptyHint": "Copiez les budgets d'un mois précédent pour partir de ceux-ci.",
+    "sideInflow": "à recevoir",
+    "sideOutflow": "à payer",
+    "receiveFor": "{{category}} : entrée prévue",
+    "receiveShort": "Entrée"
   },
   "goals": {
     "title": "Objectifs",
@@ -2077,7 +2081,15 @@
     "hideWithRulesTitle": "Masquer {{name}} ?",
     "hideWithRulesDescription": "{{count}} règles actives attribuent cette catégorie. La masquer les empêche déjà de catégoriser de nouvelles transactions. Les désactiver arrête la règle entière, y compris le bénéficiaire ou les notes qu’elle définit aussi.",
     "hideKeepRules": "Masquer seulement",
-    "hideAndTurnOffRules": "Masquer et désactiver les règles"
+    "hideAndTurnOffRules": "Masquer et désactiver les règles",
+    "separateDirections": "Afficher entrées et sorties séparément",
+    "separateDirectionsDesc": "Pour les achats d'une autre personne sur votre carte et les paiements qui vous remboursent : ce qui entre et ce qui sort s'affichent côte à côte, sans que l'un soit déduit de l'autre, et chaque côté a son propre budget.",
+    "separateDirectionsBadge": "Entrées et sorties",
+    "existingBudgetsSide": "Les budgets actuels de cette catégorie sont de l'argent",
+    "existingBudgetsInflow": "à recevoir",
+    "existingBudgetsOutflow": "à payer",
+    "existingBudgetsSideHint": "Ils gardent leurs montants et passent de ce côté.",
+    "separateDirectionsTransferDesc": "Met cette catégorie de transfert dans le budget, section Investissements : ce que vous placez et ce que vous récupérez ont chacun leur budget, sans compter comme revenu ni dépense."
   },
   "categoryIcons": {
     "house": "Maison / Logement",
@@ -5998,7 +6010,9 @@
     "colExpected": "Prévu",
     "colReceived": "Reçu",
     "colToReceive": "À recevoir",
-    "aboveExpected": "au-dessus du prévu"
+    "aboveExpected": "au-dessus du prévu",
+    "investedTitle": "Investissements : placements",
+    "redeemedTitle": "Investissements : rachats"
   },
   "incomeConsumption": {
     "intro": "Vivez-vous selon vos moyens, et cela s'améliore-t-il ou se dégrade-t-il ? Ici, un achat par carte compte le jour où il a été fait, et un achat en plusieurs fois compte en entier ce jour-là.",

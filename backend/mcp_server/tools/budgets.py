@@ -46,5 +46,6 @@ async def get_budget_vs_actual(
             "actual_amount": num(d.get("actual_amount") or d.get("actual") or d.get("spent")),
             "remaining": num(d.get("remaining")),
             "currency": d.get("currency"),
+            "direction": d.get("direction", "auto"),
         })
     return {"month": target.isoformat(), "items": items, "total": len(items)}

@@ -1683,7 +1683,11 @@
     "copySuccess": "Másolt költségvetések: {{count}}",
     "copyNothing": "Nem másolódott költségvetés.",
     "copyError": "A költségvetéseket nem sikerült másolni.",
-    "copyEmptyHint": "Másold egy előző hónap költségvetéseit, hogy azokból indulj."
+    "copyEmptyHint": "Másold egy előző hónap költségvetéseit, hogy azokból indulj.",
+    "sideInflow": "beérkező",
+    "sideOutflow": "fizetendő",
+    "receiveFor": "{{category}}: várható bevétel",
+    "receiveShort": "Be"
   },
   "goals": {
     "title": "Célok",
@@ -2071,7 +2075,15 @@
     "hideWithRulesTitle": "{{name}} elrejtése?",
     "hideWithRulesDescription": "{{count}} aktív szabály rendeli hozzá ezt a kategóriát. Már az elrejtés is megakadályozza, hogy új tranzakciókat ebbe kategorizáljanak. Ha kikapcsolod őket, a teljes szabály leáll, az általa beállított partnerrel és jegyzetekkel együtt.",
     "hideKeepRules": "Csak elrejtés",
-    "hideAndTurnOffRules": "Elrejtés és a szabályok kikapcsolása"
+    "hideAndTurnOffRules": "Elrejtés és a szabályok kikapcsolása",
+    "separateDirections": "Bevételek és kiadások külön mutatása",
+    "separateDirectionsDesc": "Más személy kártyáddal történt vásárlásaihoz és az ezeket visszafizető utalásokhoz: a bejövő és kimenő pénz egymás mellett látszik, egymásból nem vonódik le, és mindkét oldalnak saját költségkerete van.",
+    "separateDirectionsBadge": "Be és ki",
+    "existingBudgetsSide": "A kategória eddigi kerete pénz, ami",
+    "existingBudgetsInflow": "beérkezik",
+    "existingBudgetsOutflow": "kifizetendő",
+    "existingBudgetsSideHint": "Az összegek megmaradnak, és erre az oldalra kerülnek.",
+    "separateDirectionsTransferDesc": "Ezt az átutalási kategóriát a költségkeret Befektetések részébe teszi: a befektetett és a visszakapott pénznek külön kerete van, és nem számít bevételnek vagy kiadásnak."
   },
   "categoryIcons": {
     "house": "Otthon / Lakás",
@@ -5972,7 +5984,9 @@
     "colExpected": "Várt",
     "colReceived": "Beérkezett",
     "colToReceive": "Még várható",
-    "aboveExpected": "a vártnál több"
+    "aboveExpected": "a vártnál több",
+    "investedTitle": "Befektetések: befizetés",
+    "redeemedTitle": "Befektetések: visszavétel"
   },
   "incomeConsumption": {
     "intro": "A bevételeiden belül élsz, és ez javul vagy romlik? Itt a kártyás vásárlás a vásárlás napján számít, a részletre vásárlás pedig egészében azon a napon.",

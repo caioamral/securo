@@ -1689,7 +1689,11 @@
     "copySuccess": "Budget copiati: {{count}}",
     "copyNothing": "Nessun budget è stato copiato.",
     "copyError": "Impossibile copiare i budget.",
-    "copyEmptyHint": "Copia i budget di un mese precedente per iniziare da quelli."
+    "copyEmptyHint": "Copia i budget di un mese precedente per iniziare da quelli.",
+    "sideInflow": "da ricevere",
+    "sideOutflow": "da pagare",
+    "receiveFor": "{{category}}: entrata prevista",
+    "receiveShort": "Entra"
   },
   "goals": {
     "title": "Obiettivi",
@@ -2077,7 +2081,15 @@
     "hideWithRulesTitle": "Nascondere {{name}}?",
     "hideWithRulesDescription": "{{count}} regole attive assegnano questa categoria. Nasconderla impedisce già di categorizzare nuove transazioni. Disattivarle ferma l’intera regola, incluso il beneficiario o le note che imposta.",
     "hideKeepRules": "Nascondi soltanto",
-    "hideAndTurnOffRules": "Nascondi e disattiva le regole"
+    "hideAndTurnOffRules": "Nascondi e disattiva le regole",
+    "separateDirections": "Mostra entrate e uscite separate",
+    "separateDirectionsDesc": "Per gli acquisti di un'altra persona con la tua carta e i pagamenti con cui te li restituisce: entrate e uscite sono mostrate affiancate, senza sottrarre l'una all'altra, e ogni lato ha il suo budget.",
+    "separateDirectionsBadge": "Entrate e uscite",
+    "existingBudgetsSide": "I budget attuali di questa categoria sono denaro",
+    "existingBudgetsInflow": "da ricevere",
+    "existingBudgetsOutflow": "da pagare",
+    "existingBudgetsSideHint": "Mantengono gli importi e passano a quel lato.",
+    "separateDirectionsTransferDesc": "Porta questa categoria di trasferimento nel budget, nella sezione Investimenti: ciò che investi e ciò che riscatti hanno ciascuno il proprio budget, senza contare come entrata né come spesa."
   },
   "categoryIcons": {
     "house": "Casa / Abitazione",
@@ -5998,7 +6010,9 @@
     "colExpected": "Previsto",
     "colReceived": "Ricevuto",
     "colToReceive": "Da ricevere",
-    "aboveExpected": "sopra il previsto"
+    "aboveExpected": "sopra il previsto",
+    "investedTitle": "Investimenti: versamenti",
+    "redeemedTitle": "Investimenti: riscatti"
   },
   "incomeConsumption": {
     "intro": "Stai vivendo entro quello che guadagni, e la situazione migliora o peggiora? Qui un acquisto con carta conta il giorno in cui è stato fatto, e un acquisto a rate conta per intero quel giorno.",

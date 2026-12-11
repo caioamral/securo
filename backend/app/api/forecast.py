@@ -14,6 +14,7 @@ from app.schemas.forecast import (
     CardRecurringResponse,
     CashflowForecastResponse,
     CashPlanResponse,
+    FlowDirectionEnum,
     RecurringDetectionResponse,
 )
 from app.schemas.free_to_spend import FreeToSpendResponse
@@ -165,6 +166,9 @@ async def get_budget_report(
 async def get_budget_report_category(
     category_id: uuid.UUID,
     month: Optional[date] = Query(None, description="The month opened (any day in it); default: this month"),
+    direction: Optional[FlowDirectionEnum] = Query(
+        None, description="For a category with separate directions, the side opened; default: outflow"
+    ),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
@@ -172,7 +176,8 @@ async def get_budget_report_category(
     transactions expected, the transactions done and the months before."""
     try:
         return await budget_report_service.build_category_detail(
-            session=session, workspace_id=ctx.workspace.id, category_id=category_id, month=month
+            session=session, workspace_id=ctx.workspace.id, category_id=category_id, month=month,
+            direction=direction,
         )
     except budget_report_service.CategoryNotFound:
         raise HTTPException(status_code=404, detail="Category not found")

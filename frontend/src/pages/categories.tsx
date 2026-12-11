@@ -67,6 +67,9 @@ export default function CategoriesPage() {
   const [formColorPicked, setFormColorPicked] = useState(false)
   const [formTreatAsTransfer, setFormTreatAsTransfer] = useState(false)
   const [formIgnoreTransfer, setFormIgnoreTransfer] = useState(false)
+  const [formSeparateDirections, setFormSeparateDirections] = useState(false)
+  // Turning separate directions on: which side the category's budgets already plan (ADR 0107).
+  const [formExistingSide, setFormExistingSide] = useState<'inflow' | 'outflow'>('outflow')
   const [groupDialogOpen, setGroupDialogOpen] = useState(false)
   const [editingGroup, setEditingGroup] = useState<CategoryGroup | null>(null)
   const [groupFormIcon, setGroupFormIcon] = useState('folder')
@@ -104,8 +107,17 @@ export default function CategoriesPage() {
     onSuccess: () => { invalidateAll(); setCatDialogOpen(false); toast.success(t('categories.created')) },
   })
   const updateCatMutation = useMutation({
-    mutationFn: ({ id, ...data }: Partial<Category> & { id: string }) => categoriesApi.update(id, data),
-    onSuccess: () => { invalidateAll(); setCatDialogOpen(false); setEditingCat(null); toast.success(t('categories.updated')) },
+    mutationFn: ({ id, ...data }: Partial<Category> & { id: string; existing_budgets_direction?: 'inflow' | 'outflow' }) =>
+      categoriesApi.update(id, data),
+    onSuccess: () => {
+      invalidateAll()
+      // A category's sides change how its budgets read.
+      queryClient.invalidateQueries({ queryKey: ['budgets'] })
+      queryClient.invalidateQueries({ queryKey: ['budget-report'] })
+      setCatDialogOpen(false)
+      setEditingCat(null)
+      toast.success(t('categories.updated'))
+    },
     onError: (err: unknown) => toast.error(extractApiError(err, t('common.error'))),
   })
 
@@ -255,6 +267,8 @@ export default function CategoriesPage() {
     setFormColorPicked(false)
     setFormTreatAsTransfer(cat?.treat_as_transfer ?? false)
     setFormIgnoreTransfer(cat?.is_ignored ?? false)
+    setFormSeparateDirections(cat?.separate_directions ?? false)
+    setFormExistingSide('outflow')
     setCatDialogOpen(true)
   }
 
@@ -284,6 +298,14 @@ export default function CategoriesPage() {
             title={t('categories.treatAsTransferDesc')}
           >
             {t('categories.treatAsTransferBadge')}
+          </span>
+        )}
+        {cat.separate_directions && (
+          <span
+            className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border shrink-0"
+            title={t('categories.separateDirectionsDesc')}
+          >
+            {t('categories.separateDirectionsBadge')}
           </span>
         )}
         {cat.is_ignored && (
@@ -475,10 +497,16 @@ export default function CategoriesPage() {
                 color: formData.get('color') as string,
                 group_id: (formData.get('group_id') as string) || null,
                 treat_as_transfer: formTreatAsTransfer,
-                is_ignored: formIgnoreTransfer
+                is_ignored: formIgnoreTransfer,
+                separate_directions: formSeparateDirections,
               }
               if (editingCat) {
-                updateCatMutation.mutate({ id: editingCat.id, ...data })
+                const turningOn = formSeparateDirections && !editingCat.separate_directions
+                updateCatMutation.mutate({
+                  id: editingCat.id,
+                  ...data,
+                  ...(turningOn ? { existing_budgets_direction: formExistingSide } : {}),
+                })
               } else {
                 createCatMutation.mutate(data)
               }
@@ -546,6 +574,35 @@ export default function CategoriesPage() {
                     <p className="text-xs text-muted-foreground mt-0.5">{t('categories.ignoreTransferDesc')}</p>
                   </div>
                 </label>
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formSeparateDirections}
+                    onChange={(e) => setFormSeparateDirections(e.target.checked)}
+                    className="h-4 w-4 mt-0.5 rounded border-border shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <span className="text-sm font-medium text-foreground">{t('categories.separateDirections')}</span>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {t(formTreatAsTransfer ? 'categories.separateDirectionsTransferDesc' : 'categories.separateDirectionsDesc')}
+                    </p>
+                  </div>
+                </label>
+                {editingCat && formSeparateDirections && !editingCat.separate_directions && (
+                  <div className="ms-7 space-y-1">
+                    <Label htmlFor="existing-budgets-side">{t('categories.existingBudgetsSide')}</Label>
+                    <select
+                      id="existing-budgets-side"
+                      value={formExistingSide}
+                      onChange={(e) => setFormExistingSide(e.target.value as 'inflow' | 'outflow')}
+                      className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                    >
+                      <option value="inflow">{t('categories.existingBudgetsInflow')}</option>
+                      <option value="outflow">{t('categories.existingBudgetsOutflow')}</option>
+                    </select>
+                    <p className="text-xs text-muted-foreground">{t('categories.existingBudgetsSideHint')}</p>
+                  </div>
+                )}
               </div>
             </div>
             <DialogFooter className="mt-2 shrink-0 border-t pt-4">
