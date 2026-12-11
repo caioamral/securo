@@ -98,6 +98,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-11 · [#79](https://github.com/caioamral/securo/pull/79) · Cash plan: its tests no longer depend on the day of the month.** Five cash plan tests built their dates a fixed number of days, or months, back from today, so they failed on some days of the month (after the 11th, after the 16th, and on the 30th and 31st). Their dates now count from the first of the month or from a fixed day, and the file passes on every day from 1 to 31. The app does not change.
+
 **2026-12-11 · [#76](https://github.com/caioamral/securo/pull/76) · Installments: a purchase the bank renamed midway is not listed twice.** When a bank prints another description on a later installment (the venue on the first two, the merchant's company name on the third), the purchase used to split in two and its remaining installments were counted twice in the installments list, the cash plan and the bills. Pieces of one card with the same count, price and first charge date (within three days) and no repeated installment number are now one purchase.
 
 **2026-12-11 · [#78](https://github.com/caioamral/securo/pull/78) · Guia dos tokens do MCP e da API REST: um documento novo explica que o MCP e a API usam tokens diferentes, qual serve para quê e como renovar o do MCP quando vence.** Só documentação, sem mudança no app.
