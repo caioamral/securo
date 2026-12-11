@@ -9,12 +9,15 @@ show (modules, role, providers); this only counts.
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from collections.abc import Mapping
 from decimal import Decimal
+from typing import Optional
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.account import Account
+from app.models.asset import Asset
 from app.models.bank_connection import BankConnection
 from app.models.budget import Budget
 from app.models.goal import Goal
@@ -34,13 +37,22 @@ class GettingStartedProgress:
     goal: bool
     #: Someone else is a member, or has an invitation waiting.
     shared: bool
+    #: An asset of any kind (a home, a car, investments), open or archived.
+    assets: bool = False
+    #: The guided trail's steps that leave no row of their own (ADR 0104).
+    rules_reviewed: bool = False
+    insight_seen: bool = False
+    trail_dismissed: bool = False
 
 
 async def _exists(session: AsyncSession, stmt) -> bool:
     return (await session.execute(stmt.limit(1))).first() is not None
 
 
-async def get_progress(session: AsyncSession, workspace_id: uuid.UUID) -> GettingStartedProgress:
+async def get_progress(
+    session: AsyncSession, workspace_id: uuid.UUID, marks: Optional[Mapping[str, str]] = None
+) -> GettingStartedProgress:
+    marks = marks or {}
     open_accounts = (
         await session.execute(
             select(func.count(Account.id)).where(
@@ -83,4 +95,8 @@ async def get_progress(session: AsyncSession, workspace_id: uuid.UUID) -> Gettin
         budget=await _exists(session, select(Budget.id).where(Budget.workspace_id == workspace_id)),
         goal=await _exists(session, select(Goal.id).where(Goal.workspace_id == workspace_id)),
         shared=members > 1 or pending_invitation,
+        assets=await _exists(session, select(Asset.id).where(Asset.workspace_id == workspace_id)),
+        rules_reviewed="rules" in marks,
+        insight_seen="insight" in marks,
+        trail_dismissed="dismissed" in marks,
     )

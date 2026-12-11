@@ -47,6 +47,10 @@ async def test_a_new_workspace_has_taken_no_step(client, session, test_user, tes
         "budget": False,
         "goal": False,
         "shared": False,
+        "assets": False,
+        "rules_reviewed": False,
+        "insight_seen": False,
+        "trail_dismissed": False,
     }
 
 

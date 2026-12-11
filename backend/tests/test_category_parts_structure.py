@@ -22,6 +22,8 @@ FILTERS = {"counts_as_pnl", "counts_as_user_pnl", "is_transfer", "is_not_transfe
 
 #: (file, enclosing function) -> why judging the whole row is right there.
 WHOLE_ROW: dict[tuple[str, str], str] = {
+    ("app/services/onboarding_trail_service.py", "budget_proposal"):
+        "the guided trail's average income, only to show the share a proposed budget takes of it",
     ("app/services/_query_filters.py", "is_transfer_row"):
         "list filter; split rows are matched through any_line_in",
     ("app/services/_query_filters.py", "counts_as_user_pnl_row"):

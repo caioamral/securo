@@ -42,6 +42,8 @@ export type OnboardingDestination = 'dashboard' | 'accounts' | 'import'
 
 export interface OnboardingResult {
   destination: OnboardingDestination
+  /** The person skipped the whole conversation: no guided trail opens. */
+  skipped?: boolean
   /** The assistant's opening chat, when it spoke first. */
   greeting?: { agentId: string; conversationId: string }
 }
@@ -472,7 +474,7 @@ export function OnboardingConversation({ onLeaving, onDone }: Props) {
     } catch {
       // Nothing to keep; the first steps show either way.
     }
-    await handOver({ destination: 'dashboard' })
+    await handOver({ destination: 'dashboard', skipped: true })
   }
 
   // --- Rendering -------------------------------------------------------------

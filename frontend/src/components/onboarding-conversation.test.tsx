@@ -303,7 +303,7 @@ describe('OnboardingConversation', () => {
     expect(screen.queryByText('What are you saving for?')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'A trip' })).not.toBeInTheDocument()
     release()
-    await waitFor(() => expect(onDone).toHaveBeenCalledWith({ destination: 'dashboard' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith({ destination: 'dashboard', skipped: true }))
     expect(api.onboarding.save).not.toHaveBeenCalled()
   })
 
@@ -313,7 +313,7 @@ describe('OnboardingConversation', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Skip setup' }))
 
-    await waitFor(() => expect(onDone).toHaveBeenCalledWith({ destination: 'dashboard' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith({ destination: 'dashboard', skipped: true }))
     expect(api.onboarding.skip).toHaveBeenCalled()
     expect(api.onboarding.save).not.toHaveBeenCalled()
   })

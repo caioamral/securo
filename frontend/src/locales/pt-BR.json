@@ -3750,6 +3750,147 @@
     "askAssistant": "Perguntar ao assistente",
     "askAssistantHint": "Não sabe por onde começar? O assistente te guia em qualquer passo."
   },
+  "trail": {
+    "stepsLabel": "Etapas dos primeiros passos",
+    "stepOf": "Etapa {{step}} de {{total}}",
+    "later": "Fazer depois",
+    "back": "Voltar",
+    "skip": "Pular por agora",
+    "continue": "Continuar",
+    "steps": {
+      "transactions": {
+        "short": "Transações",
+        "title": "Traga suas transações",
+        "desc": "Tudo o que vem depois sai daqui: a categorização automática, o orçamento sugerido e os seus primeiros números."
+      },
+      "rules": {
+        "short": "Regras",
+        "title": "Suas transações já se organizaram sozinhas",
+        "desc": "Sua conta já veio com regras para os estabelecimentos mais comuns. Toda transação nova passa por elas."
+      },
+      "budget": {
+        "short": "Orçamento",
+        "title": "Seu orçamento mensal, já sugerido",
+        "desc": "Com base nos seus últimos meses fechados. Ajuste quanto sai das contas e quanto vai no cartão, ou tire do orçamento o que não quer limitar."
+      },
+      "insight": {
+        "short": "Recorrentes",
+        "title": "O que se repete todo mês",
+        "desc": "Encontrado nas suas transações, sem você cadastrar nada."
+      },
+      "assets": {
+        "short": "Patrimônio",
+        "title": "Agora, o que você tem",
+        "desc": "Some seu imóvel, carro e outros bens para ver o seu patrimônio líquido de verdade."
+      }
+    },
+    "transactions": {
+      "connect": "Conectar o banco",
+      "connectDesc": "Contas e cartões chegam sozinhos, com histórico, e se atualizam.",
+      "connectAction": "Conectar banco",
+      "import": "Importar extrato ou fatura",
+      "importDesc": "OFX, CSV ou o PDF da fatura do cartão. Dá para mandar vários de uma vez.",
+      "importAction": "Escolher arquivos",
+      "in": "Suas transações já estão aqui.",
+      "inDesc": "Elas já passaram pelas regras. A seguir, veja quanto foi categorizado.",
+      "syncing": "Trazendo suas transações…",
+      "syncingDesc": "Esta tela segue assim que as primeiras chegarem. Enquanto isso, elas já vão sendo categorizadas com as regras do seu país."
+    },
+    "rules": {
+      "coverage": "das {{total}} transações categorizadas",
+      "coverageLabel": "Transações categorizadas",
+      "active": "Regras ativas: {{count}}",
+      "leftTitle": "Ainda sem categoria",
+      "leftDesc": "Agrupamos o que se repete. Aceite a regra sugerida e o resto se resolve.",
+      "acceptAll": "Aceitar todas",
+      "accept": "Aceitar",
+      "created": "Regra criada",
+      "pickCategory": "Escolha uma categoria",
+      "groupCount": "Transações: {{count}} · {{total}}",
+      "nothingLeft": "Tudo já tem categoria.",
+      "failed": "Não foi possível criar a regra.",
+      "next": "Continuar para o orçamento"
+    },
+    "budget": {
+      "basis": "Média dos últimos meses fechados: {{count}}.",
+      "category": "Categoria",
+      "average": "Média mensal",
+      "accounts": "Contas",
+      "card": "Cartão",
+      "include": "Incluir no orçamento",
+      "accountsFor": "Contas, {{category}}",
+      "cardFor": "Cartão, {{category}}",
+      "includeFor": "Incluir {{category}} no orçamento",
+      "paidCard": "pago no cartão",
+      "paidAccounts": "pago pelas contas",
+      "paidMix": "{{share}}% no cartão",
+      "fixed": "custo fixo",
+      "total": "Total por mês",
+      "fromAccounts": "Das contas",
+      "onCard": "No cartão",
+      "ofIncome": "{{share}}% da renda média",
+      "income": "Renda {{amount}}",
+      "note": "A divisão vem de como você pagou cada categoria nos últimos 90 dias, em {{currency}}. A parte do cartão entra na previsão das próximas faturas. Categoria fora do orçamento continua nos relatórios, só sem limite.",
+      "create": "Criar orçamento",
+      "failed": "Não foi possível criar o orçamento.",
+      "noHistory": "Ainda não há um mês fechado para sugerir o orçamento. Volte depois do primeiro mês completo.",
+      "nothing": "Todas as categorias já têm orçamento."
+    },
+    "insight": {
+      "headline": "Você gasta {{amount}} por mês em assinaturas ({{count}})",
+      "none": "Nenhuma assinatura encontrada ainda",
+      "perYear": "São {{amount}} por ano em cobranças que se repetem.",
+      "top": "As maiores",
+      "rose": "subiu {{share}}%",
+      "was": "Era {{amount}}",
+      "more": "Outras assinaturas: {{count}}",
+      "review": "Alguma você nem usa mais?",
+      "reviewAction": "Revisar assinaturas",
+      "bills": "Contas recorrentes por mês",
+      "billsDesc": "Contas agendadas: {{count}}. Avisamos quando alguma vier fora do padrão.",
+      "savings": "Quanto sobrou em média, últimos meses: {{count}}",
+      "savingsDesc": "A parte da renda que não foi gasta."
+    },
+    "assets": {
+      "kinds": {
+        "real_estate": {
+          "title": "Imóvel",
+          "hint": "Casa ou apartamento. Ligue o financiamento depois.",
+          "name": "Meu imóvel"
+        },
+        "vehicle": {
+          "title": "Veículo",
+          "hint": "Carro ou moto, pelo valor de hoje.",
+          "name": "Meu carro"
+        },
+        "investment": {
+          "title": "Investimentos",
+          "hint": "O que você tem investido fora das contas conectadas.",
+          "name": "Investimentos"
+        },
+        "other": {
+          "title": "Outro bem",
+          "hint": "Terreno, participação em empresa, o que tiver valor.",
+          "name": "Outro bem"
+        }
+      },
+      "add": "+ Adicionar",
+      "added": "Adicionados: {{count}}",
+      "name": "Nome",
+      "value": "Valor atual ({{currency}})",
+      "save": "Adicionar",
+      "netWorth": "Patrimônio líquido",
+      "failed": "Não foi possível adicionar o bem.",
+      "finish": "Ir para o painel"
+    },
+    "resume": {
+      "start": "Configure o Securo em cinco etapas",
+      "continue": "Continue de onde parou",
+      "desc": "Etapas feitas: {{done}} de {{total}}. Próxima: {{step}}.",
+      "startAction": "Começar",
+      "continueAction": "Continuar"
+    }
+  },
   "agents": {
     "templates": {
       "title": "Começar com um modelo",

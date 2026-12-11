@@ -3750,6 +3750,147 @@
     "askAssistant": "Demander à l'assistant",
     "askAssistantHint": "Vous ne savez pas par où commencer ? L'assistant vous guide à chaque étape."
   },
+  "trail": {
+    "stepsLabel": "Étapes de démarrage",
+    "stepOf": "Étape {{step}} sur {{total}}",
+    "later": "Plus tard",
+    "back": "Retour",
+    "skip": "Passer pour l'instant",
+    "continue": "Continuer",
+    "steps": {
+      "transactions": {
+        "short": "Transactions",
+        "title": "Importez vos transactions",
+        "desc": "Tout le reste part d'ici : les catégories automatiques, le budget suggéré et vos premiers chiffres."
+      },
+      "rules": {
+        "short": "Règles",
+        "title": "Vos transactions se sont classées toutes seules",
+        "desc": "Votre espace est arrivé avec des règles pour les commerçants courants. Chaque nouvelle transaction y passe."
+      },
+      "budget": {
+        "short": "Budget",
+        "title": "Votre budget mensuel, déjà proposé",
+        "desc": "D'après vos derniers mois clos. Ajustez ce qui sort de vos comptes et ce qui passe sur la carte, ou laissez de côté ce que vous ne voulez pas limiter."
+      },
+      "insight": {
+        "short": "Récurrents",
+        "title": "Ce qui revient chaque mois",
+        "desc": "Trouvé dans vos transactions, sans rien configurer."
+      },
+      "assets": {
+        "short": "Patrimoine",
+        "title": "Maintenant, ce que vous possédez",
+        "desc": "Ajoutez votre logement, votre voiture et vos autres biens pour voir votre patrimoine net réel."
+      }
+    },
+    "transactions": {
+      "connect": "Connecter votre banque",
+      "connectDesc": "Comptes et cartes arrivent seuls, avec l'historique, et restent à jour.",
+      "connectAction": "Connecter une banque",
+      "import": "Importer un relevé ou une facture",
+      "importDesc": "OFX, CSV ou le relevé de carte en PDF. Vous pouvez en envoyer plusieurs à la fois.",
+      "importAction": "Choisir des fichiers",
+      "in": "Vos transactions sont là.",
+      "inDesc": "Elles sont déjà passées par les règles. Voyez ensuite combien ont été catégorisées.",
+      "syncing": "Import de vos transactions…",
+      "syncingDesc": "Cette page avance dès que les premières arrivent. En attendant, elles sont catégorisées avec les règles de votre pays."
+    },
+    "rules": {
+      "coverage": "des {{total}} transactions catégorisées",
+      "coverageLabel": "Transactions catégorisées",
+      "active": "Règles actives : {{count}}",
+      "leftTitle": "Encore sans catégorie",
+      "leftDesc": "Nous avons regroupé ce qui se répète. Acceptez la règle proposée et le reste suit.",
+      "acceptAll": "Tout accepter",
+      "accept": "Accepter",
+      "created": "Règle créée",
+      "pickCategory": "Choisir une catégorie",
+      "groupCount": "Transactions : {{count}} · {{total}}",
+      "nothingLeft": "Tout a une catégorie.",
+      "failed": "Impossible de créer la règle.",
+      "next": "Continuer vers le budget"
+    },
+    "budget": {
+      "basis": "Moyenne des derniers mois clos : {{count}}.",
+      "category": "Catégorie",
+      "average": "Moyenne mensuelle",
+      "accounts": "Comptes",
+      "card": "Carte",
+      "include": "Inclure au budget",
+      "accountsFor": "Comptes, {{category}}",
+      "cardFor": "Carte, {{category}}",
+      "includeFor": "Inclure {{category}} au budget",
+      "paidCard": "payé par carte",
+      "paidAccounts": "payé depuis les comptes",
+      "paidMix": "{{share}} % par carte",
+      "fixed": "coût fixe",
+      "total": "Total par mois",
+      "fromAccounts": "Depuis les comptes",
+      "onCard": "Par carte",
+      "ofIncome": "{{share}} % du revenu moyen",
+      "income": "Revenu {{amount}}",
+      "note": "La répartition vient de la façon dont vous avez payé chaque catégorie ces 90 derniers jours, en {{currency}}. La part carte entre dans la prévision de vos prochains relevés. Une catégorie hors budget reste dans les rapports, simplement sans limite.",
+      "create": "Créer le budget",
+      "failed": "Impossible de créer le budget.",
+      "noHistory": "Aucun mois clos pour proposer un budget. Revenez après le premier mois complet.",
+      "nothing": "Toutes les catégories ont déjà un budget."
+    },
+    "insight": {
+      "headline": "Vous dépensez {{amount}} par mois en abonnements ({{count}})",
+      "none": "Aucun abonnement trouvé pour l'instant",
+      "perYear": "Soit {{amount}} par an en prélèvements qui reviennent.",
+      "top": "Les plus importants",
+      "rose": "+{{share}} %",
+      "was": "C'était {{amount}}",
+      "more": "Autres abonnements : {{count}}",
+      "review": "Un que vous n'utilisez plus ?",
+      "reviewAction": "Revoir les abonnements",
+      "bills": "Factures récurrentes par mois",
+      "billsDesc": "Factures prévues : {{count}}. Vous êtes prévenu quand l'une sort de l'habitude.",
+      "savings": "Reste moyen, derniers mois : {{count}}",
+      "savingsDesc": "La part de vos revenus qui n'a pas été dépensée."
+    },
+    "assets": {
+      "kinds": {
+        "real_estate": {
+          "title": "Logement",
+          "hint": "Maison ou appartement. Liez le prêt plus tard.",
+          "name": "Mon logement"
+        },
+        "vehicle": {
+          "title": "Véhicule",
+          "hint": "Voiture ou moto, à sa valeur actuelle.",
+          "name": "Ma voiture"
+        },
+        "investment": {
+          "title": "Investissements",
+          "hint": "Ce que vous avez investi hors des comptes connectés.",
+          "name": "Investissements"
+        },
+        "other": {
+          "title": "Autre bien",
+          "hint": "Terrain, parts d'une société, tout ce qui a de la valeur.",
+          "name": "Autre bien"
+        }
+      },
+      "add": "+ Ajouter",
+      "added": "Ajoutés : {{count}}",
+      "name": "Nom",
+      "value": "Valeur actuelle ({{currency}})",
+      "save": "Ajouter",
+      "netWorth": "Patrimoine net",
+      "failed": "Impossible d'ajouter le bien.",
+      "finish": "Aller au tableau de bord"
+    },
+    "resume": {
+      "start": "Configurez Securo en cinq étapes",
+      "continue": "Reprenez où vous en étiez",
+      "desc": "Étapes faites : {{done}} sur {{total}}. Suivante : {{step}}.",
+      "startAction": "Commencer",
+      "continueAction": "Continuer"
+    }
+  },
   "agents": {
     "templates": {
       "title": "Commencer par un modèle",

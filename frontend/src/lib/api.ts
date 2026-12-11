@@ -138,6 +138,8 @@ import type {
   GettingStartedProgress,
   OnboardingAnswers,
   OnboardingDiscovery,
+  TrailBudget,
+  TrailUncategorized,
   OnboardingState,
   SpendingByCategory,
   MonthlyTrend,
@@ -205,7 +207,7 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('token')
-      // A demo that ran out (ADR 0101) starts again instead of asking for a sign-in.
+      // A demo that ran out (ADR 0104) starts again instead of asking for a sign-in.
       window.location.href = localStorage.getItem(DEMO_SESSION_KEY) ? '/demo' : '/login'
     }
     return Promise.reject(error)
@@ -1824,6 +1826,11 @@ export const onboarding = {
     await api.post('/onboarding/skip')
   },
   discovery: async (): Promise<OnboardingDiscovery> => (await api.get('/onboarding/discovery')).data,
+  /** The guided trail (ADR 0104). */
+  trailUncategorized: async (): Promise<TrailUncategorized> => (await api.get('/onboarding/trail/uncategorized')).data,
+  trailBudget: async (): Promise<TrailBudget> => (await api.get('/onboarding/trail/budget')).data,
+  trailMark: async (what: 'rules' | 'insight' | 'dismissed'): Promise<{ marks: Record<string, string> }> =>
+    (await api.post(`/onboarding/trail/${what}`)).data,
   /** The assistant reads a sentence into the tree's ids (agents on only). */
   interpret: async (text: string, audience?: string): Promise<Partial<OnboardingAnswers>> =>
     (await api.post('/agents/onboarding/interpret', { text, audience })).data,
@@ -2794,7 +2801,7 @@ export const info = {
   },
 }
 
-// The public demo (ADR 0101) -- only reachable when info.features.demo === true.
+// The public demo (ADR 0104) -- only reachable when info.features.demo === true.
 export const demo = {
   /** A new throwaway account with the demo's data, and its session token. */
   start: async (language?: string): Promise<{ access_token: string; expires_at: string }> => {

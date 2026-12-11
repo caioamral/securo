@@ -3750,6 +3750,147 @@
     "askAssistant": "Chiedi all'assistente",
     "askAssistantHint": "Non sai da dove iniziare? L'assistente ti guida in ogni passo."
   },
+  "trail": {
+    "stepsLabel": "Primi passi",
+    "stepOf": "Passo {{step}} di {{total}}",
+    "later": "Fallo dopo",
+    "back": "Indietro",
+    "skip": "Salta per ora",
+    "continue": "Continua",
+    "steps": {
+      "transactions": {
+        "short": "Transazioni",
+        "title": "Porta qui le tue transazioni",
+        "desc": "Tutto il resto parte da qui: le categorie automatiche, il budget suggerito e i tuoi primi numeri."
+      },
+      "rules": {
+        "short": "Regole",
+        "title": "Le tue transazioni si sono ordinate da sole",
+        "desc": "Il tuo spazio è arrivato con regole per gli esercenti più comuni. Ogni nuova transazione passa da lì."
+      },
+      "budget": {
+        "short": "Budget",
+        "title": "Il tuo budget mensile, già suggerito",
+        "desc": "In base ai tuoi ultimi mesi chiusi. Regola quanto esce dai conti e quanto va sulla carta, o lascia fuori ciò che non vuoi limitare."
+      },
+      "insight": {
+        "short": "Ricorrenti",
+        "title": "Ciò che si ripete ogni mese",
+        "desc": "Trovato nelle tue transazioni, senza configurare nulla."
+      },
+      "assets": {
+        "short": "Patrimonio",
+        "title": "Ora, ciò che possiedi",
+        "desc": "Aggiungi casa, auto e altri beni per vedere il tuo vero patrimonio netto."
+      }
+    },
+    "transactions": {
+      "connect": "Collega la tua banca",
+      "connectDesc": "Conti e carte arrivano da soli, con lo storico, e restano aggiornati.",
+      "connectAction": "Collega una banca",
+      "import": "Importa un estratto conto o una fattura",
+      "importDesc": "OFX, CSV o l'estratto della carta in PDF. Puoi inviarne più di uno insieme.",
+      "importAction": "Scegli i file",
+      "in": "Le tue transazioni sono qui.",
+      "inDesc": "Sono già passate dalle regole. Ora guarda quanto è stato categorizzato.",
+      "syncing": "Recupero delle transazioni…",
+      "syncingDesc": "Questa pagina prosegue appena arrivano le prime. Intanto vengono categorizzate con le regole del tuo paese."
+    },
+    "rules": {
+      "coverage": "delle {{total}} transazioni categorizzate",
+      "coverageLabel": "Transazioni categorizzate",
+      "active": "Regole attive: {{count}}",
+      "leftTitle": "Ancora senza categoria",
+      "leftDesc": "Abbiamo raggruppato ciò che si ripete. Accetta la regola suggerita e il resto si sistema.",
+      "acceptAll": "Accetta tutte",
+      "accept": "Accetta",
+      "created": "Regola creata",
+      "pickCategory": "Scegli una categoria",
+      "groupCount": "Transazioni: {{count}} · {{total}}",
+      "nothingLeft": "Tutto ha una categoria.",
+      "failed": "Impossibile creare la regola.",
+      "next": "Continua al budget"
+    },
+    "budget": {
+      "basis": "Media degli ultimi mesi chiusi: {{count}}.",
+      "category": "Categoria",
+      "average": "Media mensile",
+      "accounts": "Conti",
+      "card": "Carta",
+      "include": "Includi nel budget",
+      "accountsFor": "Conti, {{category}}",
+      "cardFor": "Carta, {{category}}",
+      "includeFor": "Includi {{category}} nel budget",
+      "paidCard": "pagato con carta",
+      "paidAccounts": "pagato dai conti",
+      "paidMix": "{{share}}% con carta",
+      "fixed": "costo fisso",
+      "total": "Totale al mese",
+      "fromAccounts": "Dai conti",
+      "onCard": "Con carta",
+      "ofIncome": "{{share}}% del reddito medio",
+      "income": "Reddito {{amount}}",
+      "note": "La ripartizione viene da come hai pagato ogni categoria negli ultimi 90 giorni, in {{currency}}. La parte della carta entra nella previsione dei prossimi estratti. Una categoria fuori dal budget resta nei report, solo senza limite.",
+      "create": "Crea budget",
+      "failed": "Impossibile creare il budget.",
+      "noHistory": "Non c'è ancora un mese chiuso per suggerire un budget. Torna dopo il primo mese completo.",
+      "nothing": "Tutte le categorie hanno già un budget."
+    },
+    "insight": {
+      "headline": "Spendi {{amount}} al mese in abbonamenti ({{count}})",
+      "none": "Nessun abbonamento trovato per ora",
+      "perYear": "Sono {{amount}} l'anno in addebiti che si ripetono.",
+      "top": "I più grandi",
+      "rose": "+{{share}}%",
+      "was": "Era {{amount}}",
+      "more": "Altri abbonamenti: {{count}}",
+      "review": "Qualcuno che non usi più?",
+      "reviewAction": "Rivedi abbonamenti",
+      "bills": "Bollette ricorrenti al mese",
+      "billsDesc": "Bollette programmate: {{count}}. Ti avvisiamo quando una esce dalla norma.",
+      "savings": "Avanzato in media, ultimi mesi: {{count}}",
+      "savingsDesc": "La parte del reddito che non è stata spesa."
+    },
+    "assets": {
+      "kinds": {
+        "real_estate": {
+          "title": "Immobile",
+          "hint": "Casa o appartamento. Collega il mutuo più tardi.",
+          "name": "La mia casa"
+        },
+        "vehicle": {
+          "title": "Veicolo",
+          "hint": "Auto o moto, al valore di oggi.",
+          "name": "La mia auto"
+        },
+        "investment": {
+          "title": "Investimenti",
+          "hint": "Ciò che hai investito fuori dai conti collegati.",
+          "name": "Investimenti"
+        },
+        "other": {
+          "title": "Altro bene",
+          "hint": "Terreno, quota in un'azienda, qualsiasi cosa di valore.",
+          "name": "Altro bene"
+        }
+      },
+      "add": "+ Aggiungi",
+      "added": "Aggiunti: {{count}}",
+      "name": "Nome",
+      "value": "Valore attuale ({{currency}})",
+      "save": "Aggiungi",
+      "netWorth": "Patrimonio netto",
+      "failed": "Impossibile aggiungere il bene.",
+      "finish": "Vai alla dashboard"
+    },
+    "resume": {
+      "start": "Configura Securo in cinque passi",
+      "continue": "Riprendi da dove avevi lasciato",
+      "desc": "Passi fatti: {{done}} di {{total}}. Prossimo: {{step}}.",
+      "startAction": "Inizia",
+      "continueAction": "Continua"
+    }
+  },
   "agents": {
     "templates": {
       "title": "Parti da un modello",

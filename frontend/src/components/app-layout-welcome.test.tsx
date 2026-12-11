@@ -82,6 +82,8 @@ vi.mock('@/components/onboarding-conversation', async () => {
           <button onClick={() => { onLeaving({ destination: 'import' }); onDone({ destination: 'import' }) }}>Finish</button>
           <button onClick={() => onLeaving({ destination: 'accounts' })}>Leave for the bank</button>
           <button onClick={() => { onLeaving({ destination: 'accounts' }); onDone({ destination: 'accounts' }) }}>Finish at the bank</button>
+          <button onClick={() => { onLeaving({ destination: 'dashboard' }); onDone({ destination: 'dashboard' }) }}>Finish later</button>
+          <button onClick={() => { onLeaving({ destination: 'dashboard', skipped: true }); onDone({ destination: 'dashboard', skipped: true }) }}>Skip all</button>
         </div>
       )
     },
@@ -106,6 +108,7 @@ function renderShell() {
       <Route element={<AppLayout />}>
         <Route path="/" element={<p>Dashboard page</p>} />
         <Route path="/import" element={<p>Import page</p>} />
+        <Route path="/comecar" element={<p>Guided trail</p>} />
       </Route>
     </Routes>,
     { route: '/' },
@@ -124,6 +127,19 @@ it('starts on an empty page with the conversation, then opens the app where the 
 
   expect(await screen.findByText('Import page')).toBeInTheDocument()
   expect(screen.queryByRole('dialog', { name: 'First-run conversation' })).not.toBeInTheDocument()
+})
+
+it('opens the guided trail when the person left the numbers for later', async () => {
+  const { user } = renderShell()
+  await user.click(await screen.findByRole('button', { name: 'Finish later' }))
+  expect(await screen.findByText('Guided trail')).toBeInTheDocument()
+})
+
+it('opens the guided trail when the person skipped the conversation', async () => {
+  const { user } = renderShell()
+  await user.click(await screen.findByRole('button', { name: 'Skip all' }))
+  expect(await screen.findByText('Guided trail')).toBeInTheDocument()
+  expect(screen.queryByText('Dashboard page')).not.toBeInTheDocument()
 })
 
 /** Like the dashboard: keeps its filters in the address as soon as it mounts. */

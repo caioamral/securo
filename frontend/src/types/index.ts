@@ -21,7 +21,7 @@ export interface User {
   closing_on?: string | null
   /** The operator of a managed instance opened this account, so it is the one that pays for it. */
   is_account_holder?: boolean
-  /** A visitor of the public demo (ADR 0101): the shell hides what such an account can't reach. */
+  /** A visitor of the public demo (ADR 0104): the shell hides what such an account can't reach. */
   is_demo?: boolean
 }
 
@@ -247,6 +247,46 @@ export interface GettingStartedProgress {
   budget: boolean
   goal: boolean
   shared: boolean
+  /** The guided trail (ADR 0104): an asset, the steps that leave no row. */
+  assets?: boolean
+  rules_reviewed?: boolean
+  insight_seen?: boolean
+  trail_dismissed?: boolean
+}
+
+/** The rules step of the guided trail: what the rules did and what is left. */
+export interface TrailUncategorized {
+  total: number
+  categorized: number
+  active_rules: number
+  top_categories: { category_id: string; name: string; count: number }[]
+  groups: {
+    label: string
+    pattern: string
+    sample: string
+    count: number
+    total: string
+    suggested_category_id: string | null
+  }[]
+}
+
+/** The budget step of the guided trail. */
+export interface TrailBudget {
+  month: string
+  months_analyzed: number
+  average_income: string | null
+  lines: {
+    category_id: string
+    name: string
+    icon: string
+    color: string
+    suggested: string
+    card_share: string
+    accounts_amount: string
+    card_amount: string
+    flexible: boolean
+    existing_budget: boolean
+  }[]
 }
 
 export interface UserPreferences {
