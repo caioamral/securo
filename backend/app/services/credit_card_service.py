@@ -1,4 +1,5 @@
 import calendar
+import functools
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
@@ -102,6 +103,7 @@ def apply_effective_date(transaction, account, *, bill_due_date: Optional[date] 
         transaction.effective_date = transaction.date
 
 
+@functools.lru_cache(maxsize=8192)
 def compute_effective_date(
     tx_date: date,
     statement_close_day: Optional[int],
@@ -122,7 +124,10 @@ def compute_effective_date(
       3. Return that bill's due date.
 
     Returns tx_date as-is when either close_day or due_day is not configured
-    (nothing we can do without the cycle metadata)."""
+    (nothing we can do without the cycle metadata).
+
+    Pure, and asked for the same few dates thousands of times by the cash plan
+    and the card bills, so its answers are kept (``lru_cache``)."""
     if not statement_close_day or not payment_due_day:
         return tx_date
 

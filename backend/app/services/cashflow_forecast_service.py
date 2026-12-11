@@ -23,6 +23,7 @@ from app.schemas.forecast import (
     SubscriptionStatusEnum,
 )
 from app.core.config import get_settings
+from app.services._query_filters import without_payload
 from app.services import account_service, recurring_detector_service
 from app.services.fx_rate_service import convert_or_none
 from app.services.recurring_transaction_service import get_occurrences_in_range
@@ -423,7 +424,7 @@ async def generate_cashflow_forecast(
         hist_start = today - timedelta(days=_BURN_WINDOW_DAYS)
         reportable = recurring_detector_service.pnl_transaction_amounts(workspace_id)
         hist_query = (
-            select(Transaction, reportable.c.amount)
+            select(Transaction, reportable.c.amount).options(without_payload())
             .join(reportable, reportable.c.transaction_id == Transaction.id)
             .where(
                 and_(

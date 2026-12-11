@@ -112,3 +112,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0096](0096-a-new-connection-takes-back-restored-accounts.md) | A new connection takes back the accounts a backup restored |
 | [0097](0097-worker-in-windows.md) | The single-container worker can run in windows |
 | [0098](0098-heavy-views-kept-until-the-data-changes.md) | Heavy views kept until the data changes |
+| [0099](0099-view-reads-answered-once-per-request.md) | View reads answered once per request |

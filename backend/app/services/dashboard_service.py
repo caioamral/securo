@@ -20,6 +20,7 @@ from app.models.category import Category
 from app.models.recurring_transaction import RecurringTransaction
 from app.schemas.dashboard import DashboardSummary, SpendingByCategory, MonthlyTrend, ProjectedCategoryLine, ProjectedTransaction, DailyBalance, DailyBaseline, BalanceHistory
 from app.services._query_filters import (
+    without_payload,
     account_totals_aggregate_first,
     counts_as_user_pnl,
     line_amount,
@@ -288,7 +289,7 @@ async def _get_forecast_transactions(
     bucket_date = range_date_col if range_date_col is not None else Transaction.date
     future_date = future_date_col if future_date_col is not None else bucket_date
     stmt = (
-        select(Transaction)
+        select(Transaction).options(without_payload())
         .join(Account, Transaction.account_id == Account.id)
         .outerjoin(Category, Transaction.category_id == Category.id)
         .where(
@@ -2518,7 +2519,7 @@ async def _netting_effects_by_date(
         allocation.anchor_id for allocation, _ in pairs
     }
     eligible_rows = await session.execute(
-        select(Transaction, Account.currency)
+        select(Transaction, Account.currency).options(without_payload())
         .join(Account, Transaction.account_id == Account.id)
         .outerjoin(Category, Transaction.category_id == Category.id)
         .where(Transaction.id.in_(link_ids), *_balance_eligibility_filters(workspace_id, account_ids))

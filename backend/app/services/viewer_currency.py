@@ -31,6 +31,7 @@ from sqlalchemy import and_, case, func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from app.core import session_memo
 from app.core.config import get_settings
 from app.core.currency import normalize_currency_code
 from app.models.fx_rate import FxRate
@@ -252,8 +253,12 @@ async def viewer_currency(
     `amount()` stays the plain column.
     """
     currency = _code(currency)
+    # Asked once per session: a view builds this for every month it shows.
+    memo = session_memo.memo(session, "viewer_currency")
+    if memo is not None and currency in memo:
+        return ViewerCurrency(currency=currency, has_foreign_owners=memo[currency])
     anyone = select(User.id).where(_stamp_of(User) != currency).exists()
-    return ViewerCurrency(
-        currency=currency,
-        has_foreign_owners=bool(await session.scalar(select(anyone))),
-    )
+    foreign = bool(await session.scalar(select(anyone)))
+    if memo is not None:
+        memo[currency] = foreign
+    return ViewerCurrency(currency=currency, has_foreign_owners=foreign)

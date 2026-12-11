@@ -8,11 +8,12 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import NamedTuple, Optional
 
-from sqlalchemy import select, desc, func
+from sqlalchemy import desc, func, select
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from app.core import session_memo
 from app.core.app_clock import app_today
 from app.core.config import get_settings
 from app.core.currency import same_currency
@@ -227,6 +228,7 @@ async def _upsert_rates(
     supported: set[str],
     source: str,
 ) -> int:
+    session_memo.forget(session)
     count = 0
     for currency_code, rate in rates.items():
         currency_code = _code(currency_code)
@@ -411,10 +413,40 @@ async def get_rate(
     return rate
 
 
+# The stored rates of each currency, read once per session as one series and
+# answered from memory (``app.core.session_memo``). A view converts many
+# dates, and with no rate stored at all each conversion was three queries
+# that found nothing.
+
+
+async def _series(session: AsyncSession, currency: str) -> Optional[tuple[list[date], list[Decimal]]]:
+    """The currency's stored USD rates by date, in order, or None without a memo."""
+    memo = session_memo.memo(session, "fx_rates")
+    if memo is None:
+        return None
+    series = memo.get(currency)
+    if series is None:
+        rows = (
+            await session.execute(
+                select(FxRate.date, FxRate.rate)
+                .where(FxRate.base_currency == "USD", FxRate.quote_currency == currency)
+                .order_by(FxRate.date)
+            )
+        ).all()
+        series = ([row[0] for row in rows], [row[1] for row in rows])
+        memo[currency] = series
+    return series
+
+
 async def _get_exact_date_rate(session: AsyncSession, currency: str, target: date) -> Optional[Decimal]:
     """Get the rate for an exact date."""
     if currency == "USD":
         return Decimal("1")
+    series = await _series(session, currency)
+    if series is not None:
+        dates, rates = series
+        i = bisect_left(dates, target)
+        return rates[i] if i < len(dates) and dates[i] == target else None
     result = await session.scalar(
         select(FxRate.rate)
         .where(
@@ -430,6 +462,13 @@ async def _get_closest_rate(session: AsyncSession, currency: str, target: date) 
     """Get the closest available rate to a target date (preferring before, then after)."""
     if currency == "USD":
         return Decimal("1")
+    series = await _series(session, currency)
+    if series is not None:
+        dates, rates = series
+        i = bisect_right(dates, target)
+        if i > 0:
+            return rates[i - 1]
+        return rates[0] if rates else None
     # Try closest before or on target date
     result = await session.scalar(
         select(FxRate.rate)

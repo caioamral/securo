@@ -43,6 +43,7 @@ from app.schemas.forecast import (
     CardRecurringMonth,
     CardRecurringResponse,
 )
+from app.services._query_filters import without_payload
 from app.services import display_name_service
 from app.services.recurring_detector_service import amount_bands, amount_in_currency, pnl_transaction_amounts
 
@@ -477,14 +478,30 @@ def _names_by_frequency(rows: list[tuple[Transaction, Decimal]]) -> list[str]:
     return sorted(counts, key=lambda name: (-counts[name], name))
 
 
+def _mergeable(brand: str) -> bool:
+    """Whether a brand can join or take in another at all."""
+    # Platforms, Google products and delivery are told apart on purpose.
+    return (
+        len(brand) >= SIMILAR_BRANDS_MIN_LENGTH
+        and brand not in PLATFORM_BRANDS
+        and not brand.startswith("google")
+    )
+
+
+def _alike(matcher: SequenceMatcher) -> bool:
+    """The matcher's two strings are alike. The two cheap upper bounds of the
+    ratio come first: most pairs fail them, and the full ratio is the slow
+    part of finding the brands (it compared every pair)."""
+    return (
+        matcher.real_quick_ratio() >= SIMILAR_BRANDS_RATIO
+        and matcher.quick_ratio() >= SIMILAR_BRANDS_RATIO
+        and matcher.ratio() >= SIMILAR_BRANDS_RATIO
+    )
+
+
 def _can_merge(a: str, b: str) -> bool:
     """Brands that are one written two ways ("padaria central", "padaria centrl")."""
-    if min(len(a), len(b)) < SIMILAR_BRANDS_MIN_LENGTH:
-        return False
-    # Platforms, Google products and delivery are told apart on purpose.
-    if a in PLATFORM_BRANDS or b in PLATFORM_BRANDS or a.startswith("google") or b.startswith("google"):
-        return False
-    return SequenceMatcher(None, a, b).ratio() >= SIMILAR_BRANDS_RATIO
+    return _mergeable(a) and _mergeable(b) and _alike(SequenceMatcher(None, a, b))
 
 
 def _merge_similar_brands(
@@ -493,11 +510,33 @@ def _merge_similar_brands(
     """One brand per spelling: a brand joins the biggest one it is alike.
 
     The biggest keeps its key, so a row hidden or renamed by it stays so.
+    Same answer as ``_can_merge`` on every pair; the brand's matcher is built
+    once, as the second string, which is the side ``SequenceMatcher`` indexes.
     """
     merged: dict[str, list[tuple[Transaction, Decimal]]] = {}
+    # The kept brands that can take in another, with their lengths, in the
+    # order they were kept: the first alike one is the one chosen.
+    candidates: list[tuple[str, int]] = []
     for brand, rows in sorted(by_brand.items(), key=lambda kv: (-len(kv[1]), kv[0])):
-        target = next((kept for kept in merged if _can_merge(kept, brand)), None)
-        merged.setdefault(target or brand, []).extend(rows)
+        target = None
+        if _mergeable(brand):
+            size = len(brand)
+            matcher = SequenceMatcher(None, "", brand)
+            for kept, kept_size in candidates:
+                # real_quick_ratio, inline: two lengths this far apart can
+                # never reach the ratio, so the matcher is not even asked.
+                if 2 * min(size, kept_size) < SIMILAR_BRANDS_RATIO * (size + kept_size):
+                    continue
+                matcher.set_seq1(kept)
+                if _alike(matcher):
+                    target = kept
+                    break
+        if target is None:
+            if brand not in merged and _mergeable(brand):
+                candidates.append((brand, len(brand)))
+            merged.setdefault(brand, []).extend(rows)
+        else:
+            merged[target].extend(rows)
     return merged
 
 
@@ -638,22 +677,21 @@ def refund_pairs(txs: list[Transaction]) -> dict[uuid.UUID, uuid.UUID]:
     Each credit undoes at most one debit: the same card, the same amount, on
     the same day or shortly after the charge.
     """
-    credits = [t for t in txs if t.type == "credit"]
+    # The credits that could undo a debit, by card and amount, in their order:
+    # the first one in the window is the one the whole list would give.
+    credits: dict[tuple, list[Transaction]] = defaultdict(list)
+    for t in txs:
+        if t.type == "credit":
+            credits[(t.account_id, t.amount)].append(t)
     pairs: dict[uuid.UUID, uuid.UUID] = {}
     low, high = REFUND_WITHIN_DAYS
     for tx in sorted((t for t in txs if t.type == "debit"), key=lambda t: t.date):
-        undone = next(
-            (
-                c
-                for c in credits
-                if c.account_id == tx.account_id
-                and c.amount == tx.amount
-                and low <= (c.date - tx.date).days <= high
-            ),
-            None,
-        )
+        candidates = credits.get((tx.account_id, tx.amount))
+        if not candidates:
+            continue
+        undone = next((c for c in candidates if low <= (c.date - tx.date).days <= high), None)
         if undone is not None:
-            credits.remove(undone)
+            candidates.remove(undone)
             pairs[tx.id] = undone.id
     return pairs
 
@@ -683,7 +721,7 @@ async def detect_card_recurring(
     # debits), on card accounts only.
     reportable = pnl_transaction_amounts(workspace_id)
     result = await session.execute(
-        select(Transaction, reportable.c.amount, Account.currency)
+        select(Transaction, reportable.c.amount, Account.currency).options(without_payload())
         .outerjoin(reportable, reportable.c.transaction_id == Transaction.id)
         .join(Account, Account.id == Transaction.account_id)
         .where(

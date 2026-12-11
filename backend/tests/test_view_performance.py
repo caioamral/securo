@@ -1,0 +1,256 @@
+"""The heavy views made faster give the same answers as before.
+
+Each faster piece is checked against the way it was written before (kept
+here) on many random inputs, and the reads kept for a session
+(``app.core.session_memo``) are checked to be forgotten when something is
+written.
+"""
+
+from __future__ import annotations
+
+import random
+import statistics
+import uuid
+from datetime import date, timedelta
+from decimal import Decimal
+from difflib import SequenceMatcher
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy import and_, func, select
+
+from app.core import session_memo
+from app.models.budget import Budget
+from app.models.fx_rate import FxRate
+from app.services import budget_service, fx_rate_service
+from app.services.card_recurring_service import (
+    PLATFORM_BRANDS,
+    SIMILAR_BRANDS_MIN_LENGTH,
+    SIMILAR_BRANDS_RATIO,
+    _merge_similar_brands,
+    refund_pairs,
+)
+from app.services.credit_card_service import compute_effective_date
+from app.services.recurring_detector_service import BAND_TOLERANCE, amount_bands
+from app.services.viewer_currency import viewer_currency
+
+# ---------------------------------------------------------------- before
+
+
+def _old_can_merge(a: str, b: str) -> bool:
+    if min(len(a), len(b)) < SIMILAR_BRANDS_MIN_LENGTH:
+        return False
+    if a in PLATFORM_BRANDS or b in PLATFORM_BRANDS or a.startswith("google") or b.startswith("google"):
+        return False
+    return SequenceMatcher(None, a, b).ratio() >= SIMILAR_BRANDS_RATIO
+
+
+def _old_merge_similar_brands(by_brand):
+    merged = {}
+    for brand, rows in sorted(by_brand.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        target = next((kept for kept in merged if _old_can_merge(kept, brand)), None)
+        merged.setdefault(target or brand, []).extend(rows)
+    return merged
+
+
+def _old_refund_pairs(txs):
+    credits = [t for t in txs if t.type == "credit"]
+    pairs = {}
+    for tx in sorted((t for t in txs if t.type == "debit"), key=lambda t: t.date):
+        undone = next(
+            (
+                c
+                for c in credits
+                if c.account_id == tx.account_id and c.amount == tx.amount and -3 <= (c.date - tx.date).days <= 10
+            ),
+            None,
+        )
+        if undone is not None:
+            credits.remove(undone)
+            pairs[tx.id] = undone.id
+    return pairs
+
+
+def _old_amount_bands(items, amount=lambda x: x):
+    bands = []
+    for item in sorted(items, key=amount):
+        value = amount(item)
+        for band in bands:
+            median = statistics.median([amount(x) for x in band])
+            if abs(value - median) <= median * BAND_TOLERANCE:
+                band.append(item)
+                break
+        else:
+            bands.append([item])
+    return bands
+
+
+async def _old_resolved_budgets(session, workspace_id, month_start):
+    budget_map = {}
+    max_month = (
+        select(Budget.category_id, func.max(Budget.month).label("max_month"))
+        .where(Budget.workspace_id == workspace_id, Budget.is_recurring == True, Budget.month <= month_start)  # noqa: E712
+        .group_by(Budget.category_id)
+        .subquery()
+    )
+    recurring = await session.execute(
+        select(Budget)
+        .join(max_month, and_(Budget.category_id == max_month.c.category_id, Budget.month == max_month.c.max_month))
+        .where(Budget.workspace_id == workspace_id, Budget.is_recurring == True)  # noqa: E712
+    )
+    for b in recurring.scalars().all():
+        budget_map[str(b.category_id)] = b
+    overrides = await session.execute(
+        select(Budget).where(
+            Budget.workspace_id == workspace_id, Budget.is_recurring == False, Budget.month == month_start  # noqa: E712
+        )
+    )
+    for b in overrides.scalars().all():
+        budget_map[str(b.category_id)] = b
+    return budget_map
+
+
+# ---------------------------------------------------------------- pure pieces
+
+WORDS = ["padaria", "central", "centrl", "mercado", "posto", "shell", "farmacia", "drogasil", "uber",
+         "netflix", "spotify", "google", "amazon", "ifood", "rappi", "academia", "smart", "fit", "cafe"]
+
+
+def _brand(rng: random.Random) -> str:
+    name = " ".join(rng.choice(WORDS) for _ in range(rng.randint(1, 3)))
+    if rng.random() < 0.3 and len(name) > 3:
+        i = rng.randrange(len(name))
+        name = name[:i] + name[i + 1:]  # a typo
+    return name
+
+
+def test_merging_brands_gives_the_same_brands_as_before():
+    rng = random.Random(7)
+    for _ in range(300):
+        by_brand = {_brand(rng): [object()] * rng.randint(1, 6) for _ in range(rng.randint(1, 40))}
+        new = _merge_similar_brands(by_brand)
+        old = _old_merge_similar_brands(by_brand)
+        assert list(new) == list(old)
+        assert all(new[k] == old[k] for k in old)
+
+
+def test_pairing_refunds_gives_the_same_pairs_as_before():
+    rng = random.Random(11)
+    cards = [uuid.uuid4() for _ in range(3)]
+    for _ in range(300):
+        txs = [
+            SimpleNamespace(
+                id=uuid.uuid4(),
+                type=rng.choice(["debit", "debit", "credit"]),
+                account_id=rng.choice(cards),
+                amount=Decimal(rng.choice([10, 20, 98, 150])),
+                date=date(2026, 1, 1) + timedelta(days=rng.randint(0, 60)),
+            )
+            for _ in range(rng.randint(0, 40))
+        ]
+        assert refund_pairs(txs) == _old_refund_pairs(txs)
+
+
+def test_amount_bands_give_the_same_bands_as_before():
+    rng = random.Random(13)
+    for _ in range(500):
+        values = [Decimal(rng.randint(100, 20000)) / 100 for _ in range(rng.randint(0, 30))]
+        assert amount_bands(values) == _old_amount_bands(values)
+
+
+def test_a_bill_date_kept_is_the_one_worked_out():
+    for close in (1, 5, 28, 31):
+        for due in (1, 10, 31):
+            for d in range(0, 400, 3):
+                day = date(2025, 12, 1) + timedelta(days=d)
+                first = compute_effective_date(day, close, due)
+                assert compute_effective_date.__wrapped__(day, close, due) == first == compute_effective_date(day, close, due)
+
+
+# ---------------------------------------------------------------- kept reads
+
+
+@pytest.mark.asyncio
+async def test_resolved_budgets_are_the_same_as_before(session, test_user, test_workspace, test_categories):
+    rng = random.Random(17)
+    months = [date(2026, m, 1) for m in range(1, 13)]
+    for category in test_categories:
+        for month in rng.sample(months, 4):
+            session.add(Budget(user_id=test_user.id, workspace_id=test_workspace.id, category_id=category.id,
+                               amount=Decimal(rng.randint(1, 900)), month=month, is_recurring=True))
+        for month in rng.sample(months, 2):
+            session.add(Budget(user_id=test_user.id, workspace_id=test_workspace.id, category_id=category.id,
+                               amount=Decimal(rng.randint(1, 900)), month=month, is_recurring=False))
+    await session.commit()
+
+    for month in [date(2025, 12, 1), *months, date(2027, 1, 1)]:
+        new = await budget_service.resolved_budgets(session, test_workspace.id, month)
+        old = await _old_resolved_budgets(session, test_workspace.id, month)
+        assert {k: b.id for k, b in new.items()} == {k: b.id for k, b in old.items()}
+
+
+@pytest.mark.asyncio
+async def test_a_budget_added_in_the_session_is_seen_at_once(session, test_user, test_workspace, test_categories):
+    month = date(2026, 3, 1)
+    assert await budget_service.resolved_budgets(session, test_workspace.id, month) == {}
+
+    session.add(Budget(user_id=test_user.id, workspace_id=test_workspace.id, category_id=test_categories[0].id,
+                       amount=Decimal("50"), month=month, is_recurring=False))
+
+    found = await budget_service.resolved_budgets(session, test_workspace.id, month)
+    assert list(found) == [str(test_categories[0].id)]
+
+
+@pytest.mark.asyncio
+async def test_fx_rates_read_once_give_the_same_rates_as_each_query(session):
+    rng = random.Random(19)
+    start = date(2026, 1, 1)
+    for d in sorted(rng.sample(range(0, 200), 40)):
+        session.add(FxRate(base_currency="USD", quote_currency="BRL", date=start + timedelta(days=d),
+                           rate=Decimal(rng.randint(480, 620)) / 100, source="test"))
+    await session.commit()
+
+    stand_in = SimpleNamespace(scalar=session.scalar)  # no memo: one query each, as before
+    for d in range(-10, 220, 3):
+        day = start + timedelta(days=d)
+        for read in (fx_rate_service._get_exact_date_rate, fx_rate_service._get_closest_rate):
+            assert await read(session, "BRL", day) == await read(stand_in, "BRL", day)
+        # A currency with no rate at all, from memory and from the database.
+        assert await fx_rate_service._get_closest_rate(session, "EUR", day) is None
+
+
+@pytest.mark.asyncio
+async def test_a_rate_stored_after_a_read_is_seen(session):
+    day = date(2026, 5, 4)
+    assert await fx_rate_service._get_exact_date_rate(session, "BRL", day) is None
+
+    session.add(FxRate(base_currency="USD", quote_currency="BRL", date=day, rate=Decimal("5.1"), source="test"))
+    await session.commit()
+
+    assert await fx_rate_service._get_exact_date_rate(session, "BRL", day) == Decimal("5.1")
+
+
+@pytest.mark.asyncio
+async def test_the_viewer_currency_question_is_asked_again_after_a_change(session, test_user):
+    assert (await viewer_currency(session, "XYZ")).has_foreign_owners is True
+    assert (await viewer_currency(session, "XYZ")).has_foreign_owners is True  # from the memo
+
+    test_user.preferences = {**(test_user.preferences or {}), "currency_display": "XYZ"}
+    await session.commit()
+
+    assert (await viewer_currency(session, "XYZ")).has_foreign_owners is False
+
+
+@pytest.mark.asyncio
+async def test_a_session_memo_is_forgotten_on_flush_and_skipped_with_pending_changes(session, test_user):
+    memo = session_memo.memo(session, "test")
+    assert memo is not None
+    memo["x"] = 1
+    assert session_memo.memo(session, "test") == {"x": 1}
+
+    test_user.pending_email = "changed@example.com"
+    assert session_memo.memo(session, "test") is None  # a change not yet flushed
+
+    await session.flush()
+    assert session_memo.memo(session, "test") == {}
+    assert session_memo.memo(SimpleNamespace(), "test") is None  # a stand-in session
