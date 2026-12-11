@@ -328,3 +328,61 @@ async def test_the_name_breaks_a_tie_between_accounts_with_the_same_digits(
     assert banking.external_id == "n-bank" and banking.connection_id is not None
     assert invest.external_id == "n-inv" and invest.connection_id is not None
     assert len(await _accounts(session, test_workspace.id)) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_sync_that_reads_the_history_after_a_failed_first_import_takes_the_rows_too(
+    session: AsyncSession, test_user, test_workspace,
+):
+    """The first import can fail (a timeout, a restart) and the sync the retry or the
+    scheduler starts then reads the whole history: it must pair the rows as the first
+    import would, or every restored row is added a second time."""
+    from app.services.connection_service import sync_connection
+
+    workspace_id, user_id = test_workspace.id, test_user.id
+
+    account = _account(user_id, workspace_id, name="Itaú", masked_number="1234")
+    session.add(account)
+    await session.flush()
+    session.add_all([
+        _row(account, "old-1", "PIX Maria", "10.00"),
+        _row(account, "old-2", "PIX João", "20.00"),
+    ])
+    await session.commit()
+
+    incoming = [AccountData(external_id="acc", name="Itaú", type="checking",
+                            balance=Decimal("0"), currency="BRL", masked_number="1234")]
+    history = [_incoming("new-1", "PIX Maria", "10.00"), _incoming("new-2", "PIX João", "20.00")]
+
+    failing = AsyncMock()
+    failing.handle_oauth_callback = AsyncMock(return_value=ConnectionData(
+        external_id="item", institution_name="Banco", credentials={"item_id": "item"},
+        accounts=incoming,
+    ))
+    failing.get_transactions = AsyncMock(side_effect=RuntimeError("timeout"))
+    failing.get_holdings = AsyncMock(return_value=[])
+    with patch("app.services.connection_service.get_provider", return_value=failing), \
+         patch("app.services.connection_service.detect_transfer_pairs", new_callable=AsyncMock):
+        connection = await handle_oauth_callback(
+            session, workspace_id, user_id, "item", "pluggy",
+        )
+    await session.refresh(connection)
+    assert connection.last_sync_at is None
+
+    provider = AsyncMock()
+    provider.get_accounts = AsyncMock(return_value=incoming)
+    provider.get_transactions = AsyncMock(return_value=history)
+    provider.get_transactions_by_date = AsyncMock(return_value=[])
+    provider.get_holdings = AsyncMock(return_value=[])
+    provider.refresh_credentials = AsyncMock(return_value={"item_id": "item"})
+    with patch("app.services.connection_service.get_provider", return_value=provider), \
+         patch("app.services.connection_service.detect_transfer_pairs", new_callable=AsyncMock), \
+         patch("app.services.connection_service.stamp_primary_amount", new_callable=AsyncMock), \
+         patch("app.services.connection_service.apply_rules_to_transaction", new_callable=AsyncMock):
+        await sync_connection(session, connection.id, workspace_id, user_id)
+
+    await session.refresh(account)
+    rows = await _rows(session, account.id)
+    assert sorted(r.external_id for r in rows) == ["new-1", "new-2"]
+    await session.refresh(connection)
+    assert "restored_account_ids" not in (connection.settings or {})
