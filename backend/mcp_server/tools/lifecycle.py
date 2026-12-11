@@ -8,12 +8,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.asset_group import AssetGroup
 from app.models.user import User
 from app.services import (
+    account_service,
+    asset_contribution_service,
     asset_service,
     asset_transaction_service,
     budget_service,
@@ -40,6 +43,26 @@ async def _group_names(session: AsyncSession, workspace_id) -> dict[str, str]:
         select(AssetGroup.id, AssetGroup.name).where(AssetGroup.workspace_id == workspace_id)
     )
     return {str(gid): name for gid, name in result.all()}
+
+
+async def _secured_loans(session: AsyncSession, workspace_id) -> dict[str, list[dict[str, Any]]]:
+    """asset id -> loan accounts secured on it, for properties and vehicles.
+
+    Same rule as the asset screen: debt is the loan's negative balance in the
+    primary currency, and an overpaid loan owes nothing.
+    """
+    out: dict[str, list[dict[str, Any]]] = {}
+    for acc in await account_service.get_accounts(session, workspace_id, include_closed=False):
+        if acc.get("type") != "loan" or not acc.get("secured_asset_id"):
+            continue
+        balance = acc.get("balance_primary")
+        if balance is None:
+            balance = acc.get("current_balance")
+        debt = max(0.0, -float(balance or 0))
+        out.setdefault(str(acc["secured_asset_id"]), []).append(
+            {"account_id": str(acc["id"]), "name": acc.get("name"), "debt_primary": round(debt, 2)}
+        )
+    return out
 
 
 @tool(
@@ -90,6 +113,9 @@ async def list_recurring_transactions(
                 else None
             ),
             "account_id": str(r.account_id) if getattr(r, "account_id", None) else None,
+            # The asset this bill pays into (a consortium, a property under
+            # construction), ADR 0091; null when it is not linked.
+            "asset_id": str(r.asset_id) if getattr(r, "asset_id", None) else None,
         }
         for r in rows
     ]
@@ -118,7 +144,15 @@ async def list_recurring_transactions(
         "`primary_currency` (returned alongside the items). They are null "
         "when no exchange rate is available: report those holdings "
         "separately in their own currency, never add their native amounts "
-        "to a primary-currency total."
+        "to a primary-currency total. "
+        "An asset bought in parts (a consortium, a property under construction) "
+        "carries `valuation_method` 'contributions' (its value is what was paid in), "
+        "`purchase_price`, `contributed_amount` (paid in by the linked transactions, "
+        "less what came back) and `committed_amount` (the contract's total, when "
+        "given); use get_asset_contributions for the payments, what is left to pay "
+        "and the next installment. A property or vehicle also carries `loans` (the "
+        "loan accounts secured on it), `outstanding_debt_primary` (what is still "
+        "owed, in the primary currency) and `equity_primary` (value less debt)."
     ),
     parameters={
         "type": "object",
@@ -139,6 +173,7 @@ async def list_assets(
     primary_currency = user.primary_currency if user else None
     items: list[dict[str, Any]] = []
     rates: dict = {}
+    loans_by_asset = await _secured_loans(session, ws_id)
     for r in rows:
         # Unlike the REST list, holdings already in the primary currency get
         # their native amounts copied across: an agent summing
@@ -150,7 +185,7 @@ async def list_assets(
             )
         d = r.model_dump(mode="json") if hasattr(r, "model_dump") else dict(r.__dict__)
         group_id = str(d.get("group_id")) if d.get("group_id") else None
-        items.append({
+        item = {
             "id": str(d.get("id")) if d.get("id") else None,
             "name": d.get("name"),
             "type": d.get("type"),
@@ -168,8 +203,56 @@ async def list_assets(
             "realized_gain": num(d.get("realized_gain")),
             "transaction_count": int(d.get("transaction_count") or 0),
             "is_archived": bool(d.get("is_archived", False)),
-        })
+            "valuation_method": d.get("valuation_method"),
+            "purchase_date": d.get("purchase_date"),
+            "purchase_price": num(d.get("purchase_price")),
+            "contributed_amount": num(d.get("contributed_amount")),
+            "committed_amount": num(d.get("committed_amount")),
+        }
+        loans = loans_by_asset.get(str(d.get("id")))
+        if loans is not None:
+            debt = sum(loan["debt_primary"] for loan in loans)
+            value_primary = num(d.get("current_value_primary"))
+            item["loans"] = loans
+            item["outstanding_debt_primary"] = round(debt, 2)
+            item["equity_primary"] = (
+                round(value_primary - debt, 2) if value_primary is not None else None
+            )
+        items.append(item)
     return {"items": items, "total": len(items), "primary_currency": primary_currency}
+
+
+@tool(
+    name="get_asset_contributions",
+    description=(
+        "The payments behind an asset bought in parts (a consortium, a property under "
+        "construction, a fund's capital calls): the linked transactions with what each paid "
+        "in the asset's currency, `paid_in`, `paid_back`, `total` (opening amount plus what "
+        "was contributed), the contract's `committed_amount` and `uncovered` (what it leaves "
+        "after what was paid and what the linked recurring bills still pay), the linked "
+        "recurring bills with what each still has to pay (`remaining`), the next installment "
+        "(`next_date`, `next_amount`) and the last (`last_date`). `open_ended` is true when "
+        "a linked bill has no end date, so `remaining` leaves it out. Ids come from list_assets."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {"asset_id": {"type": "string", "format": "uuid"}},
+        "required": ["asset_id"],
+        "additionalProperties": False,
+    },
+    tags=["read", "assets"],
+)
+async def get_asset_contributions(
+    *, session: AsyncSession, ctx: CallContext, asset_id: str
+) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    aid = parse_uuid(asset_id)
+    asset = (
+        await asset_contribution_service.get_asset(session, ws_id, aid) if aid else None
+    )
+    if asset is None:
+        return {"error": "asset not found"}
+    return jsonable_encoder(await asset_contribution_service.summary(session, asset))
 
 
 @tool(
