@@ -1688,7 +1688,11 @@
     "copySuccess": "Orçamentos copiados: {{count}}",
     "copyNothing": "Nenhum orçamento foi copiado.",
     "copyError": "Não foi possível copiar os orçamentos.",
-    "copyEmptyHint": "Copie os orçamentos de um mês anterior para começar a partir deles."
+    "copyEmptyHint": "Copie os orçamentos de um mês anterior para começar a partir deles.",
+    "sideInflow": "a receber",
+    "sideOutflow": "a pagar",
+    "receiveFor": "{{category}}: previsto entrar",
+    "receiveShort": "Entra"
   },
   "goals": {
     "title": "Objetivos",
@@ -2076,7 +2080,15 @@
     "hideWithRulesTitle": "Ocultar {{name}}?",
     "hideWithRulesDescription": "{{count}} regras ativas atribuem esta categoria. Ocultá-la já impede que categorizem novas transações. Desligá-las para a regra inteira, incluindo a pessoa ou as notas que também define.",
     "hideKeepRules": "Apenas ocultar",
-    "hideAndTurnOffRules": "Ocultar e desligar as regras"
+    "hideAndTurnOffRules": "Ocultar e desligar as regras",
+    "separateDirections": "Mostrar entradas e saídas em separado",
+    "separateDirectionsDesc": "Para compras de outra pessoa no seu cartão e os pagamentos com que ela lhe devolve: o que entra e o que sai aparecem lado a lado, sem um abater o outro, e cada lado tem o seu orçamento.",
+    "separateDirectionsBadge": "Entradas e saídas",
+    "existingBudgetsSide": "Os orçamentos que esta categoria já tem são dinheiro",
+    "existingBudgetsInflow": "a receber",
+    "existingBudgetsOutflow": "a pagar",
+    "existingBudgetsSideHint": "Mantêm os valores e passam para esse lado.",
+    "separateDirectionsTransferDesc": "Coloca esta categoria de transferência no orçamento, na secção de Investimentos: o que aplica e o que resgata têm cada um o seu orçamento, sem contar como rendimento nem como despesa."
   },
   "categoryIcons": {
     "house": "Casa / Habitação",
@@ -5997,7 +6009,9 @@
     "colExpected": "Previsto",
     "colReceived": "Recebido",
     "colToReceive": "A receber",
-    "aboveExpected": "acima do previsto"
+    "aboveExpected": "acima do previsto",
+    "investedTitle": "Investimentos: aplicações",
+    "redeemedTitle": "Investimentos: resgates"
   },
   "incomeConsumption": {
     "intro": "Está a viver dentro do que ganha, e isso está a melhorar ou a piorar? Aqui a compra com cartão conta no dia em que foi feita, e a compra a prestações conta inteira nesse dia.",

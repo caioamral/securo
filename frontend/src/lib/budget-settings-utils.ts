@@ -1,4 +1,4 @@
-import type { Budget } from '@/types'
+import type { Budget, BudgetDirection } from '@/types'
 import type { BudgetVsActual } from '@/types'
 import { parseAmountInput } from '@/lib/format'
 
@@ -38,7 +38,7 @@ export function budgetDisplayCard(budget: Budget): number {
 }
 
 export type BudgetOperation =
-  | { type: 'create'; data: { category_id: string; amount: number; card_amount?: number; month: string; is_recurring: boolean } }
+  | { type: 'create'; data: { category_id: string; amount: number; card_amount?: number; month: string; is_recurring: boolean; direction?: BudgetDirection } }
   | { type: 'update'; id: string; data: { amount: number; card_amount?: number; effective_month?: string } }
   | { type: 'delete'; id: string }
 
@@ -75,9 +75,12 @@ export function planBudgetChange({
   series = current ? [current] : [],
   month,
   keepSeries = false,
+  direction = 'auto',
 }: {
   categoryId: string
   amount: number
+  /** The side the budget plans, for a category with separate directions (ADR 0107). */
+  direction?: BudgetDirection
   /** The part of `amount` paid on a card; left out, the stored part is kept. */
   cardAmount?: number
   recurring: boolean
@@ -91,7 +94,13 @@ export function planBudgetChange({
   const currentAmount = current ? budgetDisplayAmount(current) : 0
   const cardUnchanged = cardAmount === undefined || (current ? budgetDisplayCard(current) : 0) === cardAmount
   if (amount > 0 && currentAmount === amount && current?.is_recurring === recurring && cardUnchanged) return []
-  const operations = planLimitChange({ categoryId, amount, recurring, current, series, month, currentAmount, keepSeries })
+  const planned = planLimitChange({ categoryId, amount, recurring, current, series, month, currentAmount, keepSeries })
+  // A budget created for one side of a category names that side.
+  const operations = direction === 'auto'
+    ? planned
+    : planned.map((operation) =>
+      operation.type === 'create' ? ({ ...operation, data: { ...operation.data, direction } } as BudgetOperation) : operation,
+    )
   if (cardAmount === undefined || amount === 0) return operations
   // The new limit carries its card part; the calls that end a series (zero) do not.
   return operations.map((operation) =>

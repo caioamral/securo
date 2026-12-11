@@ -84,6 +84,7 @@ import type {
   ProjectedTransaction,
   TransactionCalendarResponse,
   Budget,
+  BudgetDirection,
   BudgetVsActual,
   BudgetSuggestionResponse,
   Rule,
@@ -520,7 +521,7 @@ export const categories = {
   },
   update: async (
     id: string,
-    category: Partial<Category>,
+    category: Partial<Category> & { existing_budgets_direction?: 'inflow' | 'outflow' },
     options?: { deactivateRules?: boolean },
   ): Promise<Category> => {
     const { data } = await api.patch(`/categories/${id}`, category, {
@@ -1664,8 +1665,8 @@ export const recurring = {
     return data
   },
   /** One category of the budget report opened: budget, expected recurring, transactions, past months. */
-  budgetReportCategory: async (categoryId: string, month?: string): Promise<BudgetReportCategoryDetail> => {
-    const { data } = await api.get(`/forecast/budget-report/categories/${categoryId}`, { params: { month } })
+  budgetReportCategory: async (categoryId: string, month?: string, direction?: 'inflow' | 'outflow'): Promise<BudgetReportCategoryDetail> => {
+    const { data } = await api.get(`/forecast/budget-report/categories/${categoryId}`, { params: { month, direction } })
     return data
   },
   /** Income against consumption for one month (the last closed one by default). */
@@ -1725,7 +1726,7 @@ export const budgets = {
     })
     return data
   },
-  create: async (budget: { category_id: string; amount: number; month: string; is_recurring?: boolean }): Promise<Budget> => {
+  create: async (budget: { category_id: string; amount: number; month: string; is_recurring?: boolean; direction?: BudgetDirection }): Promise<Budget> => {
     const { data } = await api.post('/budgets', budget)
     return data
   },

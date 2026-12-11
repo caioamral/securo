@@ -334,6 +334,7 @@ async def list_budgets(
             "currency": b.currency,
             "month": b.month.isoformat() if getattr(b, "month", None) else None,
             "is_recurring": bool(getattr(b, "is_recurring", False)),
+            "direction": getattr(b, "direction", "auto"),
         }
         for b in rows
     ]

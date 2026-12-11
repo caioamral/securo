@@ -14,7 +14,10 @@ import { LoadingRegion, SkeletonReport } from '@/components/loading-skeleton'
 
 type View = 'month' | 'months'
 type Money = (v: string | number | null | undefined) => string
-type Open = (categoryId: string, month: string) => void
+/** Opens a category in a month; `direction` names the side of one with separate directions (ADR 0107). */
+type Open = (categoryId: string, month: string, direction?: 'inflow' | 'outflow') => void
+/** A line's identity: a category with separate directions has one per side. */
+const lineKey = (line: BudgetReportLine) => (line.separate_directions ? `${line.category_id}:${line.direction}` : line.category_id)
 
 const asDate = (iso: string) => new Date(iso.slice(0, 10) + 'T00:00:00')
 
@@ -37,8 +40,8 @@ export function BudgetReportView() {
   const current = useContext(WorkspaceContext)?.current
   const [view, setView] = useState<View>('month')
   const [month, setMonth] = useState<string | null>(null)
-  const [opened, setOpened] = useState<{ categoryId: string; month: string } | null>(null)
-  const open: Open = (categoryId, m) => setOpened({ categoryId, month: m })
+  const [opened, setOpened] = useState<{ categoryId: string; month: string; direction?: 'inflow' | 'outflow' } | null>(null)
+  const open: Open = (categoryId, m, direction) => setOpened({ categoryId, month: m, direction })
 
   const months = view === 'month' ? 1 : 6
   const { data, isLoading, isError } = useQuery({
@@ -108,8 +111,9 @@ export function BudgetReportView() {
       )}
       {opened && (
         <BudgetCategoryDetailDialog
-          key={`${opened.categoryId}-${opened.month}`}
+          key={`${opened.categoryId}-${opened.month}-${opened.direction ?? ''}`}
           categoryId={opened.categoryId}
+          direction={opened.direction}
           month={opened.month}
           money={money}
           dateLocale={dateLocale}
@@ -161,8 +165,12 @@ function MonthView({
   const { t } = useTranslation()
   const used = Number(month.planned_outflow) > 0 ? Math.round((Number(month.actual_outflow) / Number(month.planned_outflow)) * 100) : null
   const day = asDate(today).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' })
-  const income = month.lines.filter((line) => line.direction === 'inflow')
-  const expense = month.lines.filter((line) => line.direction === 'outflow')
+  // Money invested and back from investments is a section of its own (ADR 0107).
+  const income = month.lines.filter((line) => line.direction === 'inflow' && !line.investment)
+  const expense = month.lines.filter((line) => line.direction === 'outflow' && !line.investment)
+  const invested = month.lines.filter((line) => line.investment && line.direction === 'outflow')
+  const redeemed = month.lines.filter((line) => line.investment && line.direction === 'inflow')
+  const openLine = (line: BudgetReportLine) => onOpen(line.category_id, month.month, line.separate_directions ? line.direction : undefined)
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -181,8 +189,10 @@ function MonthView({
         </div>
       ) : (
         <>
-          {income.length > 0 && <Table kind="income" lines={income} money={money} onOpen={(id) => onOpen(id, month.month)} />}
-          {expense.length > 0 && <Table kind="expense" lines={expense} money={money} onOpen={(id) => onOpen(id, month.month)} />}
+          {income.length > 0 && <Table kind="income" lines={income} money={money} onOpen={openLine} />}
+          {expense.length > 0 && <Table kind="expense" lines={expense} money={money} onOpen={openLine} />}
+          {invested.length > 0 && <Table kind="invested" lines={invested} money={money} onOpen={openLine} />}
+          {redeemed.length > 0 && <Table kind="redeemed" lines={redeemed} money={money} onOpen={openLine} />}
         </>
       )}
     </div>
@@ -201,34 +211,39 @@ function Table({
   money,
   onOpen,
 }: {
-  kind: 'income' | 'expense'
+  /** `invested` and `redeemed`: money into and back from investments, neither spending nor income (ADR 0107). */
+  kind: 'income' | 'expense' | 'invested' | 'redeemed'
   lines: BudgetReportLine[]
   money: Money
-  onOpen: (categoryId: string) => void
+  onOpen: (line: BudgetReportLine) => void
 }) {
   const { t } = useTranslation()
-  const income = kind === 'income'
+  // Investing more than planned, like receiving more, is not over a budget.
+  const income = kind !== 'expense'
+  const receives = kind === 'income' || kind === 'redeemed'
+  const title = { income: 'budgetReport.incomeTitle', expense: 'budgetReport.expenseTitle', invested: 'budgetReport.investedTitle', redeemed: 'budgetReport.redeemedTitle' }[kind]
+  const investing = kind === 'invested' || kind === 'redeemed'
   const sum = (pick: (line: BudgetReportLine) => string | null) => lines.reduce((total, line) => total + Number(pick(line) ?? 0), 0)
   return (
     <div
-      className={cn('rounded-xl border border-border border-t-[3px] bg-card p-4 text-sm', income ? 'border-t-blue-500' : 'border-t-rose-500')}
+      className={cn('rounded-xl border border-border border-t-[3px] bg-card p-4 text-sm', investing ? 'border-t-violet-500' : income ? 'border-t-blue-500' : 'border-t-rose-500')}
       data-testid={`budget-report-${kind}`}
     >
       <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        <i className={cn('inline-block h-2.5 w-2.5 rounded-full', income ? 'bg-blue-500' : 'bg-rose-500')} aria-hidden="true" />
-        <h3 className="text-[15px] font-semibold">{t(income ? 'budgetReport.incomeTitle' : 'budgetReport.expenseTitle')}</h3>
+        <i className={cn('inline-block h-2.5 w-2.5 rounded-full', investing ? 'bg-violet-500' : income ? 'bg-blue-500' : 'bg-rose-500')} aria-hidden="true" />
+        <h3 className="text-[15px] font-semibold">{t(title)}</h3>
         <p className="ms-auto text-xs text-muted-foreground tabular-nums">
-          {t(income ? 'budgetReport.colExpected' : 'budgetReport.colPlanned')} <b className="text-foreground">{money(sum((l) => l.planned))}</b>
+          {t(receives ? 'budgetReport.colExpected' : 'budgetReport.colPlanned')} <b className="text-foreground">{money(sum((l) => l.planned))}</b>
           {' · '}
-          {t(income ? 'budgetReport.colReceived' : 'budgetReport.colActual')} <b className="text-foreground">{money(sum((l) => l.actual))}</b>
+          {t(receives ? 'budgetReport.colReceived' : 'budgetReport.colActual')} <b className="text-foreground">{money(sum((l) => l.actual))}</b>
         </p>
       </div>
       <div data-testid="budget-report-table">
         <div className={cn(COLS, 'pb-1 text-[11px] uppercase tracking-wide text-muted-foreground')}>
           <span>{t('budgetReport.category')}</span>
-          <span className="text-end">{t(income ? 'budgetReport.colExpected' : 'budgetReport.colPlanned')}</span>
-          <span className="text-end">{t(income ? 'budgetReport.colReceived' : 'budgetReport.colActual')}</span>
-          <span className="text-end">{t(income ? 'budgetReport.colToReceive' : 'budgetReport.colLeft')}</span>
+          <span className="text-end">{t(receives ? 'budgetReport.colExpected' : 'budgetReport.colPlanned')}</span>
+          <span className="text-end">{t(receives ? 'budgetReport.colReceived' : 'budgetReport.colActual')}</span>
+          <span className="text-end">{t(receives ? 'budgetReport.colToReceive' : 'budgetReport.colLeft')}</span>
           <span className="text-end">%</span>
         </div>
         <ul className="divide-y divide-dashed divide-border">
@@ -251,10 +266,10 @@ function Table({
             ].filter(Boolean)
             const tone = over ? 'text-rose-600 dark:text-rose-400' : above ? 'text-blue-600 dark:text-blue-400' : 'text-muted-foreground'
             return (
-              <li key={line.category_id}>
+              <li key={lineKey(line)}>
                 <button
                   type="button"
-                  onClick={() => onOpen(line.category_id)}
+                  onClick={() => onOpen(line)}
                   className={cn(
                     COLS,
                     '-mx-2 w-[calc(100%+1rem)] items-start rounded-md px-2 py-1.5 text-start hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none',
@@ -329,13 +344,21 @@ function MonthsView({
   onOpen: Open
 }) {
   const { t } = useTranslation()
-  const rows = new Map<string, { name: string; direction: string; budgeted: boolean; cells: Map<string, BudgetReportLine> }>()
+  const rows = new Map<string, { categoryId: string; name: string; direction: 'inflow' | 'outflow'; separate: boolean; budgeted: boolean; cells: Map<string, BudgetReportLine> }>()
   for (const m of months) {
     for (const line of m.lines) {
-      const row = rows.get(line.category_id) ?? { name: line.category_name, direction: line.direction, budgeted: false, cells: new Map() }
+      const key = lineKey(line)
+      const row = rows.get(key) ?? {
+        categoryId: line.category_id,
+        name: line.category_name,
+        direction: line.direction,
+        separate: !!line.separate_directions,
+        budgeted: false,
+        cells: new Map(),
+      }
       row.budgeted ||= line.planned !== null
       row.cells.set(m.month, line)
-      rows.set(line.category_id, row)
+      rows.set(key, row)
     }
   }
   // The month under way is left out of the average: it is not over.
@@ -394,7 +417,7 @@ function MonthsView({
                   <td key={m.month} className="py-1 text-end tabular-nums">
                     <button
                       type="button"
-                      onClick={() => onOpen(id, m.month)}
+                      onClick={() => onOpen(row.categoryId, m.month, row.separate ? row.direction : undefined)}
                       aria-label={t('budgetReport.detail.openMonth', { category: row.name, month: monthOf(m.month) })}
                       data-heat={heat ?? undefined}
                       className={cn(

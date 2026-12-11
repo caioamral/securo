@@ -396,6 +396,12 @@ class BudgetReportLine(BaseModel):
     # What the category usually comes to: the average of the closed months
     # before this one; None with no history.
     average: Optional[Decimal] = None
+    # The category shows what came in and what went out on lines of their
+    # own, one per direction (ADR 0107).
+    separate_directions: bool = False
+    # Money invested or back from investments: a transfer-like category with
+    # separate directions, shown apart from income and spending (ADR 0107).
+    investment: bool = False
 
 
 class BudgetReportMonth(BaseModel):
