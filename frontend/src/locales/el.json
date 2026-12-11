@@ -1641,6 +1641,8 @@
     "suggestTitle": "Προτάσεις προϋπολογισμών",
     "suggestDescription": "Προτεινόμενα όρια με βάση το μέσο μηνιαίο κόστος σας των τελευταίων {{months}} μηνών.",
     "suggestPeriod": "Περίοδος",
+    "composition": "{{total}} = {{installments}} δόσεις + {{average}} μέσος όρος",
+    "suggestInstallmentsNote": "Οι δόσεις που λήγουν μέσα στον μήνα προστίθενται στον μέσο όρο των υπόλοιπων και μετρούν στην κάρτα.",
     "suggestMonths": "μήνες",
     "suggestSpent": "Ξόδαψε {{amount}} στην περίοδο",
     "suggestCreate": "Δημιουργία προϋπολογισμών",

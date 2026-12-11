@@ -258,6 +258,16 @@ export default function BudgetsPage() {
   const rowFor = (suggestion: BudgetSuggestion) =>
     suggestEdits[suggestion.category_id] ?? { checked: !suggestion.existing_budget, amount: String(suggestion.suggested_amount) }
   const suggestionByCategory = new Map((suggestionData?.suggestions ?? []).map((suggestion) => [suggestion.category_id, suggestion]))
+  // The installments are charged on a card; the rest follows how the category
+  // is usually paid, unless it has installments, whose habit is theirs.
+  const cardPartFor = (suggestion: BudgetSuggestion) => {
+    const amount = Number(rowFor(suggestion).amount)
+    const installmentsCard = Number(suggestion.installments_card_amount) || 0
+    const hasInstallments = Number(suggestion.installments_amount) > 0 || suggestion.has_installment_history === true
+    const share = hasInstallments ? 0 : Number(paymentMix.get(suggestion.category_id)?.card_share) || 0
+    const rest = Math.max(amount - installmentsCard, 0)
+    return Math.min(Math.round((installmentsCard + rest * share) * 100) / 100, amount)
+  }
   const suggestable = (suggestionData?.suggestions ?? []).filter((suggestion) => !suggestion.existing_budget)
   const batchItems = suggestable.filter((suggestion) => {
     const row = rowFor(suggestion)
@@ -302,6 +312,7 @@ export default function BudgetsPage() {
       items: batchItems.map((suggestion) => ({
         category_id: suggestion.category_id,
         amount: Number(rowFor(suggestion).amount),
+        ...(cardPartFor(suggestion) > 0 ? { card_amount: cardPartFor(suggestion) } : {}),
       })),
     }),
     onSuccess: (created) => {
@@ -428,7 +439,15 @@ export default function BudgetsPage() {
                           {(suggestion || cardShare !== null) && (
                             <p className="text-[11px] text-muted-foreground tabular-nums">
                               {[
-                                suggestion ? t('budgets.average', { amount: fmt(Number(suggestion.suggested_amount)) }) : null,
+                                suggestion
+                                  ? Number(suggestion.installments_amount) > 0
+                                    ? t('budgets.composition', {
+                                        total: fmt(Number(suggestion.suggested_amount)),
+                                        installments: fmt(Number(suggestion.installments_amount)),
+                                        average: fmt(Number(suggestion.variable_amount)),
+                                      })
+                                    : t('budgets.average', { amount: fmt(Number(suggestion.suggested_amount)) })
+                                  : null,
                                 cardShare === null ? null
                                   : cardShare >= 100 ? t('budgets.paidAllCard')
                                     : cardShare <= 0 ? t('budgets.paidAllAccounts')
@@ -512,6 +531,7 @@ export default function BudgetsPage() {
               </label>
             </div>
             <p className="text-sm text-muted-foreground">{t('budgets.suggestDescription', { months: suggestMonths })}</p>
+            <p className="text-sm text-muted-foreground">{t('budgets.suggestInstallmentsNote')}</p>
             {suggestionsPending ? (
               <p className="text-sm text-muted-foreground text-center py-8">{t('common.loading')}</p>
             ) : suggestionsError ? (
@@ -533,7 +553,8 @@ export default function BudgetsPage() {
                         className="mt-1.5 sm:mt-0 shrink-0 rounded border-border"
                         aria-label={suggestion.category_name}
                       />
-                      <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                      <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
                         <span className="min-w-0 break-words text-sm font-medium text-foreground sm:flex-1 sm:truncate">{suggestion.category_name}</span>
                         <div className="flex items-center justify-between gap-3 sm:justify-end">
                           <span className="min-w-0 text-xs text-muted-foreground tabular-nums">{t('budgets.suggestSpent', { amount: fmt(Number(suggestion.total_spent)) })}</span>
@@ -547,6 +568,16 @@ export default function BudgetsPage() {
                             aria-label={`${suggestion.category_name} ${t('budgets.amount')}`}
                           />
                         </div>
+                      </div>
+                      {Number(suggestion.installments_amount) > 0 && (
+                        <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
+                          {t('budgets.composition', {
+                            total: fmt(Number(suggestion.suggested_amount)),
+                            installments: fmt(Number(suggestion.installments_amount)),
+                            average: fmt(Number(suggestion.variable_amount)),
+                          })}
+                        </p>
+                      )}
                       </div>
                     </div>
                   )

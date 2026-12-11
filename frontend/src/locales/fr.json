@@ -1647,6 +1647,8 @@
     "suggestTitle": "Suggérer des budgets",
     "suggestDescription": "Limites proposées sur la base de vos dépenses moyennes mensuelles des {{months}} derniers mois.",
     "suggestPeriod": "Période",
+    "composition": "{{total}} = {{installments}} d'échéances + {{average}} de moyenne",
+    "suggestInstallmentsNote": "Les échéances du mois s'ajoutent à la moyenne du reste et comptent sur la carte.",
     "suggestMonths": "mois",
     "suggestSpent": "Dépensé {{amount}} sur la période",
     "suggestCreate": "Créer les budgets",

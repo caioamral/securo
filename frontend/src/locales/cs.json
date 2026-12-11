@@ -1727,6 +1727,8 @@
     "suggestTitle": "Navrhnout rozpočty",
     "suggestDescription": "Navržené limity podle vašeho průměrného měsíčního vydání za posledních {{months}} měsíců.",
     "suggestPeriod": "Období",
+    "composition": "{{total}} = {{installments}} splátek + {{average}} průměr",
+    "suggestInstallmentsNote": "Splátky splatné v daném měsíci se přičtou k průměru ostatních výdajů a počítají se na kartu.",
     "suggestMonths": "měsíců",
     "suggestSpent": "Vydáno za období: {{amount}}",
     "suggestCreate": "Vytvořit rozpočty",

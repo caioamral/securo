@@ -175,6 +175,32 @@ describe('Budget settings page', () => {
     expect(amount).not.toHaveClass('w-full')
   })
 
+  it('shows what a suggestion is made of when installments fall due, and sends their card part', async () => {
+    api.budgets.suggestions.mockResolvedValue({
+      month: '2026-10-01', months_requested: 3, months_analyzed: 3,
+      suggestions: [{
+        category_id: 'food', category_name: 'Groceries', category_icon: 'x', category_color: '#000', group_id: 'g', group_name: 'Housing',
+        suggested_amount: '370.00', total_spent: '1110.00', months_with_data: 3, existing_budget: false,
+        variable_amount: '120.00', installments_amount: '250.00', installments_card_amount: '250.00', installments_count: 1,
+        has_installment_history: true,
+      }],
+    })
+    const { user } = renderWithProviders(<BudgetsPage />)
+
+    const composition = t('budgets.composition', { total: '$370.00', installments: '$250.00', average: '$120.00' })
+    expect((await screen.findAllByText(composition)).length).toBeGreaterThan(0)
+
+    await user.click(screen.getByRole('button', { name: t('budgets.suggest') }))
+    expect(await screen.findByText(t('budgets.suggestInstallmentsNote'))).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: t('budgets.suggestCreate') }))
+
+    await waitFor(() => {
+      expect(api.budgets.createBatch).toHaveBeenCalledWith({
+        month: '2026-10-01', is_recurring: false, items: [{ category_id: 'food', amount: 370, card_amount: 250 }],
+      })
+    })
+  })
+
   it('saves budget edits together and persists a recurring toggle-off without changing amount', async () => {
     const { user } = renderWithProviders(<BudgetsPage />)
     const rentInput = await screen.findByRole('textbox', { name: t('budgets.accountsFor', { category: 'Rent' }) })

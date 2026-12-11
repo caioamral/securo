@@ -1656,6 +1656,8 @@
     "suggestTitle": "הצעת תקציבים",
     "suggestDescription": "מגבלות מוצעות לפי ממוצע ההוצאה החודשית ב-{{months}} החודשים האחרונים.",
     "suggestPeriod": "תקופה",
+    "composition": "{{total}} = {{installments}} תשלומים + {{average}} ממוצע",
+    "suggestInstallmentsNote": "תשלומים שמגיעים בחודש מתווספים לממוצע שאר ההוצאות ונספרים בכרטיס.",
     "suggestMonths": "חודשים",
     "suggestSpent": "הוצאו {{amount}} בתקופה",
     "suggestCreate": "יצירת תקציבים",
