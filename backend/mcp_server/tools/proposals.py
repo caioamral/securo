@@ -55,6 +55,7 @@ from app.models.user import User
 from app.fiscal.registry import TaxIdKind, normalise_and_validate
 from app.schemas.budget import (
     BudgetCreate,
+    BudgetDirection,
     BudgetUpdate,
     validate_budget_amount,
 )
@@ -745,18 +746,19 @@ async def propose_update_budget(
     if new_amount == current.quantize(Decimal("0.01")):
         return {"error": "the budget already has that amount; nothing to change"}
 
-    preview = {
+    changes: dict[str, Any] = {"amount": float(new_amount), "currency": currency}
+    preview: dict[str, Any] = {
         "kind": "update_budget",
         "target": _budget_target(budget, category_name),
-        "changes": {"amount": float(new_amount), "currency": currency},
+        "changes": changes,
         "apply_endpoint": f"PATCH /api/budgets/{budget.id}",
     }
     one_off = budget.is_recurring and scope == "this_month_only"
     existing_override: Budget | None = None
     if scope != "all" and budget.is_recurring:
-        preview["changes"]["scope"] = scope
-        preview["changes"]["month"] = scope_month.isoformat()  # type: ignore[union-attr]
-        preview["changes"]["effect"] = (
+        changes["scope"] = scope
+        changes["month"] = scope_month.isoformat() if scope_month else None
+        changes["effect"] = (
             "only that month gets the new amount; the recurring budget goes on after it"
             if one_off
             else "the recurring budget changes from that month on; earlier months stay as they were"
@@ -772,7 +774,7 @@ async def propose_update_budget(
                 Budget.direction == budget.direction,
             )
         )
-        preview["changes"].update(
+        changes.update(
             category_id=str(budget.category_id),
             direction=budget.direction,
             override_id=str(existing_override.id) if existing_override else None,
@@ -791,6 +793,7 @@ async def propose_update_budget(
                         session, existing_override.id, ws_id, BudgetUpdate(amount=new_amount), ctx.user_id
                     )
                 else:
+                    assert scope_month is not None  # checked with the scope above
                     updated = await budget_service.create_budget(
                         session,
                         ws_id,
@@ -798,9 +801,9 @@ async def propose_update_budget(
                         BudgetCreate(
                             category_id=budget.category_id,
                             amount=new_amount,
-                            month=scope_month,  # type: ignore[arg-type]
+                            month=scope_month,
                             is_recurring=False,
-                            direction=budget.direction,  # type: ignore[arg-type]
+                            direction=cast(BudgetDirection, budget.direction),
                         ),
                     )
             except ValueError as exc:
