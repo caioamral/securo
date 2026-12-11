@@ -27,7 +27,10 @@ _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
     name="list_accounts",
     description=(
         "List the user's accounts (checking, savings, credit cards, wallets, etc.) "
-        "with current balances. Closed accounts are excluded by default."
+        "with current balances. Closed accounts are excluded by default. A connected "
+        "account can carry `reserved_balances` (funds the bank holds apart, such as "
+        "cofrinhos); they are shown separately and never added to the balance, so do not "
+        "add `reserved_total` to it."
     ),
     parameters={
         "type": "object",
@@ -64,7 +67,16 @@ async def list_accounts(
             "current_balance": num(r.get("current_balance")),
             "balance_primary": num(r.get("balance_primary")),
             "is_closed": bool(r.get("is_closed", False)),
+            # Funds the institution holds reserved inside the account (cofrinhos,
+            # saldo reservado). Shown apart, never added to the balance (ADR 0022).
+            "reserved_total": num(r.get("reserved_total")),
+            "reserved_balances": [
+                {"name": b.get("name"), "currency": b.get("currency"), "amount": num(b.get("amount"))}
+                for b in r.get("reserved_balances") or []
+            ],
             "institution": r.get("institution_name"),
+            # A loan secured on a property or vehicle: its asset's id (list_assets).
+            "secured_asset_id": str(r["secured_asset_id"]) if r.get("secured_asset_id") else None,
         }
         # On a connected account the stored balance is the provider's snapshot
         # of today, not the opening balance, so it has no opening to report.

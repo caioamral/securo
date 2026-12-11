@@ -51,4 +51,5 @@ TOOL_MODULES: dict[str, ModuleId] = {
     # Assets
     "list_assets": ModuleId.ASSETS,
     "list_asset_transactions": ModuleId.ASSETS,
+    "get_asset_contributions": ModuleId.ASSETS,
 }

@@ -297,6 +297,8 @@ async def list_transactions(
             "recurring_transaction_id": (
                 str(t.recurring_transaction_id) if getattr(t, "recurring_transaction_id", None) else None
             ),
+            # The asset this row pays into, or money back from (ADR 0090).
+            "asset_id": str(t.asset_id) if getattr(t, "asset_id", None) else None,
             "notes": getattr(t, "notes", None),
             "splits": _splits_summary(t),
             "category_lines": _category_lines_summary(t),
