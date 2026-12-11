@@ -36,6 +36,27 @@ from app.models.transaction import Transaction
 from app.providers.base import AccountData, TransactionData
 
 
+# Kept in a connection's `settings` from the moment it takes restored accounts
+# until its first read of the bank ends: whichever path makes that read (the
+# OAuth callback or the sync a retry or the scheduler starts) pairs the rows.
+RESTORED_ACCOUNTS_KEY = "restored_account_ids"
+
+
+def pending_restored_ids(settings: Optional[dict]) -> set[uuid.UUID]:
+    """The restored accounts whose first history read is still to come."""
+    ids: set[uuid.UUID] = set()
+    for value in (settings or {}).get(RESTORED_ACCOUNTS_KEY) or []:
+        try:
+            ids.add(uuid.UUID(str(value)))
+        except ValueError:
+            continue
+    return ids
+
+
+def without_restored_ids(settings: Optional[dict]) -> dict:
+    return {k: v for k, v in (settings or {}).items() if k != RESTORED_ACCOUNTS_KEY}
+
+
 def _text(value: Optional[str]) -> str:
     return " ".join((value or "").casefold().split())
 

@@ -2598,6 +2598,13 @@ async def handle_oauth_callback(
         await _sync_reserved_balances(session, account, acc_data)
         synced_accounts.append((account, acc_data))
 
+    if restored:
+        connection.settings = {
+            **(connection.settings or {}),
+            restored_account_service.RESTORED_ACCOUNTS_KEY: [
+                str(a.id) for a in restored.values()
+            ],
+        }
     # The connection, the session it stores and its accounts are committed
     # before anything is read from the bank. A first import the provider
     # refuses must never take the authorization with it: a rollback would
@@ -2636,6 +2643,7 @@ async def handle_oauth_callback(
             restored_account_ids={a.id for a in restored.values()},
         )
         connection.last_sync_at = datetime.now(timezone.utc)
+        connection.settings = restored_account_service.without_restored_ids(connection.settings)
         landed_account_ids = await _accounts_of(session, new_tx_ids)
         await session.commit()
         # The connection's first sync: the detection runs in full (ADR 0077).
@@ -6021,6 +6029,13 @@ async def _sync_connection(
     first_sync = connection.last_sync_at is None
 
     conn_settings = connection.settings or {}
+    # Restored accounts waiting for their first read: their history is already
+    # here under the old connection's ids, and a read that does not pair it
+    # adds it a second time (ADR 0096).
+    restored_ids = (
+        restored_account_service.pending_restored_ids(conn_settings) if first_sync else set()
+    )
+    restored_rows_taken: dict[uuid.UUID, set[uuid.UUID]] = {}
     payee_source = conn_settings.get("payee_source", "auto")
     import_pending = conn_settings.get("import_pending", True)
     use_provider_cats = await admin_service.use_provider_categories(session)
@@ -6507,6 +6522,17 @@ async def _sync_connection(
                     # a different bill (e.g. a chargeback).
                     _relink_bill(existing_tx, txn_data, account, bills_by_external_id)
                     continue
+
+                if account.id in restored_ids:
+                    taken = restored_rows_taken.setdefault(account.id, set())
+                    restored_twin = await restored_account_service.find_restored_twin(
+                        session, account.id, txn_data, taken
+                    )
+                    if restored_twin is not None:
+                        taken.add(restored_twin.id)
+                        await _refresh_twin_payee(session, restored_twin, txn_data)
+                        _merge_sync_metadata(restored_twin, txn_data, replace_external_id=True)
+                        continue
 
                 # Pass 2: Fuzzy match against manual transactions
                 fuzzy_match = await _fuzzy_match_manual(session, account.id, txn_data)
@@ -7057,6 +7083,10 @@ async def _sync_connection(
             sync_outcome = "refreshed"
             if not incomplete_fetch_account_ids:
                 connection.last_sync_at = datetime.now(timezone.utc)
+                if restored_ids:
+                    connection.settings = restored_account_service.without_restored_ids(
+                        connection.settings
+                    )
             # A successful read ends any scheduler backoff (app.tasks.sync_tasks).
             current_settings = connection.settings or {}
             if SYNC_BACKOFF_KEY in current_settings:
