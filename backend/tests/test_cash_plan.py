@@ -364,9 +364,10 @@ async def test_a_budgets_card_part_goes_to_the_bills_and_leaves_the_accounts(ses
     groceries = _category(user_id, ws, "Groceries")
     fuel = _category(user_id, ws, "Fuel")
     session.add_all([groceries, fuel])
+    # Counted from the first of the month, so they stay in earlier months whatever day the test runs.
     for n in (10, 40):
-        session.add(_card_tx(user_id, ws, card, f"MARKET {n}", f"{140 + n}.00", TODAY - timedelta(days=n), category_id=groceries.id))
-        session.add(_card_tx(user_id, ws, card, f"GAS {n}", f"{60 + n}.00", TODAY - timedelta(days=n), category_id=fuel.id))
+        session.add(_card_tx(user_id, ws, card, f"MARKET {n}", f"{140 + n}.00", MONTH - timedelta(days=n), category_id=groceries.id))
+        session.add(_card_tx(user_id, ws, card, f"GAS {n}", f"{60 + n}.00", MONTH - timedelta(days=n), category_id=fuel.id))
     session.add(_card_tx(user_id, ws, card, "MARKET NOW", "100.00", MONTH, category_id=groceries.id))
     session.add(_tx(user_id, ws, checking, "FAIR", "50.00", MONTH, category_id=groceries.id))
     session.add(_budget(user_id, ws, groceries, "900.00", card="600.00"))
