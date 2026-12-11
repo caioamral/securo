@@ -403,9 +403,9 @@ export function AppLayout() {
       setOnboardingFrom(location.key)
       // "Connect my bank" lands with the bank picker open. Otherwise the
       // guided trail picks up where the conversation leaves off (ADR 0101),
-      // unless the person skipped it all.
+      // including when the person skipped the whole conversation.
       navigateTo(
-        result.destination !== 'dashboard' ? `/${result.destination}` : result.skipped ? '/' : TRAIL_PATH,
+        result.destination !== 'dashboard' ? `/${result.destination}` : TRAIL_PATH,
         result.destination === 'accounts' ? { state: { connectBank: true } } : undefined,
       )
     },

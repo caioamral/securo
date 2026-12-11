@@ -135,11 +135,11 @@ it('opens the guided trail when the person left the numbers for later', async ()
   expect(await screen.findByText('Guided trail')).toBeInTheDocument()
 })
 
-it('opens the dashboard, not the trail, when the person skipped the conversation', async () => {
+it('opens the guided trail when the person skipped the conversation', async () => {
   const { user } = renderShell()
   await user.click(await screen.findByRole('button', { name: 'Skip all' }))
-  expect(await screen.findByText('Dashboard page')).toBeInTheDocument()
-  expect(screen.queryByText('Guided trail')).not.toBeInTheDocument()
+  expect(await screen.findByText('Guided trail')).toBeInTheDocument()
+  expect(screen.queryByText('Dashboard page')).not.toBeInTheDocument()
 })
 
 /** Like the dashboard: keeps its filters in the address as soon as it mounts. */
