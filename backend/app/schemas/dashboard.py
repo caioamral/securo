@@ -131,3 +131,7 @@ class GettingStartedProgress(BaseModel):
     budget: bool
     goal: bool
     shared: bool
+    assets: bool = False
+    rules_reviewed: bool = False
+    insight_seen: bool = False
+    trail_dismissed: bool = False
