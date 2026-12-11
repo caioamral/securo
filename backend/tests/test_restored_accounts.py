@@ -386,3 +386,33 @@ async def test_a_sync_that_reads_the_history_after_a_failed_first_import_takes_t
     assert sorted(r.external_id for r in rows) == ["new-1", "new-2"]
     await session.refresh(connection)
     assert "restored_account_ids" not in (connection.settings or {})
+
+
+@pytest.mark.asyncio
+async def test_a_bank_that_keeps_its_ids_does_not_add_the_restored_rows_again(
+    session: AsyncSession, test_user, test_workspace,
+):
+    """Some banks send the same transaction ids on every connection: the restored row
+    already has the id, and the first import must take it instead of adding a copy."""
+    account = _account(test_user.id, test_workspace.id, name="Itaú", masked_number="1234")
+    session.add(account)
+    await session.flush()
+    session.add_all([
+        _row(account, "same-1", "PIX Maria", "10.00"),
+        _row(account, "same-2", "PIX João", "20.00", category_id=None),
+    ])
+    await session.commit()
+
+    await _connect(
+        session, test_workspace.id, test_user.id,
+        [AccountData(external_id="acc", name="Itaú", type="checking", balance=Decimal("0"),
+                     currency="BRL", masked_number="1234")],
+        {"acc": [
+            _incoming("same-1", "PIX Maria", "10.00"),
+            _incoming("same-2", "Texto que o banco mudou", "20.00"),
+            _incoming("new-3", "PIX Ana", "30.00"),
+        ]},
+    )
+
+    rows = await _rows(session, account.id)
+    assert sorted(r.external_id for r in rows) == ["new-3", "same-1", "same-2"]
