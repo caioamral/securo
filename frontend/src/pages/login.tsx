@@ -514,7 +514,7 @@ export default function LoginPage() {
                 </p>
               )}
               {demoEnabled && (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-muted-foreground text-center">
                   {t('demo.loginPrompt')}{' '}
                   <Link to="/demo" className="text-primary font-medium hover:underline">
                     {t('demo.loginLink')}
