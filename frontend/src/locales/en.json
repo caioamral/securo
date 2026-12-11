@@ -1644,6 +1644,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "{{amount}} in installments",
     "partRecurring": "{{amount}} recurring",
+    "partSubscriptions": "{{amount}} in subscriptions",
     "partAverage": "{{amount}} average",
     "suggestInstallmentsNote": "Installments and recurring transactions due this month are added to the average of the rest, and what is on a card counts as card spending.",
     "suggestMonths": "months",

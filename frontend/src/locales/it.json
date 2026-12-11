@@ -1650,6 +1650,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "{{amount}} di rate",
     "partRecurring": "{{amount}} di ricorrenti",
+    "partSubscriptions": "{{amount}} di abbonamenti",
     "partAverage": "{{amount}} di media",
     "suggestInstallmentsNote": "Le rate e i ricorrenti in scadenza nel mese si sommano alla media del resto, e ciò che è sulla carta conta come spesa su carta.",
     "suggestMonths": "mesi",

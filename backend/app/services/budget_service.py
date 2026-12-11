@@ -25,6 +25,7 @@ from app.schemas.budget import (
     BudgetVsActual,
 )
 from app.services.budget_recurring_service import budget_recurring
+from app.services.budget_card_subscription_service import budget_card_subscriptions
 from app.services.installment_overview_service import budget_installments
 from app.services.viewer_currency import viewer_currency
 from app.services._query_filters import (
@@ -853,6 +854,29 @@ async def get_budget_suggestions(
         if net and net > 0:
             paid_recurring[str(cat_uuid)] = net
 
+    # Subscriptions billed to a card, found by the detection, the same way
+    # (ADR 0107): only the ones nothing above already took out.
+    taken_ids = set(installments.row_ids) | set(recurring.unlinked_ids)
+    subscriptions = await budget_card_subscriptions(
+        session, workspace_id, target, viewer.currency, today, taken_ids, recurring.brands
+    )
+    paid_subscriptions: dict[str, Decimal] = {}
+    if subscriptions.row_ids:
+        subscription_result = await session.execute(
+            with_category_lines(
+                select(line_category_id(), func.sum(net_expr)).select_from(Transaction)
+            )
+            .where(
+                *window_filters,
+                Transaction.id.in_(subscriptions.row_ids),
+                Transaction.type == "debit",
+            )
+            .group_by(line_category_id())
+        )
+        for cat_uuid, net in subscription_result.all():
+            if net and net > 0:
+                paid_subscriptions[str(cat_uuid)] = net
+
     months_with_data: dict[str, set] = {}
     for (cat_id, month_start), net in monthly_net.items():
         if net > 0:
@@ -867,12 +891,15 @@ async def get_budget_suggestions(
         total = total_by_cat.get(cat_id) or Decimal("0")
         paid = paid_installments.get(cat_id, Decimal("0"))
         paid_rec = paid_recurring.get(cat_id, Decimal("0"))
+        paid_sub = paid_subscriptions.get(cat_id, Decimal("0"))
         ahead = installments.month.get(category.id)
         due_rec = recurring.by_category.get(category.id)
-        variable = (max(total - paid - paid_rec, Decimal("0")) / divisor).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        due_sub = subscriptions.by_category.get(category.id)
+        variable = (max(total - paid - paid_rec - paid_sub, Decimal("0")) / divisor).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         owed = ahead.amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if ahead else Decimal("0")
         scheduled = due_rec.amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if due_rec else Decimal("0")
-        suggested = variable + owed + scheduled
+        billed = due_sub.amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if due_sub else Decimal("0")
+        suggested = variable + owed + scheduled + billed
         if suggested <= 0:
             continue
         suggestions.append(BudgetSuggestion(
@@ -894,6 +921,9 @@ async def get_budget_suggestions(
             recurring_card_amount=min(due_rec.card_amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), scheduled) if due_rec else Decimal("0"),
             recurring_count=due_rec.count if due_rec else 0,
             has_recurring_history=paid_rec > 0,
+            subscriptions_amount=billed,
+            subscriptions_count=due_sub.count if due_sub else 0,
+            has_subscription_history=paid_sub > 0,
         ))
 
     suggestions.sort(key=lambda s: s.suggested_amount, reverse=True)

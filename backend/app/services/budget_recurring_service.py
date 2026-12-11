@@ -26,6 +26,7 @@ from app.models.recurring_transaction import RecurringTransaction
 from app.models.recurring_transaction_category_line import RecurringTransactionCategoryLine
 from app.models.transaction import Transaction
 from app.services import recurring_detector_service
+from app.services.card_recurring_service import brand_key
 from app.services.fx_rate_service import convert_or_none
 from app.services.recurring_detection_service import pattern_key
 from app.services.recurring_transaction_service import get_occurrences_in_range
@@ -51,6 +52,9 @@ class BudgetRecurring:
     # that Securo detected starts after the payments it was detected from, so
     # these are its past: left in the average they would count a second time.
     unlinked_ids: set[uuid.UUID] = field(default_factory=set)
+    # (account, brand) of every active expense schedule: a card subscription
+    # that one of them already stands for is not counted again (ADR 0107).
+    brands: set[tuple[uuid.UUID, str]] = field(default_factory=set)
 
 
 async def budget_recurring(
@@ -89,6 +93,11 @@ async def budget_recurring(
     ).scalars().all()
     if not schedules:
         return out
+    out.brands = {
+        (s.account_id, brand_key(s.description or ""))
+        for s in schedules
+        if s.account_id and brand_key(s.description or "")
+    }
 
     card_accounts = set(
         (

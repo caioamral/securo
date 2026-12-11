@@ -1730,6 +1730,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "{{amount}} splátek",
     "partRecurring": "{{amount}} opakovaných",
+    "partSubscriptions": "{{amount}} předplatných",
     "partAverage": "{{amount}} průměr",
     "suggestInstallmentsNote": "Splátky a opakované platby splatné v daném měsíci se přičtou k průměru ostatních výdajů a to, co je na kartě, se počítá jako platba kartou.",
     "suggestMonths": "měsíců",

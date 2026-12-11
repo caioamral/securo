@@ -148,6 +148,12 @@ class BudgetSuggestion(BaseModel):
     recurring_card_amount: Decimal = Decimal("0")
     recurring_count: int = 0
     has_recurring_history: bool = False
+    # The subscriptions billed to a card that Securo found (ADR 0107): their
+    # monthly price, always on the card, and how many. Their past charges
+    # leave the average too.
+    subscriptions_amount: Decimal = Decimal("0")
+    subscriptions_count: int = 0
+    has_subscription_history: bool = False
 
 
 class BudgetSuggestionResponse(BaseModel):

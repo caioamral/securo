@@ -1990,6 +1990,9 @@ export interface BudgetSuggestion {
   recurring_card_amount: string
   recurring_count: number
   has_recurring_history: boolean
+  subscriptions_amount: string
+  subscriptions_count: number
+  has_subscription_history: boolean
 }
 
 export interface BudgetSuggestionResponse {

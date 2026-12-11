@@ -1645,6 +1645,7 @@
     "composition": "{{total}} = {{parts}}",
     "partInstallments": "{{amount}} Raten",
     "partRecurring": "{{amount}} wiederkehrend",
+    "partSubscriptions": "{{amount}} Abos",
     "partAverage": "{{amount}} Durchschnitt",
     "suggestInstallmentsNote": "Im Monat fällige Raten und wiederkehrende Zahlungen werden zum Durchschnitt der übrigen Ausgaben addiert; was auf der Karte läuft, zählt als Kartenausgabe.",
     "suggestMonths": "Monate",
