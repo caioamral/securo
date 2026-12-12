@@ -125,3 +125,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0109](0109-a-workspace-can-bring-its-own-pluggy-application.md) | A workspace can bring its own Pluggy application |
 | [0110](0110-notifications-by-email.md) | Notifications by email |
 | [0111](0111-notices-for-bills-large-expenses-and-the-month.md) | Notices for bills coming due, large expenses and the month's budget |
+| [0112](0112-a-recurring-amount-can-follow-its-last-payment.md) | A recurring amount can follow its last payment |

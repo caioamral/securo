@@ -1829,6 +1829,8 @@
     "generatePending": "Generate Pending",
     "autoGenerate": "Generate transactions automatically",
     "autoGenerateHelp": "Create a transaction each time this bill is due. Turn off to wait for the real charge (e.g. from bank sync) and only show it as upcoming until then.",
+    "followsLastPayment": "Amount follows the last payment",
+    "followsLastPaymentHelp": "For an installment corrected by an index (CUB, INCC, IPCA): each payment linked to this bill becomes the amount of the next ones, so what is left to pay keeps up.",
     "fxEstimate": "Estimate based on latest exchange rate ({{rate}}). Final amount may change.",
     "confirmDeleteDescription": "The recurring definition \"{{description}}\" will be permanently deleted. Existing transactions will remain but lose their recurring link. This action cannot be undone.",
     "priceHistory": "Price history",

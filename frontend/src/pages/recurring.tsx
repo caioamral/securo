@@ -625,6 +625,7 @@ export type RecurringInitialValues = Partial<
     | 'account_id'
     | 'is_active'
     | 'auto_generate'
+    | 'follows_last_payment'
   >
 > & {
   /**
@@ -727,6 +728,9 @@ function RecurringFormFields({
   const [accountId, setAccountId] = useState(recurring?.account_id ?? initial?.account_id ?? '')
   const [isActive, setIsActive] = useState(recurring?.is_active ?? initial?.is_active ?? true)
   const [autoGenerate, setAutoGenerate] = useState(recurring?.auto_generate ?? initial?.auto_generate ?? true)
+  const [followsLastPayment, setFollowsLastPayment] = useState(
+    recurring?.follows_last_payment ?? initial?.follows_last_payment ?? false,
+  )
   // Split across categories, as in the transaction dialog: every occurrence
   // the schedule generates starts with these parts.
   const [lineRows, setLineRows] = useState<CategoryLineRow[] | null>(() => {
@@ -779,6 +783,8 @@ function RecurringFormFields({
           account_id: accountId || null,
           is_active: isActive,
           auto_generate: autoGenerate,
+          // A bill split across categories keeps its amount (ADR 0110).
+          follows_last_payment: lineRows ? false : followsLastPayment,
           ...(lineRows
             ? { category_lines: buildLinesPayload(lineRows, lineShareType, displayLocale) }
             : hadInitialLines
@@ -946,6 +952,20 @@ function RecurringFormFields({
           <span className="block text-xs text-muted-foreground">{t('recurring.autoGenerateHelp')}</span>
         </span>
       </label>
+      {!lineRows && (
+        <label className="flex items-start gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={followsLastPayment}
+            onChange={(e) => setFollowsLastPayment(e.target.checked)}
+            className="h-4 w-4 mt-0.5 rounded border-border"
+          />
+          <span className="text-sm text-foreground">
+            {t('recurring.followsLastPayment')}
+            <span className="block text-xs text-muted-foreground">{t('recurring.followsLastPaymentHelp')}</span>
+          </span>
+        </label>
+      )}
       {recurring && (
         <label className="flex items-center gap-2 cursor-pointer">
           <input

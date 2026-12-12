@@ -122,3 +122,23 @@ describe('RecurringForm amount field', () => {
     expect(onSave).not.toHaveBeenCalled()
   })
 })
+
+describe('RecurringForm amount that follows the last payment (ADR 0110)', () => {
+  it('starts off and sends the choice', async () => {
+    const { user, onSave } = renderForm(recurring(1750))
+    const box = screen.getByRole('checkbox', { name: new RegExp(t('recurring.followsLastPayment')) })
+    expect(box).not.toBeChecked()
+
+    await user.click(box)
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    expect(onSave.mock.calls[0][0].follows_last_payment).toBe(true)
+  })
+
+  it('seeds an existing choice', () => {
+    renderForm({ ...recurring(1750), follows_last_payment: true })
+    expect(
+      screen.getByRole('checkbox', { name: new RegExp(t('recurring.followsLastPayment')) }),
+    ).toBeChecked()
+  })
+})
