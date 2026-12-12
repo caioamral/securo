@@ -323,3 +323,34 @@ async def test_opening_a_view_does_not_change_the_data(
     assert second.json() == first.json()
     assert _version(cache_on) == version
     assert len(_answers(cache_on)) == answers == 1
+
+
+# --- What a person does on screen: edit a transaction, open the dashboard ---------
+
+
+@pytest.mark.asyncio
+async def test_editing_a_transaction_shows_on_the_dashboard_at_once(
+    cache_on, client, auth_headers, test_transactions
+):
+    """The dashboard is kept between visits, yet an edit made through the app's own
+    route is on it the next time it opens: the number never stays old."""
+    uber = next(t for t in test_transactions if t.description == "UBER TRIP")  # a 25.50 expense
+
+    first = (await client.get("/api/dashboard/summary", headers=auth_headers)).json()
+    again = (await client.get("/api/dashboard/summary", headers=auth_headers)).json()
+    assert again == first  # the second visit is the kept answer
+    assert _answers(cache_on)
+
+    edited = await client.patch(
+        f"/api/transactions/{uber.id}", headers=auth_headers, json={"amount": "1025.50"}
+    )
+    assert edited.status_code == 200
+
+    after_edit = (await client.get("/api/dashboard/summary", headers=auth_headers)).json()
+    assert after_edit["monthly_expenses"] == pytest.approx(first["monthly_expenses"] + 1000)
+
+    deleted = await client.delete(f"/api/transactions/{uber.id}", headers=auth_headers)
+    assert deleted.status_code == 204
+
+    after_delete = (await client.get("/api/dashboard/summary", headers=auth_headers)).json()
+    assert after_delete["monthly_expenses"] == pytest.approx(first["monthly_expenses"] - 25.50)
