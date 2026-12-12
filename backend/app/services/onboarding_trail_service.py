@@ -87,8 +87,13 @@ def group_key(description: str) -> tuple[str, str]:
 
 
 def _counted(workspace_id: uuid.UUID):
-    """The transactions the trail counts: this workspace's, not ignored."""
-    return (Transaction.workspace_id == workspace_id, Transaction.is_ignored.is_(False))
+    """The transactions the trail counts: this workspace's, not ignored, and not an
+    opening balance (it is where an account starts, not something to file)."""
+    return (
+        Transaction.workspace_id == workspace_id,
+        Transaction.is_ignored.is_(False),
+        Transaction.source.is_distinct_from("opening_balance"),
+    )
 
 
 async def uncategorized_overview(
@@ -267,11 +272,14 @@ async def budget_proposal(session: AsyncSession, workspace_id: uuid.UUID, user_i
     suggestions = await budget_service.get_budget_suggestions(session, workspace_id, user_id, month=month, months=3)
 
     since = today - timedelta(days=MIX_DAYS)
+    # Grouped by the label: Postgres does not match a second copy of the
+    # comparison, whose bound value is another parameter.
+    on_card = (Account.type == "credit_card").label("on_card")
     mix_rows = (
         await session.execute(
             select(
                 Transaction.category_id,
-                Account.type == "credit_card",
+                on_card,
                 func.sum(Transaction.amount),
             )
             .join(Account, Account.id == Transaction.account_id)
@@ -281,7 +289,7 @@ async def budget_proposal(session: AsyncSession, workspace_id: uuid.UUID, user_i
                 Transaction.type == "debit",
                 Transaction.date >= since,
             )
-            .group_by(Transaction.category_id, Account.type == "credit_card")
+            .group_by(Transaction.category_id, on_card)
         )
     ).all()
     spent: dict[uuid.UUID, list[Decimal]] = defaultdict(lambda: [Decimal("0"), Decimal("0")])
