@@ -51,6 +51,7 @@ READS: list[tuple[str, str, dict]] = [
     ("forecast.income-consumption", "/api/forecast/income-consumption", {"month": MONTH}),
     ("forecast.card-bills", "/api/forecast/card-bills", {}),
     ("forecast.installments", "/api/forecast/installments", {}),
+    ("forecast.debts", "/api/forecast/debts", {}),
     ("forecast.card-recurring", "/api/forecast/card-recurring", {}),
     ("forecast.cashflow", "/api/forecast/cashflow", {"horizon_days": 90}),
     ("forecast.recurring", "/api/forecast/recurring", {}),

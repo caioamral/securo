@@ -49,6 +49,22 @@ def _headers(demo) -> dict:
 
 
 @pytest.mark.asyncio
+async def test_the_demo_has_a_debt_of_each_kind(session, demo):
+    """The Debts screen (ADR 0119) is not empty: a car loan with interest, a
+    family loan without, and the card's bill and installments."""
+    from app.services.debt_overview_service import build_debt_overview
+
+    result = await build_debt_overview(session, demo.workspace.id)
+
+    [car] = result.with_interest
+    assert car.kind == "loan" and car.monthly_payment and car.payoff_date
+    kinds = {i.kind for i in result.without_interest}
+    assert "loan" in kinds and "installments" in kinds
+    family = next(i for i in result.without_interest if i.kind == "loan")
+    assert family.open_since is not None and family.interest_rate == 0
+
+
+@pytest.mark.asyncio
 async def test_start_seeds_a_demo_workspace(session, demo):
     user, workspace = demo.user, demo.workspace
     assert user.is_demo and not user.is_superuser
@@ -59,7 +75,7 @@ async def test_start_seeds_a_demo_workspace(session, demo):
     assert "invoices" not in module_service.resolve_modules(workspace)
 
     accounts = (await session.scalars(select(Account).where(Account.workspace_id == workspace.id))).all()
-    assert {a.type for a in accounts} == {"checking", "savings", "credit_card"}
+    assert {a.type for a in accounts} == {"checking", "savings", "credit_card", "loan"}
     count = await session.scalar(
         select(func.count(Transaction.id)).where(Transaction.workspace_id == workspace.id)
     )
