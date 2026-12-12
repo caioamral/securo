@@ -4,7 +4,9 @@ secrets/
 .worktrees/
 .DS_Store
 .playwright-mcp/
-.claude
+# Local Claude Code state; the project skills in .claude/skills are versioned.
+.claude/*
+!.claude/skills/
 CLAUDE.md
 docs/plans/
 tmp/
