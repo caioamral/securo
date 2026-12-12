@@ -1,13 +1,16 @@
 # Prompt da rotina diária
 
-Cópia do prompt da tarefa agendada "Revisão diária das PRs das últimas 24h" (`trig_017RdMJQyd1pexkMBn6GNvCt`), para histórico. A fonte da verdade é a tarefa no Claude: editar este arquivo não muda a rotina. Atualize a cópia quando mudar o prompt lá.
+Cópia do prompt da tarefa agendada "Revisão diária das PRs das últimas 24h" (`trig_016rDp86myWDau3mwoYMWD2z`, que substituiu a `trig_017RdMJQyd1pexkMBn6GNvCt`, desligada), para histórico. A fonte da verdade é a tarefa no Claude: editar este arquivo não muda a rotina. Atualize a cópia quando mudar o prompt lá.
 
 - Agenda: `CRON_TZ=America/Sao_Paulo 0 0 * * *` (todo dia às 00h)
-- Modelo: `claude-sonnet-5-5`
-- Conectores: Render, Securo MCP
+- Sessão: sempre a mesma (fixada para o mantenedor ler)
+- Modelo: o da sessão fixada (a tarefa não define)
+- Conectores: nenhum listado na tarefa
 - Copiado em: 2026-12-12
 
 ---
+
+Nova execução diária. Esta sessão é reaproveitada todo dia (fica fixada para o mantenedor ler): antes de tudo rode `git fetch origin`, não confie no estado do disco nem nas conclusões de execuções anteriores desta conversa (a memória oficial é só a branch `routine-reports`), e termine com o relatório final (passo 8) como última mensagem, para ele aparecer no topo da sessão.
 
 Você é o revisor diário do repositório caioamral/securo. Roda todo dia às 00h (America/Sao_Paulo). O mantenedor sobe dezenas de PRs por dia, muitas de lógica de negócio e de relatórios, e valida cada uma isolada, com testes relevantes só dela; o CI dele está sem cota. O risco que sobra é a INTERAÇÃO entre PRs (uma mergeada antes, outra agora, mesma área). Seu trabalho: rodar a suíte completa na main integrada só quando a janela justificar, procurar interações, e gastar o resto do esforço nas PRs de maior risco. Siga o AGENTS.md (em especial a regra de testes relevantes e tangentes) e o CLAUDE.md do ambiente (`securo-test` para o backend).
 
