@@ -261,11 +261,14 @@ async def test_income_share_reads_the_closed_months(session):
     salary = _category(user_id, ws, "Salary")
     session.add(salary)
     month = TODAY.replace(day=1)
-    for k in (1, 2, 3):
-        session.add(_tx(
-            user_id, ws, checking, "ACME", "10000.00", add_months(month, -k).replace(day=5),
-            type="credit", category_id=salary.id,
-        ))
+    # The last three closed months count (10000 each); older ones and the month
+    # being lived do not.
+    for k, pay in ((1, "10000.00"), (2, "10000.00"), (3, "10000.00"), (4, "4000.00"), (5, "4000.00"),
+                   (6, "4000.00"), (7, "90000.00"), (0, "90000.00")):
+        on = add_months(month, -k).replace(day=5)
+        if on > TODAY:
+            on = month
+        session.add(_tx(user_id, ws, checking, "ACME", pay, on, type="credit", category_id=salary.id))
     await session.commit()
 
     result = await build_debt_overview(session, ws.id)
