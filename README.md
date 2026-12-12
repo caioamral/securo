@@ -100,6 +100,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-12 · [#125](https://github.com/caioamral/securo/pull/125) · A transaction split across categories counts in the planning screens.** Budget vs. actual, Income × Consumption and the cash plan's history left out a transaction split into several categories, so a loan repaid with interest showed no interest, and the money lent and back did not appear. Each part now counts in its own category. Card subscriptions take the category of the largest part, habits add each charge to the categories it was split into, and an installment purchase is shared among them in the budget.
+
 **2026-12-12 · [#123](https://github.com/caioamral/securo/pull/123) · QA de números antes/depois.** Mudanças que podem alterar valores mostrados pelo app passam a ser medidas na main e na branch com um mundo fixo (`demo` e `edge`): o relatório lista cada número, linha, classificação, período e campo que mudou, e cada diferença precisa ser explicada na pull request. Nada muda na interface; é ferramenta de desenvolvimento (skill `qa-numeros`, ADR 0116).
 
 **2026-12-12 · [#121](https://github.com/caioamral/securo/pull/121) · MCP: edit a category's settings.** The assistant can now propose changes to a category (name, icon, color, group, and the switches transfer, ignored, hidden and separate directions) and to a category group, and create a category with those switches. Nothing changes until the change is confirmed.
