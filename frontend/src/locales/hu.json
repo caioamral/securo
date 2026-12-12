@@ -67,7 +67,25 @@
     "pendingInvitations": "Függő meghívók",
     "invitationExpires": "Lejár: {{date}}",
     "revokeInvitation": "Meghívó visszavonása",
-    "invitationRevoked": "Meghívó visszavonva"
+    "invitationRevoked": "Meghívó visszavonva",
+    "bankCredentials": {
+      "title": "Saját Pluggy-alkalmazás",
+      "description": "A munkaterület banki kapcsolatai futhatnak a saját Pluggy-alkalmazásán, amely az Ön Pluggy-csomagjába számít a példányé helyett. Másolja ki a client ID-t és a secretet a Pluggy irányítópultjáról.",
+      "statusOwn": "Ez a munkaterület saját Pluggy-alkalmazást használ.",
+      "statusInstance": "Ez a munkaterület a példány Pluggy-alkalmazását használja.",
+      "statusNone": "Sem ennek a munkaterületnek, sem a példánynak nincs Pluggy-alkalmazása: a Pluggy-kapcsolatok itt ki vannak kapcsolva.",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "savedPlaceholder": "Mentve; írjon a cseréhez",
+      "newOnly": "Csak az új kapcsolatok használják: a korábbiak azon az alkalmazáson futnak tovább, amelyen létrejöttek.",
+      "connectionsWarning": "Ezen az alkalmazáson létrehozott kapcsolatok: {{count}}. Ha eltávolítja ezeket az adatokat, vagy egy másik alkalmazáséra cseréli, ezek a kapcsolatok nem szinkronizálnak, amíg újra el nem menti őket.",
+      "secretStorage": "Egy rendszergazdának legalább 32 karakteres SECRET_KEY-t kell beállítania, mielőtt adatokat lehet menteni.",
+      "remove": "A példányé használata",
+      "saved": "Pluggy-adatok mentve",
+      "saveError": "Az adatokat nem sikerült menteni",
+      "removed": "Ez a munkaterület mostantól a példány Pluggy-alkalmazását használja",
+      "removeError": "Az adatokat nem sikerült eltávolítani"
+    }
   },
   "app": {
     "name": "Securo",

@@ -175,6 +175,12 @@ class Settings(BaseSettings):
     # with the new one at once and never retries a 401, so a signature that
     # doesn't verify answers 503 and comes back once the new secret is in.
     pluggy_webhook_rotating: bool = False
+    # A workspace owner may give the workspace its own Pluggy application
+    # (ADR 0100): its connections then run on that application, counted on
+    # its holder's Pluggy plan instead of the instance's. Off by default:
+    # every workspace uses the instance's credentials. Never on a managed
+    # instance, whose operator sets the providers up (ADR 0045).
+    workspace_bank_credentials: bool = False
     # Gates the BrasilAPI outbound lookup in _lookup_bank_info (pluggy.py).
     # Off by default: no third-party call happens until a deploy opts in.
     brasilapi_institution_lookup_enabled: bool = False
@@ -452,6 +458,10 @@ class Settings(BaseSettings):
     @property
     def oidc_login_available(self) -> bool:
         return bool(self.oidc_enabled and self.oidc_client_id and self.oidc_discovery_url)
+
+    @property
+    def workspace_bank_credentials_enabled(self) -> bool:
+        return self.workspace_bank_credentials and not self.managed_instance
 
     @property
     def pluggy_webhook_enabled(self) -> bool:

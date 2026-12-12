@@ -67,7 +67,25 @@
     "pendingInvitations": "Čekající pozvánky",
     "invitationExpires": "Vyprší {{date}}",
     "revokeInvitation": "Zrušit pozvánku",
-    "invitationRevoked": "Pozvánka zrušena"
+    "invitationRevoked": "Pozvánka zrušena",
+    "bankCredentials": {
+      "title": "Vlastní aplikace Pluggy",
+      "description": "Bankovní připojení v tomto pracovním prostoru mohou běžet na vaší vlastní aplikaci Pluggy, započítané do vašeho tarifu Pluggy místo tarifu této instance. Zkopírujte client ID a secret z panelu Pluggy.",
+      "statusOwn": "Tento pracovní prostor používá vlastní aplikaci Pluggy.",
+      "statusInstance": "Tento pracovní prostor používá aplikaci Pluggy instance.",
+      "statusNone": "Tento pracovní prostor ani instance nemají aplikaci Pluggy: připojení přes Pluggy jsou zde vypnutá.",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "savedPlaceholder": "Uloženo; pro nahrazení pište",
+      "newOnly": "Používají je jen nová připojení: dřívější běží dál na aplikaci, na které byla vytvořena.",
+      "connectionsWarning": "Připojení vytvořená v této aplikaci: {{count}}. Odebrání těchto údajů nebo jejich nahrazení údaji jiné aplikace zastaví synchronizaci těchto připojení, dokud nebudou znovu uloženy.",
+      "secretStorage": "Správce musí nastavit SECRET_KEY o délce alespoň 32 znaků, než bude možné údaje uložit.",
+      "remove": "Použít aplikaci instance",
+      "saved": "Údaje Pluggy uloženy",
+      "saveError": "Údaje se nepodařilo uložit",
+      "removed": "Tento pracovní prostor nyní používá aplikaci Pluggy instance",
+      "removeError": "Údaje se nepodařilo odebrat"
+    }
   },
   "app": {
     "name": "Securo",

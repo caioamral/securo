@@ -552,6 +552,9 @@ auth_backend = AuthenticationBackend(
 fastapi_users = FastAPIUsers[User, uuid.UUID](get_user_manager, [auth_backend])
 
 _session_user = fastapi_users.current_user(active=True, optional=True)
+#: The signed-in user, or None: for a route open to anyone that answers a
+#: signed-in person more precisely (the providers a workspace can connect).
+current_optional_user = _session_user
 current_superuser = fastapi_users.current_user(active=True, superuser=True)
 
 

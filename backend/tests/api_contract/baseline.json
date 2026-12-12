@@ -57,6 +57,7 @@
   "DELETE /api/transactions/{transaction_id}/attachments/{attachment_id}": 401,
   "DELETE /api/ui/layouts/{surface}": 401,
   "DELETE /api/users/me/email-change": 401,
+  "DELETE /api/workspace-bank-credentials/{provider}": 401,
   "DELETE /api/workspaces/{workspace_id}/invitations/{invitation_id}": 401,
   "DELETE /api/workspaces/{workspace_id}/members/{member_user_id}": 401,
   "GET /api/access-log/mine": 401,
@@ -274,6 +275,7 @@
   "GET /api/users/directory": 401,
   "GET /api/users/lookup": 401,
   "GET /api/users/me": 401,
+  "GET /api/workspace-bank-credentials": 401,
   "GET /api/workspaces": 401,
   "GET /api/workspaces/current": 401,
   "GET /api/workspaces/{workspace_id}/invitations": 401,
@@ -506,7 +508,8 @@
   "PUT /api/plugins/connections/{connection_id}/values": 404,
   "PUT /api/reconciliation/rules/{node}/order": 401,
   "PUT /api/transactions/{transaction_id}/reimbursements": 401,
-  "PUT /api/ui/layouts/{surface}": 401
+  "PUT /api/ui/layouts/{surface}": 401,
+  "PUT /api/workspace-bank-credentials/{provider}": 401
  },
  "empty": {
   "DELETE /api/operator/accounts/{user_id}/closing": 404,
@@ -681,6 +684,7 @@
   "DELETE /api/transactions/{transaction_id}/attachments/{attachment_id}": 204,
   "DELETE /api/ui/layouts/{surface}": 204,
   "DELETE /api/users/me/email-change": 204,
+  "DELETE /api/workspace-bank-credentials/{provider}": 204,
   "DELETE /api/workspaces/{workspace_id}/invitations/{invitation_id}": 404,
   "DELETE /api/workspaces/{workspace_id}/members/{member_user_id}": 400,
   "GET /api/access-log/mine": 200,
@@ -896,6 +900,7 @@
   "GET /api/users/directory": 200,
   "GET /api/users/lookup": 404,
   "GET /api/users/me": 200,
+  "GET /api/workspace-bank-credentials": 200,
   "GET /api/workspaces": 200,
   "GET /api/workspaces/current": 200,
   "GET /api/workspaces/{workspace_id}/invitations": 200,
@@ -1128,7 +1133,8 @@
   "PUT /api/plugins/connections/{connection_id}/values": 404,
   "PUT /api/reconciliation/rules/{node}/order": 400,
   "PUT /api/transactions/{transaction_id}/reimbursements": 200,
-  "PUT /api/ui/layouts/{surface}": 200
+  "PUT /api/ui/layouts/{surface}": 200,
+  "PUT /api/workspace-bank-credentials/{provider}": 400
  },
  "unknown_id": {
   "DELETE /api/access-tokens/{token_id}": 404,
@@ -1417,6 +1423,7 @@
   "DELETE /api/transactions/{transaction_id}/attachments/{attachment_id}": 403,
   "DELETE /api/ui/layouts/{surface}": 204,
   "DELETE /api/users/me/email-change": 204,
+  "DELETE /api/workspace-bank-credentials/{provider}": 403,
   "DELETE /api/workspaces/{workspace_id}/invitations/{invitation_id}": 403,
   "DELETE /api/workspaces/{workspace_id}/members/{member_user_id}": 403,
   "PATCH /api/accounts/{account_id}": 403,
@@ -1640,6 +1647,7 @@
   "PUT /api/plugins/connections/{connection_id}/values": 404,
   "PUT /api/reconciliation/rules/{node}/order": 403,
   "PUT /api/transactions/{transaction_id}/reimbursements": 403,
-  "PUT /api/ui/layouts/{surface}": 200
+  "PUT /api/ui/layouts/{surface}": 200,
+  "PUT /api/workspace-bank-credentials/{provider}": 403
  }
 }

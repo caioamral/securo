@@ -67,7 +67,25 @@
     "pendingInvitations": "הזמנות ממתינות",
     "invitationExpires": "יפוג ב-{{date}}",
     "revokeInvitation": "ביטול הזמנה",
-    "invitationRevoked": "ההזמנה בוטלה"
+    "invitationRevoked": "ההזמנה בוטלה",
+    "bankCredentials": {
+      "title": "אפליקציית Pluggy משלך",
+      "description": "חיבורי הבנק בסביבת עבודה זו יכולים לפעול על אפליקציית Pluggy משלך, הנספרת בתוכנית ה-Pluggy שלך ולא בזו של המופע. העתק את ה-client ID וה-secret מלוח הבקרה של Pluggy.",
+      "statusOwn": "סביבת עבודה זו משתמשת באפליקציית Pluggy משלה.",
+      "statusInstance": "סביבת עבודה זו משתמשת באפליקציית ה-Pluggy של המופע.",
+      "statusNone": "לא לסביבת עבודה זו ולא למופע יש אפליקציית Pluggy: חיבורי Pluggy כבויים כאן.",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "savedPlaceholder": "נשמר; הקלד כדי להחליף",
+      "newOnly": "רק חיבורים חדשים משתמשים בהם: חיבורים קודמים ממשיכים לפעול על האפליקציה שבה נוצרו.",
+      "connectionsWarning": "חיבורים שנוצרו באפליקציה זו: {{count}}. הסרת פרטים אלה, או החלפתם בפרטי אפליקציה אחרת, תעצור את סנכרון החיבורים האלה עד שיישמרו שוב.",
+      "secretStorage": "מנהל צריך להגדיר SECRET_KEY באורך 32 תווים לפחות לפני שניתן לשמור פרטים.",
+      "remove": "להשתמש באפליקציה של המופע",
+      "saved": "פרטי Pluggy נשמרו",
+      "saveError": "לא ניתן היה לשמור את הפרטים",
+      "removed": "סביבת עבודה זו משתמשת כעת באפליקציית ה-Pluggy של המופע",
+      "removeError": "לא ניתן היה להסיר את הפרטים"
+    }
   },
   "app": {
     "name": "Securo",

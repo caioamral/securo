@@ -67,7 +67,25 @@
     "pendingInvitations": "保留中の招待",
     "invitationExpires": "{{date}} に期限切れ",
     "revokeInvitation": "招待を取り消す",
-    "invitationRevoked": "招待を取り消しました"
+    "invitationRevoked": "招待を取り消しました",
+    "bankCredentials": {
+      "title": "独自の Pluggy アプリケーション",
+      "description": "このワークスペースの銀行連携は、あなた自身の Pluggy アプリケーションで動かせます。利用分はこのインスタンスではなく、あなたの Pluggy プランに計上されます。Pluggy ダッシュボードから client ID と secret をコピーしてください。",
+      "statusOwn": "このワークスペースは独自の Pluggy アプリケーションを使用しています。",
+      "statusInstance": "このワークスペースはインスタンスの Pluggy アプリケーションを使用しています。",
+      "statusNone": "このワークスペースにもインスタンスにも Pluggy アプリケーションがありません。ここでは Pluggy 連携はオフです。",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "savedPlaceholder": "保存済み。置き換えるには入力してください",
+      "newOnly": "使用するのは新しい連携だけです。以前の連携は作成したアプリケーションで動き続けます。",
+      "connectionsWarning": "このアプリケーションで作成した連携: {{count}}。この認証情報を削除したり、別のアプリケーションのものに置き換えたりすると、再度保存するまでそれらの連携は同期されません。",
+      "secretStorage": "認証情報を保存するには、管理者が 32 文字以上の SECRET_KEY を設定する必要があります。",
+      "remove": "インスタンスのものを使う",
+      "saved": "Pluggy の認証情報を保存しました",
+      "saveError": "認証情報を保存できませんでした",
+      "removed": "このワークスペースはインスタンスの Pluggy アプリケーションを使うようになりました",
+      "removeError": "認証情報を削除できませんでした"
+    }
   },
   "app": {
     "name": "Securo",

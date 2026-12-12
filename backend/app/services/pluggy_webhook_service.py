@@ -33,7 +33,7 @@ from app.models.bank_connection import BankConnection
 from app.providers import get_provider
 from app.services import notification_service
 from app.services.connection_service import DISCONNECTED_STATUS
-from app.services.provider_settings import resolve_settings
+from app.services.provider_settings import resolve_for_connection, runs_on_own_credentials
 from app.services.workspace_status_service import hold_active, is_suspended
 
 logger = logging.getLogger(__name__)
@@ -149,7 +149,8 @@ def is_for_another_client(notification: Notification, settings: Settings) -> boo
     """A notification naming an application that isn't this instance's.
 
     Pluggy doesn't put `clientId` on every event, so only one that names
-    another application is refused.
+    another application is refused. A workspace's own application (ADR 0100)
+    is another one here: `work_for` checks it against each connection.
     """
     return notification.client_id is not None and notification.client_id != settings.pluggy_client_id
 
@@ -228,17 +229,27 @@ async def deliver(
     return Delivery.QUEUED if work else Delivery.NOTHING_TO_DO
 
 
-async def work_for(session: AsyncSession, notification: Notification) -> list[Work]:
+async def work_for(
+    session: AsyncSession, notification: Notification, instance_client_id: str | None = None
+) -> list[Work]:
     """The tasks this notification asks for: none for an event left alone, an
-    unknown item, or a connection the user disconnected."""
+    unknown item, or a connection the user disconnected.
+
+    A notification that names its application is followed only for the
+    connections that run on it: the instance's (`instance_client_id`), or the
+    workspace's own for a connection made on those (ADR 0100). Without
+    `instance_client_id` the caller already checked it against the instance.
+    """
     if notification.item_id is None:
         return []
     is_sync = notification.event in SYNC_EVENTS
     if not is_sync and notification.event not in STATUS_EVENTS:
         return []
     work: list[Work] = []
-    for connection in await _connections(session, notification.item_id):
+    for connection, client_id in await _connections(session, notification.item_id, instance_client_id):
         if connection.status == DISCONNECTED_STATUS:
+            continue
+        if notification.client_id is not None and client_id is not None and client_id != notification.client_id:
             continue
         if is_sync:
             work.append(Work(SYNC_TASK, [str(connection.id), str(connection.user_id)]))
@@ -247,18 +258,36 @@ async def work_for(session: AsyncSession, notification: Notification) -> list[Wo
     return work
 
 
-async def _connections(session: AsyncSession, item_id: str) -> list[BankConnection]:
-    found: list[BankConnection] = []
+async def _connections(
+    session: AsyncSession, item_id: str, instance_client_id: str | None
+) -> list[tuple[BankConnection, str | None]]:
+    """The connections on this item, each with the client id of the Pluggy
+    application it runs on (None: not to be checked)."""
+    found: list[tuple[BankConnection, str | None]] = []
     for connection_id in await row_security.provider_connection_ids(session, "pluggy", item_id):
         workspace_id = await row_security.row_workspace(session, "bank_connections", connection_id)
         if workspace_id is None:
             connection = await session.get(BankConnection, connection_id)
+            client_id = await _client_id(session, connection, instance_client_id)
         else:
             async with row_security.bound(session, workspace_id):
                 connection = await session.get(BankConnection, connection_id)
+                client_id = await _client_id(session, connection, instance_client_id)
         if connection is not None:
-            found.append(connection)
+            found.append((connection, client_id))
     return found
+
+
+async def _client_id(
+    session: AsyncSession, connection: BankConnection | None, instance_client_id: str | None
+) -> str | None:
+    if connection is None:
+        return None
+    if runs_on_own_credentials(connection):
+        # Gone or switched off, the workspace's application reads as none: no
+        # notification can name it.
+        return (await resolve_for_connection(session, connection)).pluggy_client_id or ""
+    return instance_client_id
 
 
 #: What the connection's status becomes for the status Pluggy reports for its
@@ -316,7 +345,9 @@ async def refresh_item_status(
     item_id = connection.external_id
     if provider is None:
         # The registry types every provider as BankProvider; this one is Pluggy's.
-        provider = cast(Any, get_provider("pluggy", settings=await resolve_settings(session)))
+        provider = cast(
+            Any, get_provider("pluggy", settings=await resolve_for_connection(session, connection))
+        )
     # No transaction stays open, and no row stays locked, while Pluggy answers.
     await session.rollback()
     item = await provider.get_item(item_id)

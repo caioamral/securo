@@ -67,7 +67,25 @@
     "pendingInvitations": "Offene Einladungen",
     "invitationExpires": "Läuft am {{date}} ab",
     "revokeInvitation": "Einladung zurückziehen",
-    "invitationRevoked": "Einladung zurückgezogen"
+    "invitationRevoked": "Einladung zurückgezogen",
+    "bankCredentials": {
+      "title": "Eigene Pluggy-Anwendung",
+      "description": "Bankverbindungen in diesem Arbeitsbereich können über eine eigene Pluggy-Anwendung laufen, die auf Ihren Pluggy-Tarif statt auf den dieser Instanz angerechnet wird. Kopieren Sie Client-ID und Secret aus dem Pluggy-Dashboard.",
+      "statusOwn": "Dieser Arbeitsbereich nutzt seine eigene Pluggy-Anwendung.",
+      "statusInstance": "Dieser Arbeitsbereich nutzt die Pluggy-Anwendung der Instanz.",
+      "statusNone": "Weder dieser Arbeitsbereich noch die Instanz hat eine Pluggy-Anwendung: Pluggy-Verbindungen sind hier aus.",
+      "clientId": "Client-ID",
+      "clientSecret": "Client-Secret",
+      "savedPlaceholder": "Gespeichert; zum Ersetzen eingeben",
+      "newOnly": "Nur neue Verbindungen nutzen sie: frühere Verbindungen laufen weiter über die Anwendung, mit der sie erstellt wurden.",
+      "connectionsWarning": "Mit dieser Anwendung erstellte Verbindungen: {{count}}. Wenn Sie diese Zugangsdaten entfernen oder durch die einer anderen Anwendung ersetzen, synchronisieren diese Verbindungen nicht mehr, bis sie erneut gespeichert werden.",
+      "secretStorage": "Ein Administrator muss einen SECRET_KEY mit mindestens 32 Zeichen setzen, bevor Zugangsdaten gespeichert werden können.",
+      "remove": "Die der Instanz verwenden",
+      "saved": "Pluggy-Zugangsdaten gespeichert",
+      "saveError": "Zugangsdaten konnten nicht gespeichert werden",
+      "removed": "Dieser Arbeitsbereich nutzt jetzt die Pluggy-Anwendung der Instanz",
+      "removeError": "Zugangsdaten konnten nicht entfernt werden"
+    }
   },
   "app": {
     "name": "Securo",

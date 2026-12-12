@@ -1389,6 +1389,19 @@ export interface DocumentAiStatus {
   max_pages: number
 }
 
+/** A workspace's own bank provider credentials (ADR 0100): status only, never a value. */
+export interface WorkspaceBankCredential {
+  name: string
+  /** The workspace has every field of its own: new connections use them. */
+  configured: boolean
+  fields: Record<string, { configured: boolean }>
+  /** The instance has credentials for this provider, used without the workspace's. */
+  instance_configured: boolean
+  can_store_secrets: boolean
+  /** Connections of this workspace that run on its own credentials. */
+  connections: number
+}
+
 export interface DocumentAiSettings {
   connection_id: string | null
   /** Replaces the connection's default model when set. */

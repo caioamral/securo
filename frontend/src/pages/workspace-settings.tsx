@@ -20,6 +20,7 @@ import { IconPicker } from '@/components/icon-picker'
 import { PluginsSection } from '@/components/plugins-section'
 import { DocumentAiSettingsSection } from '@/components/document-ai-settings-section'
 import { VoiceInputSettingsSection } from '@/components/voice-input-settings-section'
+import { WorkspaceBankCredentialsSection } from '@/components/workspace-bank-credentials-section'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
 import { CategoryIcon } from '@/components/category-icon'
 import {
@@ -94,7 +95,7 @@ export default function WorkspaceSettingsPage() {
   // removal and archiving stay open in both, as the server allows them.
   const canEdit = canManage && canWrite
   const canChangeRoles = canManage && current?.status !== 'suspended'
-  const { pluginsEnabled, documentAiEnabled, voiceInputEnabled } = useFeatureFlags()
+  const { pluginsEnabled, documentAiEnabled, voiceInputEnabled, workspaceBankCredentialsEnabled } = useFeatureFlags()
   const { user: currentUser, updateUser } = useAuth()
   const queryClient = useQueryClient()
 
@@ -720,6 +721,9 @@ export default function WorkspaceSettingsPage() {
       {documentAiEnabled && canManage && <DocumentAiSettingsSection />}
 
       {voiceInputEnabled && canManage && <VoiceInputSettingsSection />}
+
+      {/* The workspace's own Pluggy application (ADR 0100): owners only. */}
+      {workspaceBankCredentialsEnabled && canManage && <WorkspaceBankCredentialsSection canEdit={canEdit} />}
 
       {/* Danger zone — owners only. An account being closed can't archive
           (the server refuses it, ADR 0059); a suspended workspace still can. */}

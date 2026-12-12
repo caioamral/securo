@@ -31,6 +31,8 @@ export function useFeatureFlags() {
     categoryFallbackConfigurable: !!data?.features?.category_fallback_settings,
     /** A hosted instance (ADR 0045): the shell hides what only a self-hoster acts on. */
     managedInstance: !!data?.features?.managed,
+    /** A workspace's owner may give it its own Pluggy application (ADR 0100). */
+    workspaceBankCredentialsEnabled: !!data?.features?.workspace_bank_credentials,
     /** The operator's page for the account holder's subscription; null when there is none. */
     accountManagementUrl: data?.account_management_url || null,
   }

@@ -1,9 +1,10 @@
 import logging
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import current_optional_user
 from app.core.config import get_settings
 from app.core.database import get_async_session
 from app.core.feature_flags import feature_flag
@@ -12,6 +13,7 @@ from app.core.workspace_context import (
     current_workspace,
     current_writable_workspace,
 )
+from app.models.user import User
 from app.plugins import connections as plugin_connections
 from app.plugins import runner as plugin_runner
 from app.plugins.provider import is_plugin_provider
@@ -56,17 +58,31 @@ def _unexpected(status_code: int, detail: str, action: str) -> HTTPException:
 
 @router.get("/providers")
 async def get_available_providers(
+    x_workspace_id: str | None = Header(default=None, alias="X-Workspace-Id"),
+    user: User | None = Depends(current_optional_user),
     session: AsyncSession = Depends(get_async_session),
 ):
     """List all known open finance providers with configuration status.
 
+    Open to anyone, as before. For a signed-in member of a workspace, a
+    provider the workspace brought its own credentials for counts as
+    configured too (ADR 0100).
+
     `managed` tells the connect dialog it speaks to a customer of a hosted
     instance, whose operator sets the providers up (ADR 0045).
     """
-    from app.services.provider_settings import resolve_settings
+    from app.core.workspace_context import resolve_workspace
+    from app.services.provider_settings import resolve_for_workspace
 
+    workspace_id = None
+    if user is not None:
+        try:
+            workspace_id = (await resolve_workspace(x_workspace_id, user, session)).id
+        except HTTPException:
+            # No workspace of theirs here: the instance's providers only.
+            workspace_id = None
     return {
-        "providers": all_known_providers(await resolve_settings(session)),
+        "providers": all_known_providers(await resolve_for_workspace(session, workspace_id)),
         "managed": get_settings().managed_instance,
     }
 
@@ -80,7 +96,7 @@ async def create_connect_token(
     """Create a connect token for widget-based bank connection flows."""
     try:
         token_data = await connection_service.create_connect_token(
-            data.provider, ctx.user_id, session=session
+            data.provider, ctx.user_id, session=session, workspace_id=ctx.workspace.id
         )
         return ConnectTokenResponse(**token_data)
     except ValueError as e:
@@ -137,7 +153,9 @@ async def list_provider_institutions(
     session: AsyncSession = Depends(get_async_session),
 ):
     try:
-        return await connection_service.list_provider_institutions(provider, country, session=session)
+        return await connection_service.list_provider_institutions(
+            provider, country, session=session, workspace_id=ctx.workspace.id
+        )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception:
@@ -302,7 +320,8 @@ async def get_reconnect_token(
 
     try:
         token_data = await connection_service.create_connect_token(
-            connection.provider, ctx.user_id, item_id=item_id, session=session
+            connection.provider, ctx.user_id, item_id=item_id, session=session,
+            connection=connection,
         )
         return ReconnectTokenResponse(**token_data)
     except Exception:

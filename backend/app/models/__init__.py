@@ -15,6 +15,7 @@ from app.models.transaction import Transaction
 from app.models.rule import Rule
 from app.models.workspace_plugin import WorkspacePlugin
 from app.models.workspace_invitation import WorkspaceInvitation
+from app.models.workspace_provider_credential import WorkspaceProviderCredential
 from app.models.plugin_connection import PluginConnection, PluginConnectionRoutine
 from app.models.plugin_logo import PluginLogo
 from app.models.ui_layout import UiLayout
@@ -98,6 +99,7 @@ __all__ = [
     "Rule",
     "WorkspacePlugin",
     "WorkspaceInvitation",
+    "WorkspaceProviderCredential",
     "PluginConnection",
     "PluginConnectionRoutine",
     "PluginLogo",

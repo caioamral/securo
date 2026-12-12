@@ -67,7 +67,25 @@
     "pendingInvitations": "待处理的邀请",
     "invitationExpires": "{{date}} 过期",
     "revokeInvitation": "撤销邀请",
-    "invitationRevoked": "邀请已撤销"
+    "invitationRevoked": "邀请已撤销",
+    "bankCredentials": {
+      "title": "自己的 Pluggy 应用",
+      "description": "此工作区的银行连接可以使用你自己的 Pluggy 应用，用量计入你的 Pluggy 套餐而不是此实例的套餐。请从 Pluggy 控制台复制 client ID 和 secret。",
+      "statusOwn": "此工作区使用自己的 Pluggy 应用。",
+      "statusInstance": "此工作区使用实例的 Pluggy 应用。",
+      "statusNone": "此工作区和实例都没有 Pluggy 应用：此处的 Pluggy 连接已关闭。",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "savedPlaceholder": "已保存；输入以替换",
+      "newOnly": "只有新连接会使用它们：之前创建的连接继续在创建时所用的应用上运行。",
+      "connectionsWarning": "在此应用上创建的连接：{{count}}。删除这些凭据，或换成其他应用的凭据，这些连接将停止同步，直到重新保存。",
+      "secretStorage": "管理员需要先设置至少 32 个字符的 SECRET_KEY 才能保存凭据。",
+      "remove": "使用实例的应用",
+      "saved": "Pluggy 凭据已保存",
+      "saveError": "无法保存凭据",
+      "removed": "此工作区现在使用实例的 Pluggy 应用",
+      "removeError": "无法删除凭据"
+    }
   },
   "app": {
     "name": "Securo",

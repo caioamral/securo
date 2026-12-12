@@ -67,7 +67,25 @@
     "pendingInvitations": "Inviti in sospeso",
     "invitationExpires": "Scade il {{date}}",
     "revokeInvitation": "Revoca invito",
-    "invitationRevoked": "Invito revocato"
+    "invitationRevoked": "Invito revocato",
+    "bankCredentials": {
+      "title": "La tua applicazione Pluggy",
+      "description": "Le connessioni bancarie di questo spazio di lavoro possono usare una tua applicazione Pluggy, conteggiata sul tuo piano Pluggy anziché su quello di questa istanza. Copia client ID e secret dalla dashboard di Pluggy.",
+      "statusOwn": "Questo spazio di lavoro usa la propria applicazione Pluggy.",
+      "statusInstance": "Questo spazio di lavoro usa l'applicazione Pluggy dell'istanza.",
+      "statusNone": "Né questo spazio di lavoro né l'istanza hanno un'applicazione Pluggy: le connessioni Pluggy qui sono disattivate.",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "savedPlaceholder": "Salvato; digita per sostituire",
+      "newOnly": "Le usano solo le nuove connessioni: quelle create prima restano sull'applicazione con cui sono state create.",
+      "connectionsWarning": "Connessioni create con questa applicazione: {{count}}. Rimuovere queste credenziali, o sostituirle con quelle di un'altra applicazione, interrompe la loro sincronizzazione finché non vengono salvate di nuovo.",
+      "secretStorage": "Un amministratore deve impostare una SECRET_KEY di almeno 32 caratteri prima di poter salvare credenziali.",
+      "remove": "Usa quella dell'istanza",
+      "saved": "Credenziali Pluggy salvate",
+      "saveError": "Impossibile salvare le credenziali",
+      "removed": "Questo spazio di lavoro ora usa l'applicazione Pluggy dell'istanza",
+      "removeError": "Impossibile rimuovere le credenziali"
+    }
   },
   "app": {
     "name": "Securo",
