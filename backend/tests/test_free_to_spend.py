@@ -27,6 +27,15 @@ def _rent(user_id, ws, checking, amount="2000.00"):
     )
 
 
+def _salary(user_id, ws, checking, on, amount="3720.00", **extra):
+    return RecurringTransaction(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, account_id=checking.id,
+        description="Aluguel recebido", amount=Decimal(amount), currency="BRL", type="credit",
+        frequency="monthly", day_of_month=on.day, start_date=date(2026, 1, 1), next_occurrence=on,
+        is_active=True, **extra,
+    )
+
+
 def _goal(user_id, ws, name, target, target_date, status="active"):
     return Goal(
         id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name=name,
@@ -127,3 +136,34 @@ async def test_the_route_reads_only_the_callers_workspace(client: AsyncClient, a
     body = response.json()
     assert Decimal(body["available_now"]) != Decimal("99999.00")
     assert set(body) >= {"free", "per_day", "bills", "commitments", "goals", "next_cycle_card", "days_left"}
+
+
+@pytest.mark.asyncio
+async def test_income_still_to_come_this_month_is_listed_but_not_added_to_the_free_amount(session):
+    user_id, ws, checking, _, card = await _workspace(session)
+    session.add(_tx(user_id, ws, checking, "Salário", "500.00", date(2026, 10, 1), type="credit"))
+    session.add(_rent(user_id, ws, checking))
+    session.add(_salary(user_id, ws, checking, date(2026, 11, 15)))
+    await session.commit()
+
+    result = await build_free_to_spend(session, ws.id, user_id, reference_date=NOV)
+
+    assert result.free == Decimal("-1500.00")  # the 3720 is not counted
+    [item] = result.incoming
+    assert (item.name, item.date, item.amount) == ("Aluguel recebido", date(2026, 11, 15), Decimal("3720.00"))
+    assert result.incoming_total == Decimal("3720.00")
+    assert result.free_with_incoming == Decimal("2220.00")
+
+
+@pytest.mark.asyncio
+async def test_income_outside_the_month_or_already_past_is_left_out(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    session.add(_tx(user_id, ws, checking, "Salário", "500.00", date(2026, 10, 1), type="credit"))
+    session.add(_salary(user_id, ws, checking, date(2026, 12, 15)))  # next month
+    await session.commit()
+
+    result = await build_free_to_spend(session, ws.id, user_id, reference_date=NOV)
+
+    assert result.incoming == []
+    assert result.incoming_total == Decimal("0.00")
+    assert result.free_with_incoming is None

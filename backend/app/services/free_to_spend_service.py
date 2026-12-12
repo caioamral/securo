@@ -8,7 +8,9 @@ the month it falls due, not in the month of the purchase; what the cards
 already hold on bills due next month is reported apart, for next month.
 
 Typical spending and the budget are not subtracted: they are what the free
-amount is for. Income still to come is not added: only money already there.
+amount is for. Income still to come is not added: only money already there. It
+is listed apart (`incoming`, with `free_with_incoming`) so a negative figure can
+be read next to what is expected to arrive before the month ends.
 """
 import uuid
 from datetime import date, timedelta
@@ -23,6 +25,7 @@ from app.schemas.free_to_spend import (
     FreeToSpendBill,
     FreeToSpendCommitment,
     FreeToSpendGoal,
+    FreeToSpendIncoming,
     FreeToSpendResponse,
 )
 from app.services import cash_plan_service, goal_service
@@ -99,6 +102,18 @@ async def build_free_to_spend(
     ]
     commitments_total = sum((c.amount for c in commitments), ZERO)
 
+    # Dated income not yet received: shown beside the figure, never inside it.
+    incoming = [
+        FreeToSpendIncoming(name=e.name, date=e.date, amount=e.amount)
+        for e in plan.agenda
+        if e.kind == CashPlanEventKind.INCOME
+        and e.direction == FlowDirectionEnum.INFLOW
+        and not e.done
+        and not e.estimated
+        and today < e.date <= month_end
+    ]
+    incoming_total = sum((i.amount for i in incoming), ZERO)
+
     goals, goal_unconverted = await _goal_reserves(session, workspace_id, user_id, plan.currency, today)
     goals_total = sum((g.amount for g in goals), ZERO)
 
@@ -126,6 +141,9 @@ async def build_free_to_spend(
         goals=goals,
         goals_total=goals_total.quantize(CENT),
         free=free,
+        incoming=incoming,
+        incoming_total=incoming_total.quantize(CENT),
+        free_with_incoming=(free + incoming_total).quantize(CENT) if incoming else None,
         per_day=per_day,
         spent_so_far=(current.done_outflow if current else ZERO).quantize(CENT),
         next_cycle_card=next_cycle.quantize(CENT),

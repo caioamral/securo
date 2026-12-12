@@ -132,7 +132,9 @@ async def get_income_consumption(
     name="get_free_to_spend",
     description=(
         "What is free to spend until the end of the month: the money in the accounts less the card bills due, "
-        "the commitments still to come and the goals' monthly reserve (cash basis)."
+        "the commitments still to come and the goals' monthly reserve (cash basis). Income still to come "
+        "by the month's end is not added: it is listed in `incoming` with `free_with_incoming` (free plus "
+        "it), so a negative `free` can be read next to what is expected to arrive."
     ),
     parameters={"type": "object", "properties": {}, "additionalProperties": False},
     tags=["read", "forecast", "reports"],

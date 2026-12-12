@@ -5376,6 +5376,7 @@
       "commitments": "Feste Zahlungen und Abos, die noch von den Konten abgehen",
       "goals": "Für Ziele zurückgelegt",
       "footnote": "Eine Kartenabrechnung zählt im Monat der Fälligkeit, nicht im Monat des Kaufs.",
+      "incoming": "Nicht eingerechnet: {{amount}}, die bis {{date}} noch eingehen ({{items}}). Damit: {{total}}",
       "openCash": "Kasse öffnen"
     },
     "trend": {

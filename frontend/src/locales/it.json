@@ -5390,6 +5390,7 @@
       "commitments": "Spese fisse e abbonamenti ancora da pagare dai conti",
       "goals": "Messo da parte per gli obiettivi",
       "footnote": "Un estratto conto conta nel mese della scadenza, non in quello dell'acquisto.",
+      "incoming": "Non conteggiato: {{amount}} ancora in arrivo entro il {{date}} ({{items}}). Con questi: {{total}}",
       "openCash": "Apri Cassa"
     },
     "trend": {

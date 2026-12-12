@@ -5390,6 +5390,7 @@
       "commitments": "Pagos fijos y suscripciones aún por pagar desde las cuentas",
       "goals": "Reservado para metas",
       "footnote": "Una factura cuenta en el mes en que vence, no en el de la compra.",
+      "incoming": "Sin contar {{amount}} que aún deben entrar hasta el {{date}} ({{items}}). Con eso: {{total}}",
       "openCash": "Ver en Caja"
     },
     "trend": {

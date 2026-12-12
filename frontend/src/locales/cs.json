@@ -5583,6 +5583,7 @@
       "commitments": "Pravidelné platby a předplatná, které ještě odejdou z účtů",
       "goals": "Odloženo na cíle",
       "footnote": "Vyúčtování karty se počítá v měsíci splatnosti, ne nákupu.",
+      "incoming": "Nezapočítáno: {{amount}}, které ještě přijde do {{date}} ({{items}}). S tím: {{total}}",
       "openCash": "Otevřít Hotovost"
     },
     "trend": {

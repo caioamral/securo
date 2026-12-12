@@ -138,3 +138,11 @@ async def test_budget_suggestions_tell_what_comes_from_card_subscriptions(sessio
     assert Decimal(str(item["subscriptions_amount"])) == Decimal("44.90")
     assert item["subscriptions_count"] == 1
     assert "subscriptions" in REGISTRY["get_budget_suggestions"].description
+
+
+@pytest.mark.asyncio
+async def test_free_to_spend_tool_reports_the_income_not_counted(session, ctx):
+    result = await REGISTRY["get_free_to_spend"].handler(session=session, ctx=ctx)
+    assert result["incoming"] == []
+    assert "incoming_total" in result and result["free_with_incoming"] is None
+    assert "incoming" in REGISTRY["get_free_to_spend"].description

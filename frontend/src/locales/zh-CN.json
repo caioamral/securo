@@ -5375,6 +5375,7 @@
       "commitments": "仍将从账户扣款的固定支出和订阅",
       "goals": "为目标预留",
       "footnote": "信用卡账单按到期月份计入，而不是消费月份。",
+      "incoming": "未计入：{{date}}前预计还会入账的 {{amount}}（{{items}}）。计入后：{{total}}",
       "openCash": "打开现金"
     },
     "trend": {

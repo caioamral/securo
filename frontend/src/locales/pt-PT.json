@@ -5389,6 +5389,7 @@
       "commitments": "Contas fixas e subscrições ainda a pagar pelas contas",
       "goals": "Reserva para metas",
       "footnote": "A fatura conta no mês em que vence, não no da compra.",
+      "incoming": "Não contado: {{amount}} que ainda devem entrar até {{date}} ({{items}}). Com isso: {{total}}",
       "openCash": "Ver em Caixa"
     },
     "trend": {

@@ -26,6 +26,9 @@ const base: FreeToSpend = {
   goals: [],
   goals_total: '0.00',
   free: '4800.00',
+  incoming: [],
+  incoming_total: '0.00',
+  free_with_incoming: null,
   per_day: '184.62',
   spent_so_far: '900.00',
   next_cycle_card: '300.00',
@@ -71,6 +74,19 @@ describe('FreeToSpendWidget', () => {
     expect(screen.getByText('Emergency fund')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /How we got to this number/ }))
     expect(screen.queryByText('Set aside for goals')).not.toBeInTheDocument()
+  })
+
+  it('lists the income still to come, which the free amount does not count', async () => {
+    api.recurring.freeToSpend.mockResolvedValue({
+      ...base,
+      free: '-1500.00',
+      per_day: null,
+      incoming: [{ name: 'Rent received', date: '2026-11-15', amount: '3720.00' }],
+      incoming_total: '3720.00',
+      free_with_incoming: '2220.00',
+    })
+    renderWithProviders(<FreeToSpendWidget />)
+    expect(await screen.findByText(/Not counted: \$3,720\.00 still to come by 11\/30 \(Rent received, 11\/15\)\. With it: \$2,220\.00/)).toBeInTheDocument()
   })
 
   it('offers a retry when the load fails', async () => {
