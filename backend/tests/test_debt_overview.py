@@ -216,6 +216,43 @@ async def test_installments_count_only_what_is_not_on_the_card_yet(session):
 
 
 @pytest.mark.asyncio
+async def test_a_connected_card_balance_does_not_count_its_installments_twice(session):
+    """The bank's balance of a connected card is the limit used, future
+    installments included: they come off the card's line."""
+    from datetime import datetime, timezone
+
+    from app.models.bank_connection import BankConnection
+
+    user_id, ws, _, _, card = await _workspace(session)
+    conn = BankConnection(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, provider="test", external_id="ext-debts",
+        institution_name="Banco", credentials={}, status="active",
+        created_at=datetime.now(timezone.utc),
+    )
+    session.add(conn)
+    await session.flush()
+    card.connection_id = conn.id
+    # The bank says 1100 is used: another 100 purchase, the first installment of a
+    # 10x purchase (100) and its nine still to come (900).
+    card.balance = Decimal("1100.00")
+    series = uuid.uuid4()
+    first = TODAY - timedelta(days=5)
+    session.add(_tx(
+        user_id, ws, card, "LOJA 01/10", "100.00", first,
+        installment_number=1, total_installments=10, installment_series_id=series,
+    ))
+    await session.commit()
+
+    result = await build_debt_overview(session, ws.id)
+
+    parcels = next(i for i in result.without_interest if i.kind == "installments")
+    bill = next(i for i in result.without_interest if i.kind == "card_bill")
+    assert parcels.balance == Decimal("900.00")  # nine installments still to come
+    assert bill.balance == Decimal("200.00")  # 1100 used, less the 900 listed apart
+    assert result.summary.total_commitments == Decimal("1100.00")
+
+
+@pytest.mark.asyncio
 async def test_income_share_reads_the_closed_months(session):
     user_id, ws, checking, *_ = await _workspace(session)
     loan = _loan(user_id, ws, **_contract())

@@ -288,6 +288,20 @@ async def build_debt_overview(
             last = max(last, tx.date) if last else tx.date
         return year, recent, last
 
+    # The installments not yet charged, per account. A connected card's balance
+    # is the bank's, which already holds them (the limit they use), so they
+    # come off its line and are listed once, as installments.
+    overview = await installment_overview(session, workspace_id, today)
+    to_ws.unconverted.update(overview.unconverted_currencies)
+    uncharged: dict[uuid.UUID, Decimal] = {}
+    for purchase in overview.purchases:
+        if purchase.uncharged_amount:
+            uncharged[purchase.account_id] = uncharged.get(purchase.account_id, ZERO) + purchase.uncharged_amount
+    line_accounts: dict[str, list[uuid.UUID]] = {}
+    for acc in cards:
+        if acc.get("shared_balance_group"):
+            line_accounts.setdefault(acc["shared_balance_group"], []).append(acc["id"])
+
     seen_lines: set[str] = set()
     for acc in cards:
         # Cards on one shared credit line repeat one balance: count it once.
@@ -303,6 +317,12 @@ async def build_debt_overview(
         balance = await to_ws(owed, acc["currency"])
         if balance is None:
             continue
+        if acc.get("connection_id"):
+            on_line = line_accounts[line] if line else [acc["id"]]
+            ahead = sum((uncharged.get(i, ZERO) for i in on_line), ZERO)
+            balance = max(ZERO, balance - ahead)
+            if balance <= 0:
+                continue
         revolving = last is not None and last > today - timedelta(days=REVOLVING_LOOKBACK_DAYS)
         item = DebtItem(
             kind="revolving" if revolving else "card_bill",
@@ -345,8 +365,6 @@ async def build_debt_overview(
         )
 
     # Installments not yet charged to a card.
-    overview = await installment_overview(session, workspace_id, today)
-    to_ws.unconverted.update(overview.unconverted_currencies)
     for purchase in overview.purchases:
         if not purchase.uncharged_amount or purchase.uncharged_amount <= 0:
             continue
