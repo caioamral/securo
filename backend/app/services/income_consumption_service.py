@@ -109,15 +109,19 @@ async def _items(
     items: list[_Item] = []
     installment_rows: list[Transaction] = []
     signed_of: dict[uuid.UUID, tuple[Decimal, bool]] = {}
-    for tx, signed, on_card in await _done(
+    category_of: dict[uuid.UUID, uuid.UUID] = {}
+    for tx, signed, on_card, category_id in await _done(
         session, workspace_id, currency, liquid_ids, card_ids, start, today, unconverted
     ):
-        assert tx.category_id is not None  # _done reads categorized rows only
         if _is_installment(tx, on_card):
-            installment_rows.append(tx)
-            signed_of[tx.id] = (signed, on_card)
+            if tx.id not in signed_of:
+                installment_rows.append(tx)
+                category_of[tx.id] = category_id
+            # A purchase split across categories counts whole, in its first one.
+            previous, _ = signed_of.get(tx.id, (Decimal("0"), on_card))
+            signed_of[tx.id] = (previous + signed, on_card)
             continue
-        items.append(_Item(_period(tx), tx.category_id, signed, _shown_name(tx, payee_names), on_card))
+        items.append(_Item(_period(tx), category_id, signed, _shown_name(tx, payee_names), on_card))
 
     # An installment purchase counts once, whole, on the day it was made.
     for group in _group_purchases(installment_rows):
@@ -130,9 +134,8 @@ async def _items(
         if made_on < start or made_on > today:
             continue
         signed, on_card = signed_of[first.id]
-        assert first.category_id is not None
         name = _clean_description(_shown_name(first, payee_names))
-        items.append(_Item(made_on, first.category_id, signed * total, name, on_card, total))
+        items.append(_Item(made_on, category_of[first.id], signed * total, name, on_card, total))
     return items
 
 

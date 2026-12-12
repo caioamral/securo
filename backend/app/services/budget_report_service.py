@@ -122,34 +122,36 @@ async def _done(
     unconverted: set[str],
     category_id: Optional[uuid.UUID] = None,
     statuses: tuple[str, ...] = ("posted",),
-) -> list[tuple[Transaction, Decimal, bool]]:
-    """What was done between ``start`` and ``end``: each transaction that
-    counts, signed (in minus out) in ``currency``, and whether it was on a
-    card. Card bill payments are left out, and so is what has no rate. A
-    transaction counts on its reporting period (see :func:`_period`).
-    ``statuses`` widens it to pending rows, for what is still to come."""
+) -> list[tuple[Transaction, Decimal, bool, uuid.UUID]]:
+    """What was done between ``start`` and ``end``: each part of a
+    transaction that counts, signed (in minus out) in ``currency``, whether
+    it was on a card, and its category. A row split across categories gives
+    one entry per category, the same transaction each time. Card bill
+    payments are left out, and so is what has no rate. A transaction counts
+    on its reporting period (see :func:`_period`). ``statuses`` widens it to
+    pending rows, for what is still to come."""
     if not (liquid_ids or card_ids) or start > end:
         return []
-    reportable = recurring_detector_service.pnl_transaction_amounts(workspace_id)
+    reportable = recurring_detector_service.category_parts(workspace_id)
     query = (
-        select(Transaction, reportable.c.amount).options(without_payload())
+        select(Transaction, reportable.c.amount, reportable.c.category_id).options(without_payload())
         .join(reportable, reportable.c.transaction_id == Transaction.id)
         .where(
             Transaction.workspace_id == workspace_id,
             Transaction.account_id.in_(liquid_ids | card_ids),
             Transaction.source != "opening_balance",
             Transaction.status.in_(statuses),
-            Transaction.category_id.isnot(None),
+            reportable.c.category_id.isnot(None),
             _period_col() >= start,
             _period_col() <= end,
         )
         .order_by(_period_col(), Transaction.date, Transaction.created_at)
     )
     if category_id is not None:
-        query = query.where(Transaction.category_id == category_id)
-    out: list[tuple[Transaction, Decimal, bool]] = []
+        query = query.where(reportable.c.category_id == category_id)
+    out: list[tuple[Transaction, Decimal, bool, uuid.UUID]] = []
     undone = await _refunded_on_cards(session, workspace_id, card_ids, start, end, statuses)
-    for tx, amount in (await session.execute(query)).all():
+    for tx, amount, part_category in (await session.execute(query)).all():
         if tx.id in undone:
             continue
         if _is_bill_payment(tx.payee or tx.description):
@@ -158,7 +160,7 @@ async def _done(
         if value is None:
             unconverted.add(tx.currency)
             continue
-        out.append((tx, value if tx.type == "credit" else -value, tx.account_id in card_ids))
+        out.append((tx, value if tx.type == "credit" else -value, tx.account_id in card_ids, part_category))
     return out
 
 
@@ -224,12 +226,10 @@ async def build_budget_report(
     mix: dict[tuple[uuid.UUID, bool], Decimal] = defaultdict(Decimal)
     mix_from = today - timedelta(days=MIX_WINDOW_DAYS)
     start = min(add_months(month_keys[0], -AVERAGE_MONTHS), mix_from)
-    for tx, signed, on_card in await _done(
+    for tx, signed, on_card, category_id in await _done(
         session, workspace_id, currency, liquid_ids, card_ids, start, today, unconverted
     ):
         m = _period(tx).replace(day=1)
-        category_id = tx.category_id
-        assert category_id is not None  # the query reads categorized rows only
         if category_id in separate:
             done_sides[(m, category_id, "inflow" if signed > 0 else "outflow", on_card)] += abs(signed)
             if mix_from < _period(tx) and signed < 0:
@@ -241,11 +241,12 @@ async def build_budget_report(
     # Money invested and back from investments counts toward no P&L, so
     # `_done` leaves it out; it is read on its own (ADR 0107).
     investments = await investment_categories(session, workspace_id)
-    for tx, signed in await moved_rows(session, workspace_id, currency, liquid_ids | card_ids, start, today, unconverted):
-        assert tx.category_id is not None
+    for tx, signed, part_category in await moved_rows(
+        session, workspace_id, currency, liquid_ids | card_ids, start, today, unconverted
+    ):
         m = _period(tx).replace(day=1)
         on_card = tx.account_id in card_ids
-        done_sides[(m, tx.category_id, "inflow" if signed > 0 else "outflow", on_card)] += abs(signed)
+        done_sides[(m, part_category, "inflow" if signed > 0 else "outflow", on_card)] += abs(signed)
 
     month_list: list[BudgetReportMonth] = []
     for m in month_keys:
@@ -433,8 +434,8 @@ async def build_category_detail(
     end = min(following - timedelta(days=1), today)
     if category.treat_as_transfer and two_sided:
         done = [
-            (tx, signed, tx.account_id in card_ids)
-            for tx, signed in await moved_rows(
+            (tx, signed, tx.account_id in card_ids, part_category)
+            for tx, signed, part_category in await moved_rows(
                 session, workspace_id, currency, liquid_ids | card_ids, first, end, set(), {category_id}
             )
         ]
@@ -458,7 +459,7 @@ async def build_category_detail(
             bill_date=(tx.effective_bill_date or tx.effective_date) if on_card else None,
             reporting_date=tx.reporting_date_override,
         )
-        for tx, signed, on_card in done
+        for tx, signed, on_card, _ in done
         if not two_sided or signed * sign > 0
     ]
 

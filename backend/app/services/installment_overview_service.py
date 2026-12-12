@@ -38,7 +38,7 @@ from app.schemas.installments import (
     LoanOverview,
 )
 from app.services._query_filters import without_payload
-from app.services import display_name_service
+from app.services import category_line_service, display_name_service
 from app.services.card_recurring_service import _INSTALLMENT_MARK, brand_key, installment_from_text
 from app.services.loan_schedule import add_months
 from app.services.recurring_detector_service import amount_in_currency
@@ -363,13 +363,17 @@ async def budget_installments(
             )
         ).scalars()
     )
+    parts = await category_line_service.category_shares(
+        session, {tx.id for group in groups for tx in group if tx.has_category_lines}
+    )
     for group in groups:
         out.row_ids.update(tx.id for tx in group)
         by_number: dict[int, Transaction] = {(_installment(tx) or (0, 0))[0]: tx for tx in sorted(group, key=_due)}
         total = max((_installment(tx) or (0, 0))[1] for tx in group)
         latest_number = max(by_number)
         latest = by_number[latest_number]
-        if latest.category_id is None:
+        shares = parts.get(latest.id) or ([(latest.category_id, Decimal("1"))] if latest.category_id else [])
+        if not shares:
             continue
         counted = False
         for number in range(1, total + 1):
@@ -385,13 +389,17 @@ async def budget_installments(
             value = await amount_in_currency(session, tx or latest, currency)
             if value is None:
                 continue
-            entry = out.month.setdefault(latest.category_id, MonthInstallments())
-            entry.amount += value
-            if latest.account_id in card_accounts:
-                entry.card_amount += value
+            # A purchase split across categories is shared among them, each
+            # part its share of the installment.
+            for category_id, share in shares:
+                entry = out.month.setdefault(category_id, MonthInstallments())
+                entry.amount += value * share
+                if latest.account_id in card_accounts:
+                    entry.card_amount += value * share
             counted = True
         if counted:
-            out.month[latest.category_id].purchases += 1
+            for category_id, _ in shares:
+                out.month[category_id].purchases += 1
     return out
 
 
@@ -403,6 +411,10 @@ async def installment_overview(
     currency = workspace.default_currency if workspace else "BRL"
 
     groups = await _purchase_groups(session, workspace_id, today)
+    # A purchase split across categories shows under its largest part.
+    shares = await category_line_service.category_shares(
+        session, {tx.id for group in groups for tx in group if tx.has_category_lines}
+    )
 
     purchases: list[InstallmentPurchase] = []
     committed: dict[date, Decimal] = defaultdict(Decimal)
@@ -446,7 +458,7 @@ async def installment_overview(
                 key=f"{latest.account_id}:{brand_key(latest.description or '')}:{total}:{latest.installment_series_id or _first_charge(latest)}",
                 description=_clean_description(latest.description or ""),
                 account_id=latest.account_id,
-                category_id=latest.category_id,
+                category_id=shares[latest.id][0][0] if latest.id in shares else latest.category_id,
                 currency=latest.currency,
                 installment_amount=abs(Decimal(str(latest.amount))).quantize(Decimal("0.01")),
                 paid_installments=paid,

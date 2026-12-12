@@ -316,6 +316,29 @@ def pnl_transaction_amounts(workspace_id: uuid.UUID):
     )
 
 
+def category_parts(workspace_id: uuid.UUID, *, pnl: bool = True):
+    """One row per transaction and category: what each part of a split row
+    came to, or the whole row under its own category.
+
+    The planning screens read a category's money, so a row split across
+    categories (ADR 0017) must count part by part there; reading the row's
+    own `category_id` drops it, since a split row has none. With ``pnl`` the
+    parts that count toward no income or expense are left out, as in
+    :func:`pnl_transaction_amounts`; without it every part is kept, for the
+    readers of money that moves (investments, loans lent and repaid)."""
+    category = line_category_id()
+    stmt = with_category_lines(
+        select(
+            Transaction.id.label("transaction_id"),
+            category.label("category_id"),
+            func.sum(line_amount()).label("amount"),
+        ).select_from(Transaction)
+    ).where(Transaction.workspace_id == workspace_id)
+    if pnl:
+        stmt = stmt.where(counts_as_pnl(category))
+    return stmt.group_by(Transaction.id, category).subquery()
+
+
 async def amount_in_currency(
     session: AsyncSession, tx: Transaction, currency: str, amount: Optional[Decimal] = None
 ) -> Optional[Decimal]:

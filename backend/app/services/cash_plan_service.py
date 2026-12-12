@@ -234,10 +234,11 @@ async def moved(
     unconverted: set[str],
     category_ids: Optional[set[uuid.UUID]] = None,
     statuses: tuple[str, ...] = ("posted",),
-) -> list[tuple[Transaction, Decimal]]:
-    """The transactions of the investment categories (`investment_categories`)
-    in ``account_ids`` between ``start`` and ``end`` on their reporting
-    period, each signed (in minus out) in ``currency``.
+) -> list[tuple[Transaction, Decimal, uuid.UUID]]:
+    """The parts in the investment categories (`investment_categories`) of
+    the transactions in ``account_ids`` between ``start`` and ``end`` on
+    their reporting period, each signed (in minus out) in ``currency``, with
+    its category. A row split across categories counts part by part.
 
     They count toward no P&L, so the reports' readers leave them out; read
     here only from the accounts and cards, the money the person spends from,
@@ -249,12 +250,15 @@ async def moved(
     ids = ids & await investment_categories(session, workspace_id)
     if not ids or not account_ids or start > end:
         return []
+    parts = recurring_detector_service.category_parts(workspace_id, pnl=False)
     rows = (
         await session.execute(
-            select(Transaction).options(without_payload()).where(
+            select(Transaction, parts.c.amount, parts.c.category_id).options(without_payload())
+            .join(parts, parts.c.transaction_id == Transaction.id)
+            .where(
                 Transaction.workspace_id == workspace_id,
                 Transaction.account_id.in_(account_ids),
-                Transaction.category_id.in_(ids),
+                parts.c.category_id.in_(ids),
                 Transaction.is_ignored.is_(False),
                 Transaction.source != "opening_balance",
                 Transaction.status.in_(statuses),
@@ -263,14 +267,14 @@ async def moved(
             )
             .order_by(_period_col(), Transaction.date, Transaction.created_at)
         )
-    ).scalars().all()
-    out: list[tuple[Transaction, Decimal]] = []
-    for tx in rows:
-        value = await recurring_detector_service.amount_in_currency(session, tx, currency)
+    ).all()
+    out: list[tuple[Transaction, Decimal, uuid.UUID]] = []
+    for tx, amount, part_category in rows:
+        value = await recurring_detector_service.amount_in_currency(session, tx, currency, Decimal(str(amount)))
         if value is None:
             unconverted.add(tx.currency)
             continue
-        out.append((tx, value if tx.type == "credit" else -value))
+        out.append((tx, value if tx.type == "credit" else -value, part_category))
     return out
 
 
@@ -285,9 +289,8 @@ async def moved_by_side(
 ) -> dict[tuple[uuid.UUID, str], Decimal]:
     """`moved`, whole by (category, `inflow` or `outflow`)."""
     out: dict[tuple[uuid.UUID, str], Decimal] = defaultdict(Decimal)
-    for tx, signed in await moved(session, workspace_id, currency, account_ids, start, end, unconverted):
-        assert tx.category_id is not None
-        out[(tx.category_id, "inflow" if signed > 0 else "outflow")] += abs(signed)
+    for _, signed, category_id in await moved(session, workspace_id, currency, account_ids, start, end, unconverted):
+        out[(category_id, "inflow" if signed > 0 else "outflow")] += abs(signed)
     return out
 
 
@@ -332,16 +335,16 @@ async def budget_history(
         (await session.execute(select(Category).where(Category.workspace_id == workspace_id))).scalars()
     )
     names = {c.id: c.name for c in categories}
-    reportable = recurring_detector_service.pnl_transaction_amounts(workspace_id)
+    reportable = recurring_detector_service.category_parts(workspace_id)
     rows = (
         await session.execute(
-            select(Transaction, reportable.c.amount).options(without_payload())
+            select(Transaction, reportable.c.amount, reportable.c.category_id).options(without_payload())
             .join(reportable, reportable.c.transaction_id == Transaction.id)
             .where(
                 Transaction.workspace_id == workspace_id,
                 Transaction.source != "opening_balance",
                 Transaction.status == "posted",
-                Transaction.category_id.isnot(None),
+                reportable.c.category_id.isnot(None),
                 Transaction.date >= today - timedelta(days=DIRECTION_LOOKBACK_DAYS),
                 Transaction.date <= today,
                 Transaction.account_id.in_(account_ids or {uuid.uuid4()}),
@@ -350,7 +353,7 @@ async def budget_history(
     ).all()
     net: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
     month_actual: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
-    for tx, amount in rows:
+    for tx, amount, part_category in rows:
         if _is_bill_payment(tx.payee or tx.description):
             continue
         value = await recurring_detector_service.amount_in_currency(session, tx, currency, Decimal(str(amount)))
@@ -358,11 +361,11 @@ async def budget_history(
             unconverted.add(tx.currency)
             continue
         signed = value if tx.type == "credit" else -value
-        net[tx.category_id] += signed
+        net[part_category] += signed
         if tx.date >= month_start and tx.account_id in paid_from:
-            month_actual[tx.category_id] += signed
+            month_actual[part_category] += signed
             if month_sides is not None:
-                month_sides[(tx.category_id, "inflow" if tx.type == "credit" else "outflow")] += value
+                month_sides[(part_category, "inflow" if tx.type == "credit" else "outflow")] += value
     group_votes: dict[Optional[uuid.UUID], int] = defaultdict(int)
     for c in categories:
         if net.get(c.id, ZERO) != 0 and c.group_id is not None:
