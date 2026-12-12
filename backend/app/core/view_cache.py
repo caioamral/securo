@@ -8,7 +8,8 @@ everything the answer depends on: the view, the person, the workspace, their
 role, whether an access token asked, the query parameters, the day and the
 timezone, the *code version* and the *data version*.
 
-The code version is a hash of the backend's source, taken once per process.
+The code version is a hash of the backend's source and the data files it
+reads (``.py``, ``.toml``, ``.json`` under ``app/``), taken once per process.
 A deploy that changes the code changes it, so an answer kept by the previous
 code, which may lack a field the new screens read, is never served by the new
 one. Every process running the same code gets the same hash, so the API and
@@ -94,17 +95,22 @@ _sync_redis = None
 _SESSION_KEY = "view_cache_changed"
 
 
+# The files whose change can change an answer: the code and the data it reads.
+CODE_SUFFIXES = frozenset({".py", ".toml", ".json"})
 _code_version: str | None = None
 
 
 def code_version() -> str:
-    """A hash of the backend's source (every ``.py`` under ``app/``), worked
-    out once per process. It changes with any deploy that changes the code."""
+    """A hash of the backend's source (every ``.py``, ``.toml`` and ``.json``
+    under ``app/``: the code and the data files it reads, such as the fiscal
+    jurisdictions), worked out once per process. It changes with any deploy
+    that changes them."""
     global _code_version
     if _code_version is None:
         root = Path(__file__).resolve().parent.parent
         digest = hashlib.sha256()
-        for path in sorted(root.rglob("*.py")):
+        paths = (p for p in root.rglob("*") if p.suffix in CODE_SUFFIXES and p.is_file())
+        for path in sorted(paths):
             digest.update(path.relative_to(root).as_posix().encode())
             digest.update(b"\0")
             digest.update(path.read_bytes())
