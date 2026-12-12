@@ -426,6 +426,18 @@ async def propose_update_transaction_notes(
             "group_id": {"type": "string", "format": "uuid"},
             "icon": {"type": "string"},
             "color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+            "treat_as_transfer": {
+                "type": "boolean",
+                "description": "Money moved under it is neither income nor expense (loans, own-account moves).",
+            },
+            "is_ignored": {
+                "type": "boolean",
+                "description": "Rows in it leave reports and the balance.",
+            },
+            "separate_directions": {
+                "type": "boolean",
+                "description": "Budgets and reports keep money in and money out apart.",
+            },
             "apply": _APPLY_FIELD,
         },
         "required": ["name"],
@@ -442,6 +454,9 @@ async def propose_create_category(
     group_id: str | None = None,
     icon: str | None = None,
     color: str | None = None,
+    treat_as_transfer: bool = False,
+    is_ignored: bool = False,
+    separate_directions: bool = False,
     apply: bool = False,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
@@ -460,6 +475,9 @@ async def propose_create_category(
             "group_id": str(parse_uuid(group_id)) if group_id else None,
             "icon": icon or "circle-help",
             "color": color or "#6B7280",
+            "treat_as_transfer": treat_as_transfer,
+            "is_ignored": is_ignored,
+            "separate_directions": separate_directions,
         },
         "name_collision": {"id": str(existing.id), "name": existing.name} if existing else None,
         "apply_endpoint": "POST /api/categories",
@@ -477,6 +495,9 @@ async def propose_create_category(
                 group_id=parse_uuid(group_id) if group_id else None,
                 icon=preview["proposed"]["icon"],
                 color=preview["proposed"]["color"],
+                treat_as_transfer=treat_as_transfer,
+                is_ignored=is_ignored,
+                separate_directions=separate_directions,
             ),
         )
         return {**preview, "applied": True, "id": str(created.id)}
