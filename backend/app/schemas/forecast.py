@@ -473,9 +473,12 @@ class BudgetDetailExpected(BaseModel):
     expected to come in or go out, and the transactions linked to it.
     ``status`` is ``done`` (a transaction is linked to it), ``probable`` (none
     is, but ``guess`` most likely paid it), ``scheduled`` (``guess`` is a
-    pending one), ``late`` (its date passed with none) or ``upcoming``."""
+    pending one), ``late`` (its date passed with none) or ``upcoming``.
+    A subscription found on a card has no ``recurring_id``: ``key`` names it
+    in the subscriptions list, and it is never guessed or linked."""
 
-    recurring_id: uuid.UUID
+    recurring_id: Optional[uuid.UUID] = None
+    key: Optional[str] = None
     description: str
     date: date
     amount: Decimal

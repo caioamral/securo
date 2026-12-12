@@ -17,7 +17,7 @@ type Sort = 'date' | 'amount'
 /** Guesses the person said were wrong, kept in this browser: a guess is a
  *  reading aid, so turning one down does not need to reach the server. */
 const DISMISSED_KEY = 'budget-report-dismissed-guesses'
-const guessKey = (e: BudgetDetailExpected) => `${e.recurring_id}:${e.date}:${e.guess?.transaction_id ?? ''}`
+const guessKey = (e: BudgetDetailExpected) => `${e.recurring_id ?? e.key}:${e.date}:${e.guess?.transaction_id ?? ''}`
 function loadDismissed(): Set<string> {
   try {
     return new Set(JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? '[]') as string[])
@@ -152,7 +152,7 @@ function Detail({
   }
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['budget-report'] })
   const link = useMutation({
-    mutationFn: (e: BudgetDetailExpected) => recurringApi.linkTransaction(e.recurring_id, e.guess!.transaction_id, e.date),
+    mutationFn: (e: BudgetDetailExpected) => recurringApi.linkTransaction(e.recurring_id!, e.guess!.transaction_id, e.date),
     onSuccess: () => {
       toast.success(t('budgetReport.detail.linked'))
       refresh()
@@ -295,7 +295,7 @@ function Detail({
           <ul className="divide-y divide-dashed divide-border" data-testid="budget-detail-expected">
             {open.map((e) => (
               <ExpectedRow
-                key={`${e.recurring_id}-${e.date}`}
+                key={`${e.recurring_id ?? e.key}-${e.date}`}
                 item={e}
                 money={money}
                 day={day}
@@ -325,7 +325,7 @@ function Detail({
                 <ul className="divide-y divide-dashed divide-border" data-testid="budget-detail-done">
                   {done.map((e) => (
                     <ExpectedRow
-                      key={`${e.recurring_id}-${e.date}`}
+                      key={`${e.recurring_id ?? e.key}-${e.date}`}
                       item={e}
                       money={money}
                       day={day}
