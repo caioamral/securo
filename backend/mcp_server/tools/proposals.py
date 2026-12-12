@@ -1471,6 +1471,15 @@ async def propose_create_recurring_transaction(
                 "enum": ["none", "previous_friday", "next_monday"],
             },
             "day_of_month": {"type": "integer", "minimum": 1, "maximum": 31},
+            "start_date": {
+                "type": "string",
+                "format": "date",
+                "description": (
+                    "The date of the first occurrence; a yearly bill keeps its day and month "
+                    "here. While nothing was generated yet, the next occurrence moves to it, "
+                    "earlier or later; after that, it never goes back before what was generated."
+                ),
+            },
             "end_date": {"type": "string", "format": "date"},
             "category_id": {"type": "string", "format": "uuid"},
             "is_active": {"type": "boolean"},
@@ -1512,6 +1521,7 @@ async def propose_update_recurring_transaction(
     frequency: str | None = None,
     weekend_adjustment: str | None = None,
     day_of_month: int | None = None,
+    start_date: str | None = None,
     end_date: str | None = None,
     category_id: str | None = None,
     is_active: bool | None = None,
@@ -1554,6 +1564,14 @@ async def propose_update_recurring_transaction(
         changes["weekend_adjustment"] = weekend_adjustment
     if day_of_month is not None:
         changes["day_of_month"] = int(day_of_month)
+    if start_date is not None:
+        try:
+            parsed_start = parse_date(start_date)
+        except ValueError:
+            parsed_start = None
+        if parsed_start is None:
+            return {"error": "start_date is not a valid date (use YYYY-MM-DD)"}
+        changes["start_date"] = parsed_start.isoformat()
     if end_date is not None:
         parsed_end = parse_date(end_date)
         changes["end_date"] = parsed_end.isoformat() if parsed_end else None
@@ -1599,6 +1617,8 @@ async def propose_update_recurring_transaction(
             "frequency": rt.frequency,
             "weekend_adjustment": rt.weekend_adjustment,
             "day_of_month": rt.day_of_month,
+            "start_date": rt.start_date.isoformat(),
+            "next_occurrence": rt.next_occurrence.isoformat(),
             "is_active": bool(getattr(rt, "is_active", True)),
             "follows_last_payment": bool(rt.follows_last_payment),
             "loan_account_id": str(rt.loan_account_id) if rt.loan_account_id else None,
@@ -1619,6 +1639,8 @@ async def propose_update_recurring_transaction(
             update_data["weekend_adjustment"] = changes["weekend_adjustment"]
         if "day_of_month" in changes:
             update_data["day_of_month"] = changes["day_of_month"]
+        if "start_date" in changes:
+            update_data["start_date"] = parse_date(changes["start_date"])
         if "end_date" in changes:
             update_data["end_date"] = (
                 parse_date(changes["end_date"]) if changes["end_date"] else None
