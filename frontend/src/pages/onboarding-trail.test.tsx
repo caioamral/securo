@@ -161,7 +161,7 @@ describe('OnboardingTrailPage', () => {
     expect(api.onboarding.trailUncategorized).not.toHaveBeenCalled()
   })
 
-  describe('in the public demo (ADR 0112)', () => {
+  describe('in the public demo (ADR 0113)', () => {
     const reducedMotion = () => {
       window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })) as never
     }

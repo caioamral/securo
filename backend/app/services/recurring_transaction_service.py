@@ -4,10 +4,10 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import and_, or_, select, true
+from sqlalchemy import and_, event, inspect, or_, select, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.app_clock import app_today, get_workspace_timezone, today_in
 from app.core.currency import check_transaction_currency
@@ -205,6 +205,8 @@ async def create_recurring_transaction(
     await _verify_category_in_workspace(session, workspace_id, data.category_id)
     if data.category_id and data.category_lines and data.category_lines.lines:
         raise ValueError("Choose either a category or a split across categories")
+    if data.follows_last_payment and data.category_lines and data.category_lines.lines:
+        raise ValueError("A bill split across categories cannot follow its last payment")
     await _fetch_rate_and_check_bounds(
         session, user_id, data.amount, currency, data.start_date
     )
@@ -258,6 +260,7 @@ async def create_recurring_transaction(
         start_date=data.start_date,
         end_date=data.end_date,
         auto_generate=data.auto_generate,
+        follows_last_payment=data.follows_last_payment,
         next_occurrence=next_occ,
     )
     session.add(recurring)
@@ -327,6 +330,9 @@ async def update_recurring_transaction(
     unsplitting = lines_payload is not None and not lines_payload.lines
     if splitting and update_data.get("category_id") is not None:
         raise ValueError("Choose either a category or a split across categories")
+    follows = update_data.get("follows_last_payment", recurring.follows_last_payment)
+    if follows and (splitting or (recurring.has_category_lines and not unsplitting)):
+        raise ValueError("A bill split across categories cannot follow its last payment")
     if (splitting or (recurring.has_category_lines and not unsplitting)) and "category_id" in update_data:
         if update_data["category_id"] is not None and not unsplitting:
             raise ValueError("Undo the split across categories before choosing a single category")
@@ -339,7 +345,7 @@ async def update_recurring_transaction(
     old_amount = recurring.amount
     old_currency = recurring.currency
 
-    for required in ("weekend_adjustment", "start_date", "frequency"):
+    for required in ("weekend_adjustment", "start_date", "frequency", "follows_last_payment"):
         if required in update_data and update_data[required] is None:
             raise ValueError(f"{required} is required")
 
@@ -974,3 +980,78 @@ async def _generate_pending(
 
     await session.commit()
     return count
+
+
+# --- A bill whose amount follows its last payment (ADR 0112) -------------------
+
+#: Rows that are not a payment of the bill even when they carry its id.
+_NOT_A_PAYMENT_SOURCES = frozenset({"opening_balance"})
+
+
+def _is_new_payment_figure(session, tx: Transaction) -> bool:
+    """`tx` was written, tied to its bill or had its amount changed in this flush."""
+    if tx in session.new:
+        return True
+    attrs = inspect(tx).attrs
+    return (
+        attrs.recurring_transaction_id.history.has_changes()
+        or attrs.amount.history.has_changes()
+        or attrs.date.history.has_changes()
+    )
+
+
+@event.listens_for(Session, "before_flush")
+def _follow_last_payment(session: Session, flush_context, instances) -> None:
+    """A bill marked `follows_last_payment` takes the amount of its last payment.
+
+    Generation, a sync's match, an import, a reconciliation or a person can
+    each tie a payment to its bill, or correct its amount; this is the one
+    place that carries the figure back to the bill, so none of them has to.
+    Only the latest payment up to today counts, in the bill's currency and
+    direction, so an older row imported late or a refund leaves the bill as
+    it is. A bill split across categories keeps its amount: its parts would
+    have to be resized too, and they are edited by hand.
+    """
+    today = app_today()
+    for tx in list(session.new) + list(session.dirty):
+        if not isinstance(tx, Transaction) or tx.recurring_transaction_id is None:
+            continue
+        if tx.source in _NOT_A_PAYMENT_SOURCES or tx.date is None or tx.date > today:
+            continue
+        if tx.amount is None or Decimal(str(tx.amount)) == 0:
+            continue
+        if not _is_new_payment_figure(session, tx):
+            continue
+        bill = session.get(RecurringTransaction, tx.recurring_transaction_id)
+        if (
+            bill is None
+            or not bill.follows_last_payment
+            or bill.has_category_lines
+            or bill.workspace_id != tx.workspace_id
+            or (bill.currency or "").upper() != (tx.currency or "").upper()
+            or bill.type != tx.type
+        ):
+            continue
+        with session.no_autoflush:
+            later = session.execute(
+                select(Transaction.id)
+                .where(
+                    Transaction.recurring_transaction_id == bill.id,
+                    Transaction.id != tx.id,
+                    Transaction.date > tx.date,
+                    Transaction.date <= today,
+                    Transaction.source.not_in(_NOT_A_PAYMENT_SOURCES),
+                )
+                .limit(1)
+            ).first()
+        if later is not None:
+            continue
+        amount = abs(Decimal(str(tx.amount))).quantize(Decimal("0.01"))
+        if amount == abs(Decimal(str(bill.amount))):
+            continue
+        bill.amount = amount
+        # The rate stamped on the bill is kept; the converted figure follows.
+        if bill.fx_rate_used is not None:
+            bill.amount_primary = (amount * Decimal(str(bill.fx_rate_used))).quantize(Decimal("0.01"))
+        else:
+            bill.amount_primary = None

@@ -1829,6 +1829,8 @@
     "generatePending": "保留中を生成",
     "autoGenerate": "取引を自動生成",
     "autoGenerateHelp": "この支払いの期日が来るたびに取引を作成します。オフにすると、実際の請求(銀行同期など)を待ち、それまでは予定として表示するだけになります。",
+    "followsLastPayment": "金額は直近の支払いに合わせる",
+    "followsLastPaymentHelp": "指数で改定される分割払い（CUB、INCC、IPCA）向け：この請求に紐づく各支払いが次回以降の金額になり、残りの支払額も追従します。",
     "fxEstimate": "最新の為替レートによる推定({{rate}})。最終金額は変わる場合があります。",
     "confirmDeleteDescription": "定期取引の定義「{{description}}」を完全に削除します。既存の取引は残りますが、定期の紐付けが失われます。この操作は取り消せません。",
     "priceHistory": "価格履歴",

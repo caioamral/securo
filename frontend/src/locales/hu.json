@@ -1829,6 +1829,8 @@
     "generatePending": "Esedékesek létrehozása",
     "autoGenerate": "Tranzakciók automatikus létrehozása",
     "autoGenerateHelp": "Minden esedékességkor létrejön egy tranzakció. Kapcsold ki, ha inkább megvárnád a tényleges terhelést (pl. banki szinkronizálásból) – addig csak közelgő tételként jelenik meg.",
+    "followsLastPayment": "Az összeg követi az utolsó befizetést",
+    "followsLastPaymentHelp": "Indexált részletnél (CUB, INCC, IPCA): minden ehhez a számlához kapcsolt befizetés lesz a következők összege, így a hátralék naprakész marad.",
     "fxEstimate": "Becslés a legutóbbi árfolyam ({{rate}}) alapján. A végleges összeg eltérhet.",
     "confirmDeleteDescription": "Az ismétlődő tétel („{{description}}”) véglegesen törlődik. A meglévő tranzakciók megmaradnak, de elveszítik az ismétlődő kapcsolatukat. Ez a művelet nem vonható vissza.",
     "priceHistory": "Price history",

@@ -1911,6 +1911,8 @@
     "generatePending": "Vygenerovať čakajúce",
     "autoGenerate": "Generovať transakcie automaticky",
     "autoGenerateHelp": "Vytvorí transakciu vždy, keď je táto platba splatná. Vypni, ak chceš počkať na skutočnú platbu (napr. zo synchronizácie banky) a dovtedy ju zobrazovať len ako nadchádzajúcu.",
+    "followsLastPayment": "Suma sleduje poslednú platbu",
+    "followsLastPaymentHelp": "Pre splátku viazanú na index (CUB, INCC, IPCA): každá platba prepojená s touto platbou sa stane sumou ďalších, takže zostávajúca suma zostáva aktuálna.",
     "fxEstimate": "Odhad podľa posledného výmenného kurzu ({{rate}}). Konečná suma sa môže zmeniť.",
     "confirmDeleteDescription": "Opakovaná definícia „{{description}}“ bude natrvalo vymazaná. Existujúce transakcie zostanú, ale stratia prepojenie na opakovanie. Túto akciu nie je možné vrátiť späť.",
     "priceHistory": "História cien",

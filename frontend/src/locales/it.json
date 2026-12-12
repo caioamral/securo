@@ -1835,6 +1835,8 @@
     "generatePending": "Genera in sospeso",
     "autoGenerate": "Genera transazioni automaticamente",
     "autoGenerateHelp": "Crea una transazione ogni volta che questa spesa è in scadenza. Disattiva per attendere l'addebito reale (ad es. dalla sincronizzazione bancaria) e mostrarla solo come in arrivo fino ad allora.",
+    "followsLastPayment": "L'importo segue l'ultimo pagamento",
+    "followsLastPaymentHelp": "Per una rata indicizzata (CUB, INCC, IPCA): ogni pagamento collegato a questa bolletta diventa l'importo delle successive, e il residuo da pagare si aggiorna.",
     "fxEstimate": "Stima basata sull'ultimo tasso di cambio ({{rate}}). L'importo finale può variare.",
     "confirmDeleteDescription": "La definizione ricorrente \"{{description}}\" verrà eliminata definitivamente. Le transazioni esistenti rimarranno, ma perderanno il collegamento ricorrente. Questa azione non può essere annullata.",
     "priceHistory": "Cronologia prezzi",

@@ -1240,6 +1240,16 @@ async def propose_create_transaction(
             "category_id": {"type": "string", "format": "uuid"},
             "currency": {"type": "string"},
             "category_lines": _CATEGORY_LINES_FIELD,
+            "follows_last_payment": {
+                "type": "boolean",
+                "description": (
+                    "The amount follows the bill's last payment: for an installment corrected "
+                    "by an index (CUB, INCC, IPCA, TR) that changes a little every month. "
+                    "Each payment linked to the bill, the latest up to today, in its currency "
+                    "and direction, becomes the amount of the next ones. Not for a bill split "
+                    "across categories."
+                ),
+            },
             "apply": _APPLY_FIELD,
         },
         "required": ["description", "amount", "type", "frequency", "account_id"],
@@ -1264,6 +1274,7 @@ async def propose_create_recurring_transaction(
     category_id: str | None = None,
     currency: str | None = None,
     category_lines: dict[str, Any] | None = None,
+    follows_last_payment: bool = False,
     apply: bool = False,
 ) -> dict[str, Any]:
     if type not in ("debit", "credit"):
@@ -1336,6 +1347,7 @@ async def propose_create_recurring_transaction(
                 if lines_payload is not None
                 else None
             ),
+            "follows_last_payment": bool(follows_last_payment),
         },
         "apply_endpoint": "POST /api/recurring-transactions",
     }
@@ -1358,6 +1370,7 @@ async def propose_create_recurring_transaction(
                 account_id=acc.id,
                 category_id=cat.id if cat else None,
                 category_lines=lines_payload,
+                follows_last_payment=bool(follows_last_payment),
             ),
         )
         return {**preview, "applied": True, "id": str(created.id)}
@@ -1373,7 +1386,9 @@ async def propose_create_recurring_transaction(
         "(e.g. 'update my salary to R$8,000', 'change Netflix to R$60'). "
         "Pass the recurring_id and only the fields you want to change. "
         "Returns the current values alongside the proposed changes so the "
-        "user can compare before confirming."
+        "user can compare before confirming. `follows_last_payment` makes the "
+        "amount follow the bill's last payment (an installment corrected by an "
+        "index such as CUB, INCC, IPCA or TR)."
     ),
     parameters={
         "type": "object",
@@ -1390,6 +1405,16 @@ async def propose_create_recurring_transaction(
             "end_date": {"type": "string", "format": "date"},
             "category_id": {"type": "string", "format": "uuid"},
             "is_active": {"type": "boolean"},
+            "follows_last_payment": {
+                "type": "boolean",
+                "description": (
+                    "The amount follows the bill's last payment: for an installment corrected "
+                    "by an index (CUB, INCC, IPCA, TR) that changes a little every month. "
+                    "Each payment linked to the bill, the latest up to today, in its currency "
+                    "and direction, becomes the amount of the next ones. Not for a bill split "
+                    "across categories."
+                ),
+            },
             "apply": _APPLY_FIELD,
         },
         "required": ["recurring_id"],
@@ -1411,6 +1436,7 @@ async def propose_update_recurring_transaction(
     end_date: str | None = None,
     category_id: str | None = None,
     is_active: bool | None = None,
+    follows_last_payment: bool | None = None,
     apply: bool = False,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
@@ -1455,6 +1481,15 @@ async def propose_update_recurring_transaction(
         changes["category_id"] = str(cat.id)
     if is_active is not None:
         changes["is_active"] = bool(is_active)
+    if follows_last_payment is not None and bool(follows_last_payment) != bool(rt.follows_last_payment):
+        if follows_last_payment and rt.has_category_lines:
+            return {
+                "error": (
+                    "a bill split across categories cannot follow its last payment; "
+                    "its parts are resized by hand"
+                )
+            }
+        changes["follows_last_payment"] = bool(follows_last_payment)
 
     if not changes:
         return {"error": "no changes provided"}
@@ -1470,6 +1505,7 @@ async def propose_update_recurring_transaction(
             "weekend_adjustment": rt.weekend_adjustment,
             "day_of_month": rt.day_of_month,
             "is_active": bool(getattr(rt, "is_active", True)),
+            "follows_last_payment": bool(rt.follows_last_payment),
         },
         "changes": changes,
         "apply_endpoint": f"PATCH /api/recurring-transactions/{rt.id}",
@@ -1495,6 +1531,8 @@ async def propose_update_recurring_transaction(
             update_data["category_id"] = parse_uuid(changes["category_id"])
         if "is_active" in changes:
             update_data["is_active"] = changes["is_active"]
+        if "follows_last_payment" in changes:
+            update_data["follows_last_payment"] = changes["follows_last_payment"]
         updated = await recurring_transaction_service.update_recurring_transaction(
             session, rt.id, ws_id, RecurringTransactionUpdate(**update_data)
         )

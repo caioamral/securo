@@ -1893,6 +1893,8 @@
     "generatePending": "Generuj oczekujące",
     "autoGenerate": "Automatycznie generuj transakcje",
     "autoGenerateHelp": "Tworzy transakcję za każdym razem, gdy ten rachunek jest wymagalny. Wyłącz, aby poczekać na rzeczywiste obciążenie (np. z synchronizacji bankowej) i do tego czasu pokazywać je tylko jako nadchodzące.",
+    "followsLastPayment": "Kwota podąża za ostatnią płatnością",
+    "followsLastPaymentHelp": "Dla raty indeksowanej (CUB, INCC, IPCA): każda płatność powiązana z tym rachunkiem staje się kwotą kolejnych, więc pozostała kwota jest aktualna.",
     "fxEstimate": "Szacunek na podstawie najnowszego kursu wymiany ({{rate}}). Ostateczna kwota może się zmienić.",
     "confirmDeleteDescription": "Definicja transakcji cyklicznej „{{description}}” zostanie trwale usunięta. Istniejące transakcje pozostaną, ale utracą powiązanie z transakcją cykliczną. Tej operacji nie można cofnąć.",
     "priceHistory": "Historia cen",

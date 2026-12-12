@@ -1,7 +1,7 @@
 /** Marks this browser's session as a public demo's (ADR 0101). */
 export const DEMO_SESSION_KEY = 'securo.demo'
 
-/** Set once this browser has seen the demo's pretend first-run tour (ADR 0112). */
+/** Set once this browser has seen the demo's pretend first-run tour (ADR 0113). */
 export const DEMO_TOUR_KEY = 'securo.demo.tour'
 
 export function demoTourSeen(): boolean {

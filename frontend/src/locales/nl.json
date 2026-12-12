@@ -1830,6 +1830,8 @@
     "generatePending": "In behandeling genereren",
     "autoGenerate": "Transacties automatisch genereren",
     "autoGenerateHelp": "Maak een transactie aan elke keer dat deze rekening moet worden betaald. Schakel uit om te wachten op de werkelijke afschrijving (bijvoorbeeld via banksynchronisatie) en toon deze tot die tijd alleen als aankomend.",
+    "followsLastPayment": "Bedrag volgt de laatste betaling",
+    "followsLastPaymentHelp": "Voor een geïndexeerde termijn (CUB, INCC, IPCA): elke betaling die aan deze rekening is gekoppeld wordt het bedrag van de volgende, zodat het resterende bedrag bijblijft.",
     "fxEstimate": "Schatting gebaseerd op de laatste wisselkoers ({{rate}}). Het eindbedrag kan veranderen.",
     "confirmDeleteTitle": "Terugkerende transactie verwijderen?",
     "confirmDeleteDescription": "De terugkerende definitie \"{{description}}\" wordt permanent verwijderd. Bestaande transacties blijven bestaan, maar verliezen hun koppeling met de terugkerende transactie. Deze actie kan niet ongedaan worden gemaakt.",
