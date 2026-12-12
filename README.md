@@ -100,6 +100,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-12 · [#136](https://github.com/caioamral/securo/pull/136) · Budget notice and cash plan: a budget by side counts.** For a category with money in and out apart, the "next month has no budget" notice now counts a month budgeted only on its sides, and the cash plan reads only those sides, as the budgets page does: an `auto` budget left on such a category is no longer planned twice nor zeroes it.
+
 **2026-12-12 · [#135](https://github.com/caioamral/securo/pull/135) · Closing the month: what came in reads "received".** In the month close, the row of what a category with money in and out apart has to receive now says how much was received last month, instead of calling it spent.
 
 **2026-12-12 · [#134](https://github.com/caioamral/securo/pull/134) · Recurring: start date editable through the assistant.** The assistant can now change a recurring transaction's start date (a yearly bill keeps its day and month there). While nothing has been generated yet, the next occurrence follows the new date, earlier or later; before, moving a yearly bill's date back skipped a whole year.
