@@ -15,6 +15,7 @@ unchanged for Securo's own UI.
 
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
@@ -153,6 +154,20 @@ _CATEGORY_LINES_FIELD: dict[str, Any] = {
     "required": ["share_type", "lines"],
     "additionalProperties": False,
 }
+
+
+def _coerce_category_lines(value: Any) -> tuple[dict[str, Any] | None, str | None]:
+    """`category_lines` as a dict. A client holding an older tool schema sends
+    the object as JSON text, so accept that too; anything else is an error
+    the caller can read, not an exception."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return None, "invalid category_lines: not valid JSON"
+    if value is not None and not isinstance(value, dict):
+        return None, "invalid category_lines: expected an object with share_type and lines"
+    return value, None
 
 
 async def _check_category_lines(
@@ -1139,6 +1154,9 @@ async def propose_create_transaction(
     # preview never promises a split the API would refuse.
     lines_payload: TransactionCategoryLinesInput | None = None
     lines_preview: list[dict[str, Any]] | None = None
+    category_lines, lines_error = _coerce_category_lines(category_lines)
+    if lines_error:
+        return {"error": lines_error}
     if category_lines:
         if category_id:
             return {"error": "pass either category_id or category_lines, not both"}
@@ -1338,6 +1356,9 @@ async def propose_create_recurring_transaction(
 
     lines_payload: TransactionCategoryLinesInput | None = None
     lines_preview: list[dict[str, Any]] | None = None
+    category_lines, lines_error = _coerce_category_lines(category_lines)
+    if lines_error:
+        return {"error": lines_error}
     if category_lines:
         if category_id:
             return {"error": "pass either category_id or category_lines, not both"}
@@ -3137,6 +3158,9 @@ async def propose_update_transaction(
     # the amount the row will have after this edit.
     lines_payload: TransactionCategoryLinesInput | None = None
     lines_preview: list[dict[str, Any]] | None = None
+    category_lines, lines_error = _coerce_category_lines(category_lines)
+    if lines_error:
+        return {"error": lines_error}
     if category_lines is not None:
         if category_id is not None:
             return {"error": "pass either category_id or category_lines, not both"}

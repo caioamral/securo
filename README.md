@@ -102,6 +102,8 @@ One paragraph per merged pull request, newest first, dated by the day it merged 
 
 **2026-12-12 · [#121](https://github.com/caioamral/securo/pull/121) · MCP: edit a category's settings.** The assistant can now propose changes to a category (name, icon, color, group, and the switches transfer, ignored, hidden and separate directions) and to a category group, and create a category with those switches. Nothing changes until the change is confirmed.
 
+**2026-12-12 · [#122](https://github.com/caioamral/securo/pull/122) · Assistente (MCP): divisão por categorias com esquema antigo.** A divisão de uma transação entre categorias pelo assistente passa a funcionar também em clientes MCP que ainda têm o esquema antigo da ferramenta, que enviam as linhas como texto JSON; um valor inválido agora volta como erro legível.
+
 **2026-12-12 · [#120](https://github.com/caioamral/securo/pull/120) · Assistente (MCP): dividir transação entre categorias.** O assistente e os clientes MCP agora dividem uma transação que já existe entre duas ou mais categorias, mudam as partes da divisão ou a desfazem (lista vazia devolve a categoria da maior parte), com as mesmas regras do app e só gravando após a confirmação.
 
 **2026-12-12 · [#119](https://github.com/caioamral/securo/pull/119) · Changelog: ordem por número de PR.** Os parágrafos do changelog agora seguem a ordem decrescente do número da pull request, sem mudar nenhum texto.
