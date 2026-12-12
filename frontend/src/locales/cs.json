@@ -6445,6 +6445,7 @@
     "nextHint": "Vyplněno současným rozpočtem, včetně rozhodnutí výše. Změněné řádky jsou zvýrazněny.",
     "nextEmpty": "Žádná kategorie zatím nemá rozpočet.",
     "lastMonthLine": "v {{month}}: rozpočet {{planned}} · utraceno {{actual}}",
+    "lastMonthLineInflow": "v {{month}}: rozpočet {{planned}} · přijato {{actual}}",
     "accounts": "Účty",
     "card": "Karta",
     "accountsOf": "{{category}} z účtů",

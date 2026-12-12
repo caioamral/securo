@@ -508,7 +508,7 @@ export default function MonthClosePage() {
                           )}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {t('monthClose.lastMonthLine', { month: name, planned: r.last_amount === null ? '—' : money(r.last_amount), actual: money(r.last_actual) })}
+                          {t(r.direction === 'inflow' ? 'monthClose.lastMonthLineInflow' : 'monthClose.lastMonthLine', { month: name, planned: r.last_amount === null ? '—' : money(r.last_amount), actual: money(r.last_actual) })}
                         </p>
                       </div>
                       {(['accounts', 'card'] as Side[]).map((side) => {

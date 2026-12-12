@@ -6213,6 +6213,7 @@
     "nextHint": "按当前预算填写，并已包含上面的决定。修改过的行会高亮显示。",
     "nextEmpty": "还没有类别设置预算。",
     "lastMonthLine": "{{month}}：预算 {{planned}} · 支出 {{actual}}",
+    "lastMonthLineInflow": "{{month}}：预算 {{planned}} · 收到 {{actual}}",
     "accounts": "账户",
     "card": "信用卡",
     "accountsOf": "{{category}}（账户）",

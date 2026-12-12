@@ -6213,6 +6213,7 @@
     "nextHint": "मौजूदा बजट से भरा गया, ऊपर के फैसलों के साथ। बदली गई पंक्तियाँ हाइलाइट हैं।",
     "nextEmpty": "अभी किसी श्रेणी का बजट नहीं है।",
     "lastMonthLine": "{{month}} में: बजट {{planned}} · खर्च {{actual}}",
+    "lastMonthLineInflow": "{{month}} में: बजट {{planned}} · प्राप्त {{actual}}",
     "accounts": "खाते",
     "card": "कार्ड",
     "accountsOf": "{{category}} खातों से",

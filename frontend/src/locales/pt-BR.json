@@ -6239,6 +6239,7 @@
     "nextHint": "Preenchido com o que o orçamento vale hoje, já com as decisões acima. As linhas alteradas ficam destacadas.",
     "nextEmpty": "Nenhuma categoria tem orçamento ainda.",
     "lastMonthLine": "em {{month}}: orçado {{planned}} · gasto {{actual}}",
+    "lastMonthLineInflow": "em {{month}}: orçado {{planned}} · recebido {{actual}}",
     "accounts": "Contas",
     "card": "Cartão",
     "accountsOf": "{{category}} pelas contas",

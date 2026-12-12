@@ -6214,6 +6214,7 @@
     "nextHint": "Ausgefüllt mit dem aktuellen Budget, inklusive der Entscheidungen oben. Geänderte Zeilen sind hervorgehoben.",
     "nextEmpty": "Noch keine Kategorie hat ein Budget.",
     "lastMonthLine": "im {{month}}: budgetiert {{planned}} · ausgegeben {{actual}}",
+    "lastMonthLineInflow": "im {{month}}: budgetiert {{planned}} · eingegangen {{actual}}",
     "accounts": "Konten",
     "card": "Karte",
     "accountsOf": "{{category}} von den Konten",

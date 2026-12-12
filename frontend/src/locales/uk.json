@@ -6306,6 +6306,7 @@
     "nextHint": "Заповнено поточним бюджетом з урахуванням рішень вище. Змінені рядки виділено.",
     "nextEmpty": "Жодна категорія ще не має бюджету.",
     "lastMonthLine": "у {{month}}: план {{planned}} · витрачено {{actual}}",
+    "lastMonthLineInflow": "у {{month}}: план {{planned}} · отримано {{actual}}",
     "accounts": "Рахунки",
     "card": "Картка",
     "accountsOf": "{{category}} з рахунків",
