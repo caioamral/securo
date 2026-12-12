@@ -135,7 +135,7 @@ describe('notices of ADR 0111', () => {
     expect(describeNotification(close, context('pt-BR')).title).toBe('Hora de fechar month 2026-11')
     expect(notificationTarget(close)).toBe('/budgets/close/2026-11')
     const missing = { ...base, kind: 'budget_missing', data: { month: '2027-01-01' } } as AppNotification
-    expect(describeNotification(missing, context('en')).title).toBe('month 2027-01 has no budget yet')
+    expect(describeNotification(missing, context('en')).title).toBe('Month 2027-01 has no budget yet')
     expect(notificationTarget(missing)).toBe('/budgets?month=2027-01')
   })
 })

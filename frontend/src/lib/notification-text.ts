@@ -34,6 +34,10 @@ export function quotaExcessLines(
     .map((c) => t(`quota.counter.${c.counter}`, { current: c.current, maximum: c.maximum ?? 0, excess: c.excess }))
 }
 
+function capitalize(text: string): string {
+  return text.charAt(0).toLocaleUpperCase() + text.slice(1)
+}
+
 /** Whether this bundle has the words and the icon of a kind. */
 export function isKnownKind(kind: string): kind is AppNotificationKind {
   return Object.hasOwn(NOTIFICATION_ICONS, kind)
@@ -178,7 +182,8 @@ export function describeNotification(
       }
     case 'budget_missing':
       return {
-        title: t('notifications.budgetMissing.title', { month: month(item.data.month) }),
+        // The month opens the sentence in several languages, and is written in lowercase in some.
+        title: capitalize(t('notifications.budgetMissing.title', { month: month(item.data.month) })),
         detail: t('notifications.budgetMissing.detail'),
       }
     // A kind newer than this bundle: said without its words, so the rest still shows.
