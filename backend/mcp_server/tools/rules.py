@@ -35,7 +35,11 @@ _RULE_CAPABILITIES = (
     "Amount is signed in comparisons: credits are positive, debits negative, "
     "so op gt with value 0 selects income and op lt with value 0 selects "
     "expenses. Actions can set category, payee, or description, append notes, "
-    "or ignore the transaction."
+    "ignore the transaction, or link it to the asset it pays into: "
+    "{\"op\": \"link_asset\", \"value\": \"<asset id from list_assets>\"} "
+    "(a property under construction, a consortium, a fund; never a transfer, an "
+    "opening balance or a row already linked to an asset; refused for assets kept "
+    "by a quote, a connection or a buy/sell ledger)."
 )
 
 
