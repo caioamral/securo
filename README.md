@@ -100,6 +100,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-12 · [#127](https://github.com/caioamral/securo/pull/127) · Pull requests: label `skip`.** Quem abre uma pull request só de documentação passa a pôr o label `skip` nela. A revisão diária a ignora e ela não precisa de deploy.
+
 **2026-12-12 · [#126](https://github.com/caioamral/securo/pull/126) · Pull requests: testes rodados e label `validada`.** Toda pull request passa a dizer, em "Testes rodados", se rodou a suíte inteira do backend, a do frontend, lint e tipos, e o que mais rodou; quando foi só parte, lista exatamente quais. As já validadas ganham o label `validada`, para a revisão diária não repetir o trabalho.
 
 **2026-12-12 · [#124](https://github.com/caioamral/securo/pull/124) · QA de números: gatilhos no AGENTS.md.** A regra que manda comparar os números antes e depois agora lista quais mudanças a ativam (filtros de receita e despesa, serviços de relatório, saldo, fatura e previsão, câmbio, período e fuso, categorização, migrations de dados), para que quem lê só o AGENTS.md saiba quando rodar. Nada muda no app.
