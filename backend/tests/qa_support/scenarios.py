@@ -24,7 +24,11 @@ from app.models.category import Category
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.models.workspace import Workspace
-from app.services import demo_service
+from app.schemas.transaction_category_line import (
+    TransactionCategoryLineInput as CategoryLine,
+    TransactionCategoryLinesInput as CategoryLines,
+)
+from app.services import category_line_service, demo_service
 from app.services.category_defaults import default_category_key_for_name
 from app.services.category_service import create_default_categories
 from app.services.credit_card_service import apply_effective_date
@@ -104,6 +108,8 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     tx(card, "2026-04-02", "Compra antes do fechamento", "150.00", "debit", "shopping")
     tx(card, "2026-04-04", "Compra depois do fechamento", "75.30", "debit", "shopping")
     tx(card, "2026-04-15", "Compra uncategorized", "33.33", "debit")
+    # Split across categories (ADR 0017): the row has no category, its lines do.
+    split = tx(checking, "2026-04-08", "Mercado e casa", "200.00", "debit")
     session.add_all(rows)
 
     for key, amount in (("groceries", "500.00"), ("food", "300.00")):
@@ -112,6 +118,11 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
             card_amount=Decimal("0"), month=date(2026, 4, 1), currency="BRL", amount_primary=Decimal(amount),
         ))
     cats["food"].separate_directions = True
+    await session.commit()
+    await category_line_service.replace_lines(session, split, CategoryLines(share_type="exact", lines=[
+        CategoryLine(category_id=cats["groceries"].id, amount=Decimal("120.00")),
+        CategoryLine(category_id=cats["shopping"].id, amount=Decimal("80.00")),
+    ]))
     await session.commit()
 
 
