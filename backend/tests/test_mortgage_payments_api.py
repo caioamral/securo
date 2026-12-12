@@ -1463,7 +1463,7 @@ async def test_invalid_mortgage_allocation_skips_fx_prewarm(
 ):
     """L10: Malformed 400 requests (e.g. total mismatch or ignored payment) must
     fail cheap validation before invoking _resolve_rate."""
-    from app.api import mortgage_payments
+    from app.services import mortgage_service
 
     payment, loan = await _make_unsecured_payment_and_loan(
         session, test_user, test_workspace, snapshot_date=date(2026, 5, 31), currency="EUR"
@@ -1472,7 +1472,7 @@ async def test_invalid_mortgage_allocation_skips_fx_prewarm(
     async def _forbid_fx(*args, **kwargs):
         raise AssertionError("FX pre-warm must not run on invalid requests")
 
-    monkeypatch.setattr(mortgage_payments, "_resolve_rate", _forbid_fx)
+    monkeypatch.setattr(mortgage_service, "_resolve_rate", _forbid_fx)
 
     # Wrong total must fail with 400 without touching FX pre-warm.
     bad_total = await client.put(
