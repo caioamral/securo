@@ -5619,7 +5619,11 @@
       "title": "Préférences",
       "hint": "Choisissez ce dont vous voulez être averti dans cet espace. Les autres membres gardent leurs choix.",
       "saveError": "Impossible d’enregistrer votre choix.",
-      "loadError": "Impossible de charger vos préférences."
+      "loadError": "Impossible de charger vos préférences.",
+      "channel": {
+        "in_app": "Dans l'app",
+        "email": "E-mail"
+      }
     },
     "kind": {
       "connection_error": {

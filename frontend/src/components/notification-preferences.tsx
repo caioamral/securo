@@ -10,8 +10,9 @@ import { notifications as notificationsApi } from '@/lib/api'
 import { isKnownKind, NOTIFICATION_ICONS } from '@/lib/notification-text'
 import type { AppNotificationKind, NotificationPreference } from '@/types'
 
-/** The only channel there is so far; another one would be a switch beside it. */
+/** Inside the app is always there; email shows only when the instance sends it (ADR 0110). */
 const IN_APP = 'in_app'
+const CHANNELS = [IN_APP, 'email'] as const
 
 /** What this person wants to hear of in this workspace, one switch per kind. */
 export function NotificationPreferences() {
@@ -65,9 +66,22 @@ export function NotificationPreferences() {
   }
   if (!data) return <Skeleton className="h-64 w-full rounded-xl" />
 
+  // The channels this person can be reached on, in a fixed order.
+  const shown = CHANNELS.filter((channel) => data.some((row) => channel in row.channels))
+  const several = shown.length > 1
+
   return (
     <div className="space-y-3">
       <p className="px-1 text-sm text-muted-foreground">{t('notifications.preferences.hint')}</p>
+      {several && (
+        <div className="flex justify-end gap-3 px-4 text-xs font-medium text-muted-foreground" aria-hidden>
+          {shown.map((channel) => (
+            <span key={channel} className="w-11 text-center">
+              {t(`notifications.preferences.channel.${channel}`)}
+            </span>
+          ))}
+        </div>
+      )}
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {data.filter(({ kind }) => isKnownKind(kind)).map(({ kind, channels }) => {
           const Icon = NOTIFICATION_ICONS[kind]
@@ -86,11 +100,22 @@ export function NotificationPreferences() {
                 </p>
                 <p className="text-xs text-muted-foreground">{t(`notifications.kind.${kind}.hint`)}</p>
               </div>
-              <Switch
-                checked={channels[IN_APP]}
-                aria-labelledby={labelId}
-                onCheckedChange={(next) => save.mutate({ kind, channel: IN_APP, enabled: next, workspaceId: current?.id })}
-              />
+              <div className="flex gap-3">
+                {shown.map((channel) => (
+                  <span key={channel} className="flex w-11 justify-center">
+                    <Switch
+                      checked={!!channels[channel]}
+                      aria-labelledby={several ? undefined : labelId}
+                      aria-label={
+                        several
+                          ? `${t(`notifications.kind.${kind}.label`)}: ${t(`notifications.preferences.channel.${channel}`)}`
+                          : undefined
+                      }
+                      onCheckedChange={(next) => save.mutate({ kind, channel, enabled: next, workspaceId: current?.id })}
+                    />
+                  </span>
+                ))}
+              </div>
             </li>
           )
         })}

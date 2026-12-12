@@ -5619,7 +5619,11 @@
       "title": "Preferências",
       "hint": "Escolha sobre o que você quer ser avisado neste workspace. Os outros membros mantêm as escolhas deles.",
       "saveError": "Não foi possível salvar sua escolha.",
-      "loadError": "Não foi possível carregar suas preferências."
+      "loadError": "Não foi possível carregar suas preferências.",
+      "channel": {
+        "in_app": "No app",
+        "email": "E-mail"
+      }
     },
     "kind": {
       "connection_error": {

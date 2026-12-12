@@ -98,6 +98,7 @@ O repositório já traz o arquivo `render.yaml`, que diz ao Render o que criar: 
    - **securo** (web service, Free);
    - **securo-redis** (Key Value, Free).
 4. O Render pede os valores marcados como secretos. Cole os cinco da tabela acima, cada um no campo de mesmo nome.
+   `RESEND_API_KEY` e `EMAIL_FROM` também aparecem: são dos e-mails de aviso, opcionais. Pode deixar em branco (veja [E-mails de aviso](#e-mails-de-aviso-opcional)).
 5. Clique em **Deploy Blueprint** (ou **Apply**).
 
 ### 2.3 Esperar o primeiro deploy
@@ -162,6 +163,22 @@ O plano grátis do Render dá 750 horas por mês, o suficiente para um serviço 
 - **Atualizações:** o app online só muda quando você publica; veja [Atualizar o app online](#atualizar-o-app-online-primeiro-no-local-depois-no-render).
 - **Seus dados atuais:** veja [Trazer seus dados do Securo local](#trazer-seus-dados-do-securo-local).
 - **Claude:** em **Agentes > Conexões > Acesso MCP externo**, o app mostra o endereço `https://securo-xxxx.onrender.com/mcp` e gera o token que o Claude usa. O token vale para a **sua conta** e para o **workspace que estava ativo** quando você o criou: se você arquivar esse workspace ou mudar de workspace, crie outro. Ele age com o seu papel (dono); as alterações passam por uma segunda confirmação (`propose_*`). Cole o token só no formulário seguro, nunca no chat.
+
+## E-mails de aviso (opcional)
+
+O Securo pode mandar por e-mail os avisos do sino (orçamento estourado, conta não lançada, conexão que parou etc.), pelo [Resend](https://resend.com). O plano grátis dele (3.000 e-mails por mês, 100 por dia) sobra para uso pessoal.
+
+1. Crie a conta no Resend e, em **API Keys**, crie uma chave com permissão **Sending access**.
+2. Remetente: sem domínio próprio, use `Securo <onboarding@resend.dev>`, que só entrega para o e-mail da sua conta no Resend (use esse mesmo e-mail na sua conta do Securo). Para mandar a outros endereços, verifique um domínio seu em **Domains** e use um endereço dele.
+3. No Render, em **securo > Environment**, preencha:
+   - `RESEND_API_KEY`: a chave do passo 1;
+   - `EMAIL_FROM`: o remetente do passo 2;
+   - `EMAIL_ENABLED`: `true`;
+   - `NOTIFICATION_EMAIL_ENABLED`: `true`.
+   Salve com **Save, rebuild, and deploy**.
+4. No app, em **Notificações > Preferências**, ligue a chave **E-mail** dos avisos que você quer receber. Ninguém recebe e-mail de aviso que não ligou.
+
+Com `EMAIL_ENABLED` ligado, o "Esqueci minha senha" da tela de entrada também passa a funcionar.
 
 ## Trazer seus dados do Securo local
 

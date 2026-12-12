@@ -5800,7 +5800,11 @@
       "title": "Predvoľby",
       "hint": "Vyberte, o čom chcete v tomto priestore vedieť. Ostatní členovia si ponechajú vlastné voľby.",
       "saveError": "Voľbu sa nepodarilo uložiť.",
-      "loadError": "Predvoľby sa nepodarilo načítať."
+      "loadError": "Predvoľby sa nepodarilo načítať.",
+      "channel": {
+        "in_app": "V aplikácii",
+        "email": "E-mail"
+      }
     },
     "kind": {
       "connection_error": {

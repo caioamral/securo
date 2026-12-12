@@ -5605,7 +5605,11 @@
       "title": "Einstellungen",
       "hint": "Wähle, worüber du in diesem Arbeitsbereich informiert werden willst. Andere Mitglieder behalten ihre eigene Auswahl.",
       "saveError": "Deine Auswahl konnte nicht gespeichert werden.",
-      "loadError": "Deine Einstellungen konnten nicht geladen werden."
+      "loadError": "Deine Einstellungen konnten nicht geladen werden.",
+      "channel": {
+        "in_app": "In der App",
+        "email": "E-Mail"
+      }
     },
     "kind": {
       "connection_error": {

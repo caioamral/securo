@@ -5816,7 +5816,11 @@
       "title": "Předvolby",
       "hint": "Vyberte, o čem chcete v tomto prostoru vědět. Ostatní členové si ponechají vlastní volby.",
       "saveError": "Volbu se nepodařilo uložit.",
-      "loadError": "Předvolby se nepodařilo načíst."
+      "loadError": "Předvolby se nepodařilo načíst.",
+      "channel": {
+        "in_app": "V aplikaci",
+        "email": "E-mail"
+      }
     },
     "kind": {
       "connection_error": {
