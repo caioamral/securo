@@ -6,6 +6,7 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { notifications as notificationsApi } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
 import { formatCurrency } from '@/lib/format'
+import { monthLabel } from '@/lib/month-utils'
 import type { NotificationTextContext } from '@/lib/notification-text'
 
 /** Reading notifications, refreshing the bell and the page together. */
@@ -33,5 +34,6 @@ export function useNotificationText(): NotificationTextContext {
     // A plain day is written as that day, whatever the browser's timezone.
     date: (iso) => new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString(dateLocale),
     money: (amount, currency) => mask(formatCurrency(Number(amount), currency, locale)),
+    month: (iso) => monthLabel(iso.slice(0, 7), dateLocale),
   }
 }

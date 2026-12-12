@@ -5667,6 +5667,22 @@
       "category_suggestions": {
         "label": "Vom Agenten vorgeschlagene Kategorien",
         "hint": "Der Agent hat Kategorien für Transaktionen vorgeschlagen, die keine Regel erfasst hat."
+      },
+      "bill_due": {
+        "label": "Fällige Zahlungen",
+        "hint": "Eine wiederkehrende Zahlung oder eine Kartenabrechnung ist in den nächsten 3 Tagen fällig."
+      },
+      "large_transaction": {
+        "label": "Hohe Ausgaben",
+        "hint": "Eine Ausgabe unter Ihren höchsten der letzten 90 Tage ist eingegangen."
+      },
+      "month_close_pending": {
+        "label": "Monat abschließen",
+        "hint": "Der Monat ist vorbei und wartet auf den Abschluss."
+      },
+      "budget_missing": {
+        "label": "Budget für den nächsten Monat",
+        "hint": "Der Monat endet und der nächste hat noch kein Budget."
       }
     },
     "group": {
@@ -5685,6 +5701,24 @@
     },
     "routine": {
       "detail": "Routine: {{name}}"
+    },
+    "billDue": {
+      "title": "{{name}} ist am {{date}} fällig",
+      "detail": "{{amount}} zu zahlen.",
+      "cardTitle": "Abrechnung von {{name}} ist am {{date}} fällig",
+      "cardDetail": "Die Abrechnung beträgt {{amount}}."
+    },
+    "largeTransaction": {
+      "title": "Hohe Ausgabe: {{amount}} bei {{name}}",
+      "detail": "Am {{date}}, unter Ihren höchsten Ausgaben der letzten 90 Tage."
+    },
+    "monthClose": {
+      "title": "Zeit, {{month}} abzuschließen",
+      "detail": "Vergleichen Sie den Monat mit dem Budget und planen Sie den nächsten."
+    },
+    "budgetMissing": {
+      "title": "{{month}} hat noch kein Budget",
+      "detail": "Legen Sie es an, damit der Monat mit einem Plan beginnt."
     }
   },
   "accessLog": {

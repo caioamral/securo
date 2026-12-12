@@ -19,6 +19,10 @@ NotificationKind = Literal[
     "account_closing",
     "agent_routine",
     "recurring_detected",
+    "bill_due",
+    "large_transaction",
+    "month_close_pending",
+    "budget_missing",
 ]
 
 #: `open` holds now, `unread` is open and not read yet, `all` adds what was resolved.

@@ -5668,6 +5668,22 @@
       "category_suggestions": {
         "label": "Categorieën voorgesteld door de agent",
         "hint": "De agent stelde categorieën voor bij transacties die geen regel ving."
+      },
+      "bill_due": {
+        "label": "Te betalen",
+        "hint": "Een terugkerende betaling of een creditcardafrekening vervalt in de komende 3 dagen."
+      },
+      "large_transaction": {
+        "label": "Grote uitgaven",
+        "hint": "Er kwam een uitgave binnen die bij je grootste van de afgelopen 90 dagen hoort."
+      },
+      "month_close_pending": {
+        "label": "Maand afsluiten",
+        "hint": "De maand is voorbij en wacht op afsluiting."
+      },
+      "budget_missing": {
+        "label": "Budget voor volgende maand",
+        "hint": "De maand loopt af en de volgende heeft nog geen budget."
       }
     },
     "group": {
@@ -5686,6 +5702,24 @@
     },
     "routine": {
       "detail": "Routine: {{name}}"
+    },
+    "billDue": {
+      "title": "{{name}} vervalt op {{date}}",
+      "detail": "{{amount}} te betalen.",
+      "cardTitle": "Afrekening van {{name}} vervalt op {{date}}",
+      "cardDetail": "De afrekening bedraagt {{amount}}."
+    },
+    "largeTransaction": {
+      "title": "Grote uitgave: {{amount}} bij {{name}}",
+      "detail": "Op {{date}}, bij je grootste uitgaven van de afgelopen 90 dagen."
+    },
+    "monthClose": {
+      "title": "Tijd om {{month}} af te sluiten",
+      "detail": "Vergelijk de maand met het budget en stel de volgende op."
+    },
+    "budgetMissing": {
+      "title": "{{month}} heeft nog geen budget",
+      "detail": "Stel het op zodat de maand met een plan begint."
     }
   },
   "accessLog": {

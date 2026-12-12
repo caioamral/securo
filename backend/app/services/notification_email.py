@@ -117,6 +117,57 @@ def _backup(data: dict[str, Any], lang: str) -> tuple[str, str]:
     )
 
 
+def _bill_due(data: dict[str, Any], lang: str) -> tuple[str, str]:
+    name, day = data.get("name", ""), _date(data.get("date"), lang)
+    amount = _money(data.get("amount"), data.get("currency"), lang)
+    if data.get("source") == "card":
+        return (
+            _pick(lang, f"{name} bill due on {day}", f"Fatura do {name} vence em {day}"),
+            _pick(lang, f"The {name} bill of {amount} is due on {day}.", f"A fatura do {name}, de {amount}, vence em {day}."),
+        )
+    return (
+        _pick(lang, f"{name} due on {day}", f"{name} vence em {day}"),
+        _pick(lang, f"{name}, {amount}, is due on {day}.", f"{name}, de {amount}, vence em {day}."),
+    )
+
+
+def _large(data: dict[str, Any], lang: str) -> tuple[str, str]:
+    name, day = data.get("name", ""), _date(data.get("date"), lang)
+    amount = _money(data.get("amount"), data.get("currency"), lang)
+    return (
+        _pick(lang, f"Large expense: {amount} at {name}", f"Gasto alto: {amount} em {name}"),
+        _pick(
+            lang,
+            f"{amount} at {name} on {day}, among your largest expenses of the last 90 days.",
+            f"{amount} em {name} no dia {day}, entre os seus maiores gastos dos últimos 90 dias.",
+        ),
+    )
+
+
+def _month_close(data: dict[str, Any], lang: str) -> tuple[str, str]:
+    month = _month(data.get("month"), lang)
+    return (
+        _pick(lang, f"Time to close {month}", f"Hora de fechar {month}"),
+        _pick(
+            lang,
+            f"{month} is over. Close it to compare it with its budget and set up next month's.",
+            f"{month} acabou. Feche o mês para comparar com o orçamento e montar o do próximo.",
+        ),
+    )
+
+
+def _budget_missing(data: dict[str, Any], lang: str) -> tuple[str, str]:
+    month = _month(data.get("month"), lang)
+    return (
+        _pick(lang, f"No budget for {month} yet", f"O orçamento de {month} ainda não foi definido"),
+        _pick(
+            lang,
+            f"The month is ending and {month} has no budget. Set it up so the month starts with a plan.",
+            f"O mês está acabando e {month} ainda não tem orçamento. Monte-o para o mês começar com um plano.",
+        ),
+    )
+
+
 def _count(en_subject: str, pt_subject: str, en_body: str, pt_body: str) -> _Text:
     def text(data: dict[str, Any], lang: str) -> tuple[str, str]:
         count = data.get("count", "")
@@ -141,6 +192,10 @@ _TEXTS: dict[str, _Text] = {
     "connection_error": _connection,
     "backup_failed": _backup,
     "agent_routine": _routine,
+    "bill_due": _bill_due,
+    "large_transaction": _large,
+    "month_close_pending": _month_close,
+    "budget_missing": _budget_missing,
     "flag_overdue": _count(
         "{count} flagged transactions are overdue",
         "{count} transações marcadas estão atrasadas",
@@ -178,6 +233,8 @@ _PATHS: dict[str, str] = {
     "backup_failed": "/backups",
     "account_closing": "/backups",
     "recurring_detected": "/recurring?source=detected",
+    "bill_due": "/recurring",
+    "large_transaction": "/transactions",
 }
 
 
@@ -186,6 +243,12 @@ def _path(kind: str, data: dict[str, Any]) -> str:
         return f"/invoices/{data['invoice_id']}"
     if kind in ("group_expense", "group_settlement") and data.get("group_id"):
         return f"/groups/{data['group_id']}"
+    if kind == "bill_due" and data.get("source") == "card" and data.get("account_id"):
+        return f"/accounts/{data['account_id']}"
+    if kind == "month_close_pending" and data.get("month"):
+        return f"/budgets/close/{str(data['month'])[:7]}"
+    if kind == "budget_missing" and data.get("month"):
+        return f"/budgets?month={str(data['month'])[:7]}"
     return _PATHS.get(kind, "/notifications")
 
 

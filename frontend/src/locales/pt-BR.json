@@ -5681,6 +5681,22 @@
       "category_suggestions": {
         "label": "Categorias sugeridas pelo agente",
         "hint": "O agente sugeriu categorias para transações que nenhuma regra pegou."
+      },
+      "bill_due": {
+        "label": "Contas a vencer",
+        "hint": "Uma conta recorrente ou uma fatura de cartão vence nos próximos 3 dias."
+      },
+      "large_transaction": {
+        "label": "Gastos altos",
+        "hint": "Chegou um gasto entre os maiores dos últimos 90 dias."
+      },
+      "month_close_pending": {
+        "label": "Mês para fechar",
+        "hint": "O mês acabou e está esperando o fechamento."
+      },
+      "budget_missing": {
+        "label": "Orçamento do próximo mês",
+        "hint": "O mês está acabando e o próximo ainda não tem orçamento."
       }
     },
     "group": {
@@ -5701,6 +5717,24 @@
     },
     "routine": {
       "detail": "Rotina: {{name}}"
+    },
+    "billDue": {
+      "title": "{{name}} vence em {{date}}",
+      "detail": "{{amount}} a pagar.",
+      "cardTitle": "Fatura do {{name}} vence em {{date}}",
+      "cardDetail": "A fatura está em {{amount}}."
+    },
+    "largeTransaction": {
+      "title": "Gasto alto: {{amount}} em {{name}}",
+      "detail": "Em {{date}}, entre os seus maiores gastos dos últimos 90 dias."
+    },
+    "monthClose": {
+      "title": "Hora de fechar {{month}}",
+      "detail": "Compare o mês com o orçamento e monte o próximo."
+    },
+    "budgetMissing": {
+      "title": "{{month}} ainda não tem orçamento",
+      "detail": "Monte-o para o mês começar com um plano."
     }
   },
   "accessLog": {

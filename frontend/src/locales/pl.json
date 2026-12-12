@@ -5828,6 +5828,22 @@
       "category_suggestions": {
         "label": "Kategorie sugerowane przez agenta",
         "hint": "Agent zasugerował kategorie dla transakcji, których nie objęła żadna reguła."
+      },
+      "bill_due": {
+        "label": "Zbliżające się płatności",
+        "hint": "Płatność cykliczna lub rachunek karty jest do zapłaty w ciągu 3 dni."
+      },
+      "large_transaction": {
+        "label": "Duże wydatki",
+        "hint": "Pojawił się wydatek wśród największych z ostatnich 90 dni."
+      },
+      "month_close_pending": {
+        "label": "Miesiąc do zamknięcia",
+        "hint": "Miesiąc się skończył i czeka na zamknięcie."
+      },
+      "budget_missing": {
+        "label": "Budżet na następny miesiąc",
+        "hint": "Miesiąc się kończy, a następny nie ma jeszcze budżetu."
       }
     },
     "group": {
@@ -5850,6 +5866,24 @@
     },
     "routine": {
       "detail": "Rutyna: {{name}}"
+    },
+    "billDue": {
+      "title": "{{name}}: termin {{date}}",
+      "detail": "Do zapłaty {{amount}}.",
+      "cardTitle": "Rachunek karty {{name}}: termin {{date}}",
+      "cardDetail": "Rachunek wynosi {{amount}}."
+    },
+    "largeTransaction": {
+      "title": "Duży wydatek: {{amount}} w {{name}}",
+      "detail": "{{date}}, wśród Twoich największych wydatków z ostatnich 90 dni."
+    },
+    "monthClose": {
+      "title": "Czas zamknąć {{month}}",
+      "detail": "Porównaj miesiąc z budżetem i przygotuj następny."
+    },
+    "budgetMissing": {
+      "title": "{{month}} nie ma jeszcze budżetu",
+      "detail": "Przygotuj go, aby miesiąc zaczął się z planem."
     }
   },
   "accessLog": {
