@@ -83,6 +83,7 @@ async def test_a_loan_ahead_of_schedule_owes_less_interest(session):
         principal=Decimal("12000"), rate_percent=Decimal("1"), rate_period="monthly",
         term_months=12, first_payment_date=add_months(TODAY, 1), method="sac",
     )
+    assert item.interest_remaining is not None
     assert Decimal("0") < item.interest_remaining < sum((r.interest for r in full), Decimal("0"))
     assert item.progress == Decimal("0.5000")
 
