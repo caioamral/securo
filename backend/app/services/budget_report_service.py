@@ -584,16 +584,30 @@ async def _card_subscriptions_expected(
 
     for item, charges in found:
         in_month = [(tx, amount) for tx, amount in charges if first <= tx.date < following]
+        # Done as the actual counts it: only a posted charge. One still pending
+        # on the open bill has come but is not counted yet, so it is upcoming
+        # on its own date, never late.
+        posted = [(tx, amount) for tx, amount in in_month if tx.status == "posted"]
+        waiting = [(tx, amount) for tx, amount in in_month if tx.status != "posted"]
         if not in_month:
             started = charges[0][0].date.replace(day=1)
             if not item.is_active or first < started or first > today.replace(day=1):
                 continue
-        basis = in_month or [charges[-1]]
+        basis = posted or waiting or [charges[-1]]
         amount = sum((a * share_of(tx, item.category_id) for tx, a in basis), ZERO)
         if not amount:
             continue
         last_day = (following - timedelta(days=1)).day
-        due = in_month[0][0].date if in_month else first.replace(day=min(charges[-1][0].date.day, last_day))
+        if posted or waiting:
+            due = basis[0][0].date
+        else:
+            due = first.replace(day=min(charges[-1][0].date.day, last_day))
+        if posted:
+            status = "done"
+        elif waiting:
+            status = "upcoming"
+        else:
+            status = "late" if due < today else "upcoming"
         out.append(
             BudgetDetailExpected(
                 key=item.key,
@@ -601,8 +615,8 @@ async def _card_subscriptions_expected(
                 date=due,
                 amount=abs(amount).quantize(CENT),
                 on_card=True,
-                status="done" if in_month else ("late" if due < today else "upcoming"),
-                transaction_ids=[tx.id for tx, _ in in_month],
+                status=status,
+                transaction_ids=[tx.id for tx, _ in posted],
             )
         )
     return out

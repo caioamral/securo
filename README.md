@@ -100,6 +100,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-12 · [#132](https://github.com/caioamral/securo/pull/132) · Budget vs. actual: a pending card charge is not done yet.** In the opened category, a card subscription whose charge for the month is still pending on the open bill no longer shows as done while the actual, which counts posted charges only, shows nothing; it stays upcoming on the charge's date until the bank posts it.
+
 **2026-12-12 · [#131](https://github.com/caioamral/securo/pull/131) · Pull requests: the `validada` label is put on merge.** The agent that merges a pull request at the maintainer's request now labels it `validada` right after the merge, once the relevant and tangent tests (and the number check, when a value can move) were run and listed in the pull request; the maintainer no longer labels it by hand.
 
 **2026-12-12 · [#130](https://github.com/caioamral/securo/pull/130) · Budget vs. actual: a split card subscription is expected part by part.** A card subscription split across categories is now expected in each category for its own part, as its actual counts, instead of in full in the largest one; before the month's charge comes, the split of the last charge is used.

@@ -178,3 +178,19 @@ async def test_a_split_card_subscription_not_charged_yet_takes_the_last_split(se
         detail = await build_category_detail(session, ws.id, category.id, NOV, reference_date=date(2026, 11, 5))
         [expected] = detail.expected
         assert expected.status == "upcoming" and expected.amount == Decimal(part)
+
+
+@pytest.mark.asyncio
+async def test_a_card_charge_still_pending_is_upcoming_not_done(session):
+    """The actual counts posted charges only: one still pending on the open bill
+    is not done yet, nor late, since it has come."""
+    _, ws, fun, rows = await _streaming(session)
+    rows[-1].status = "pending"
+    await session.commit()
+
+    detail = await build_category_detail(session, ws.id, fun.id, OCT, reference_date=date(2026, 11, 5))
+
+    [expected] = detail.expected
+    assert expected.status == "upcoming" and expected.date == date(2026, 10, 17)
+    assert expected.amount == Decimal("44.90") and expected.transaction_ids == []
+    assert detail.actual == Decimal("0")
