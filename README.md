@@ -100,6 +100,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-12 · [#140](https://github.com/caioamral/securo/pull/140) · Docs: the screen cache's code version in the map.** AGENTS.md now says that the kept answers are filed under a hash of the backend's code and data files, and what to do if the code starts reading another kind of file; no change in the app.
+
 **2026-12-12 · [#139](https://github.com/caioamral/securo/pull/139) · Screen cache: data files count as code.** The hash that files the kept answers now covers the backend's data files too (the fiscal jurisdictions in `.toml`, the `.json` under `app/data`), so a deploy that changes only one of them also shows the new answers at once.
 
 **2026-12-12 · [#138](https://github.com/caioamral/securo/pull/138) · Screen cache: a deploy shows its answers at once.** A kept answer is now filed under a hash of the backend code too, so after a deploy the dashboard, reports and forecasts show what the new version works out instead of the answer the previous version kept, which could lack a new field (the *Free to spend* note of #137 stayed hidden until some data changed).
