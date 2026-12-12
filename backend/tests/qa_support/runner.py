@@ -1,0 +1,137 @@
+"""Writes one QA snapshot. Run through scripts/qa_snapshot.py, not by hand.
+
+It is a pytest module (not collected by the suite: the name is not test_*) so
+it reuses tests/conftest.py: in-memory SQLite, the same shims, the same
+fixtures, the real app through the ASGI client. The clock is frozen, the
+scenario written, a fixed list of reads called, and the answers saved as JSON
+with every id replaced by a stable name, so two runs of the same code are
+byte-identical and two runs of different code differ only where the numbers do.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+from datetime import date, datetime
+from pathlib import Path
+
+import pytest
+
+from tests.qa_support import invariants, scenarios
+
+MONTH = "2026-04-01"
+DROP_KEYS = {"created_at", "updated_at", "last_synced_at", "last_login_at"}
+UUID_RE = re.compile(r"[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}")
+
+#: (name, path, query). One entry per number a person can see on a screen.
+READS: list[tuple[str, str, dict]] = [
+    ("accounts", "/api/accounts", {}),
+    ("categories", "/api/categories", {}),
+    ("transactions", "/api/transactions", {"limit": 500}),
+    ("budgets", "/api/budgets", {"month": MONTH}),
+    ("budgets.rollover", "/api/budgets/rollover-summary", {"month": MONTH}),
+    ("budgets.comparison", "/api/budgets/comparison", {"month": MONTH}),
+    ("budgets.suggestions", "/api/budgets/suggestions", {"month": MONTH}),
+    ("goals", "/api/goals", {}),
+    ("assets", "/api/assets", {}),
+    ("recurring", "/api/recurring-transactions", {}),
+    ("recurring.summary", "/api/recurring-transactions/summary", {"month": MONTH}),
+    ("dashboard.summary", "/api/dashboard/summary", {"month": MONTH}),
+    ("dashboard.spending-by-category", "/api/dashboard/spending-by-category", {"month": MONTH}),
+    ("dashboard.monthly-trend", "/api/dashboard/monthly-trend", {"months": 6}),
+    ("dashboard.balance-history", "/api/dashboard/balance-history", {"month": MONTH}),
+    ("dashboard.projected", "/api/dashboard/projected-transactions", {"month": MONTH}),
+    ("reports.net-worth", "/api/reports/net-worth", {"months": 6, "interval": "monthly"}),
+    ("reports.income-expenses", "/api/reports/income-expenses", {"months": 6, "interval": "monthly"}),
+    ("reports.cash-flow", "/api/reports/cash-flow", {"months": 6, "interval": "monthly"}),
+    ("reports.category-statement", "/api/reports/category-statement", {"month": MONTH[:7], "months": 3}),
+    ("forecast.cash-plan", "/api/forecast/cash-plan", {"months": 6}),
+    ("forecast.free-to-spend", "/api/forecast/free-to-spend", {}),
+    ("forecast.budget-report", "/api/forecast/budget-report", {"month": MONTH}),
+    ("forecast.income-consumption", "/api/forecast/income-consumption", {"month": MONTH}),
+    ("forecast.card-bills", "/api/forecast/card-bills", {}),
+    ("forecast.installments", "/api/forecast/installments", {}),
+    ("forecast.card-recurring", "/api/forecast/card-recurring", {}),
+    ("forecast.cashflow", "/api/forecast/cashflow", {"horizon_days": 90}),
+    ("forecast.recurring", "/api/forecast/recurring", {}),
+]
+
+
+class _Frozen(datetime):
+    """datetime whose now() is noon of the frozen day, in the zone asked for."""
+
+    frozen: date = date(2026, 4, 28)
+
+    @classmethod
+    def now(cls, tz=None):
+        return datetime(cls.frozen.year, cls.frozen.month, cls.frozen.day, 12, 0, tzinfo=tz)
+
+
+def _labels(bodies: dict) -> dict[str, str]:
+    """id -> stable name, from the lists that name things."""
+    labels: dict[str, str] = {}
+    for read, prefix in (("accounts", "account"), ("categories", "category"), ("goals", "goal"), ("assets", "asset")):
+        body = bodies.get(read)
+        if isinstance(body, list):
+            for item in body:
+                if isinstance(item, dict) and item.get("id") and item.get("name"):
+                    labels[str(item["id"]).replace("-", "")] = f"{prefix}:{item['name']}"
+    return labels
+
+
+def normalize(bodies: dict) -> dict:
+    labels = _labels(bodies)
+    unknown: dict[str, str] = {}
+
+    def swap(match: re.Match) -> str:
+        key = match.group(0).replace("-", "")
+        return labels.get(key) or unknown.setdefault(key, "<id>")
+
+    def walk(value):
+        if isinstance(value, dict):
+            return {k: walk(v) for k, v in value.items() if k not in DROP_KEYS}
+        if isinstance(value, list):
+            items = [walk(v) for v in value]
+            # Ties come back in database order, which follows random ids; sort
+            # lists of objects so two runs of the same code write the same file.
+            if items and all(isinstance(i, dict) for i in items):
+                items.sort(key=lambda x: json.dumps(x, sort_keys=True, default=str))
+            return items
+        if isinstance(value, str):
+            return UUID_RE.sub(swap, value)
+        return value
+
+    return walk(bodies)
+
+
+@pytest.mark.skipif(not os.environ.get("QA_SNAPSHOT_OUT"), reason="run through scripts/qa_snapshot.py")
+async def test_write_snapshot(session, client, test_user, test_workspace, auth_headers, monkeypatch):
+    scenario = os.environ.get("QA_SCENARIO", "demo")
+    today = date.fromisoformat(os.environ.get("QA_TODAY", "2026-04-28"))
+    _Frozen.frozen = today
+    monkeypatch.setattr("app.core.app_clock.datetime", _Frozen)
+
+    await scenarios.BUILDERS[scenario](session, test_user, test_workspace)
+
+    raw: dict[str, dict] = {}
+    for name, path, query in READS:
+        response = await client.get(path, params=query, headers=auth_headers)
+        try:
+            body = response.json()
+        except ValueError:
+            body = response.text
+        raw[name] = {"status": response.status_code, "body": body}
+
+    labels_input = {name: item["body"] for name, item in raw.items()}
+    normalized = normalize(labels_input)
+    reads = {name: {"status": raw[name]["status"], "body": normalized[name]} for name in raw}
+    snapshot = {
+        "meta": {
+            "scenario": scenario,
+            "today": today.isoformat(),
+            "label": os.environ.get("QA_LABEL", "?"),
+        },
+        "reads": reads,
+        "invariants": invariants.check(reads),
+    }
+    Path(os.environ["QA_SNAPSHOT_OUT"]).write_text(json.dumps(snapshot, indent=1, sort_keys=True, ensure_ascii=False) + "\n")

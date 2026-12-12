@@ -27,4 +27,5 @@ from mcp_server.tools import (  # noqa: F401
     proposals_planning,
     reimbursements,
     loans,
+    category_proposals,
 )

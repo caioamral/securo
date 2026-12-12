@@ -93,3 +93,17 @@ docker compose exec backend python scripts/seed_perf.py --no-reset
 ## Reproducibility
 
 The script uses a fixed RNG seed (`random.Random(42)`), so the same arguments always produce the same data distribution. The only variable is `--start-date` relative to the current date, which determines the date range.
+
+# qa_snapshot.py and qa_diff.py
+
+Compare what the app shows before and after a change that can move numbers (ADR 0116). Run from `backend/`:
+
+```bash
+git worktree add ../../securo-qa-main origin/main
+python scripts/qa_snapshot.py --into ../../securo-qa-main --out /tmp/qa/antes.json \
+    --runner "uv run --project $PWD pytest"        # the main's numbers, measured with this tool
+python scripts/qa_snapshot.py --out /tmp/qa/depois.json   # this branch (uv run python ... without the deps)
+python scripts/qa_diff.py /tmp/qa/antes-edge.json /tmp/qa/depois-edge.json --out /tmp/qa/edge.md
+```
+
+One file per scenario (`demo`, `edge`). The diff lists each changed number with delta and percent, rows that came in or went out, and fields that appeared or went; it exits 1 until every difference is explained (`--allow 'read:path*'`) and when an invariant failed. Details, limits and the routine: `.claude/skills/qa-numeros/SKILL.md`.

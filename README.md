@@ -102,6 +102,16 @@ One paragraph per merged pull request, newest first, dated by the day it merged 
 
 **2026-12-12 · [#126](https://github.com/caioamral/securo/pull/126) · Pull requests: testes rodados e label `validada`.** Toda pull request passa a dizer, em "Testes rodados", se rodou a suíte inteira do backend, a do frontend, lint e tipos, e o que mais rodou; quando foi só parte, lista exatamente quais. As já validadas ganham o label `validada`, para a revisão diária não repetir o trabalho.
 
+**2026-12-12 · [#124](https://github.com/caioamral/securo/pull/124) · QA de números: gatilhos no AGENTS.md.** A regra que manda comparar os números antes e depois agora lista quais mudanças a ativam (filtros de receita e despesa, serviços de relatório, saldo, fatura e previsão, câmbio, período e fuso, categorização, migrations de dados), para que quem lê só o AGENTS.md saiba quando rodar. Nada muda no app.
+
+**2026-12-12 · [#123](https://github.com/caioamral/securo/pull/123) · QA de números antes/depois.** Mudanças que podem alterar valores mostrados pelo app passam a ser medidas na main e na branch com um mundo fixo (`demo` e `edge`): o relatório lista cada número, linha, classificação, período e campo que mudou, e cada diferença precisa ser explicada na pull request. Nada muda na interface; é ferramenta de desenvolvimento (skill `qa-numeros`, ADR 0116).
+
+**2026-12-12 · [#121](https://github.com/caioamral/securo/pull/121) · MCP: edit a category's settings.** The assistant can now propose changes to a category (name, icon, color, group, and the switches transfer, ignored, hidden and separate directions) and to a category group, and create a category with those switches. Nothing changes until the change is confirmed.
+
+**2026-12-12 · [#122](https://github.com/caioamral/securo/pull/122) · Assistente (MCP): divisão por categorias com esquema antigo.** A divisão de uma transação entre categorias pelo assistente passa a funcionar também em clientes MCP que ainda têm o esquema antigo da ferramenta, que enviam as linhas como texto JSON; um valor inválido agora volta como erro legível.
+
+**2026-12-12 · [#120](https://github.com/caioamral/securo/pull/120) · Assistente (MCP): dividir transação entre categorias.** O assistente e os clientes MCP agora dividem uma transação que já existe entre duas ou mais categorias, mudam as partes da divisão ou a desfazem (lista vazia devolve a categoria da maior parte), com as mesmas regras do app e só gravando após a confirmação.
+
 **2026-12-12 · [#119](https://github.com/caioamral/securo/pull/119) · Changelog: ordem por número de PR.** Os parágrafos do changelog agora seguem a ordem decrescente do número da pull request, sem mudar nenhum texto.
 
 **2026-12-12 · [#118](https://github.com/caioamral/securo/pull/118) · View cache: the start-up line now reaches the logs.** The "view cache: on" line added in #117 was never printed, because the app sets no log level and only uvicorn's own logger writes at INFO. It now goes through uvicorn's logger, so the host's logs show whether the cache is on.

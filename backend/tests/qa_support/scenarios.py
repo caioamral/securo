@@ -1,0 +1,118 @@
+"""Deterministic worlds for the before/after number comparison (qa_snapshot.py).
+
+`demo` is the public demo's fictional life (fixed seed, six months of history,
+cards, installments, recurring bills, budgets, goals, an asset). `edge` is a
+small hand-made world aimed at what moves numbers: other currency, transfers,
+refunds, the first and last day of a month, a card bill's closing day, a
+category with money in and out apart.
+
+Both only write rows; the reads happen in runner.py. Ids are random, so the
+snapshot never keeps them (see runner.normalize).
+"""
+from __future__ import annotations
+
+import uuid
+from datetime import date
+from decimal import Decimal
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.account import Account
+from app.models.budget import Budget
+from app.models.category import Category
+from app.models.transaction import Transaction
+from app.models.user import User
+from app.models.workspace import Workspace
+from app.services import demo_service
+from app.services.category_defaults import default_category_key_for_name
+from app.services.category_service import create_default_categories
+from app.services.credit_card_service import apply_effective_date
+
+SCENARIOS = ("demo", "edge")
+
+
+async def _categories(session: AsyncSession, workspace: Workspace) -> dict[str, Category]:
+    found: dict[str, Category] = {}
+    for category in (await session.scalars(select(Category).where(Category.workspace_id == workspace.id))).all():
+        key = default_category_key_for_name(category.name)
+        if key:
+            found.setdefault(key, category)
+    return found
+
+
+async def build_demo(session: AsyncSession, user: User, workspace: Workspace) -> None:
+    await create_default_categories(session, user.id, "pt-BR", workspace_id=workspace.id, commit=False)
+    await demo_service._seed(session, user, workspace, demo_service._TEXTS["pt"], "BRL", Decimal("1"))
+    await session.commit()
+
+
+async def build_edge(session: AsyncSession, user: User, workspace: Workspace) -> None:
+    await create_default_categories(session, user.id, "pt-BR", workspace_id=workspace.id, commit=False)
+    await session.flush()
+    cats = await _categories(session, workspace)
+
+    def account(name: str, kind: str, currency: str, **extra) -> Account:
+        row = Account(
+            id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name=name, type=kind,
+            balance=Decimal("0"), currency=currency, **extra,
+        )
+        session.add(row)
+        return row
+
+    checking = account("Corrente", "checking", "BRL")
+    savings = account("Poupança", "savings", "BRL")
+    dollars = account("Conta em dólar", "checking", "USD")
+    card = account("Cartão", "credit_card", "BRL", credit_limit=Decimal("5000"), statement_close_day=3, payment_due_day=10)
+    await session.flush()
+
+    rows: list[Transaction] = []
+
+    def tx(acct: Account, when: str, description: str, amount: str, kind: str, category: str | None = None,
+           *, rate: str = "1", **extra) -> Transaction:
+        value = Decimal(amount)
+        row = Transaction(
+            id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, account_id=acct.id,
+            category_id=cats[category].id if category else None,
+            category_source="manual" if category else None,
+            description=description, amount=value, currency=acct.currency, date=date.fromisoformat(when),
+            type=kind, source=extra.pop("source", "manual"),
+            status="posted" if when <= "2026-04-28" else "pending",
+            amount_primary=(value * Decimal(rate)).quantize(Decimal("0.01")), fx_rate_used=Decimal(rate),
+            is_read=True, **extra,
+        )
+        apply_effective_date(row, acct)
+        rows.append(row)
+        return row
+
+    tx(checking, "2026-01-01", "Saldo inicial", "1000.00", "credit", source="opening_balance")
+    tx(checking, "2026-03-31", "Mercado fim de março", "180.00", "debit", "groceries")
+    tx(checking, "2026-04-01", "Mercado início de abril", "220.50", "debit", "groceries")
+    tx(checking, "2026-04-05", "Salário", "5000.00", "credit", "salary")
+    tx(checking, "2026-04-12", "Restaurante", "90.00", "debit", "food")
+    tx(checking, "2026-04-13", "Estorno restaurante", "40.00", "credit", "food")
+    tx(checking, "2026-04-30", "Aluguel (agendado)", "1800.00", "debit", "housing")
+    pair = uuid.uuid4()
+    tx(checking, "2026-04-10", "Para poupança", "300.00", "debit", "transfers", source="transfer", transfer_pair_id=pair)
+    tx(savings, "2026-04-10", "Da corrente", "300.00", "credit", "transfers", source="transfer", transfer_pair_id=pair)
+    # No category: only the pair tells these two legs apart from income and expense.
+    loose = uuid.uuid4()
+    tx(checking, "2026-04-15", "Transferência sem categoria", "120.00", "debit", source="transfer", transfer_pair_id=loose)
+    tx(savings, "2026-04-15", "Transferência sem categoria", "120.00", "credit", source="transfer", transfer_pair_id=loose)
+    tx(dollars, "2026-04-02", "Assinatura em dólar", "100.00", "debit", "subscriptions", rate="5.10")
+    tx(dollars, "2026-04-20", "Freela em dólar", "250.00", "credit", "salary", rate="5.20")
+    tx(card, "2026-04-02", "Compra antes do fechamento", "150.00", "debit", "shopping")
+    tx(card, "2026-04-04", "Compra depois do fechamento", "75.30", "debit", "shopping")
+    tx(card, "2026-04-15", "Compra uncategorized", "33.33", "debit")
+    session.add_all(rows)
+
+    for key, amount in (("groceries", "500.00"), ("food", "300.00")):
+        session.add(Budget(
+            user_id=user.id, workspace_id=workspace.id, category_id=cats[key].id, amount=Decimal(amount),
+            card_amount=Decimal("0"), month=date(2026, 4, 1), currency="BRL", amount_primary=Decimal(amount),
+        ))
+    cats["food"].separate_directions = True
+    await session.commit()
+
+
+BUILDERS = {"demo": build_demo, "edge": build_edge}
