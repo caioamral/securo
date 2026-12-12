@@ -22,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.account import Account
+from app.models.payee import Payee
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.recurring_transaction_category_line import RecurringTransactionCategoryLine
 from app.models.transaction import Transaction
@@ -164,6 +165,19 @@ def _close(a: Decimal, b: Decimal) -> bool:
     return abs(abs(a) - abs(b)) <= recurring_detector_service.AUTO_CREATE_AMOUNT_BAND * larger
 
 
+# Company forms a bank prints after a name or leaves out ("TELEFONICA BRASIL S.A.",
+# "TELEFONICA BRASIL"): they do not make another merchant.
+_COMPANY_FORMS = ("sa", "ltda", "me", "epp", "eireli")
+
+
+def _same_merchant(a: str, b: str) -> bool:
+    """Two merchant keys name one merchant: equal, or one is the other plus a company form."""
+    if a == b:
+        return True
+    short, long = sorted((a, b), key=len)
+    return len(short) >= 6 and long.startswith(short) and long[len(short):] in _COMPANY_FORMS
+
+
 async def _claim_unlinked(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -176,11 +190,15 @@ async def _claim_unlinked(
 
     The same test the detection uses to tell a schedule from a pattern
     (`matches_record`): the merchant's key, and an amount in the same band
-    (any amount when the currencies differ).
+    (any amount when the currencies differ). The key is read from the bank's
+    description and from the payee: a bank prints "Pagamento de conta ROCHA
+    IMOVEIS" for a bill whose schedule is named after the payee it pays.
     """
     rows = (
         await session.execute(
-            select(Transaction).where(
+            select(Transaction, Payee.name)
+            .outerjoin(Payee, Payee.id == Transaction.payee_id)
+            .where(
                 Transaction.workspace_id == workspace_id,
                 Transaction.account_id.in_({s.account_id for s in added if s.account_id}),
                 Transaction.recurring_transaction_id.is_(None),
@@ -190,18 +208,22 @@ async def _claim_unlinked(
                 Transaction.date < window_end + timedelta(days=31),
             )
         )
-    ).scalars().all()
-    for tx in rows:
-        key = pattern_key(tx.description)
-        if not key:
+    ).all()
+    schedule_keys = {}
+    for schedule in added:
+        names = {pattern_key(schedule.description)}
+        if schedule.detected_key:
+            names.add(schedule.detected_key)
+        schedule_keys[schedule.id] = {n for n in names if n}
+    for tx, payee_name in rows:
+        texts = [t for t in (tx.description, payee_name or tx.payee) if t]
+        keys = {k for k in (pattern_key(t) for t in texts) if k}
+        if not keys:
             continue
         for schedule in added:
             if schedule.account_id != tx.account_id:
                 continue
-            names = {pattern_key(schedule.description)}
-            if schedule.detected_key:
-                names.add(schedule.detected_key)
-            if key not in names:
+            if not any(_same_merchant(k, n) for k in keys for n in schedule_keys[schedule.id]):
                 continue
             if tx.currency == schedule.currency and not _close(Decimal(str(tx.amount)), Decimal(str(schedule.amount))):
                 continue
