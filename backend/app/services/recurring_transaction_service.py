@@ -413,6 +413,9 @@ async def update_recurring_transaction(
         for key in _SCHEDULE_FIELDS
     )
     previous_next_occurrence = recurring.next_occurrence
+    # Nothing generated yet: the pointer still sits on the start date, so a new
+    # start date (earlier or later) is where the schedule begins, as on creation.
+    nothing_generated = previous_next_occurrence == recurring.start_date
 
     if unsplitting:
         await category_line_service.replace_template_lines(session, recurring, lines_payload)
@@ -445,7 +448,7 @@ async def update_recurring_transaction(
             recurring.start_date,
             recurring.frequency,
             intended_day=recurring.day_of_month or recurring.start_date.day,
-            floor=previous_next_occurrence,
+            floor=recurring.start_date if nothing_generated else previous_next_occurrence,
         )
 
     if (recurring.amount, recurring.currency) != (old_amount, old_currency):

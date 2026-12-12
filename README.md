@@ -100,6 +100,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-12 · [#134](https://github.com/caioamral/securo/pull/134) · Recurring: start date editable through the assistant.** The assistant can now change a recurring transaction's start date (a yearly bill keeps its day and month there). While nothing has been generated yet, the next occurrence follows the new date, earlier or later; before, moving a yearly bill's date back skipped a whole year.
+
 **2026-12-12 · [#133](https://github.com/caioamral/securo/pull/133) · Closing the month: a row per side for a category with money in and out apart.** A category that keeps what comes in and what goes out apart now shows in the month close with a row to pay and a row to receive, each with its own budget and actual, and the next month's budget is saved on that side; what is received stays out of the planned total. Before, such a category was missing from the close, and a value sent for it through the assistant wrote a budget no other screen read (ADR 0118).
 
 **2026-12-12 · [#132](https://github.com/caioamral/securo/pull/132) · Budget vs. actual: a pending card charge is not done yet.** In the opened category, a card subscription whose charge for the month is still pending on the open bill no longer shows as done while the actual, which counts posted charges only, shows nothing; it stays upcoming on the charge's date until the bank posts it.
