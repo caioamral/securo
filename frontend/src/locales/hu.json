@@ -6213,6 +6213,7 @@
     "nextHint": "A mostani költségvetéssel kitöltve, a fenti döntésekkel együtt. A módosított sorok ki vannak emelve.",
     "nextEmpty": "Még egy kategóriának sincs költségvetése.",
     "lastMonthLine": "{{month}}: tervezett {{planned}} · elköltve {{actual}}",
+    "lastMonthLineInflow": "{{month}}: tervezett {{planned}} · beérkezett {{actual}}",
     "accounts": "Számlák",
     "card": "Kártya",
     "accountsOf": "{{category}} a számlákról",

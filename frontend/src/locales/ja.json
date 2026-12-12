@@ -6213,6 +6213,7 @@
     "nextHint": "現在の予算に上の決定を反映して入力済み。変更した行は強調表示されます。",
     "nextEmpty": "予算のあるカテゴリはまだありません。",
     "lastMonthLine": "{{month}}: 予算 {{planned}} · 支出 {{actual}}",
+    "lastMonthLineInflow": "{{month}}: 予算 {{planned}} · 受取 {{actual}}",
     "accounts": "口座",
     "card": "カード",
     "accountsOf": "{{category}}（口座）",

@@ -6215,6 +6215,7 @@
     "nextHint": "Ingevuld met het huidige budget, met de keuzes hierboven. Gewijzigde rijen zijn gemarkeerd.",
     "nextEmpty": "Nog geen categorie heeft een budget.",
     "lastMonthLine": "in {{month}}: gebudgetteerd {{planned}} · uitgegeven {{actual}}",
+    "lastMonthLineInflow": "in {{month}}: gebudgetteerd {{planned}} · ontvangen {{actual}}",
     "accounts": "Rekeningen",
     "card": "Kaart",
     "accountsOf": "{{category}} van de rekeningen",

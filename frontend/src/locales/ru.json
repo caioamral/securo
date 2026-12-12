@@ -6306,6 +6306,7 @@
     "nextHint": "Заполнено текущим бюджетом с учётом решений выше. Изменённые строки выделены.",
     "nextEmpty": "Ни у одной категории ещё нет бюджета.",
     "lastMonthLine": "в {{month}}: план {{planned}} · потрачено {{actual}}",
+    "lastMonthLineInflow": "в {{month}}: план {{planned}} · получено {{actual}}",
     "accounts": "Счета",
     "card": "Карта",
     "accountsOf": "{{category}} со счетов",

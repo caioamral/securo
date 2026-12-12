@@ -6239,6 +6239,7 @@
     "nextHint": "Compilato con il budget attuale, già con le decisioni sopra. Le righe modificate sono evidenziate.",
     "nextEmpty": "Nessuna categoria ha ancora un budget.",
     "lastMonthLine": "a {{month}}: previsto {{planned}} · speso {{actual}}",
+    "lastMonthLineInflow": "a {{month}}: previsto {{planned}} · ricevuto {{actual}}",
     "accounts": "Conti",
     "card": "Carta",
     "accountsOf": "{{category}} dai conti",

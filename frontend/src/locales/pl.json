@@ -6395,6 +6395,7 @@
     "nextHint": "Wypełniony obecnym budżetem, z decyzjami powyżej. Zmienione wiersze są wyróżnione.",
     "nextEmpty": "Żadna kategoria nie ma jeszcze budżetu.",
     "lastMonthLine": "w {{month}}: zaplanowano {{planned}} · wydano {{actual}}",
+    "lastMonthLineInflow": "w {{month}}: zaplanowano {{planned}} · otrzymano {{actual}}",
     "accounts": "Konta",
     "card": "Karta",
     "accountsOf": "{{category}} z kont",

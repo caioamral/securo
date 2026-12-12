@@ -6213,6 +6213,7 @@
     "nextHint": "Filled in with what the budget resolves to now, with the decisions above. Changed rows are highlighted.",
     "nextEmpty": "No category has a budget yet.",
     "lastMonthLine": "in {{month}}: budgeted {{planned}} · spent {{actual}}",
+    "lastMonthLineInflow": "in {{month}}: budgeted {{planned}} · received {{actual}}",
     "accounts": "Accounts",
     "card": "Card",
     "accountsOf": "{{category}} from the accounts",

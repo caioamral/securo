@@ -153,6 +153,9 @@ describe('MonthClosePage', () => {
     const toPay = screen.getByLabelText('Shay · to pay from the accounts')
     expect(toPay).toHaveValue('900')
     expect(screen.getByLabelText('Shay · to receive from the accounts')).toHaveValue('600')
+    // What came in is read as received, not spent.
+    expect(screen.getByText('in November 2026: budgeted $600.00 · received $600.00')).toBeInTheDocument()
+    expect(screen.getByText('in November 2026: budgeted $900.00 · spent $800.00')).toBeInTheDocument()
     await user.clear(toPay)
     await user.type(toPay, '700')
     await user.click(screen.getByRole('button', { name: /Save the .* budget and close/ }))
