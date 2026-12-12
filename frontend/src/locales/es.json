@@ -5683,6 +5683,22 @@
       "category_suggestions": {
         "label": "Categorías sugeridas por el agente",
         "hint": "El agente sugirió categorías para transacciones que ninguna regla cubrió."
+      },
+      "bill_due": {
+        "label": "Pagos próximos",
+        "hint": "Un pago recurrente o una factura de tarjeta vence en los próximos 3 días."
+      },
+      "large_transaction": {
+        "label": "Gastos altos",
+        "hint": "Llegó un gasto entre los mayores de los últimos 90 días."
+      },
+      "month_close_pending": {
+        "label": "Mes por cerrar",
+        "hint": "El mes terminó y espera su cierre."
+      },
+      "budget_missing": {
+        "label": "Presupuesto del próximo mes",
+        "hint": "El mes está terminando y el próximo aún no tiene presupuesto."
       }
     },
     "group": {
@@ -5703,6 +5719,24 @@
     },
     "routine": {
       "detail": "Rutina: {{name}}"
+    },
+    "billDue": {
+      "title": "{{name}} vence el {{date}}",
+      "detail": "{{amount}} por pagar.",
+      "cardTitle": "La factura de {{name}} vence el {{date}}",
+      "cardDetail": "La factura suma {{amount}}."
+    },
+    "largeTransaction": {
+      "title": "Gasto alto: {{amount}} en {{name}}",
+      "detail": "El {{date}}, entre tus mayores gastos de los últimos 90 días."
+    },
+    "monthClose": {
+      "title": "Hora de cerrar {{month}}",
+      "detail": "Compara el mes con su presupuesto y prepara el siguiente."
+    },
+    "budgetMissing": {
+      "title": "{{month}} aún no tiene presupuesto",
+      "detail": "Prepáralo para que el mes empiece con un plan."
     }
   },
   "accessLog": {

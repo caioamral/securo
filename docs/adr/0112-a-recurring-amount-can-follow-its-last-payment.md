@@ -1,4 +1,4 @@
-# 0111. A recurring amount can follow its last payment
+# 0112. A recurring amount can follow its last payment
 
 - Status: Accepted
 - Date: 2026-12-12

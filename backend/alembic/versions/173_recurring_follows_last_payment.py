@@ -1,4 +1,4 @@
-"""recurring follows last payment: a bill whose amount follows its last payment (ADR 0111)
+"""recurring follows last payment: a bill whose amount follows its last payment (ADR 0112)
 
 Revision ID: 173
 Revises: 172

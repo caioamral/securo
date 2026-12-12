@@ -5668,6 +5668,22 @@
       "category_suggestions": {
         "label": "智能体建议的分类",
         "hint": "智能体为没有规则匹配的交易建议了分类。"
+      },
+      "bill_due": {
+        "label": "即将到期",
+        "hint": "一笔定期付款或信用卡账单将在 3 天内到期。"
+      },
+      "large_transaction": {
+        "label": "大额支出",
+        "hint": "出现了一笔过去 90 天中最大的支出之一。"
+      },
+      "month_close_pending": {
+        "label": "待结账月份",
+        "hint": "本月已结束，等待结账。"
+      },
+      "budget_missing": {
+        "label": "下月预算",
+        "hint": "本月即将结束，下个月还没有预算。"
       }
     },
     "group": {
@@ -5686,6 +5702,24 @@
     },
     "routine": {
       "detail": "例行任务：{{name}}"
+    },
+    "billDue": {
+      "title": "{{name}} 于 {{date}} 到期",
+      "detail": "待付 {{amount}}。",
+      "cardTitle": "{{name}} 账单于 {{date}} 到期",
+      "cardDetail": "账单金额为 {{amount}}。"
+    },
+    "largeTransaction": {
+      "title": "大额支出：{{name}} {{amount}}",
+      "detail": "{{date}}，属于过去 90 天中您最大的支出之一。"
+    },
+    "monthClose": {
+      "title": "该结账 {{month}} 了",
+      "detail": "将本月与预算比较，并制定下个月的预算。"
+    },
+    "budgetMissing": {
+      "title": "{{month}} 还没有预算",
+      "detail": "设置预算，让这个月有计划地开始。"
     }
   },
   "accessLog": {

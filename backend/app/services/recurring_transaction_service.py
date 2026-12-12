@@ -982,7 +982,7 @@ async def _generate_pending(
     return count
 
 
-# --- A bill whose amount follows its last payment (ADR 0111) -------------------
+# --- A bill whose amount follows its last payment (ADR 0112) -------------------
 
 #: Rows that are not a payment of the bill even when they carry its id.
 _NOT_A_PAYMENT_SOURCES = frozenset({"opening_balance"})

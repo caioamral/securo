@@ -5683,6 +5683,22 @@
       "category_suggestions": {
         "label": "Catégories suggérées par l'agent",
         "hint": "L'agent a suggéré des catégories pour des transactions qu'aucune règle n'a couvertes."
+      },
+      "bill_due": {
+        "label": "Échéances",
+        "hint": "Un paiement récurrent ou un relevé de carte arrive à échéance dans les 3 prochains jours."
+      },
+      "large_transaction": {
+        "label": "Dépenses importantes",
+        "hint": "Une dépense parmi vos plus importantes des 90 derniers jours est arrivée."
+      },
+      "month_close_pending": {
+        "label": "Mois à clôturer",
+        "hint": "Le mois est terminé et attend d'être clôturé."
+      },
+      "budget_missing": {
+        "label": "Budget du mois prochain",
+        "hint": "Le mois se termine et le suivant n'a pas encore de budget."
       }
     },
     "group": {
@@ -5703,6 +5719,24 @@
     },
     "routine": {
       "detail": "Routine : {{name}}"
+    },
+    "billDue": {
+      "title": "{{name}} arrive à échéance le {{date}}",
+      "detail": "{{amount}} à payer.",
+      "cardTitle": "Le relevé de {{name}} arrive à échéance le {{date}}",
+      "cardDetail": "Le relevé s'élève à {{amount}}."
+    },
+    "largeTransaction": {
+      "title": "Dépense importante : {{amount}} chez {{name}}",
+      "detail": "Le {{date}}, parmi vos plus grosses dépenses des 90 derniers jours."
+    },
+    "monthClose": {
+      "title": "Il est temps de clôturer {{month}}",
+      "detail": "Comparez le mois à son budget et préparez le suivant."
+    },
+    "budgetMissing": {
+      "title": "{{month}} n'a pas encore de budget",
+      "detail": "Préparez-le pour commencer le mois avec un plan."
     }
   },
   "accessLog": {

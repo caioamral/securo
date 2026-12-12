@@ -5668,6 +5668,22 @@
       "category_suggestions": {
         "label": "Az ügynök által javasolt kategóriák",
         "hint": "Az ügynök kategóriát javasolt olyan tranzakciókhoz, amelyekre egyik szabály sem illett."
+      },
+      "bill_due": {
+        "label": "Esedékes fizetések",
+        "hint": "Egy ismétlődő fizetés vagy kártyaszámla a következő 3 napban esedékes."
+      },
+      "large_transaction": {
+        "label": "Nagy kiadások",
+        "hint": "Az elmúlt 90 nap legnagyobb kiadásai közé tartozó tétel érkezett."
+      },
+      "month_close_pending": {
+        "label": "Lezárandó hónap",
+        "hint": "A hónap véget ért, és lezárásra vár."
+      },
+      "budget_missing": {
+        "label": "Következő havi költségvetés",
+        "hint": "A hónap a végéhez közeledik, és a következőnek még nincs költségvetése."
       }
     },
     "group": {
@@ -5686,6 +5702,24 @@
     },
     "routine": {
       "detail": "Rutin: {{name}}"
+    },
+    "billDue": {
+      "title": "{{name}} esedékes: {{date}}",
+      "detail": "Fizetendő: {{amount}}.",
+      "cardTitle": "{{name}} kártyaszámla esedékes: {{date}}",
+      "cardDetail": "A számla összege {{amount}}."
+    },
+    "largeTransaction": {
+      "title": "Nagy kiadás: {{amount}}, {{name}}",
+      "detail": "{{date}}, az elmúlt 90 nap legnagyobb kiadásai között."
+    },
+    "monthClose": {
+      "title": "Ideje lezárni: {{month}}",
+      "detail": "Hasonlítsa össze a hónapot a költségvetéssel, és tervezze meg a következőt."
+    },
+    "budgetMissing": {
+      "title": "{{month}} még nincs költségvetése",
+      "detail": "Állítsa be, hogy a hónap tervvel induljon."
     }
   },
   "accessLog": {

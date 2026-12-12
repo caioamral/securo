@@ -60,6 +60,12 @@ QUOTA_EXCESS: NotificationKind = "quota_excess"
 ACCOUNT_CLOSING: NotificationKind = "account_closing"
 AGENT_ROUTINE: NotificationKind = "agent_routine"
 RECURRING_DETECTED: NotificationKind = "recurring_detected"
+# Notices of ADR 0111: a bill coming due, a large expense, a month to close,
+# and next month without a budget.
+BILL_DUE: NotificationKind = "bill_due"
+LARGE_TRANSACTION: NotificationKind = "large_transaction"
+MONTH_CLOSE_PENDING: NotificationKind = "month_close_pending"
+BUDGET_MISSING: NotificationKind = "budget_missing"
 
 #: Kinds that only inform: told once, where it happens, and done once read.
 _EVENTS: tuple[NotificationKind, ...] = (
@@ -67,6 +73,7 @@ _EVENTS: tuple[NotificationKind, ...] = (
     GROUP_SETTLEMENT,
     AGENT_ROUTINE,
     RECURRING_DETECTED,
+    LARGE_TRANSACTION,
 )
 
 
@@ -102,6 +109,14 @@ _KINDS: dict[NotificationKind, _Kind] = {
     # Recurring records created from patterns in new transactions (ADR 0077):
     # whoever can delete one that isn't really recurring.
     RECURRING_DETECTED: _Kind(ModuleId.RECURRING),
+    # A recurring outflow or a card bill due in the next days (ADR 0111).
+    BILL_DUE: _Kind(),
+    # An expense among the largest of the last months, for whoever sees them.
+    LARGE_TRANSACTION: _Kind(ModuleId.TRANSACTIONS, writers=False),
+    # The month just over had a budget and is not closed yet (ADR 0086).
+    MONTH_CLOSE_PENDING: _Kind(ModuleId.BUDGETS),
+    # The month is ending and the next one has no budget.
+    BUDGET_MISSING: _Kind(ModuleId.BUDGETS),
 }
 
 #: Failures only the person can end; the others may pass on their own, so they
@@ -113,8 +128,21 @@ _RECURRING_GRACE = timedelta(days=2)
 #: A condition that still holds (or is back) asks again after this long. Not
 #: budgets: each threshold is told once a month.
 _REMIND_AFTER = timedelta(days=7)
-#: Budget kinds are told once a month, never reminded.
-_TOLD_ONCE_A_MONTH = (BUDGET_THRESHOLD,)
+#: Told once, never reminded: budget thresholds once a month, and the notices
+#: of ADR 0111, each about one date that passes on its own.
+_TOLD_ONCE_A_MONTH = (BUDGET_THRESHOLD, BILL_DUE, MONTH_CLOSE_PENDING, BUDGET_MISSING)
+#: How many days before its date a bill is told.
+_BILL_DUE_AHEAD = 3
+#: A large expense is one at least this share of the last 90 days' expenses
+#: stays under, once there are enough of them to say so.
+_LARGE_PERCENTILE = Decimal("0.98")
+_LARGE_HISTORY_DAYS = 90
+_LARGE_MIN_HISTORY = 20
+#: Only what arrived lately, and dated lately: an import of old statements is no news.
+_LARGE_ARRIVED_WITHIN = timedelta(days=3)
+_LARGE_DATED_WITHIN = timedelta(days=7)
+#: How many days before the month ends a missing budget is told.
+_BUDGET_MISSING_AHEAD = 7
 #: How long what is past stays on the page.
 _KEEP_RESOLVED = timedelta(days=90)
 
@@ -1180,6 +1208,202 @@ async def closing_changed(session: AsyncSession, user_id: uuid.UUID) -> None:
             await session.flush()
 
 
+# --- Notices of ADR 0111 ----------------------------------------------------
+
+
+async def _check_bills_due(session: AsyncSession, workspace: Workspace) -> None:
+    """Recurring outflows from an account, and card bills, due in the next days."""
+    from app.models.account import Account
+    from app.services.card_bill_report_service import build_card_bills
+    from app.services.fx_rate_service import stored_rates_only
+    from app.services.recurring_transaction_service import adjust_weekend_date
+
+    found: list[tuple[str, dict[str, Any]]] = []
+    if _has(workspace, BILL_DUE):
+        today = app_today()
+        until = today + timedelta(days=_BILL_DUE_AHEAD)
+        rows = (
+            await session.execute(
+                select(RecurringTransaction, Account.type)
+                .outerjoin(Account, Account.id == RecurringTransaction.account_id)
+                .where(
+                    RecurringTransaction.workspace_id == workspace.id,
+                    RecurringTransaction.is_active.is_(True),
+                    RecurringTransaction.type == "debit",
+                    # A weekend may move it a couple of days either way.
+                    RecurringTransaction.next_occurrence <= until + timedelta(days=3),
+                    RecurringTransaction.next_occurrence >= today - timedelta(days=3),
+                    or_(
+                        RecurringTransaction.end_date.is_(None),
+                        RecurringTransaction.next_occurrence <= RecurringTransaction.end_date,
+                    ),
+                )
+            )
+        ).all()
+        for bill, account_type in rows:
+            # On a card it is part of the card's bill, told below.
+            if account_type == "credit_card":
+                continue
+            due = adjust_weekend_date(bill.next_occurrence, bill.weekend_adjustment)
+            if not today <= due <= until:
+                continue
+            found.append(
+                (
+                    f"recurring:{bill.id}:{due.isoformat()}",
+                    {
+                        "source": "recurring",
+                        "recurring_id": str(bill.id),
+                        "name": bill.description,
+                        "date": due.isoformat(),
+                        "amount": str(abs(bill.amount).quantize(Decimal("0.01"))),
+                        "currency": bill.currency,
+                    },
+                )
+            )
+        with stored_rates_only():
+            cards = (await build_card_bills(session, workspace.id, reference_date=today)).cards
+        for card in cards:
+            for summary in card.bills:
+                total = summary.bank_total if summary.bank_total is not None else summary.projected_total
+                if not today <= summary.due_date <= until or total <= 0:
+                    continue
+                found.append(
+                    (
+                        f"card:{card.account_id}:{summary.due_date.isoformat()}",
+                        {
+                            "source": "card",
+                            "account_id": str(card.account_id),
+                            "name": card.name,
+                            "date": summary.due_date.isoformat(),
+                            "amount": str(total.quantize(Decimal("0.01"))),
+                            "currency": card.currency,
+                        },
+                    )
+                )
+    await _tell(session, workspace, BILL_DUE, found)
+
+
+def _percentile(values: list[Decimal], share: Decimal) -> Decimal:
+    ordered = sorted(values)
+    index = int((len(ordered) - 1) * share)
+    return ordered[index]
+
+
+async def _check_large_transactions(session: AsyncSession, workspace: Workspace) -> None:
+    """Expenses just arrived that are among the largest of the last 90 days.
+
+    Told once, as news: each stays until read, whatever comes after."""
+    from app.services._query_filters import counts_as_pnl
+
+    if not _has(workspace, LARGE_TRANSACTION):
+        return
+    today = app_today()
+    size = func.abs(func.coalesce(Transaction.amount_primary, Transaction.amount))
+    expense = [
+        Transaction.workspace_id == workspace.id,
+        Transaction.type == "debit",
+        Transaction.source != "opening_balance",
+        counts_as_pnl(Transaction.category_id),
+    ]
+    history = [
+        Decimal(value)
+        for value in (
+            await session.scalars(
+                select(size).where(
+                    *expense,
+                    Transaction.date >= today - timedelta(days=_LARGE_HISTORY_DAYS),
+                    Transaction.date <= today,
+                )
+            )
+        ).all()
+        if value is not None
+    ]
+    if len(history) < _LARGE_MIN_HISTORY:
+        return
+    limit = _percentile(history, _LARGE_PERCENTILE)
+    if limit <= 0:
+        return
+    arrived = (
+        await session.execute(
+            select(Transaction).where(
+                *expense,
+                Transaction.created_at >= _now() - _LARGE_ARRIVED_WITHIN,
+                Transaction.date >= today - _LARGE_DATED_WITHIN,
+                size >= limit,
+            )
+        )
+    ).scalars().all()
+    if not arrived:
+        return
+    recipients = await _recipients(session, workspace.id, LARGE_TRANSACTION)
+    known = set(
+        (
+            await session.execute(
+                select(Notification.user_id, Notification.dedup_key).where(
+                    Notification.workspace_id == workspace.id, Notification.kind == LARGE_TRANSACTION
+                )
+            )
+        ).all()
+    )
+    now = _now()
+    for tx in arrived:
+        key = f"{LARGE_TRANSACTION}:{tx.id}"
+        data = {
+            "transaction_id": str(tx.id),
+            "name": tx.description,
+            "date": tx.date.isoformat(),
+            "amount": str(abs(tx.amount).quantize(Decimal("0.01"))),
+            "currency": tx.currency,
+        }
+        for user_id in recipients:
+            if (user_id, key) in known:
+                continue
+            try:
+                async with session.begin_nested():
+                    row = Notification(
+                        workspace_id=workspace.id,
+                        user_id=user_id,
+                        kind=LARGE_TRANSACTION,
+                        dedup_key=key,
+                        data=data,
+                        created_at=now,
+                    )
+                    await _raise(session, row, now)
+            except IntegrityError:
+                logger.debug("Notification %s already exists", key)
+
+
+async def _check_month_close(session: AsyncSession, workspace: Workspace) -> None:
+    """The month just over had a budget and is waiting to be closed (ADR 0086)."""
+    from app.services.month_close_service import pending_month
+
+    found: list[tuple[str, dict[str, Any]]] = []
+    if _has(workspace, MONTH_CLOSE_PENDING):
+        month = (await pending_month(session, workspace.id)).month
+        if month is not None:
+            found.append((month.isoformat(), {"month": month.isoformat()}))
+    await _tell(session, workspace, MONTH_CLOSE_PENDING, found)
+
+
+async def _check_budget_missing(session: AsyncSession, workspace: Workspace) -> None:
+    """In the last days of a month with a budget, the next month has none yet."""
+    from app.services import budget_service
+    from app.services.loan_schedule import add_months
+
+    found: list[tuple[str, dict[str, Any]]] = []
+    if _has(workspace, BUDGET_MISSING):
+        today = app_today()
+        month = today.replace(day=1)
+        following = add_months(month, 1)
+        if today >= following - timedelta(days=_BUDGET_MISSING_AHEAD):
+            current = await budget_service.resolved_budgets(session, workspace.id, month)
+            if any(b.amount > 0 for b in current.values()):
+                upcoming = await budget_service.resolved_budgets(session, workspace.id, following)
+                if not any(b.amount > 0 for b in upcoming.values()):
+                    found.append((following.isoformat(), {"month": following.isoformat()}))
+    await _tell(session, workspace, BUDGET_MISSING, found)
+
+
 # --- Scheduled --------------------------------------------------------------
 
 _CHECKS = (
@@ -1194,6 +1418,10 @@ _CHECKS = (
     _check_backups,
     _check_quota,
     _check_closing,
+    _check_bills_due,
+    _check_large_transactions,
+    _check_month_close,
+    _check_budget_missing,
 )
 
 

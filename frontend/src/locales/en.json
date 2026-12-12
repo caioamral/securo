@@ -5668,6 +5668,22 @@
       "category_suggestions": {
         "label": "Categories suggested by the agent",
         "hint": "The agent suggested categories for transactions no rule matched."
+      },
+      "bill_due": {
+        "label": "Bills due",
+        "hint": "A recurring bill or a card bill is due in the next 3 days."
+      },
+      "large_transaction": {
+        "label": "Large expenses",
+        "hint": "An expense among your largest of the last 90 days arrived."
+      },
+      "month_close_pending": {
+        "label": "Month to close",
+        "hint": "The month is over and waiting to be closed."
+      },
+      "budget_missing": {
+        "label": "Next month's budget",
+        "hint": "The month is ending and the next one has no budget yet."
       }
     },
     "group": {
@@ -5686,6 +5702,24 @@
     },
     "routine": {
       "detail": "Routine: {{name}}"
+    },
+    "billDue": {
+      "title": "{{name}} is due on {{date}}",
+      "detail": "{{amount}} to pay.",
+      "cardTitle": "{{name}} bill is due on {{date}}",
+      "cardDetail": "The bill comes to {{amount}}."
+    },
+    "largeTransaction": {
+      "title": "Large expense: {{amount}} at {{name}}",
+      "detail": "On {{date}}, among your largest expenses of the last 90 days."
+    },
+    "monthClose": {
+      "title": "Time to close {{month}}",
+      "detail": "Compare the month with its budget and set up the next one."
+    },
+    "budgetMissing": {
+      "title": "{{month}} has no budget yet",
+      "detail": "Set it up so the month starts with a plan."
     }
   },
   "accessLog": {

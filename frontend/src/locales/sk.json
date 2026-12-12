@@ -5864,6 +5864,22 @@
       "category_suggestions": {
         "label": "Kategórie navrhnuté agentom",
         "hint": "Agent navrhol kategórie pre transakcie, ktoré nezachytilo žiadne pravidlo."
+      },
+      "bill_due": {
+        "label": "Splatné platby",
+        "hint": "Opakovaná platba alebo vyúčtovanie karty je splatné počas 3 dní."
+      },
+      "large_transaction": {
+        "label": "Vysoké výdavky",
+        "hint": "Prišiel výdavok medzi vašimi najväčšími za posledných 90 dní."
+      },
+      "month_close_pending": {
+        "label": "Mesiac na uzavretie",
+        "hint": "Mesiac skončil a čaká na uzavretie."
+      },
+      "budget_missing": {
+        "label": "Rozpočet na ďalší mesiac",
+        "hint": "Mesiac sa končí a ďalší ešte nemá rozpočet."
       }
     },
     "group": {
@@ -5886,6 +5902,24 @@
     },
     "routine": {
       "detail": "Rutina: {{name}}"
+    },
+    "billDue": {
+      "title": "{{name}} je splatné {{date}}",
+      "detail": "Na zaplatenie {{amount}}.",
+      "cardTitle": "Vyúčtovanie {{name}} je splatné {{date}}",
+      "cardDetail": "Vyúčtovanie je {{amount}}."
+    },
+    "largeTransaction": {
+      "title": "Vysoký výdavok: {{amount}} u {{name}}",
+      "detail": "{{date}}, medzi vašimi najväčšími výdavkami za posledných 90 dní."
+    },
+    "monthClose": {
+      "title": "Čas uzavrieť {{month}}",
+      "detail": "Porovnajte mesiac s rozpočtom a pripravte ďalší."
+    },
+    "budgetMissing": {
+      "title": "{{month}} ešte nemá rozpočet",
+      "detail": "Pripravte ho, nech mesiac začne s plánom."
     }
   },
   "accessLog": {

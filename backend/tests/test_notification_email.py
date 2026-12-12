@@ -102,6 +102,37 @@ async def test_a_late_bill_and_an_overdue_invoice_link_where_they_are_fixed(rese
     assert f"https://app.example.com/invoices/{invoice_id}" in invoice.text
 
 
+async def test_the_notices_of_adr_0111_have_their_own_texts_and_links(resend_on):
+    card = compose(
+        _message(
+            "bill_due",
+            {"source": "card", "account_id": "a1", "name": "Nubank", "date": "2026-12-14", "amount": "1800", "currency": "BRL"},
+        )
+    )
+    assert card.subject == "Securo: Fatura do Nubank vence em 14/12/2026"
+    assert "R$ 1.800,00" in card.text and "https://app.example.com/accounts/a1" in card.text
+    bill = compose(
+        _message(
+            "bill_due",
+            {"source": "recurring", "recurring_id": "r", "name": "Aluguel", "date": "2026-12-15", "amount": "2500", "currency": "BRL"},
+        )
+    )
+    assert bill.subject == "Securo: Aluguel vence em 15/12/2026" and "https://app.example.com/recurring" in bill.text
+    large = compose(
+        _message(
+            "large_transaction",
+            {"transaction_id": "t", "name": "Loja", "date": "2026-12-11", "amount": "3200", "currency": "BRL"},
+        )
+    )
+    assert large.subject == "Securo: Gasto alto: R$ 3.200,00 em Loja"
+    close = compose(_message("month_close_pending", {"month": "2026-11-01"}))
+    assert close.subject == "Securo: Hora de fechar 11/2026"
+    assert "https://app.example.com/budgets/close/2026-11" in close.text
+    missing = compose(_message("budget_missing", {"month": "2027-01-01"}, locale="en"))
+    assert missing.subject == "Securo: No budget for 2027-01 yet"
+    assert "https://app.example.com/budgets?month=2027-01" in missing.text
+
+
 async def test_a_kind_without_its_own_text_still_says_something(resend_on):
     email = compose(_message("quota_excess", {"counters": []}, locale=None))
     assert email.subject == "Securo: You have a new notification"
