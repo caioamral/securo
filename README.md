@@ -100,6 +100,12 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-12 · [#128](https://github.com/caioamral/securo/pull/128) · Pull requests: só testes relevantes e tangentes.** Por tarefa, os agentes rodam só os testes do que mudou e os que mostram o mesmo número por outro caminho (relatórios, painel, MCP), e dizem quais. A suíte inteira fica para o CI e para a revisão diária na `main`.
+
+**2026-12-12 · [#127](https://github.com/caioamral/securo/pull/127) · Pull requests: label `skip`.** Quem abre uma pull request só de documentação passa a pôr o label `skip` nela. A revisão diária a ignora e ela não precisa de deploy.
+
+**2026-12-12 · [#126](https://github.com/caioamral/securo/pull/126) · Pull requests: testes rodados e label `validada`.** Toda pull request passa a dizer, em "Testes rodados", se rodou a suíte inteira do backend, a do frontend, lint e tipos, e o que mais rodou; quando foi só parte, lista exatamente quais. As já validadas ganham o label `validada`, para a revisão diária não repetir o trabalho.
+
 **2026-12-12 · [#124](https://github.com/caioamral/securo/pull/124) · QA de números: gatilhos no AGENTS.md.** A regra que manda comparar os números antes e depois agora lista quais mudanças a ativam (filtros de receita e despesa, serviços de relatório, saldo, fatura e previsão, câmbio, período e fuso, categorização, migrations de dados), para que quem lê só o AGENTS.md saiba quando rodar. Nada muda no app.
 
 **2026-12-12 · [#123](https://github.com/caioamral/securo/pull/123) · QA de números antes/depois.** Mudanças que podem alterar valores mostrados pelo app passam a ser medidas na main e na branch com um mundo fixo (`demo` e `edge`): o relatório lista cada número, linha, classificação, período e campo que mudou, e cada diferença precisa ser explicada na pull request. Nada muda na interface; é ferramenta de desenvolvimento (skill `qa-numeros`, ADR 0116).
