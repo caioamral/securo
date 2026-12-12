@@ -361,8 +361,24 @@ def test_starting_with_the_cache_on_says_so_in_the_log(monkeypatch, caplog):
 
     monkeypatch.setattr(view_cache, "_installed", False)
     monkeypatch.setattr(sa_event, "listen", lambda *a, **k: None)  # leave the real sessions alone
-    with caplog.at_level("INFO", logger=view_cache.logger.name):
+    with caplog.at_level("INFO", logger="uvicorn.error"):
         view_cache.install()
         view_cache.install()  # a second call says nothing more
 
     assert [r.getMessage() for r in caplog.records].count("view cache: on (answers kept until a commit changes the data)") == 1
+
+
+def test_the_start_up_line_reaches_the_output_uvicorn_writes(monkeypatch, capsys):
+    """The app sets no log level, so only uvicorn's own logger prints at INFO."""
+    import logging
+    import logging.config
+
+    from sqlalchemy import event as sa_event
+    from uvicorn.config import LOGGING_CONFIG
+
+    monkeypatch.setattr(view_cache, "_installed", False)
+    monkeypatch.setattr(sa_event, "listen", lambda *a, **k: None)
+    logging.config.dictConfig(LOGGING_CONFIG)  # what uvicorn does at start
+    view_cache.install()
+
+    assert "view cache: on" in capsys.readouterr().err
