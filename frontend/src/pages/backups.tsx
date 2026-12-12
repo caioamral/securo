@@ -54,6 +54,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 
 const CONTENT_OPTIONS: BackupContent[] = ['both', 'configuration', 'data']
 const RESTORE_MODES: BackupRestoreMode[] = ['new_workspace', 'current_workspace']
@@ -584,9 +585,9 @@ export default function BackupPage() {
         </CardHeader>
         <CardContent className="space-y-2 px-4 pb-4">
           {backupsQuery.isLoading ? (
-            <div className="flex min-h-20 items-center justify-center rounded-lg border border-dashed bg-muted/10 px-4 py-5 text-center text-sm text-muted-foreground">
-              {t('common.loading')}
-            </div>
+            <LoadingRegion testId="backups-skeleton" className="rounded-lg border border-border">
+              <SkeletonRows rows={3} icon={false} rowClassName="px-4 py-3" />
+            </LoadingRegion>
           ) : backupsQuery.isError ? (
             <div className="flex min-h-20 flex-col items-center justify-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-5 text-center text-sm text-destructive">
               <span>{t('backup.listError')}</span>

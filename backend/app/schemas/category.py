@@ -1,6 +1,6 @@
 import re
 import uuid
-from typing import Annotated, Optional
+from typing import Annotated, Literal, Optional
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
@@ -36,6 +36,7 @@ class CategoryCreate(CategoryBase):
     group_id: Optional[uuid.UUID] = None
     treat_as_transfer: bool = False
     is_ignored: bool = False
+    separate_directions: bool = False
 
 
 class CategoryUpdate(BaseModel):
@@ -49,6 +50,10 @@ class CategoryUpdate(BaseModel):
     treat_as_transfer: bool = False
     is_ignored: bool = False
     is_hidden: bool = False
+    separate_directions: bool = False
+    # Turning `separate_directions` on: the side the category's budgets
+    # already plan (ADR 0107). Needed when it has any.
+    existing_budgets_direction: Optional[Literal["inflow", "outflow"]] = None
 
 
 class CategoryRead(CategoryBase):
@@ -59,6 +64,7 @@ class CategoryRead(CategoryBase):
     is_hidden: bool = False
     treat_as_transfer: bool = False
     is_ignored: bool = False
+    separate_directions: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 

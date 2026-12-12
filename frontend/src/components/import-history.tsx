@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { History, Trash2 } from 'lucide-react'
 
 import { importLogs as importLogsApi } from '@/lib/api'
+import { LoadingRegion, SkeletonTable } from '@/components/loading-skeleton'
 import { extractApiError } from '@/lib/api-errors'
 import { invalidateFinancialQueries } from '@/lib/invalidate-queries'
 import { formatCurrency } from '@/lib/format'
@@ -44,7 +45,7 @@ export function ImportHistory({ entity }: ImportHistoryProps) {
   const userCurrency = user?.preferences?.currency_display ?? 'USD'
   const [deleteTarget, setDeleteTarget] = useState<ImportLog | null>(null)
 
-  const { data: logs = [] } = useQuery({
+  const { data: logs = [], isPending } = useQuery({
     queryKey: ['import-logs'],
     queryFn: importLogsApi.list,
   })
@@ -74,7 +75,11 @@ export function ImportHistory({ entity }: ImportHistoryProps) {
         <h2 className="text-lg font-semibold text-foreground">{t('import.history')}</h2>
       </div>
 
-      {rows.length === 0 ? (
+      {isPending ? (
+        <LoadingRegion testId="import-history-skeleton" className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+          <SkeletonTable columns={['w-24', 'w-1/3', 'w-12 hidden lg:block', 'w-20 hidden md:block', 'w-10']} rows={4} />
+        </LoadingRegion>
+      ) : rows.length === 0 ? (
         <div className="rounded-xl border border-border bg-card p-8 text-center text-muted-foreground">
           {t('import.noHistory')}
         </div>

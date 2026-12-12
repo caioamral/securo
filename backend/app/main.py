@@ -286,6 +286,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# The public demo (ADR 0101): its sessions reach only the routes the guard
+# lists. Added before CORS so its refusals still carry the CORS headers.
+if settings.demo_enabled:
+    from app.core.demo_guard import DemoGuardMiddleware
+
+    app.add_middleware(DemoGuardMiddleware)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_url],
@@ -426,6 +433,12 @@ app.include_router(access_log_router)
 app.include_router(info_router)
 app.include_router(onboarding_router)
 
+# The public demo's door (ADR 0101), only with DEMO_ENABLED on.
+if settings.demo_enabled:
+    from app.api.demo import router as demo_router
+
+    app.include_router(demo_router)
+
 # Pluggy's webhook (issue #2210): only an instance with a signing secret from
 # a licensed Pluggy account has it. Empty, nothing is imported or mounted and
 # connections sync on the hourly schedule alone (ADR 0004).
@@ -434,7 +447,7 @@ if settings.pluggy_webhook_enabled:
 
     app.include_router(webhooks_router)
 
-# A workspace's own bank provider credentials (ADR 0100): off by default,
+# A workspace's own bank provider credentials (ADR 0109): off by default,
 # never on a managed instance; off, nothing is imported or mounted.
 if settings.workspace_bank_credentials_enabled:
     from app.api.workspace_bank_credentials import router as workspace_bank_credentials_router

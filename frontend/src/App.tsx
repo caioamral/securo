@@ -20,6 +20,7 @@ import { lazyWithPreload } from '@/lib/lazy-with-preload'
 
 const SetupPage = lazy(() => import('@/pages/setup'))
 const LoginPage = lazy(() => import('@/pages/login'))
+const DemoPage = lazy(() => import('@/pages/demo'))
 const RegisterPage = lazy(() => import('@/pages/register'))
 const ForgotPasswordPage = lazy(() => import('@/pages/forgot-password'))
 const ResetPasswordPage = lazy(() => import('@/pages/reset-password'))
@@ -41,6 +42,7 @@ const CategoriesPage = lazy(() => import('@/pages/categories'))
 const PeoplePage = lazy(() => import('@/pages/people'))
 const CollectionsPage = lazy(() => import('@/pages/collections'))
 const BudgetsPage = lazy(() => import('@/pages/budgets'))
+const OnboardingTrailPage = lazy(() => import('@/pages/onboarding-trail'))
 const MonthClosePage = lazy(() => import('@/pages/month-close'))
 const RecurringPage = lazy(() => import('@/pages/recurring'))
 const GoalsPage = lazy(() => import('@/pages/goals'))
@@ -108,6 +110,8 @@ function App() {
               <Routes>
                 <Route path="/setup" element={<SetupPage />} />
                 <Route path="/login" element={<LoginPage />} />
+                {/* The public demo (ADR 0101): no sign-in, a throwaway account. */}
+                <Route path="/demo" element={<DemoPage />} />
                 <Route path="/auth/oidc/callback" element={<OIDCCallbackPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 {/* Password recovery: the link the email carries lands on
@@ -147,6 +151,7 @@ function App() {
                   <Route path="/rules" element={<ModuleRoute module="rules"><RulesPage /></ModuleRoute>} />
                   <Route path="/categories" element={<ModuleRoute module="categories"><CategoriesPage /></ModuleRoute>} />
                   <Route path="/collections" element={<CollectionsPage />} />
+                  <Route path="/comecar/:step?" element={<OnboardingTrailPage />} />
                   <Route path="/budgets" element={<ModuleRoute module="budgets"><BudgetsPage /></ModuleRoute>} />
                   <Route path="/budgets/close/:month" element={<ModuleRoute module="budgets"><MonthClosePage /></ModuleRoute>} />
                   <Route path="/goals" element={<ModuleRoute module="goals"><GoalsPage /></ModuleRoute>} />

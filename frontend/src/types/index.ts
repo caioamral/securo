@@ -21,6 +21,8 @@ export interface User {
   closing_on?: string | null
   /** The operator of a managed instance opened this account, so it is the one that pays for it. */
   is_account_holder?: boolean
+  /** A visitor of the public demo (ADR 0104): the shell hides what such an account can't reach. */
+  is_demo?: boolean
 }
 
 export interface AdminUser {
@@ -245,6 +247,46 @@ export interface GettingStartedProgress {
   budget: boolean
   goal: boolean
   shared: boolean
+  /** The guided trail (ADR 0104): an asset, the steps that leave no row. */
+  assets?: boolean
+  rules_reviewed?: boolean
+  insight_seen?: boolean
+  trail_dismissed?: boolean
+}
+
+/** The rules step of the guided trail: what the rules did and what is left. */
+export interface TrailUncategorized {
+  total: number
+  categorized: number
+  active_rules: number
+  top_categories: { category_id: string; name: string; count: number }[]
+  groups: {
+    label: string
+    pattern: string
+    sample: string
+    count: number
+    total: string
+    suggested_category_id: string | null
+  }[]
+}
+
+/** The budget step of the guided trail. */
+export interface TrailBudget {
+  month: string
+  months_analyzed: number
+  average_income: string | null
+  lines: {
+    category_id: string
+    name: string
+    icon: string
+    color: string
+    suggested: string
+    card_share: string
+    accounts_amount: string
+    card_amount: string
+    flexible: boolean
+    existing_budget: boolean
+  }[]
 }
 
 export interface UserPreferences {
@@ -283,7 +325,12 @@ export interface Category {
   is_hidden: boolean
   treat_as_transfer: boolean
   is_ignored: boolean
+  /** What comes in and what goes out are shown apart, each with its own budget (ADR 0107). */
+  separate_directions?: boolean
 }
+
+/** The side a budget plans: `auto` follows the category; `inflow`/`outflow` for a category with separate directions. */
+export type BudgetDirection = 'auto' | 'inflow' | 'outflow'
 
 /** Active rules that assign a category, used when retiring one. */
 export interface CategoryRuleUsage {
@@ -507,6 +554,11 @@ export interface Transaction {
   account_id: string | null
   category_id: string | null
   category: Category | null
+  /** Who filed the category (ADR 0100): a rule (named by
+   *  `category_rule_id`, null once deleted), the person or the fallback
+   *  agent. Null when not known. */
+  category_source?: 'rule' | 'manual' | 'agent' | null
+  category_rule_id?: string | null
   external_id: string | null
   description: string
   original_description: string | null
@@ -1389,7 +1441,7 @@ export interface DocumentAiStatus {
   max_pages: number
 }
 
-/** A workspace's own bank provider credentials (ADR 0100): status only, never a value. */
+/** A workspace's own bank provider credentials (ADR 0109): status only, never a value. */
 export interface WorkspaceBankCredential {
   name: string
   /** The workspace has every field of its own: new connections use them. */
@@ -1915,6 +1967,8 @@ export interface Budget {
   is_recurring: boolean
   /** The part of `amount` paid on a card (ADR 0080), in `currency`. */
   card_amount?: number | string
+  /** Which side it plans (ADR 0107). */
+  direction?: BudgetDirection
 }
 
 export interface BudgetVsActual {
@@ -1931,6 +1985,10 @@ export interface BudgetVsActual {
   projected_prev_month_amount: number
   percentage_used: number | null
   is_recurring: boolean
+  /** `auto`, or the side of a category with separate directions (ADR 0107). */
+  direction?: BudgetDirection
+  /** Money invested or back from investments (ADR 0107). */
+  investment?: boolean
 }
 
 export interface BudgetSuggestion {
@@ -1944,6 +2002,21 @@ export interface BudgetSuggestion {
   total_spent: string
   months_with_data: number
   existing_budget: boolean
+  /** Average of the spending that is not an installment. */
+  variable_amount: string
+  /** Installments due in the month, and the part of them charged on a card. */
+  installments_amount: string
+  installments_card_amount: string
+  installments_count: number
+  has_installment_history: boolean
+  /** Registered recurring transactions due in the month, and the part on a card. */
+  recurring_amount: string
+  recurring_card_amount: string
+  recurring_count: number
+  has_recurring_history: boolean
+  subscriptions_amount: string
+  subscriptions_count: number
+  has_subscription_history: boolean
 }
 
 export interface BudgetSuggestionResponse {
@@ -3522,6 +3595,10 @@ export interface BudgetReportLine {
   actual: string
   /** What the category usually comes to: the mean of the closed months before. */
   average?: string | null
+  /** One of the two lines of a category with separate directions (ADR 0107). */
+  separate_directions?: boolean
+  /** Money invested or back from investments, a section of its own (ADR 0107). */
+  investment?: boolean
 }
 
 export interface BudgetReportMonth {

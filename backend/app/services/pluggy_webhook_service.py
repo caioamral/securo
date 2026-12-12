@@ -149,7 +149,7 @@ def is_for_another_client(notification: Notification, settings: Settings) -> boo
     """A notification naming an application that isn't this instance's.
 
     Pluggy doesn't put `clientId` on every event, so only one that names
-    another application is refused. A workspace's own application (ADR 0100)
+    another application is refused. A workspace's own application (ADR 0109)
     is another one here: `work_for` checks it against each connection.
     """
     return notification.client_id is not None and notification.client_id != settings.pluggy_client_id
@@ -237,7 +237,7 @@ async def work_for(
 
     A notification that names its application is followed only for the
     connections that run on it: the instance's (`instance_client_id`), or the
-    workspace's own for a connection made on those (ADR 0100). Without
+    workspace's own for a connection made on those (ADR 0109). Without
     `instance_client_id` the caller already checked it against the instance.
     """
     if notification.item_id is None:

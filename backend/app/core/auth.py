@@ -119,6 +119,22 @@ def _requested_currency(user_update: schemas.BaseUserUpdate) -> Optional[str]:
     return preferences.get("currency_display", settings.default_currency)
 
 
+def _refuse_demo_account_change(user_update: schemas.BaseUserUpdate, user: User) -> None:
+    """A public demo's account (ADR 0101) keeps its address, password and
+    currency: it has no mailbox, nobody signs in to it again, and a currency
+    change would fetch quotes from outside."""
+    from fastapi import HTTPException
+
+    fields = user_update.model_dump(exclude_unset=True)
+    new_currency = _requested_currency(user_update)
+    if (
+        fields.get("email") is not None
+        or fields.get("password") is not None
+        or (new_currency is not None and new_currency != user.primary_currency)
+    ):
+        raise HTTPException(status_code=403, detail="This isn't available in the demo.")
+
+
 class UserManager(UUIDIDMixin, BaseUserManager[User, uuid.UUID]):
     reset_password_token_secret = settings.secret_key
     verification_token_secret = settings.secret_key
@@ -141,6 +157,8 @@ class UserManager(UUIDIDMixin, BaseUserManager[User, uuid.UUID]):
         safe: bool = False,
         request: Request | None = None,
     ) -> User:
+        if user.demo_expires_at is not None:
+            _refuse_demo_account_change(user_update, user)
         if user_update.password is not None:
             require_local_auth_enabled()
         # The owner choosing their own address ends any request an
@@ -380,7 +398,8 @@ class UserManager(UUIDIDMixin, BaseUserManager[User, uuid.UUID]):
         from app.services import admin_service, email_service
 
         settings = get_settings()
-        if not settings.email_enabled:
+        # A demo account has no mailbox behind its address (ADR 0101).
+        if not settings.email_enabled or user.demo_expires_at is not None:
             return
         # A stored null, number or list is not a language; keep the default
         # instead of crashing while composing (which only a known address
@@ -449,7 +468,7 @@ class UserManager(UUIDIDMixin, BaseUserManager[User, uuid.UUID]):
 
         # Create default categories and rules for the new user
         await create_default_categories(session, user.id, lang, workspace_id=workspace.id)
-        await create_default_rules(session, user.id, lang, workspace_id=workspace.id)
+        await create_default_rules(session, user.id, lang, workspace_id=workspace.id, install_packs=True)
 
 
 async def get_user_manager(user_db: SQLAlchemyUserDatabase = Depends(get_user_db)):
@@ -514,6 +533,19 @@ class SessionJWTStrategy(JWTStrategy[User, uuid.UUID]):
             PASSWORD_STAMP_CLAIM: stamp,
         }
         return generate_jwt(data, self.encode_key, self.lifetime_seconds, algorithm=self.algorithm)
+
+    def write_demo_token(self, user: User, lifetime_seconds: int) -> str:
+        """A public demo's session (ADR 0101): marked so `app.core.demo_guard`
+        holds it to the demo's routes, and lasting as long as the demo."""
+        from app.core.demo_guard import DEMO_CLAIM
+
+        data = {
+            "sub": str(user.id),
+            "aud": self.token_audience,
+            PASSWORD_STAMP_CLAIM: password_stamp(user),
+            DEMO_CLAIM: True,
+        }
+        return generate_jwt(data, self.encode_key, lifetime_seconds, algorithm=self.algorithm)
 
     async def read_token(
         self, token: Optional[str], user_manager: BaseUserManager[User, uuid.UUID]

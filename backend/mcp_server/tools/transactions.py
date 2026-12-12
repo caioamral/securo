@@ -284,12 +284,21 @@ async def list_transactions(
             "status": getattr(t, "status", None),
             "category_id": str(t.category_id) if t.category_id else None,
             "category_name": t.category.name if t.category else None,
+            # Who filed the category: a rule (with its id) or the person (ADR 0100).
+            "category_source": getattr(t, "category_source", None),
+            "category_rule_id": str(t.category_rule_id) if getattr(t, "category_rule_id", None) else None,
             "account_id": str(t.account_id) if t.account_id else None,
             "account_name": t.account.name if getattr(t, "account", None) else None,
             "payee_id": str(t.payee_id) if getattr(t, "payee_id", None) else None,
             "payee_name": t.payee_entity.name if t.payee_entity else None,
             "tags": getattr(t, "tags", None),
             "is_transfer": bool(getattr(t, "transfer_pair_id", None)),
+            # The recurring bill this row paid, set by the match at sync or by hand.
+            "recurring_transaction_id": (
+                str(t.recurring_transaction_id) if getattr(t, "recurring_transaction_id", None) else None
+            ),
+            # The asset this row pays into, or money back from (ADR 0090).
+            "asset_id": str(t.asset_id) if getattr(t, "asset_id", None) else None,
             "notes": getattr(t, "notes", None),
             "splits": _splits_summary(t),
             "category_lines": _category_lines_summary(t),

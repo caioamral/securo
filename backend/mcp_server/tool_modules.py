@@ -16,9 +16,15 @@ TOOL_MODULES: dict[str, ModuleId] = {
     "propose_create_budget": ModuleId.BUDGETS,
     "propose_update_budget": ModuleId.BUDGETS,
     "propose_delete_budget": ModuleId.BUDGETS,
+    "get_budget_report": ModuleId.BUDGETS,
+    "get_budget_category_detail": ModuleId.BUDGETS,
+    "get_budget_suggestions": ModuleId.BUDGETS,
+    "get_budget_rollover_summary": ModuleId.BUDGETS,
+    "get_month_close": ModuleId.BUDGETS,
     # Recurring
     "list_recurring_transactions": ModuleId.RECURRING,
     "get_recurring_subscriptions": ModuleId.RECURRING,
+    "get_card_recurring": ModuleId.RECURRING,
     "propose_create_recurring_transaction": ModuleId.RECURRING,
     "propose_update_recurring_transaction": ModuleId.RECURRING,
     "propose_cancel_recurring_transaction": ModuleId.RECURRING,
@@ -38,6 +44,8 @@ TOOL_MODULES: dict[str, ModuleId] = {
     "propose_update_rule": ModuleId.RULES,
     "propose_delete_rule": ModuleId.RULES,
     "propose_create_payee_rule": ModuleId.RULES,
+    "list_category_suggestions": ModuleId.RULES,
+    "propose_accept_category_suggestions": ModuleId.RULES,
     # Shared expense groups
     "list_groups": ModuleId.SPLIT_GROUPS,
     "get_group_balances": ModuleId.SPLIT_GROUPS,
@@ -45,4 +53,5 @@ TOOL_MODULES: dict[str, ModuleId] = {
     # Assets
     "list_assets": ModuleId.ASSETS,
     "list_asset_transactions": ModuleId.ASSETS,
+    "get_asset_contributions": ModuleId.ASSETS,
 }

@@ -1,4 +1,4 @@
-# 0100. A workspace can bring its own Pluggy application
+# 0109. A workspace can bring its own Pluggy application
 
 - Status: Accepted
 - Date: 2026-12-12

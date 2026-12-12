@@ -66,7 +66,7 @@ async def get_available_providers(
 
     Open to anyone, as before. For a signed-in member of a workspace, a
     provider the workspace brought its own credentials for counts as
-    configured too (ADR 0100).
+    configured too (ADR 0109).
 
     `managed` tells the connect dialog it speaks to a customer of a hosted
     instance, whose operator sets the providers up (ADR 0045).

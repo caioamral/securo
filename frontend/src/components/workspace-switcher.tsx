@@ -174,6 +174,9 @@ export function WorkspaceSwitcher({
   if (!current || !user) return null
 
   const hasMultipleWorkspaces = workspaces.length > 1
+  // A public demo's visitor (ADR 0101) manages nothing: no workspace, no
+  // account security, no administration. Appearance and language stay.
+  const isDemo = !!user.is_demo
   const roleLabel = current.role && ROLE_LABEL_KEY[current.role]
     ? t(ROLE_LABEL_KEY[current.role])
     : null
@@ -199,8 +202,8 @@ export function WorkspaceSwitcher({
             <div className={cn('flex-1 min-w-0', collapsed && 'lg:hidden')}>
               <p className="text-xs font-semibold truncate">{current.name}</p>
               <p className="text-[10px] text-sidebar-muted/70 truncate">
-                {user.email}
-                {roleLabel && (
+                {isDemo ? t('demo.accountLabel') : user.email}
+                {!isDemo && roleLabel && (
                   <span className="ms-1 uppercase tracking-wide">· {roleLabel}</span>
                 )}
               </p>
@@ -242,6 +245,8 @@ export function WorkspaceSwitcher({
           )}
 
           {/* Workspace actions */}
+          {!isDemo && (
+          <>
           <DropdownMenuItem
             onClick={() => navigate('/workspace/settings')}
             className="flex items-center gap-2"
@@ -262,6 +267,9 @@ export function WorkspaceSwitcher({
 
           <DropdownMenuSeparator />
 
+          </>
+          )}
+
           {/* Admin */}
           {user.is_superuser && (
             <DropdownMenuItem
@@ -274,6 +282,7 @@ export function WorkspaceSwitcher({
           )}
 
           {/* Account actions */}
+          {!isDemo && (
           <AccountSecurityItems
             managed={managedInstance}
             localAuthEnabled={localAuthEnabled}
@@ -284,7 +293,8 @@ export function WorkspaceSwitcher({
             onBackup={onBackup}
             onAccessLog={onAccessLog}
           />
-          {hasUsageLimits && (
+          )}
+          {!isDemo && hasUsageLimits && (
             <DropdownMenuItem
               onClick={onUsageLimits}
               className="flex items-center gap-2"
@@ -316,7 +326,7 @@ export function WorkspaceSwitcher({
           )}
 
           {/* Updates and the server docs are the self-hoster's business. */}
-          {!managedInstance && (
+          {!managedInstance && !isDemo && (
             <>
               <DropdownMenuItem
                 onClick={onUpdateAvailable}

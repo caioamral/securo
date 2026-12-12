@@ -11,6 +11,7 @@ import { recurring as recurringApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
 import { cn, upperFirst } from '@/lib/utils'
 import type { IncomeConsumption, IncomeConsumptionDriver, IncomeConsumptionMonth } from '@/types'
+import { LoadingRegion, SkeletonReport } from '@/components/loading-skeleton'
 
 type Money = (v: string | number | null | undefined) => string
 type MonthOf = (iso: string, opts?: Intl.DateTimeFormatOptions) => string
@@ -92,7 +93,11 @@ export function IncomeConsumptionView() {
       </div>
 
       {isLoading ? (
-        <div className="h-64 animate-pulse rounded-xl border border-border bg-card" />
+        (
+        <LoadingRegion testId="income-consumption-skeleton">
+          <SkeletonReport figures={3} chart rows={3} />
+        </LoadingRegion>
+      )
       ) : isError || !data ? (
         <p className="py-10 text-center text-sm text-muted-foreground">{t('reports.loadError')}</p>
       ) : !data.first_month ? (

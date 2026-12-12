@@ -129,7 +129,7 @@ async def update_provider(session: AsyncSession, provider: str, values: dict) ->
     return next(item for item in await provider_status(session) if item["name"] == provider)
 
 
-# --------------------------------------------------- a workspace's own (ADR 0100)
+# --------------------------------------------------- a workspace's own (ADR 0109)
 
 #: Providers a workspace may bring its own credentials for, and their fields.
 WORKSPACE_PROVIDER_FIELDS: dict[str, tuple[str, ...]] = {

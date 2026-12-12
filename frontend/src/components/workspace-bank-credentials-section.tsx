@@ -12,7 +12,7 @@ const PROVIDER = 'pluggy'
 const QUERY_KEY = ['workspace-bank-credentials']
 
 /**
- * The workspace's own Pluggy application (ADR 0100). New connections here are
+ * The workspace's own Pluggy application (ADR 0109). New connections here are
  * made on it, counted on its holder's Pluggy plan; connections made before
  * keep running on the application they were made on. Values are never read
  * back: the inputs only ever replace them.

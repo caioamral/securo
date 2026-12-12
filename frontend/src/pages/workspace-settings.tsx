@@ -722,7 +722,7 @@ export default function WorkspaceSettingsPage() {
 
       {voiceInputEnabled && canManage && <VoiceInputSettingsSection />}
 
-      {/* The workspace's own Pluggy application (ADR 0100): owners only. */}
+      {/* The workspace's own Pluggy application (ADR 0109): owners only. */}
       {workspaceBankCredentialsEnabled && canManage && <WorkspaceBankCredentialsSection canEdit={canEdit} />}
 
       {/* Danger zone — owners only. An account being closed can't archive

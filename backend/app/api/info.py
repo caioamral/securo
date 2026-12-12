@@ -47,8 +47,10 @@ async def get_app_info():
             # A hosted instance (ADR 0045): the shell hides what only a
             # self-hoster acts on, such as update checks and server docs.
             "managed": get_settings().managed_instance,
+            # The public demo (ADR 0101): the sign-in page offers it.
+            "demo": get_settings().demo_enabled,
             # A workspace's owner may give it its own Pluggy application
-            # (ADR 0100), in the workspace settings.
+            # (ADR 0109), in the workspace settings.
             "workspace_bank_credentials": get_settings().workspace_bank_credentials_enabled,
         },
     }

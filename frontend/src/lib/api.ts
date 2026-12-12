@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { DEMO_SESSION_KEY } from '@/lib/demo-session'
 import type { LayoutItem } from '@/lib/library'
 import { normalizeBudgetComparisonRows } from '@/lib/budget-settings-utils'
 import type { AxiosResponse } from 'axios'
@@ -83,6 +84,7 @@ import type {
   ProjectedTransaction,
   TransactionCalendarResponse,
   Budget,
+  BudgetDirection,
   BudgetVsActual,
   BudgetSuggestionResponse,
   Rule,
@@ -137,6 +139,8 @@ import type {
   GettingStartedProgress,
   OnboardingAnswers,
   OnboardingDiscovery,
+  TrailBudget,
+  TrailUncategorized,
   OnboardingState,
   SpendingByCategory,
   MonthlyTrend,
@@ -205,7 +209,8 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('token')
-      window.location.href = '/login'
+      // A demo that ran out (ADR 0104) starts again instead of asking for a sign-in.
+      window.location.href = localStorage.getItem(DEMO_SESSION_KEY) ? '/demo' : '/login'
     }
     return Promise.reject(error)
   }
@@ -517,7 +522,7 @@ export const categories = {
   },
   update: async (
     id: string,
-    category: Partial<Category>,
+    category: Partial<Category> & { existing_budgets_direction?: 'inflow' | 'outflow' },
     options?: { deactivateRules?: boolean },
   ): Promise<Category> => {
     const { data } = await api.patch(`/categories/${id}`, category, {
@@ -1661,8 +1666,8 @@ export const recurring = {
     return data
   },
   /** One category of the budget report opened: budget, expected recurring, transactions, past months. */
-  budgetReportCategory: async (categoryId: string, month?: string): Promise<BudgetReportCategoryDetail> => {
-    const { data } = await api.get(`/forecast/budget-report/categories/${categoryId}`, { params: { month } })
+  budgetReportCategory: async (categoryId: string, month?: string, direction?: 'inflow' | 'outflow'): Promise<BudgetReportCategoryDetail> => {
+    const { data } = await api.get(`/forecast/budget-report/categories/${categoryId}`, { params: { month, direction } })
     return data
   },
   /** Income against consumption for one month (the last closed one by default). */
@@ -1722,7 +1727,7 @@ export const budgets = {
     })
     return data
   },
-  create: async (budget: { category_id: string; amount: number; month: string; is_recurring?: boolean }): Promise<Budget> => {
+  create: async (budget: { category_id: string; amount: number; month: string; is_recurring?: boolean; direction?: BudgetDirection }): Promise<Budget> => {
     const { data } = await api.post('/budgets', budget)
     return data
   },
@@ -1744,7 +1749,7 @@ export const budgets = {
   createBatch: async (payload: {
     month: string
     is_recurring: boolean
-    items: { category_id: string; amount: number }[]
+    items: { category_id: string; amount: number; card_amount?: number }[]
   }): Promise<Budget[]> => {
     const { data } = await api.post('/budgets/batch', payload)
     return data
@@ -1823,6 +1828,11 @@ export const onboarding = {
     await api.post('/onboarding/skip')
   },
   discovery: async (): Promise<OnboardingDiscovery> => (await api.get('/onboarding/discovery')).data,
+  /** The guided trail (ADR 0104). */
+  trailUncategorized: async (): Promise<TrailUncategorized> => (await api.get('/onboarding/trail/uncategorized')).data,
+  trailBudget: async (): Promise<TrailBudget> => (await api.get('/onboarding/trail/budget')).data,
+  trailMark: async (what: 'rules' | 'insight' | 'dismissed'): Promise<{ marks: Record<string, string> }> =>
+    (await api.post(`/onboarding/trail/${what}`)).data,
   /** The assistant reads a sentence into the tree's ids (agents on only). */
   interpret: async (text: string, audience?: string): Promise<Partial<OnboardingAnswers>> =>
     (await api.post('/agents/onboarding/interpret', { text, audience })).data,
@@ -2781,7 +2791,7 @@ export const search = {
 
 // App-level feature flags (whether optional modules like agents are mounted)
 export interface AppInfo {
-  features: { agents: boolean; tesouro_direto?: boolean; performance_benchmarks?: boolean; plugins?: boolean; document_ai?: boolean; voice_input?: boolean; category_fallback?: boolean; category_fallback_settings?: boolean; managed?: boolean; workspace_bank_credentials?: boolean }
+  features: { agents: boolean; tesouro_direto?: boolean; performance_benchmarks?: boolean; plugins?: boolean; document_ai?: boolean; voice_input?: boolean; category_fallback?: boolean; category_fallback_settings?: boolean; managed?: boolean; demo?: boolean; workspace_bank_credentials?: boolean }
   /** The operator's page for the account holder's subscription; only a hosted instance sends one. */
   account_management_url?: string | null
 }
@@ -2789,6 +2799,15 @@ export interface AppInfo {
 export const info = {
   get: async (): Promise<AppInfo> => {
     const { data } = await api.get('/info')
+    return data
+  },
+}
+
+// The public demo (ADR 0104) -- only reachable when info.features.demo === true.
+export const demo = {
+  /** A new throwaway account with the demo's data, and its session token. */
+  start: async (language?: string): Promise<{ access_token: string; expires_at: string }> => {
+    const { data } = await api.post('/demo/session', { language }, readOnly)
     return data
   },
 }
@@ -2876,7 +2895,7 @@ export const categoryFallback = {
 }
 
 // Document reading -- only reachable when info.features.document_ai === true.
-/** A workspace's own Pluggy application (ADR 0100); owner only. */
+/** A workspace's own Pluggy application (ADR 0109); owner only. */
 export const workspaceBankCredentials = {
   list: async (): Promise<WorkspaceBankCredential[]> => {
     const { data } = await api.get('/workspace-bank-credentials')

@@ -42,5 +42,11 @@ class Category(Base, PluginOrigin):
     # for income/expense calculations.
     is_ignored: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
+    # Money comes in and goes out in this category and both are shown apart,
+    # never one taken off the other: someone's purchases on the user's card
+    # and the transfers that pay them back (ADR 0107). Its budgets say which
+    # side they plan (`Budget.direction`).
+    separate_directions: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
     user: Mapped["User"] = relationship(back_populates="categories")
     group: Mapped[Optional["CategoryGroup"]] = relationship(back_populates="categories")

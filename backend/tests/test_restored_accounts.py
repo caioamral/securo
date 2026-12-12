@@ -383,7 +383,7 @@ async def test_a_sync_that_reads_the_history_after_a_failed_first_import_takes_t
 
     await session.refresh(account)
     rows = await _rows(session, account.id)
-    assert sorted(r.external_id for r in rows) == ["new-1", "new-2"]
+    assert sorted(r.external_id or "" for r in rows) == ["new-1", "new-2"]
     await session.refresh(connection)
     assert "restored_account_ids" not in (connection.settings or {})
 
@@ -415,4 +415,4 @@ async def test_a_bank_that_keeps_its_ids_does_not_add_the_restored_rows_again(
     )
 
     rows = await _rows(session, account.id)
-    assert sorted(r.external_id for r in rows) == ["new-3", "same-1", "same-2"]
+    assert sorted(r.external_id or "" for r in rows) == ["new-3", "same-1", "same-2"]

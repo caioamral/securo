@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { agents } from '@/lib/api'
 import type { KnowledgeDoc } from '@/lib/api'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 
 function StatusBadge({ d }: { d: KnowledgeDoc }) {
   const { t } = useTranslation()
@@ -95,7 +96,9 @@ export function KnowledgeSection({ agentId }: { agentId: string }) {
       </div>
 
       {isLoading ? (
-        <div className="text-sm text-muted-foreground">{t('agents.knowledge.loading')}</div>
+        <LoadingRegion testId="knowledge-skeleton">
+          <SkeletonRows rows={3} rowClassName="px-0 py-3" iconClassName="h-8 w-8 rounded-md" />
+        </LoadingRegion>
       ) : items.length === 0 ? (
         <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground text-center">
           {t('agents.knowledge.empty')}

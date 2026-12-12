@@ -22,5 +22,6 @@ Closes #___ (or link the issue this addresses).
 - [ ] Backend tests pass (`pytest`)
 - [ ] Frontend lints clean (`npm run lint`)
 - [ ] Frontend builds (`npm run build`)
+- [ ] MCP updated (`backend/mcp_server/`) if the change adds or alters data, tables, routes, screens or features the assistant should see or do — see the rule in AGENTS.md — or this PR says why not
 - [ ] Translations updated (if user-facing strings changed)
 - [ ] For a large or core change, I discussed it first (issue or Discord) so we could align before the code (see [CONTRIBUTING](../CONTRIBUTING.md#before-large-or-core-changes))

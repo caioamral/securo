@@ -17,6 +17,7 @@ import { PluginAvatar } from '@/components/plugin-avatar'
 import { agents } from '@/lib/api'
 import type { McpServer } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
+import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 
 const MCP_SERVERS_KEY = ['agent-mcp-servers'] as const
 
@@ -97,7 +98,9 @@ export function McpServersSection() {
 
       <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         {isLoading ? (
-          <div className="p-6 text-sm text-muted-foreground">{t('agents.loading')}</div>
+          <LoadingRegion testId="mcp-servers-skeleton">
+            <SkeletonRows rows={3} iconClassName="h-8 w-8 rounded-md" />
+          </LoadingRegion>
         ) : (
           <ul className="divide-y divide-border">
             {(servers ?? []).map((s) => (

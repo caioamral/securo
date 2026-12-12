@@ -48,6 +48,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { CategorySelect } from '@/components/category-select'
+import { CategoryOrigin } from '@/components/category-origin'
 import { PayeeSelect } from '@/components/payee-select'
 import { PayeeFormDialog } from '@/components/payee-form-dialog'
 import { RuleDialog, type RuleDialogInitialData } from '@/components/rule-dialog'
@@ -652,6 +653,7 @@ function TransactionForm({
   const showPayees = hasModule('payees')
   // Same for rules: with the module off the rule actions are not offered.
   const onCreateRule = hasModule('rules') ? onCreateRuleProp : undefined
+  const rulesOn = hasModule('rules')
   // And for recurring: with the module off its routes answer 404, so the
   // form neither offers "Make recurring" nor sends a recurring entry.
   const recurringOn = hasModule('recurring')
@@ -1005,7 +1007,8 @@ function TransactionForm({
   const { data: rulesList, isLoading: rulesLoading } = useQuery({
     queryKey: ['rules'],
     queryFn: rulesApi.list,
-    enabled: !!transaction && !!onCreateRule,
+    // Also names the rule that filed the category, under the picker (ADR 0100).
+    enabled: !!transaction && (!!onCreateRule || (rulesOn && !!transaction.category_rule_id)),
   })
   // Hidden categories can still be the target of an existing rule; the picker's
   // grouping and the rule editor's "current category" lookup both need them.
@@ -1918,6 +1921,14 @@ function TransactionForm({
               allowNone={true}
               creatable
               className="bg-card"
+            />
+          )}
+          {transaction && categoryId === (transaction.category_id ?? '') && (
+            <CategoryOrigin
+              tx={transaction}
+              rules={rulesList}
+              linkToRule={rulesOn}
+              className="mt-1.5"
             />
           )}
         </div>

@@ -1,4 +1,4 @@
-"""A workspace's own Pluggy application (ADR 0100).
+"""A workspace's own Pluggy application (ADR 0109).
 
 The test process sets WORKSPACE_BANK_CREDENTIALS (see conftest), so the
 routes are mounted here; the app without it is imported in a subprocess.

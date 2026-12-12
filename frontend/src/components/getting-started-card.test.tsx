@@ -42,6 +42,8 @@ const NONE: GettingStartedProgress = {
   budget: false,
   goal: false,
   shared: false,
+  // The checklist below is the card once the guided trail is set aside.
+  trail_dismissed: true,
 }
 
 beforeEach(() => {
@@ -57,6 +59,16 @@ beforeEach(() => {
 })
 
 describe('GettingStartedCard', () => {
+  it('offers the guided trail while it is open, at the step left open', async () => {
+    api.dashboard.gettingStarted.mockResolvedValue({ ...NONE, trail_dismissed: false, transactions: true })
+    renderWithProviders(<GettingStartedCard />)
+
+    expect(await screen.findByText('Pick up where you left off')).toBeInTheDocument()
+    expect(screen.getByText('Steps done: 1 of 5. Next: Rules.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Continue/ })).toHaveAttribute('href', '/comecar/rules')
+  })
+
+
   it('lists the steps with links and the progress', async () => {
     api.dashboard.gettingStarted.mockResolvedValue({ ...NONE, accounts: true })
     renderWithProviders(<GettingStartedCard />)

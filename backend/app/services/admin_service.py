@@ -25,10 +25,11 @@ async def list_users(
     page: int = 1,
     limit: int = 50,
 ) -> tuple[list[User], int]:
-    query = select(User).where(user_removal_service.not_removed())
-    count_query = (
-        select(func.count()).select_from(User).where(user_removal_service.not_removed())
-    )
+    # A public demo's visitors (ADR 0101) come and go on their own; they are
+    # nobody the administrator manages.
+    listed = (user_removal_service.not_removed(), User.demo_expires_at.is_(None))
+    query = select(User).where(*listed)
+    count_query = select(func.count()).select_from(User).where(*listed)
 
     if search:
         query = query.where(User.email.ilike(f"%{search}%"))
@@ -107,7 +108,7 @@ async def create_user(
     await session.commit()
 
     await create_default_categories(session, user.id, lang, workspace_id=workspace.id)
-    await create_default_rules(session, user.id, lang, workspace_id=workspace.id)
+    await create_default_rules(session, user.id, lang, workspace_id=workspace.id, install_packs=True)
 
     return user
 

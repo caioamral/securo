@@ -1,7 +1,7 @@
-"""workspace provider credentials: a workspace's own Pluggy application (ADR 0100)
+"""workspace provider credentials: a workspace's own Pluggy application (ADR 0109)
 
-Revision ID: 169
-Revises: 168
+Revision ID: 172
+Revises: 171
 """
 
 from typing import Sequence, Union
@@ -10,8 +10,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision: str = "169"
-down_revision: Union[str, None] = "168"
+revision: str = "172"
+down_revision: Union[str, None] = "171"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

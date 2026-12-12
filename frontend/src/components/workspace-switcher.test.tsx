@@ -29,6 +29,7 @@ const account = vi.hoisted(() => ({
   email: 'someone@example.com',
   isHolder: false,
   closingOn: null as string | null,
+  isDemo: false,
 }))
 vi.mock('@/contexts/auth-context', () => ({
   useAuth: () => ({
@@ -39,6 +40,7 @@ vi.mock('@/contexts/auth-context', () => ({
       is_2fa_enabled: false,
       is_account_holder: account.isHolder,
       closing_on: account.closingOn,
+      is_demo: account.isDemo,
     },
     logout: vi.fn(),
   }),
@@ -89,6 +91,7 @@ afterEach(() => {
   account.email = 'someone@example.com'
   account.isHolder = false
   account.closingOn = null
+  account.isDemo = false
 })
 
 function renderSwitcher(
@@ -433,4 +436,27 @@ it('leaves the assistant out of the menu on a hosted instance when the chat cann
   await screen.findByRole('menuitem', { name: t('backup.exportMyData') })
 
   expect(screen.queryByRole('menuitem', { name: t('nav.assistant') })).not.toBeInTheDocument()
+})
+
+it('leaves a demo visitor only the appearance, the language and signing out (ADR 0101)', async () => {
+  account.isDemo = true
+  account.email = 'visitor-1@demo.example.com'
+  const user = userEvent.setup()
+  renderSwitcher()
+
+  expect(screen.getByText(t('demo.accountLabel'))).toBeInTheDocument()
+  expect(screen.queryByText('visitor-1@demo.example.com')).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: /Personal/ }))
+  expect(await screen.findByRole('menuitem', { name: t('library.appearance') })).toBeInTheDocument()
+  expect(screen.getByRole('menuitem', { name: t('auth.logout') })).toBeInTheDocument()
+  for (const hidden of [
+    'workspace.settingsMenu',
+    'workspace.create',
+    'auth.changePassword',
+    'update.menuItem',
+    'nav.documentation',
+  ]) {
+    expect(screen.queryByRole('menuitem', { name: t(hidden) })).not.toBeInTheDocument()
+  }
 })

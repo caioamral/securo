@@ -1,4 +1,4 @@
-"""A workspace's own bank provider credentials (ADR 0100).
+"""A workspace's own bank provider credentials (ADR 0109).
 
 Mounted only with `WORKSPACE_BANK_CREDENTIALS=true` (never on a managed
 instance). The workspace's owner gives it its own Pluggy application: new

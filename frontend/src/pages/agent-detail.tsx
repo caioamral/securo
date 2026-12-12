@@ -15,6 +15,8 @@ import { MemorySection } from '@/components/agents/memory-section'
 import { ToolsSection } from '@/components/agents/tools-section'
 import { RoutinesSection } from '@/components/agents/routines-section'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { LoadingRegion } from '@/components/loading-skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 
 export default function AgentDetailPage() {
   const { t } = useTranslation()
@@ -79,7 +81,7 @@ export default function AgentDetailPage() {
     },
   })
 
-  if (isLoading) return <div className="p-6 text-sm text-muted-foreground">{t('agents.loading')}</div>
+  if (isLoading) return <AgentDetailSkeleton />
   if (!agent) return <div className="p-6 text-sm text-muted-foreground">{t('agents.detail.notFound')}</div>
 
   return (
@@ -218,5 +220,36 @@ export default function AgentDetailPage() {
 
       <AgentFormDialog open={editOpen} onOpenChange={setEditOpen} agent={agent} providers={info?.providers ?? []} />
     </div>
+  )
+}
+
+/** The page's shape while the agent loads: its header, the tabs and the
+ *  conversation with the message box at the bottom. */
+function AgentDetailSkeleton() {
+  return (
+    <LoadingRegion
+      testId="agent-detail-skeleton"
+      className="flex flex-col h-[calc(100dvh-6.5rem)] lg:h-[calc(100dvh-3rem)] overflow-hidden"
+    >
+      <div className="border-b px-4 py-3 flex items-center gap-3">
+        <Skeleton className="h-9 w-9 rounded-md" />
+        <Skeleton className="h-9 w-9 rounded-md" />
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-3 w-56" />
+        </div>
+      </div>
+      <div className="px-4 pt-3">
+        <Skeleton className="h-9 w-72 rounded-lg" />
+      </div>
+      <div className="flex-1 space-y-4 p-4">
+        <Skeleton className="h-14 w-2/3 rounded-xl" />
+        <Skeleton className="ms-auto h-10 w-1/2 rounded-xl" />
+        <Skeleton className="h-20 w-3/4 rounded-xl" />
+      </div>
+      <div className="p-4">
+        <Skeleton className="h-11 w-full rounded-xl" />
+      </div>
+    </LoadingRegion>
   )
 }

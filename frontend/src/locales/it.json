@@ -1305,7 +1305,14 @@
     "reimbursementLinked": "Collegate a rimborsi",
     "reimbursementAnchor": "Ha rimborsi",
     "reimbursementCounterpart": "È un rimborso",
-    "reimbursementUnlinked": "Non collegate"
+    "reimbursementUnlinked": "Non collegate",
+    "categoryOrigin": {
+      "rule": "Regola",
+      "ruleHint": "Categorizzata dalla regola “{{name}}”. Clicca per aprirla e modificarla.",
+      "ruleDeleted": "Regola eliminata",
+      "manual": "Manuale",
+      "agent": "Agente"
+    }
   },
   "accounts": {
     "title": "Conti",
@@ -1658,6 +1665,12 @@
     "suggestTitle": "Suggerisci budget",
     "suggestDescription": "Limiti proposti in base alla tua spesa media mensile degli ultimi {{months}} mesi.",
     "suggestPeriod": "Periodo",
+    "composition": "{{total}} = {{parts}}",
+    "partInstallments": "{{amount}} di rate",
+    "partRecurring": "{{amount}} di ricorrenti",
+    "partSubscriptions": "{{amount}} di abbonamenti",
+    "partAverage": "{{amount}} di media",
+    "suggestInstallmentsNote": "Le rate e i ricorrenti in scadenza nel mese si sommano alla media del resto, e ciò che è sulla carta conta come spesa su carta.",
     "suggestMonths": "mesi",
     "suggestSpent": "Speso {{amount}} nel periodo",
     "suggestCreate": "Crea budget",
@@ -1695,7 +1708,11 @@
     "copySuccess": "Budget copiati: {{count}}",
     "copyNothing": "Nessun budget è stato copiato.",
     "copyError": "Impossibile copiare i budget.",
-    "copyEmptyHint": "Copia i budget di un mese precedente per iniziare da quelli."
+    "copyEmptyHint": "Copia i budget di un mese precedente per iniziare da quelli.",
+    "sideInflow": "da ricevere",
+    "sideOutflow": "da pagare",
+    "receiveFor": "{{category}}: entrata prevista",
+    "receiveShort": "Entra"
   },
   "goals": {
     "title": "Obiettivi",
@@ -1995,7 +2012,8 @@
     "activeHint": "Regola attiva. Fai clic per disattivarla",
     "inactiveHint": "Regola inattiva. Fai clic per attivarla",
     "linkAsset": "Collega a un bene",
-    "selectAsset": "Seleziona un bene"
+    "selectAsset": "Seleziona un bene",
+    "linkedRuleMissing": "Questa regola non esiste più."
   },
   "categoryFallback": {
     "title": "Quando nessuna regola corrisponde",
@@ -2082,7 +2100,15 @@
     "hideWithRulesTitle": "Nascondere {{name}}?",
     "hideWithRulesDescription": "{{count}} regole attive assegnano questa categoria. Nasconderla impedisce già di categorizzare nuove transazioni. Disattivarle ferma l’intera regola, incluso il beneficiario o le note che imposta.",
     "hideKeepRules": "Nascondi soltanto",
-    "hideAndTurnOffRules": "Nascondi e disattiva le regole"
+    "hideAndTurnOffRules": "Nascondi e disattiva le regole",
+    "separateDirections": "Mostra entrate e uscite separate",
+    "separateDirectionsDesc": "Per gli acquisti di un'altra persona con la tua carta e i pagamenti con cui te li restituisce: entrate e uscite sono mostrate affiancate, senza sottrarre l'una all'altra, e ogni lato ha il suo budget.",
+    "separateDirectionsBadge": "Entrate e uscite",
+    "existingBudgetsSide": "I budget attuali di questa categoria sono denaro",
+    "existingBudgetsInflow": "da ricevere",
+    "existingBudgetsOutflow": "da pagare",
+    "existingBudgetsSideHint": "Mantengono gli importi e passano a quel lato.",
+    "separateDirectionsTransferDesc": "Porta questa categoria di trasferimento nel budget, nella sezione Investimenti: ciò che investi e ciò che riscatti hanno ciascuno il proprio budget, senza contare come entrata né come spesa."
   },
   "categoryIcons": {
     "house": "Casa / Abitazione",
@@ -3757,6 +3783,147 @@
     "start": "Inizia",
     "askAssistant": "Chiedi all'assistente",
     "askAssistantHint": "Non sai da dove iniziare? L'assistente ti guida in ogni passo."
+  },
+  "trail": {
+    "stepsLabel": "Primi passi",
+    "stepOf": "Passo {{step}} di {{total}}",
+    "later": "Fallo dopo",
+    "back": "Indietro",
+    "skip": "Salta per ora",
+    "continue": "Continua",
+    "steps": {
+      "transactions": {
+        "short": "Transazioni",
+        "title": "Porta qui le tue transazioni",
+        "desc": "Tutto il resto parte da qui: le categorie automatiche, il budget suggerito e i tuoi primi numeri."
+      },
+      "rules": {
+        "short": "Regole",
+        "title": "Le tue transazioni si sono ordinate da sole",
+        "desc": "Il tuo spazio è arrivato con regole per gli esercenti più comuni. Ogni nuova transazione passa da lì."
+      },
+      "budget": {
+        "short": "Budget",
+        "title": "Il tuo budget mensile, già suggerito",
+        "desc": "In base ai tuoi ultimi mesi chiusi. Regola quanto esce dai conti e quanto va sulla carta, o lascia fuori ciò che non vuoi limitare."
+      },
+      "insight": {
+        "short": "Ricorrenti",
+        "title": "Ciò che si ripete ogni mese",
+        "desc": "Trovato nelle tue transazioni, senza configurare nulla."
+      },
+      "assets": {
+        "short": "Patrimonio",
+        "title": "Ora, ciò che possiedi",
+        "desc": "Aggiungi casa, auto e altri beni per vedere il tuo vero patrimonio netto."
+      }
+    },
+    "transactions": {
+      "connect": "Collega la tua banca",
+      "connectDesc": "Conti e carte arrivano da soli, con lo storico, e restano aggiornati.",
+      "connectAction": "Collega una banca",
+      "import": "Importa un estratto conto o una fattura",
+      "importDesc": "OFX, CSV o l'estratto della carta in PDF. Puoi inviarne più di uno insieme.",
+      "importAction": "Scegli i file",
+      "in": "Le tue transazioni sono qui.",
+      "inDesc": "Sono già passate dalle regole. Ora guarda quanto è stato categorizzato.",
+      "syncing": "Recupero delle transazioni…",
+      "syncingDesc": "Questa pagina prosegue appena arrivano le prime. Intanto vengono categorizzate con le regole del tuo paese."
+    },
+    "rules": {
+      "coverage": "delle {{total}} transazioni categorizzate",
+      "coverageLabel": "Transazioni categorizzate",
+      "active": "Regole attive: {{count}}",
+      "leftTitle": "Ancora senza categoria",
+      "leftDesc": "Abbiamo raggruppato ciò che si ripete. Accetta la regola suggerita e il resto si sistema.",
+      "acceptAll": "Accetta tutte",
+      "accept": "Accetta",
+      "created": "Regola creata",
+      "pickCategory": "Scegli una categoria",
+      "groupCount": "Transazioni: {{count}} · {{total}}",
+      "nothingLeft": "Tutto ha una categoria.",
+      "failed": "Impossibile creare la regola.",
+      "next": "Continua al budget"
+    },
+    "budget": {
+      "basis": "Media degli ultimi mesi chiusi: {{count}}.",
+      "category": "Categoria",
+      "average": "Media mensile",
+      "accounts": "Conti",
+      "card": "Carta",
+      "include": "Includi nel budget",
+      "accountsFor": "Conti, {{category}}",
+      "cardFor": "Carta, {{category}}",
+      "includeFor": "Includi {{category}} nel budget",
+      "paidCard": "pagato con carta",
+      "paidAccounts": "pagato dai conti",
+      "paidMix": "{{share}}% con carta",
+      "fixed": "costo fisso",
+      "total": "Totale al mese",
+      "fromAccounts": "Dai conti",
+      "onCard": "Con carta",
+      "ofIncome": "{{share}}% del reddito medio",
+      "income": "Reddito {{amount}}",
+      "note": "La ripartizione viene da come hai pagato ogni categoria negli ultimi 90 giorni, in {{currency}}. La parte della carta entra nella previsione dei prossimi estratti. Una categoria fuori dal budget resta nei report, solo senza limite.",
+      "create": "Crea budget",
+      "failed": "Impossibile creare il budget.",
+      "noHistory": "Non c'è ancora un mese chiuso per suggerire un budget. Torna dopo il primo mese completo.",
+      "nothing": "Tutte le categorie hanno già un budget."
+    },
+    "insight": {
+      "headline": "Spendi {{amount}} al mese in abbonamenti ({{count}})",
+      "none": "Nessun abbonamento trovato per ora",
+      "perYear": "Sono {{amount}} l'anno in addebiti che si ripetono.",
+      "top": "I più grandi",
+      "rose": "+{{share}}%",
+      "was": "Era {{amount}}",
+      "more": "Altri abbonamenti: {{count}}",
+      "review": "Qualcuno che non usi più?",
+      "reviewAction": "Rivedi abbonamenti",
+      "bills": "Bollette ricorrenti al mese",
+      "billsDesc": "Bollette programmate: {{count}}. Ti avvisiamo quando una esce dalla norma.",
+      "savings": "Avanzato in media, ultimi mesi: {{count}}",
+      "savingsDesc": "La parte del reddito che non è stata spesa."
+    },
+    "assets": {
+      "kinds": {
+        "real_estate": {
+          "title": "Immobile",
+          "hint": "Casa o appartamento. Collega il mutuo più tardi.",
+          "name": "La mia casa"
+        },
+        "vehicle": {
+          "title": "Veicolo",
+          "hint": "Auto o moto, al valore di oggi.",
+          "name": "La mia auto"
+        },
+        "investment": {
+          "title": "Investimenti",
+          "hint": "Ciò che hai investito fuori dai conti collegati.",
+          "name": "Investimenti"
+        },
+        "other": {
+          "title": "Altro bene",
+          "hint": "Terreno, quota in un'azienda, qualsiasi cosa di valore.",
+          "name": "Altro bene"
+        }
+      },
+      "add": "+ Aggiungi",
+      "added": "Aggiunti: {{count}}",
+      "name": "Nome",
+      "value": "Valore attuale ({{currency}})",
+      "save": "Aggiungi",
+      "netWorth": "Patrimonio netto",
+      "failed": "Impossibile aggiungere il bene.",
+      "finish": "Vai alla dashboard"
+    },
+    "resume": {
+      "start": "Configura Securo in cinque passi",
+      "continue": "Riprendi da dove avevi lasciato",
+      "desc": "Passi fatti: {{done}} di {{total}}. Prossimo: {{step}}.",
+      "startAction": "Inizia",
+      "continueAction": "Continua"
+    }
   },
   "agents": {
     "templates": {
@@ -5862,7 +6029,9 @@
     "colExpected": "Previsto",
     "colReceived": "Ricevuto",
     "colToReceive": "Da ricevere",
-    "aboveExpected": "sopra il previsto"
+    "aboveExpected": "sopra il previsto",
+    "investedTitle": "Investimenti: versamenti",
+    "redeemedTitle": "Investimenti: riscatti"
   },
   "incomeConsumption": {
     "intro": "Stai vivendo entro quello che guadagni, e la situazione migliora o peggiora? Qui un acquisto con carta conta il giorno in cui è stato fatto, e un acquisto a rate conta per intero quel giorno.",
@@ -6084,5 +6253,20 @@
     "sparkLabel": "Spesa al mese, ultimi 12 mesi",
     "growingTitle": "Abitudini cresciute di più",
     "growingNote": "Ultimi 3 mesi chiusi rispetto ai 3 precedenti."
+  },
+  "demo": {
+    "loginPrompt": "Vuoi dare un'occhiata prima?",
+    "loginLink": "Prova la demo",
+    "preparing": "Preparazione della demo con dati di esempio…",
+    "failure": {
+      "full": "La demo è piena in questo momento. Riprova tra poco.",
+      "busy": "Da qui sono state avviate troppe demo. Riprova tra un'ora.",
+      "unavailable": "La demo non è disponibile in questo momento."
+    },
+    "backToLogin": "Torna all'accesso",
+    "bannerTitle": "Demo:",
+    "bannerText": "i dati sono fittizi. Le tue modifiche restano solo a te e vengono cancellate entro 24 ore.",
+    "restart": "Ricomincia",
+    "accountLabel": "Visitatore della demo"
   }
 }

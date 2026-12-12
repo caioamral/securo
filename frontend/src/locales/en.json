@@ -1301,7 +1301,14 @@
     "reimbursementLinked": "Linked to reimbursements",
     "reimbursementAnchor": "Has reimbursements",
     "reimbursementCounterpart": "Is a reimbursement",
-    "reimbursementUnlinked": "Not linked"
+    "reimbursementUnlinked": "Not linked",
+    "categoryOrigin": {
+      "rule": "Rule",
+      "ruleHint": "Filed by the rule “{{name}}”. Click to open and edit it.",
+      "ruleDeleted": "Rule deleted",
+      "manual": "Manual",
+      "agent": "Agent"
+    }
   },
   "accounts": {
     "title": "Accounts",
@@ -1652,6 +1659,12 @@
     "suggestTitle": "Suggest budgets",
     "suggestDescription": "Proposed limits based on your average monthly spending over the last {{months}} months.",
     "suggestPeriod": "Period",
+    "composition": "{{total}} = {{parts}}",
+    "partInstallments": "{{amount}} in installments",
+    "partRecurring": "{{amount}} recurring",
+    "partSubscriptions": "{{amount}} in subscriptions",
+    "partAverage": "{{amount}} average",
+    "suggestInstallmentsNote": "Installments and recurring transactions due this month are added to the average of the rest, and what is on a card counts as card spending.",
     "suggestMonths": "months",
     "suggestSpent": "Spent {{amount}} in the period",
     "suggestCreate": "Create budgets",
@@ -1689,7 +1702,11 @@
     "copySuccess": "Budgets copied: {{count}}",
     "copyNothing": "No budgets were copied.",
     "copyError": "Could not copy the budgets.",
-    "copyEmptyHint": "Copy a previous month's budgets to start from them."
+    "copyEmptyHint": "Copy a previous month's budgets to start from them.",
+    "sideInflow": "to receive",
+    "sideOutflow": "to pay",
+    "receiveFor": "{{category}}: expected to come in",
+    "receiveShort": "In"
   },
   "goals": {
     "title": "Goals",
@@ -1989,7 +2006,8 @@
     "activeHint": "Active rule. Click to turn it off",
     "inactiveHint": "Inactive rule. Click to turn it on",
     "linkAsset": "Link to asset",
-    "selectAsset": "Select an asset"
+    "selectAsset": "Select an asset",
+    "linkedRuleMissing": "That rule no longer exists."
   },
   "categoryFallback": {
     "title": "When no rule matches",
@@ -2076,7 +2094,15 @@
     "hideWithRulesTitle": "Hide {{name}}?",
     "hideWithRulesDescription": "{{count}} active rules assign this category. Hiding it already stops them from categorizing new transactions. Turning them off stops the whole rule, including any payee or notes it also sets.",
     "hideKeepRules": "Hide only",
-    "hideAndTurnOffRules": "Hide and turn off the rules"
+    "hideAndTurnOffRules": "Hide and turn off the rules",
+    "separateDirections": "Show money in and out separately",
+    "separateDirectionsDesc": "For someone else's purchases on your card and the payments that pay you back: what comes in and what goes out are shown side by side, never one taken off the other, and each gets its own budget.",
+    "separateDirectionsBadge": "In and out",
+    "existingBudgetsSide": "This category's budgets so far are money",
+    "existingBudgetsInflow": "to receive",
+    "existingBudgetsOutflow": "to pay",
+    "existingBudgetsSideHint": "They keep their amounts and move to that side.",
+    "separateDirectionsTransferDesc": "Puts this transfer category in the budget, in the Investments section: what you invest and what comes back each get their own budget, without counting as income or spending."
   },
   "categoryIcons": {
     "house": "Home / Housing",
@@ -3742,6 +3768,147 @@
     "start": "Start",
     "askAssistant": "Ask the assistant",
     "askAssistantHint": "Not sure where to begin? The assistant can walk you through any step."
+  },
+  "trail": {
+    "stepsLabel": "Getting started steps",
+    "stepOf": "Step {{step}} of {{total}}",
+    "later": "Do this later",
+    "back": "Back",
+    "skip": "Skip for now",
+    "continue": "Continue",
+    "steps": {
+      "transactions": {
+        "short": "Transactions",
+        "title": "Bring in your transactions",
+        "desc": "Everything else starts here: automatic categories, the suggested budget and your first numbers."
+      },
+      "rules": {
+        "short": "Rules",
+        "title": "Your transactions sorted themselves",
+        "desc": "Your workspace came with rules for common merchants. Every new transaction goes through them."
+      },
+      "budget": {
+        "short": "Budget",
+        "title": "Your monthly budget, already suggested",
+        "desc": "Based on your last closed months. Adjust what comes from your accounts and what goes on a card, or leave out what you don't want to limit."
+      },
+      "insight": {
+        "short": "Recurring",
+        "title": "What repeats every month",
+        "desc": "Found in your transactions, with nothing to set up."
+      },
+      "assets": {
+        "short": "Net worth",
+        "title": "Now, what you own",
+        "desc": "Add your home, car and other assets to see your real net worth."
+      }
+    },
+    "transactions": {
+      "connect": "Connect your bank",
+      "connectDesc": "Accounts and cards come in on their own, with history, and stay up to date.",
+      "connectAction": "Connect a bank",
+      "import": "Import a statement or bill",
+      "importDesc": "OFX, CSV or your card bill as a PDF. You can send several at once.",
+      "importAction": "Choose files",
+      "in": "Your transactions are in.",
+      "inDesc": "They were already sorted by the rules. Next, see how much was categorized.",
+      "syncing": "Bringing in your transactions…",
+      "syncingDesc": "This page moves on as soon as the first ones arrive. Meanwhile they are being categorized with the rules for your country."
+    },
+    "rules": {
+      "coverage": "of {{total}} transactions categorized",
+      "coverageLabel": "Transactions categorized",
+      "active": "Active rules: {{count}}",
+      "leftTitle": "Still without a category",
+      "leftDesc": "We grouped what repeats. Accept the suggested rule and the rest sorts itself out.",
+      "acceptAll": "Accept all",
+      "accept": "Accept",
+      "created": "Rule created",
+      "pickCategory": "Pick a category",
+      "groupCount": "Transactions: {{count}} · {{total}}",
+      "nothingLeft": "Everything has a category.",
+      "failed": "The rule could not be created.",
+      "next": "Continue to the budget"
+    },
+    "budget": {
+      "basis": "Average of the last closed months: {{count}}.",
+      "category": "Category",
+      "average": "Monthly average",
+      "accounts": "Accounts",
+      "card": "Card",
+      "include": "Include in budget",
+      "accountsFor": "Accounts, {{category}}",
+      "cardFor": "Card, {{category}}",
+      "includeFor": "Include {{category}} in the budget",
+      "paidCard": "paid by card",
+      "paidAccounts": "paid from accounts",
+      "paidMix": "{{share}}% by card",
+      "fixed": "fixed cost",
+      "total": "Total per month",
+      "fromAccounts": "From accounts",
+      "onCard": "On card",
+      "ofIncome": "{{share}}% of average income",
+      "income": "Income {{amount}}",
+      "note": "The split comes from how you paid each category in the last 90 days, in {{currency}}. The card part goes into the forecast of your next bills. A category left out still shows in the reports, just without a limit.",
+      "create": "Create budget",
+      "failed": "The budget could not be created.",
+      "noHistory": "There is no closed month yet to suggest a budget from. Come back after the first full month.",
+      "nothing": "Every category already has a budget."
+    },
+    "insight": {
+      "headline": "You spend {{amount}} a month on subscriptions ({{count}})",
+      "none": "No subscriptions found yet",
+      "perYear": "That is {{amount}} a year in charges that repeat.",
+      "top": "The largest",
+      "rose": "up {{share}}%",
+      "was": "It was {{amount}}",
+      "more": "Other subscriptions: {{count}}",
+      "review": "Any you no longer use?",
+      "reviewAction": "Review subscriptions",
+      "bills": "Recurring bills per month",
+      "billsDesc": "Scheduled bills: {{count}}. You'll be told when one comes in off pattern.",
+      "savings": "Average left over, last months: {{count}}",
+      "savingsDesc": "The share of your income that was not spent."
+    },
+    "assets": {
+      "kinds": {
+        "real_estate": {
+          "title": "Home",
+          "hint": "House or apartment. Link its mortgage later.",
+          "name": "My home"
+        },
+        "vehicle": {
+          "title": "Vehicle",
+          "hint": "Car or motorcycle, at today's value.",
+          "name": "My car"
+        },
+        "investment": {
+          "title": "Investments",
+          "hint": "What you have invested outside the connected accounts.",
+          "name": "Investments"
+        },
+        "other": {
+          "title": "Other asset",
+          "hint": "Land, a stake in a company, anything with value.",
+          "name": "Other asset"
+        }
+      },
+      "add": "+ Add",
+      "added": "Added: {{count}}",
+      "name": "Name",
+      "value": "Current value ({{currency}})",
+      "save": "Add",
+      "netWorth": "Net worth",
+      "failed": "The asset could not be added.",
+      "finish": "Go to the dashboard"
+    },
+    "resume": {
+      "start": "Set up Securo in five steps",
+      "continue": "Pick up where you left off",
+      "desc": "Steps done: {{done}} of {{total}}. Next: {{step}}.",
+      "startAction": "Start",
+      "continueAction": "Continue"
+    }
   },
   "agents": {
     "templates": {
@@ -5836,7 +6003,9 @@
     "colExpected": "Expected",
     "colReceived": "Received",
     "colToReceive": "To receive",
-    "aboveExpected": "above expected"
+    "aboveExpected": "above expected",
+    "investedTitle": "Invested",
+    "redeemedTitle": "Back from investments"
   },
   "incomeConsumption": {
     "intro": "Are you living within what you earn, and is it getting better or worse? Here a card purchase counts on the day it was made, and a purchase in installments counts whole on that day.",
@@ -6058,5 +6227,20 @@
     "sparkLabel": "Monthly spending, last 12 months",
     "growingTitle": "Habits that grew the most",
     "growingNote": "Last 3 complete months against the 3 before."
+  },
+  "demo": {
+    "loginPrompt": "Want to look around first?",
+    "loginLink": "Try the demo",
+    "preparing": "Preparing your demo with sample data…",
+    "failure": {
+      "full": "The demo is full right now. Try again in a little while.",
+      "busy": "Too many demos were started from here. Try again in an hour.",
+      "unavailable": "The demo isn't available right now."
+    },
+    "backToLogin": "Back to sign in",
+    "bannerTitle": "Demo:",
+    "bannerText": "the data is fictional. What you change stays only with you and is erased in 24 hours.",
+    "restart": "Start over",
+    "accountLabel": "Demo visitor"
   }
 }

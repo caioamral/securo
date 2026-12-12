@@ -25,6 +25,7 @@ import {
 
 import type { ProposalKind, ProposalData, TransferLeg } from '@/lib/agent-proposals'
 import type { RoutineSchedule } from '@/lib/api'
+import type { BudgetDirection } from '@/types'
 import { describeSchedule } from '@/lib/routine-schedule'
 
 interface Props {
@@ -892,9 +893,30 @@ async function applyProposal(data: ProposalData): Promise<string | void> {
       return id
     }
     case 'update_budget': {
-      // Only the amount goes out, the same edit the budgets page makes.
+      // The same edit the budgets page makes: the amount, for one month or from it on.
       const id = String((data.target as Record<string, unknown>).id)
-      await budgets.update(id, { amount: Number((data.changes as Record<string, unknown>).amount) })
+      const changes = (data.changes || {}) as Record<string, unknown>
+      const amount = Number(changes.amount)
+      if (changes.scope === 'this_month_only') {
+        // A one-off for that month: edit the one that exists, or add it; the series goes on.
+        if (typeof changes.override_id === 'string') {
+          await budgets.update(changes.override_id, { amount })
+          return changes.override_id
+        }
+        const created = await budgets.create({
+          category_id: String(changes.category_id),
+          amount,
+          month: String(changes.month),
+          is_recurring: false,
+          direction: changes.direction as BudgetDirection | undefined,
+        })
+        return created.id
+      }
+      if (changes.scope === 'from_month_on') {
+        await budgets.update(id, { amount, effective_month: String(changes.month) })
+        return id
+      }
+      await budgets.update(id, { amount })
       return id
     }
     case 'update_manual_account': {

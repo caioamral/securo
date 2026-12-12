@@ -264,8 +264,13 @@ async def _moved_to(session: AsyncSession, user: User, workspace: Workspace) -> 
     return target
 
 
+def skipped_record() -> dict:
+    """What a workspace whose conversation was skipped stores."""
+    return _record(None, source="chips", skipped=True)
+
+
 async def skip(session: AsyncSession, workspace: Workspace) -> None:
-    workspace.onboarding = _record(None, source="chips", skipped=True)
+    workspace.onboarding = skipped_record()
     await session.commit()
 
 

@@ -1,7 +1,7 @@
 import uuid
 from datetime import date as _Date
 from decimal import Decimal
-from typing import Annotated, Optional
+from typing import Annotated, Literal, Optional
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 from pydantic_core import PydanticCustomError
@@ -14,6 +14,10 @@ from app.core.money import MAX_MONEY_AMOUNT
 # driver, where the answer carried its internals instead of naming the bound.
 MIN_BUDGET_AMOUNT = Decimal("0.01")
 MAX_BUDGET_AMOUNT = MAX_MONEY_AMOUNT
+
+# The side a budget plans (ADR 0107): `auto` follows the category's history;
+# a category with separate directions takes `inflow` and `outflow` budgets.
+BudgetDirection = Literal["auto", "inflow", "outflow"]
 
 
 def validate_budget_amount(value: Decimal, *, allow_zero: bool = False) -> Decimal:
@@ -79,6 +83,7 @@ class BudgetCreate(_WithCardPart):
     card_amount: BudgetUpdateAmount = Decimal("0")
     month: _Date  # First day of month
     is_recurring: bool = False
+    direction: BudgetDirection = "auto"
 
 
 class BudgetUpdate(_WithCardPart):
@@ -99,6 +104,7 @@ class BudgetRead(BaseModel):
     amount_primary: Optional[Decimal] = None
     month: _Date
     is_recurring: bool
+    direction: BudgetDirection = "auto"
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -117,6 +123,11 @@ class BudgetVsActual(BaseModel):
     projected_prev_month_amount: Decimal = Decimal("0")
     percentage_used: Optional[float] = None
     is_recurring: bool = False
+    # `auto` for a category read on one side; `inflow` (what came in) or
+    # `outflow` (what went out) for each row of one with separate directions.
+    direction: BudgetDirection = "auto"
+    # Money invested or back from investments, apart from spending (ADR 0107).
+    investment: bool = False
 
 
 class BudgetSuggestion(BaseModel):
@@ -126,10 +137,34 @@ class BudgetSuggestion(BaseModel):
     category_color: str
     group_id: Optional[uuid.UUID] = None
     group_name: Optional[str] = None
+    # What to budget: the installments and recurring transactions due in the
+    # month plus the usual spending that is neither.
     suggested_amount: Decimal
     total_spent: Decimal
     months_with_data: int
     existing_budget: bool = False
+    # Of `suggested_amount`: the average of the spending that is not an
+    # installment, and the installments due in the month (and how much of
+    # them is charged on a card, and how many purchases they come from).
+    variable_amount: Decimal = Decimal("0")
+    installments_amount: Decimal = Decimal("0")
+    installments_card_amount: Decimal = Decimal("0")
+    installments_count: int = 0
+    # Whether the history had installments, which the average leaves out.
+    has_installment_history: bool = False
+    # The registered recurring transactions (bills, rent) due in the month,
+    # how much of them is charged on a card, and how many there are. Their
+    # past payments leave the average like the installments' do.
+    recurring_amount: Decimal = Decimal("0")
+    recurring_card_amount: Decimal = Decimal("0")
+    recurring_count: int = 0
+    has_recurring_history: bool = False
+    # The subscriptions billed to a card that Securo found (ADR 0108): their
+    # monthly price, always on the card, and how many. Their past charges
+    # leave the average too.
+    subscriptions_amount: Decimal = Decimal("0")
+    subscriptions_count: int = 0
+    has_subscription_history: bool = False
 
 
 class BudgetSuggestionResponse(BaseModel):
@@ -143,6 +178,7 @@ class BudgetBatchItem(_WithCardPart):
     category_id: uuid.UUID
     amount: BudgetAmount
     card_amount: BudgetUpdateAmount = Decimal("0")
+    direction: BudgetDirection = "auto"
 
 
 class BudgetBatchCreate(BaseModel):

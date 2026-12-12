@@ -1344,7 +1344,14 @@
     "reimbursementLinked": "Powiązane ze zwrotami",
     "reimbursementAnchor": "Ma zwroty",
     "reimbursementCounterpart": "Jest zwrotem",
-    "reimbursementUnlinked": "Niepowiązane"
+    "reimbursementUnlinked": "Niepowiązane",
+    "categoryOrigin": {
+      "rule": "Reguła",
+      "ruleHint": "Skategoryzowane przez regułę „{{name}}”. Kliknij, aby ją otworzyć i edytować.",
+      "ruleDeleted": "Reguła usunięta",
+      "manual": "Ręcznie",
+      "agent": "Agent"
+    }
   },
   "accounts": {
     "title": "Konta",
@@ -1707,6 +1714,12 @@
     "suggestTitle": "Sugeruj budżety",
     "suggestDescription": "Proponowane limity na podstawie średnich miesięcznych wydatków z ostatnich {{months}} miesięcy.",
     "suggestPeriod": "Okres",
+    "composition": "{{total}} = {{parts}}",
+    "partInstallments": "{{amount}} rat",
+    "partRecurring": "{{amount}} cyklicznych",
+    "partSubscriptions": "{{amount}} subskrypcji",
+    "partAverage": "{{amount}} średniej",
+    "suggestInstallmentsNote": "Raty i płatności cykliczne przypadające w miesiącu dodajemy do średniej z pozostałych wydatków, a to, co jest na karcie, liczymy jako wydatki kartą.",
     "suggestMonths": "mies.",
     "suggestSpent": "Wydatki w okresie: {{amount}}",
     "suggestCreate": "Utwórz budżety",
@@ -1744,7 +1757,11 @@
     "copySuccess": "Skopiowano budżety: {{count}}",
     "copyNothing": "Nie skopiowano żadnych budżetów.",
     "copyError": "Nie udało się skopiować budżetów.",
-    "copyEmptyHint": "Skopiuj budżety z poprzedniego miesiąca, aby od nich zacząć."
+    "copyEmptyHint": "Skopiuj budżety z poprzedniego miesiąca, aby od nich zacząć.",
+    "sideInflow": "do otrzymania",
+    "sideOutflow": "do zapłaty",
+    "receiveFor": "{{category}}: oczekiwany wpływ",
+    "receiveShort": "Wpływ"
   },
   "goals": {
     "title": "Cele",
@@ -2072,7 +2089,8 @@
     "activeHint": "Reguła aktywna. Kliknij, aby ją wyłączyć",
     "inactiveHint": "Reguła nieaktywna. Kliknij, aby ją włączyć",
     "linkAsset": "Powiąż ze składnikiem",
-    "selectAsset": "Wybierz składnik"
+    "selectAsset": "Wybierz składnik",
+    "linkedRuleMissing": "Ta reguła już nie istnieje."
   },
   "categoryFallback": {
     "title": "Gdy żadna reguła nie pasuje",
@@ -2159,7 +2177,15 @@
     "hideWithRulesTitle": "Ukryć {{name}}?",
     "hideWithRulesDescription": "Tę kategorię przypisuje {{count}} aktywnych reguł. Ukrycie jej już powstrzymuje je przed kategoryzowaniem nowych transakcji. Wyłączenie zatrzymuje całą regułę, w tym odbiorcę i notatki, które również ustawia.",
     "hideKeepRules": "Tylko ukryj",
-    "hideAndTurnOffRules": "Ukryj i wyłącz reguły"
+    "hideAndTurnOffRules": "Ukryj i wyłącz reguły",
+    "separateDirections": "Pokazuj wpływy i wydatki osobno",
+    "separateDirectionsDesc": "Dla zakupów innej osoby Twoją kartą i płatności, którymi Ci je zwraca: wpływy i wydatki są pokazane obok siebie, bez odejmowania jednych od drugich, a każda strona ma własny budżet.",
+    "separateDirectionsBadge": "Wpływy i wydatki",
+    "existingBudgetsSide": "Dotychczasowe budżety tej kategorii to pieniądze",
+    "existingBudgetsInflow": "do otrzymania",
+    "existingBudgetsOutflow": "do zapłaty",
+    "existingBudgetsSideHint": "Zachowują kwoty i przechodzą na tę stronę.",
+    "separateDirectionsTransferDesc": "Dodaje tę kategorię przelewów do budżetu, w sekcji Inwestycje: to, co inwestujesz, i to, co wraca, mają własne budżety i nie liczą się jako przychód ani wydatek."
   },
   "categoryIcons": {
     "house": "Mieszkanie",
@@ -3876,6 +3902,147 @@
     "start": "Zacznij",
     "askAssistant": "Zapytaj asystenta",
     "askAssistantHint": "Nie wiesz, od czego zacząć? Asystent przeprowadzi Cię przez każdy krok."
+  },
+  "trail": {
+    "stepsLabel": "Pierwsze kroki",
+    "stepOf": "Krok {{step}} z {{total}}",
+    "later": "Zrób to później",
+    "back": "Wstecz",
+    "skip": "Pomiń na razie",
+    "continue": "Dalej",
+    "steps": {
+      "transactions": {
+        "short": "Transakcje",
+        "title": "Wczytaj swoje transakcje",
+        "desc": "Wszystko inne zaczyna się tutaj: automatyczne kategorie, proponowany budżet i Twoje pierwsze liczby."
+      },
+      "rules": {
+        "short": "Reguły",
+        "title": "Twoje transakcje same się uporządkowały",
+        "desc": "Twoja przestrzeń ma już reguły dla popularnych sprzedawców. Każda nowa transakcja przez nie przechodzi."
+      },
+      "budget": {
+        "short": "Budżet",
+        "title": "Twój miesięczny budżet, już zaproponowany",
+        "desc": "Na podstawie ostatnich zamkniętych miesięcy. Dostosuj, co idzie z kont, a co na kartę, albo pomiń to, czego nie chcesz ograniczać."
+      },
+      "insight": {
+        "short": "Cykliczne",
+        "title": "To, co powtarza się co miesiąc",
+        "desc": "Znalezione w Twoich transakcjach, bez żadnej konfiguracji."
+      },
+      "assets": {
+        "short": "Majątek",
+        "title": "Teraz to, co posiadasz",
+        "desc": "Dodaj mieszkanie, samochód i inne aktywa, aby zobaczyć swój prawdziwy majątek netto."
+      }
+    },
+    "transactions": {
+      "connect": "Połącz bank",
+      "connectDesc": "Konta i karty pojawiają się same, z historią, i są na bieżąco.",
+      "connectAction": "Połącz bank",
+      "import": "Importuj wyciąg lub rachunek",
+      "importDesc": "OFX, CSV lub wyciąg z karty w PDF. Możesz wysłać kilka naraz.",
+      "importAction": "Wybierz pliki",
+      "in": "Twoje transakcje są już tutaj.",
+      "inDesc": "Przeszły już przez reguły. Zobacz teraz, ile skategoryzowano.",
+      "syncing": "Pobieranie transakcji…",
+      "syncingDesc": "Ta strona przejdzie dalej, gdy tylko pojawią się pierwsze. W międzyczasie są kategoryzowane regułami Twojego kraju."
+    },
+    "rules": {
+      "coverage": "z {{total}} transakcji skategoryzowanych",
+      "coverageLabel": "Skategoryzowane transakcje",
+      "active": "Aktywne reguły: {{count}}",
+      "leftTitle": "Wciąż bez kategorii",
+      "leftDesc": "Pogrupowaliśmy to, co się powtarza. Zaakceptuj proponowaną regułę, a reszta się ułoży.",
+      "acceptAll": "Zaakceptuj wszystkie",
+      "accept": "Zaakceptuj",
+      "created": "Reguła utworzona",
+      "pickCategory": "Wybierz kategorię",
+      "groupCount": "Transakcje: {{count}} · {{total}}",
+      "nothingLeft": "Wszystko ma kategorię.",
+      "failed": "Nie udało się utworzyć reguły.",
+      "next": "Przejdź do budżetu"
+    },
+    "budget": {
+      "basis": "Średnia z ostatnich zamkniętych miesięcy: {{count}}.",
+      "category": "Kategoria",
+      "average": "Średnia miesięczna",
+      "accounts": "Konta",
+      "card": "Karta",
+      "include": "Uwzględnij w budżecie",
+      "accountsFor": "Konta, {{category}}",
+      "cardFor": "Karta, {{category}}",
+      "includeFor": "Uwzględnij {{category}} w budżecie",
+      "paidCard": "płacone kartą",
+      "paidAccounts": "płacone z kont",
+      "paidMix": "{{share}}% kartą",
+      "fixed": "koszt stały",
+      "total": "Razem miesięcznie",
+      "fromAccounts": "Z kont",
+      "onCard": "Kartą",
+      "ofIncome": "{{share}}% średniego dochodu",
+      "income": "Dochód {{amount}}",
+      "note": "Podział wynika z tego, jak płaciłeś w każdej kategorii przez ostatnie 90 dni, w {{currency}}. Część kartowa trafia do prognozy kolejnych rachunków. Kategoria poza budżetem nadal jest w raportach, tylko bez limitu.",
+      "create": "Utwórz budżet",
+      "failed": "Nie udało się utworzyć budżetu.",
+      "noHistory": "Nie ma jeszcze zamkniętego miesiąca, by zaproponować budżet. Wróć po pierwszym pełnym miesiącu.",
+      "nothing": "Wszystkie kategorie mają już budżet."
+    },
+    "insight": {
+      "headline": "Wydajesz {{amount}} miesięcznie na subskrypcje ({{count}})",
+      "none": "Nie znaleziono jeszcze subskrypcji",
+      "perYear": "To {{amount}} rocznie w powtarzających się obciążeniach.",
+      "top": "Największe",
+      "rose": "+{{share}}%",
+      "was": "Było {{amount}}",
+      "more": "Inne subskrypcje: {{count}}",
+      "review": "Jakaś, z której już nie korzystasz?",
+      "reviewAction": "Przejrzyj subskrypcje",
+      "bills": "Cykliczne rachunki miesięcznie",
+      "billsDesc": "Zaplanowane rachunki: {{count}}. Damy znać, gdy któryś odbiegnie od normy.",
+      "savings": "Średnio zostało, ostatnie miesiące: {{count}}",
+      "savingsDesc": "Część dochodu, która nie została wydana."
+    },
+    "assets": {
+      "kinds": {
+        "real_estate": {
+          "title": "Nieruchomość",
+          "hint": "Dom lub mieszkanie. Kredyt powiążesz później.",
+          "name": "Moje mieszkanie"
+        },
+        "vehicle": {
+          "title": "Pojazd",
+          "hint": "Samochód lub motocykl, według dzisiejszej wartości.",
+          "name": "Mój samochód"
+        },
+        "investment": {
+          "title": "Inwestycje",
+          "hint": "To, co masz zainwestowane poza połączonymi kontami.",
+          "name": "Inwestycje"
+        },
+        "other": {
+          "title": "Inne aktywo",
+          "hint": "Działka, udziały w firmie, wszystko, co ma wartość.",
+          "name": "Inne aktywo"
+        }
+      },
+      "add": "+ Dodaj",
+      "added": "Dodano: {{count}}",
+      "name": "Nazwa",
+      "value": "Obecna wartość ({{currency}})",
+      "save": "Dodaj",
+      "netWorth": "Majątek netto",
+      "failed": "Nie udało się dodać aktywa.",
+      "finish": "Przejdź do pulpitu"
+    },
+    "resume": {
+      "start": "Skonfiguruj Securo w pięciu krokach",
+      "continue": "Kontynuuj tam, gdzie skończyłeś",
+      "desc": "Ukończone kroki: {{done}} z {{total}}. Następny: {{step}}.",
+      "startAction": "Zacznij",
+      "continueAction": "Kontynuuj"
+    }
   },
   "agents": {
     "templates": {
@@ -6018,7 +6185,9 @@
     "colExpected": "Oczekiwane",
     "colReceived": "Otrzymane",
     "colToReceive": "Do otrzymania",
-    "aboveExpected": "powyżej oczekiwań"
+    "aboveExpected": "powyżej oczekiwań",
+    "investedTitle": "Inwestycje: wpłaty",
+    "redeemedTitle": "Inwestycje: wypłaty"
   },
   "incomeConsumption": {
     "intro": "Czy żyjesz w granicach tego, co zarabiasz, i czy jest lepiej, czy gorzej? Tu zakup kartą liczy się w dniu zakupu, a zakup na raty liczy się w całości w tym dniu.",
@@ -6240,5 +6409,20 @@
     "sparkLabel": "Wydatki miesięcznie, ostatnie 12 miesięcy",
     "growingTitle": "Nawyki, które urosły najbardziej",
     "growingNote": "Ostatnie 3 pełne miesiące wobec 3 poprzednich."
+  },
+  "demo": {
+    "loginPrompt": "Chcesz najpierw się rozejrzeć?",
+    "loginLink": "Wypróbuj demo",
+    "preparing": "Przygotowujemy Twoje demo z przykładowymi danymi…",
+    "failure": {
+      "full": "Demo jest teraz pełne. Spróbuj ponownie za chwilę.",
+      "busy": "Uruchomiono stąd zbyt wiele dem. Spróbuj ponownie za godzinę.",
+      "unavailable": "Demo jest teraz niedostępne."
+    },
+    "backToLogin": "Wróć do logowania",
+    "bannerTitle": "Demo:",
+    "bannerText": "dane są fikcyjne. Twoje zmiany widzisz tylko Ty i zostaną usunięte w ciągu 24 godzin.",
+    "restart": "Zacznij od nowa",
+    "accountLabel": "Gość demo"
   }
 }

@@ -19,7 +19,7 @@ os.environ["SECRET_KEY"] = "synthetic-test-signing-key-not-for-production"
 # process sets one so the route is covered by the write-gate and contract
 # sweeps. tests/test_pluggy_webhook.py checks the app without it.
 os.environ.setdefault("PLUGGY_WEBHOOK_SECRET", "whsec_" + "0" * 64)
-# The routes of a workspace's own bank credentials (ADR 0100) are mounted in
+# The routes of a workspace's own bank credentials (ADR 0109) are mounted in
 # tests; the app without them is imported in a subprocess.
 os.environ.setdefault("WORKSPACE_BANK_CREDENTIALS", "true")
 os.environ["CREDENTIALS_DIRECTORY"] = ""

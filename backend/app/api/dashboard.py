@@ -17,7 +17,7 @@ from app.schemas.dashboard import (
     ProjectedTransaction,
     SpendingByCategory,
 )
-from app.services import dashboard_service, getting_started_service
+from app.services import dashboard_service, getting_started_service, onboarding_trail_service
 
 from app.core.view_cache import cached_view
 
@@ -46,7 +46,9 @@ async def get_getting_started(
     session: AsyncSession = Depends(get_async_session),
 ):
     """The first steps this workspace has taken, read from its own rows."""
-    progress = await getting_started_service.get_progress(session, ctx.workspace.id)
+    progress = await getting_started_service.get_progress(
+        session, ctx.workspace.id, onboarding_trail_service.marks_of(ctx.workspace)
+    )
     return GettingStartedProgress(**progress.__dict__)
 
 

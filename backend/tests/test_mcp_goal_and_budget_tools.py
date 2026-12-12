@@ -151,7 +151,7 @@ def test_registry_contains_goal_and_budget_tools():
 
 
 def test_tool_schemas_reach_only_their_fields():
-    """The goal tool cannot relink tracking; the budget tool only moves the amount."""
+    """The goal tool cannot relink tracking; the budget tool only moves the amount (for one month or from it on)."""
     goal_props = set(REGISTRY["propose_update_goal"].parameters["properties"])
     assert goal_props == {
         "goal_id", "name", "target_amount", "current_amount", "target_date", "status", "apply",
@@ -160,7 +160,7 @@ def test_tool_schemas_reach_only_their_fields():
         "active", "completed", "paused", "archived",
     ]
     assert set(REGISTRY["propose_update_budget"].parameters["properties"]) == {
-        "budget_id", "amount", "apply",
+        "budget_id", "amount", "scope", "month", "apply",
     }
     assert set(REGISTRY["propose_delete_budget"].parameters["properties"]) == {
         "budget_id", "apply",

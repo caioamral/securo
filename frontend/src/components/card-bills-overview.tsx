@@ -15,6 +15,8 @@ import { Hint } from '@/components/ui/tooltip'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { CardBillKinds, CardBillLine, CardBillLineKind, CardBillStatus } from '@/types'
 import { cn } from '@/lib/utils'
+import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const asDate = (iso: string) => new Date(iso.slice(0, 10) + 'T00:00:00')
 
@@ -45,14 +47,14 @@ export function CardBillsOverview() {
   const [accountId, setAccountId] = useState<string | undefined>()
   const [dueDate, setDueDate] = useState<string | undefined>()
 
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ['card-bills', current?.id, accountId, dueDate],
     queryFn: () => recurringApi.cardBills(accountId, dueDate),
     placeholderData: keepPreviousData,
   })
   const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: categoriesApi.list })
 
-  if (!data) return null
+  if (!data) return isPending ? <CardBillsSkeleton /> : null
   const currency = data.currency
   const money = (v: string | number) => mask(formatCurrency(Number(v), currency, locale))
   const day = (iso: string) => asDate(iso).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short' })
@@ -299,5 +301,36 @@ function BillLine({
         </DialogContent>
       </Dialog>
     </li>
+  )
+}
+
+/** The tab's shape while the bills load: the card switch and the bill
+ *  picker, the bill's total with its parts, then its purchases. */
+function CardBillsSkeleton() {
+  return (
+    <LoadingRegion className="space-y-4" testId="card-bills-skeleton">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Skeleton className="h-9 w-56 rounded-lg" />
+        <Skeleton className="h-9 w-56 rounded-md" />
+      </div>
+      <div className="space-y-4 rounded-xl border border-border bg-card p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-2">
+            <Skeleton className="h-3.5 w-36" />
+            <Skeleton className="h-9 w-44" />
+            <Skeleton className="h-3 w-52" />
+          </div>
+          <Skeleton className="h-6 w-16 rounded-full" />
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Skeleton className="h-14 rounded-lg" />
+          <Skeleton className="h-14 rounded-lg" />
+          <Skeleton className="hidden h-14 rounded-lg sm:block" />
+        </div>
+      </div>
+      <div className="rounded-xl border border-border bg-card">
+        <SkeletonRows rows={5} icon={false} />
+      </div>
+    </LoadingRegion>
   )
 }

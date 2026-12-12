@@ -176,7 +176,7 @@ class Settings(BaseSettings):
     # doesn't verify answers 503 and comes back once the new secret is in.
     pluggy_webhook_rotating: bool = False
     # A workspace owner may give the workspace its own Pluggy application
-    # (ADR 0100): its connections then run on that application, counted on
+    # (ADR 0109): its connections then run on that application, counted on
     # its holder's Pluggy plan instead of the instance's. Off by default:
     # every workspace uses the instance's credentials. Never on a managed
     # instance, whose operator sets the providers up (ADR 0045).
@@ -404,6 +404,23 @@ class Settings(BaseSettings):
         except ValueError as exc:
             raise ValueError(f"TRUSTED_PROXY_NETWORKS is not a list of networks: {exc}") from exc
         return value
+
+    # A public demonstration (ADR 0101): `/demo` hands each visitor a
+    # throwaway account and workspace filled with the same fictional data,
+    # with no sign-in. The account reaches only the everyday pages (no bank
+    # connections, imports, backups, agents, plugins, administration or
+    # account settings) and is deleted after DEMO_SESSION_HOURS. Off by
+    # default; nothing is mounted or scheduled while it is off.
+    demo_enabled: bool = False
+    # How long a visitor's demo lasts before it is deleted.
+    demo_session_hours: int = 24
+    # Demos alive at once on the instance; a new visitor past it is told to
+    # come back later instead of growing the database.
+    demo_max_sessions: int = 50
+    # New demos one address may start per hour.
+    demo_sessions_per_ip_per_hour: int = 5
+    # Changes one demo may make per hour (creating, editing, deleting).
+    demo_writes_per_hour: int = 300
 
     # Per-IP ceiling on the assistant chat endpoint, in requests per minute.
     # Every message spends provider tokens, so a public demo should keep it

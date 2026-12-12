@@ -2354,7 +2354,7 @@ async def create_connect_token(
 ) -> dict:
     """A token for the provider's widget: on the credentials `connection`
     runs on when it reconnects one, else on those a new connection in
-    `workspace_id` would use (ADR 0100)."""
+    `workspace_id` would use (ADR 0109)."""
     if connection is not None and session is not None:
         settings = await resolve_for_connection(session, connection)
     else:
@@ -2391,7 +2391,7 @@ async def update_connection_settings(
 
 
 async def _workspace_settings(session: AsyncSession | None, workspace_id: uuid.UUID | None):
-    """The settings a new connection in the workspace uses (ADR 0100)."""
+    """The settings a new connection in the workspace uses (ADR 0109)."""
     if session is None:
         from app.core.database import async_session_maker
 
@@ -2402,7 +2402,7 @@ async def _workspace_settings(session: AsyncSession | None, workspace_id: uuid.U
 
 def _mark_credentials(connection: BankConnection, own: bool) -> None:
     """Note whether the connection runs on its workspace's own credentials,
-    those its item was just made on (ADR 0100)."""
+    those its item was just made on (ADR 0109)."""
     current = dict(connection.settings or {})
     if own:
         current[CREDENTIALS_MARK] = OWN_CREDENTIALS
@@ -2529,7 +2529,7 @@ async def handle_oauth_callback(
 
     # The callback reads the item on the application it was made on: a
     # reconnect on the one its connection runs on, a new connection on the
-    # workspace's own when it has some (ADR 0100).
+    # workspace's own when it has some (ADR 0109).
     if existing_reconnect is not None:
         own_credentials = runs_on_own_credentials(existing_reconnect)
         settings = await resolve_for_connection(session, existing_reconnect)
@@ -6851,6 +6851,9 @@ async def _sync_connection(
                         )
                     if placeholder.category_id is None and not placeholder.has_category_lines:
                         placeholder.category_id = preview.category_id or category_id
+                        if preview.category_id is not None:
+                            placeholder.category_source = preview.category_source
+                            placeholder.category_rule_id = preview.category_rule_id
                     if txn_data.payee and not placeholder.payee:
                         placeholder.payee = txn_data.payee
                     if placeholder.payee_id is None:

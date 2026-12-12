@@ -1301,7 +1301,14 @@
     "reimbursementLinked": "Mit Erstattungen verknüpft",
     "reimbursementAnchor": "Hat Erstattungen",
     "reimbursementCounterpart": "Ist eine Erstattung",
-    "reimbursementUnlinked": "Nicht verknüpft"
+    "reimbursementUnlinked": "Nicht verknüpft",
+    "categoryOrigin": {
+      "rule": "Regel",
+      "ruleHint": "Von der Regel „{{name}}“ kategorisiert. Klicken, um sie zu öffnen und zu bearbeiten.",
+      "ruleDeleted": "Regel gelöscht",
+      "manual": "Manuell",
+      "agent": "Agent"
+    }
   },
   "accounts": {
     "title": "Konten",
@@ -1653,6 +1660,12 @@
     "suggestTitle": "Budgets vorschlagen",
     "suggestDescription": "Vorgeschlagene Limits auf Basis deines durchschnittlichen monatlichen Verbrauchs der letzten {{months}} Monate.",
     "suggestPeriod": "Zeitraum",
+    "composition": "{{total}} = {{parts}}",
+    "partInstallments": "{{amount}} Raten",
+    "partRecurring": "{{amount}} wiederkehrend",
+    "partSubscriptions": "{{amount}} Abos",
+    "partAverage": "{{amount}} Durchschnitt",
+    "suggestInstallmentsNote": "Im Monat fällige Raten und wiederkehrende Zahlungen werden zum Durchschnitt der übrigen Ausgaben addiert; was auf der Karte läuft, zählt als Kartenausgabe.",
     "suggestMonths": "Monate",
     "suggestSpent": "Ausgegeben im Zeitraum: {{amount}}",
     "suggestCreate": "Budgets erstellen",
@@ -1690,7 +1703,11 @@
     "copySuccess": "Budgets kopiert: {{count}}",
     "copyNothing": "Es wurden keine Budgets kopiert.",
     "copyError": "Die Budgets konnten nicht kopiert werden.",
-    "copyEmptyHint": "Kopiere die Budgets eines früheren Monats, um damit zu starten."
+    "copyEmptyHint": "Kopiere die Budgets eines früheren Monats, um damit zu starten.",
+    "sideInflow": "zu erhalten",
+    "sideOutflow": "zu zahlen",
+    "receiveFor": "{{category}}: erwarteter Eingang",
+    "receiveShort": "Ein"
   },
   "goals": {
     "title": "Ziele",
@@ -1990,7 +2007,8 @@
     "activeHint": "Regel aktiv. Klicken zum Deaktivieren",
     "inactiveHint": "Regel inaktiv. Klicken zum Aktivieren",
     "linkAsset": "Mit Vermögenswert verknüpfen",
-    "selectAsset": "Vermögenswert wählen"
+    "selectAsset": "Vermögenswert wählen",
+    "linkedRuleMissing": "Diese Regel gibt es nicht mehr."
   },
   "categoryFallback": {
     "title": "Wenn keine Regel greift",
@@ -2077,7 +2095,15 @@
     "hideWithRulesTitle": "{{name}} ausblenden?",
     "hideWithRulesDescription": "{{count}} aktive Regeln weisen diese Kategorie zu. Das Ausblenden verhindert bereits, dass sie neue Transaktionen kategorisieren. Sie zu deaktivieren stoppt die ganze Regel, einschließlich Zahlungsempfänger oder Notizen, die sie ebenfalls setzt.",
     "hideKeepRules": "Nur ausblenden",
-    "hideAndTurnOffRules": "Ausblenden und Regeln deaktivieren"
+    "hideAndTurnOffRules": "Ausblenden und Regeln deaktivieren",
+    "separateDirections": "Ein- und Ausgänge getrennt anzeigen",
+    "separateDirectionsDesc": "Für Einkäufe einer anderen Person mit Ihrer Karte und die Zahlungen, mit denen sie Ihnen das zurückzahlt: Ein- und Ausgänge stehen nebeneinander, ohne gegeneinander verrechnet zu werden, und jede Seite hat ihr eigenes Budget.",
+    "separateDirectionsBadge": "Ein und aus",
+    "existingBudgetsSide": "Die bisherigen Budgets dieser Kategorie sind Geld",
+    "existingBudgetsInflow": "zu erhalten",
+    "existingBudgetsOutflow": "zu zahlen",
+    "existingBudgetsSideHint": "Sie behalten ihre Beträge und wechseln auf diese Seite.",
+    "separateDirectionsTransferDesc": "Nimmt diese Transferkategorie ins Budget auf, im Bereich Investitionen: Angelegtes und Zurückerhaltenes haben je ein eigenes Budget und zählen weder als Einnahme noch als Ausgabe."
   },
   "categoryIcons": {
     "house": "Wohnung / Wohnen",
@@ -3743,6 +3769,147 @@
     "start": "Loslegen",
     "askAssistant": "Assistent fragen",
     "askAssistantHint": "Unsicher, wo du anfangen sollst? Der Assistent führt dich durch jeden Schritt."
+  },
+  "trail": {
+    "stepsLabel": "Erste Schritte",
+    "stepOf": "Schritt {{step}} von {{total}}",
+    "later": "Später erledigen",
+    "back": "Zurück",
+    "skip": "Vorerst überspringen",
+    "continue": "Weiter",
+    "steps": {
+      "transactions": {
+        "short": "Buchungen",
+        "title": "Holen Sie Ihre Buchungen herein",
+        "desc": "Alles Weitere beginnt hier: automatische Kategorien, das vorgeschlagene Budget und Ihre ersten Zahlen."
+      },
+      "rules": {
+        "short": "Regeln",
+        "title": "Ihre Buchungen haben sich selbst sortiert",
+        "desc": "Ihr Arbeitsbereich kam mit Regeln für gängige Händler. Jede neue Buchung läuft durch sie."
+      },
+      "budget": {
+        "short": "Budget",
+        "title": "Ihr Monatsbudget, bereits vorgeschlagen",
+        "desc": "Auf Basis Ihrer letzten abgeschlossenen Monate. Passen Sie an, was von den Konten und was über die Karte geht, oder lassen Sie weg, was Sie nicht begrenzen möchten."
+      },
+      "insight": {
+        "short": "Wiederkehrend",
+        "title": "Was sich jeden Monat wiederholt",
+        "desc": "In Ihren Buchungen gefunden, ganz ohne Einrichtung."
+      },
+      "assets": {
+        "short": "Vermögen",
+        "title": "Jetzt das, was Ihnen gehört",
+        "desc": "Fügen Sie Wohnung, Auto und andere Werte hinzu, um Ihr echtes Nettovermögen zu sehen."
+      }
+    },
+    "transactions": {
+      "connect": "Bank verbinden",
+      "connectDesc": "Konten und Karten kommen von selbst, mit Verlauf, und bleiben aktuell.",
+      "connectAction": "Bank verbinden",
+      "import": "Kontoauszug oder Abrechnung importieren",
+      "importDesc": "OFX, CSV oder die Kartenabrechnung als PDF. Sie können mehrere auf einmal senden.",
+      "importAction": "Dateien auswählen",
+      "in": "Ihre Buchungen sind da.",
+      "inDesc": "Sie sind schon durch die Regeln gelaufen. Sehen Sie als Nächstes, wie viel kategorisiert wurde.",
+      "syncing": "Buchungen werden geholt…",
+      "syncingDesc": "Diese Seite geht weiter, sobald die ersten ankommen. Inzwischen werden sie mit den Regeln Ihres Landes kategorisiert."
+    },
+    "rules": {
+      "coverage": "von {{total}} Buchungen kategorisiert",
+      "coverageLabel": "Kategorisierte Buchungen",
+      "active": "Aktive Regeln: {{count}}",
+      "leftTitle": "Noch ohne Kategorie",
+      "leftDesc": "Wir haben Wiederkehrendes gruppiert. Übernehmen Sie die vorgeschlagene Regel, der Rest erledigt sich.",
+      "acceptAll": "Alle übernehmen",
+      "accept": "Übernehmen",
+      "created": "Regel erstellt",
+      "pickCategory": "Kategorie wählen",
+      "groupCount": "Buchungen: {{count}} · {{total}}",
+      "nothingLeft": "Alles hat eine Kategorie.",
+      "failed": "Die Regel konnte nicht erstellt werden.",
+      "next": "Weiter zum Budget"
+    },
+    "budget": {
+      "basis": "Durchschnitt der letzten abgeschlossenen Monate: {{count}}.",
+      "category": "Kategorie",
+      "average": "Monatsdurchschnitt",
+      "accounts": "Konten",
+      "card": "Karte",
+      "include": "Ins Budget aufnehmen",
+      "accountsFor": "Konten, {{category}}",
+      "cardFor": "Karte, {{category}}",
+      "includeFor": "{{category}} ins Budget aufnehmen",
+      "paidCard": "per Karte bezahlt",
+      "paidAccounts": "von den Konten bezahlt",
+      "paidMix": "{{share}} % per Karte",
+      "fixed": "Fixkosten",
+      "total": "Gesamt pro Monat",
+      "fromAccounts": "Von den Konten",
+      "onCard": "Per Karte",
+      "ofIncome": "{{share}} % des Durchschnittseinkommens",
+      "income": "Einkommen {{amount}}",
+      "note": "Die Aufteilung ergibt sich daraus, wie Sie jede Kategorie in den letzten 90 Tagen bezahlt haben, in {{currency}}. Der Kartenanteil fließt in die Prognose Ihrer nächsten Abrechnungen. Eine Kategorie außerhalb des Budgets bleibt in den Berichten, nur ohne Limit.",
+      "create": "Budget erstellen",
+      "failed": "Das Budget konnte nicht erstellt werden.",
+      "noHistory": "Es gibt noch keinen abgeschlossenen Monat für einen Vorschlag. Kommen Sie nach dem ersten vollen Monat wieder.",
+      "nothing": "Alle Kategorien haben bereits ein Budget."
+    },
+    "insight": {
+      "headline": "Sie geben {{amount}} im Monat für Abos aus ({{count}})",
+      "none": "Noch keine Abos gefunden",
+      "perYear": "Das sind {{amount}} im Jahr an wiederkehrenden Belastungen.",
+      "top": "Die größten",
+      "rose": "+{{share}} %",
+      "was": "Vorher {{amount}}",
+      "more": "Weitere Abos: {{count}}",
+      "review": "Eines, das Sie nicht mehr nutzen?",
+      "reviewAction": "Abos prüfen",
+      "bills": "Wiederkehrende Rechnungen pro Monat",
+      "billsDesc": "Geplante Rechnungen: {{count}}. Sie werden benachrichtigt, wenn eine aus der Reihe fällt.",
+      "savings": "Durchschnittlich übrig, letzte Monate: {{count}}",
+      "savingsDesc": "Der Teil Ihres Einkommens, der nicht ausgegeben wurde."
+    },
+    "assets": {
+      "kinds": {
+        "real_estate": {
+          "title": "Immobilie",
+          "hint": "Haus oder Wohnung. Verknüpfen Sie den Kredit später.",
+          "name": "Mein Zuhause"
+        },
+        "vehicle": {
+          "title": "Fahrzeug",
+          "hint": "Auto oder Motorrad, zum heutigen Wert.",
+          "name": "Mein Auto"
+        },
+        "investment": {
+          "title": "Geldanlagen",
+          "hint": "Was Sie außerhalb der verbundenen Konten angelegt haben.",
+          "name": "Geldanlagen"
+        },
+        "other": {
+          "title": "Anderer Wert",
+          "hint": "Grundstück, Firmenbeteiligung, alles mit Wert.",
+          "name": "Anderer Wert"
+        }
+      },
+      "add": "+ Hinzufügen",
+      "added": "Hinzugefügt: {{count}}",
+      "name": "Name",
+      "value": "Aktueller Wert ({{currency}})",
+      "save": "Hinzufügen",
+      "netWorth": "Nettovermögen",
+      "failed": "Der Wert konnte nicht hinzugefügt werden.",
+      "finish": "Zum Dashboard"
+    },
+    "resume": {
+      "start": "Securo in fünf Schritten einrichten",
+      "continue": "Dort weitermachen, wo Sie aufgehört haben",
+      "desc": "Erledigte Schritte: {{done}} von {{total}}. Als Nächstes: {{step}}.",
+      "startAction": "Starten",
+      "continueAction": "Weiter"
+    }
   },
   "agents": {
     "templates": {
@@ -5837,7 +6004,9 @@
     "colExpected": "Erwartet",
     "colReceived": "Erhalten",
     "colToReceive": "Noch offen",
-    "aboveExpected": "über dem Erwarteten"
+    "aboveExpected": "über dem Erwarteten",
+    "investedTitle": "Investitionen: angelegt",
+    "redeemedTitle": "Investitionen: zurück"
   },
   "incomeConsumption": {
     "intro": "Leben Sie im Rahmen Ihres Einkommens, und wird es besser oder schlechter? Hier zählt ein Kartenkauf am Tag des Kaufs, und ein Ratenkauf zählt an diesem Tag ganz.",
@@ -6059,5 +6228,20 @@
     "sparkLabel": "Ausgaben pro Monat, letzte 12 Monate",
     "growingTitle": "Am stärksten gewachsene Gewohnheiten",
     "growingNote": "Letzte 3 volle Monate gegenüber den 3 davor."
+  },
+  "demo": {
+    "loginPrompt": "Erst einmal umsehen?",
+    "loginLink": "Demo ausprobieren",
+    "preparing": "Deine Demo mit Beispieldaten wird vorbereitet…",
+    "failure": {
+      "full": "Die Demo ist gerade voll. Versuche es gleich noch einmal.",
+      "busy": "Von hier wurden zu viele Demos gestartet. Versuche es in einer Stunde erneut.",
+      "unavailable": "Die Demo ist gerade nicht verfügbar."
+    },
+    "backToLogin": "Zurück zur Anmeldung",
+    "bannerTitle": "Demo:",
+    "bannerText": "die Daten sind erfunden. Deine Änderungen siehst nur du, und sie werden nach 24 Stunden gelöscht.",
+    "restart": "Neu beginnen",
+    "accountLabel": "Demo-Besucher"
   }
 }

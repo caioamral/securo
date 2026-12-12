@@ -57,7 +57,7 @@ async def pluggy_webhook(
 
     try:
         # The client id may be stored by an administrator instead of the env.
-        # Another one may be a workspace's own application (ADR 0100), checked
+        # Another one may be a workspace's own application (ADR 0109), checked
         # against each connection on the item.
         instance = await resolve_settings(session)
         work = await webhook.work_for(session, notification, instance.pluggy_client_id)

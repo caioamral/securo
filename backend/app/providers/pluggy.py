@@ -923,7 +923,7 @@ class PluggyProvider(BankProvider):
     """
 
     # One API key per Pluggy application: the instance's and each workspace's
-    # own (ADR 0100) live side by side, so switching between them never
+    # own (ADR 0109) live side by side, so switching between them never
     # throws the other's key away. Keyed by (client id, client secret), so a
     # changed secret authenticates again.
     _api_keys: dict[tuple[str, str], tuple[str, float]] = {}

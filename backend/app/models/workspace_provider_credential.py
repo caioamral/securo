@@ -1,4 +1,4 @@
-"""A bank provider's credentials that one workspace brought (ADR 0100)."""
+"""A bank provider's credentials that one workspace brought (ADR 0109)."""
 import uuid
 from datetime import datetime
 

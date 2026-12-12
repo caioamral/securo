@@ -1371,7 +1371,14 @@
     "reimbursementLinked": "Propojené s náhradami",
     "reimbursementAnchor": "Má náhrady",
     "reimbursementCounterpart": "Je náhradou",
-    "reimbursementUnlinked": "Nepropojené"
+    "reimbursementUnlinked": "Nepropojené",
+    "categoryOrigin": {
+      "rule": "Pravidlo",
+      "ruleHint": "Zařazeno pravidlem „{{name}}“. Kliknutím ho otevřete a upravíte.",
+      "ruleDeleted": "Pravidlo smazáno",
+      "manual": "Ručně",
+      "agent": "Agent"
+    }
   },
   "accounts": {
     "title": "Účty",
@@ -1738,6 +1745,12 @@
     "suggestTitle": "Navrhnout rozpočty",
     "suggestDescription": "Navržené limity podle vašeho průměrného měsíčního vydání za posledních {{months}} měsíců.",
     "suggestPeriod": "Období",
+    "composition": "{{total}} = {{parts}}",
+    "partInstallments": "{{amount}} splátek",
+    "partRecurring": "{{amount}} opakovaných",
+    "partSubscriptions": "{{amount}} předplatných",
+    "partAverage": "{{amount}} průměr",
+    "suggestInstallmentsNote": "Splátky a opakované platby splatné v daném měsíci se přičtou k průměru ostatních výdajů a to, co je na kartě, se počítá jako platba kartou.",
     "suggestMonths": "měsíců",
     "suggestSpent": "Vydáno za období: {{amount}}",
     "suggestCreate": "Vytvořit rozpočty",
@@ -1775,7 +1788,11 @@
     "copySuccess": "Zkopírované rozpočty: {{count}}",
     "copyNothing": "Nebyly zkopírovány žádné rozpočty.",
     "copyError": "Rozpočty se nepodařilo zkopírovat.",
-    "copyEmptyHint": "Zkopírujte rozpočty z předchozího měsíce, abyste z nich začali."
+    "copyEmptyHint": "Zkopírujte rozpočty z předchozího měsíce, abyste z nich začali.",
+    "sideInflow": "k přijetí",
+    "sideOutflow": "k zaplacení",
+    "receiveFor": "{{category}}: očekávaný příjem",
+    "receiveShort": "Příjem"
   },
   "goals": {
     "title": "Cíle",
@@ -2109,7 +2126,8 @@
     "activeHint": "Pravidlo je aktivní. Kliknutím ho vypnete",
     "inactiveHint": "Pravidlo je neaktivní. Kliknutím ho zapnete",
     "linkAsset": "Propojit s aktivem",
-    "selectAsset": "Vyberte aktivum"
+    "selectAsset": "Vyberte aktivum",
+    "linkedRuleMissing": "Toto pravidlo už neexistuje."
   },
   "categoryFallback": {
     "title": "Když žádné pravidlo neodpovídá",
@@ -2196,7 +2214,15 @@
     "hideWithRulesTitle": "Skrýt {{name}}?",
     "hideWithRulesDescription": "Tuto kategorii přiřazuje {{count}} aktivních pravidel. Skrytí kategorie jim zabrání kategorizovat nové transakce. Jejich vypnutí zastaví celé pravidlo včetně příjemce nebo poznámek, které také nastavuje.",
     "hideKeepRules": "Jen skrýt",
-    "hideAndTurnOffRules": "Skrýt a vypnout pravidla"
+    "hideAndTurnOffRules": "Skrýt a vypnout pravidla",
+    "separateDirections": "Zobrazovat příjmy a výdaje odděleně",
+    "separateDirectionsDesc": "Pro nákupy jiné osoby vaší kartou a platby, kterými vám je vrací: příjmy a výdaje se zobrazují vedle sebe, aniž by se odečítaly, a každá strana má vlastní rozpočet.",
+    "separateDirectionsBadge": "Příjmy a výdaje",
+    "existingBudgetsSide": "Dosavadní rozpočty této kategorie jsou peníze",
+    "existingBudgetsInflow": "k přijetí",
+    "existingBudgetsOutflow": "k zaplacení",
+    "existingBudgetsSideHint": "Zachovají si částky a přejdou na tuto stranu.",
+    "separateDirectionsTransferDesc": "Zařadí tuto kategorii převodů do rozpočtu, do sekce Investice: co investujete a co se vrací, má každé vlastní rozpočet a nepočítá se jako příjem ani výdaj."
   },
   "categoryIcons": {
     "house": "Domov / Bydlení",
@@ -3924,6 +3950,147 @@
     "start": "Začít",
     "askAssistant": "Zeptat se asistenta",
     "askAssistantHint": "Nevíte, kde začít? Asistent vás provede každým krokem."
+  },
+  "trail": {
+    "stepsLabel": "První kroky",
+    "stepOf": "Krok {{step}} z {{total}}",
+    "later": "Udělat později",
+    "back": "Zpět",
+    "skip": "Zatím přeskočit",
+    "continue": "Pokračovat",
+    "steps": {
+      "transactions": {
+        "short": "Transakce",
+        "title": "Načtěte své transakce",
+        "desc": "Všechno ostatní začíná tady: automatické kategorie, navržený rozpočet a vaše první čísla."
+      },
+      "rules": {
+        "short": "Pravidla",
+        "title": "Vaše transakce se roztřídily samy",
+        "desc": "Váš prostor přišel s pravidly pro běžné obchodníky. Každá nová transakce jimi projde."
+      },
+      "budget": {
+        "short": "Rozpočet",
+        "title": "Váš měsíční rozpočet, už navržený",
+        "desc": "Podle posledních uzavřených měsíců. Upravte, co jde z účtů a co na kartu, nebo vynechte, co nechcete omezovat."
+      },
+      "insight": {
+        "short": "Opakované",
+        "title": "Co se opakuje každý měsíc",
+        "desc": "Nalezeno ve vašich transakcích, bez jakéhokoli nastavení."
+      },
+      "assets": {
+        "short": "Majetek",
+        "title": "Teď to, co vlastníte",
+        "desc": "Přidejte bydlení, auto a další majetek a uvidíte svůj skutečný čistý majetek."
+      }
+    },
+    "transactions": {
+      "connect": "Připojit banku",
+      "connectDesc": "Účty a karty přijdou samy, s historií, a zůstanou aktuální.",
+      "connectAction": "Připojit banku",
+      "import": "Importovat výpis nebo vyúčtování",
+      "importDesc": "OFX, CSV nebo výpis z karty v PDF. Můžete poslat více najednou.",
+      "importAction": "Vybrat soubory",
+      "in": "Vaše transakce jsou tady.",
+      "inDesc": "Už prošly pravidly. Dále uvidíte, kolik se jich zařadilo.",
+      "syncing": "Načítání transakcí…",
+      "syncingDesc": "Stránka pokračuje, jakmile dorazí první. Mezitím se třídí podle pravidel vaší země."
+    },
+    "rules": {
+      "coverage": "z {{total}} transakcí zařazeno",
+      "coverageLabel": "Zařazené transakce",
+      "active": "Aktivní pravidla: {{count}}",
+      "leftTitle": "Zatím bez kategorie",
+      "leftDesc": "Seskupili jsme, co se opakuje. Přijměte navržené pravidlo a zbytek se vyřeší.",
+      "acceptAll": "Přijmout vše",
+      "accept": "Přijmout",
+      "created": "Pravidlo vytvořeno",
+      "pickCategory": "Vyberte kategorii",
+      "groupCount": "Transakce: {{count}} · {{total}}",
+      "nothingLeft": "Vše má kategorii.",
+      "failed": "Pravidlo se nepodařilo vytvořit.",
+      "next": "Pokračovat k rozpočtu"
+    },
+    "budget": {
+      "basis": "Průměr posledních uzavřených měsíců: {{count}}.",
+      "category": "Kategorie",
+      "average": "Měsíční průměr",
+      "accounts": "Účty",
+      "card": "Karta",
+      "include": "Zahrnout do rozpočtu",
+      "accountsFor": "Účty, {{category}}",
+      "cardFor": "Karta, {{category}}",
+      "includeFor": "Zahrnout {{category}} do rozpočtu",
+      "paidCard": "placeno kartou",
+      "paidAccounts": "placeno z účtů",
+      "paidMix": "{{share}} % kartou",
+      "fixed": "fixní náklad",
+      "total": "Celkem za měsíc",
+      "fromAccounts": "Z účtů",
+      "onCard": "Kartou",
+      "ofIncome": "{{share}} % průměrného příjmu",
+      "income": "Příjem {{amount}}",
+      "note": "Rozdělení vychází z toho, jak jste za posledních 90 dní platili v každé kategorii, v {{currency}}. Část na kartě vstupuje do odhadu dalších vyúčtování. Kategorie mimo rozpočet zůstává v přehledech, jen bez limitu.",
+      "create": "Vytvořit rozpočet",
+      "failed": "Rozpočet se nepodařilo vytvořit.",
+      "noHistory": "Zatím není uzavřený měsíc, ze kterého navrhnout rozpočet. Vraťte se po prvním celém měsíci.",
+      "nothing": "Všechny kategorie už rozpočet mají."
+    },
+    "insight": {
+      "headline": "Za předplatná utratíte {{amount}} měsíčně ({{count}})",
+      "none": "Zatím nenalezena žádná předplatná",
+      "perYear": "To je {{amount}} ročně v opakovaných platbách.",
+      "top": "Největší",
+      "rose": "+{{share}} %",
+      "was": "Bylo {{amount}}",
+      "more": "Další předplatná: {{count}}",
+      "review": "Nějaké, které už nepoužíváte?",
+      "reviewAction": "Projít předplatná",
+      "bills": "Opakované účty za měsíc",
+      "billsDesc": "Plánované účty: {{count}}. Upozorníme vás, když některý vybočí.",
+      "savings": "Průměrně zbylo, poslední měsíce: {{count}}",
+      "savingsDesc": "Část příjmu, která nebyla utracena."
+    },
+    "assets": {
+      "kinds": {
+        "real_estate": {
+          "title": "Nemovitost",
+          "hint": "Dům nebo byt. Hypotéku propojíte později.",
+          "name": "Můj byt"
+        },
+        "vehicle": {
+          "title": "Vozidlo",
+          "hint": "Auto nebo motorka, v dnešní hodnotě.",
+          "name": "Moje auto"
+        },
+        "investment": {
+          "title": "Investice",
+          "hint": "Co máte investováno mimo připojené účty.",
+          "name": "Investice"
+        },
+        "other": {
+          "title": "Jiný majetek",
+          "hint": "Pozemek, podíl ve firmě, cokoli s hodnotou.",
+          "name": "Jiný majetek"
+        }
+      },
+      "add": "+ Přidat",
+      "added": "Přidáno: {{count}}",
+      "name": "Název",
+      "value": "Aktuální hodnota ({{currency}})",
+      "save": "Přidat",
+      "netWorth": "Čistý majetek",
+      "failed": "Majetek se nepodařilo přidat.",
+      "finish": "Přejít na přehled"
+    },
+    "resume": {
+      "start": "Nastavte Securo v pěti krocích",
+      "continue": "Pokračujte, kde jste skončili",
+      "desc": "Hotové kroky: {{done}} z {{total}}. Další: {{step}}.",
+      "startAction": "Začít",
+      "continueAction": "Pokračovat"
+    }
   },
   "agents": {
     "templates": {
@@ -6068,7 +6235,9 @@
     "colExpected": "Očekáváno",
     "colReceived": "Přijato",
     "colToReceive": "K přijetí",
-    "aboveExpected": "nad očekávání"
+    "aboveExpected": "nad očekávání",
+    "investedTitle": "Investice: vklady",
+    "redeemedTitle": "Investice: výběry"
   },
   "incomeConsumption": {
     "intro": "Žijete v rámci toho, co vyděláte, a zlepšuje se to, nebo zhoršuje? Tady se nákup kartou počítá v den nákupu a nákup na splátky se v ten den počítá celý.",
@@ -6290,5 +6459,20 @@
     "sparkLabel": "Výdaje za měsíc, posledních 12 měsíců",
     "growingTitle": "Zvyky, které nejvíc vzrostly",
     "growingNote": "Poslední 3 uzavřené měsíce proti 3 předchozím."
+  },
+  "demo": {
+    "loginPrompt": "Chcete se nejdřív porozhlédnout?",
+    "loginLink": "Vyzkoušet demo",
+    "preparing": "Připravujeme vaše demo s ukázkovými daty…",
+    "failure": {
+      "full": "Demo je teď plné. Zkuste to za chvíli znovu.",
+      "busy": "Odsud bylo spuštěno příliš mnoho dem. Zkuste to znovu za hodinu.",
+      "unavailable": "Demo teď není k dispozici."
+    },
+    "backToLogin": "Zpět na přihlášení",
+    "bannerTitle": "Demo:",
+    "bannerText": "data jsou smyšlená. Vaše změny vidíte jen vy a do 24 hodin se smažou.",
+    "restart": "Začít znovu",
+    "accountLabel": "Návštěvník dema"
   }
 }

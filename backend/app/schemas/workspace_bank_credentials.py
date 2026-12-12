@@ -1,4 +1,4 @@
-"""A workspace's own bank provider credentials (ADR 0100): status only, never
+"""A workspace's own bank provider credentials (ADR 0109): status only, never
 a value."""
 from pydantic import BaseModel
 

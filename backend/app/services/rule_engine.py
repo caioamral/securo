@@ -8,6 +8,7 @@ from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING
 
 from app.models.mortgage_payment_allocation import MORTGAGE_PRINCIPAL_SOURCE
+from app.models.transaction import CATEGORY_SOURCE_RULE
 
 if TYPE_CHECKING:
     from app.models.transaction import Transaction
@@ -252,8 +253,13 @@ def apply_rule_actions(
     existing_payee_ids: Collection[uuid.UUID] | None = None,
     ignored_category_ids: Collection[uuid.UUID] = (),
     linkable_asset_ids: Collection[uuid.UUID] = (),
+    rule_id: uuid.UUID | None = None,
 ) -> bool:
     """Apply actions in-place and return the updated category-set flag.
+
+    A category written here is stamped as the rule's (ADR 0100): the row
+    keeps `category_source = "rule"` and `rule_id` as `category_rule_id`, so
+    the transactions list can open the rule that filed it.
 
     Only a category in `assignable_category_ids` is ever written. A rule that
     names any other one keeps its remaining actions and drops the
@@ -296,6 +302,8 @@ def apply_rule_actions(
             if is_transfer_leg and category_id in ignored_category_ids:
                 continue
             tx.category_id = category_id
+            tx.category_source = CATEGORY_SOURCE_RULE
+            tx.category_rule_id = rule_id
             category_already_set = True
 
         elif op == "set_description":

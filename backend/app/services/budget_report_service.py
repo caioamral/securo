@@ -42,6 +42,8 @@ from app.services.text_similarity import token_overlap
 from app.services.cash_plan_service import (
     _is_bill_payment,
     budget_by_month,
+    investment_categories,
+    moved as moved_rows,
     budget_history,
 )
 from app.services.card_recurring_service import refund_pairs
@@ -160,6 +162,20 @@ async def _done(
     return out
 
 
+async def separate_direction_categories(session: AsyncSession, workspace_id: uuid.UUID) -> set[uuid.UUID]:
+    """The workspace's categories that show what came in and what went out
+    apart (ADR 0107)."""
+    return set(
+        (
+            await session.execute(
+                select(Category.id).where(
+                    Category.workspace_id == workspace_id, Category.separate_directions.is_(True)
+                )
+            )
+        ).scalars()
+    )
+
+
 def _month_last(first: date) -> date:
     return add_months(first, 1) - timedelta(days=1)
 
@@ -197,8 +213,14 @@ async def build_budget_report(
         ).all()
     }
 
+    # Categories that show what came in and what went out apart (ADR 0107).
+    separate = await separate_direction_categories(session, workspace_id)
+
     # Signed (in minus out) per month, category and side.
     done: dict[tuple[date, uuid.UUID, bool], Decimal] = defaultdict(Decimal)
+    # Whole, by direction, for the categories with separate directions:
+    # (month, category, "inflow" or "outflow", on a card).
+    done_sides: dict[tuple[date, uuid.UUID, str, bool], Decimal] = defaultdict(Decimal)
     mix: dict[tuple[uuid.UUID, bool], Decimal] = defaultdict(Decimal)
     mix_from = today - timedelta(days=MIX_WINDOW_DAYS)
     start = min(add_months(month_keys[0], -AVERAGE_MONTHS), mix_from)
@@ -208,9 +230,22 @@ async def build_budget_report(
         m = _period(tx).replace(day=1)
         category_id = tx.category_id
         assert category_id is not None  # the query reads categorized rows only
+        if category_id in separate:
+            done_sides[(m, category_id, "inflow" if signed > 0 else "outflow", on_card)] += abs(signed)
+            if mix_from < _period(tx) and signed < 0:
+                mix[(category_id, on_card)] += signed
+            continue
         done[(m, category_id, on_card)] += signed
         if mix_from < _period(tx):
             mix[(category_id, on_card)] += signed
+    # Money invested and back from investments counts toward no P&L, so
+    # `_done` leaves it out; it is read on its own (ADR 0107).
+    investments = await investment_categories(session, workspace_id)
+    for tx, signed in await moved_rows(session, workspace_id, currency, liquid_ids | card_ids, start, today, unconverted):
+        assert tx.category_id is not None
+        m = _period(tx).replace(day=1)
+        on_card = tx.account_id in card_ids
+        done_sides[(m, tx.category_id, "inflow" if signed > 0 else "outflow", on_card)] += abs(signed)
 
     month_list: list[BudgetReportMonth] = []
     for m in month_keys:
@@ -218,12 +253,13 @@ async def build_budget_report(
         card_part = planned_card.get(m, {})
         moved = {c for (mm, c, _) in done if mm == m}
         lines: list[BudgetReportLine] = []
-        for category_id in set(budget) | moved:
+        auto_budgeted = {c for c, side in budget if side == "auto" and c not in separate}
+        for category_id in auto_budgeted | moved:
             income = category_id in income_cats
             sign = 1 if income else -1
             accounts_done = done.get((m, category_id, False), ZERO) * sign
             card_done = done.get((m, category_id, True), ZERO) * sign
-            has_budget = category_id in budget
+            has_budget = (category_id, "auto") in budget
             if not has_budget and accounts_done + card_done <= 0:
                 continue  # a refund with no budget, or nothing at all
             lines.append(
@@ -232,27 +268,59 @@ async def build_budget_report(
                     category_name=names.get(category_id, ""),
                     group_name=groups.get(category_id),
                     direction=FlowDirectionEnum.INFLOW if income else FlowDirectionEnum.OUTFLOW,
-                    planned=budget[category_id].quantize(CENT) if has_budget else None,
-                    card_planned=(card_part.get(category_id, ZERO) if not income else ZERO).quantize(CENT),
+                    planned=budget[(category_id, "auto")].quantize(CENT) if has_budget else None,
+                    card_planned=(card_part.get((category_id, "auto"), ZERO) if not income else ZERO).quantize(CENT),
                     actual_accounts=accounts_done.quantize(CENT),
                     actual_card=card_done.quantize(CENT),
                     actual=(accounts_done + card_done).quantize(CENT),
                 )
             )
+        # A category with separate directions: a line per side, each whole.
+        for category_id in separate:
+            for side in ("inflow", "outflow"):
+                accounts_done = done_sides.get((m, category_id, side, False), ZERO)
+                card_done = done_sides.get((m, category_id, side, True), ZERO)
+                planned_side = budget.get((category_id, side))
+                if planned_side is None and accounts_done + card_done <= 0:
+                    continue
+                lines.append(
+                    BudgetReportLine(
+                        category_id=category_id,
+                        category_name=names.get(category_id, ""),
+                        group_name=groups.get(category_id),
+                        direction=FlowDirectionEnum.INFLOW if side == "inflow" else FlowDirectionEnum.OUTFLOW,
+                        planned=planned_side.quantize(CENT) if planned_side is not None else None,
+                        card_planned=card_part.get((category_id, side), ZERO).quantize(CENT),
+                        actual_accounts=accounts_done.quantize(CENT),
+                        actual_card=card_done.quantize(CENT),
+                        actual=(accounts_done + card_done).quantize(CENT),
+                        separate_directions=True,
+                        investment=category_id in investments,
+                    )
+                )
         partial = m == today.replace(day=1)
         # What the category usually comes to: the closed months right before.
         usual = [w for w in (add_months(m, -n) for n in range(1, AVERAGE_MONTHS + 1)) if add_months(w, 1) <= today]
         if usual:
             for line in lines:
                 sign = 1 if line.direction == FlowDirectionEnum.INFLOW else -1
-                total = sum(
-                    (done.get((w, line.category_id, side), ZERO) * sign for w in usual for side in (False, True)), ZERO
-                )
+                if line.category_id in separate:
+                    side = "inflow" if sign > 0 else "outflow"
+                    total = sum(
+                        (done_sides.get((w, line.category_id, side, card), ZERO) for w in usual for card in (False, True)),
+                        ZERO,
+                    )
+                else:
+                    total = sum(
+                        (done.get((w, line.category_id, card), ZERO) * sign for w in usual for card in (False, True)),
+                        ZERO,
+                    )
                 if total > 0:
                     line.average = (total / len(usual)).quantize(CENT)
         lines.sort(key=lambda line: (line.planned is None, -(line.planned or line.actual), line.category_name))
-        inflow = [line for line in lines if line.direction == FlowDirectionEnum.INFLOW]
-        outflow = [line for line in lines if line.direction == FlowDirectionEnum.OUTFLOW]
+        # Investments are a section of their own, out of the month's income and spending.
+        inflow = [line for line in lines if line.direction == FlowDirectionEnum.INFLOW and not line.investment]
+        outflow = [line for line in lines if line.direction == FlowDirectionEnum.OUTFLOW and not line.investment]
         month_list.append(
             BudgetReportMonth(
                 month=m,
@@ -268,7 +336,7 @@ async def build_budget_report(
 
     payment_mix: list[BudgetPaymentMix] = []
     for category_id in {c for c, _ in mix}:
-        if category_id in income_cats:
+        if category_id in income_cats and category_id not in separate:
             continue
         accounts_out = max(-mix.get((category_id, False), ZERO), ZERO)
         card_out = max(-mix.get((category_id, True), ZERO), ZERO)
@@ -300,11 +368,16 @@ async def build_category_detail(
     category_id: uuid.UUID,
     month: Optional[date] = None,
     reference_date: Optional[date] = None,
+    direction: Optional[FlowDirectionEnum] = None,
 ) -> BudgetReportCategoryDetail:
     """One category in one month of the report, opened to explain the gap
     between budget and actual: where the budget came from, the recurring
     transactions it expected and whether they came, every transaction that
-    made up what was done, and the same category in the months before."""
+    made up what was done, and the same category in the months before.
+
+    A category with separate directions opens one side, ``direction``
+    (what went out when none is given): its budget, and only the
+    transactions in that direction (ADR 0107)."""
     category = (
         await session.execute(
             select(Category).where(Category.id == category_id, Category.workspace_id == workspace_id)
@@ -320,12 +393,19 @@ async def build_category_detail(
         session, workspace_id, month=first, months=DETAIL_HISTORY_MONTHS + 1, reference_date=today
     )
     currency = report.currency
-    by_month = {
-        m.month: next((line for line in m.lines if line.category_id == category_id), None) for m in report.months
-    }
+    two_sided = category.separate_directions
+    if two_sided and direction is None:
+        direction = FlowDirectionEnum.OUTFLOW
+
+    def _matches(line: BudgetReportLine) -> bool:
+        return line.category_id == category_id and (not two_sided or line.direction == direction)
+
+    by_month = {m.month: next((line for line in m.lines if _matches(line)), None) for m in report.months}
     line = by_month[first]
     known = line or next((x for x in by_month.values() if x is not None), None)
-    if known is not None:
+    if two_sided:
+        income = direction == FlowDirectionEnum.INFLOW
+    elif known is not None:
         income = known.direction == FlowDirectionEnum.INFLOW
     else:
         accounts = await account_service.get_accounts(session, workspace_id)
@@ -336,7 +416,10 @@ async def build_category_detail(
         income = category_id in income_cats
     sign = Decimal(1) if income else Decimal(-1)
 
-    budget_row = (await budget_service.resolved_budgets(session, workspace_id, first)).get(str(category_id))
+    budget_side = ("inflow" if income else "outflow") if two_sided else "auto"
+    budget_row = (await budget_service.resolved_budgets_by_side(session, workspace_id, first)).get(
+        (str(category_id), budget_side)
+    )
     budget_kind = None
     budget_since = None
     if line is not None and line.planned is not None and budget_row is not None:
@@ -348,7 +431,15 @@ async def build_category_detail(
     liquid_ids = {a["id"] for a in accounts if a["type"] in _LIQUID_ACCOUNT_TYPES}
     card_ids = {a["id"] for a in accounts if a["type"] == "credit_card"}
     end = min(following - timedelta(days=1), today)
-    done = await _done(session, workspace_id, currency, liquid_ids, card_ids, first, end, set(), category_id)
+    if category.treat_as_transfer and two_sided:
+        done = [
+            (tx, signed, tx.account_id in card_ids)
+            for tx, signed in await moved_rows(
+                session, workspace_id, currency, liquid_ids | card_ids, first, end, set(), {category_id}
+            )
+        ]
+    else:
+        done = await _done(session, workspace_id, currency, liquid_ids, card_ids, first, end, set(), category_id)
     transactions = [
         BudgetDetailTransaction(
             id=tx.id,
@@ -368,6 +459,7 @@ async def build_category_detail(
             reporting_date=tx.reporting_date_override,
         )
         for tx, signed, on_card in done
+        if not two_sided or signed * sign > 0
     ]
 
     linked: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
@@ -425,6 +517,8 @@ async def build_category_detail(
     pending = await _pending(
         session, workspace_id, currency, liquid_ids | card_ids, category_id, first, following, names, sign
     )
+    if two_sided:
+        pending = [item for item in pending if item.amount > 0]
     _guess(expected, transactions, pending)
 
     history: list[BudgetDetailMonth] = []

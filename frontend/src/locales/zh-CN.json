@@ -1301,7 +1301,14 @@
     "reimbursementLinked": "已关联报销",
     "reimbursementAnchor": "有报销",
     "reimbursementCounterpart": "是报销",
-    "reimbursementUnlinked": "未关联"
+    "reimbursementUnlinked": "未关联",
+    "categoryOrigin": {
+      "rule": "规则",
+      "ruleHint": "由规则“{{name}}”分类。点击打开并编辑。",
+      "ruleDeleted": "规则已删除",
+      "manual": "手动",
+      "agent": "智能体"
+    }
   },
   "accounts": {
     "title": "账户",
@@ -1652,6 +1659,12 @@
     "suggestTitle": "预算建议",
     "suggestDescription": "根据过去 {{months}} 个月的月均支出生成的建议限额。",
     "suggestPeriod": "统计周期",
+    "composition": "{{total}} = {{parts}}",
+    "partInstallments": "分期 {{amount}}",
+    "partRecurring": "定期 {{amount}}",
+    "partSubscriptions": "订阅 {{amount}}",
+    "partAverage": "平均 {{amount}}",
+    "suggestInstallmentsNote": "当月到期的分期和定期交易会加到其余支出的平均值上，信用卡上的部分计入信用卡。",
     "suggestMonths": "个月",
     "suggestSpent": "本期支出 {{amount}}",
     "suggestCreate": "创建预算",
@@ -1689,7 +1702,11 @@
     "copySuccess": "已复制 {{count}} 项预算",
     "copyNothing": "未复制任何预算。",
     "copyError": "无法复制预算。",
-    "copyEmptyHint": "可复制往期月份的预算作为起点。"
+    "copyEmptyHint": "可复制往期月份的预算作为起点。",
+    "sideInflow": "待收",
+    "sideOutflow": "待付",
+    "receiveFor": "{{category}}：预计收入",
+    "receiveShort": "收入"
   },
   "goals": {
     "title": "目标",
@@ -1989,7 +2006,8 @@
     "activeHint": "规则已启用。点击停用",
     "inactiveHint": "规则已停用。点击启用",
     "linkAsset": "关联到资产",
-    "selectAsset": "选择资产"
+    "selectAsset": "选择资产",
+    "linkedRuleMissing": "该规则已不存在。"
   },
   "categoryFallback": {
     "title": "当没有规则匹配时",
@@ -2076,7 +2094,15 @@
     "hideWithRulesTitle": "隐藏“{{name}}”？",
     "hideWithRulesDescription": "有 {{count}} 条启用中的规则会分配此分类。仅隐藏分类即会阻止它们为新交易分配此分类；停用规则则会停用整条规则，包括其中设置的交易对象或备注。",
     "hideKeepRules": "仅隐藏",
-    "hideAndTurnOffRules": "隐藏并停用规则"
+    "hideAndTurnOffRules": "隐藏并停用规则",
+    "separateDirections": "分开显示收入和支出",
+    "separateDirectionsDesc": "适用于他人用你的卡购物以及对方还款的情况：收入和支出并列显示，互不抵消，每一边都有自己的预算。",
+    "separateDirectionsBadge": "收支分开",
+    "existingBudgetsSide": "此类别现有的预算是",
+    "existingBudgetsInflow": "待收的钱",
+    "existingBudgetsOutflow": "待付的钱",
+    "existingBudgetsSideHint": "金额保持不变，移到这一边。",
+    "separateDirectionsTransferDesc": "将此转账类别放入预算的“投资”部分：投入和赎回各有自己的预算，不计入收入或支出。"
   },
   "categoryIcons": {
     "house": "家居 / 住房",
@@ -3742,6 +3768,147 @@
     "start": "开始",
     "askAssistant": "询问助手",
     "askAssistantHint": "不知道从哪里开始？助手可以带你完成任何一步。"
+  },
+  "trail": {
+    "stepsLabel": "入门步骤",
+    "stepOf": "第 {{step}} 步，共 {{total}} 步",
+    "later": "稍后再做",
+    "back": "返回",
+    "skip": "暂时跳过",
+    "continue": "继续",
+    "steps": {
+      "transactions": {
+        "short": "交易",
+        "title": "导入你的交易",
+        "desc": "其他一切从这里开始：自动分类、建议预算和你的第一组数字。"
+      },
+      "rules": {
+        "short": "规则",
+        "title": "你的交易已自动归类",
+        "desc": "你的工作区自带常见商户的规则。每笔新交易都会经过它们。"
+      },
+      "budget": {
+        "short": "预算",
+        "title": "你的月度预算，已为你建议",
+        "desc": "基于最近几个已结束的月份。调整账户支出和信用卡支出的部分，或排除你不想限制的类别。"
+      },
+      "insight": {
+        "short": "周期性",
+        "title": "每月重复的内容",
+        "desc": "从你的交易中找到，无需任何设置。"
+      },
+      "assets": {
+        "short": "资产",
+        "title": "现在，看看你拥有什么",
+        "desc": "添加住房、汽车和其他资产，查看你真实的净资产。"
+      }
+    },
+    "transactions": {
+      "connect": "连接银行",
+      "connectDesc": "账户和卡片会自动带着历史记录进来，并保持更新。",
+      "connectAction": "连接银行",
+      "import": "导入对账单或账单",
+      "importDesc": "OFX、CSV 或 PDF 格式的信用卡账单。可以一次发送多个。",
+      "importAction": "选择文件",
+      "in": "你的交易已导入。",
+      "inDesc": "它们已经过规则处理。接下来看看有多少已分类。",
+      "syncing": "正在导入你的交易…",
+      "syncingDesc": "第一批交易到达后本页会继续。在此期间，正在按你所在国家的规则进行分类。"
+    },
+    "rules": {
+      "coverage": "{{total}} 笔交易中已分类",
+      "coverageLabel": "已分类的交易",
+      "active": "启用的规则：{{count}}",
+      "leftTitle": "仍未分类",
+      "leftDesc": "我们把重复出现的内容归为一组。接受建议的规则，其余的就会自动处理。",
+      "acceptAll": "全部接受",
+      "accept": "接受",
+      "created": "规则已创建",
+      "pickCategory": "选择类别",
+      "groupCount": "交易：{{count}} · {{total}}",
+      "nothingLeft": "所有交易都已分类。",
+      "failed": "无法创建规则。",
+      "next": "继续到预算"
+    },
+    "budget": {
+      "basis": "最近已结束月份的平均值：{{count}}。",
+      "category": "类别",
+      "average": "月平均",
+      "accounts": "账户",
+      "card": "信用卡",
+      "include": "纳入预算",
+      "accountsFor": "账户，{{category}}",
+      "cardFor": "信用卡，{{category}}",
+      "includeFor": "将{{category}}纳入预算",
+      "paidCard": "用信用卡支付",
+      "paidAccounts": "从账户支付",
+      "paidMix": "{{share}}% 用信用卡",
+      "fixed": "固定支出",
+      "total": "每月合计",
+      "fromAccounts": "来自账户",
+      "onCard": "用信用卡",
+      "ofIncome": "平均收入的 {{share}}%",
+      "income": "收入 {{amount}}",
+      "note": "拆分依据是你过去 90 天里每个类别的支付方式，单位为 {{currency}}。信用卡部分会计入后续账单的预测。未纳入预算的类别仍会出现在报表中，只是没有限额。",
+      "create": "创建预算",
+      "failed": "无法创建预算。",
+      "noHistory": "还没有已结束的月份可用来建议预算。请在第一个完整月份之后再来。",
+      "nothing": "所有类别都已有预算。"
+    },
+    "insight": {
+      "headline": "你每月在订阅上花费 {{amount}}（{{count}} 项）",
+      "none": "尚未发现订阅",
+      "perYear": "相当于每年 {{amount}} 的重复扣费。",
+      "top": "金额最大的",
+      "rose": "+{{share}}%",
+      "was": "之前为 {{amount}}",
+      "more": "其他订阅：{{count}}",
+      "review": "有已经不用的吗？",
+      "reviewAction": "查看订阅",
+      "bills": "每月周期性账单",
+      "billsDesc": "已安排的账单：{{count}}。如有异常会提醒你。",
+      "savings": "平均结余，最近月份数：{{count}}",
+      "savingsDesc": "收入中未被花掉的部分。"
+    },
+    "assets": {
+      "kinds": {
+        "real_estate": {
+          "title": "房产",
+          "hint": "住宅或公寓。贷款可稍后关联。",
+          "name": "我的住房"
+        },
+        "vehicle": {
+          "title": "车辆",
+          "hint": "汽车或摩托车，按当前价值。",
+          "name": "我的车"
+        },
+        "investment": {
+          "title": "投资",
+          "hint": "在已连接账户之外的投资。",
+          "name": "投资"
+        },
+        "other": {
+          "title": "其他资产",
+          "hint": "土地、公司股份等任何有价值的东西。",
+          "name": "其他资产"
+        }
+      },
+      "add": "+ 添加",
+      "added": "已添加：{{count}}",
+      "name": "名称",
+      "value": "当前价值（{{currency}}）",
+      "save": "添加",
+      "netWorth": "净资产",
+      "failed": "无法添加资产。",
+      "finish": "前往仪表板"
+    },
+    "resume": {
+      "start": "用五个步骤设置 Securo",
+      "continue": "从上次离开的地方继续",
+      "desc": "已完成步骤：{{done}} / {{total}}。下一步：{{step}}。",
+      "startAction": "开始",
+      "continueAction": "继续"
+    }
   },
   "agents": {
     "templates": {
@@ -5836,7 +6003,9 @@
     "colExpected": "预期",
     "colReceived": "已收到",
     "colToReceive": "待收",
-    "aboveExpected": "高于预期"
+    "aboveExpected": "高于预期",
+    "investedTitle": "投资：投入",
+    "redeemedTitle": "投资：赎回"
   },
   "incomeConsumption": {
     "intro": "你是否量入为出？情况在变好还是变差？这里刷卡消费按消费当天计算，分期消费在当天按全额计算。",
@@ -6058,5 +6227,20 @@
     "sparkLabel": "每月支出，近 12 个月",
     "growingTitle": "增长最多的习惯",
     "growingNote": "最近 3 个完整月份与之前 3 个月相比。"
+  },
+  "demo": {
+    "loginPrompt": "想先看看吗？",
+    "loginLink": "试用演示",
+    "preparing": "正在用示例数据准备你的演示…",
+    "failure": {
+      "full": "演示现在已满，请稍后再试。",
+      "busy": "从这里开启的演示太多了，请一小时后再试。",
+      "unavailable": "演示现在不可用。"
+    },
+    "backToLogin": "返回登录",
+    "bannerTitle": "演示：",
+    "bannerText": "数据是虚构的。你的改动只对你可见，并会在 24 小时内清除。",
+    "restart": "重新开始",
+    "accountLabel": "演示访客"
   }
 }

@@ -3,7 +3,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Numeric, String, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Numeric, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
@@ -18,7 +18,10 @@ if TYPE_CHECKING:
 class Budget(Base):
     __tablename__ = "budgets"
     __table_args__ = (
-        UniqueConstraint("user_id", "category_id", "month", "is_recurring", name="uq_budget_per_category_month_type"),
+        UniqueConstraint(
+            "user_id", "category_id", "month", "is_recurring", "direction", name="uq_budget_per_category_month_type"
+        ),
+        CheckConstraint("direction IN ('auto', 'inflow', 'outflow')", name="ck_budgets_direction"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -35,6 +38,10 @@ class Budget(Base):
     )
     month: Mapped[date] = mapped_column(Date)  # First day of month
     is_recurring: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Which side the budget plans. `auto` follows the category's history, as
+    # every budget did before ADR 0107; a category with `separate_directions`
+    # keeps one budget per side, `inflow` (to receive) and `outflow` (to pay).
+    direction: Mapped[str] = mapped_column(String(8), default="auto", server_default="auto")
     currency: Mapped[Optional[str]] = mapped_column(String(3), server_default="USD", nullable=True)
     amount_primary: Mapped[Optional[Decimal]] = mapped_column(Numeric(precision=15, scale=2), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

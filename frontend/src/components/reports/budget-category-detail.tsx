@@ -9,6 +9,7 @@ import { WorkspaceContext } from '@/contexts/workspace-context'
 import { recurring as recurringApi, transactions as transactionsApi } from '@/lib/api'
 import { cn, upperFirst } from '@/lib/utils'
 import type { BudgetDetailExpected, BudgetReportCategoryDetail } from '@/types'
+import { LoadingRegion, SkeletonReport } from '@/components/loading-skeleton'
 
 type Money = (v: string | number | null | undefined) => string
 type Sort = 'date' | 'amount'
@@ -54,12 +55,15 @@ function monthEnd(month: string): string {
  *  so the gap between budget and actual can be traced to its rows. */
 export function BudgetCategoryDetailDialog({
   categoryId,
+  direction,
   month,
   money,
   dateLocale,
   onClose,
 }: {
   categoryId: string | null
+  /** The side opened, for a category with separate directions (ADR 0107). */
+  direction?: 'inflow' | 'outflow'
   month: string
   money: Money
   dateLocale: string
@@ -69,8 +73,11 @@ export function BudgetCategoryDetailDialog({
   // The month shown can move from the one opened: the arrows, or a past month clicked.
   const [shown, setShown] = useState(month)
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['budget-report', 'category', categoryId, shown],
-    queryFn: () => recurringApi.budgetReportCategory(categoryId as string, shown),
+    queryKey: ['budget-report', 'category', categoryId, shown, direction],
+    queryFn: () =>
+      direction
+        ? recurringApi.budgetReportCategory(categoryId as string, shown, direction)
+        : recurringApi.budgetReportCategory(categoryId as string, shown),
     enabled: !!categoryId,
     placeholderData: (previous) => previous,
   })
@@ -87,7 +94,11 @@ export function BudgetCategoryDetailDialog({
           </DialogDescription>
         </DialogHeader>
         {isLoading ? (
-          <div className="h-48 animate-pulse rounded-lg bg-muted" />
+          (
+          <LoadingRegion testId="budget-category-detail-skeleton">
+            <SkeletonReport figures={2} rows={4} />
+          </LoadingRegion>
+        )
         ) : isError || !data ? (
           <p className="py-6 text-center text-sm text-muted-foreground">{t('reports.loadError')}</p>
         ) : (
