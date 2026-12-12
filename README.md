@@ -100,6 +100,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-12 · [#138](https://github.com/caioamral/securo/pull/138) · Screen cache: a deploy shows its answers at once.** A kept answer is now filed under a hash of the backend code too, so after a deploy the dashboard, reports and forecasts show what the new version works out instead of the answer the previous version kept, which could lack a new field (the *Free to spend* note of #137 stayed hidden until some data changed).
+
 **2026-12-12 · [#137](https://github.com/caioamral/securo/pull/137) · Free to spend: a note with the income still to come.** The *Free to spend* card keeps its number, but when income you registered is still due before the month ends (for example a rent you receive on the 15th) it now says so under the figure: how much is not counted, which entries, and what would be free with them. When the card reads "short" only because that income has not landed yet, the note shows it. Nothing changes in the calculation, and the assistant's `get_free_to_spend` returns the same list.
 
 **2026-12-12 · [#136](https://github.com/caioamral/securo/pull/136) · Budget notice and cash plan: a budget by side counts.** For a category with money in and out apart, the "next month has no budget" notice now counts a month budgeted only on its sides, and the cash plan reads only those sides, as the budgets page does: an `auto` budget left on such a category is no longer planned twice nor zeroes it.

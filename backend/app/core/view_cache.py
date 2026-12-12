@@ -6,7 +6,13 @@ every request, which is slow on a small host. With ``VIEW_CACHE_ENABLED`` a
 route marked ``@cached_view`` keeps its answer in Redis, under a key made of
 everything the answer depends on: the view, the person, the workspace, their
 role, whether an access token asked, the query parameters, the day and the
-timezone, and the *data version*.
+timezone, the *code version* and the *data version*.
+
+The code version is a hash of the backend's source, taken once per process.
+A deploy that changes the code changes it, so an answer kept by the previous
+code, which may lack a field the new screens read, is never served by the new
+one. Every process running the same code gets the same hash, so the API and
+the worker still share their answers.
 
 The data version is one token for the whole instance. Every commit that
 changes a row replaces it (``after_commit`` on every SQLAlchemy session, in the
@@ -36,6 +42,7 @@ import time
 import uuid
 import zlib
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 from typing import Any, get_type_hints
 
 from fastapi.encoders import jsonable_encoder
@@ -85,6 +92,24 @@ _inflight: dict[str, asyncio.Future] = {}
 _async_redis = None
 _sync_redis = None
 _SESSION_KEY = "view_cache_changed"
+
+
+_code_version: str | None = None
+
+
+def code_version() -> str:
+    """A hash of the backend's source (every ``.py`` under ``app/``), worked
+    out once per process. It changes with any deploy that changes the code."""
+    global _code_version
+    if _code_version is None:
+        root = Path(__file__).resolve().parent.parent
+        digest = hashlib.sha256()
+        for path in sorted(root.rglob("*.py")):
+            digest.update(path.relative_to(root).as_posix().encode())
+            digest.update(b"\0")
+            digest.update(path.read_bytes())
+        _code_version = digest.hexdigest()[:16]
+    return _code_version
 
 
 def enabled() -> bool:
@@ -216,7 +241,7 @@ def _answer_key(version: str, view: str, user_id, workspace_id, role, bound, que
         sort_keys=True,
         default=str,
     )
-    return f"{PREFIX}:answer:{version}:{hashlib.sha256(spec.encode()).hexdigest()}"
+    return f"{PREFIX}:answer:{code_version()}:{version}:{hashlib.sha256(spec.encode()).hexdigest()}"
 
 
 def _keepable(result: Any) -> bool:
