@@ -91,7 +91,7 @@ async def check_linkable_asset(session: AsyncSession, asset: Asset) -> None:
         raise ContributionError("This asset records its buys in its own ledger")
 
 
-async def _check_linkable_transaction(session: AsyncSession, tx: Transaction) -> None:
+async def check_linkable_transaction(session: AsyncSession, tx: Transaction) -> None:
     if tx.transfer_pair_id is not None:
         raise ContributionError("A transfer between accounts cannot be linked to an asset")
     if tx.source in _UNLINKABLE_SOURCES:
@@ -138,7 +138,7 @@ async def link(
     if len(rows) != len(set(transaction_ids)):
         raise LookupError("Transaction not found")
     for tx in rows:
-        await _check_linkable_transaction(session, tx)
+        await check_linkable_transaction(session, tx)
     previous = {tx.asset_id for tx in rows if tx.asset_id and tx.asset_id != asset.id}
     for tx in rows:
         tx.asset_id = asset.id
@@ -193,7 +193,7 @@ async def _recurring_in_workspace(
     return rows
 
 
-async def _bill_payments(
+async def bill_payments(
     session: AsyncSession, workspace_id: uuid.UUID, recurring_id: uuid.UUID
 ) -> list[Transaction]:
     rows = (
@@ -236,7 +236,7 @@ async def link_recurring(
         if previous is not None and previous != asset.id:
             touched.add(previous)
         bill.asset_id = asset.id
-        for tx in await _bill_payments(session, workspace_id, bill.id):
+        for tx in await bill_payments(session, workspace_id, bill.id):
             if tx.asset_id is None or tx.asset_id == previous:
                 if tx.asset_id is not None:
                     touched.add(tx.asset_id)
