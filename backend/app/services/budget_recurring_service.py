@@ -178,6 +178,22 @@ def _same_merchant(a: str, b: str) -> bool:
     return len(short) >= 6 and long.startswith(short) and long[len(short):] in _COMPANY_FORMS
 
 
+# A merchant that renames itself ("CLARO S.A." -> "CLARO NXT TELECOMUNICACOES S/A")
+# no longer matches by name. A monthly bill's payment still lands in the bill's
+# own day, for the bill's amount to the cent, on its account.
+SAME_DAY_TOLERANCE_DAYS = 3
+
+
+def _same_day_and_cent(tx: Transaction, schedule: RecurringTransaction) -> bool:
+    if schedule.frequency != "monthly" or not schedule.day_of_month or tx.currency != schedule.currency:
+        return False
+    if tx.source == "manual":  # a bank renames its payees; a person's own rows say what they mean
+        return False
+    if abs(Decimal(str(tx.amount))) != abs(Decimal(str(schedule.amount))):
+        return False
+    return abs(tx.date.day - schedule.day_of_month) <= SAME_DAY_TOLERANCE_DAYS
+
+
 async def _claim_unlinked(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -190,7 +206,8 @@ async def _claim_unlinked(
 
     The same test the detection uses to tell a schedule from a pattern
     (`matches_record`): the merchant's key, and an amount in the same band
-    (any amount when the currencies differ). The key is read from the bank's
+    (any amount when the currencies differ), or, for a monthly bill whose payee the bank renamed,
+    the exact amount on the bill's day. The key is read from the bank's
     description and from the payee (as sent, and as filed): a bank prints "Pagamento de conta ROCHA
     IMOVEIS" for a bill whose schedule is named after the payee it pays.
     """
@@ -215,19 +232,27 @@ async def _claim_unlinked(
         if schedule.detected_key:
             names.add(schedule.detected_key)
         schedule_keys[schedule.id] = {n for n in names if n}
+    covered: set[tuple[uuid.UUID, int, int]] = set()
+    renamed: list[tuple[Transaction, RecurringTransaction]] = []
     for tx, payee_name in rows:
         # The bank's description, the payee text it sent and the payee the person
         # (or the sync) filed it under: a schedule can be named after any of them.
         texts = [t for t in (tx.description, tx.payee, payee_name) if t]
         keys = {k for k in (pattern_key(t) for t in texts) if k}
-        if not keys:
-            continue
         for schedule in added:
             if schedule.account_id != tx.account_id:
                 continue
-            if not any(_same_merchant(k, n) for k in keys for n in schedule_keys[schedule.id]):
-                continue
             if tx.currency == schedule.currency and not _close(Decimal(str(tx.amount)), Decimal(str(schedule.amount))):
                 continue
+            if any(_same_merchant(k, n) for k in keys for n in schedule_keys[schedule.id]):
+                out.unlinked_ids.add(tx.id)
+                covered.add((schedule.id, tx.date.year, tx.date.month))
+                break
+            if _same_day_and_cent(tx, schedule):
+                renamed.append((tx, schedule))
+    # A month the bill already paid under its name takes no second look: a bank
+    # row on the same day for the same cents is then another charge.
+    for tx, schedule in renamed:
+        if (schedule.id, tx.date.year, tx.date.month) not in covered:
             out.unlinked_ids.add(tx.id)
-            break
+            covered.add((schedule.id, tx.date.year, tx.date.month))
