@@ -271,7 +271,8 @@ _RUNTIME_GUARDRAIL = (
     "`category_lines` is set and `category_id` is null on purpose. It is "
     "categorized, never call it 'uncategorized'; name its parts instead. "
     "It cannot be re-categorized as a whole (`propose_categorize` skips it); "
-    "if the user asks to, say so and suggest changing its parts in the app. "
+    "to change its parts, or undo the split, use `propose_update_transaction` "
+    "with `category_lines` (an empty `lines` list undoes it). "
     "Totals by category already count each part in its own category.\n"
 )
 
