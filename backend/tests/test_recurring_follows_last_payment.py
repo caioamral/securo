@@ -143,6 +143,7 @@ async def test_a_split_bill_cannot_follow(session, test_user, test_workspace, ac
     updated = await recurring_transaction_service.update_recurring_transaction(
         session, bill.id, test_workspace.id, RecurringTransactionUpdate(follows_last_payment=True)
     )
+    assert updated is not None
     assert updated.follows_last_payment is True
 
 

@@ -85,7 +85,7 @@ class RecurringTransaction(Base):
     # matched to it (e.g. from bank sync). Either way, incoming real
     # transactions are linked back to the bill to avoid duplicates.
     auto_generate: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
-    # When True, the amount follows the bill's last payment (ADR 0110): an
+    # When True, the amount follows the bill's last payment (ADR 0111): an
     # installment corrected by an index (CUB, INCC, IPCA) arrives a little
     # different each month, and the bill takes that figure as the next one's,
     # so what is left to pay and the forecasts keep up without Securo knowing
