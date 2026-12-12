@@ -1245,9 +1245,10 @@ async def propose_create_transaction(
                 "description": (
                     "The amount follows the bill's last payment: for an installment corrected "
                     "by an index (CUB, INCC, IPCA, TR) that changes a little every month. "
-                    "Each payment linked to the bill, the latest up to today, in its currency "
-                    "and direction, becomes the amount of the next ones. Not for a bill split "
-                    "across categories."
+                    "Each payment linked to the bill, the latest one in its currency and "
+                    "direction, becomes the amount of the next ones: a row counts once its date "
+                    "arrives, or at once when the bank sent it ahead (a scheduled debit). Not "
+                    "for a bill split across categories."
                 ),
             },
             "apply": _APPLY_FIELD,
@@ -1410,9 +1411,10 @@ async def propose_create_recurring_transaction(
                 "description": (
                     "The amount follows the bill's last payment: for an installment corrected "
                     "by an index (CUB, INCC, IPCA, TR) that changes a little every month. "
-                    "Each payment linked to the bill, the latest up to today, in its currency "
-                    "and direction, becomes the amount of the next ones. Not for a bill split "
-                    "across categories."
+                    "Each payment linked to the bill, the latest one in its currency and "
+                    "direction, becomes the amount of the next ones: a row counts once its date "
+                    "arrives, or at once when the bank sent it ahead (a scheduled debit). Not "
+                    "for a bill split across categories."
                 ),
             },
             "apply": _APPLY_FIELD,

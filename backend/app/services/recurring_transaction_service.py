@@ -986,6 +986,14 @@ async def _generate_pending(
 
 #: Rows that are not a payment of the bill even when they carry its id.
 _NOT_A_PAYMENT_SOURCES = frozenset({"opening_balance"})
+#: Rows the bank itself sent: one dated ahead is a debit it already scheduled,
+#: the real next installment, so it counts before its date (ADR 0113).
+_BANK_SOURCES = frozenset({"sync"})
+
+
+def _counts_on(source: str | None, when: date, today: date) -> bool:
+    """A payment counts once its date arrives, or at once when the bank scheduled it."""
+    return when <= today or source in _BANK_SOURCES
 
 
 def _is_new_payment_figure(session, tx: Transaction) -> bool:
@@ -1007,16 +1015,20 @@ def _follow_last_payment(session: Session, flush_context, instances) -> None:
     Generation, a sync's match, an import, a reconciliation or a person can
     each tie a payment to its bill, or correct its amount; this is the one
     place that carries the figure back to the bill, so none of them has to.
-    Only the latest payment up to today counts, in the bill's currency and
-    direction, so an older row imported late or a refund leaves the bill as
-    it is. A bill split across categories keeps its amount: its parts would
+    Only the latest payment counts, in the bill's currency and direction, so
+    an older row imported late or a refund leaves the bill as it is. A row is
+    a payment once its date arrives, or at once when the bank sent it ahead
+    (a scheduled debit, ADR 0113); a future row typed or generated here is
+    only a plan. A bill split across categories keeps its amount: its parts would
     have to be resized too, and they are edited by hand.
     """
     today = app_today()
     for tx in list(session.new) + list(session.dirty):
         if not isinstance(tx, Transaction) or tx.recurring_transaction_id is None:
             continue
-        if tx.source in _NOT_A_PAYMENT_SOURCES or tx.date is None or tx.date > today:
+        if tx.source in _NOT_A_PAYMENT_SOURCES or tx.date is None:
+            continue
+        if not _counts_on(tx.source, tx.date, today):
             continue
         if tx.amount is None or Decimal(str(tx.amount)) == 0:
             continue
@@ -1039,7 +1051,7 @@ def _follow_last_payment(session: Session, flush_context, instances) -> None:
                     Transaction.recurring_transaction_id == bill.id,
                     Transaction.id != tx.id,
                     Transaction.date > tx.date,
-                    Transaction.date <= today,
+                    or_(Transaction.date <= today, Transaction.source.in_(_BANK_SOURCES)),
                     Transaction.source.not_in(_NOT_A_PAYMENT_SOURCES),
                 )
                 .limit(1)
