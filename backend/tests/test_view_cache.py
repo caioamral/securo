@@ -213,6 +213,32 @@ async def test_a_lost_version_never_brings_back_an_old_answer(cache_on, calls, c
 
 
 @pytest.mark.asyncio
+async def test_a_deploy_that_changes_the_code_never_serves_an_answer_kept_before_it(
+    cache_on, calls, monkeypatch, client, auth_headers, test_account
+):
+    """An answer kept by the previous code may lack a field the new screens
+    read: after a deploy it is worked out again, even with the data unchanged."""
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    version = _version(cache_on)
+
+    monkeypatch.setattr(view_cache, "_code_version", "the-next-deploy")
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await client.get("/api/forecast/installments", headers=auth_headers)
+
+    assert _version(cache_on) == version
+    assert len(calls) == 2
+
+
+def test_the_code_version_is_the_same_for_the_same_code(monkeypatch):
+    monkeypatch.setattr(view_cache, "_code_version", None)
+    first = view_cache.code_version()
+    monkeypatch.setattr(view_cache, "_code_version", None)
+
+    assert view_cache.code_version() == first
+    assert len(first) == 16
+
+
+@pytest.mark.asyncio
 async def test_without_redis_the_view_is_worked_out_as_before(
     cache_on, calls, monkeypatch, client, auth_headers, test_account
 ):
