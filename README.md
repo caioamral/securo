@@ -100,6 +100,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-12 · [#131](https://github.com/caioamral/securo/pull/131) · Pull requests: the `validada` label is put on merge.** The agent that merges a pull request at the maintainer's request now labels it `validada` right after the merge, once the relevant and tangent tests (and the number check, when a value can move) were run and listed in the pull request; the maintainer no longer labels it by hand.
+
 **2026-12-12 · [#130](https://github.com/caioamral/securo/pull/130) · Budget vs. actual: a split card subscription is expected part by part.** A card subscription split across categories is now expected in each category for its own part, as its actual counts, instead of in full in the largest one; before the month's charge comes, the split of the last charge is used.
 
 **2026-12-12 · [#129](https://github.com/caioamral/securo/pull/129) · Month close and Budget vs. actual: card subscriptions.** Subscriptions detected on a card now show in the month close when they got dearer or cheaper, and can be cancelled there by their key, with the saving checked the next month; the opened category of Budget vs. actual lists them under "Expected". None of this needs turning the subscription into a recurring transaction (ADR 0117).
