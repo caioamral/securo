@@ -43,7 +43,7 @@ uv run ruff check . && uv run ty check .
 cd ../frontend && npm run lint && npm run build && npm test
 ```
 
-Run lint, type check and the tests you touched before calling work done; CI runs the rest.
+Run lint, type check and the tests you touched, plus those that cover the same number or behavior another way (a report, the dashboard, the MCP), before calling work done. Do not run the whole suite per task; CI runs the rest.
 
 ## Tests
 
@@ -182,12 +182,12 @@ Arquivos e serviços principais, migrations, endpoints novos ou alterados, decis
 Passos para verificar.
 
 ### Testes rodados
-Diga de forma explícita o que foi rodado, sem precisar detalhar por serviço:
-- **Suíte inteira do backend** (`securo-test -n auto -q`): rodou tudo ou não, com o total (passaram/pulados).
-- **Suíte inteira do frontend** (`npm test`): rodou tudo ou não, com o total.
-- **Lint e tipos**: `ruff check .`, `ty check .`, `npm run lint`, `npm run build`, e os scripts de CI que rodou (`check_doc_paths.py`, `check_migration_chain.py`).
-- **Outros**: qualquer outra verificação (teste manual no app, preview por cliente MCP, Postgres, Playwright), dita por extenso.
-Quando rodou só parte, escreva "parcial" e liste exatamente quais arquivos ou pastas de teste rodou, com o resultado de cada um. O que não rodou entra como "Não rodado", com o motivo. Não escreva só "testes passam".
+**Por tarefa, rode só os testes relevantes e os tangentes. Não rode a suíte inteira do backend nem a do frontend** (nem sugira ao mantenedor rodá-las): a suíte completa é do CI e da revisão diária, rodada uma vez na `main` já integrada, não a cada PR.
+- **Relevantes**: os testes do que você mudou (o serviço, a rota, o componente, a migration).
+- **Tangentes**: tudo o que lê ou mostra o mesmo número ou comportamento por outro caminho. Mudou um cálculo? Rode também onde ele aparece: relatórios, dashboard, plano de caixa, orçamento, fechamento do mês, MCP, notificações, exportação. Ache-os procurando o nome da função ou do serviço em `backend/tests/` e no mapa do `AGENTS.md`, e no frontend os testes das telas e dos componentes que o exibem.
+- **Lint e tipos** do que tocou: `ruff check .`, `ty check .`, `npm run lint`, `npm run build`, e os scripts de CI pertinentes (`check_doc_paths.py`, `check_migration_chain.py`).
+- **Outros**: verificação manual no app, preview por cliente MCP, Postgres, Playwright, `qa-numeros` quando o valor mostrado pode mudar, ditos por extenso.
+Na descrição, liste exatamente os arquivos ou pastas de teste que rodou e o resultado de cada um, separando relevantes de tangentes. Escreva "Suíte completa: não rodada (fica para o CI)" quando for o caso, e "Não rodado" com o motivo para o que ficou de fora. Só escreva "suíte inteira" se de fato a rodou, com o total. Não escreva só "testes passam".
 
 ## Checklist
 (o checklist de `.github/PULL_REQUEST_TEMPLATE.md`, marcando o que foi feito)
