@@ -2793,7 +2793,40 @@ async def _transaction_snapshot(
         "is_ignored": bool(tx.is_ignored),
         "exclude_from_pnl": bool(tx.exclude_from_pnl),
         "transfer_pair_id": str(tx.transfer_pair_id) if tx.transfer_pair_id else None,
+        "is_category_split": bool(tx.has_category_lines),
+        "category_lines": (
+            [
+                {
+                    "category_id": str(line.category_id),
+                    "category_name": line.category.name if line.category else None,
+                    "amount": num(line.amount),
+                    "share_pct": num(line.share_pct),
+                }
+                for line in sorted(tx.category_lines, key=lambda line: line.position)
+            ]
+            if tx.has_category_lines
+            else None
+        ),
     }
+
+
+# The same field as on create, but an empty `lines` list is allowed: it
+# undoes the split.
+_UPDATE_CATEGORY_LINES_FIELD: dict[str, Any] = {
+    **_CATEGORY_LINES_FIELD,
+    "description": (
+        "Divide the transaction across categories, replacing any split it "
+        "has. Two or more lines; `share_type='exact'` with an `amount` per "
+        "line adding up to the transaction amount, or `'percent'` with "
+        "`share_pct` adding up to 100. Send `{\"share_type\": \"exact\", "
+        "\"lines\": []}` to undo the split (the row gets back the category "
+        "of its largest part). Cannot be combined with `category_id`."
+    ),
+    "properties": {
+        **_CATEGORY_LINES_FIELD["properties"],
+        "lines": {**_CATEGORY_LINES_FIELD["properties"]["lines"], "minItems": 0},
+    },
+}
 
 
 @tool(
@@ -2816,8 +2849,12 @@ async def _transaction_snapshot(
         "date, description and notes follow the other leg automatically, and "
         "`apply_to_transfer_pair=true` sends the category too. Returns the "
         "current row next to the proposed values, with the derived FX "
-        "counterpart when relevant. Splits and category splits are not "
-        "edited here."
+        "counterpart when relevant. Category split: pass `category_lines` to "
+        "divide the amount across two or more categories (e.g. 200 as 120 "
+        "groceries + 80 household), to change the parts of a split, or "
+        "with an empty `lines` list to undo it. On a row that is already "
+        "split, changing `amount` needs `category_lines` too. Splits among "
+        "people are not edited here."
     ),
     parameters={
         "type": "object",
@@ -2878,6 +2915,7 @@ async def _transaction_snapshot(
                 "enum": ["posted", "pending"],
                 "description": "posted = settled, pending = not yet settled",
             },
+            "category_lines": _UPDATE_CATEGORY_LINES_FIELD,
             "apply_to_transfer_pair": {
                 "type": "boolean",
                 "default": False,
@@ -2923,6 +2961,7 @@ async def propose_update_transaction(
     is_ignored: bool | None = None,
     exclude_from_pnl: bool | None = None,
     status: str | None = None,
+    category_lines: dict[str, Any] | None = None,
     apply_to_transfer_pair: bool = False,
     clear_fx: bool = False,
     apply: bool = False,
@@ -3073,15 +3112,62 @@ async def propose_update_transaction(
         changes["amount_primary"] = None
         changes["fx_rate_used"] = None
 
+    # Category split: validated with the same math the save runs, against
+    # the amount the row will have after this edit.
+    lines_payload: TransactionCategoryLinesInput | None = None
+    lines_preview: list[dict[str, Any]] | None = None
+    if category_lines is not None:
+        if category_id is not None:
+            return {"error": "pass either category_id or category_lines, not both"}
+        if not category_lines.get("lines"):
+            # Undo: the row gets back its largest part's category.
+            try:
+                lines_payload = TransactionCategoryLinesInput.model_validate(
+                    {"share_type": category_lines.get("share_type") or "exact", "lines": []}
+                )
+            except ValueError as exc:
+                return {"error": f"invalid category_lines: {exc}"}
+            if not tx.has_category_lines:
+                return {"error": "this transaction is not split across categories"}
+            lines_preview = []
+        else:
+            reason = await category_line_service.split_block_reason(session, tx)
+            if reason:
+                return {"error": reason}
+            account = await session.get(
+                Account, changes.get("account_id", tx.account_id)
+            )
+            checked = await _check_category_lines(
+                session,
+                ws_id,
+                float(changes.get("amount", tx.amount)),
+                category_lines,
+                tx_type=changes.get("type", tx.type),
+                account=account,
+            )
+            if "error" in checked:
+                return checked
+            lines_payload, lines_preview = checked["payload"], checked["preview"]
+        changes["category_lines"] = lines_payload
+
     if not changes:
         return {"error": "no changes provided"}
 
     preview: dict[str, Any] = {
         "kind": "update_transaction",
         "target": await _transaction_snapshot(session, tx),
-        "changes": {key: _json_scalar(value) for key, value in changes.items()},
+        "changes": {
+            key: _json_scalar(value)
+            for key, value in changes.items()
+            if key != "category_lines"
+        },
         "apply_endpoint": f"PATCH /api/transactions/{tx.id}",
     }
+    if lines_payload is not None and lines_preview is not None:
+        preview["changes"]["category_lines"] = {
+            "share_type": lines_payload.share_type,
+            "lines": lines_preview,
+        }
 
     # The save derives the other side of an FX override, so the preview
     # computes it with the same math, against the amount the row will have.
