@@ -3572,6 +3572,9 @@ export interface FreeToSpend {
   goals: { goal_id: string; name: string; amount: string }[]
   goals_total: string
   free: string
+  incoming: { name: string; date: string; amount: string }[]
+  incoming_total: string
+  free_with_incoming: string | null
   per_day: string | null
   spent_so_far: string
   next_cycle_card: string

@@ -5533,6 +5533,7 @@
       "commitments": "Stałe opłaty i subskrypcje jeszcze do zapłaty z kont",
       "goals": "Odłożone na cele",
       "footnote": "Rachunek karty liczy się w miesiącu płatności, nie zakupu.",
+      "incoming": "Nie wliczono: {{amount}}, które jeszcze wpłyną do {{date}} ({{items}}). Z tym: {{total}}",
       "openCash": "Otwórz Gotówkę"
     },
     "trend": {

@@ -5390,6 +5390,7 @@
       "commitments": "Charges fixes et abonnements encore à payer depuis les comptes",
       "goals": "Mis de côté pour les objectifs",
       "footnote": "Un relevé de carte compte le mois de son échéance, pas celui de l'achat.",
+      "incoming": "Non compté : {{amount}} encore attendus d'ici le {{date}} ({{items}}). Avec : {{total}}",
       "openCash": "Ouvrir Trésorerie"
     },
     "trend": {

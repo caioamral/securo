@@ -5377,6 +5377,7 @@
       "commitments": "Vaste lasten en abonnementen die nog van de rekeningen gaan",
       "goals": "Opzijgezet voor doelen",
       "footnote": "Een kaartafrekening telt mee in de maand van de vervaldatum, niet die van de aankoop.",
+      "incoming": "Niet meegeteld: {{amount}} dat nog binnenkomt tot {{date}} ({{items}}). Daarmee: {{total}}",
       "openCash": "Kas openen"
     },
     "trend": {

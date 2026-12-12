@@ -26,6 +26,15 @@ class FreeToSpendCommitment(BaseModel):
     amount: Decimal
 
 
+class FreeToSpendIncoming(BaseModel):
+    """An income with a date that has not arrived yet this month. It is shown,
+    never added to what is free."""
+
+    name: str
+    date: date
+    amount: Decimal
+
+
 class FreeToSpendGoal(BaseModel):
     """What an active goal with a date asks to be set aside each month."""
 
@@ -52,6 +61,12 @@ class FreeToSpendResponse(BaseModel):
     # available_now - bills_total - commitments_total - goals_total; negative
     # when the month's obligations pass what is in the accounts.
     free: Decimal
+    # Income still to come by the month's end that has a date (a recurring
+    # credit or a pattern on schedule; an estimate is left out). Not counted in
+    # `free`; `free_with_incoming` is free plus it, None when there is none.
+    incoming: list[FreeToSpendIncoming] = Field(default_factory=list)
+    incoming_total: Decimal = Decimal("0")
+    free_with_incoming: Optional[Decimal] = None
     # free / days_left, or None when free is not positive.
     per_day: Optional[Decimal] = None
     # What already left the accounts this month, up to today.

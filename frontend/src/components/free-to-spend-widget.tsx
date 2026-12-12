@@ -58,6 +58,7 @@ export function FreeToSpendWidget() {
   const spentShare = !short && spent + free > 0 ? Math.round((spent / (spent + free)) * 100) : 100
   const nextMonthName = day(data.next_month).toLocaleDateString(locale, { month: 'long' })
   const nextCycle = Number(data.next_cycle_card)
+  const incomingTotal = Number(data.incoming_total)
 
   const rows: { key: string; label: string; hint?: string; value: string }[] = [
     { key: 'available', label: t('widgets.freeToSpend.available'), value: `+ ${m(data.available_now)}` },
@@ -126,6 +127,17 @@ export function FreeToSpendWidget() {
               <div className="bg-emerald-500" style={{ width: `${100 - spentShare}%` }} />
             </div>
           </div>
+
+          {incomingTotal > 0 && data.free_with_incoming !== null && (
+            <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+              {t('widgets.freeToSpend.incoming', {
+                amount: m(incomingTotal),
+                date: shortDay(data.month_end),
+                items: data.incoming.map((i) => `${i.name}, ${shortDay(i.date)}`).join(' · '),
+                total: m(data.free_with_incoming),
+              })}
+            </p>
+          )}
 
           {nextCycle > 0 && (
             <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
