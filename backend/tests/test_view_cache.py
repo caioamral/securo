@@ -238,6 +238,28 @@ def test_the_code_version_is_the_same_for_the_same_code(monkeypatch):
     assert len(first) == 16
 
 
+def test_a_data_file_the_code_reads_is_part_of_the_code_version(monkeypatch, tmp_path):
+    """A deploy that changes only a fiscal jurisdiction (.toml) or a data file
+    (.json) changes the code version too; other files do not."""
+    (tmp_path / "core").mkdir()
+    (tmp_path / "core" / "view_cache.py").write_text("")
+    data = tmp_path / "rates.toml"
+    data.write_text("rate = 1")
+    notes = tmp_path / "notes.md"
+    notes.write_text("a")
+    monkeypatch.setattr(view_cache, "__file__", str(tmp_path / "core" / "view_cache.py"))
+
+    def fresh() -> str:
+        monkeypatch.setattr(view_cache, "_code_version", None)
+        return view_cache.code_version()
+
+    first = fresh()
+    notes.write_text("b")
+    assert fresh() == first
+    data.write_text("rate = 2")
+    assert fresh() != first
+
+
 @pytest.mark.asyncio
 async def test_without_redis_the_view_is_worked_out_as_before(
     cache_on, calls, monkeypatch, client, auth_headers, test_account
