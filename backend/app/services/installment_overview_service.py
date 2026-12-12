@@ -437,6 +437,7 @@ async def installment_overview(
         # Each installment still to come: its own row when there is one,
         # else a month after the previous one, at the latest amount.
         remaining = Decimal("0")
+        uncharged = Decimal("0")
         converted_all = True
         ends_on = _due(latest)
         for number in range(paid + 1, total + 1):
@@ -449,6 +450,8 @@ async def installment_overview(
                 unconverted.add((tx or latest).currency)
                 continue
             remaining += value
+            if tx is None or tx.date > today:
+                uncharged += value
             if _month(due) in window:
                 committed[_month(due)] += value
 
@@ -465,6 +468,7 @@ async def installment_overview(
                 total_installments=total,
                 ends_on=ends_on,
                 remaining_amount=remaining.quantize(Decimal("0.01")) if converted_all else None,
+                uncharged_amount=uncharged.quantize(Decimal("0.01")) if converted_all else None,
                 monthly_amount=monthly.quantize(Decimal("0.01")) if monthly is not None else None,
             )
         )
