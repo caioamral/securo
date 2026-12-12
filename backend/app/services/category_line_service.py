@@ -16,6 +16,7 @@ This module is the only writer of those lines and of
 """
 
 import uuid
+from collections import defaultdict
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Optional
 
@@ -42,6 +43,34 @@ _HUNDRED = Decimal("100")
 # bookkeeping rather than spending: splitting them would either be undone by
 # the next sync or describe money that was never earned or spent.
 _UNSPLITTABLE_SOURCES = frozenset({"opening_balance", "settlement", MORTGAGE_PRINCIPAL_SOURCE})
+
+
+async def category_shares(
+    session: AsyncSession, transaction_ids: set[uuid.UUID]
+) -> dict[uuid.UUID, list[tuple[uuid.UUID, Decimal]]]:
+    """The parts of the rows split across categories (ADR 0017): for each,
+    its categories with the share of the amount each takes (adding up to 1),
+    the largest first."""
+    if not transaction_ids:
+        return {}
+    rows = (
+        await session.execute(
+            select(
+                TransactionCategoryLine.transaction_id,
+                TransactionCategoryLine.category_id,
+                TransactionCategoryLine.amount,
+            ).where(TransactionCategoryLine.transaction_id.in_(transaction_ids))
+        )
+    ).all()
+    amounts: dict[uuid.UUID, list[tuple[uuid.UUID, Decimal]]] = defaultdict(list)
+    for tx_id, category_id, amount in rows:
+        amounts[tx_id].append((category_id, Decimal(str(amount))))
+    parts: dict[uuid.UUID, list[tuple[uuid.UUID, Decimal]]] = {}
+    for tx_id, lines in amounts.items():
+        whole = sum((a for _, a in lines), Decimal("0"))
+        if whole > 0:
+            parts[tx_id] = [(c, a / whole) for c, a in sorted(lines, key=lambda line: line[1], reverse=True)]
+    return parts
 
 
 def _quantize(amount: Decimal) -> Decimal:

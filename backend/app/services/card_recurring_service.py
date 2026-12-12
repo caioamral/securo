@@ -44,7 +44,7 @@ from app.schemas.forecast import (
     CardRecurringResponse,
 )
 from app.services._query_filters import without_payload
-from app.services import display_name_service
+from app.services import category_line_service, display_name_service
 from app.services.recurring_detector_service import amount_bands, amount_in_currency, pnl_transaction_amounts
 
 LOOKBACK_DAYS = 365
@@ -556,6 +556,34 @@ def _category_totals(rows: list[tuple[Transaction, Decimal]]) -> list[CardRecurr
     ]
 
 
+def _by_parts(
+    items: list[CardRecurringItem],
+    amounts: dict[uuid.UUID, tuple[Transaction, Decimal]],
+    parts: dict[uuid.UUID, list[tuple[uuid.UUID, Decimal]]],
+) -> None:
+    """Read a split row by its parts: a subscription takes the category of
+    its last charge's largest part (a row split across categories has none
+    of its own), and a habit adds each charge to the categories it was split
+    into."""
+    for item in items:
+        last = max((amounts[t][0] for t in item.transaction_ids if t in amounts), key=lambda t: t.date, default=None)
+        if last is not None and last.id in parts:
+            item.category_id = parts[last.id][0][0]
+        if not item.category_totals:
+            continue
+        totals: dict[Optional[uuid.UUID], Decimal] = {}
+        for tx_id in item.transaction_ids:
+            if tx_id not in amounts:
+                continue
+            tx, amount = amounts[tx_id]
+            for category_id, share in parts.get(tx_id, [(tx.category_id, Decimal("1"))]):
+                totals[category_id] = totals.get(category_id, Decimal("0")) + amount * share
+        item.category_totals = [
+            CardRecurringCategoryTotal(category_id=cid, amount=amount.quantize(Decimal("0.01")))
+            for cid, amount in sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
+        ]
+
+
 def _item(
     brand: str,
     kind: CardRecurringKindEnum,
@@ -842,6 +870,11 @@ async def detect_card_recurring(
                     brand, CardRecurringKindEnum.HABIT, habit_rows, currency, today, LOOKBACK_DAYS
                 )
             )
+
+    amounts = {tx.id: (tx, amount) for rows in by_brand.values() for tx, amount in rows}
+    split = {tx_id for tx_id, (tx, _) in amounts.items() if tx.has_category_lines}
+    if split:
+        _by_parts(items, amounts, await category_line_service.category_shares(session, split))
 
     names = await display_name_service.names_for(session, workspace_id, display_name_service.CARD_RECURRING)
     for item in items:

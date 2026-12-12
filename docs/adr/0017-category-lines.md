@@ -18,6 +18,7 @@ One purchase often covers several categories (groceries and household in one rec
 ## Consequences
 
 - Any query that aggregates by category has to decide between the line's category and the row's. `with_category_lines` in `backend/app/services/_query_filters.py` does it for reports.
+- The planning screens (Budget vs. actual, Income × Consumption, the cash plan's history) read one entry per part, `category_parts` in `backend/app/services/recurring_detector_service.py`, so a split row counts in each of its categories. Card subscriptions, habits and installments read a split row's `category_shares` (`category_line_service.py`): a subscription or purchase takes its largest part's category, a habit adds each charge to the categories it was split into, an installment budget shares the amount among them.
 
 ## Enforced by
 
