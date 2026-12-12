@@ -100,6 +100,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-12 · [#137](https://github.com/caioamral/securo/pull/137) · Free to spend: a note with the income still to come.** The *Free to spend* card keeps its number, but when income you registered is still due before the month ends (for example a rent you receive on the 15th) it now says so under the figure: how much is not counted, which entries, and what would be free with them. When the card reads "short" only because that income has not landed yet, the note shows it. Nothing changes in the calculation, and the assistant's `get_free_to_spend` returns the same list.
+
 **2026-12-12 · [#135](https://github.com/caioamral/securo/pull/135) · Closing the month: what came in reads "received".** In the month close, the row of what a category with money in and out apart has to receive now says how much was received last month, instead of calling it spent.
 
 **2026-12-12 · [#134](https://github.com/caioamral/securo/pull/134) · Recurring: start date editable through the assistant.** The assistant can now change a recurring transaction's start date (a yearly bill keeps its day and month there). While nothing has been generated yet, the next occurrence follows the new date, earlier or later; before, moving a yearly bill's date back skipped a whole year.
