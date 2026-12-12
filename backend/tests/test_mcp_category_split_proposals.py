@@ -112,3 +112,22 @@ async def test_new_amount_validates_against_new_total(session, external, setup):
     )
     assert out["applied"] is True
     assert out["transaction"]["amount"] == 150.0
+
+
+async def test_accepts_json_text_from_clients_with_an_old_schema(session, external, setup):
+    import json
+
+    tx, cats = setup
+    out = await _call(
+        external, session, transaction_id=str(tx.id),
+        category_lines=json.dumps(_lines(cats)), apply=True,
+    )
+    assert out["applied"] is True
+    assert out["transaction"]["is_category_split"] is True
+
+
+async def test_rejects_non_object_category_lines_without_crashing(session, external, setup):
+    tx, cats = setup
+    for bad in ("not json", "[1, 2]", 5):
+        out = await _call(external, session, transaction_id=str(tx.id), category_lines=bad)
+        assert out["error"].startswith("invalid category_lines")
