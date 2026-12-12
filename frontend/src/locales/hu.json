@@ -3815,7 +3815,8 @@
       "in": "A tranzakciói megérkeztek.",
       "inDesc": "Már átmentek a szabályokon. Nézze meg, mennyi lett kategorizálva.",
       "syncing": "Tranzakciók behozatala…",
-      "syncingDesc": "Az oldal továbblép, amint megérkeznek az elsők. Közben az országa szabályaival kategorizáljuk őket."
+      "syncingDesc": "Az oldal továbblép, amint megérkeznek az elsők. Közben az országa szabályaival kategorizáljuk őket.",
+      "pretendSummary": "{{accounts}} számla csatlakoztatva · {{n}} tranzakció importálva"
     },
     "rules": {
       "coverage": "a(z) {{total}} tranzakcióból kategorizálva",

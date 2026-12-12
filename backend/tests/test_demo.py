@@ -312,3 +312,16 @@ def test_demo_amounts_are_exact():
     seeder = demo_service._Seeder.__new__(demo_service._Seeder)
     seeder.scale = Decimal("0.4")
     assert seeder.money(119.90) == Decimal("47.96")
+
+
+@pytest.mark.asyncio
+async def test_demo_leaves_a_few_rows_for_the_tour_to_hand_back(session, demo):
+    """The tour says how many the rules left to sort by hand; it must be true."""
+    left = await session.scalar(
+        select(func.count(Transaction.id)).where(
+            Transaction.workspace_id == demo.workspace.id,
+            Transaction.category_id.is_(None),
+            Transaction.source != "opening_balance",
+        )
+    )
+    assert left == 5

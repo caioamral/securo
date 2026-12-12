@@ -3816,7 +3816,8 @@
       "in": "Ihre Buchungen sind da.",
       "inDesc": "Sie sind schon durch die Regeln gelaufen. Sehen Sie als Nächstes, wie viel kategorisiert wurde.",
       "syncing": "Buchungen werden geholt…",
-      "syncingDesc": "Diese Seite geht weiter, sobald die ersten ankommen. Inzwischen werden sie mit den Regeln Ihres Landes kategorisiert."
+      "syncingDesc": "Diese Seite geht weiter, sobald die ersten ankommen. Inzwischen werden sie mit den Regeln Ihres Landes kategorisiert.",
+      "pretendSummary": "{{accounts}} Konten verbunden · {{n}} Umsätze importiert"
     },
     "rules": {
       "coverage": "von {{total}} Buchungen kategorisiert",
