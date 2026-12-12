@@ -161,7 +161,8 @@
     "documentation": "Documentación",
     "mySubscription": "Mi suscripción",
     "collapseSidebar": "Contraer barra lateral",
-    "expandSidebar": "Expandir barra lateral"
+    "expandSidebar": "Expandir barra lateral",
+    "debts": "Deudas"
   },
   "invoices": {
     "title": "Invoices",
@@ -6334,5 +6335,56 @@
     "unclassifiedCount": "Aún sin tipo: {{count}}",
     "allClassified": "Todas las categorías están clasificadas.",
     "notConsumptionNote": "Las transferencias, inversiones y categorías ignoradas no son gasto, así que no llevan tipo."
+  },
+  "debts": {
+    "title": "Deudas",
+    "intro": "Todo lo que debes en un solo lugar. Las deudas que cobran intereses van aparte de las facturas y cuotas que no, para que una factura pagada a tiempo no parezca deuda.",
+    "error": "No se pudieron cargar tus deudas.",
+    "empty": "Nada que pagar: ningún préstamo, descubierto, factura o cuota pendiente.",
+    "totalDebt": "Deuda total",
+    "totalDebtNote": "Solo lo que cobra intereses",
+    "monthlyCost": "Coste mensual",
+    "monthlyCostNote": "Cuotas de los préstamos y las del próximo mes",
+    "incomeShare": "Parte de los ingresos",
+    "incomeShareNote": "De unos ingresos medios de {{income}} al mes",
+    "noIncome": "No hay ingresos registrados en los últimos meses",
+    "interestNext12m": "Intereses en los próximos 12 meses",
+    "interestPaid12m": "Pagados en los últimos 12 meses: {{amount}}",
+    "estimated": "estimación",
+    "debtFreeOn": "Sin deudas el {{date}}",
+    "debtFreeOnPartial": "El último fin conocido es el {{date}}; algunas deudas no tienen fecha de fin",
+    "withInterest": "Con intereses",
+    "withInterestHint": "Préstamos, crédito revolvente de la tarjeta y descubierto",
+    "withoutInterest": "Sin intereses",
+    "withoutInterestHint": "Facturas, cuotas aún no cargadas y préstamos sin intereses",
+    "noInterestDebt": "Ninguna deuda con intereses.",
+    "noCommitments": "Ninguna factura o cuota que pagar.",
+    "grandTotal": "Total general",
+    "unconverted": "Los importes en {{currencies}} no se pudieron convertir y quedan fuera.",
+    "monthly": "{{amount}}/mes",
+    "rate": "{{rate}} % {{period}}",
+    "interestPaid": "Intereses pagados en 12 meses: {{amount}}",
+    "interestPaidEstimated": "Intereses pagados en 12 meses: unos {{amount}}",
+    "interestRemaining": "Intereses por pagar: {{amount}}",
+    "installmentsLeft": "Quedan {{left}} de {{total}} cuotas",
+    "dueOn": "Vence el {{date}}",
+    "endsOn": "Termina el {{date}}",
+    "openSince": "Pendiente desde el {{date}}",
+    "progress": "Pagado",
+    "missingTerms": "Los términos del contrato están incompletos, así que la cuota, los intereses y la fecha de fin son desconocidos.",
+    "fillTerms": "Completar los términos",
+    "kind": {
+      "loan": "Préstamo",
+      "revolving": "Crédito revolvente",
+      "overdraft": "Descubierto",
+      "card_bill": "Factura",
+      "installments": "Cuotas",
+      "informal": "Préstamo informal"
+    },
+    "ratePeriod": {
+      "monthly": "mensual",
+      "yearly_effective": "anual",
+      "yearly_nominal": "anual (nominal)"
+    }
   }
 }

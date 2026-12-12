@@ -161,7 +161,8 @@
     "documentation": "文档",
     "mySubscription": "我的订阅",
     "collapseSidebar": "收起侧边栏",
-    "expandSidebar": "展开侧边栏"
+    "expandSidebar": "展开侧边栏",
+    "debts": "债务"
   },
   "invoices": {
     "title": "发票",
@@ -6308,5 +6309,56 @@
     "unclassifiedCount": "尚未分类：{{count}}",
     "allClassified": "所有分类都已归类。",
     "notConsumptionNote": "转账、投资和已忽略的分类不是支出，因此没有类型。"
+  },
+  "debts": {
+    "title": "债务",
+    "intro": "把你欠的所有钱放在一个地方。产生利息的债务与不产生利息的账单和分期分开显示，按时还清的信用卡账单不会被当作债务。",
+    "error": "无法加载你的债务。",
+    "empty": "没有需要偿还的：没有贷款、透支、账单或分期。",
+    "totalDebt": "债务总额",
+    "totalDebtNote": "仅计产生利息的部分",
+    "monthlyCost": "每月负担",
+    "monthlyCostNote": "贷款还款和下个月的分期",
+    "incomeShare": "占收入比例",
+    "incomeShareNote": "按每月平均收入 {{income}} 计算",
+    "noIncome": "最近几个月没有记录收入",
+    "interestNext12m": "未来12个月利息",
+    "interestPaid12m": "过去12个月已付：{{amount}}",
+    "estimated": "估计",
+    "debtFreeOn": "{{date}} 还清全部债务",
+    "debtFreeOnPartial": "已知最晚结束日期为 {{date}}；部分债务没有结束日期",
+    "withInterest": "有利息",
+    "withInterestHint": "贷款、信用卡循环信用和透支",
+    "withoutInterest": "无利息",
+    "withoutInterestHint": "信用卡账单、尚未入账的分期和无息借款",
+    "noInterestDebt": "没有产生利息的债务。",
+    "noCommitments": "没有需要支付的账单或分期。",
+    "grandTotal": "总计",
+    "unconverted": "{{currencies}} 的金额无法换算，未计入。",
+    "monthly": "每月 {{amount}}",
+    "rate": "{{period}} {{rate}}%",
+    "interestPaid": "12个月已付利息：{{amount}}",
+    "interestPaidEstimated": "12个月已付利息：约 {{amount}}",
+    "interestRemaining": "剩余利息：{{amount}}",
+    "installmentsLeft": "剩余 {{left}}/{{total}} 期",
+    "dueOn": "{{date}} 到期",
+    "endsOn": "{{date}} 结束",
+    "openSince": "自 {{date}} 起未还",
+    "progress": "已还清",
+    "missingTerms": "合同条款不完整，因此还款额、利息和结束日期未知。",
+    "fillTerms": "填写条款",
+    "kind": {
+      "loan": "贷款",
+      "revolving": "循环信用",
+      "overdraft": "透支",
+      "card_bill": "信用卡账单",
+      "installments": "分期",
+      "informal": "私人借款"
+    },
+    "ratePeriod": {
+      "monthly": "月利率",
+      "yearly_effective": "年利率",
+      "yearly_nominal": "年利率（名义）"
+    }
   }
 }

@@ -161,7 +161,8 @@
     "documentation": "תיעוד",
     "mySubscription": "המינוי שלי",
     "collapseSidebar": "כיווץ סרגל הצד",
-    "expandSidebar": "הרחבת סרגל הצד"
+    "expandSidebar": "הרחבת סרגל הצד",
+    "debts": "חובות"
   },
   "invoices": {
     "title": "חשבוניות",
@@ -6359,5 +6360,56 @@
     "unclassifiedCount": "עדיין ללא סוג: {{count}}",
     "allClassified": "כל הקטגוריות מסווגות.",
     "notConsumptionNote": "העברות, השקעות וקטגוריות שמתעלמים מהן אינן הוצאה, ולכן אין להן סוג."
+  },
+  "debts": {
+    "title": "חובות",
+    "intro": "כל מה שאתה חייב במקום אחד. חובות עם ריבית מוצגים בנפרד מחשבונות ותשלומים ללא ריבית, כדי שחשבון כרטיס ששולם בזמן לא ייראה כחוב.",
+    "error": "לא ניתן לטעון את החובות שלך.",
+    "empty": "אין מה לשלם: אין הלוואה, משיכת יתר, חשבון או תשלום פתוחים.",
+    "totalDebt": "סך החוב",
+    "totalDebtNote": "רק מה שעולה ריבית",
+    "monthlyCost": "עלות חודשית",
+    "monthlyCostNote": "החזרי הלוואות והתשלומים של החודש הבא",
+    "incomeShare": "חלק מההכנסה",
+    "incomeShareNote": "מתוך הכנסה ממוצעת של {{income}} בחודש",
+    "noIncome": "לא נרשמה הכנסה בחודשים האחרונים",
+    "interestNext12m": "ריבית ב-12 החודשים הבאים",
+    "interestPaid12m": "שולם ב-12 החודשים האחרונים: {{amount}}",
+    "estimated": "הערכה",
+    "debtFreeOn": "ללא חובות ב-{{date}}",
+    "debtFreeOnPartial": "הסיום הידוע האחרון הוא {{date}}; לחלק מהחובות אין תאריך סיום",
+    "withInterest": "עם ריבית",
+    "withInterestHint": "הלוואות, אשראי מתגלגל בכרטיס ומשיכת יתר",
+    "withoutInterest": "ללא ריבית",
+    "withoutInterestHint": "חשבונות כרטיס, תשלומים שטרם חויבו והלוואות ללא ריבית",
+    "noInterestDebt": "אין חוב עם ריבית.",
+    "noCommitments": "אין חשבון או תשלום לשלם.",
+    "grandTotal": "סה\"כ",
+    "unconverted": "סכומים ב-{{currencies}} לא הומרו ואינם נכללים.",
+    "monthly": "{{amount}} לחודש",
+    "rate": "{{rate}}% {{period}}",
+    "interestPaid": "ריבית ששולמה ב-12 חודשים: {{amount}}",
+    "interestPaidEstimated": "ריבית ששולמה ב-12 חודשים: כ-{{amount}}",
+    "interestRemaining": "ריבית שנותרה לשלם: {{amount}}",
+    "installmentsLeft": "נותרו {{left}} מתוך {{total}} תשלומים",
+    "dueOn": "לתשלום עד {{date}}",
+    "endsOn": "מסתיים ב-{{date}}",
+    "openSince": "פתוח מאז {{date}}",
+    "progress": "נפרע",
+    "missingTerms": "תנאי החוזה חלקיים, ולכן התשלום, הריבית ותאריך הסיום אינם ידועים.",
+    "fillTerms": "השלמת התנאים",
+    "kind": {
+      "loan": "הלוואה",
+      "revolving": "אשראי מתגלגל",
+      "overdraft": "משיכת יתר",
+      "card_bill": "חשבון כרטיס",
+      "installments": "תשלומים",
+      "informal": "הלוואה פרטית"
+    },
+    "ratePeriod": {
+      "monthly": "לחודש",
+      "yearly_effective": "לשנה",
+      "yearly_nominal": "לשנה (נומינלי)"
+    }
   }
 }

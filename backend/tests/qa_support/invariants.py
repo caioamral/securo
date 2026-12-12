@@ -94,7 +94,7 @@ def free_to_spend_starts_from_cash(reads: dict) -> tuple[bool, str]:
 
 
 def debts_add_up(reads: dict) -> tuple[bool, str]:
-    """The Debts screen's totals are its rows (ADR 0119), and an installment
+    """The Debts screen's totals are its rows (ADR 0120), and an installment
     counted there is never more than what the installment overview has left."""
     body = _body(reads, "forecast.debts")
     if body is None:

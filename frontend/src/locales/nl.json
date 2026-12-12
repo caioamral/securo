@@ -161,7 +161,8 @@
     "documentation": "Documentatie",
     "mySubscription": "Mijn abonnement",
     "collapseSidebar": "Zijbalk inklappen",
-    "expandSidebar": "Zijbalk uitklappen"
+    "expandSidebar": "Zijbalk uitklappen",
+    "debts": "Schulden"
   },
   "invoices": {
     "title": "Invoices",
@@ -6310,5 +6311,56 @@
     "unclassifiedCount": "Nog niet ingedeeld: {{count}}",
     "allClassified": "Alle categorieën zijn ingedeeld.",
     "notConsumptionNote": "Overboekingen, beleggingen en genegeerde categorieën zijn geen uitgaven en krijgen dus geen type."
+  },
+  "debts": {
+    "title": "Schulden",
+    "intro": "Alles wat je verschuldigd bent op één plek. Schulden met rente staan los van afschriften en termijnen zonder rente, zodat een op tijd betaald afschrift niet als schuld telt.",
+    "error": "Je schulden konden niet worden geladen.",
+    "empty": "Niets te betalen: geen lening, roodstand, afschrift of termijn open.",
+    "totalDebt": "Totale schuld",
+    "totalDebtNote": "Alleen wat rente kost",
+    "monthlyCost": "Maandelijkse kosten",
+    "monthlyCostNote": "Aflossingen en de termijnen van volgende maand",
+    "incomeShare": "Deel van het inkomen",
+    "incomeShareNote": "Van een gemiddeld inkomen van {{income}} per maand",
+    "noIncome": "Geen inkomen geregistreerd in de afgelopen maanden",
+    "interestNext12m": "Rente in de komende 12 maanden",
+    "interestPaid12m": "Betaald in de afgelopen 12 maanden: {{amount}}",
+    "estimated": "schatting",
+    "debtFreeOn": "Schuldenvrij op {{date}}",
+    "debtFreeOnPartial": "Het laatst bekende einde is {{date}}; sommige schulden hebben geen einddatum",
+    "withInterest": "Met rente",
+    "withInterestHint": "Leningen, doorlopend kaartkrediet en roodstand",
+    "withoutInterest": "Zonder rente",
+    "withoutInterestHint": "Kaartafschriften, nog niet afgeschreven termijnen en renteloze leningen",
+    "noInterestDebt": "Geen schuld met rente.",
+    "noCommitments": "Geen afschrift of termijn te betalen.",
+    "grandTotal": "Totaal",
+    "unconverted": "Bedragen in {{currencies}} konden niet worden omgerekend en tellen niet mee.",
+    "monthly": "{{amount}}/maand",
+    "rate": "{{rate}}% {{period}}",
+    "interestPaid": "Betaalde rente in 12 maanden: {{amount}}",
+    "interestPaidEstimated": "Betaalde rente in 12 maanden: ongeveer {{amount}}",
+    "interestRemaining": "Nog te betalen rente: {{amount}}",
+    "installmentsLeft": "Nog {{left}} van {{total}} termijnen",
+    "dueOn": "Vervalt op {{date}}",
+    "endsOn": "Eindigt op {{date}}",
+    "openSince": "Open sinds {{date}}",
+    "progress": "Afgelost",
+    "missingTerms": "De contractvoorwaarden zijn onvolledig, dus termijn, rente en einddatum zijn onbekend.",
+    "fillTerms": "Voorwaarden invullen",
+    "kind": {
+      "loan": "Lening",
+      "revolving": "Doorlopend krediet",
+      "overdraft": "Roodstand",
+      "card_bill": "Kaartafschrift",
+      "installments": "Termijnen",
+      "informal": "Informele lening"
+    },
+    "ratePeriod": {
+      "monthly": "per maand",
+      "yearly_effective": "per jaar",
+      "yearly_nominal": "per jaar (nominaal)"
+    }
   }
 }

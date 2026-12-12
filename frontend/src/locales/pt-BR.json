@@ -161,7 +161,8 @@
     "documentation": "Documentação",
     "mySubscription": "Minha assinatura",
     "collapseSidebar": "Recolher barra lateral",
-    "expandSidebar": "Expandir barra lateral"
+    "expandSidebar": "Expandir barra lateral",
+    "debts": "Dívidas"
   },
   "invoices": {
     "title": "Cobranças",
@@ -6334,5 +6335,56 @@
     "unclassifiedCount": "Ainda sem tipo: {{count}}",
     "allClassified": "Todas as categorias estão classificadas.",
     "notConsumptionNote": "Transferências, investimentos e categorias ignoradas não são gasto, então ficam sem tipo."
+  },
+  "debts": {
+    "title": "Dívidas",
+    "intro": "Tudo o que você deve em um só lugar. As dívidas que cobram juros ficam separadas das faturas e parcelas que não cobram, para que uma fatura paga em dia não pareça dívida.",
+    "error": "Não foi possível carregar suas dívidas.",
+    "empty": "Nada a pagar: nenhum empréstimo, cheque especial, fatura ou parcela em aberto.",
+    "totalDebt": "Total devido",
+    "totalDebtNote": "Só o que cobra juros",
+    "monthlyCost": "Custo mensal",
+    "monthlyCostNote": "Parcelas dos empréstimos e as do próximo mês",
+    "incomeShare": "Parte da renda",
+    "incomeShareNote": "De uma renda média de {{income}} por mês",
+    "noIncome": "Nenhuma renda registrada nos últimos meses",
+    "interestNext12m": "Juros nos próximos 12 meses",
+    "interestPaid12m": "Pagos nos últimos 12 meses: {{amount}}",
+    "estimated": "estimativa",
+    "debtFreeOn": "Livre de dívidas em {{date}}",
+    "debtFreeOnPartial": "O último fim conhecido é {{date}}; algumas dívidas não têm data para acabar",
+    "withInterest": "Com juros",
+    "withInterestHint": "Empréstimos, rotativo do cartão e cheque especial",
+    "withoutInterest": "Sem juros",
+    "withoutInterestHint": "Faturas, parcelas ainda não lançadas e empréstimos sem juros",
+    "noInterestDebt": "Nenhuma dívida com juros.",
+    "noCommitments": "Nenhuma fatura ou parcela a pagar.",
+    "grandTotal": "Total geral",
+    "unconverted": "Valores em {{currencies}} não puderam ser convertidos e ficaram de fora.",
+    "monthly": "{{amount}}/mês",
+    "rate": "{{rate}}% {{period}}",
+    "interestPaid": "Juros pagos em 12 meses: {{amount}}",
+    "interestPaidEstimated": "Juros pagos em 12 meses: cerca de {{amount}}",
+    "interestRemaining": "Juros ainda a pagar: {{amount}}",
+    "installmentsLeft": "Faltam {{left}} de {{total}} parcelas",
+    "dueOn": "Vence em {{date}}",
+    "endsOn": "Termina em {{date}}",
+    "openSince": "Em aberto desde {{date}}",
+    "progress": "Quitado",
+    "missingTerms": "Os termos do contrato estão incompletos, então a parcela, os juros e a data de fim são desconhecidos.",
+    "fillTerms": "Preencher os termos",
+    "kind": {
+      "loan": "Empréstimo",
+      "revolving": "Rotativo",
+      "overdraft": "Cheque especial",
+      "card_bill": "Fatura",
+      "installments": "Parcelado",
+      "informal": "Empréstimo informal"
+    },
+    "ratePeriod": {
+      "monthly": "ao mês",
+      "yearly_effective": "ao ano",
+      "yearly_nominal": "ao ano (nominal)"
+    }
   }
 }

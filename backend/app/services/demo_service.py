@@ -664,7 +664,7 @@ class _Seeder:
 
     def debts(self) -> None:
         """A car loan that just started and a short loan from family, so the
-        Debts screen (ADR 0119) has one of each block. Opening balances only:
+        Debts screen (ADR 0120) has one of each block. Opening balances only:
         no payment leaves the checking account, so the other screens keep
         their numbers."""
         t = self.texts

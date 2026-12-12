@@ -161,7 +161,8 @@
     "documentation": "Dokumentáció",
     "mySubscription": "Előfizetésem",
     "collapseSidebar": "Oldalsáv összecsukása",
-    "expandSidebar": "Oldalsáv kinyitása"
+    "expandSidebar": "Oldalsáv kinyitása",
+    "debts": "Tartozások"
   },
   "invoices": {
     "title": "Számlázás",
@@ -6308,5 +6309,56 @@
     "unclassifiedCount": "Még besorolatlan: {{count}}",
     "allClassified": "Minden kategória be van sorolva.",
     "notConsumptionNote": "Az átvezetések, befektetések és figyelmen kívül hagyott kategóriák nem kiadások, ezért nincs típusuk."
+  },
+  "debts": {
+    "title": "Tartozások",
+    "intro": "Minden tartozásod egy helyen. A kamatos tartozások külön szerepelnek a kamatmentes számláktól és részletektől, így egy időben kifizetett kártyaszámla nem számít tartozásnak.",
+    "error": "Nem sikerült betölteni a tartozásaidat.",
+    "empty": "Nincs mit fizetni: nincs hitel, folyószámlahitel, számla vagy részlet.",
+    "totalDebt": "Teljes tartozás",
+    "totalDebtNote": "Csak ami kamatot költ",
+    "monthlyCost": "Havi költség",
+    "monthlyCostNote": "Hiteltörlesztések és a jövő havi részletek",
+    "incomeShare": "A jövedelem aránya",
+    "incomeShareNote": "Havi {{income}} átlagos jövedelemből",
+    "noIncome": "Az elmúlt hónapokban nem volt rögzített jövedelem",
+    "interestNext12m": "Kamat a következő 12 hónapban",
+    "interestPaid12m": "Az elmúlt 12 hónapban fizetve: {{amount}}",
+    "estimated": "becslés",
+    "debtFreeOn": "Tartozásmentes: {{date}}",
+    "debtFreeOnPartial": "Az utolsó ismert vég {{date}}; néhány tartozásnak nincs záró dátuma",
+    "withInterest": "Kamatos",
+    "withInterestHint": "Hitelek, rulírozó kártyahitel és folyószámlahitel",
+    "withoutInterest": "Kamatmentes",
+    "withoutInterestHint": "Kártyaszámlák, még nem terhelt részletek és kamatmentes kölcsönök",
+    "noInterestDebt": "Nincs kamatos tartozás.",
+    "noCommitments": "Nincs fizetendő számla vagy részlet.",
+    "grandTotal": "Összesen",
+    "unconverted": "A(z) {{currencies}} összegeket nem sikerült átváltani, ezért kimaradtak.",
+    "monthly": "{{amount}}/hó",
+    "rate": "{{rate}}% {{period}}",
+    "interestPaid": "Fizetett kamat 12 hónap alatt: {{amount}}",
+    "interestPaidEstimated": "Fizetett kamat 12 hónap alatt: kb. {{amount}}",
+    "interestRemaining": "Még fizetendő kamat: {{amount}}",
+    "installmentsLeft": "Hátralévő részletek: {{left}} / {{total}}",
+    "dueOn": "Esedékes: {{date}}",
+    "endsOn": "Vége: {{date}}",
+    "openSince": "Nyitva: {{date}} óta",
+    "progress": "Kifizetve",
+    "missingTerms": "A szerződés feltételei hiányosak, ezért a részlet, a kamat és a záró dátum ismeretlen.",
+    "fillTerms": "Feltételek kitöltése",
+    "kind": {
+      "loan": "Hitel",
+      "revolving": "Rulírozó hitel",
+      "overdraft": "Folyószámlahitel",
+      "card_bill": "Kártyaszámla",
+      "installments": "Részletek",
+      "informal": "Magánkölcsön"
+    },
+    "ratePeriod": {
+      "monthly": "havonta",
+      "yearly_effective": "évente",
+      "yearly_nominal": "évente (névleges)"
+    }
   }
 }

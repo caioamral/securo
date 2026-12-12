@@ -50,7 +50,7 @@ def _headers(demo) -> dict:
 
 @pytest.mark.asyncio
 async def test_the_demo_has_a_debt_of_each_kind(session, demo):
-    """The Debts screen (ADR 0119) is not empty: a car loan with interest, a
+    """The Debts screen (ADR 0120) is not empty: a car loan with interest, a
     family loan without, and the card's bill and installments."""
     from app.services.debt_overview_service import build_debt_overview
 
