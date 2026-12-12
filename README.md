@@ -100,6 +100,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-12 · [#119](https://github.com/caioamral/securo/pull/119) · Changelog: ordem por número de PR.** Os parágrafos do changelog agora seguem a ordem decrescente do número da pull request, sem mudar nenhum texto.
+
 **2026-12-12 · [#118](https://github.com/caioamral/securo/pull/118) · View cache: the start-up line now reaches the logs.** The "view cache: on" line added in #117 was never printed, because the app sets no log level and only uvicorn's own logger writes at INFO. It now goes through uvicorn's logger, so the host's logs show whether the cache is on.
 
 **2026-12-12 · [#117](https://github.com/caioamral/securo/pull/117) · Budget suggestions: a bill whose payee the bank renamed is still recognised.** A monthly recurring bill paid under a new payee name ("CLARO S.A." became "CLARO NXT TELECOMUNICACOES S/A") was counted twice, once from its schedule and once in the category average. A bank payment of the exact amount, to the cent, within 3 days of the bill's day, in a month where the bill was not found by name, now stands for the bill. The view cache also writes "view cache: on" to the log at start-up, so the setting can be checked on the host.
