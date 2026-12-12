@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api import mortgage_payments
 from app.models.account import Account
 from app.models.mortgage_payment_allocation import MortgagePaymentAllocation
-from app.services import account_service
+from app.services import account_service, mortgage_service
 from mcp_server.auth import CallContext
 from mcp_server.registry import tool
 from mcp_server.tools._helpers import parse_uuid, resolve_workspace_id
@@ -87,7 +87,7 @@ async def get_mortgage_payment_breakdown(
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
     pid = parse_uuid(payment_transaction_id)
-    row = await mortgage_payments._get_payment(session, pid, ws_id) if pid else None
+    row = await mortgage_service.get_payment(session, pid, ws_id) if pid else None
     if row is None:
         return {"error": "payment transaction not found"}
     payment, payment_account = row
