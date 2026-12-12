@@ -14,7 +14,8 @@ from mcp_server.tools._helpers import resolve_workspace_id
     name="list_categories",
     description=(
         "List the user's categories. Each category has an id, name, optional "
-        "group_id, icon, and color. Use the ids when filtering or proposing "
+        "group_id, icon, color and the switches treat_as_transfer, is_ignored, "
+        "is_hidden and separate_directions. Use the ids when filtering or proposing "
         "categorization."
     ),
     parameters={"type": "object", "properties": {}, "additionalProperties": False},
@@ -36,6 +37,8 @@ async def list_categories(
             "color": c.color,
             "is_system": bool(c.is_system),
             "treat_as_transfer": bool(getattr(c, "treat_as_transfer", False)),
+            "is_ignored": bool(getattr(c, "is_ignored", False)),
+            "is_hidden": bool(getattr(c, "is_hidden", False)),
             "separate_directions": bool(getattr(c, "separate_directions", False)),
         }
         for c in cats
