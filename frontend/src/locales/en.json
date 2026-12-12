@@ -5604,7 +5604,11 @@
       "title": "Preferences",
       "hint": "Choose what you want to hear about in this workspace. Other members keep their own choices.",
       "saveError": "Could not save your choice.",
-      "loadError": "Could not load your preferences."
+      "loadError": "Could not load your preferences.",
+      "channel": {
+        "in_app": "In app",
+        "email": "Email"
+      }
     },
     "kind": {
       "connection_error": {

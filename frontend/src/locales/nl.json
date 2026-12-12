@@ -5606,7 +5606,11 @@
       "title": "Voorkeuren",
       "hint": "Kies waarover je bericht wilt in deze werkruimte. Andere leden houden hun eigen keuzes.",
       "saveError": "Je keuze kon niet worden opgeslagen.",
-      "loadError": "Je voorkeuren konden niet worden geladen."
+      "loadError": "Je voorkeuren konden niet worden geladen.",
+      "channel": {
+        "in_app": "In de app",
+        "email": "E-mail"
+      }
     },
     "kind": {
       "connection_error": {

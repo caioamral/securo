@@ -5604,7 +5604,11 @@
       "title": "Beállítások",
       "hint": "Válaszd ki, miről szeretnél értesülni ebben a munkaterületben. A többi tag megtartja a saját választásait.",
       "saveError": "A választást nem sikerült menteni.",
-      "loadError": "A beállításokat nem sikerült betölteni."
+      "loadError": "A beállításokat nem sikerült betölteni.",
+      "channel": {
+        "in_app": "Az appban",
+        "email": "E-mail"
+      }
     },
     "kind": {
       "connection_error": {

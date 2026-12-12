@@ -5618,7 +5618,11 @@
       "title": "Preferências",
       "hint": "Escolha sobre o que quer ser avisado neste espaço. Os outros membros mantêm as suas escolhas.",
       "saveError": "Não foi possível guardar a sua escolha.",
-      "loadError": "Não foi possível carregar as suas preferências."
+      "loadError": "Não foi possível carregar as suas preferências.",
+      "channel": {
+        "in_app": "Na app",
+        "email": "E-mail"
+      }
     },
     "kind": {
       "connection_error": {

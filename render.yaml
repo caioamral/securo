@@ -70,6 +70,15 @@ services:
       # free plan's CPU is a tenth of a core.
       - key: VIEW_CACHE_ENABLED
         value: "true"
+      # Email for notifications (ADR 0110), through Resend's API (ADR 0046).
+      # Off until EMAIL_ENABLED and NOTIFICATION_EMAIL_ENABLED are set to true
+      # in the dashboard, with the key and the sender filled in there.
+      - key: EMAIL_PROVIDER
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
 
   - type: keyvalue
     name: securo-redis
