@@ -327,7 +327,12 @@ export interface Category {
   is_ignored: boolean
   /** What comes in and what goes out are shown apart, each with its own budget (ADR 0107). */
   separate_directions?: boolean
+  /** How flexible the spending under it is (ADR 0119); null when not classified. */
+  spending_type?: SpendingType | null
 }
+
+/** From the most rigid to the freest (ADR 0119). */
+export type SpendingType = 'fixed' | 'essential_variable' | 'reducible' | 'cuttable'
 
 /** The side a budget plans: `auto` follows the category; `inflow`/`outflow` for a category with separate directions. */
 export type BudgetDirection = 'auto' | 'inflow' | 'outflow'

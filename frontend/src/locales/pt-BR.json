@@ -6314,5 +6314,25 @@
     "bannerText": "os dados são fictícios. O que você mudar fica só com você e é apagado em 24 horas.",
     "restart": "Recomeçar",
     "accountLabel": "Visitante da demonstração"
+  },
+  "spendingType": {
+    "label": "Tipo de gasto",
+    "labelHint": "Quanto dá para mexer no gasto desta categoria. Serve para separar o custo de vida essencial do que dá para cortar.",
+    "fixed": "Fixo",
+    "essentialVariable": "Variável essencial",
+    "reducible": "Reduzível",
+    "cuttable": "Cortável",
+    "fixedHint": "compromisso que não dá para mexer no curto prazo (aluguel, condomínio, financiamento, imóvel na planta, plano de saúde, escola)",
+    "essentialVariableHint": "necessário, mas o valor oscila (mercado, energia, combustível, farmácia)",
+    "reducibleHint": "dá para gastar menos sem zerar (restaurantes, delivery, Uber, roupas)",
+    "cuttableHint": "dá para zerar se precisar (streaming, apostas, hobbies, games)",
+    "none": "Sem tipo",
+    "classifyButton": "Classificar gastos",
+    "classifyTitle": "Classificar gastos",
+    "classifyDescription": "Diga quanto dá para mexer no gasto de cada categoria, do mais rígido ao mais livre. Cada clique já fica salvo.",
+    "forCategory": "Tipo de gasto de {{name}}",
+    "unclassifiedCount": "Ainda sem tipo: {{count}}",
+    "allClassified": "Todas as categorias estão classificadas.",
+    "notConsumptionNote": "Transferências, investimentos e categorias ignoradas não são gasto, então ficam sem tipo."
   }
 }

@@ -48,5 +48,12 @@ class Category(Base, PluginOrigin):
     # side they plan (`Budget.direction`).
     separate_directions: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
+    # How flexible the spending under this category is, from the most rigid
+    # to the freest: fixed, essential_variable, reducible, cuttable (ADR 0119).
+    # Null: not classified. Only read for money going out in a category that
+    # counts as consumption; transfer-like, ignored and income categories may
+    # keep a value but no analysis reads it.
+    spending_type: Mapped[Optional[str]] = mapped_column(String(24), nullable=True)
+
     user: Mapped["User"] = relationship(back_populates="categories")
     group: Mapped[Optional["CategoryGroup"]] = relationship(back_populates="categories")

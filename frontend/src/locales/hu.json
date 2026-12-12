@@ -6288,5 +6288,25 @@
     "bannerText": "az adatok kitaláltak. A módosításaidat csak te látod, és 24 órán belül törlődnek.",
     "restart": "Újrakezdés",
     "accountLabel": "Demó látogató"
+  },
+  "spendingType": {
+    "label": "Kiadástípus",
+    "labelHint": "Mennyire rugalmas a kiadás ebben a kategóriában. Elválasztja a létfontosságú megélhetési költséget attól, amit le lehetne faragni.",
+    "fixed": "Fix",
+    "essentialVariable": "Változó, létfontosságú",
+    "reducible": "Csökkenthető",
+    "cuttable": "Elhagyható",
+    "fixedHint": "rövid távon nem változtatható kötelezettség (lakbér, közös költség, hitel vagy jelzálog, épülő lakás, egészségbiztosítás, iskola)",
+    "essentialVariableHint": "szükséges, de az összege ingadozik (élelmiszer, energia, üzemanyag, gyógyszertár)",
+    "reducibleHint": "költhetsz rá kevesebbet, de nem hagyod el (étterem, ételrendelés, fuvarok, ruha)",
+    "cuttableHint": "szükség esetén elhagyható (streaming, fogadás, hobbi, játékok)",
+    "none": "Nincs megadva",
+    "classifyButton": "Kiadások besorolása",
+    "classifyTitle": "Kiadások besorolása",
+    "classifyDescription": "Add meg, mennyire rugalmas az egyes kategóriák kiadása, a legkötöttebbtől a legszabadabbig. Minden kattintás mentődik.",
+    "forCategory": "{{name}} kiadástípusa",
+    "unclassifiedCount": "Még besorolatlan: {{count}}",
+    "allClassified": "Minden kategória be van sorolva.",
+    "notConsumptionNote": "Az átvezetések, befektetések és figyelmen kívül hagyott kategóriák nem kiadások, ezért nincs típusuk."
   }
 }

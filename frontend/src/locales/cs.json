@@ -6520,5 +6520,25 @@
     "bannerText": "data jsou smyšlená. Vaše změny vidíte jen vy a do 24 hodin se smažou.",
     "restart": "Začít znovu",
     "accountLabel": "Návštěvník dema"
+  },
+  "spendingType": {
+    "label": "Typ výdaje",
+    "labelHint": "Jak pružné jsou výdaje v této kategorii. Odděluje nezbytné životní náklady od toho, co by šlo škrtnout.",
+    "fixed": "Pevný",
+    "essentialVariable": "Proměnlivý nezbytný",
+    "reducible": "Snížitelný",
+    "cuttable": "Škrtnutelný",
+    "fixedHint": "závazek, který krátkodobě nezměníte (nájem, poplatky za byt, úvěr nebo hypotéka, byt ve výstavbě, zdravotní pojištění, škola)",
+    "essentialVariableHint": "nezbytný, ale částka kolísá (potraviny, energie, palivo, lékárna)",
+    "reducibleHint": "můžete utratit méně, aniž byste ho zrušili (restaurace, rozvoz jídla, odvozy, oblečení)",
+    "cuttableHint": "můžete ho v případě potřeby zrušit (streaming, sázky, koníčky, hry)",
+    "none": "Nenastaveno",
+    "classifyButton": "Roztřídit výdaje",
+    "classifyTitle": "Roztřídit výdaje",
+    "classifyDescription": "Určete, jak pružné jsou výdaje každé kategorie, od nejpevnějších po nejvolnější. Každé kliknutí se uloží.",
+    "forCategory": "Typ výdaje: {{name}}",
+    "unclassifiedCount": "Zatím bez typu: {{count}}",
+    "allClassified": "Všechny kategorie jsou roztříděné.",
+    "notConsumptionNote": "Převody, investice a ignorované kategorie nejsou výdaje, proto typ nemají."
   }
 }

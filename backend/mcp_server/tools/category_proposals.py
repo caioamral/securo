@@ -19,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.category import Category
-from app.schemas.category import CategoryUpdate
+from app.schemas.category import SPENDING_TYPE_HELP, SPENDING_TYPES, CategoryUpdate
 from app.schemas.category_group import CategoryGroupUpdate
 from app.services import category_group_service, category_service
 from mcp_server.auth import CallContext
@@ -37,6 +37,7 @@ _CATEGORY_FIELDS = (
     "is_ignored",
     "is_hidden",
     "separate_directions",
+    "spending_type",
 )
 _GROUP_FIELDS = ("name", "icon", "color", "position", "is_hidden")
 
@@ -59,6 +60,7 @@ def _category_view(c: Category) -> dict[str, Any]:
         "is_ignored": bool(c.is_ignored),
         "is_hidden": bool(c.is_hidden),
         "separate_directions": bool(c.separate_directions),
+        "spending_type": c.spending_type,
     }
 
 
@@ -72,7 +74,8 @@ def _category_view(c: Category) -> dict[str, Any]:
         "loans lent and repaid, moves between own accounts), `is_ignored` "
         "(its rows leave reports and balances), `is_hidden` (system "
         "categories only) and `separate_directions` (money in and out kept "
-        "apart). Only the fields you pass change. Returns the current values "
+        "apart), and `spending_type` (how flexible its spending is; null "
+        "clears it). Only the fields you pass change. Returns the current values "
         "and the proposed ones. When turning `separate_directions` on for a "
         "category that has budgets, say which side they plan with "
         "`existing_budgets_direction`. `deactivate_rules` turns off the rules "
@@ -90,6 +93,11 @@ def _category_view(c: Category) -> dict[str, Any]:
             "is_ignored": {"type": "boolean"},
             "is_hidden": {"type": "boolean"},
             "separate_directions": {"type": "boolean"},
+            "spending_type": {
+                "type": ["string", "null"],
+                "enum": [*SPENDING_TYPES, None],
+                "description": SPENDING_TYPE_HELP,
+            },
             "existing_budgets_direction": {"type": "string", "enum": ["inflow", "outflow"]},
             "deactivate_rules": {"type": "boolean", "default": False},
             "apply": _APPLY_FIELD,

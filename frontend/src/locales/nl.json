@@ -6290,5 +6290,25 @@
     "bannerText": "de gegevens zijn fictief. Wat je wijzigt blijft alleen bij jou en wordt binnen 24 uur gewist.",
     "restart": "Opnieuw beginnen",
     "accountLabel": "Demobezoeker"
+  },
+  "spendingType": {
+    "label": "Uitgaventype",
+    "labelHint": "Hoe flexibel de uitgaven in deze categorie zijn. Zo scheid je je noodzakelijke kosten van levensonderhoud van wat je zou kunnen schrappen.",
+    "fixed": "Vast",
+    "essentialVariable": "Variabel noodzakelijk",
+    "reducible": "Verminderbaar",
+    "cuttable": "Schrapbaar",
+    "fixedHint": "een verplichting die je op korte termijn niet kunt veranderen (huur, servicekosten, lening of hypotheek, nieuwbouwwoning, zorgverzekering, school)",
+    "essentialVariableHint": "nodig, maar het bedrag schommelt (boodschappen, energie, brandstof, apotheek)",
+    "reducibleHint": "je kunt minder uitgeven zonder het te schrappen (restaurants, bezorging, taxiritten, kleding)",
+    "cuttableHint": "je kunt het schrappen als het moet (streaming, gokken, hobby’s, games)",
+    "none": "Niet ingesteld",
+    "classifyButton": "Uitgaven indelen",
+    "classifyTitle": "Uitgaven indelen",
+    "classifyDescription": "Geef aan hoe flexibel de uitgaven per categorie zijn, van het meest vaste tot het meest vrije. Elke klik wordt opgeslagen.",
+    "forCategory": "Uitgaventype van {{name}}",
+    "unclassifiedCount": "Nog niet ingedeeld: {{count}}",
+    "allClassified": "Alle categorieën zijn ingedeeld.",
+    "notConsumptionNote": "Overboekingen, beleggingen en genegeerde categorieën zijn geen uitgaven en krijgen dus geen type."
   }
 }

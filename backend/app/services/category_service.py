@@ -100,6 +100,7 @@ async def create_default_categories(
             source_key=key,
             group_id=group.id if group else None,
             treat_as_transfer=data.get("treat_as_transfer", False),
+            spending_type=data.get("spending_type"),
         )
         session.add(category)
         categories.append(category)
