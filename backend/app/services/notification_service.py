@@ -1396,9 +1396,11 @@ async def _check_budget_missing(session: AsyncSession, workspace: Workspace) -> 
         month = today.replace(day=1)
         following = add_months(month, 1)
         if today >= following - timedelta(days=_BUDGET_MISSING_AHEAD):
-            current = await budget_service.resolved_budgets(session, workspace.id, month)
+            # Every budget the budgets page shows counts, a side of a category
+            # with money in and out apart included (ADR 0107).
+            current = await budget_service.budgets_in_effect(session, workspace.id, month)
             if any(b.amount > 0 for b in current.values()):
-                upcoming = await budget_service.resolved_budgets(session, workspace.id, following)
+                upcoming = await budget_service.budgets_in_effect(session, workspace.id, following)
                 if not any(b.amount > 0 for b in upcoming.values()):
                     found.append((following.isoformat(), {"month": following.isoformat()}))
     await _tell(session, workspace, BUDGET_MISSING, found)

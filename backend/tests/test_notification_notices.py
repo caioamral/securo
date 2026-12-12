@@ -274,3 +274,42 @@ async def test_early_in_the_month_a_missing_budget_is_not_told_yet(
     await session.commit()
     await _evaluate(session, test_workspace)
     assert await _open(session, "budget_missing") == []
+
+
+async def test_a_budget_kept_by_side_counts_as_a_budget(
+    session: AsyncSession, test_user: User, test_workspace: Workspace, test_categories, end_of_month: date
+):
+    """A category with money in and out apart is budgeted by side (ADR 0107):
+    a month budgeted only that way has a budget, and is missing one when the
+    next has none."""
+    month = end_of_month.replace(day=1)
+    following = add_months(month, 1)
+    category = test_categories[0]
+    category.separate_directions = True
+    session.add(_budget(test_user, test_workspace, category.id, month, direction="outflow"))
+    await session.commit()
+    await _evaluate(session, test_workspace)
+    [row] = await _open(session, "budget_missing", test_user.id)
+    assert row.data == {"month": following.isoformat()}
+
+    session.add(_budget(test_user, test_workspace, category.id, following, direction="inflow"))
+    await session.commit()
+    await _evaluate(session, test_workspace)
+    assert await _open(session, "budget_missing") == []
+
+
+async def test_a_budget_on_a_side_its_category_does_not_keep_is_not_one(
+    session: AsyncSession, test_user: User, test_workspace: Workspace, test_categories, end_of_month: date
+):
+    """An `auto` budget left on a category that later kept its sides apart is
+    not shown on the budgets page, so next month is still without one."""
+    month = end_of_month.replace(day=1)
+    following = add_months(month, 1)
+    category = test_categories[0]
+    category.separate_directions = True
+    session.add(_budget(test_user, test_workspace, category.id, month, direction="outflow"))
+    session.add(_budget(test_user, test_workspace, category.id, following))
+    await session.commit()
+    await _evaluate(session, test_workspace)
+    [row] = await _open(session, "budget_missing", test_user.id)
+    assert row.data == {"month": following.isoformat()}
