@@ -15,7 +15,9 @@ import { useAuth } from '@/contexts/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
+import { demoTourSeen, markDemoTourSeen } from '@/lib/demo-session'
 import {
+  accounts as accountsApi,
   assets as assetsApi,
   budgets as budgetsApi,
   categories as categoriesApi,
@@ -25,6 +27,7 @@ import {
   recurring as recurringApi,
   reports as reportsApi,
   rules as rulesApi,
+  transactions as transactionsApi,
 } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
 import { formatCurrency, parseAmountInput } from '@/lib/format'
@@ -52,6 +55,16 @@ const PROGRESS_KEY = ['dashboard', 'getting-started']
 export default function OnboardingTrailPage() {
   const { step: param } = useParams()
   const { canWrite } = useWorkspace()
+  const { user } = useAuth()
+  // In the public demo the data is already there; the first visit of a browser
+  // plays the trail as if the bank had just been connected (ADR 0112).
+  const [pretend] = useState(() => Boolean(user?.is_demo) && !demoTourSeen())
+  const [synced, setSynced] = useState(() => !pretend || prefersReducedMotion())
+  useEffect(() => {
+    if (synced) return
+    const timer = setTimeout(() => setSynced(true), PRETEND_SYNC_MS)
+    return () => clearTimeout(timer)
+  }, [synced])
   const { data: progress } = useQuery({
     queryKey: PROGRESS_KEY,
     queryFn: dashboard.gettingStarted,
@@ -68,16 +81,28 @@ export default function OnboardingTrailPage() {
   if (!progress) return <TrailSkeleton />
   if (!isTrailStep(param)) return <Navigate to={trailPath(nextTrailStep(progress) ?? 'transactions')} replace />
 
+  // The pretend run shows the first step syncing, then done; the others read the demo's own rows.
+  const shown = pretend && param === 'transactions' ? { ...progress, transactions: synced, bank_connection: !synced } : progress
+  const leave = () => {
+    markDemoTourSeen()
+  }
+
   return (
     <div className="mx-auto w-full max-w-4xl pb-16">
-      <TrailHeader step={param} progress={progress} />
-      {param === 'transactions' && <StepTransactions progress={progress} />}
+      <TrailHeader step={param} progress={shown} pretend={pretend} onLeave={leave} />
+      {param === 'transactions' && <StepTransactions progress={shown} pretend={pretend} />}
       {param === 'rules' && <StepRules />}
       {param === 'budget' && <StepBudget />}
       {param === 'insight' && <StepInsight />}
-      {param === 'assets' && <StepAssets />}
+      {param === 'assets' && <StepAssets onFinish={pretend ? leave : undefined} />}
     </div>
   )
+}
+
+const PRETEND_SYNC_MS = 3500
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 }
 
 function usePrefetchNext(step: TrailStep | null, progress: GettingStartedProgress | undefined) {
@@ -101,19 +126,30 @@ function TrailSkeleton() {
   )
 }
 
-function TrailHeader({ step, progress }: { step: TrailStep; progress: GettingStartedProgress }) {
+function TrailHeader({ step, progress, pretend, onLeave }: {
+  step: TrailStep
+  progress: GettingStartedProgress
+  pretend?: boolean
+  onLeave: () => void
+}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const done = trailDone(progress)
+  const index = TRAIL_STEPS.indexOf(step)
+  // The pretend run marks the steps before this one as done, whatever the demo's rows say.
+  const done = pretend
+    ? (Object.fromEntries(TRAIL_STEPS.map((s, i) => [s, i < index])) as Record<TrailStep, boolean>)
+    : trailDone(progress)
   const dismiss = useMutation({
-    mutationFn: () => onboardingApi.trailMark('dismissed'),
+    mutationFn: async () => {
+      if (!pretend) await onboardingApi.trailMark('dismissed')
+    },
     onSettled: () => {
+      if (pretend) onLeave()
       void queryClient.invalidateQueries({ queryKey: PROGRESS_KEY })
       navigate('/')
     },
   })
-  const index = TRAIL_STEPS.indexOf(step)
   return (
     <header className="mb-8 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -203,7 +239,7 @@ function useMoney() {
 
 // --- 1. Transactions ------------------------------------------------------------------
 
-function StepTransactions({ progress }: { progress: GettingStartedProgress }) {
+function StepTransactions({ progress, pretend }: { progress: GettingStartedProgress; pretend?: boolean }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { hasModule } = useWorkspace()
@@ -216,6 +252,7 @@ function StepTransactions({ progress }: { progress: GettingStartedProgress }) {
           {t('trail.transactions.in')}
         </p>
         <p className="mt-2 text-sm text-muted-foreground">{t('trail.transactions.inDesc')}</p>
+        {pretend && <PretendSummary />}
         <TrailNav step="transactions" onNext={() => navigate(trailPath('rules'))} />
       </section>
     )
@@ -255,6 +292,19 @@ function StepTransactions({ progress }: { progress: GettingStartedProgress }) {
         />
       )}
     </div>
+  )
+}
+
+/** What the pretend connection brought in: the demo's own accounts and rows. */
+function PretendSummary() {
+  const { t } = useTranslation()
+  const { data: accounts = [] } = useQuery({ queryKey: ['accounts'], queryFn: () => accountsApi.list() })
+  const { data } = useQuery({ queryKey: ['demo-tour', 'total'], queryFn: () => transactionsApi.list({ limit: 1 }) })
+  if (!data) return null
+  return (
+    <p className="mt-3 rounded-lg bg-primary/5 px-4 py-3 text-sm font-medium">
+      {t('trail.transactions.pretendSummary', { accounts: accounts.length, n: data.total })}
+    </p>
   )
 }
 
@@ -718,7 +768,7 @@ function StepInsight() {
 
 const QUICK_ASSETS = ['real_estate', 'vehicle', 'investment', 'other'] as const
 
-function StepAssets() {
+function StepAssets({ onFinish }: { onFinish?: () => void }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -836,7 +886,12 @@ function StepAssets() {
             {t('trail.back')}
           </Link>
         </Button>
-        <Button onClick={() => navigate('/')}>
+        <Button
+          onClick={() => {
+            onFinish?.()
+            navigate('/')
+          }}
+        >
           <Sparkles size={14} className="me-1.5" aria-hidden />
           {t('trail.assets.finish')}
         </Button>

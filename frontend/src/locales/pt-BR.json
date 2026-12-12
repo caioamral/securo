@@ -3830,7 +3830,8 @@
       "in": "Suas transações já estão aqui.",
       "inDesc": "Elas já passaram pelas regras. A seguir, veja quanto foi categorizado.",
       "syncing": "Trazendo suas transações…",
-      "syncingDesc": "Esta tela segue assim que as primeiras chegarem. Enquanto isso, elas já vão sendo categorizadas com as regras do seu país."
+      "syncingDesc": "Esta tela segue assim que as primeiras chegarem. Enquanto isso, elas já vão sendo categorizadas com as regras do seu país.",
+      "pretendSummary": "{{accounts}} contas conectadas · {{n}} transações importadas"
     },
     "rules": {
       "coverage": "das {{total}} transações categorizadas",

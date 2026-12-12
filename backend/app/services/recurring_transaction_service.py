@@ -987,7 +987,7 @@ async def _generate_pending(
 #: Rows that are not a payment of the bill even when they carry its id.
 _NOT_A_PAYMENT_SOURCES = frozenset({"opening_balance"})
 #: Rows the bank itself sent: one dated ahead is a debit it already scheduled,
-#: the real next installment, so it counts before its date (ADR 0113).
+#: the real next installment, so it counts before its date (ADR 0114).
 _BANK_SOURCES = frozenset({"sync"})
 
 
@@ -1018,7 +1018,7 @@ def _follow_last_payment(session: Session, flush_context, instances) -> None:
     Only the latest payment counts, in the bill's currency and direction, so
     an older row imported late or a refund leaves the bill as it is. A row is
     a payment once its date arrives, or at once when the bank sent it ahead
-    (a scheduled debit, ADR 0113); a future row typed or generated here is
+    (a scheduled debit, ADR 0114); a future row typed or generated here is
     only a plan. A bill split across categories keeps its amount: its parts would
     have to be resized too, and they are edited by hand.
     """

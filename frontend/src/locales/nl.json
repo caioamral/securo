@@ -3817,7 +3817,8 @@
       "in": "Je transacties zijn binnen.",
       "inDesc": "Ze zijn al door de regels gegaan. Zie hierna hoeveel er gecategoriseerd is.",
       "syncing": "Je transacties worden opgehaald…",
-      "syncingDesc": "Deze pagina gaat verder zodra de eerste binnenkomen. Ondertussen worden ze gecategoriseerd met de regels van je land."
+      "syncingDesc": "Deze pagina gaat verder zodra de eerste binnenkomen. Ondertussen worden ze gecategoriseerd met de regels van je land.",
+      "pretendSummary": "{{accounts}} rekeningen gekoppeld · {{n}} transacties geïmporteerd"
     },
     "rules": {
       "coverage": "van {{total}} transacties gecategoriseerd",

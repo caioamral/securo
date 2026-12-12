@@ -3949,7 +3949,8 @@
       "in": "Twoje transakcje są już tutaj.",
       "inDesc": "Przeszły już przez reguły. Zobacz teraz, ile skategoryzowano.",
       "syncing": "Pobieranie transakcji…",
-      "syncingDesc": "Ta strona przejdzie dalej, gdy tylko pojawią się pierwsze. W międzyczasie są kategoryzowane regułami Twojego kraju."
+      "syncingDesc": "Ta strona przejdzie dalej, gdy tylko pojawią się pierwsze. W międzyczasie są kategoryzowane regułami Twojego kraju.",
+      "pretendSummary": "Połączone konta: {{accounts}} · zaimportowane transakcje: {{n}}"
     },
     "rules": {
       "coverage": "z {{total}} transakcji skategoryzowanych",

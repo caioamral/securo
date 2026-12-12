@@ -3815,7 +3815,8 @@
       "in": "Your transactions are in.",
       "inDesc": "They were already sorted by the rules. Next, see how much was categorized.",
       "syncing": "Bringing in your transactions…",
-      "syncingDesc": "This page moves on as soon as the first ones arrive. Meanwhile they are being categorized with the rules for your country."
+      "syncingDesc": "This page moves on as soon as the first ones arrive. Meanwhile they are being categorized with the rules for your country.",
+      "pretendSummary": "{{accounts}} accounts connected · {{n}} transactions imported"
     },
     "rules": {
       "coverage": "of {{total}} transactions categorized",

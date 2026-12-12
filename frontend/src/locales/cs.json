@@ -3997,7 +3997,8 @@
       "in": "Vaše transakce jsou tady.",
       "inDesc": "Už prošly pravidly. Dále uvidíte, kolik se jich zařadilo.",
       "syncing": "Načítání transakcí…",
-      "syncingDesc": "Stránka pokračuje, jakmile dorazí první. Mezitím se třídí podle pravidel vaší země."
+      "syncingDesc": "Stránka pokračuje, jakmile dorazí první. Mezitím se třídí podle pravidel vaší země.",
+      "pretendSummary": "Připojených účtů: {{accounts}} · importovaných transakcí: {{n}}"
     },
     "rules": {
       "coverage": "z {{total}} transakcí zařazeno",

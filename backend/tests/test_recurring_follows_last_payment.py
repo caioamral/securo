@@ -1,4 +1,4 @@
-"""A recurring transaction whose amount follows its last payment (ADR 0112, ADR 0113)."""
+"""A recurring transaction whose amount follows its last payment (ADR 0112, ADR 0114)."""
 import uuid
 from datetime import timedelta
 from decimal import Decimal

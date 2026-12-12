@@ -3830,7 +3830,8 @@
       "in": "Vos transactions sont là.",
       "inDesc": "Elles sont déjà passées par les règles. Voyez ensuite combien ont été catégorisées.",
       "syncing": "Import de vos transactions…",
-      "syncingDesc": "Cette page avance dès que les premières arrivent. En attendant, elles sont catégorisées avec les règles de votre pays."
+      "syncingDesc": "Cette page avance dès que les premières arrivent. En attendant, elles sont catégorisées avec les règles de votre pays.",
+      "pretendSummary": "{{accounts}} comptes connectés · {{n}} transactions importées"
     },
     "rules": {
       "coverage": "des {{total}} transactions catégorisées",
