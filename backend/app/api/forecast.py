@@ -17,6 +17,7 @@ from app.schemas.forecast import (
     FlowDirectionEnum,
     RecurringDetectionResponse,
 )
+from app.schemas.debt_overview import DebtOverviewResponse
 from app.schemas.free_to_spend import FreeToSpendResponse
 from app.schemas.income_consumption import IncomeConsumptionResponse
 from app.schemas.card_bills import CardBillsResponse, MoveToNextBillBody, MoveToNextBillOut
@@ -27,6 +28,7 @@ from app.services import (
     cash_plan_service,
     card_recurring_service,
     cashflow_forecast_service,
+    debt_overview_service,
     display_name_service,
     free_to_spend_service,
     income_consumption_service,
@@ -120,6 +122,18 @@ async def get_cash_plan(
 ):
     """The money in the accounts day by day and month by month, card bills on their due dates."""
     return await cash_plan_service.build_cash_plan(session=session, workspace_id=ctx.workspace.id, months=months)
+
+
+@router.get("/debts", response_model=DebtOverviewResponse)
+@cached_view
+async def get_debt_overview(
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Everything owed (ADR 0119): loans, revolving card credit and overdraft,
+    which cost interest, apart from the card bills and installments still to
+    pay, which do not; the monthly cost against the income, and the interest."""
+    return await debt_overview_service.build_debt_overview(session, ctx.workspace.id)
 
 
 @router.get("/free-to-spend", response_model=FreeToSpendResponse)

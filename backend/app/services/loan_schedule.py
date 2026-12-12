@@ -145,6 +145,41 @@ def _projected_payoff(
     return None
 
 
+def remaining_interest(
+    schedule: list[Installment],
+    actual_balance: Decimal,
+    method: str,
+    rate: Decimal,
+    months: Optional[int] = None,
+) -> Decimal:
+    """The interest still to pay from the real balance, paying what the
+    contract asks: the whole of it, or its next ``months`` only.
+
+    Reads the real balance rather than the contract's, so a loan ahead of
+    schedule owes less. Zero for a paid-off or interest-free loan.
+    """
+    if actual_balance <= 0 or rate <= 0 or not schedule:
+        return Decimal("0")
+    limit = _MAX_PROJECTION_MONTHS if months is None else months
+    balance = actual_balance
+    total = Decimal("0")
+    payment = schedule[0].payment
+    amortization = schedule[0].principal
+    for _ in range(limit):
+        if balance <= _PAYOFF_TOLERANCE:
+            break
+        interest = _cents(balance * rate)
+        if method == "sac":
+            principal_part = min(amortization, balance)
+        else:
+            if payment <= interest:
+                break  # the payment does not even cover the interest
+            principal_part = min(payment - interest, balance)
+        total += interest
+        balance -= principal_part
+    return total
+
+
 def summarize(
     schedule: list[Installment],
     *,
