@@ -3,7 +3,7 @@ import { AxiosError, AxiosHeaders } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import DemoPage from '@/pages/demo'
-import { DEMO_SESSION_KEY } from '@/lib/demo-session'
+import { DEMO_SESSION_KEY, DEMO_TOUR_KEY } from '@/lib/demo-session'
 import { renderWithProviders, t } from '@/test/utils'
 
 const auth = vi.hoisted(() => ({
@@ -60,7 +60,14 @@ describe('DemoPage (ADR 0101)', () => {
     expect(api.start).toHaveBeenCalledTimes(1)
     expect(api.start).toHaveBeenCalledWith('pt-BR')
     expect(localStorage.getItem(DEMO_SESSION_KEY)).toBe('1')
-    expect(navigate).toHaveBeenCalledWith('/', { replace: true })
+    expect(navigate).toHaveBeenCalledWith('/demo/tour', { replace: true })
+  })
+
+  it('skips the tour for a browser that has already seen it', async () => {
+    localStorage.setItem(DEMO_TOUR_KEY, '1')
+    api.start.mockResolvedValue({ access_token: 'demo-token', expires_at: '2026-12-12T00:00:00Z' })
+    renderWithProviders(<DemoPage />)
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/', { replace: true }))
   })
 
   it('keeps the demo this browser already has', () => {

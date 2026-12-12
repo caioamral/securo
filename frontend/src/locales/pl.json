@@ -6462,5 +6462,50 @@
     "bannerText": "dane są fikcyjne. Twoje zmiany widzisz tylko Ty i zostaną usunięte w ciągu 24 godzin.",
     "restart": "Zacznij od nowa",
     "accountLabel": "Gość demo"
+  },
+  "demoTour": {
+    "skip": "Pomiń wycieczkę",
+    "finish": "Poznaj aplikację",
+    "steps": {
+      "accounts": {
+        "short": "Konta",
+        "title": "Łączenie kont",
+        "desc": "Przy pierwszym logowaniu łączysz bank i konta pojawiają się same. To tylko demonstracja na fikcyjnych danych."
+      },
+      "transactions": {
+        "short": "Transakcje",
+        "title": "Pobieranie transakcji",
+        "desc": "Po połączeniu historia z banku wpada bez wpisywania czegokolwiek."
+      },
+      "categories": {
+        "short": "Kategorie",
+        "title": "Automatyczne kategoryzowanie",
+        "desc": "Reguły przypisują to, co rozpoznają. Reszta zostaje dla Ciebie."
+      },
+      "assets": {
+        "short": "Aktywa",
+        "title": "Twoje aktywa obok",
+        "desc": "Inwestycje i nieruchomości dołączają do kont, a majątek jest w jednym miejscu."
+      }
+    },
+    "accounts": {
+      "connecting": "Łączenie z bankiem…",
+      "done": "Połączone konta: {{n}}",
+      "connected": "Połączono"
+    },
+    "transactions": {
+      "pulling": "Pobieranie transakcji…",
+      "done": "transakcji zaimportowanych z Twoich kont"
+    },
+    "categories": {
+      "sorting": "Kategoryzowanie… gotowe: {{sorted}}",
+      "sorted": "Reguły skategoryzowały {{sorted}} z {{total}} transakcji.",
+      "left": "Do ręcznej kategoryzacji zostało: {{n}}.",
+      "review": "Pokaż"
+    },
+    "assets": {
+      "none": "W tej wersji demo nie ma aktywów.",
+      "hint": "Własne dodasz później; te są fikcyjne."
+    }
   }
 }

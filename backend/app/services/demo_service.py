@@ -116,6 +116,7 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "goal_emergency": "Reserva de emergência",
         "goal_trip": "Viagem de férias",
         "asset": "Tesouro Selic (exemplo)",
+        "unsorted": ["PIX Marcos Silva", "Compra Loja 4471", "Mercado Pago*Vendedor", "Tarifa avulsa", "Pagto Boleto 8830"],
     },
     "en": {
         "workspace": "Demo",
@@ -153,6 +154,7 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "goal_emergency": "Emergency fund",
         "goal_trip": "Vacation trip",
         "asset": "Treasury bond (example)",
+        "unsorted": ["Transfer Marcos Silva", "Store purchase 4471", "Marketplace*Seller", "Misc. fee", "Bill payment 8830"],
     },
 }
 
@@ -434,6 +436,7 @@ class _Seeder:
 
         self.installments(card)
         self.card_payments(checking, card)
+        self.unsorted(checking, card)
         self.session.add_all(self.rows)
         self.budgets()
         self.goals()
@@ -532,6 +535,15 @@ class _Seeder:
         when = on(rng.randint(8, 25))
         if self.past(when):
             self.add(card, when, t["care"], self.between(50, 90), "debit", "personal_care", payee=t["care"])
+
+    def unsorted(self, checking: Account, card: Account) -> None:
+        """A few recent rows no rule recognized: what the demo's tour leaves for the person to sort."""
+        for index, description in enumerate(self.texts["unsorted"]):
+            when = self.today - timedelta(days=3 + index * 4)
+            self.add(
+                checking if index % 2 == 0 else card,
+                when, description, self.money(35 + index * 27.5), "debit", None,
+            )
 
     def installments(self, card: Account) -> None:
         """A television bought three months ago in ten installments."""

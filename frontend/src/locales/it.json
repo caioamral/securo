@@ -6306,5 +6306,50 @@
     "bannerText": "i dati sono fittizi. Le tue modifiche restano solo a te e vengono cancellate entro 24 ore.",
     "restart": "Ricomincia",
     "accountLabel": "Visitatore della demo"
+  },
+  "demoTour": {
+    "skip": "Salta il tour",
+    "finish": "Esplora l'app",
+    "steps": {
+      "accounts": {
+        "short": "Conti",
+        "title": "Collegamento dei conti",
+        "desc": "Al primo accesso colleghi la banca e i conti compaiono da soli. Questa è solo una dimostrazione, con dati fittizi."
+      },
+      "transactions": {
+        "short": "Transazioni",
+        "title": "Importazione delle transazioni",
+        "desc": "Una volta collegato, lo storico della banca arriva senza digitare nulla."
+      },
+      "categories": {
+        "short": "Categorie",
+        "title": "Categorizzazione automatica",
+        "desc": "Le regole classificano ciò che riconoscono. Il resto resta a te."
+      },
+      "assets": {
+        "short": "Attività",
+        "title": "Le tue attività accanto",
+        "desc": "Investimenti e immobili si aggiungono ai conti e il patrimonio è in un unico posto."
+      }
+    },
+    "accounts": {
+      "connecting": "Collegamento alla banca…",
+      "done": "{{n}} conti collegati",
+      "connected": "Collegato"
+    },
+    "transactions": {
+      "pulling": "Importazione delle transazioni…",
+      "done": "transazioni importate dai tuoi conti"
+    },
+    "categories": {
+      "sorting": "Categorizzazione… {{sorted}} fatte",
+      "sorted": "Le regole hanno classificato {{sorted}} transazioni su {{total}}.",
+      "left": "{{n}} restano da classificare a mano.",
+      "review": "Vedi"
+    },
+    "assets": {
+      "none": "Non ci sono attività in questa demo.",
+      "hint": "Potrai aggiungere le tue dopo; queste sono fittizie."
+    }
   }
 }

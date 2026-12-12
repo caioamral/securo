@@ -6305,5 +6305,50 @@
     "bannerText": "os dados são fictícios. O que alterar fica só consigo e é apagado em 24 horas.",
     "restart": "Recomeçar",
     "accountLabel": "Visitante da demonstração"
+  },
+  "demoTour": {
+    "skip": "Saltar a visita",
+    "finish": "Explorar a app",
+    "steps": {
+      "accounts": {
+        "short": "Contas",
+        "title": "A ligar as suas contas",
+        "desc": "No primeiro acesso liga o seu banco e as contas aparecem sozinhas. Isto é apenas uma demonstração, com dados fictícios."
+      },
+      "transactions": {
+        "short": "Transações",
+        "title": "A trazer as transações",
+        "desc": "Depois de ligado, o histórico do banco chega sem escrever nada."
+      },
+      "categories": {
+        "short": "Categorias",
+        "title": "A categorizar automaticamente",
+        "desc": "As regras classificam o que reconhecem. O que não reconhecem fica para si."
+      },
+      "assets": {
+        "short": "Ativos",
+        "title": "Os seus ativos ao lado",
+        "desc": "Investimentos e imóveis juntam-se às contas e o seu património fica num só sítio."
+      }
+    },
+    "accounts": {
+      "connecting": "A ligar ao banco…",
+      "done": "{{n}} contas ligadas",
+      "connected": "Ligada"
+    },
+    "transactions": {
+      "pulling": "A trazer as transações…",
+      "done": "transações importadas das suas contas"
+    },
+    "categories": {
+      "sorting": "A categorizar… {{sorted}} prontas",
+      "sorted": "As regras categorizaram {{sorted}} de {{total}} transações.",
+      "left": "Sobram {{n}} para categorizar manualmente.",
+      "review": "Ver pendentes"
+    },
+    "assets": {
+      "none": "Não há ativos nesta demonstração.",
+      "hint": "Poderá registar os seus depois; estes são fictícios."
+    }
   }
 }

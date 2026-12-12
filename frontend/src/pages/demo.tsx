@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { isAxiosError } from 'axios'
 import { useAuth } from '@/contexts/auth-context'
 import { WORKSPACE_STORAGE_KEY, demo } from '@/lib/api'
-import { DEMO_SESSION_KEY } from '@/lib/demo-session'
+import { DEMO_SESSION_KEY, demoTourSeen } from '@/lib/demo-session'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ShellLogo } from '@/components/shell-logo'
@@ -49,7 +49,7 @@ export default function DemoPage() {
         localStorage.setItem(DEMO_SESSION_KEY, '1')
         localStorage.removeItem(WORKSPACE_STORAGE_KEY)
         loginWithToken(access_token)
-        navigate('/', { replace: true })
+        navigate(demoTourSeen() ? '/' : '/demo/tour', { replace: true })
       })
       .catch((error) => setFailure(failureOf(error)))
   }, [token, user, isLoading, loginWithToken, navigate])

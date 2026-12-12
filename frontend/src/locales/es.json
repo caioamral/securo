@@ -6306,5 +6306,50 @@
     "bannerText": "los datos son ficticios. Lo que cambies queda solo para ti y se borra en 24 horas.",
     "restart": "Empezar de nuevo",
     "accountLabel": "Visitante de la demo"
+  },
+  "demoTour": {
+    "skip": "Saltar el recorrido",
+    "finish": "Explorar la app",
+    "steps": {
+      "accounts": {
+        "short": "Cuentas",
+        "title": "Conectando tus cuentas",
+        "desc": "En el primer acceso conectas tu banco y las cuentas aparecen solas. Esto es solo una demostración, con datos ficticios."
+      },
+      "transactions": {
+        "short": "Transacciones",
+        "title": "Trayendo las transacciones",
+        "desc": "Una vez conectado, el historial del banco llega sin escribir nada."
+      },
+      "categories": {
+        "short": "Categorías",
+        "title": "Categorizando automáticamente",
+        "desc": "Las reglas clasifican lo que reconocen. Lo que no reconocen queda para ti."
+      },
+      "assets": {
+        "short": "Activos",
+        "title": "Tus activos al lado",
+        "desc": "Inversiones e inmuebles se suman a las cuentas y tu patrimonio queda en un solo lugar."
+      }
+    },
+    "accounts": {
+      "connecting": "Conectando con el banco…",
+      "done": "{{n}} cuentas conectadas",
+      "connected": "Conectada"
+    },
+    "transactions": {
+      "pulling": "Trayendo las transacciones…",
+      "done": "transacciones importadas de tus cuentas"
+    },
+    "categories": {
+      "sorting": "Categorizando… {{sorted}} listas",
+      "sorted": "Las reglas categorizaron {{sorted}} de {{total}} transacciones.",
+      "left": "Quedan {{n}} para categorizar a mano.",
+      "review": "Ver pendientes"
+    },
+    "assets": {
+      "none": "No hay activos en esta demostración.",
+      "hint": "Podrás añadir los tuyos después; estos son ficticios."
+    }
   }
 }

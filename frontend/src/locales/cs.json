@@ -6512,5 +6512,50 @@
     "bannerText": "data jsou smyšlená. Vaše změny vidíte jen vy a do 24 hodin se smažou.",
     "restart": "Začít znovu",
     "accountLabel": "Návštěvník dema"
+  },
+  "demoTour": {
+    "skip": "Přeskočit prohlídku",
+    "finish": "Prozkoumat aplikaci",
+    "steps": {
+      "accounts": {
+        "short": "Účty",
+        "title": "Připojování účtů",
+        "desc": "Při prvním přihlášení propojíte banku a účty se objeví samy. Toto je jen ukázka s fiktivními daty."
+      },
+      "transactions": {
+        "short": "Transakce",
+        "title": "Načítání transakcí",
+        "desc": "Po připojení dorazí historie z banky bez jakéhokoli psaní."
+      },
+      "categories": {
+        "short": "Kategorie",
+        "title": "Automatické třídění",
+        "desc": "Pravidla zařadí, co poznají. Zbytek zůstane na vás."
+      },
+      "assets": {
+        "short": "Majetek",
+        "title": "Váš majetek vedle",
+        "desc": "Investice a nemovitosti se přidají k účtům a vaše jmění je na jednom místě."
+      }
+    },
+    "accounts": {
+      "connecting": "Připojování k bance…",
+      "done": "Připojených účtů: {{n}}",
+      "connected": "Připojeno"
+    },
+    "transactions": {
+      "pulling": "Načítání transakcí…",
+      "done": "transakcí importováno z vašich účtů"
+    },
+    "categories": {
+      "sorting": "Třídění… hotovo {{sorted}}",
+      "sorted": "Pravidla zařadila {{sorted}} z {{total}} transakcí.",
+      "left": "Ručně zbývá zařadit: {{n}}.",
+      "review": "Zobrazit"
+    },
+    "assets": {
+      "none": "V tomto dema není žádný majetek.",
+      "hint": "Vlastní přidáte později; tyto jsou fiktivní."
+    }
   }
 }

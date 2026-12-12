@@ -6282,5 +6282,50 @@
     "bannerText": "de gegevens zijn fictief. Wat je wijzigt blijft alleen bij jou en wordt binnen 24 uur gewist.",
     "restart": "Opnieuw beginnen",
     "accountLabel": "Demobezoeker"
+  },
+  "demoTour": {
+    "skip": "Rondleiding overslaan",
+    "finish": "De app verkennen",
+    "steps": {
+      "accounts": {
+        "short": "Rekeningen",
+        "title": "Je rekeningen koppelen",
+        "desc": "Bij de eerste keer koppel je je bank en verschijnen de rekeningen vanzelf. Dit is slechts een demonstratie met fictieve gegevens."
+      },
+      "transactions": {
+        "short": "Transacties",
+        "title": "De transacties ophalen",
+        "desc": "Na het koppelen komt de bankgeschiedenis binnen zonder iets te typen."
+      },
+      "categories": {
+        "short": "Categorieën",
+        "title": "Automatisch indelen",
+        "desc": "De regels delen in wat ze herkennen. De rest is voor jou."
+      },
+      "assets": {
+        "short": "Bezittingen",
+        "title": "Je bezittingen ernaast",
+        "desc": "Beleggingen en vastgoed komen bij de rekeningen, zodat je vermogen op één plek staat."
+      }
+    },
+    "accounts": {
+      "connecting": "Verbinden met de bank…",
+      "done": "{{n}} rekeningen gekoppeld",
+      "connected": "Gekoppeld"
+    },
+    "transactions": {
+      "pulling": "De transacties ophalen…",
+      "done": "transacties uit je rekeningen geïmporteerd"
+    },
+    "categories": {
+      "sorting": "Indelen… {{sorted}} klaar",
+      "sorted": "De regels hebben {{sorted}} van {{total}} transacties ingedeeld.",
+      "left": "{{n}} blijven over om handmatig in te delen.",
+      "review": "Bekijken"
+    },
+    "assets": {
+      "none": "Er zijn geen bezittingen in deze demo.",
+      "hint": "Je kunt later je eigen toevoegen; deze zijn fictief."
+    }
   }
 }

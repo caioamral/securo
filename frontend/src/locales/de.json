@@ -6281,5 +6281,50 @@
     "bannerText": "die Daten sind erfunden. Deine Änderungen siehst nur du, und sie werden nach 24 Stunden gelöscht.",
     "restart": "Neu beginnen",
     "accountLabel": "Demo-Besucher"
+  },
+  "demoTour": {
+    "skip": "Rundgang überspringen",
+    "finish": "App erkunden",
+    "steps": {
+      "accounts": {
+        "short": "Konten",
+        "title": "Konten werden verbunden",
+        "desc": "Bei der ersten Anmeldung verbindest du deine Bank und die Konten erscheinen von selbst. Das ist nur eine Demonstration mit fiktiven Daten."
+      },
+      "transactions": {
+        "short": "Umsätze",
+        "title": "Umsätze werden geladen",
+        "desc": "Nach der Verbindung kommt der Verlauf der Bank ohne Tippen herein."
+      },
+      "categories": {
+        "short": "Kategorien",
+        "title": "Automatisch einordnen",
+        "desc": "Die Regeln ordnen ein, was sie erkennen. Der Rest bleibt für dich."
+      },
+      "assets": {
+        "short": "Vermögenswerte",
+        "title": "Deine Vermögenswerte daneben",
+        "desc": "Geldanlagen und Immobilien kommen zu den Konten, dein Vermögen steht an einem Ort."
+      }
+    },
+    "accounts": {
+      "connecting": "Verbindung zur Bank…",
+      "done": "{{n}} Konten verbunden",
+      "connected": "Verbunden"
+    },
+    "transactions": {
+      "pulling": "Umsätze werden geladen…",
+      "done": "Umsätze aus deinen Konten importiert"
+    },
+    "categories": {
+      "sorting": "Einordnen… {{sorted}} fertig",
+      "sorted": "Die Regeln haben {{sorted}} von {{total}} Umsätzen eingeordnet.",
+      "left": "{{n}} bleiben zum manuellen Einordnen übrig.",
+      "review": "Ansehen"
+    },
+    "assets": {
+      "none": "In dieser Demo gibt es keine Vermögenswerte.",
+      "hint": "Eigene kannst du später hinzufügen; diese sind fiktiv."
+    }
   }
 }
