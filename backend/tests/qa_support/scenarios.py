@@ -112,7 +112,7 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     for when, price in (("2025-10-17", "39.90"), ("2025-11-17", "39.90"), ("2025-12-17", "39.90"),
                         ("2026-01-17", "39.90"), ("2026-02-17", "39.90"), ("2026-03-17", "44.90"),
                         ("2026-04-17", "44.90")):
-        tx(card, when, "NETFLIX.COM", price, "debit", "subscriptions", source="sync")
+        netflix = tx(card, when, "NETFLIX.COM", price, "debit", "subscriptions", source="sync")
     # Split across categories (ADR 0017): the row has no category, its lines do.
     split = tx(checking, "2026-04-08", "Mercado e casa", "200.00", "debit")
     session.add_all(rows)
@@ -127,6 +127,12 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     await category_line_service.replace_lines(session, split, CategoryLines(share_type="exact", lines=[
         CategoryLine(category_id=cats["groceries"].id, amount=Decimal("120.00")),
         CategoryLine(category_id=cats["shopping"].id, amount=Decimal("80.00")),
+    ]))
+    # April's subscription charge split 70/30 (ADR 0117 expects it part by part).
+    netflix.category_id = None
+    await category_line_service.replace_lines(session, netflix, CategoryLines(share_type="exact", lines=[
+        CategoryLine(category_id=cats["subscriptions"].id, amount=Decimal("31.43")),
+        CategoryLine(category_id=cats["shopping"].id, amount=Decimal("13.47")),
     ]))
     await session.commit()
 
