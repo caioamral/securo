@@ -184,7 +184,8 @@
       },
       "group": "housing",
       "icon": "house",
-      "color": "#8B5CF6"
+      "color": "#8B5CF6",
+      "spending_type": "fixed"
     },
     "food": {
       "names": {
@@ -210,7 +211,8 @@
       },
       "group": "food",
       "icon": "utensils-crossed",
-      "color": "#F59E0B"
+      "color": "#F59E0B",
+      "spending_type": "reducible"
     },
     "transport": {
       "names": {
@@ -236,7 +238,8 @@
       },
       "group": "transport",
       "icon": "car",
-      "color": "#3B82F6"
+      "color": "#3B82F6",
+      "spending_type": "essential_variable"
     },
     "groceries": {
       "names": {
@@ -262,7 +265,8 @@
       },
       "group": "food",
       "icon": "shopping-cart",
-      "color": "#10B981"
+      "color": "#10B981",
+      "spending_type": "essential_variable"
     },
     "health": {
       "names": {
@@ -288,7 +292,8 @@
       },
       "group": "lifestyle",
       "icon": "pill",
-      "color": "#EF4444"
+      "color": "#EF4444",
+      "spending_type": "essential_variable"
     },
     "leisure": {
       "names": {
@@ -314,7 +319,8 @@
       },
       "group": "lifestyle",
       "icon": "gamepad-2",
-      "color": "#EC4899"
+      "color": "#EC4899",
+      "spending_type": "cuttable"
     },
     "subscriptions": {
       "names": {
@@ -340,7 +346,8 @@
       },
       "group": "other",
       "icon": "smartphone",
-      "color": "#6366F1"
+      "color": "#6366F1",
+      "spending_type": "cuttable"
     },
     "education": {
       "names": {
@@ -366,7 +373,8 @@
       },
       "group": "lifestyle",
       "icon": "book-open",
-      "color": "#22C55E"
+      "color": "#22C55E",
+      "spending_type": "fixed"
     },
     "transfers": {
       "names": {
@@ -472,7 +480,8 @@
       },
       "group": "other",
       "icon": "shopping-bag",
-      "color": "#F97316"
+      "color": "#F97316",
+      "spending_type": "reducible"
     },
     "donations": {
       "names": {
@@ -498,7 +507,8 @@
       },
       "group": "other",
       "icon": "heart-handshake",
-      "color": "#D946EF"
+      "color": "#D946EF",
+      "spending_type": "cuttable"
     },
     "personal_care": {
       "names": {
@@ -524,7 +534,8 @@
       },
       "group": "lifestyle",
       "icon": "scissors",
-      "color": "#F472B6"
+      "color": "#F472B6",
+      "spending_type": "reducible"
     },
     "taxes": {
       "names": {
@@ -550,7 +561,8 @@
       },
       "group": "other",
       "icon": "landmark",
-      "color": "#78716C"
+      "color": "#78716C",
+      "spending_type": "fixed"
     },
     "other": {
       "names": {

@@ -6288,5 +6288,25 @@
     "bannerText": "数据是虚构的。你的改动只对你可见，并会在 24 小时内清除。",
     "restart": "重新开始",
     "accountLabel": "演示访客"
+  },
+  "spendingType": {
+    "label": "支出类型",
+    "labelHint": "此分类的支出有多灵活。用于区分必要生活成本和可以削减的部分。",
+    "fixed": "固定",
+    "essentialVariable": "必要变动",
+    "reducible": "可减少",
+    "cuttable": "可取消",
+    "fixedHint": "短期内无法改变的承诺 (房租、物业费、贷款或房贷、期房、医疗保险、学费)",
+    "essentialVariableHint": "必要，但金额会变动 (买菜、电费、燃油、药店)",
+    "reducibleHint": "可以少花但不必完全取消 (餐馆、外卖、网约车、服装)",
+    "cuttableHint": "需要时可以完全取消 (流媒体、博彩、爱好、游戏)",
+    "none": "未设置",
+    "classifyButton": "分类支出",
+    "classifyTitle": "分类支出",
+    "classifyDescription": "说明每个分类的支出有多灵活，从最刚性到最自由。每次点击都会保存。",
+    "forCategory": "{{name}} 的支出类型",
+    "unclassifiedCount": "尚未分类：{{count}}",
+    "allClassified": "所有分类都已归类。",
+    "notConsumptionNote": "转账、投资和已忽略的分类不是支出，因此没有类型。"
   }
 }

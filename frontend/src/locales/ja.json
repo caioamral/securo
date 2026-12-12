@@ -6288,5 +6288,25 @@
     "bannerText": "データは架空のものです。変更はあなたにだけ表示され、24時間後に消去されます。",
     "restart": "最初からやり直す",
     "accountLabel": "デモの訪問者"
+  },
+  "spendingType": {
+    "label": "支出タイプ",
+    "labelHint": "このカテゴリの支出がどれだけ調整できるか。生活に欠かせない費用と、削れる費用を分けるのに使います。",
+    "fixed": "固定費",
+    "essentialVariable": "必要な変動費",
+    "reducible": "減らせる支出",
+    "cuttable": "やめられる支出",
+    "fixedHint": "短期間では変えられない約束 (家賃、管理費、ローンや住宅ローン、建設中の物件、医療保険、学費)",
+    "essentialVariableHint": "必要だが金額が変わる (食料品、電気、燃料、薬局)",
+    "reducibleHint": "ゼロにはしないが減らせる (外食、デリバリー、配車、衣服)",
+    "cuttableHint": "必要ならやめられる (動画配信、賭け事、趣味、ゲーム)",
+    "none": "未設定",
+    "classifyButton": "支出を分類",
+    "classifyTitle": "支出を分類",
+    "classifyDescription": "各カテゴリの支出がどれだけ調整できるかを、最も固いものから最も自由なものまで選んでください。クリックするたびに保存されます。",
+    "forCategory": "{{name}} の支出タイプ",
+    "unclassifiedCount": "未分類: {{count}}",
+    "allClassified": "すべてのカテゴリが分類されています。",
+    "notConsumptionNote": "振替、投資、無視するカテゴリは支出ではないため、タイプはありません。"
   }
 }

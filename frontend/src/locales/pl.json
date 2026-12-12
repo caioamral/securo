@@ -6470,5 +6470,25 @@
     "bannerText": "dane są fikcyjne. Twoje zmiany widzisz tylko Ty i zostaną usunięte w ciągu 24 godzin.",
     "restart": "Zacznij od nowa",
     "accountLabel": "Gość demo"
+  },
+  "spendingType": {
+    "label": "Rodzaj wydatku",
+    "labelHint": "Jak elastyczne są wydatki w tej kategorii. Pozwala oddzielić niezbędne koszty życia od tego, co można by ograniczyć.",
+    "fixed": "Stały",
+    "essentialVariable": "Zmienny niezbędny",
+    "reducible": "Do ograniczenia",
+    "cuttable": "Do rezygnacji",
+    "fixedHint": "zobowiązanie, którego nie zmienisz w krótkim terminie (czynsz, opłaty, kredyt lub hipoteka, mieszkanie z rynku pierwotnego, ubezpieczenie zdrowotne, szkoła)",
+    "essentialVariableHint": "niezbędny, ale kwota się zmienia (zakupy spożywcze, energia, paliwo, apteka)",
+    "reducibleHint": "możesz wydawać mniej, nie rezygnując całkiem (restauracje, dostawy, przejazdy, ubrania)",
+    "cuttableHint": "możesz zrezygnować, jeśli trzeba (streaming, zakłady, hobby, gry)",
+    "none": "Nie ustawiono",
+    "classifyButton": "Klasyfikuj wydatki",
+    "classifyTitle": "Klasyfikuj wydatki",
+    "classifyDescription": "Określ, jak elastyczne są wydatki w każdej kategorii, od najsztywniejszych do najswobodniejszych. Każde kliknięcie jest zapisywane.",
+    "forCategory": "Rodzaj wydatku: {{name}}",
+    "unclassifiedCount": "Jeszcze bez rodzaju: {{count}}",
+    "allClassified": "Wszystkie kategorie są sklasyfikowane.",
+    "notConsumptionNote": "Przelewy, inwestycje i ignorowane kategorie nie są wydatkami, więc nie mają rodzaju."
   }
 }

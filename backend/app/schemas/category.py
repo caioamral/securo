@@ -25,6 +25,23 @@ def _hex_color(value: str) -> str:
 HexColor = Annotated[str, AfterValidator(_hex_color)]
 
 
+# How flexible a category's spending is, from the most rigid to the freest
+# (ADR 0119). The order is the scale's.
+SPENDING_TYPES: tuple[str, ...] = ("fixed", "essential_variable", "reducible", "cuttable")
+SpendingType = Literal["fixed", "essential_variable", "reducible", "cuttable"]
+# What each level means, for the assistant's tools.
+SPENDING_TYPE_HELP = (
+    "How flexible the spending under the category is, from the most rigid to the freest: "
+    "`fixed` (a commitment that cannot change in the short run: rent, condo fee, a loan or "
+    "mortgage installment, a property bought off-plan, health plan, school fees), "
+    "`essential_variable` (needed, but the amount varies: groceries, energy, fuel, pharmacy), "
+    "`reducible` (can be spent less of without going to zero: restaurants, delivery, "
+    "ride-hailing, clothes), `cuttable` (can go to zero if needed: streaming, betting, "
+    "hobbies, games). Null when not classified. Transfer-like, ignored and income "
+    "categories take no type: money saved or invested is not spending."
+)
+
+
 class CategoryBase(BaseModel):
     name: str
     icon: str = Field("circle-help", max_length=ICON_MAX_LENGTH)
@@ -37,10 +54,11 @@ class CategoryCreate(CategoryBase):
     treat_as_transfer: bool = False
     is_ignored: bool = False
     separate_directions: bool = False
+    spending_type: Optional[SpendingType] = None
 
 
 class CategoryUpdate(BaseModel):
-    # Only `group_id` may be cleared. The other columns are NOT NULL, so their
+    # Only `group_id` and `spending_type` may be cleared. The other columns are NOT NULL, so their
     # types leave out None: an explicit null is a 422 here instead of a 500 at
     # commit. Updates use exclude_unset, so the defaults are never written.
     name: str = ""
@@ -51,6 +69,7 @@ class CategoryUpdate(BaseModel):
     is_ignored: bool = False
     is_hidden: bool = False
     separate_directions: bool = False
+    spending_type: Optional[SpendingType] = None
     # Turning `separate_directions` on: the side the category's budgets
     # already plan (ADR 0107). Needed when it has any.
     existing_budgets_direction: Optional[Literal["inflow", "outflow"]] = None
@@ -65,6 +84,7 @@ class CategoryRead(CategoryBase):
     treat_as_transfer: bool = False
     is_ignored: bool = False
     separate_directions: bool = False
+    spending_type: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 

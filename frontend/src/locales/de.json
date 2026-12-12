@@ -6289,5 +6289,25 @@
     "bannerText": "die Daten sind erfunden. Deine Änderungen siehst nur du, und sie werden nach 24 Stunden gelöscht.",
     "restart": "Neu beginnen",
     "accountLabel": "Demo-Besucher"
+  },
+  "spendingType": {
+    "label": "Ausgabenart",
+    "labelHint": "Wie flexibel die Ausgaben in dieser Kategorie sind. Trennt die notwendigen Lebenshaltungskosten von dem, was du streichen könntest.",
+    "fixed": "Fix",
+    "essentialVariable": "Variabel notwendig",
+    "reducible": "Reduzierbar",
+    "cuttable": "Streichbar",
+    "fixedHint": "eine Verpflichtung, die sich kurzfristig nicht ändern lässt (Miete, Nebenkosten, Kredit oder Hypothek, Neubau-Wohnung, Krankenversicherung, Schule)",
+    "essentialVariableHint": "notwendig, aber der Betrag schwankt (Lebensmittel, Energie, Sprit, Apotheke)",
+    "reducibleHint": "du kannst weniger ausgeben, ohne darauf zu verzichten (Restaurants, Lieferdienste, Fahrdienste, Kleidung)",
+    "cuttableHint": "du kannst bei Bedarf ganz darauf verzichten (Streaming, Wetten, Hobbys, Spiele)",
+    "none": "Nicht festgelegt",
+    "classifyButton": "Ausgaben einordnen",
+    "classifyTitle": "Ausgaben einordnen",
+    "classifyDescription": "Gib an, wie flexibel die Ausgaben jeder Kategorie sind, von der starrsten bis zur freiesten. Jeder Klick wird gespeichert.",
+    "forCategory": "Ausgabenart von {{name}}",
+    "unclassifiedCount": "Noch nicht eingeordnet: {{count}}",
+    "allClassified": "Alle Kategorien sind eingeordnet.",
+    "notConsumptionNote": "Überweisungen, Geldanlagen und ignorierte Kategorien sind keine Ausgaben und haben daher keine Art."
   }
 }
