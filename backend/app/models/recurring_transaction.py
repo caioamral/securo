@@ -131,8 +131,19 @@ class RecurringTransaction(Base):
         index=True,
     )
 
+    # The loan account this bill pays (ADR 0115): each posted payment linked to
+    # the bill is split into principal and interest by the loan's contract
+    # schedule (`mortgage_service.split_linked_payments`), as the transaction
+    # form's loan breakdown does for one payment.
+    loan_account_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("accounts.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+
     user: Mapped["User"] = relationship()
-    account: Mapped[Optional["Account"]] = relationship()
+    account: Mapped[Optional["Account"]] = relationship(foreign_keys=[account_id])
     category: Mapped[Optional["Category"]] = relationship()
     transactions: Mapped[list["Transaction"]] = relationship(
         back_populates="recurring_transaction"

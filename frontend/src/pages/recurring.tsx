@@ -626,6 +626,7 @@ export type RecurringInitialValues = Partial<
     | 'is_active'
     | 'auto_generate'
     | 'follows_last_payment'
+    | 'loan_account_id'
   >
 > & {
   /**
@@ -642,7 +643,14 @@ type RecurringFormProps = {
   categories: Category[]
   categoryGroups: CategoryGroup[]
   currentCategory?: Category
-  accounts: { id: string; name: string; display_name?: string | null }[]
+  accounts: {
+    id: string
+    name: string
+    display_name?: string | null
+    type?: string
+    currency?: string
+    is_closed?: boolean
+  }[]
   onSave: (data: Partial<RecurringTransaction>) => void
   onCancel: () => void
   loading: boolean
@@ -731,6 +739,21 @@ function RecurringFormFields({
   const [followsLastPayment, setFollowsLastPayment] = useState(
     recurring?.follows_last_payment ?? initial?.follows_last_payment ?? false,
   )
+  // The loan the bill pays (ADR 0115): its payments are split into principal
+  // and interest by the loan's schedule. Open loans in the bill's currency;
+  // the one already linked stays listed so the select shows what is saved.
+  const [loanAccountId, setLoanAccountId] = useState(
+    recurring?.loan_account_id ?? initial?.loan_account_id ?? '',
+  )
+  const loanOptions = useMemo(
+    () =>
+      sortedAccounts.filter(
+        (acc) =>
+          acc.type === 'loan' &&
+          ((!acc.is_closed && (acc.currency ?? currency) === currency) || acc.id === loanAccountId),
+      ),
+    [sortedAccounts, currency, loanAccountId],
+  )
   // Split across categories, as in the transaction dialog: every occurrence
   // the schedule generates starts with these parts.
   const [lineRows, setLineRows] = useState<CategoryLineRow[] | null>(() => {
@@ -783,8 +806,9 @@ function RecurringFormFields({
           account_id: accountId || null,
           is_active: isActive,
           auto_generate: autoGenerate,
-          // A bill split across categories keeps its amount (ADR 0110).
+          // A bill split across categories keeps its amount (ADR 0112).
           follows_last_payment: lineRows ? false : followsLastPayment,
+          loan_account_id: type === 'debit' && loanAccountId ? loanAccountId : null,
           ...(lineRows
             ? { category_lines: buildLinesPayload(lineRows, lineShareType, displayLocale) }
             : hadInitialLines
@@ -925,6 +949,23 @@ function RecurringFormFields({
           </select>
         </div>
       </div>
+      {type === 'debit' && loanOptions.length > 0 && (
+        <div className="space-y-2">
+          <Label htmlFor="recurring-loan">{t('recurring.loanAccount')}</Label>
+          <select
+            id="recurring-loan"
+            className={selectClass}
+            value={loanAccountId}
+            onChange={(e) => setLoanAccountId(e.target.value)}
+          >
+            <option value="">{t('recurring.noLoan')}</option>
+            {loanOptions.map((acc) => (
+              <option key={acc.id} value={acc.id}>{getAccountName(acc)}</option>
+            ))}
+          </select>
+          <p className="text-xs text-muted-foreground">{t('recurring.loanAccountHelp')}</p>
+        </div>
+      )}
       {lineRows && (
         <TransactionCategoryLinesSection
           amount={parsedAmount ?? 0}

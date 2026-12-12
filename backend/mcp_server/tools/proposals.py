@@ -1251,6 +1251,16 @@ async def propose_create_transaction(
                     "for a bill split across categories."
                 ),
             },
+            "loan_account_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": (
+                    "The loan account (type loan) the bill pays, e.g. a mortgage's installment. "
+                    "Each posted payment linked to the bill is split into principal and interest "
+                    "by the loan's contract schedule, now and as new ones post; a payment that "
+                    "already has a breakdown is left as it is."
+                ),
+            },
             "apply": _APPLY_FIELD,
         },
         "required": ["description", "amount", "type", "frequency", "account_id"],
@@ -1276,6 +1286,7 @@ async def propose_create_recurring_transaction(
     currency: str | None = None,
     category_lines: dict[str, Any] | None = None,
     follows_last_payment: bool = False,
+    loan_account_id: str | None = None,
     apply: bool = False,
 ) -> dict[str, Any]:
     if type not in ("debit", "credit"):
@@ -1327,6 +1338,17 @@ async def propose_create_recurring_transaction(
         resolved_currency = check_transaction_currency(str(cleaned), acc.currency)
     except ValueError as exc:
         return {"error": str(exc)}
+    loan = None
+    if loan_account_id:
+        loan_uuid = parse_uuid(loan_account_id)
+        if loan_uuid is None:
+            return {"error": "loan account not found"}
+        try:
+            loan = await recurring_transaction_service.verify_loan_account(
+                session, ws_id, loan_uuid, resolved_currency
+            )
+        except ValueError as exc:
+            return {"error": str(exc)}
     preview = {
         "kind": "create_recurring_transaction",
         "proposed": {
@@ -1349,6 +1371,8 @@ async def propose_create_recurring_transaction(
                 else None
             ),
             "follows_last_payment": bool(follows_last_payment),
+            "loan_account_id": str(loan.id) if loan else None,
+            "loan_account_name": loan.name if loan else None,
         },
         "apply_endpoint": "POST /api/recurring-transactions",
     }
@@ -1372,6 +1396,7 @@ async def propose_create_recurring_transaction(
                 category_id=cat.id if cat else None,
                 category_lines=lines_payload,
                 follows_last_payment=bool(follows_last_payment),
+                loan_account_id=loan.id if loan else None,
             ),
         )
         return {**preview, "applied": True, "id": str(created.id)}
@@ -1389,7 +1414,8 @@ async def propose_create_recurring_transaction(
         "Returns the current values alongside the proposed changes so the "
         "user can compare before confirming. `follows_last_payment` makes the "
         "amount follow the bill's last payment (an installment corrected by an "
-        "index such as CUB, INCC, IPCA or TR)."
+        "index such as CUB, INCC, IPCA or TR). `loan_account_id` ties the bill to the "
+        "loan it pays, so its payments are split into principal and interest."
     ),
     parameters={
         "type": "object",
@@ -1417,6 +1443,15 @@ async def propose_create_recurring_transaction(
                     "for a bill split across categories."
                 ),
             },
+            "loan_account_id": {
+                "type": "string",
+                "description": (
+                    "The loan account (type loan) the bill pays, e.g. a mortgage's installment. "
+                    "Each posted payment linked to the bill is split into principal and interest "
+                    "by the loan's contract schedule, now and as new ones post; a payment that "
+                    "already has a breakdown is left as it is. An empty string unlinks the loan; the breakdowns made stay."
+                ),
+            },
             "apply": _APPLY_FIELD,
         },
         "required": ["recurring_id"],
@@ -1439,6 +1474,7 @@ async def propose_update_recurring_transaction(
     category_id: str | None = None,
     is_active: bool | None = None,
     follows_last_payment: bool | None = None,
+    loan_account_id: str | None = None,
     apply: bool = False,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
@@ -1492,6 +1528,21 @@ async def propose_update_recurring_transaction(
                 )
             }
         changes["follows_last_payment"] = bool(follows_last_payment)
+    if loan_account_id is not None:
+        new_loan = None
+        if loan_account_id:
+            loan_uuid = parse_uuid(loan_account_id)
+            if loan_uuid is None:
+                return {"error": "loan account not found"}
+            try:
+                new_loan = await recurring_transaction_service.verify_loan_account(
+                    session, ws_id, loan_uuid, rt.currency
+                )
+            except ValueError as exc:
+                return {"error": str(exc)}
+        if (new_loan.id if new_loan else None) != rt.loan_account_id:
+            changes["loan_account_id"] = str(new_loan.id) if new_loan else None
+            changes["loan_account_name"] = new_loan.name if new_loan else None
 
     if not changes:
         return {"error": "no changes provided"}
@@ -1508,6 +1559,7 @@ async def propose_update_recurring_transaction(
             "day_of_month": rt.day_of_month,
             "is_active": bool(getattr(rt, "is_active", True)),
             "follows_last_payment": bool(rt.follows_last_payment),
+            "loan_account_id": str(rt.loan_account_id) if rt.loan_account_id else None,
         },
         "changes": changes,
         "apply_endpoint": f"PATCH /api/recurring-transactions/{rt.id}",
@@ -1535,6 +1587,10 @@ async def propose_update_recurring_transaction(
             update_data["is_active"] = changes["is_active"]
         if "follows_last_payment" in changes:
             update_data["follows_last_payment"] = changes["follows_last_payment"]
+        if "loan_account_id" in changes:
+            update_data["loan_account_id"] = (
+                parse_uuid(changes["loan_account_id"]) if changes["loan_account_id"] else None
+            )
         updated = await recurring_transaction_service.update_recurring_transaction(
             session, rt.id, ws_id, RecurringTransactionUpdate(**update_data)
         )

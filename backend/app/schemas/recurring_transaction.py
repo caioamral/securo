@@ -33,6 +33,9 @@ class RecurringTransactionCreate(BaseModel):
     auto_generate: bool = True  # Materialize occurrences; when false, wait for the real charge
     # The amount follows the last payment (ADR 0112).
     follows_last_payment: bool = False
+    # The loan account the bill pays; its payments are split into principal
+    # and interest by the loan's schedule (ADR 0115).
+    loan_account_id: Optional[uuid.UUID] = None
     # The existing transaction this bill is made from. It is linked to the new
     # bill, so it stops offering "make recurring" and counts as the first
     # occurrence the series already has.
@@ -69,6 +72,8 @@ class RecurringTransactionUpdate(BaseModel):
     is_active: Optional[bool] = None
     auto_generate: Optional[bool] = None
     follows_last_payment: Optional[bool] = None
+    # Null unlinks the loan; the breakdowns already made stay (ADR 0115).
+    loan_account_id: Optional[uuid.UUID] = None
     category_lines: Optional[TransactionCategoryLinesInput] = None
 
     # The column is NOT NULL: an explicit null or an empty code is a 422, not
@@ -115,6 +120,7 @@ class RecurringTransactionRead(BaseModel):
     source: Optional[str] = None
     # The asset this bill pays into (ADR 0091).
     asset_id: Optional[uuid.UUID] = None
+    loan_account_id: Optional[uuid.UUID] = None
 
     model_config = ConfigDict(from_attributes=True)
 

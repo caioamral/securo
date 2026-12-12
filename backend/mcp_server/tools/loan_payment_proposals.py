@@ -14,7 +14,6 @@ confirms with `apply=true` (see `proposals.py`).
 from __future__ import annotations
 
 import uuid
-from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -30,8 +29,7 @@ from mcp_server.tools._helpers import parse_uuid, resolve_workspace_id
 from mcp_server.tools.proposals import _APPLY_FIELD, _PROPOSAL_PREFACE, _can_apply
 
 _MAX_PAYMENTS = 60
-#: How far from an installment's due date a payment may fall and still be it.
-_MATCH_DAYS = 20
+_MATCH_DAYS = mortgage_service.MATCH_DAYS
 _CENT = Decimal("0.01")
 
 
@@ -48,16 +46,6 @@ def _ids(values: list[str] | None) -> tuple[list[uuid.UUID], list[str]]:
         elif parsed not in ids:
             ids.append(parsed)
     return ids, bad
-
-
-def _installment_for(rows: list[dict[str, Any]], when: date) -> dict[str, Any] | None:
-    """The contract installment whose due date is nearest the payment, if close enough."""
-    best = None
-    for row in rows:
-        gap = abs((row["due_date"] - when).days)
-        if gap <= _MATCH_DAYS and (best is None or gap < best[0]):
-            best = (gap, row)
-    return best[1] if best else None
 
 
 async def _existing_parts(
@@ -201,7 +189,7 @@ async def propose_split_loan_payments(
                     + "; give the principal in principal_amounts"
                 )
             else:
-                installment = _installment_for(rows, payment.date)
+                installment = mortgage_service.installment_for(rows, payment.date)
                 if installment is None:
                     entry["error"] = (
                         f"no installment due within {_MATCH_DAYS} days of this payment; "

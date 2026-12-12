@@ -1731,8 +1731,10 @@ export interface RecurringTransaction {
   end_date: string | null
   is_active: boolean
   auto_generate: boolean
-  /** The amount follows the last payment, for an installment corrected by an index (ADR 0110). */
+  /** The amount follows the last payment, for an installment corrected by an index (ADR 0112). */
   follows_last_payment?: boolean
+  /** The loan account the bill pays; its payments are split into principal and interest (ADR 0115). */
+  loan_account_id?: string | null
   next_occurrence: string
   amount_primary: number | null
   fx_rate_used: number | null

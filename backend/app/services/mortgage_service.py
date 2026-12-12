@@ -1,10 +1,11 @@
 import uuid
 from dataclasses import dataclass
+import logging
 from datetime import date
 from decimal import Decimal
-from typing import Optional
+from typing import Any, Optional
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, exists, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.account import Account
@@ -13,9 +14,18 @@ from app.models.mortgage_payment_allocation import (
     MORTGAGE_PRINCIPAL_SOURCE,
     MortgagePaymentAllocation,
 )
+from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
+from app.models.user import User
 from app.services.credit_card_service import apply_effective_date
 from app.services.fx_rate_service import _resolve_rate, stamp_primary_amount
+
+
+logger = logging.getLogger(__name__)
+
+#: How far from an installment's due date a payment may fall and still be it.
+MATCH_DAYS = 20
+_CENT = Decimal("0.01")
 
 
 class AllocationError(ValueError):
@@ -322,3 +332,110 @@ async def clear_allocations(
         raise PaymentNotFound(payment_id)
     await delete_allocations(session, payment_id, workspace_id)
     await session.commit()
+
+
+def installment_for(rows: list[dict[str, Any]], when: date) -> Optional[dict[str, Any]]:
+    """The contract installment due nearest a payment, within MATCH_DAYS, or None.
+
+    `rows` are the `installments` of `account_service.get_loan_schedule`.
+    """
+    best: Optional[tuple[int, dict[str, Any]]] = None
+    for row in rows:
+        gap = abs((row["due_date"] - when).days)
+        if gap <= MATCH_DAYS and (best is None or gap < best[0]):
+            best = (gap, row)
+    return best[1] if best else None
+
+
+def schedule_principal(rows: list[dict[str, Any]], when: date) -> Optional[Decimal]:
+    """The principal of the installment a payment on `when` stands for, or None."""
+    installment = installment_for(rows, when)
+    if installment is None:
+        return None
+    return Decimal(str(installment["principal"])).quantize(_CENT)
+
+
+async def split_linked_payments(
+    session: AsyncSession,
+    *,
+    workspace_id: Optional[uuid.UUID] = None,
+    recurring_id: Optional[uuid.UUID] = None,
+) -> int:
+    """Split the payments of bills that pay a loan into principal and interest (ADR 0115).
+
+    A posted debit linked to a recurring transaction with a `loan_account_id`,
+    and with no breakdown yet, takes the principal of the contract installment
+    due nearest its date; the rest is interest. A payment that already has a
+    breakdown, typed or made before, is never touched; one the schedule cannot
+    explain (no terms, no installment near, more principal than paid) is left
+    as it is. Commits each payment it splits; returns how many.
+    """
+    from app.services import account_service
+
+    query = (
+        select(
+            Transaction.id,
+            Transaction.workspace_id,
+            Transaction.user_id,
+            Transaction.date,
+            RecurringTransaction.loan_account_id,
+        )
+        .join(RecurringTransaction, Transaction.recurring_transaction_id == RecurringTransaction.id)
+        .where(
+            RecurringTransaction.loan_account_id.is_not(None),
+            RecurringTransaction.workspace_id == Transaction.workspace_id,
+            Transaction.status == "posted",
+            Transaction.type == "debit",
+            ~exists().where(MortgagePaymentAllocation.payment_transaction_id == Transaction.id),
+        )
+        .order_by(Transaction.date, Transaction.id)
+    )
+    if workspace_id is not None:
+        query = query.where(Transaction.workspace_id == workspace_id)
+    if recurring_id is not None:
+        query = query.where(RecurringTransaction.id == recurring_id)
+    # Plain values: each split commits, and a rollback expires ORM rows.
+    candidates = (await session.execute(query)).all()
+    if not candidates:
+        return 0
+
+    schedules: dict[tuple[uuid.UUID, uuid.UUID], list[dict[str, Any]]] = {}
+    currencies: dict[uuid.UUID, str] = {}
+    done = 0
+    for payment_id, ws_id, user_id, when, loan_id in candidates:
+        key = (loan_id, ws_id)
+        if key not in schedules:
+            schedule = await account_service.get_loan_schedule(session, loan_id, ws_id) or {}
+            schedules[key] = schedule.get("installments") or []
+        principal = schedule_principal(schedules[key], when)
+        if principal is None:
+            continue
+        row = await get_payment(session, payment_id, ws_id)
+        if row is None:
+            continue
+        amount = Decimal(str(row[0].amount))
+        if principal > amount:
+            continue
+        if user_id not in currencies:
+            user = await session.get(User, user_id)
+            currencies[user_id] = (user.primary_currency if user else None) or row[0].currency
+        part = AllocationPart(
+            loan_account_id=loan_id,
+            principal_amount=principal,
+            interest_amount=amount - principal,
+        )
+        try:
+            await replace_allocations(
+                session,
+                workspace_id=ws_id,
+                user_id=user_id,
+                primary_currency=currencies[user_id],
+                payment_id=payment_id,
+                parts=[part],
+            )
+        except (AllocationError, PaymentNotFound) as exc:
+            await session.rollback()
+            logger.info("Loan payment %s left unsplit: %s", payment_id, exc)
+            continue
+        done += 1
+    return done

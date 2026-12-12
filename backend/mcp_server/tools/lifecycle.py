@@ -71,7 +71,8 @@ async def _secured_loans(session: AsyncSession, workspace_id) -> dict[str, list[
         "List the user's recurring transactions / subscriptions. Each row "
         "has frequency (weekly/monthly/...), next_occurrence, amount, "
         "category, and account; `follows_last_payment` is true when the amount "
-        "follows the last payment (an installment corrected by an index). "
+        "follows the last payment (an installment corrected by an index); "
+        "`loan_account_id` is the loan the bill pays, if any. "
         "Use this — not list_transactions search — "
         "to answer 'what subscriptions do I have?' or 'show my recurring "
         "expenses'."
@@ -120,6 +121,7 @@ async def list_recurring_transactions(
             "asset_id": str(r.asset_id) if getattr(r, "asset_id", None) else None,
             # The amount follows the bill's last payment (ADR 0112).
             "follows_last_payment": bool(getattr(r, "follows_last_payment", False)),
+            "loan_account_id": str(r.loan_account_id) if r.loan_account_id else None,
         }
         for r in rows
     ]

@@ -47,14 +47,18 @@ function recurring(amount: number): RecurringTransaction {
   }
 }
 
-function renderForm(seed: RecurringTransaction | null, onSave = vi.fn()) {
+function renderForm(
+  seed: RecurringTransaction | null,
+  onSave = vi.fn(),
+  accounts: Parameters<typeof RecurringForm>[0]['accounts'] = [account],
+) {
   const result = renderWithProviders(
     <RecurringForm
       recurring={seed}
       categories={[]}
       categoryGroups={[]}
       currentCategory={undefined}
-      accounts={[account]}
+      accounts={accounts}
       onSave={onSave}
       onCancel={vi.fn()}
       loading={false}
@@ -123,7 +127,7 @@ describe('RecurringForm amount field', () => {
   })
 })
 
-describe('RecurringForm amount that follows the last payment (ADR 0110)', () => {
+describe('RecurringForm amount that follows the last payment (ADR 0112)', () => {
   it('starts off and sends the choice', async () => {
     const { user, onSave } = renderForm(recurring(1750))
     const box = screen.getByRole('checkbox', { name: new RegExp(t('recurring.followsLastPayment')) })
@@ -140,5 +144,44 @@ describe('RecurringForm amount that follows the last payment (ADR 0110)', () => 
     expect(
       screen.getByRole('checkbox', { name: new RegExp(t('recurring.followsLastPayment')) }),
     ).toBeChecked()
+  })
+})
+
+describe('RecurringForm loan the bill pays (ADR 0115)', () => {
+  const loans = [
+    account,
+    { id: 'loan-1', name: 'Mortgage', type: 'loan', currency: 'EUR' },
+    { id: 'loan-usd', name: 'Car loan', type: 'loan', currency: 'USD' },
+    { id: 'loan-old', name: 'Old loan', type: 'loan', currency: 'EUR', is_closed: true },
+  ]
+
+  it('is hidden without a loan account', () => {
+    renderForm(recurring(1750))
+    expect(screen.queryByLabelText(t('recurring.loanAccount'))).toBeNull()
+  })
+
+  it('offers open loans in the bill currency and sends the choice', async () => {
+    const { user, onSave } = renderForm(recurring(1750), vi.fn(), loans)
+    const select = screen.getByLabelText(t('recurring.loanAccount'))
+    const options = Array.from(select.querySelectorAll('option')).map((o) => o.textContent)
+    expect(options).toEqual([t('recurring.noLoan'), 'Mortgage'])
+
+    await user.selectOptions(select, 'loan-1')
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    expect(onSave.mock.calls[0][0].loan_account_id).toBe('loan-1')
+  })
+
+  it('seeds the linked loan and sends null when cleared', async () => {
+    const { user, onSave } = renderForm(
+      { ...recurring(1750), loan_account_id: 'loan-old' }, vi.fn(), loans,
+    )
+    const select = screen.getByLabelText(t('recurring.loanAccount'))
+    expect(select).toHaveValue('loan-old')
+
+    await user.selectOptions(select, '')
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    expect(onSave.mock.calls[0][0].loan_account_id).toBeNull()
   })
 })

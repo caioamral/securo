@@ -128,3 +128,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0112](0112-a-recurring-amount-can-follow-its-last-payment.md) | A recurring amount can follow its last payment |
 | [0113](0113-the-demo-pretends-a-first-run.md) | The public demo pretends a first run |
 | [0114](0114-a-debit-the-bank-scheduled-counts-as-the-last-payment.md) | A debit the bank scheduled counts as the last payment |
+| [0115](0115-a-recurring-transaction-can-pay-a-loan.md) | A recurring transaction can pay a loan, and its payments are split into principal and interest by the schedule |
