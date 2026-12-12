@@ -127,3 +127,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0111](0111-notices-for-bills-large-expenses-and-the-month.md) | Notices for bills coming due, large expenses and the month's budget |
 | [0112](0112-a-recurring-amount-can-follow-its-last-payment.md) | A recurring amount can follow its last payment |
 | [0113](0113-the-demo-pretends-a-first-run.md) | The public demo pretends a first run |
+| [0114](0114-a-debit-the-bank-scheduled-counts-as-the-last-payment.md) | A debit the bank scheduled counts as the last payment |
