@@ -100,6 +100,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-12 · [#121](https://github.com/caioamral/securo/pull/121) · MCP: edit a category's settings.** The assistant can now propose changes to a category (name, icon, color, group, and the switches transfer, ignored, hidden and separate directions) and to a category group, and create a category with those switches. Nothing changes until the change is confirmed.
+
 **2026-12-12 · [#119](https://github.com/caioamral/securo/pull/119) · Changelog: ordem por número de PR.** Os parágrafos do changelog agora seguem a ordem decrescente do número da pull request, sem mudar nenhum texto.
 
 **2026-12-12 · [#118](https://github.com/caioamral/securo/pull/118) · View cache: the start-up line now reaches the logs.** The "view cache: on" line added in #117 was never printed, because the app sets no log level and only uvicorn's own logger writes at INFO. It now goes through uvicorn's logger, so the host's logs show whether the cache is on.
