@@ -55,7 +55,13 @@ READS: list[tuple[str, str, dict]] = [
     ("forecast.cashflow", "/api/forecast/cashflow", {"horizon_days": 90}),
     ("forecast.recurring", "/api/forecast/recurring", {}),
     ("budgets.close", "/api/budgets/close/2026-03-01", {}),
+    # One category opened; "{category:Name}" is the id of the category with that name.
+    ("forecast.budget-category.Assinaturas", "/api/forecast/budget-report/categories/{category:Assinaturas}",
+     {"month": MONTH}),
+    ("forecast.budget-category.Compras", "/api/forecast/budget-report/categories/{category:Compras}",
+     {"month": MONTH}),
 ]
+CATEGORY_RE = re.compile(r"\{category:([^}]+)\}")
 
 
 class _Frozen(datetime):
@@ -116,6 +122,11 @@ async def test_write_snapshot(session, client, test_user, test_workspace, auth_h
 
     raw: dict[str, dict] = {}
     for name, path, query in READS:
+        if wanted := CATEGORY_RE.search(path):
+            ids = [c["id"] for c in raw.get("categories", {}).get("body") or [] if c.get("name") == wanted.group(1)]
+            if not ids:
+                continue
+            path = CATEGORY_RE.sub(ids[0], path)
         response = await client.get(path, params=query, headers=auth_headers)
         try:
             body = response.json()

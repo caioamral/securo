@@ -136,3 +136,45 @@ async def test_a_card_subscription_not_charged_yet_this_month_is_upcoming(sessio
     [expected] = detail.expected
     assert expected.status == "upcoming" and expected.date == date(2026, 11, 17)
     assert expected.transaction_ids == [] and expected.guess is None
+
+
+async def _split_last_charge(session, user_id, ws, fun, rows):
+    """October's charge split 70/30 between the subscription's category and another."""
+    from app.schemas.transaction_category_line import (
+        TransactionCategoryLineInput as Line,
+        TransactionCategoryLinesInput as Lines,
+    )
+    from app.services import category_line_service
+
+    work = _category(user_id, ws, "Work")
+    session.add(work)
+    await session.flush()
+    await category_line_service.replace_lines(session, rows[-1], Lines(share_type="exact", lines=[
+        Line(category_id=fun.id, amount=Decimal("31.43")),
+        Line(category_id=work.id, amount=Decimal("13.47")),
+    ]))
+    await session.commit()
+    return work
+
+
+@pytest.mark.asyncio
+async def test_a_split_card_subscription_is_expected_part_by_part(session):
+    user_id, ws, fun, rows = await _streaming(session)
+    work = await _split_last_charge(session, user_id, ws, fun, rows)
+
+    for category, part in ((fun, "31.43"), (work, "13.47")):
+        detail = await build_category_detail(session, ws.id, category.id, OCT, reference_date=date(2026, 11, 5))
+        [expected] = detail.expected
+        assert expected.status == "done" and expected.amount == Decimal(part)
+        assert detail.actual == Decimal(part)
+
+
+@pytest.mark.asyncio
+async def test_a_split_card_subscription_not_charged_yet_takes_the_last_split(session):
+    user_id, ws, fun, rows = await _streaming(session)
+    work = await _split_last_charge(session, user_id, ws, fun, rows)
+
+    for category, part in ((fun, "31.43"), (work, "13.47")):
+        detail = await build_category_detail(session, ws.id, category.id, NOV, reference_date=date(2026, 11, 5))
+        [expected] = detail.expected
+        assert expected.status == "upcoming" and expected.amount == Decimal(part)

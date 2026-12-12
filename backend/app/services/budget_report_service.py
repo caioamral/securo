@@ -36,7 +36,7 @@ from app.schemas.forecast import (
     FlowDirectionEnum,
 )
 from app.services._query_filters import without_payload
-from app.services import account_service, budget_service, recurring_detector_service
+from app.services import account_service, budget_service, category_line_service, recurring_detector_service
 from app.services.recurring_transaction_service import get_occurrences_in_range
 from app.services.text_similarity import token_overlap
 from app.services.cash_plan_service import (
@@ -567,19 +567,33 @@ async def _card_subscriptions_expected(
     day they are usually charged: ``done`` when a charge came in the month,
     else ``late`` or ``upcoming``. Neither guessed nor linked: their charges
     are found by the subscription itself, with no recurring transaction to
-    link them to. Registered ones are left out (`subscription_charges`)."""
+    link them to. Registered ones are left out (`subscription_charges`).
+
+    A charge split across categories (ADR 0017) is expected part by part, as
+    its actual counts: each category expects its share, taken from the
+    month's charges or, before one comes, from the last charge."""
     out: list[BudgetDetailExpected] = []
-    for item, charges in await subscription_charges(session, workspace_id, today):
-        if item.category_id != category_id:
-            continue
+    found = await subscription_charges(session, workspace_id, today)
+    shares = await category_line_service.category_shares(
+        session, {tx.id for _, charges in found for tx, _ in charges}
+    )
+
+    def share_of(tx: Transaction, fallback: Optional[uuid.UUID]) -> Decimal:
+        parts = shares.get(tx.id) or [(tx.category_id or fallback, Decimal("1"))]
+        return sum((share for category, share in parts if category == category_id), ZERO)
+
+    for item, charges in found:
         in_month = [(tx, amount) for tx, amount in charges if first <= tx.date < following]
         if not in_month:
             started = charges[0][0].date.replace(day=1)
             if not item.is_active or first < started or first > today.replace(day=1):
                 continue
+        basis = in_month or [charges[-1]]
+        amount = sum((a * share_of(tx, item.category_id) for tx, a in basis), ZERO)
+        if not amount:
+            continue
         last_day = (following - timedelta(days=1)).day
         due = in_month[0][0].date if in_month else first.replace(day=min(charges[-1][0].date.day, last_day))
-        amount = sum((a for _, a in in_month), ZERO) if in_month else charges[-1][1]
         out.append(
             BudgetDetailExpected(
                 key=item.key,
