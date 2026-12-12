@@ -4,8 +4,8 @@ Cópia do prompt da tarefa agendada "Revisão diária das PRs das últimas 24h" 
 
 - Agenda: `CRON_TZ=America/Sao_Paulo 0 0 * * *` (todo dia às 00h)
 - Sessão: sempre a mesma (fixada para o mantenedor ler)
-- Modelo: o da sessão fixada (a tarefa não define)
-- Conectores: nenhum listado na tarefa
+- Modelo: `claude-sonnet-5-5`
+- Conectores: Securo MCP, Render
 - Copiado em: 2026-12-12
 
 ---
