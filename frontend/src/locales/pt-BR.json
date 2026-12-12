@@ -1835,6 +1835,8 @@
     "generatePending": "Gerar Pendentes",
     "autoGenerate": "Gerar transações automaticamente",
     "autoGenerateHelp": "Cria uma transação sempre que esta conta vence. Desative para aguardar o lançamento real (por exemplo, da sincronização bancária) e mostrá-la apenas como prevista até lá.",
+    "followsLastPayment": "Valor acompanha o último pagamento",
+    "followsLastPaymentHelp": "Para parcelas corrigidas por índice (CUB, INCC, IPCA): cada pagamento ligado a esta conta passa a ser o valor das próximas, e o que falta pagar acompanha.",
     "fxEstimate": "Estimativa baseada na última taxa de câmbio ({{rate}}). O valor final pode mudar.",
     "confirmDeleteDescription": "A definição recorrente \"{{description}}\" será excluída permanentemente. As transações existentes permanecerão, mas perderão o vínculo recorrente. Esta ação não pode ser desfeita.",
     "priceHistory": "Histórico de preços",

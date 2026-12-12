@@ -1731,6 +1731,8 @@ export interface RecurringTransaction {
   end_date: string | null
   is_active: boolean
   auto_generate: boolean
+  /** The amount follows the last payment, for an installment corrected by an index (ADR 0110). */
+  follows_last_payment?: boolean
   next_occurrence: string
   amount_primary: number | null
   fx_rate_used: number | null

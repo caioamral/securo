@@ -1835,6 +1835,8 @@
     "generatePending": "Generar pendientes",
     "autoGenerate": "Generar transacciones automáticamente",
     "autoGenerateHelp": "Crea una transacción cada vez que vence esta factura. Desactívalo para esperar el cargo real (por ejemplo, de la sincronización bancaria) y mostrarla solo como próxima hasta entonces.",
+    "followsLastPayment": "El importe sigue al último pago",
+    "followsLastPaymentHelp": "Para cuotas ajustadas por un índice (CUB, INCC, IPCA): cada pago vinculado a esta factura pasa a ser el importe de las siguientes, y lo que falta por pagar se actualiza.",
     "fxEstimate": "Estimación basada en el último tipo de cambio ({{rate}}). El importe final puede cambiar.",
     "confirmDeleteDescription": "La definición recurrente \"{{description}}\" se eliminará permanentemente. Las transacciones existentes permanecerán, pero perderán su vínculo recurrente. Esta acción no se puede deshacer.",
     "priceHistory": "Historial de precios",
