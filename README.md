@@ -100,6 +100,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-12 · [#123](https://github.com/caioamral/securo/pull/123) · QA de números antes/depois.** Mudanças que podem alterar valores mostrados pelo app passam a ser medidas na main e na branch com um mundo fixo (`demo` e `edge`): o relatório lista cada número, linha, classificação, período e campo que mudou, e cada diferença precisa ser explicada na pull request. Nada muda na interface; é ferramenta de desenvolvimento (skill `qa-numeros`, ADR 0116).
+
 **2026-12-12 · [#121](https://github.com/caioamral/securo/pull/121) · MCP: edit a category's settings.** The assistant can now propose changes to a category (name, icon, color, group, and the switches transfer, ignored, hidden and separate directions) and to a category group, and create a category with those switches. Nothing changes until the change is confirmed.
 
 **2026-12-12 · [#122](https://github.com/caioamral/securo/pull/122) · Assistente (MCP): divisão por categorias com esquema antigo.** A divisão de uma transação entre categorias pelo assistente passa a funcionar também em clientes MCP que ainda têm o esquema antigo da ferramenta, que enviam as linhas como texto JSON; um valor inválido agora volta como erro legível.
