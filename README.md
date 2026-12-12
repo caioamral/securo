@@ -70,7 +70,7 @@ Open [http://localhost:3000](http://localhost:3000) and create an account. That'
 - Multi-currency support with automatic FX conversion
 - Multi-user support with workspaces, roles, and an admin panel
 - Passkeys, two-factor authentication (TOTP), and OIDC single sign-on
-- Bank sync via providers (Pluggy, Enable Banking, SimpleFIN, extensible)
+- Bank sync via providers (Pluggy, Enable Banking, SimpleFIN, extensible); with `WORKSPACE_BANK_CREDENTIALS`, a workspace's owner can give it its own Pluggy application, so its connections count on their own Pluggy plan ([ADR 0100](docs/adr/0100-a-workspace-can-bring-its-own-pluggy-application.md); [#105](https://github.com/caioamral/securo/pull/105))
 - AI Agents (optional): self-hosted LLM chat with tool-use over your data
 
 ### Reporting dates and bank balances
@@ -97,6 +97,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 ### Changelog
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
+
+**2026-12-12 · [#105](https://github.com/caioamral/securo/pull/105) · A workspace's own Pluggy application.** With `WORKSPACE_BANK_CREDENTIALS=true`, a workspace's owner can save the client ID and secret of their own Pluggy application under **Workspace settings → Your own Pluggy application**. New bank connections in that workspace are then made on it and counted on their Pluggy plan instead of the instance's, and they no longer show up in the administrator's Pluggy dashboard. Connections made before keep running on the application they were made on; removing or replacing the credentials stops the connections made on them until they are saved again, and the section says how many those are. Off by default.
 
 **2026-12-11 · [#82](https://github.com/caioamral/securo/pull/82) · Faster heavy views, same numbers.** Reports, the recurring page (subscriptions, habits, installments, card bills), the budget report, income × consumption, free to spend, the cash plan and the dashboard take about half the time to work out, even on the first visit after a change: what a view asked the database many times in one request (exchange rates, budgets) is now read once, and view reads no longer load each transaction's raw bank payload. Every number on screen stays the same.
 
@@ -263,6 +265,7 @@ One paragraph per merged pull request, newest first, dated by the day it merged 
 Everything beyond the core is off by default and costs nothing until you turn it on. Full setup guides live in the [documentation](https://docs.usesecuro.com/):
 
 - **Bank sync**: Pluggy (Brazil) and Enable Banking (European PSD2 banks), with credentials in `.env` or under **Admin Settings → Bank connections**; SimpleFIN (US and international) with `SIMPLEFIN_ENABLED=true` and a setup token per connection. [Guides](https://docs.usesecuro.com/docs/features/bank-sync/)
+- **A workspace's own Pluggy application**: `WORKSPACE_BANK_CREDENTIALS=true` lets each workspace's owner save the client ID and secret of a Pluggy application of their own in the workspace settings; new connections there are made on it and counted on its holder's Pluggy plan, while connections made before keep running on the application they were made on. Never on a managed instance. ([ADR 0100](docs/adr/0100-a-workspace-can-bring-its-own-pluggy-application.md), [#105](https://github.com/caioamral/securo/pull/105))
 - **Login & security**: passkeys, TOTP two-factor and OIDC single sign-on; password recovery by email with `EMAIL_ENABLED`. [Guide](https://docs.usesecuro.com/docs/features/security/)
 - **Exchange rates**: automatic currency conversion with an Open Exchange Rates app id in `OPENEXCHANGERATES_APP_ID`. [Details](https://docs.usesecuro.com/docs/deployment/docker/)
 - **Timezone**: the day turns over at midnight in the application timezone, set in Admin Settings, with per-workspace overrides. [Details](https://docs.usesecuro.com/docs/features/workspaces/)
