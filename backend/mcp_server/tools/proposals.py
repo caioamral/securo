@@ -19,7 +19,7 @@ import json
 import uuid
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Any, Literal, cast
+from typing import Any, Literal, Optional, cast
 
 from pydantic import ValidationError
 from pydantic_core import PydanticCustomError
@@ -60,7 +60,7 @@ from app.schemas.budget import (
     BudgetUpdate,
     validate_budget_amount,
 )
-from app.schemas.category import CategoryCreate
+from app.schemas.category import SPENDING_TYPE_HELP, SPENDING_TYPES, CategoryCreate, SpendingType
 from app.schemas.category_group import CategoryGroupCreate
 from app.schemas.goal import GoalCreate, GoalUpdate
 from app.schemas.payee import PayeeCreate, PayeeUpdate, TaxIdInput
@@ -453,6 +453,11 @@ async def propose_update_transaction_notes(
                 "type": "boolean",
                 "description": "Budgets and reports keep money in and money out apart.",
             },
+            "spending_type": {
+                "type": ["string", "null"],
+                "enum": [*SPENDING_TYPES, None],
+                "description": SPENDING_TYPE_HELP,
+            },
             "apply": _APPLY_FIELD,
         },
         "required": ["name"],
@@ -472,9 +477,12 @@ async def propose_create_category(
     treat_as_transfer: bool = False,
     is_ignored: bool = False,
     separate_directions: bool = False,
+    spending_type: str | None = None,
     apply: bool = False,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
+    if spending_type is not None and spending_type not in SPENDING_TYPES:
+        return {"kind": "create_category", "error": f"spending_type must be one of {list(SPENDING_TYPES)}"}
     existing = (
         await session.execute(
             select(Category.id, Category.name).where(
@@ -493,6 +501,7 @@ async def propose_create_category(
             "treat_as_transfer": treat_as_transfer,
             "is_ignored": is_ignored,
             "separate_directions": separate_directions,
+            "spending_type": spending_type,
         },
         "name_collision": {"id": str(existing.id), "name": existing.name} if existing else None,
         "apply_endpoint": "POST /api/categories",
@@ -513,6 +522,7 @@ async def propose_create_category(
                 treat_as_transfer=treat_as_transfer,
                 is_ignored=is_ignored,
                 separate_directions=separate_directions,
+                spending_type=cast(Optional[SpendingType], spending_type),
             ),
         )
         return {**preview, "applied": True, "id": str(created.id)}

@@ -6288,5 +6288,25 @@
     "bannerText": "the data is fictional. What you change stays only with you and is erased in 24 hours.",
     "restart": "Start over",
     "accountLabel": "Demo visitor"
+  },
+  "spendingType": {
+    "label": "Spending type",
+    "labelHint": "How flexible the spending in this category is. Used to tell your essential cost of living from what you could cut.",
+    "fixed": "Fixed",
+    "essentialVariable": "Essential variable",
+    "reducible": "Reducible",
+    "cuttable": "Cuttable",
+    "fixedHint": "a commitment you can't change in the short run (rent, condo fee, loan or mortgage, a property off-plan, health plan, school)",
+    "essentialVariableHint": "needed, but the amount varies (groceries, energy, fuel, pharmacy)",
+    "reducibleHint": "you can spend less without dropping it (restaurants, delivery, rides, clothes)",
+    "cuttableHint": "you can drop it if you need to (streaming, betting, hobbies, games)",
+    "none": "Not set",
+    "classifyButton": "Classify spending",
+    "classifyTitle": "Classify spending",
+    "classifyDescription": "Say how flexible each category's spending is, from the most rigid to the freest. Each click is saved.",
+    "forCategory": "Spending type of {{name}}",
+    "unclassifiedCount": "Not classified yet: {{count}}",
+    "allClassified": "Every category is classified.",
+    "notConsumptionNote": "Transfers, investments and ignored categories are not spending, so they take no type."
   }
 }

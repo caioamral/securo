@@ -6314,5 +6314,25 @@
     "bannerText": "i dati sono fittizi. Le tue modifiche restano solo a te e vengono cancellate entro 24 ore.",
     "restart": "Ricomincia",
     "accountLabel": "Visitatore della demo"
+  },
+  "spendingType": {
+    "label": "Tipo di spesa",
+    "labelHint": "Quanto è flessibile la spesa di questa categoria. Serve a separare il costo della vita essenziale da ciò che potresti tagliare.",
+    "fixed": "Fissa",
+    "essentialVariable": "Variabile essenziale",
+    "reducible": "Riducibile",
+    "cuttable": "Tagliabile",
+    "fixedHint": "un impegno che non puoi cambiare a breve termine (affitto, condominio, mutuo o prestito, casa in costruzione, assicurazione sanitaria, scuola)",
+    "essentialVariableHint": "necessaria, ma l’importo varia (spesa alimentare, energia, carburante, farmacia)",
+    "reducibleHint": "puoi spendere meno senza eliminarla (ristoranti, consegne a domicilio, taxi via app, abbigliamento)",
+    "cuttableHint": "puoi eliminarla se serve (streaming, scommesse, hobby, videogiochi)",
+    "none": "Non impostato",
+    "classifyButton": "Classifica le spese",
+    "classifyTitle": "Classifica le spese",
+    "classifyDescription": "Indica quanto è flessibile la spesa di ogni categoria, dalla più rigida alla più libera. Ogni clic viene salvato.",
+    "forCategory": "Tipo di spesa di {{name}}",
+    "unclassifiedCount": "Ancora da classificare: {{count}}",
+    "allClassified": "Tutte le categorie sono classificate.",
+    "notConsumptionNote": "Trasferimenti, investimenti e categorie ignorate non sono spese, quindi non hanno un tipo."
   }
 }

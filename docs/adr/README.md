@@ -132,3 +132,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0116](0116-numbers-are-compared-before-and-after-a-calculation-changes.md) | Numbers are compared before and after a calculation changes |
 | [0117](0117-detected-card-subscriptions-count-in-the-month-close-and-the-opened-category.md) | Detected card subscriptions count in the month close and the opened category |
 | [0118](0118-the-month-close-plans-each-side-of-a-category.md) | The month close plans each side of a category with money in and out apart |
+| [0119](0119-spending-type-is-a-category-flexibility-scale.md) | A category's spending type is one scale of flexibility |

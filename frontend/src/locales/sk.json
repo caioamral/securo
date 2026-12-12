@@ -6504,5 +6504,25 @@
     "bannerText": "údaje sú vymyslené. Vaše zmeny vidíte len vy a do 24 hodín sa vymažú.",
     "restart": "Začať odznova",
     "accountLabel": "Návštevník dema"
+  },
+  "spendingType": {
+    "label": "Typ výdavku",
+    "labelHint": "Aké pružné sú výdavky v tejto kategórii. Oddeľuje nevyhnutné životné náklady od toho, čo by sa dalo škrtnúť.",
+    "fixed": "Pevný",
+    "essentialVariable": "Premenlivý nevyhnutný",
+    "reducible": "Znížiteľný",
+    "cuttable": "Škrtnuteľný",
+    "fixedHint": "záväzok, ktorý krátkodobo nezmeníte (nájom, poplatky za byt, úver alebo hypotéka, byt vo výstavbe, zdravotné poistenie, škola)",
+    "essentialVariableHint": "nevyhnutný, ale suma kolíše (potraviny, energie, palivo, lekáreň)",
+    "reducibleHint": "môžete minúť menej bez toho, aby ste ho zrušili (reštaurácie, donáška jedla, odvozy, oblečenie)",
+    "cuttableHint": "môžete ho v prípade potreby zrušiť (streaming, stávky, koníčky, hry)",
+    "none": "Nenastavené",
+    "classifyButton": "Roztriediť výdavky",
+    "classifyTitle": "Roztriediť výdavky",
+    "classifyDescription": "Určte, aké pružné sú výdavky každej kategórie, od najpevnejších po najvoľnejšie. Každé kliknutie sa uloží.",
+    "forCategory": "Typ výdavku: {{name}}",
+    "unclassifiedCount": "Zatiaľ bez typu: {{count}}",
+    "allClassified": "Všetky kategórie sú roztriedené.",
+    "notConsumptionNote": "Prevody, investície a ignorované kategórie nie sú výdavky, preto typ nemajú."
   }
 }

@@ -17,8 +17,8 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog'
-import type { Category, CategoryGroup, CategoryUsage } from '@/types'
-import { Pencil, Trash2, Plus, ChevronDown, ChevronRight, ChevronsUpDown, Eye, EyeOff } from 'lucide-react'
+import type { Category, CategoryGroup, CategoryUsage, SpendingType } from '@/types'
+import { Pencil, Trash2, Plus, ChevronDown, ChevronRight, ChevronsUpDown, Eye, EyeOff, Gauge } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { PageRefreshButton } from '@/components/page-refresh-button'
 import { invalidateCategoryQueries } from '@/lib/invalidate-queries'
@@ -30,6 +30,8 @@ import { parseColor } from '@/lib/color'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { LoadingRegion } from '@/components/loading-skeleton'
 import { Skeleton } from '@/components/ui/skeleton'
+import { SpendingTypeClassifier, SpendingTypeSegments } from '@/components/spending-type-classifier'
+import { SPENDING_TYPE_KEY, takesSpendingType } from '@/lib/spending-types'
 
 function SectionCard({ children }: { children: React.ReactNode }) {
   return (
@@ -68,6 +70,8 @@ export default function CategoriesPage() {
   const [formTreatAsTransfer, setFormTreatAsTransfer] = useState(false)
   const [formIgnoreTransfer, setFormIgnoreTransfer] = useState(false)
   const [formSeparateDirections, setFormSeparateDirections] = useState(false)
+  const [formSpendingType, setFormSpendingType] = useState<SpendingType | null>(null)
+  const [classifierOpen, setClassifierOpen] = useState(false)
   // Turning separate directions on: which side the category's budgets already plan (ADR 0107).
   const [formExistingSide, setFormExistingSide] = useState<'inflow' | 'outflow'>('outflow')
   const [groupDialogOpen, setGroupDialogOpen] = useState(false)
@@ -268,6 +272,7 @@ export default function CategoriesPage() {
     setFormTreatAsTransfer(cat?.treat_as_transfer ?? false)
     setFormIgnoreTransfer(cat?.is_ignored ?? false)
     setFormSeparateDirections(cat?.separate_directions ?? false)
+    setFormSpendingType(cat?.spending_type ?? null)
     setFormExistingSide('outflow')
     setCatDialogOpen(true)
   }
@@ -292,6 +297,11 @@ export default function CategoriesPage() {
       <div className="flex-1 min-w-0 flex items-center gap-2">
         <span className="text-sm font-medium text-foreground truncate">{cat.name}</span>
         {cat.is_hidden && renderHiddenBadge(t('categories.hiddenBadge'))}
+        {cat.spending_type && takesSpendingType(cat) && (
+          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-primary/10 text-foreground border border-primary/40 shrink-0">
+            {t(`spendingType.${SPENDING_TYPE_KEY[cat.spending_type]}`)}
+          </span>
+        )}
         {cat.treat_as_transfer && (
           <span
             className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border shrink-0"
@@ -397,6 +407,15 @@ export default function CategoriesPage() {
                   variant="outline"
                   size="sm"
                   className="gap-1.5 h-8"
+                  onClick={() => setClassifierOpen(true)}
+                  aria-label={t('spendingType.classifyButton')}
+                >
+                  <Gauge size={13} /> <span className="hidden sm:inline">{t('spendingType.classifyButton')}</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 h-8"
                   onClick={() => openGroupDialog(null)}
                   aria-label={t('groups.add')}
                   title={t('groups.add')}
@@ -479,6 +498,14 @@ export default function CategoriesPage() {
         )}
       </SectionCard>
 
+      <SpendingTypeClassifier
+        open={classifierOpen}
+        onOpenChange={setClassifierOpen}
+        groups={groups ?? []}
+        ungrouped={ungrouped}
+        canWrite={canWrite}
+      />
+
       {/* Category Dialog */}
       <Dialog open={catDialogOpen} onOpenChange={() => { setCatDialogOpen(false); setEditingCat(null) }}>
         <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
@@ -499,6 +526,7 @@ export default function CategoriesPage() {
                 treat_as_transfer: formTreatAsTransfer,
                 is_ignored: formIgnoreTransfer,
                 separate_directions: formSeparateDirections,
+                spending_type: formSpendingType,
               }
               if (editingCat) {
                 const turningOn = formSeparateDirections && !editingCat.separate_directions
@@ -549,6 +577,21 @@ export default function CategoriesPage() {
                 <IconPicker value={formIcon} color={formColor} onChange={setFormIcon} />
                 <input type="hidden" name="icon" value={formIcon} />
               </div>
+              {takesSpendingType({ treat_as_transfer: formTreatAsTransfer, is_ignored: formIgnoreTransfer }) && (
+                <div className="space-y-2">
+                  <Label>{t('spendingType.label')}</Label>
+                  <SpendingTypeSegments
+                    label={t('spendingType.label')}
+                    value={formSpendingType}
+                    onChange={setFormSpendingType}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {formSpendingType
+                      ? t(`spendingType.${SPENDING_TYPE_KEY[formSpendingType]}Hint`)
+                      : t('spendingType.labelHint')}
+                  </p>
+                </div>
+              )}
               <div className="pt-2 border-t border-border">
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input

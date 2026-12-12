@@ -163,3 +163,58 @@ async def test_group_update_preview_and_apply(session: AsyncSession, ctx, ext_ct
     )
     assert done["applied"] is True
     assert (await _fresh(session, CategoryGroup, group.id)).name == "Moradia"
+
+
+# Spending type (ADR 0119): read by list_categories, set and cleared by proposal.
+
+
+async def test_list_categories_returns_the_spending_type(session: AsyncSession, ctx, test_user, test_workspace):
+    cat = await _mk_category(session, test_user, test_workspace, name="Aluguel", spending_type="fixed")
+    result = await _call("list_categories")(session=session, ctx=ctx)
+    by_id = {c["id"]: c for c in result["items"]}
+    assert by_id[str(cat.id)]["spending_type"] == "fixed"
+
+
+async def test_update_proposes_sets_and_clears_the_spending_type(
+    session: AsyncSession, ctx, ext_ctx, test_user, test_workspace
+):
+    cat = await _mk_category(session, test_user, test_workspace, name="Streaming")
+    preview = await _call("propose_update_category")(
+        session=session, ctx=ctx, category_id=str(cat.id), spending_type="cuttable"
+    )
+    assert preview["target"]["spending_type"] is None
+    assert preview["changes"] == {"spending_type": "cuttable"}
+    assert (await _fresh(session, Category, cat.id)).spending_type is None
+
+    done = await _call("propose_update_category")(
+        session=session, ctx=ext_ctx, category_id=str(cat.id), spending_type="cuttable", apply=True
+    )
+    assert done["applied"] is True and done["result"]["spending_type"] == "cuttable"
+
+    cleared = await _call("propose_update_category")(
+        session=session, ctx=ext_ctx, category_id=str(cat.id), spending_type=None, apply=True
+    )
+    assert cleared["changes"] == {"spending_type": None}
+    assert (await _fresh(session, Category, cat.id)).spending_type is None
+
+
+async def test_a_spending_type_outside_the_scale_is_refused(
+    session: AsyncSession, ext_ctx, test_user, test_workspace
+):
+    cat = await _mk_category(session, test_user, test_workspace, name="Previdência")
+    result = await _call("propose_update_category")(
+        session=session, ctx=ext_ctx, category_id=str(cat.id), spending_type="investment", apply=True
+    )
+    assert "error" in result and "spending_type" in result["error"]
+    created = await _call("propose_create_category")(
+        session=session, ctx=ext_ctx, name="Previdência privada", spending_type="investment", apply=True
+    )
+    assert "error" in created and "applied" not in created
+
+
+async def test_create_category_takes_the_spending_type(session: AsyncSession, ext_ctx, test_workspace):
+    result = await _call("propose_create_category")(
+        session=session, ctx=ext_ctx, name="Financiamento", spending_type="fixed", apply=True
+    )
+    assert result["proposed"]["spending_type"] == "fixed"
+    assert (await _fresh(session, Category, uuid.UUID(result["id"]))).spending_type == "fixed"

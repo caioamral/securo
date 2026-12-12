@@ -6314,5 +6314,25 @@
     "bannerText": "los datos son ficticios. Lo que cambies queda solo para ti y se borra en 24 horas.",
     "restart": "Empezar de nuevo",
     "accountLabel": "Visitante de la demo"
+  },
+  "spendingType": {
+    "label": "Tipo de gasto",
+    "labelHint": "Cuánto se puede mover el gasto de esta categoría. Sirve para separar el costo de vida esencial de lo que se podría recortar.",
+    "fixed": "Fijo",
+    "essentialVariable": "Variable esencial",
+    "reducible": "Reducible",
+    "cuttable": "Recortable",
+    "fixedHint": "un compromiso que no cambia a corto plazo (alquiler, comunidad, hipoteca o préstamo, vivienda sobre plano, seguro médico, colegio)",
+    "essentialVariableHint": "necesario, pero el importe varía (supermercado, energía, combustible, farmacia)",
+    "reducibleHint": "puedes gastar menos sin eliminarlo (restaurantes, delivery, viajes en app, ropa)",
+    "cuttableHint": "puedes eliminarlo si hace falta (streaming, apuestas, aficiones, videojuegos)",
+    "none": "Sin tipo",
+    "classifyButton": "Clasificar gastos",
+    "classifyTitle": "Clasificar gastos",
+    "classifyDescription": "Indica cuánto se puede mover el gasto de cada categoría, del más rígido al más libre. Cada clic se guarda.",
+    "forCategory": "Tipo de gasto de {{name}}",
+    "unclassifiedCount": "Aún sin tipo: {{count}}",
+    "allClassified": "Todas las categorías están clasificadas.",
+    "notConsumptionNote": "Las transferencias, inversiones y categorías ignoradas no son gasto, así que no llevan tipo."
   }
 }

@@ -8,7 +8,9 @@ path picks them up.
 Each entry has a stable internal key and the shape
 ``{"names": {lang: display_name}, "icon": ..., "color": ...}``; groups
 also carry ``position``, categories carry ``group`` (the group's
-internal key) and optionally ``treat_as_transfer``. Any entry may list
+internal key) and optionally ``treat_as_transfer`` and ``spending_type``
+(the suggested flexibility of the spending, ADR 0119; the person changes it
+freely). Any entry may list
 ``aliases``: former display names that are matched but never seeded, so
 workspaces created before a rename aren't given a duplicate.
 """

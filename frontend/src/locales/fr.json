@@ -6314,5 +6314,25 @@
     "bannerText": "les données sont fictives. Vos modifications ne sont visibles que par vous et sont effacées sous 24 heures.",
     "restart": "Recommencer",
     "accountLabel": "Visiteur de la démo"
+  },
+  "spendingType": {
+    "label": "Type de dépense",
+    "labelHint": "Le degré de souplesse des dépenses de cette catégorie. Sert à distinguer le coût de la vie essentiel de ce que vous pourriez couper.",
+    "fixed": "Fixe",
+    "essentialVariable": "Variable essentielle",
+    "reducible": "Réductible",
+    "cuttable": "Supprimable",
+    "fixedHint": "un engagement impossible à changer à court terme (loyer, charges, prêt immobilier, logement sur plan, mutuelle, école)",
+    "essentialVariableHint": "nécessaire, mais le montant varie (courses, énergie, carburant, pharmacie)",
+    "reducibleHint": "vous pouvez dépenser moins sans la supprimer (restaurants, livraison, VTC, vêtements)",
+    "cuttableHint": "vous pouvez la supprimer si besoin (streaming, paris, loisirs, jeux)",
+    "none": "Non défini",
+    "classifyButton": "Classer les dépenses",
+    "classifyTitle": "Classer les dépenses",
+    "classifyDescription": "Indiquez la souplesse des dépenses de chaque catégorie, de la plus rigide à la plus libre. Chaque clic est enregistré.",
+    "forCategory": "Type de dépense de {{name}}",
+    "unclassifiedCount": "Pas encore classées : {{count}}",
+    "allClassified": "Toutes les catégories sont classées.",
+    "notConsumptionNote": "Les virements, placements et catégories ignorées ne sont pas des dépenses : ils n’ont pas de type."
   }
 }
