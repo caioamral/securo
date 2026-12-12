@@ -21,7 +21,7 @@ ADR 0102 took installments out of a suggestion's average and counted them from t
 ## Consequences
 
 - `suggested_amount` is `installments_amount + recurring_amount + variable_amount`; the new fields are `recurring_amount`, `recurring_card_amount`, `recurring_count`, `has_recurring_history`.
-- A bill paid by a row nobody linked to its schedule is still counted twice: once in the average, once from the schedule. Linking (or the bill's automatic matching, which already links real transactions to their bill) is what keeps it right.
+- A bill paid by a row nobody linked to its schedule is counted twice unless the row is recognised as the bill: once in the average, once from the schedule. Linking (or the bill's automatic matching, which already links real transactions to their bill) is what keeps it right. A row is recognised by its description **or its payee** (a bank prints "Pagamento de conta ROCHA IMOVEIS" for a bill whose schedule is named after the payee), with a company form ("S.A.", "LTDA") not telling two names apart, and always within the amount band. A payment the bank files under another payee name (a renamed company) is still not recognised until it is linked.
 - A saved "repeats every month" budget fixes the month's amounts, as in ADR 0102.
 
 ## Enforced by
