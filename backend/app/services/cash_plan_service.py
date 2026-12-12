@@ -166,7 +166,8 @@ async def budget_by_month(
     The direction is `auto` for a budget that follows its category's side,
     `inflow` or `outflow` for a category with separate directions (ADR 0107).
     A limit for that month alone wins over the recurring one, as on the
-    budgets page. Categories that move money rather than earn or spend it
+    budgets page, and a budget on a side its category does not keep is left
+    out, as there. Categories that move money rather than earn or spend it
     (transfers, ignored) have no place in the plan, unless such a category
     shows money in and out apart: its budget plans what is invested and what
     comes back from investments (ADR 0107).
@@ -188,7 +189,7 @@ async def budget_by_month(
     for m in month_keys:
         planned: dict[tuple[uuid.UUID, str], Decimal] = {}
         card_part: dict[tuple[uuid.UUID, str], Decimal] = {}
-        for (key, direction), row in (await budget_service.resolved_budgets_by_side(session, workspace_id, m)).items():
+        for (key, direction), row in (await budget_service.budgets_in_effect(session, workspace_id, m)).items():
             category_id = uuid.UUID(key)
             amount = row.amount
             if category_id in excluded or amount is None or amount <= 0:
@@ -299,14 +300,18 @@ async def zeroed_by_month(
 ) -> dict[date, set[uuid.UUID]]:
     """The categories each month whose budget was set to zero: taken out of
     the budget on purpose, so the plan expects nothing there that month
-    rather than the category's average."""
+    rather than the category's average.
+
+    A category with separate directions is zeroed when every side it has a
+    budget on is zero; a budget on a side the category does not keep is
+    left out, as the budgets page leaves it out (ADR 0107)."""
     out: dict[date, set[uuid.UUID]] = {}
     for m in month_keys:
-        out[m] = {
-            uuid.UUID(key)
-            for key, row in (await budget_service.resolved_budgets(session, workspace_id, m)).items()
-            if row.amount is not None and row.amount <= 0
-        }
+        amounts: dict[str, list[Decimal]] = defaultdict(list)
+        for (key, _), row in (await budget_service.budgets_in_effect(session, workspace_id, m)).items():
+            if row.amount is not None:
+                amounts[key].append(Decimal(str(row.amount)))
+        out[m] = {uuid.UUID(key) for key, values in amounts.items() if all(v <= 0 for v in values)}
     return out
 
 

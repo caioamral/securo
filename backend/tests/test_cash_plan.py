@@ -868,6 +868,46 @@ async def test_a_budget_set_to_zero_plans_nothing_for_its_category(session):
 
 
 @pytest.mark.asyncio
+async def test_a_category_kept_by_side_reads_only_the_budgets_of_its_sides(session):
+    """A category with money in and out apart is budgeted by side (ADR 0107):
+    an `auto` budget left on it, which the budgets page does not show, neither
+    zeroes it nor is planned, and it is zeroed when its sides are."""
+    from app.models.budget import Budget
+
+    user_id, ws, checking, _, card = await _workspace(session)
+    today = date(2026, 12, 9)
+    rent, cleaning, gym = (_category(user_id, ws, name) for name in ("Rent", "Cleaning", "Gym"))
+    for category in (rent, cleaning, gym):
+        category.separate_directions = True
+    session.add_all([rent, cleaning, gym])
+    for n in (10, 40, 70):
+        session.add(_tx(user_id, ws, checking, f"RENT {n}", "3000.00", today - timedelta(days=n), category_id=rent.id))
+        session.add(_card_tx(user_id, ws, card, f"CLEANER {n}", "300.00", today - timedelta(days=n), category_id=cleaning.id))
+
+    def budget(category, amount, direction):
+        return Budget(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, category_id=category.id,
+                      amount=Decimal(amount), month=date(2026, 12, 1), is_recurring=True, currency="BRL",
+                      direction=direction)
+
+    session.add_all([
+        budget(rent, "0", "auto"),          # left over: not a budget of Rent's
+        budget(cleaning, "0", "outflow"),   # Cleaning taken out of the budget
+        budget(gym, "500", "auto"),         # left over: nothing planned for Gym
+    ])
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=today)
+
+    by_month = {m.month: m for m in plan.months}
+    for month in (date(2027, 2, 1), date(2027, 3, 1)):
+        names = {line.category_name for line in by_month[month].typical_lines}
+        assert "Rent" in names
+        assert "Cleaning" not in names
+        assert not [line for line in by_month[month].sheet if line.name == "Gym" and line.kind == "budget"]
+    assert all(not b.typical_lines or "Cleaning" not in {line.category_name for line in b.typical_lines} for b in plan.bills)
+
+
+@pytest.mark.asyncio
 async def test_a_bill_tells_its_posted_installments_apart(session):
     user_id, ws, _, _, card = await _workspace(session)
     session.add(_card_tx(user_id, ws, card, "MAGAZINE 2/6", "300.00", TODAY - timedelta(days=1)))

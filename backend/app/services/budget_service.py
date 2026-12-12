@@ -131,6 +131,34 @@ async def resolved_budgets(
     }
 
 
+async def budgets_in_effect(
+    session: AsyncSession, workspace_id: uuid.UUID, month_start: date
+) -> dict[tuple[str, str], Budget]:
+    """The budgets the screens read in a month, by (category id, direction),
+    as the budgets page does (ADR 0107, ADR 0118): a category with separate
+    directions by its `inflow` and `outflow` sides, any other by its `auto`
+    budget. A budget on the side its category does not keep (an `auto` left
+    on a category that later kept its sides apart) is not one of them."""
+    by_side = await resolved_budgets_by_side(session, workspace_id, month_start)
+    if not by_side:
+        return {}
+    separate = {
+        str(c)
+        for c in (
+            await session.execute(
+                select(Category.id).where(
+                    Category.workspace_id == workspace_id, Category.separate_directions.is_(True)
+                )
+            )
+        ).scalars()
+    }
+    return {
+        (category_id, direction): b
+        for (category_id, direction), b in by_side.items()
+        if (direction != "auto") == (category_id in separate)
+    }
+
+
 async def resolved_budgets_by_side(
     session: AsyncSession, workspace_id: uuid.UUID, month_start: date
 ) -> dict[tuple[str, str], Budget]:
