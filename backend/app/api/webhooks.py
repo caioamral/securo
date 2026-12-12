@@ -57,10 +57,13 @@ async def pluggy_webhook(
 
     try:
         # The client id may be stored by an administrator instead of the env.
-        if webhook.is_for_another_client(notification, await resolve_settings(session)):
+        # Another one may be a workspace's own application (ADR 0109), checked
+        # against each connection on the item.
+        instance = await resolve_settings(session)
+        work = await webhook.work_for(session, notification, instance.pluggy_client_id)
+        if not work and webhook.is_for_another_client(notification, instance):
             logger.warning("Pluggy webhook for another client id ignored (event %s)", notification.event_id)
             return Response(status_code=status.HTTP_200_OK)
-        work = await webhook.work_for(session, notification)
     except SQLAlchemyError as exc:
         # Ours and temporary: a 5xx makes Pluggy send it again.
         logger.exception("Pluggy webhook could not read the connections")

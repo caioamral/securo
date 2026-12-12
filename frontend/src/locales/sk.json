@@ -67,7 +67,25 @@
     "pendingInvitations": "Čakajúce pozvánky",
     "invitationExpires": "Vyprší {{date}}",
     "revokeInvitation": "Zrušiť pozvánku",
-    "invitationRevoked": "Pozvánka zrušená"
+    "invitationRevoked": "Pozvánka zrušená",
+    "bankCredentials": {
+      "title": "Vlastná aplikácia Pluggy",
+      "description": "Bankové pripojenia v tomto pracovnom priestore môžu bežať na vašej vlastnej aplikácii Pluggy, započítanej do vášho plánu Pluggy namiesto plánu tejto inštancie. Skopírujte client ID a secret z panela Pluggy.",
+      "statusOwn": "Tento pracovný priestor používa vlastnú aplikáciu Pluggy.",
+      "statusInstance": "Tento pracovný priestor používa aplikáciu Pluggy inštancie.",
+      "statusNone": "Tento pracovný priestor ani inštancia nemajú aplikáciu Pluggy: pripojenia cez Pluggy sú tu vypnuté.",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "savedPlaceholder": "Uložené; na nahradenie píšte",
+      "newOnly": "Používajú ich len nové pripojenia: skoršie bežia ďalej na aplikácii, na ktorej boli vytvorené.",
+      "connectionsWarning": "Pripojenia vytvorené v tejto aplikácii: {{count}}. Odstránenie týchto údajov alebo ich nahradenie údajmi inej aplikácie zastaví synchronizáciu týchto pripojení, kým ich znova neuložíte.",
+      "secretStorage": "Správca musí nastaviť SECRET_KEY s dĺžkou aspoň 32 znakov, kým bude možné údaje uložiť.",
+      "remove": "Použiť aplikáciu inštancie",
+      "saved": "Údaje Pluggy uložené",
+      "saveError": "Údaje sa nepodarilo uložiť",
+      "removed": "Tento pracovný priestor teraz používa aplikáciu Pluggy inštancie",
+      "removeError": "Údaje sa nepodarilo odstrániť"
+    }
   },
   "app": {
     "name": "Securo",

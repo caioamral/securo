@@ -67,7 +67,25 @@
     "pendingInvitations": "Convites pendentes",
     "invitationExpires": "Expira a {{date}}",
     "revokeInvitation": "Cancelar convite",
-    "invitationRevoked": "Convite cancelado"
+    "invitationRevoked": "Convite cancelado",
+    "bankCredentials": {
+      "title": "A sua própria aplicação Pluggy",
+      "description": "As ligações bancárias deste espaço de trabalho podem usar uma aplicação Pluggy sua, contabilizada no seu plano Pluggy e não no desta instância. Copie o client ID e o secret do painel do Pluggy.",
+      "statusOwn": "Este espaço de trabalho usa a sua própria aplicação Pluggy.",
+      "statusInstance": "Este espaço de trabalho usa a aplicação Pluggy da instância.",
+      "statusNone": "Nem este espaço de trabalho nem a instância têm uma aplicação Pluggy: as ligações Pluggy estão desativadas aqui.",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "savedPlaceholder": "Guardado; escreva para substituir",
+      "newOnly": "Só as ligações novas as usam: as feitas antes continuam na aplicação em que foram feitas.",
+      "connectionsWarning": "Ligações feitas nesta aplicação: {{count}}. Remover estas credenciais, ou substituí-las pelas de outra aplicação, faz essas ligações deixarem de sincronizar até serem guardadas de novo.",
+      "secretStorage": "Um administrador tem de definir uma SECRET_KEY com pelo menos 32 caracteres antes de guardar credenciais.",
+      "remove": "Usar a da instância",
+      "saved": "Credenciais Pluggy guardadas",
+      "saveError": "Não foi possível guardar as credenciais",
+      "removed": "Este espaço de trabalho usa agora a aplicação Pluggy da instância",
+      "removeError": "Não foi possível remover as credenciais"
+    }
   },
   "app": {
     "name": "Securo",

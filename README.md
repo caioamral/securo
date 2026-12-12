@@ -71,7 +71,7 @@ Open [http://localhost:3000](http://localhost:3000) and create an account. That'
 - Multi-currency support with automatic FX conversion
 - Multi-user support with workspaces, roles, and an admin panel
 - Passkeys, two-factor authentication (TOTP), and OIDC single sign-on
-- Bank sync via providers (Pluggy, Enable Banking, SimpleFIN, extensible)
+- Bank sync via providers (Pluggy, Enable Banking, SimpleFIN, extensible); with `WORKSPACE_BANK_CREDENTIALS`, a workspace's owner can give it its own Pluggy application, so its connections count on their own Pluggy plan ([ADR 0109](docs/adr/0109-a-workspace-can-bring-its-own-pluggy-application.md); [#105](https://github.com/caioamral/securo/pull/105))
 - AI Agents (optional): self-hosted LLM chat with tool-use over your data
 - Public demo (optional): `/demo` opens, with no sign-in, a throwaway account filled with the same fictional data for every visitor (accounts, a card with bills and installments, salary, subscriptions, six months of spending, budgets, goals, an investment); each visitor's changes stay with them and the demo is deleted after 24 hours. It reaches only the everyday pages: no bank connections, imports, backups, agents, account settings or administration ([ADR 0101](docs/adr/0101-public-demo.md), [#89](https://github.com/caioamral/securo/pull/89))
 
@@ -100,6 +100,7 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-12 · [#105](https://github.com/caioamral/securo/pull/105) · A workspace's own Pluggy application.** With `WORKSPACE_BANK_CREDENTIALS=true`, a workspace's owner can save the client ID and secret of their own Pluggy application under **Workspace settings → Your own Pluggy application**. New bank connections in that workspace are then made on it and counted on their Pluggy plan instead of the instance's, and they no longer show up in the administrator's Pluggy dashboard. Connections made before keep running on the application they were made on; removing or replacing the credentials stops the connections made on them until they are saved again, and the section says how many those are. Off by default.
 **2026-12-11 · [#98](https://github.com/caioamral/securo/pull/98) · MCP: type check clean again.** The assistant's planning tools now refuse an empty category id or a missing workspace with a clear message, instead of passing an empty value on, and the type check (`ty`) that CI runs passes on the whole backend. Nothing else changes in the app.
 
 **2026-12-11 · [#100](https://github.com/caioamral/securo/pull/100) · Public demo: type check of its tests.** The demo's tests no longer trip the type checker; nothing changes in the app.
@@ -295,6 +296,7 @@ One paragraph per merged pull request, newest first, dated by the day it merged 
 Everything beyond the core is off by default and costs nothing until you turn it on. Full setup guides live in the [documentation](https://docs.usesecuro.com/):
 
 - **Bank sync**: Pluggy (Brazil) and Enable Banking (European PSD2 banks), with credentials in `.env` or under **Admin Settings → Bank connections**; SimpleFIN (US and international) with `SIMPLEFIN_ENABLED=true` and a setup token per connection. [Guides](https://docs.usesecuro.com/docs/features/bank-sync/)
+- **A workspace's own Pluggy application**: `WORKSPACE_BANK_CREDENTIALS=true` lets each workspace's owner save the client ID and secret of a Pluggy application of their own in the workspace settings; new connections there are made on it and counted on its holder's Pluggy plan, while connections made before keep running on the application they were made on. Never on a managed instance. ([ADR 0109](docs/adr/0109-a-workspace-can-bring-its-own-pluggy-application.md), [#105](https://github.com/caioamral/securo/pull/105))
 - **Login & security**: passkeys, TOTP two-factor and OIDC single sign-on; password recovery by email with `EMAIL_ENABLED`. [Guide](https://docs.usesecuro.com/docs/features/security/)
 - **Exchange rates**: automatic currency conversion with an Open Exchange Rates app id in `OPENEXCHANGERATES_APP_ID`. [Details](https://docs.usesecuro.com/docs/deployment/docker/)
 - **Timezone**: the day turns over at midnight in the application timezone, set in Admin Settings, with per-workspace overrides. [Details](https://docs.usesecuro.com/docs/features/workspaces/)

@@ -285,8 +285,11 @@ async def test_a_provider_webhook_finds_its_connections_by_id_alone(stack):
         assert await row_security.provider_connection_ids(session, "enable_banking", "item-a") == []
         assert await row_security.provider_connection_ids(session, "pluggy", "item-unknown") == []
         # The webhook then binds each connection's own workspace to load it.
-        found = await pluggy_webhook_service._connections(session, "item-b")
-        assert [(c.id, c.workspace_id) for c in found] == [(theirs, B)]
+        found = await pluggy_webhook_service._connections(session, "item-b", "instance-client-id")
+        # With the client id of the application it runs on (ADR 0109).
+        assert [(c.id, c.workspace_id, client_id) for c, client_id in found] == [
+            (theirs, B, "instance-client-id")
+        ]
     async with stack.bound(A)() as session:
         # Bound to one workspace, the ids of another's connection still come
         # back, and the rows stay hidden.

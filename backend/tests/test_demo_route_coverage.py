@@ -54,6 +54,7 @@ CLOSED_AREAS: dict[str, str] = {
     "users": "other accounts and the account's address (its own preferences are open)",
     "webhooks": "called by providers, never by a session",
     "workspaces": "managing workspaces and members (reading the current one is open)",
+    "workspace-bank-credentials": "a workspace's own bank provider secrets (ADR 0109)",
 }
 
 _PARAM = re.compile(r"\{[^}]+\}")

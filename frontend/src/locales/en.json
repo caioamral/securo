@@ -67,7 +67,25 @@
     "pendingInvitations": "Pending invitations",
     "invitationExpires": "Expires {{date}}",
     "revokeInvitation": "Revoke invitation",
-    "invitationRevoked": "Invitation revoked"
+    "invitationRevoked": "Invitation revoked",
+    "bankCredentials": {
+      "title": "Your own Pluggy application",
+      "description": "Bank connections in this workspace can run on a Pluggy application of your own, counted on your Pluggy plan instead of this instance's. Copy the client ID and secret from the Pluggy dashboard.",
+      "statusOwn": "This workspace uses its own Pluggy application.",
+      "statusInstance": "This workspace uses the instance's Pluggy application.",
+      "statusNone": "Neither this workspace nor the instance has a Pluggy application: Pluggy connections are off here.",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "savedPlaceholder": "Saved; type to replace",
+      "newOnly": "Only new connections use them: connections made before keep running on the application they were made on.",
+      "connectionsWarning": "Connections made on this application: {{count}}. Removing these credentials, or replacing them with another application's, stops those connections syncing until these are saved again.",
+      "secretStorage": "An administrator has to set a SECRET_KEY of at least 32 characters before credentials can be saved.",
+      "remove": "Use the instance's",
+      "saved": "Pluggy credentials saved",
+      "saveError": "Could not save the credentials",
+      "removed": "This workspace now uses the instance's Pluggy application",
+      "removeError": "Could not remove the credentials"
+    }
   },
   "app": {
     "name": "Securo",

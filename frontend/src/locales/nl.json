@@ -67,7 +67,25 @@
     "pendingInvitations": "Openstaande uitnodigingen",
     "invitationExpires": "Verloopt op {{date}}",
     "revokeInvitation": "Uitnodiging intrekken",
-    "invitationRevoked": "Uitnodiging ingetrokken"
+    "invitationRevoked": "Uitnodiging ingetrokken",
+    "bankCredentials": {
+      "title": "Je eigen Pluggy-applicatie",
+      "description": "Bankkoppelingen in deze werkruimte kunnen via je eigen Pluggy-applicatie lopen, die op jouw Pluggy-abonnement telt in plaats van op dat van deze instantie. Kopieer de client ID en het secret uit het Pluggy-dashboard.",
+      "statusOwn": "Deze werkruimte gebruikt een eigen Pluggy-applicatie.",
+      "statusInstance": "Deze werkruimte gebruikt de Pluggy-applicatie van de instantie.",
+      "statusNone": "Deze werkruimte en de instantie hebben geen Pluggy-applicatie: Pluggy-koppelingen staan hier uit.",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "savedPlaceholder": "Opgeslagen; typ om te vervangen",
+      "newOnly": "Alleen nieuwe koppelingen gebruiken ze: eerdere koppelingen blijven op de applicatie waarmee ze zijn gemaakt.",
+      "connectionsWarning": "Koppelingen gemaakt met deze applicatie: {{count}}. Als je deze gegevens verwijdert of vervangt door die van een andere applicatie, stoppen die koppelingen met synchroniseren tot ze opnieuw zijn opgeslagen.",
+      "secretStorage": "Een beheerder moet een SECRET_KEY van minstens 32 tekens instellen voordat gegevens kunnen worden opgeslagen.",
+      "remove": "Die van de instantie gebruiken",
+      "saved": "Pluggy-gegevens opgeslagen",
+      "saveError": "Gegevens konden niet worden opgeslagen",
+      "removed": "Deze werkruimte gebruikt nu de Pluggy-applicatie van de instantie",
+      "removeError": "Gegevens konden niet worden verwijderd"
+    }
   },
   "app": {
     "name": "Securo",

@@ -67,7 +67,25 @@
     "pendingInvitations": "Invitations en attente",
     "invitationExpires": "Expire le {{date}}",
     "revokeInvitation": "Révoquer l'invitation",
-    "invitationRevoked": "Invitation révoquée"
+    "invitationRevoked": "Invitation révoquée",
+    "bankCredentials": {
+      "title": "Votre propre application Pluggy",
+      "description": "Les connexions bancaires de cet espace de travail peuvent utiliser votre propre application Pluggy, décomptée de votre forfait Pluggy plutôt que de celui de cette instance. Copiez le client ID et le secret depuis le tableau de bord Pluggy.",
+      "statusOwn": "Cet espace de travail utilise sa propre application Pluggy.",
+      "statusInstance": "Cet espace de travail utilise l'application Pluggy de l'instance.",
+      "statusNone": "Ni cet espace de travail ni l'instance n'ont d'application Pluggy : les connexions Pluggy sont désactivées ici.",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "savedPlaceholder": "Enregistré ; saisissez pour remplacer",
+      "newOnly": "Seules les nouvelles connexions les utilisent : les connexions créées avant restent sur l'application avec laquelle elles ont été créées.",
+      "connectionsWarning": "Connexions créées avec cette application : {{count}}. Supprimer ces identifiants, ou les remplacer par ceux d'une autre application, arrête leur synchronisation jusqu'à ce qu'ils soient enregistrés à nouveau.",
+      "secretStorage": "Un administrateur doit définir une SECRET_KEY d'au moins 32 caractères avant de pouvoir enregistrer des identifiants.",
+      "remove": "Utiliser celle de l'instance",
+      "saved": "Identifiants Pluggy enregistrés",
+      "saveError": "Impossible d'enregistrer les identifiants",
+      "removed": "Cet espace de travail utilise désormais l'application Pluggy de l'instance",
+      "removeError": "Impossible de supprimer les identifiants"
+    }
   },
   "app": {
     "name": "Securo",

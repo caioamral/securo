@@ -922,9 +922,11 @@ class PluggyProvider(BankProvider):
     3. Widget returns an Item ID which is used as the connection identifier
     """
 
-    _api_key: Optional[str] = None
-    _api_key_expires_at: float = 0
-    _credential_key: tuple[str, str] | None = None
+    # One API key per Pluggy application: the instance's and each workspace's
+    # own (ADR 0109) live side by side, so switching between them never
+    # throws the other's key away. Keyed by (client id, client secret), so a
+    # changed secret authenticates again.
+    _api_keys: dict[tuple[str, str], tuple[str, float]] = {}
 
     @property
     def name(self) -> str:
@@ -943,8 +945,9 @@ class PluggyProvider(BankProvider):
         now = time.time()
         settings = self.settings
         credential_key = (settings.pluggy_client_id, settings.pluggy_client_secret.get_secret_value())
-        if self._credential_key == credential_key and self._api_key and (self._api_key_expires_at - now) > 300:
-            return self._api_key
+        kept = PluggyProvider._api_keys.get(credential_key)
+        if kept is not None and (kept[1] - now) > 300:
+            return kept[0]
 
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.post(
@@ -957,12 +960,11 @@ class PluggyProvider(BankProvider):
             resp.raise_for_status()
             data = resp.json()
 
-        PluggyProvider._api_key = data["apiKey"]
-        PluggyProvider._credential_key = credential_key
+        # A key kept for a secret since replaced is of no use again.
+        for stale in [k for k in PluggyProvider._api_keys if k[0] == credential_key[0] and k != credential_key]:
+            PluggyProvider._api_keys.pop(stale, None)
         # Pluggy API keys last 2 hours
-        PluggyProvider._api_key_expires_at = now + 7200
-        # Another credential rotation may finish authentication before this
-        # coroutine resumes; return the token from this request's credentials.
+        PluggyProvider._api_keys[credential_key] = (data["apiKey"], now + 7200)
         return data["apiKey"]
 
     async def _headers(self) -> dict:

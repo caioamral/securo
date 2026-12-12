@@ -371,6 +371,7 @@ EXCLUDED_WORKSPACE_TABLES: dict[str, str] = {
     "category_fallback_settings": "which agent categorizes what the rules miss; agents are not backed up either",
     "category_suggestions": "what an agent answered for an uncategorized row; the categories it set are on the transactions",
     "plugin_connections": "plugin secrets",
+    "workspace_provider_credentials": "a bank provider's secrets the workspace brought (ADR 0109); its connections are not backed up either",
     "agent_routines": "routines of the optional agents module, tied to its agents",
     "agent_routine_runs": "what routines of the optional agents module ran and reported",
     "agent_memories": "what agents of the optional agents module remember, tied to its agents",

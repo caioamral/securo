@@ -41,6 +41,8 @@ export function useFeatureFlags() {
     demoEnabled: !!data?.features?.demo,
     /** This session is a public demo's visitor (ADR 0101). */
     isDemo,
+    /** A workspace's owner may give it its own Pluggy application (ADR 0109). */
+    workspaceBankCredentialsEnabled: !!data?.features?.workspace_bank_credentials,
     /** The operator's page for the account holder's subscription; null when there is none. */
     accountManagementUrl: data?.account_management_url || null,
   }

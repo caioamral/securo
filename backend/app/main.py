@@ -447,6 +447,13 @@ if settings.pluggy_webhook_enabled:
 
     app.include_router(webhooks_router)
 
+# A workspace's own bank provider credentials (ADR 0109): off by default,
+# never on a managed instance; off, nothing is imported or mounted.
+if settings.workspace_bank_credentials_enabled:
+    from app.api.workspace_bank_credentials import router as workspace_bank_credentials_router
+
+    app.include_router(workspace_bank_credentials_router)
+
 
 # Optional agents/MCP/LLM module — fully gated by AGENTS_ENABLED so users
 # who don't want this feature pay zero cost (no imports, no routes, no

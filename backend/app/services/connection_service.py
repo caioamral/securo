@@ -72,7 +72,14 @@ from app.providers.base import (
     SessionExpiredError,
     TransactionData,
 )
-from app.services.provider_settings import resolve_settings
+from app.services.provider_settings import (
+    CREDENTIALS_MARK,
+    OWN_CREDENTIALS,
+    own_providers,
+    resolve_for_connection,
+    resolve_for_workspace,
+    runs_on_own_credentials,
+)
 from app.services import oauth_state
 from app.services import admin_service
 from app.services import quota_service
@@ -584,7 +591,7 @@ async def _fetch_holdings(
     """
     try:
         provider = provider or get_provider(
-            connection.provider, settings=await resolve_settings(session)
+            connection.provider, settings=await resolve_for_connection(session, connection)
         )
         # A plugin's payload may leave holdings out of a run: nothing to sync.
         if getattr(provider, "holdings_fetched", True) is False:
@@ -1110,7 +1117,7 @@ async def _sync_holdings(
     if _HOLDING_TRADES in (connection.settings or {}):
         try:
             trade_provider = provider or get_provider(
-                connection.provider, settings=await resolve_settings(session)
+                connection.provider, settings=await resolve_for_connection(session, connection)
             )
         except ValueError:
             logger.exception("Provider %s is not configured; skipping trades", source)
@@ -2273,7 +2280,7 @@ async def get_oauth_url(
     reconnect_connection_id: Optional[uuid.UUID] = None,
     session: AsyncSession | None = None,
 ) -> str:
-    provider = get_provider(provider_name, settings=await resolve_settings(session))
+    provider = get_provider(provider_name, settings=await _workspace_settings(session, workspace_id))
     state = await oauth_state.store_state(
         {
             "user_id": str(user_id),
@@ -2297,7 +2304,7 @@ async def get_reauth_url(
     connection = await get_connection(session, connection_id, workspace_id)
     if not connection:
         raise ValueError("Connection not found")
-    provider = get_provider(connection.provider, settings=await resolve_settings(session))
+    provider = get_provider(connection.provider, settings=await resolve_for_connection(session, connection))
     state = await oauth_state.store_state(
         {
             "user_id": str(user_id),
@@ -2316,9 +2323,10 @@ async def get_reauth_url(
 
 
 async def list_provider_institutions(
-    provider_name: str, country: Optional[str] = None, session: AsyncSession | None = None
+    provider_name: str, country: Optional[str] = None, session: AsyncSession | None = None,
+    workspace_id: uuid.UUID | None = None,
 ) -> dict:
-    provider = get_provider(provider_name, settings=await resolve_settings(session))
+    provider = get_provider(provider_name, settings=await _workspace_settings(session, workspace_id))
     data = await provider.list_institutions(country)
     return {
         "countries": data.countries,
@@ -2341,8 +2349,17 @@ async def list_provider_institutions(
 async def create_connect_token(
     provider_name: str, user_id: uuid.UUID, item_id: str | None = None,
     session: AsyncSession | None = None,
+    workspace_id: uuid.UUID | None = None,
+    connection: BankConnection | None = None,
 ) -> dict:
-    provider = get_provider(provider_name, settings=await resolve_settings(session))
+    """A token for the provider's widget: on the credentials `connection`
+    runs on when it reconnects one, else on those a new connection in
+    `workspace_id` would use (ADR 0109)."""
+    if connection is not None and session is not None:
+        settings = await resolve_for_connection(session, connection)
+    else:
+        settings = await _workspace_settings(session, workspace_id)
+    provider = get_provider(provider_name, settings=settings)
     token_data = await provider.create_connect_token(str(user_id), item_id=item_id)
     return {"access_token": token_data.access_token}
 
@@ -2371,6 +2388,28 @@ async def update_connection_settings(
     await session.commit()
     await session.refresh(connection)
     return connection
+
+
+async def _workspace_settings(session: AsyncSession | None, workspace_id: uuid.UUID | None):
+    """The settings a new connection in the workspace uses (ADR 0109)."""
+    if session is None:
+        from app.core.database import async_session_maker
+
+        async with async_session_maker() as owned_session:
+            return await resolve_for_workspace(owned_session, workspace_id)
+    return await resolve_for_workspace(session, workspace_id)
+
+
+def _mark_credentials(connection: BankConnection, own: bool) -> None:
+    """Note whether the connection runs on its workspace's own credentials,
+    those its item was just made on (ADR 0109)."""
+    current = dict(connection.settings or {})
+    if own:
+        current[CREDENTIALS_MARK] = OWN_CREDENTIALS
+    else:
+        current.pop(CREDENTIALS_MARK, None)
+    if current != (connection.settings or {}):
+        connection.settings = current
 
 
 def _reactivate_connection(
@@ -2488,7 +2527,16 @@ async def handle_oauth_callback(
     if not provider_name:
         raise ValueError("OAuth callback missing provider")
 
-    provider = get_provider(provider_name, settings=await resolve_settings(session))
+    # The callback reads the item on the application it was made on: a
+    # reconnect on the one its connection runs on, a new connection on the
+    # workspace's own when it has some (ADR 0109).
+    if existing_reconnect is not None:
+        own_credentials = runs_on_own_credentials(existing_reconnect)
+        settings = await resolve_for_connection(session, existing_reconnect)
+    else:
+        own_credentials = provider_name in await own_providers(session, workspace_id)
+        settings = await resolve_for_workspace(session, workspace_id)
+    provider = get_provider(provider_name, settings=settings)
     connection_data = await provider.handle_oauth_callback(code)
 
     if existing_reconnect is None:
@@ -2498,6 +2546,7 @@ async def handle_oauth_callback(
 
     if existing_reconnect:
         _reactivate_connection(existing_reconnect, connection_data)
+        _mark_credentials(existing_reconnect, own_credentials)
         await session.commit()
         await session.refresh(existing_reconnect)
         return existing_reconnect
@@ -2511,6 +2560,8 @@ async def handle_oauth_callback(
         sync_assets = flow_sync_assets
     if sync_assets is not None:
         initial_settings["sync_assets"] = sync_assets
+    if own_credentials:
+        initial_settings[CREDENTIALS_MARK] = OWN_CREDENTIALS
 
     connection = BankConnection(
         workspace_id=workspace_id,
@@ -6044,7 +6095,9 @@ async def _sync_connection(
     # provider is a server misconfiguration, and the catch-all below would
     # wrongly stamp the (healthy) connection with status="error".
     try:
-        provider = provider or get_provider(connection.provider, settings=await resolve_settings(session))
+        provider = provider or get_provider(
+            connection.provider, settings=await resolve_for_connection(session, connection)
+        )
     except ValueError as exc:
         raise ProviderNotConfiguredError(
             f"Provider '{connection.provider}' is not configured. "

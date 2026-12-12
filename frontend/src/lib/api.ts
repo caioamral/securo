@@ -170,6 +170,7 @@ import type {
   ReconciliationSuggestion,
   ReconciliationHistoryEvent,
   DocumentAiSettings,
+  WorkspaceBankCredential,
   DocumentAiSettingsUpdate,
   DocumentAiStatus,
   DocumentExtraction,
@@ -2790,7 +2791,7 @@ export const search = {
 
 // App-level feature flags (whether optional modules like agents are mounted)
 export interface AppInfo {
-  features: { agents: boolean; tesouro_direto?: boolean; performance_benchmarks?: boolean; plugins?: boolean; document_ai?: boolean; voice_input?: boolean; category_fallback?: boolean; category_fallback_settings?: boolean; managed?: boolean; demo?: boolean }
+  features: { agents: boolean; tesouro_direto?: boolean; performance_benchmarks?: boolean; plugins?: boolean; document_ai?: boolean; voice_input?: boolean; category_fallback?: boolean; category_fallback_settings?: boolean; managed?: boolean; demo?: boolean; workspace_bank_credentials?: boolean }
   /** The operator's page for the account holder's subscription; only a hosted instance sends one. */
   account_management_url?: string | null
 }
@@ -2894,6 +2895,21 @@ export const categoryFallback = {
 }
 
 // Document reading -- only reachable when info.features.document_ai === true.
+/** A workspace's own Pluggy application (ADR 0109); owner only. */
+export const workspaceBankCredentials = {
+  list: async (): Promise<WorkspaceBankCredential[]> => {
+    const { data } = await api.get('/workspace-bank-credentials')
+    return data
+  },
+  save: async (provider: string, values: Record<string, string>): Promise<WorkspaceBankCredential> => {
+    const { data } = await api.put(`/workspace-bank-credentials/${provider}`, { values })
+    return data
+  },
+  clear: async (provider: string): Promise<void> => {
+    await api.delete(`/workspace-bank-credentials/${provider}`)
+  },
+}
+
 export const documentAi = {
   status: async (): Promise<DocumentAiStatus> => {
     const { data } = await api.get('/document-ai/status')

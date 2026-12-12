@@ -67,7 +67,25 @@
     "pendingInvitations": "Oczekujące zaproszenia",
     "invitationExpires": "Wygasa {{date}}",
     "revokeInvitation": "Wycofaj zaproszenie",
-    "invitationRevoked": "Zaproszenie wycofane"
+    "invitationRevoked": "Zaproszenie wycofane",
+    "bankCredentials": {
+      "title": "Własna aplikacja Pluggy",
+      "description": "Połączenia bankowe w tym obszarze roboczym mogą działać na Twojej własnej aplikacji Pluggy, liczonej w Twoim planie Pluggy zamiast w planie tej instancji. Skopiuj client ID i secret z panelu Pluggy.",
+      "statusOwn": "Ten obszar roboczy używa własnej aplikacji Pluggy.",
+      "statusInstance": "Ten obszar roboczy używa aplikacji Pluggy instancji.",
+      "statusNone": "Ani ten obszar roboczy, ani instancja nie mają aplikacji Pluggy: połączenia Pluggy są tu wyłączone.",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "savedPlaceholder": "Zapisano; wpisz, aby zastąpić",
+      "newOnly": "Używają ich tylko nowe połączenia: wcześniejsze działają dalej na aplikacji, na której je utworzono.",
+      "connectionsWarning": "Połączenia utworzone w tej aplikacji: {{count}}. Usunięcie tych danych lub zastąpienie ich danymi innej aplikacji wstrzyma synchronizację tych połączeń do czasu ponownego zapisania.",
+      "secretStorage": "Administrator musi ustawić SECRET_KEY o długości co najmniej 32 znaków, zanim będzie można zapisać dane.",
+      "remove": "Użyj aplikacji instancji",
+      "saved": "Zapisano dane Pluggy",
+      "saveError": "Nie udało się zapisać danych",
+      "removed": "Ten obszar roboczy używa teraz aplikacji Pluggy instancji",
+      "removeError": "Nie udało się usunąć danych"
+    }
   },
   "app": {
     "name": "Securo",
