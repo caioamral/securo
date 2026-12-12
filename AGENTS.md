@@ -22,7 +22,7 @@ FastAPI, SQLAlchemy (async), Alembic and Celery on Redis in `backend/`; React 19
 - **Every route has a decision for the public demo** (ADR 0101): open to it in `backend/app/core/demo_guard.py`, refused there by name, or in an area of `CLOSED_AREAS` in `tests/test_demo_route_coverage.py`, which fails otherwise. A new route in an area already open reaches the demo with no change; refuse it by name when it calls out, costs money or touches the whole instance. A feature whose screen would be empty in the demo gets its fictional rows in `backend/app/services/demo_service.py`.
 - **Every user-facing string is translated.** Add each key to `frontend/src/locales/en.json` and every other locale file; `src/locales/i18n.test.ts` fails on a missing or extra key or a placeholder mismatch.
 - **The MCP server keeps up with the app** (`backend/mcp_server/`): a change that alters what the assistant can know or do updates the MCP tools in the same pull request, with a test in `backend/tests/test_mcp_*.py`, or says in the PR why not. Triggers: a new or changed table or column that holds data the person sees; a new screen, report or dashboard card (a read tool that calls the same service the route calls); a new or changed API route or response field; a new module (`TOOL_MODULES` in `mcp_server/tool_modules.py`); a new write the person can do (a `propose_*` tool, never a direct write); a changed rule on what counts as income, expense, balance or period (the tools reuse the services, so check their descriptions and fields); a renamed or removed field the tools return; a new setting or switch that changes what is shown; a new import source, account type, category or budget behavior; a new default pack or country rule (e.g. Brazil rules, demo data); a change to onboarding or the first-steps trail; a new notification or alert. Register the tool in `mcp_server/tools/` (imported in `mcp_server/tools/__init__.py`), keep payloads small, and list a screen's read tool next to its service in the map below.
-- **A change that can move a number is measured before and after** (ADR 0116): `backend/scripts/qa_snapshot.py` on the main branch and on the branch, `backend/scripts/qa_diff.py` to compare, every difference explained or fixed, the result in the pull request. The routine is the `qa-numeros` skill (`.claude/skills/qa-numeros/SKILL.md`); the worlds, reads and invariants are in `backend/tests/qa_support/`.
+- **A change that can move a number is measured before and after** (ADR 0116): `backend/scripts/qa_snapshot.py` on the main branch and on the branch, `backend/scripts/qa_diff.py` to compare, every difference explained or fixed, the result in the pull request. It applies to a change in: `_query_filters.py` (what counts as income, expense, balance); the report, dashboard, budget, balance, card bill, forecast and cash plan services; FX and the `amount`, `amount_primary` and `amount_account` fields; period, timezone and `app_today()`; categorization and rules (they move the totals per category); a migration or backfill that changes data; MCP tools that return values. It does not apply to text, style or a route with no number. The routine is the `qa-numeros` skill (`.claude/skills/qa-numeros/SKILL.md`); the worlds, reads and invariants are in `backend/tests/qa_support/`.
 - **A new architecture decision, or a change to one, comes with an ADR** (`docs/adr/README.md`).
 - **Conventional commits** (`feat:`, `fix:`, `docs:`, `refactor:`), one feature or fix per pull request, backend tests for new behavior.
 
@@ -43,7 +43,7 @@ uv run ruff check . && uv run ty check .
 cd ../frontend && npm run lint && npm run build && npm test
 ```
 
-Run lint, type check and the tests you touched before calling work done; CI runs the rest.
+Run lint, type check and the tests you touched, plus those that cover the same number or behavior another way (a report, the dashboard, the MCP), before calling work done. Do not run the whole suite per task; CI runs the rest.
 
 ## Tests
 
@@ -179,12 +179,22 @@ A previsão do que devia mudar, os cenários rodados (`demo`, `edge`, outros) e 
 Arquivos e serviços principais, migrations, endpoints novos ou alterados, decisões (ADR).
 
 ## Como testar
-Passos para verificar, e quais testes foram rodados.
+Passos para verificar.
+
+### Testes rodados
+**Por tarefa, rode só os testes relevantes e os tangentes. Não rode a suíte inteira do backend nem a do frontend** (nem sugira ao mantenedor rodá-las): a suíte completa é do CI e da revisão diária, rodada uma vez na `main` já integrada, não a cada PR.
+- **Relevantes**: os testes do que você mudou (o serviço, a rota, o componente, a migration).
+- **Tangentes**: tudo o que lê ou mostra o mesmo número ou comportamento por outro caminho. Mudou um cálculo? Rode também onde ele aparece: relatórios, dashboard, plano de caixa, orçamento, fechamento do mês, MCP, notificações, exportação. Ache-os procurando o nome da função ou do serviço em `backend/tests/` e no mapa do `AGENTS.md`, e no frontend os testes das telas e dos componentes que o exibem.
+- **Lint e tipos** do que tocou: `ruff check .`, `ty check .`, `npm run lint`, `npm run build`, e os scripts de CI pertinentes (`check_doc_paths.py`, `check_migration_chain.py`).
+- **Outros**: verificação manual no app, preview por cliente MCP, Postgres, Playwright, `qa-numeros` quando o valor mostrado pode mudar, ditos por extenso.
+Na descrição, liste exatamente os arquivos ou pastas de teste que rodou e o resultado de cada um, separando relevantes de tangentes. Escreva "Suíte completa: não rodada (fica para o CI)" quando for o caso, e "Não rodado" com o motivo para o que ficou de fora. Só escreva "suíte inteira" se de fato a rodou, com o total. Não escreva só "testes passam".
 
 ## Checklist
 (o checklist de `.github/PULL_REQUEST_TEMPLATE.md`, marcando o que foi feito)
 ```
 
+- Depois que o mantenedor validar a PR, ele a marca com o label `validada`. A rotina diária de revisão pula o diff das PRs com o label e lê a seção "Testes rodados" para não repetir o que já foi feito, então ela precisa estar correta e completa.
+- **Label `skip`, posto por quem abre a PR**: ao abrir (ou atualizar) a PR, se ela mexe só em documentação (`AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `docs/`) e não muda `backend/`, `frontend/`, `alembic/`, `deploy/`, `render.yaml`, `.github/workflows/` nem uma capacidade importante (MCP, administração), ponha o label `skip` logo depois de criá-la: `gh api -X POST repos/caioamral/securo/issues/<N>/labels -f 'labels[]=skip'`. A rotina diária ignora essas PRs e elas não precisam de deploy. Na dúvida, não ponha: o mantenedor decide. Se um commit posterior tocar algo fora de documentação, tire o label (`gh api -X DELETE repos/caioamral/securo/issues/<N>/labels/skip`). O label `validada` continua sendo só do mantenedor.
 - Capturas de tela: tire com o Playwright (`deviceScaleFactor: 2`), do mesmo estado da tela antes (na main) e depois (na branch). Publique as imagens na branch `pr-assets` (órfã, só imagens, uma pasta por PR, ex.: `pr-assets/<branch>/antes.png`) e use na PR o link `https://raw.githubusercontent.com/caioamral/securo/<sha do commit em pr-assets>/<caminho>`. Nunca comite capturas na branch da funcionalidade.
 
 ### README
@@ -206,4 +216,4 @@ Passos para verificar, e quais testes foram rodados.
 - Quando o mantenedor pedir o merge, use sempre **squash**, com o título da PR como título do commit. O GitHub exclui a branch mergeada sozinho.
 - Depois do merge, remova o que você criou localmente: as worktrees (`git worktree remove`) e as branches locais (`git branch -D`), incluindo as de capturas de tela. A branch remota o GitHub já exclui. Não apague nada que você não criou.
 - Ao fim de cada PR, passe ao mantenedor, como passo de teste local, sempre o mesmo comando, sem variações por PR: `git checkout main && git pull origin main && docker compose up --build -d`. O `up` já aplica as migrations (serviço `migrate`) e recria o worker; peça para abrir o app e conferir o que mudou.
-- Deploy em produção (Render): o `autoDeployTrigger` do `render.yaml` fica `off`, então nada publica sozinho depois do merge. Quando a PR for mergeada, chame `mcp__Render__trigger_deploy` no serviço `securo` (`srv-dcdjl6uk1f9s738r9dqg`, workspace `tea-d4mtvhnpm1nc73d83u70`), confirme com `mcp__Render__list_deploys` que o deploy ficou `live` e informe o id do deploy. Ao abrir uma PR, inscreva-se nela com `subscribe_pr_activity` para receber o evento de merge; se a sessão não estiver acompanhando a PR no momento do merge, peça ao mantenedor para disparar o deploy.
+- Deploy em produção (Render): o `autoDeployTrigger` do `render.yaml` fica `off`, então nada publica sozinho depois do merge. PR com o label `skip` não precisa de deploy: não chame `trigger_deploy` nem avise o mantenedor para disparar. Quando a PR for mergeada, chame `mcp__Render__trigger_deploy` no serviço `securo` (`srv-dcdjl6uk1f9s738r9dqg`, workspace `tea-d4mtvhnpm1nc73d83u70`), confirme com `mcp__Render__list_deploys` que o deploy ficou `live` e informe o id do deploy. Ao abrir uma PR, inscreva-se nela com `subscribe_pr_activity` para receber o evento de merge; se a sessão não estiver acompanhando a PR no momento do merge, peça ao mantenedor para disparar o deploy.
