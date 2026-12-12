@@ -38,6 +38,8 @@ from mcp_server.tools.proposals import _APPLY_FIELD, _PROPOSAL_PREFACE, _can_app
 
 _ASSET_TYPES = (
     "real_estate",
+    "pre_construction",
+    "consortium",
     "vehicle",
     "valuable",
     "investment",
@@ -47,7 +49,7 @@ _ASSET_TYPES = (
     "fund",
     "other",
 )
-_VALUATION_METHODS = ("manual", "growth_rule")
+_VALUATION_METHODS = ("manual", "growth_rule", "contributions")
 _GROWTH_TYPES = ("percentage", "absolute")
 _GROWTH_FREQUENCIES = ("daily", "weekly", "monthly", "yearly")
 
@@ -158,6 +160,9 @@ async def _asset_snapshot(session: AsyncSession, asset: Asset) -> dict[str, Any]
         "group_id": str(asset.group_id) if asset.group_id else None,
         "group_name": group_name,
         "is_archived": bool(asset.is_archived),
+        "committed_amount": num(asset.committed_amount),
+        "contributed_amount": num(asset.contributed_amount),
+        "maturity_date": asset.maturity_date.isoformat() if asset.maturity_date else None,
     }
 
 
@@ -165,8 +170,19 @@ async def _asset_snapshot(session: AsyncSession, asset: Asset) -> dict[str, Any]
     name="propose_create_asset",
     description=_PROPOSAL_PREFACE
     + (
-        "Build a preview for creating a manual or growth-rule asset "
-        "(real estate, vehicle, valuable, fixed-income/CDB, etc.). "
+        "Build a preview for creating a manual, growth-rule or contributions asset "
+        "(real estate, a property under construction, a consortium, a fund, a "
+        "vehicle, a valuable, fixed-income/CDB, etc.). "
+        "Use valuation_method 'contributions' for something bought in parts "
+        "(a property under construction, a consortium quota, a fund paid in by "
+        "capital calls): its value is purchase_price (what was paid before the "
+        "first linked transaction) plus the transactions later linked to it with "
+        "propose_link_asset_transactions or propose_link_asset_recurring, so "
+        "current_value is not accepted for it, and purchase_price must leave out "
+        "any payment that will be linked, or it counts twice. committed_amount is "
+        "what the contract commits to in all (a consortium's letter, a property's "
+        "price, a fund's committed capital); the app shows what is left against it. "
+        "maturity_date is when the asset ends (a fund's term, a bond's maturity). "
         "Market-priced ticker holdings are outside this tool's scope. "
         "Warns on case-insensitive name collisions without blocking."
     ),
@@ -189,6 +205,8 @@ async def _asset_snapshot(session: AsyncSession, asset: Asset) -> dict[str, Any]
             "growth_rate": {"type": "number"},
             "growth_frequency": {"type": "string", "enum": list(_GROWTH_FREQUENCIES)},
             "growth_start_date": {"type": "string", "format": "date"},
+            "committed_amount": {"type": "number", "exclusiveMinimum": 0},
+            "maturity_date": {"type": "string", "format": "date"},
             "group_id": {"type": "string", "format": "uuid"},
             "apply": _APPLY_FIELD,
         },
@@ -214,6 +232,8 @@ async def propose_create_asset(
     growth_rate: float | None = None,
     growth_frequency: str | None = None,
     growth_start_date: str | None = None,
+    committed_amount: float | None = None,
+    maturity_date: str | None = None,
     group_id: str | None = None,
     apply: bool = False,
 ) -> dict[str, Any]:
@@ -280,6 +300,14 @@ async def propose_create_asset(
             if growth_rate is not None
             else None
         )
+        dec_committed = (
+            bounded_money(
+                _finite_decimal(committed_amount, "committed_amount", allow_zero=False),
+                "committed_amount",
+            )
+            if committed_amount is not None
+            else None
+        )
     except (ValueError, ArithmeticError) as exc:
         return {"error": str(exc)}
 
@@ -288,8 +316,20 @@ async def propose_create_asset(
         parsed_growth_start = (
             parse_date(growth_start_date) if growth_start_date is not None else None
         )
+        parsed_maturity = parse_date(maturity_date) if maturity_date is not None else None
     except ValueError as exc:
         return {"error": f"invalid date: {exc}"}
+
+    if valuation_method == "contributions":
+        if dec_current is not None:
+            return {
+                "error": (
+                    "current_value is not accepted for a contributions asset: its value is "
+                    "purchase_price plus the transactions linked to it"
+                )
+            }
+        if any(v is not None for v in (growth_type, growth_rate, growth_frequency, growth_start_date)):
+            return {"error": "growth rule fields only apply to growth_rule assets"}
 
     if valuation_method == "growth_rule":
         if growth_type not in _GROWTH_TYPES:
@@ -356,6 +396,10 @@ async def propose_create_asset(
         proposed["growth_frequency"] = growth_frequency
     if parsed_growth_start is not None:
         proposed["growth_start_date"] = parsed_growth_start.isoformat()
+    if dec_committed is not None:
+        proposed["committed_amount"] = float(dec_committed)
+    if parsed_maturity is not None:
+        proposed["maturity_date"] = parsed_maturity.isoformat()
     if group_uuid is not None:
         proposed["group_id"] = str(group_uuid)
         proposed["group_name"] = group_name
@@ -389,6 +433,8 @@ async def propose_create_asset(
                 growth_rate=dec_growth_rate,
                 growth_frequency=growth_frequency,
                 growth_start_date=parsed_growth_start,
+                committed_amount=dec_committed,
+                maturity_date=parsed_maturity,
                 group_id=group_uuid,
             ),
         )
@@ -401,9 +447,11 @@ async def propose_create_asset(
     name="propose_update_asset",
     description=_PROPOSAL_PREFACE
     + (
-        "Build a preview for updating a manual or growth-rule asset's metadata "
-        "(name, type, currency, units, purchase/sell metadata, growth rule "
-        "parameters, group_id — pass '' to ungroup — or regenerate_growth). "
+        "Build a preview for updating a manual, growth-rule or contributions asset's "
+        "metadata (name, type, currency, units, purchase/sell metadata, growth rule "
+        "parameters, committed_amount — the contract's total, 0 to clear it — "
+        "group_id — pass '' to ungroup — or regenerate_growth). The valuation "
+        "method cannot change after creation. "
         "Eligibility refusals for market-priced, ticker-linked, synced, or "
         "ledger-backed holdings apply when building the proposal preview; "
         "applying via PATCH /api/assets/{asset_id} follows standard asset "
@@ -425,6 +473,7 @@ async def propose_create_asset(
             "growth_rate": {"type": "number"},
             "growth_frequency": {"type": "string", "enum": list(_GROWTH_FREQUENCIES)},
             "growth_start_date": {"type": "string", "format": "date"},
+            "committed_amount": {"type": "number", "minimum": 0},
             "group_id": {
                 "type": "string",
                 "description": "Asset group UUID, or empty string '' to ungroup",
@@ -455,6 +504,7 @@ async def propose_update_asset(
     growth_rate: float | None = None,
     growth_frequency: str | None = None,
     growth_start_date: str | None = None,
+    committed_amount: float | None = None,
     group_id: str | None = None,
     regenerate_growth: bool = False,
     apply: bool = False,
@@ -549,6 +599,13 @@ async def propose_update_asset(
             if dec_gr != asset.growth_rate:
                 update_kwargs["growth_rate"] = dec_gr
                 changes["growth_rate"] = float(dec_gr)
+        if committed_amount is not None:
+            dec_ca = _finite_decimal(committed_amount, "committed_amount", allow_zero=True)
+            dec_ca = bounded_money(dec_ca, "committed_amount", allow_zero=True)
+            new_ca = dec_ca if dec_ca > 0 else None
+            if new_ca != asset.committed_amount:
+                update_kwargs["committed_amount"] = new_ca
+                changes["committed_amount"] = float(new_ca) if new_ca is not None else None
     except (ValueError, ArithmeticError) as exc:
         return {"error": str(exc)}
 

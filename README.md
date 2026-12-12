@@ -72,7 +72,7 @@ Open [http://localhost:3000](http://localhost:3000) and create an account. That'
 - Multi-user support with workspaces, roles, and an admin panel
 - Passkeys, two-factor authentication (TOTP), and OIDC single sign-on
 - Bank sync via providers (Pluggy, Enable Banking, SimpleFIN, extensible); with `WORKSPACE_BANK_CREDENTIALS`, a workspace's owner can give it its own Pluggy application, so its connections count on their own Pluggy plan ([ADR 0109](docs/adr/0109-a-workspace-can-bring-its-own-pluggy-application.md); [#105](https://github.com/caioamral/securo/pull/105))
-- AI Agents (optional): self-hosted LLM chat with tool-use over your data
+- AI Agents (optional): self-hosted LLM chat with tool-use over your data. Through the MCP server, an assistant can also add assets bought in parts (a property under construction, a consortium, a fund) with their contract total, link the transactions and recurring bills that pay into them, and create loan accounts with their contract terms and the property or vehicle they are secured against, each as a proposal confirmed before it is applied ([#106](https://github.com/caioamral/securo/pull/106))
 - Public demo (optional): `/demo` opens, with no sign-in, a throwaway account filled with the same fictional data for every visitor (accounts, a card with bills and installments, salary, subscriptions, six months of spending, budgets, goals, an investment); each visitor's changes stay with them and the demo is deleted after 24 hours. It reaches only the everyday pages: no bank connections, imports, backups, agents, account settings or administration ([ADR 0101](docs/adr/0101-public-demo.md), [#89](https://github.com/caioamral/securo/pull/89))
 
 ### Reporting dates and bank balances
@@ -99,6 +99,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 ### Changelog
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
+
+**2026-12-12 · [#106](https://github.com/caioamral/securo/pull/106) · MCP: assets bought in parts, their payments and loans.** An assistant connected through MCP can now create and edit property-under-construction and consortium assets, value them by what was paid in, and record the contract's total and an end date. It can also link transactions and recurring bills to the asset they pay into, or unlink them, and write a rule that links future payments. A loan account can be created or edited with what is owed, its contract terms (amount, rate, term, first payment, Price or SAC) and the property or vehicle it is secured against. Everything goes through the same checks as the app's screens and is applied only after confirmation.
 
 **2026-12-12 · [#107](https://github.com/caioamral/securo/pull/107) · Notifications by email.** With `NOTIFICATION_EMAIL_ENABLED=true` (and email set up, SMTP or Resend), the notifications tab **Preferences** shows an email switch beside the app's for each kind: a budget reaching or passing its limit, a bill not recorded, an overdue invoice, a connection that stopped syncing, a failed backup and the others. Turned on, each time the notification asks for attention an email goes out with what happened and a link to where it is fixed, in English or Portuguese. Nobody gets one they did not turn on. Off by default.
 

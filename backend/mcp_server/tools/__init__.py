@@ -12,6 +12,8 @@ from mcp_server.tools import (  # noqa: F401
     aggregate,
     proposals,
     asset_proposals,
+    asset_link_proposals,
+    loan_proposals,
     knowledge,
     lifecycle,
     groups,
