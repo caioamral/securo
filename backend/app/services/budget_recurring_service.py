@@ -191,7 +191,7 @@ async def _claim_unlinked(
     The same test the detection uses to tell a schedule from a pattern
     (`matches_record`): the merchant's key, and an amount in the same band
     (any amount when the currencies differ). The key is read from the bank's
-    description and from the payee: a bank prints "Pagamento de conta ROCHA
+    description and from the payee (as sent, and as filed): a bank prints "Pagamento de conta ROCHA
     IMOVEIS" for a bill whose schedule is named after the payee it pays.
     """
     rows = (
@@ -216,7 +216,9 @@ async def _claim_unlinked(
             names.add(schedule.detected_key)
         schedule_keys[schedule.id] = {n for n in names if n}
     for tx, payee_name in rows:
-        texts = [t for t in (tx.description, payee_name or tx.payee) if t]
+        # The bank's description, the payee text it sent and the payee the person
+        # (or the sync) filed it under: a schedule can be named after any of them.
+        texts = [t for t in (tx.description, tx.payee, payee_name) if t]
         keys = {k for k in (pattern_key(t) for t in texts) if k}
         if not keys:
             continue

@@ -394,3 +394,26 @@ async def test_a_payment_with_no_payee_and_another_description_stays_in_the_aver
     suggestion = _of(await _suggest(session, test_user, test_workspace), home)
 
     assert suggestion.variable_amount == Decimal("233.33")
+
+
+@pytest.mark.asyncio
+async def test_the_payee_text_the_bank_sent_names_the_bill_when_the_filed_payee_has_another_name(
+    session: AsyncSession, test_user, test_workspace, test_categories
+):
+    """A sync files the payment under a payee named after its tax id; the schedule keeps the text the bank sent."""
+    checking = await _account(session, test_user, "Checking")
+    home = test_categories[0]
+    filed = await _payee(session, test_workspace, "Francielly Goncalves Medeiros")
+    session.add(_detected(test_user, test_workspace, checking, home, 3222.88,
+                          description="56.973.769 FRANCIELLY GONCALVES MEDEIROS"))
+    for month, amount in ((4, 3197), (5, 3300.54)):
+        row = _bank_row(test_user, checking, home, amount, date(2025, month, 10),
+                        "Pagamento de conta ROCHA IMOVEIS", filed)
+        row.payee = "56.973.769 FRANCIELLY GONCALVES MEDEIROS"
+        session.add(row)
+    await session.commit()
+
+    suggestion = _of(await _suggest(session, test_user, test_workspace), home)
+
+    assert suggestion.variable_amount == Decimal("0.00")
+    assert suggestion.suggested_amount == Decimal("3222.88")
