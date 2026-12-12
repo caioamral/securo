@@ -5604,7 +5604,11 @@
       "title": "通知偏好",
       "hint": "选择你希望在此工作区接收的通知类型，其他成员保留各自的设置。",
       "saveError": "无法保存你的选择。",
-      "loadError": "无法加载你的偏好设置。"
+      "loadError": "无法加载你的偏好设置。",
+      "channel": {
+        "in_app": "应用内",
+        "email": "邮件"
+      }
     },
     "kind": {
       "connection_error": {

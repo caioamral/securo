@@ -279,6 +279,10 @@ class Settings(BaseSettings):
     # The From address, for example "Securo <no-reply@example.com>". Empty
     # falls back to the SMTP username.
     email_from: str = ""
+    # Notifications by email too (ADR 0110). Off by default; it rides on the
+    # provider above, so it needs EMAIL_ENABLED, and each person still turns on,
+    # kind by kind, what they want to receive.
+    notification_email_enabled: bool = False
     # How long a recovery link stays valid.
     password_reset_token_minutes: int = 60
     # How long the link an operator-opened account gets to set its first
@@ -293,6 +297,8 @@ class Settings(BaseSettings):
         if self.first_access_token_minutes <= 0:
             raise ValueError("FIRST_ACCESS_TOKEN_MINUTES must be positive")
         if not self.email_enabled:
+            if self.notification_email_enabled:
+                raise ValueError("NOTIFICATION_EMAIL_ENABLED needs EMAIL_ENABLED")
             return self
         if self.email_provider == "resend":
             if not self.resend_api_key.get_secret_value():

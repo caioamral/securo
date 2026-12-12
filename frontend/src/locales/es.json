@@ -5619,7 +5619,11 @@
       "title": "Preferencias",
       "hint": "Elige de qué quieres enterarte en este espacio. Los demás miembros conservan sus opciones.",
       "saveError": "No se pudo guardar tu elección.",
-      "loadError": "No se pudieron cargar tus preferencias."
+      "loadError": "No se pudieron cargar tus preferencias.",
+      "channel": {
+        "in_app": "En la app",
+        "email": "Correo"
+      }
     },
     "kind": {
       "connection_error": {

@@ -5766,7 +5766,11 @@
       "title": "Preferencje",
       "hint": "Wybierz, o czym chcesz wiedzieć w tym obszarze. Inni członkowie zachowują własne ustawienia.",
       "saveError": "Nie udało się zapisać wyboru.",
-      "loadError": "Nie udało się wczytać preferencji."
+      "loadError": "Nie udało się wczytać preferencji.",
+      "channel": {
+        "in_app": "W aplikacji",
+        "email": "E-mail"
+      }
     },
     "kind": {
       "connection_error": {

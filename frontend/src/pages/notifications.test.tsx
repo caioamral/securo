@@ -130,6 +130,19 @@ it('turns a kind off and on, one switch each', async () => {
   expect(saved).toEqual({ budget_threshold: false, flag_overdue: false })
 })
 
+it('shows an email switch beside the app one when the instance sends email', async () => {
+  api.preferences.mockResolvedValue([{ kind: 'budget_threshold', channels: { in_app: true, email: false } }])
+  api.setPreference.mockResolvedValue(undefined)
+  const { user } = renderWithProviders(<NotificationsPage />, { route: '/notifications?tab=preferences' })
+  const label = t('notifications.kind.budget_threshold.label')
+  const inApp = await screen.findByRole('switch', { name: `${label}: ${t('notifications.preferences.channel.in_app')}` })
+  const email = screen.getByRole('switch', { name: `${label}: ${t('notifications.preferences.channel.email')}` })
+  expect(inApp).toBeChecked()
+  expect(email).not.toBeChecked()
+  await user.click(email)
+  expect(api.setPreference.mock.calls[0][0]).toEqual({ kind: 'budget_threshold', channel: 'email', enabled: true, workspaceId: 'ws-1' })
+})
+
 it('puts a switch back when it could not be saved', async () => {
   api.preferences.mockResolvedValue([{ kind: 'budget_threshold', channels: { in_app: true } }])
   let fail = () => {}

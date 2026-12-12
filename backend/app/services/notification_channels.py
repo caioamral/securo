@@ -4,7 +4,8 @@ Inside the app is a channel that is always there and sends nothing: the rows
 are the message. Any other is a `Channel` in `_CHANNELS`, and nothing in
 `notification_service` knows which: it says a notification asks for attention,
 `queue` writes one delivery per channel the person wants it on, and `deliver`
-sends them. With no channel registered, as today, both do nothing.
+sends them. With no channel registered, both do nothing. Email is the one
+shipped (ADR 0110), registered only with its switch on.
 """
 from __future__ import annotations
 
@@ -83,12 +84,19 @@ def external() -> list[str]:
 
 
 def _register_configured() -> None:
-    """Register each channel whose setting is on. None is shipped yet.
+    """Register each channel whose setting is on.
 
     Run when this module is imported, so the API, the worker, the MCP server
     and the CLI all know the same ones: a notification raised where a channel
     isn't registered would never be queued for it. A channel's own imports go
     under its `if`, so one that is off costs nothing (ADR 0004)."""
+    from app.core.config import get_settings
+
+    if get_settings().notification_email_enabled:
+        # Email (ADR 0110), through the provider of EMAIL_ENABLED.
+        from app.services.notification_email import EmailChannel
+
+        register(EmailChannel())
 
 
 _register_configured()
