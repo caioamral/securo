@@ -67,6 +67,12 @@ celery_app.conf.beat_schedule = {
         # stamped with the 1:1 fallback (or left NULL) once real rates land.
         "schedule": 60 * 60 * 12,
     },
+    "split-loan-payments-hourly": {
+        # Payments of bills that pay a loan, split into principal and interest
+        # by its schedule (ADR 0115); idempotent, a split payment is skipped.
+        "task": "app.tasks.loan_tasks.split_loan_payments",
+        "schedule": 60 * 60,
+    },
     "run-scheduled-backups-hourly": {
         "task": "app.tasks.backup_tasks.run_scheduled_backups",
         "schedule": 60 * 60,
@@ -118,6 +124,7 @@ if get_settings().demo_enabled:
 celery_app.conf.include = [
     "app.tasks.sync_tasks",
     "app.tasks.recurring_tasks",
+    "app.tasks.loan_tasks",
     "app.tasks.invoice_schedule_tasks",
     "app.tasks.asset_tasks",
     "app.tasks.fx_rate_tasks",

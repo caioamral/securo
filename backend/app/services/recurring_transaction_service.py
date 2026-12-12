@@ -1,4 +1,5 @@
 import calendar
+import logging
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal
@@ -32,6 +33,8 @@ from app.services.fx_rate_service import (
 )
 from app.services.rule_service import apply_rules_to_transaction
 from app.services.workspace_status_service import hold_active, in_active_workspace
+
+logger = logging.getLogger(__name__)
 
 
 class RecurringConflictError(Exception):
@@ -70,6 +73,39 @@ async def _verify_account_in_workspace(
     if account is None:
         raise ValueError("Account not found")
     return account
+
+
+async def verify_loan_account(
+    session: AsyncSession, workspace_id: uuid.UUID, loan_id: uuid.UUID, currency: str
+) -> Account:
+    """The loan account a bill pays (ADR 0115), or ValueError."""
+    loan = await session.scalar(
+        select(Account).where(Account.id == loan_id, Account.workspace_id == workspace_id)
+    )
+    if loan is None or loan.type != "loan":
+        raise ValueError("The loan must be a loan account in this workspace")
+    if loan.is_closed:
+        raise ValueError("A closed loan cannot be linked")
+    if (loan.currency or "").upper() != (currency or "").upper():
+        raise ValueError("The loan must use the bill's currency")
+    return loan
+
+
+async def _split_loan_payments(
+    session: AsyncSession, workspace_id: uuid.UUID, recurring_id: uuid.UUID
+) -> None:
+    """Split the payments already linked to a bill just tied to a loan (ADR 0115)."""
+    from app.services import mortgage_service
+
+    # The bill is saved already; a schedule that cannot be worked out leaves
+    # the payments for the hourly job instead of failing the save.
+    try:
+        await mortgage_service.split_linked_payments(
+            session, workspace_id=workspace_id, recurring_id=recurring_id
+        )
+    except Exception:
+        await session.rollback()
+        logger.exception("Failed to split the payments of bill %s", recurring_id)
 
 
 async def _verify_category_in_workspace(
@@ -207,6 +243,8 @@ async def create_recurring_transaction(
         raise ValueError("Choose either a category or a split across categories")
     if data.follows_last_payment and data.category_lines and data.category_lines.lines:
         raise ValueError("A bill split across categories cannot follow its last payment")
+    if data.loan_account_id is not None:
+        await verify_loan_account(session, workspace_id, data.loan_account_id, currency)
     await _fetch_rate_and_check_bounds(
         session, user_id, data.amount, currency, data.start_date
     )
@@ -261,6 +299,7 @@ async def create_recurring_transaction(
         end_date=data.end_date,
         auto_generate=data.auto_generate,
         follows_last_payment=data.follows_last_payment,
+        loan_account_id=data.loan_account_id,
         next_occurrence=next_occ,
     )
     session.add(recurring)
@@ -282,7 +321,10 @@ async def create_recurring_transaction(
         date_field="start_date",
         allow_fetch=False,
     )
+    recurring_id = recurring.id
     await session.commit()
+    if data.loan_account_id is not None and source_transaction is not None:
+        await _split_loan_payments(session, workspace_id, recurring_id)
     await session.refresh(recurring, ["category_lines"])
     await session.refresh(recurring)
     return recurring
@@ -344,6 +386,14 @@ async def update_recurring_transaction(
     await _verify_category_in_workspace(session, workspace_id, update_data.get("category_id"))
     old_amount = recurring.amount
     old_currency = recurring.currency
+    old_loan = recurring.loan_account_id
+    new_loan = update_data.get("loan_account_id", recurring.loan_account_id)
+    if new_loan is not None and (
+        new_loan != recurring.loan_account_id or "currency" in update_data
+    ):
+        await verify_loan_account(
+            session, workspace_id, new_loan, update_data.get("currency") or recurring.currency
+        )
 
     for required in ("weekend_adjustment", "start_date", "frequency", "follows_last_payment"):
         if required in update_data and update_data[required] is None:
@@ -411,6 +461,8 @@ async def update_recurring_transaction(
         )
 
     await session.commit()
+    if new_loan is not None and new_loan != old_loan:
+        await _split_loan_payments(session, workspace_id, recurring_id)
     await session.refresh(recurring, ["category_lines"])
     await session.refresh(recurring)
     return recurring
