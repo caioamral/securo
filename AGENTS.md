@@ -171,12 +171,21 @@ der para rodar a tela, um mockup). "Nenhuma" quando a mudança não toca a inter
 Arquivos e serviços principais, migrations, endpoints novos ou alterados, decisões (ADR).
 
 ## Como testar
-Passos para verificar, e quais testes foram rodados.
+Passos para verificar.
+
+### Testes rodados
+Diga de forma explícita o que foi rodado, sem precisar detalhar por serviço:
+- **Suíte inteira do backend** (`securo-test -n auto -q`): rodou tudo ou não, com o total (passaram/pulados).
+- **Suíte inteira do frontend** (`npm test`): rodou tudo ou não, com o total.
+- **Lint e tipos**: `ruff check .`, `ty check .`, `npm run lint`, `npm run build`, e os scripts de CI que rodou (`check_doc_paths.py`, `check_migration_chain.py`).
+- **Outros**: qualquer outra verificação (teste manual no app, preview por cliente MCP, Postgres, Playwright), dita por extenso.
+Quando rodou só parte, escreva "parcial" e liste exatamente quais arquivos ou pastas de teste rodou, com o resultado de cada um. O que não rodou entra como "Não rodado", com o motivo. Não escreva só "testes passam".
 
 ## Checklist
 (o checklist de `.github/PULL_REQUEST_TEMPLATE.md`, marcando o que foi feito)
 ```
 
+- Depois que o mantenedor validar a PR, ele a marca com o label `validada`. A rotina diária de revisão pula o diff das PRs com o label e lê a seção "Testes rodados" para não repetir o que já foi feito, então ela precisa estar correta e completa.
 - Capturas de tela: tire com o Playwright (`deviceScaleFactor: 2`), do mesmo estado da tela antes (na main) e depois (na branch). Publique as imagens na branch `pr-assets` (órfã, só imagens, uma pasta por PR, ex.: `pr-assets/<branch>/antes.png`) e use na PR o link `https://raw.githubusercontent.com/caioamral/securo/<sha do commit em pr-assets>/<caminho>`. Nunca comite capturas na branch da funcionalidade.
 
 ### README
