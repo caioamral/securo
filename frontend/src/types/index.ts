@@ -3841,12 +3841,16 @@ export interface MonthCloseEndedInstallment {
   monthly_amount: number | null
 }
 
+export type MonthCloseBudgetDirection = 'auto' | 'inflow' | 'outflow'
+
 export interface MonthCloseBudgetRow {
   category_id: string
   category_name: string
   category_icon: string | null
   category_color: string | null
   group_name: string | null
+  /** A category with separate directions has a row per side (ADR 0107). */
+  direction: MonthCloseBudgetDirection
   amount: number
   card_amount: number
   last_amount: number | null
@@ -3910,7 +3914,7 @@ export interface MonthClose {
 }
 
 export interface MonthCloseRequest {
-  budgets: { category_id: string; amount: number; card_amount: number }[]
+  budgets: { category_id: string; direction: MonthCloseBudgetDirection; amount: number; card_amount: number }[]
   decisions: MonthCloseDecisions
 }
 

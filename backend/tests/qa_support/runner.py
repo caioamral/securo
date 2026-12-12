@@ -55,6 +55,8 @@ READS: list[tuple[str, str, dict]] = [
     ("forecast.cashflow", "/api/forecast/cashflow", {"horizon_days": 90}),
     ("forecast.recurring", "/api/forecast/recurring", {}),
     ("budgets.close", "/api/budgets/close/2026-03-01", {}),
+    # The month being lived: its budget rows, one per side for a category with money in and out apart.
+    ("budgets.close.current", "/api/budgets/close/2026-04-01", {}),
     # One category opened; "{category:Name}" is the id of the category with that name.
     ("forecast.budget-category.Assinaturas", "/api/forecast/budget-report/categories/{category:Assinaturas}",
      {"month": MONTH}),

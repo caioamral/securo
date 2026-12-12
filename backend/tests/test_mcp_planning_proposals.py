@@ -243,6 +243,50 @@ async def test_close_month_previews_the_budget_changes_then_closes(
     assert again["already_closed"] is True and again["budget_changes"] == []
 
 
+async def test_close_month_takes_each_side_of_a_category_with_separate_directions(
+    session, ctx, external, test_user, test_workspace
+):
+    month = (app_today().replace(day=1) - timedelta(days=40)).replace(day=1)
+    shay = Category(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Shay", separate_directions=True
+    )
+    session.add(shay)
+    for amount, direction in (("900.00", "outflow"), ("600.00", "inflow")):
+        budget = _budget(test_user, test_workspace, shay, amount, month, recurring=True)
+        budget.direction = direction
+        session.add(budget)
+    await session.commit()
+    handler = REGISTRY["propose_close_month"].handler
+
+    read = await REGISTRY["get_month_close"].handler(session=session, ctx=ctx, month=month.isoformat())
+    assert {(row["category_name"], row["direction"]) for row in read["budgets"]} == {
+        ("Shay", "outflow"), ("Shay", "inflow")
+    }
+
+    budgets = [{"category_id": str(shay.id), "direction": "outflow", "amount": 700}]
+    preview = await handler(session=session, ctx=ctx, month=month.isoformat(), budgets=budgets)
+    [change] = preview["budget_changes"]
+    assert (change["direction"], change["current_amount"], change["new_amount"]) == ("outflow", 900.0, 700.0)
+
+    applied = await handler(session=session, ctx=external, apply=True, month=month.isoformat(), budgets=budgets)
+    assert applied["applied"] is True
+    next_month = (month + timedelta(days=32)).replace(day=1)
+    overrides = (await session.execute(
+        select(Budget.direction, Budget.amount).where(Budget.category_id == shay.id, Budget.month == next_month)
+    )).all()
+    assert overrides == [("outflow", Decimal("700.00"))]
+
+    # Without a side, a two-sided category is refused and nothing is written.
+    refused = await handler(
+        session=session, ctx=external, apply=True, month=month.isoformat(),
+        budgets=[{"category_id": str(shay.id), "amount": 500}],
+    )
+    assert "error" in refused
+    assert (await session.execute(
+        select(Budget).where(Budget.category_id == shay.id, Budget.direction == "auto")
+    )).first() is None
+
+
 async def test_close_month_refuses_a_month_not_over(session, ctx):
     result = await REGISTRY["propose_close_month"].handler(session=session, ctx=ctx, month=app_today().isoformat())
     assert "error" in result

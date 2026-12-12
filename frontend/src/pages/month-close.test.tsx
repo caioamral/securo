@@ -33,8 +33,8 @@ const data: MonthClose = {
   ],
   ended_installments: [{ key: 'k1', description: 'Laptop', display_name: null, category_id: 'food', on_card: true, total_installments: 10, ended_on: '2026-11-10', monthly_amount: 150 }],
   budgets: [
-    { category_id: 'food', category_name: 'Groceries', category_icon: null, category_color: null, group_name: null, amount: '1000.00' as unknown as number, card_amount: '600.00' as unknown as number, last_amount: 1000, last_card_amount: 600, last_actual: 1300 },
-    { category_id: 'fun', category_name: 'Leisure', category_icon: null, category_color: null, group_name: null, amount: 500, card_amount: 200, last_amount: 500, last_card_amount: 200, last_actual: 300 },
+    { category_id: 'food', category_name: 'Groceries', category_icon: null, category_color: null, group_name: null, amount: '1000.00' as unknown as number, card_amount: '600.00' as unknown as number, last_amount: 1000, last_card_amount: 600, last_actual: 1300, direction: 'auto' },
+    { category_id: 'fun', category_name: 'Leisure', category_icon: null, category_color: null, group_name: null, amount: 500, card_amount: 200, last_amount: 500, last_card_amount: 200, last_actual: 300, direction: 'auto' },
   ],
   savings: {
     since: '2026-09-01',
@@ -92,8 +92,8 @@ describe('MonthClosePage', () => {
     const [month, payload] = api.budgets.close.mock.calls[0]
     expect(month).toBe('2026-11-01')
     expect(payload.budgets).toEqual([
-      { category_id: 'food', amount: 850, card_amount: 450 },
-      { category_id: 'fun', amount: 425, card_amount: 155 },
+      { category_id: 'food', direction: 'auto', amount: 850, card_amount: 450 },
+      { category_id: 'fun', direction: 'auto', amount: 425, card_amount: 155 },
     ])
     expect(payload.decisions).toEqual({
       subscriptions: [
@@ -129,6 +129,39 @@ describe('MonthClosePage', () => {
     const [, payload] = api.budgets.close.mock.calls[0]
     expect(payload.decisions.subscriptions).toEqual([
       { recurring_id: null, key: 'netflix:monthly', kind: 'dearer', action: 'cancel', description: 'NETFLIX.COM', monthly_amount: 44.9 },
+    ])
+  })
+
+  it('keeps each side of a category with money in and out apart', async () => {
+    const user = userEvent.setup()
+    api.budgets.closeData.mockResolvedValue({
+      ...data,
+      savings: { since: null, monthly: 0, accumulated: 0, items: [] },
+      ended_installments: [],
+      price_changes: [],
+      budgets: [
+        { category_id: 'shay', category_name: 'Shay', category_icon: null, category_color: null, group_name: null, amount: 900, card_amount: 0, last_amount: 900, last_card_amount: 0, last_actual: 800, direction: 'outflow' },
+        { category_id: 'shay', category_name: 'Shay', category_icon: null, category_color: null, group_name: null, amount: 600, card_amount: 0, last_amount: 600, last_card_amount: 0, last_actual: 600, direction: 'inflow' },
+      ],
+    })
+    renderWithProviders(<MonthClosePage />, { route: '/budgets/close/2026-11', path: '/budgets/close/:month' })
+
+    await screen.findByText('$1,900.00')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    const toPay = screen.getByLabelText('Shay · to pay from the accounts')
+    expect(toPay).toHaveValue('900')
+    expect(screen.getByLabelText('Shay · to receive from the accounts')).toHaveValue('600')
+    await user.clear(toPay)
+    await user.type(toPay, '700')
+    await user.click(screen.getByRole('button', { name: /Save the .* budget and close/ }))
+
+    await waitFor(() => expect(api.budgets.close).toHaveBeenCalled())
+    const [, payload] = api.budgets.close.mock.calls[0]
+    expect(payload.budgets).toEqual([
+      { category_id: 'shay', direction: 'outflow', amount: 700, card_amount: 0 },
+      { category_id: 'shay', direction: 'inflow', amount: 600, card_amount: 0 },
     ])
   })
 })
