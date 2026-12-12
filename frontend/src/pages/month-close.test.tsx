@@ -104,4 +104,31 @@ describe('MonthClosePage', () => {
       savings_found_monthly: 225,
     })
   })
+
+  it('sends a card subscription by its key, with no recurring transaction', async () => {
+    const user = userEvent.setup()
+    api.budgets.closeData.mockResolvedValue({
+      ...data,
+      savings: { since: null, monthly: 0, accumulated: 0, items: [] },
+      ended_installments: [],
+      price_changes: [
+        { recurring_id: null, key: 'netflix:monthly', description: 'NETFLIX.COM', category_id: 'fun', on_card: true, currency: 'USD', direction: 'up', previous_amount: 39.9, current_amount: 44.9, monthly_amount: 44.9, monthly_saving: null },
+      ],
+    })
+    renderWithProviders(<MonthClosePage />, { route: '/budgets/close/2026-11', path: '/budgets/close/:month' })
+
+    await screen.findByText('$1,900.00')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByText('NETFLIX.COM')).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: "I'll cancel" }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: /Save the .* budget and close/ }))
+
+    await waitFor(() => expect(api.budgets.close).toHaveBeenCalled())
+    const [, payload] = api.budgets.close.mock.calls[0]
+    expect(payload.decisions.subscriptions).toEqual([
+      { recurring_id: null, key: 'netflix:monthly', kind: 'dearer', action: 'cancel', description: 'NETFLIX.COM', monthly_amount: 44.9 },
+    ])
+  })
 })

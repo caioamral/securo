@@ -901,3 +901,48 @@ async def detect_card_recurring(
         installment_rows_left_out=installments_left_out,
         unconverted_currencies=sorted(unconverted),
     )
+
+
+async def subscription_charges(
+    session: AsyncSession, workspace_id: uuid.UUID, reference_date: date
+) -> list[tuple[CardRecurringItem, list[tuple[Transaction, Decimal]]]]:
+    """The subscriptions found on the cards as of ``reference_date``, each
+    with its charges in date order and their amounts in the workspace's
+    currency.
+
+    Left out: the ones whose charges are linked to a registered recurring
+    transaction, which the screens already read from the recurring
+    transaction itself, so a subscription is never counted twice."""
+    found = await detect_card_recurring(session, workspace_id, reference_date=reference_date)
+    items = [i for i in found.items if i.kind == CardRecurringKindEnum.SUBSCRIPTION and i.transaction_ids]
+    ids = {tx_id for i in items for tx_id in i.transaction_ids}
+    if not ids:
+        return []
+    rows = {
+        tx.id: tx
+        for tx in (
+            await session.execute(select(Transaction).options(without_payload()).where(Transaction.id.in_(ids)))
+        ).scalars()
+    }
+    out: list[tuple[CardRecurringItem, list[tuple[Transaction, Decimal]]]] = []
+    for item in items:
+        charges = [rows[t] for t in item.transaction_ids if t in rows]
+        if any(tx.recurring_transaction_id for tx in charges):
+            continue
+        priced: list[tuple[Transaction, Decimal]] = []
+        for tx in sorted(charges, key=lambda t: (t.date, t.created_at)):
+            if tx.type != "debit":
+                continue
+            value = await amount_in_currency(session, tx, found.currency)
+            if value is not None:
+                priced.append((tx, value))
+        if priced:
+            out.append((item, priced))
+    return out
+
+
+def subscription_name(item: CardRecurringItem) -> str:
+    """The name a subscription shows: the one the person gave it, else the
+    merchant it is charged under most."""
+    return item.display_name or (item.merchant_names[0] if item.merchant_names else item.brand)
+

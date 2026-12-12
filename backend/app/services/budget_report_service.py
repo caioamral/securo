@@ -46,7 +46,7 @@ from app.services.cash_plan_service import (
     moved as moved_rows,
     budget_history,
 )
-from app.services.card_recurring_service import refund_pairs
+from app.services.card_recurring_service import refund_pairs, subscription_charges, subscription_name
 from app.services.cashflow_forecast_service import _LIQUID_ACCOUNT_TYPES
 from app.services.loan_schedule import add_months
 
@@ -521,6 +521,9 @@ async def build_category_detail(
     if two_sided:
         pending = [item for item in pending if item.amount > 0]
     _guess(expected, transactions, pending)
+    if not two_sided or sign < 0:
+        expected += await _card_subscriptions_expected(session, workspace_id, category_id, first, following, today)
+        expected.sort(key=lambda item: (item.date, item.description))
 
     history: list[BudgetDetailMonth] = []
     for m in sorted(by_month):
@@ -550,6 +553,45 @@ async def build_category_detail(
         transactions=transactions,
         history=history,
     )
+
+
+async def _card_subscriptions_expected(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    category_id: uuid.UUID,
+    first: date,
+    following: date,
+    today: date,
+) -> list[BudgetDetailExpected]:
+    """The subscriptions found on the cards in the category, expected on the
+    day they are usually charged: ``done`` when a charge came in the month,
+    else ``late`` or ``upcoming``. Neither guessed nor linked: their charges
+    are found by the subscription itself, with no recurring transaction to
+    link them to. Registered ones are left out (`subscription_charges`)."""
+    out: list[BudgetDetailExpected] = []
+    for item, charges in await subscription_charges(session, workspace_id, today):
+        if item.category_id != category_id:
+            continue
+        in_month = [(tx, amount) for tx, amount in charges if first <= tx.date < following]
+        if not in_month:
+            started = charges[0][0].date.replace(day=1)
+            if not item.is_active or first < started or first > today.replace(day=1):
+                continue
+        last_day = (following - timedelta(days=1)).day
+        due = in_month[0][0].date if in_month else first.replace(day=min(charges[-1][0].date.day, last_day))
+        amount = sum((a for _, a in in_month), ZERO) if in_month else charges[-1][1]
+        out.append(
+            BudgetDetailExpected(
+                key=item.key,
+                description=subscription_name(item),
+                date=due,
+                amount=abs(amount).quantize(CENT),
+                on_card=True,
+                status="done" if in_month else ("late" if due < today else "upcoming"),
+                transaction_ids=[tx.id for tx, _ in in_month],
+            )
+        )
+    return out
 
 
 async def _pending(

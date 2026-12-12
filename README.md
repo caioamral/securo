@@ -100,6 +100,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-12 · [#129](https://github.com/caioamral/securo/pull/129) · Month close and Budget vs. actual: card subscriptions.** Subscriptions detected on a card now show in the month close when they got dearer or cheaper, and can be cancelled there by their key, with the saving checked the next month; the opened category of Budget vs. actual lists them under "Expected". None of this needs turning the subscription into a recurring transaction (ADR 0117).
+
 **2026-12-12 · [#128](https://github.com/caioamral/securo/pull/128) · Pull requests: só testes relevantes e tangentes.** Por tarefa, os agentes rodam só os testes do que mudou e os que mostram o mesmo número por outro caminho (relatórios, painel, MCP), e dizem quais. A suíte inteira fica para o CI e para a revisão diária na `main`.
 
 **2026-12-12 · [#127](https://github.com/caioamral/securo/pull/127) · Pull requests: label `skip`.** Quem abre uma pull request só de documentação passa a pôr o label `skip` nela. A revisão diária a ignora e ela não precisa de deploy.

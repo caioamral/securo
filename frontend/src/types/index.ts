@@ -3672,7 +3672,9 @@ export interface BudgetDetailGuess {
 }
 
 export interface BudgetDetailExpected {
-  recurring_id: string
+  /** Null for a subscription found on a card, named by `key` instead. */
+  recurring_id: string | null
+  key?: string | null
   description: string
   date: string
   amount: string
@@ -3814,7 +3816,9 @@ export interface MonthCloseDeviation {
 }
 
 export interface MonthClosePriceChange {
-  recurring_id: string
+  /** Null for a subscription found on a card, named by `key` instead. */
+  recurring_id: string | null
+  key?: string | null
   description: string
   category_id: string | null
   on_card: boolean
@@ -3852,7 +3856,8 @@ export interface MonthCloseBudgetRow {
 
 export interface MonthCloseDecisions {
   subscriptions: {
-    recurring_id: string
+    recurring_id: string | null
+    key?: string | null
     kind: 'dearer' | 'cheaper'
     action: 'keep' | 'cancel' | 'lower'
     description?: string | null

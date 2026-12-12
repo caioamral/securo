@@ -68,8 +68,11 @@ const ACHIEVED_KEY = {
 } as const
 
 /** A dearer subscription is kept unless marked; a cheaper one's budget follows its new price. */
+/** A price change's id: its recurring transaction, or a card subscription's key. */
+const changeId = (change: MonthClosePriceChange) => change.recurring_id ?? `card:${change.key}`
+
 function actionOf(change: MonthClosePriceChange, chosen: Record<string, SubscriptionAction>): SubscriptionAction {
-  return chosen[change.recurring_id] ?? (change.direction === 'down' ? 'lower' : 'keep')
+  return chosen[changeId(change)] ?? (change.direction === 'down' ? 'lower' : 'keep')
 }
 
 /** What a decision on a price change saves a month: the price cancelled, or the drop. */
@@ -185,6 +188,7 @@ export default function MonthClosePage() {
             const action = actionOf(c, subscriptions)
             return {
               recurring_id: c.recurring_id,
+              ...(c.recurring_id ? {} : { key: c.key }),
               kind: c.direction === 'down' ? ('cheaper' as const) : ('dearer' as const),
               action,
               description: c.description,
@@ -380,7 +384,7 @@ export default function MonthClosePage() {
             ) : (
               <ul className="divide-y divide-border">
                 {dearer.map((c) => (
-                  <li key={c.recurring_id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+                  <li key={changeId(c)} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{c.description}</p>
                       <p className="text-xs text-muted-foreground">
@@ -390,7 +394,7 @@ export default function MonthClosePage() {
                     <Choice
                       label={c.description}
                       value={actionOf(c, subscriptions)}
-                      onChange={(v) => setSubscriptions((s) => ({ ...s, [c.recurring_id]: v as SubscriptionAction }))}
+                      onChange={(v) => setSubscriptions((s) => ({ ...s, [changeId(c)]: v as SubscriptionAction }))}
                       options={[{ value: 'keep', label: t('monthClose.keep') }, { value: 'cancel', label: t('monthClose.willCancel') }]}
                     />
                   </li>
@@ -404,7 +408,7 @@ export default function MonthClosePage() {
               <p className="mb-3 text-xs text-muted-foreground">{t('monthClose.cheaperHint')}</p>
               <ul className="divide-y divide-border">
                 {cheaper.map((c) => (
-                  <li key={c.recurring_id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+                  <li key={changeId(c)} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{c.description}</p>
                       <p className="text-xs text-muted-foreground">
@@ -415,7 +419,7 @@ export default function MonthClosePage() {
                     <Choice
                       label={c.description}
                       value={actionOf(c, subscriptions)}
-                      onChange={(v) => setSubscriptions((s) => ({ ...s, [c.recurring_id]: v as SubscriptionAction }))}
+                      onChange={(v) => setSubscriptions((s) => ({ ...s, [changeId(c)]: v as SubscriptionAction }))}
                       options={[{ value: 'lower', label: t('monthClose.lowerBudget') }, { value: 'keep', label: t('monthClose.keepBudget') }]}
                     />
                   </li>

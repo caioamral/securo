@@ -35,9 +35,12 @@ class MonthCloseDeviation(BaseModel):
 
 class MonthClosePriceChange(BaseModel):
     """A recurring outflow whose price changed during the month: ``up`` when
-    it got dearer, ``down`` when it got cheaper."""
+    it got dearer, ``down`` when it got cheaper. Either a registered
+    recurring transaction (``recurring_id``) or a subscription found on a
+    card (``key``, the subscriptions list's own)."""
 
-    recurring_id: uuid.UUID
+    recurring_id: Optional[uuid.UUID] = None
+    key: Optional[str] = None
     description: str
     category_id: Optional[uuid.UUID] = None
     on_card: bool = False
@@ -83,14 +86,22 @@ class MonthCloseBudgetRow(BaseModel):
 
 class MonthCloseSubscriptionDecision(BaseModel):
     """A subscription whose price changed. Dearer: ``keep`` or ``cancel``;
-    cheaper: ``lower`` (the budget follows the new price) or ``keep``."""
+    cheaper: ``lower`` (the budget follows the new price) or ``keep``.
+    Names a registered recurring transaction or a card subscription's key."""
 
-    recurring_id: uuid.UUID
+    recurring_id: Optional[uuid.UUID] = None
+    key: Optional[str] = Field(default=None, max_length=300)
     kind: Literal["dearer", "cheaper"] = "dearer"
     action: Literal["keep", "cancel", "lower"]
     description: Optional[str] = Field(default=None, max_length=500)
     # What the decision saves a month: the price cancelled, or the price drop.
     monthly_amount: Optional[Decimal] = Field(default=None, ge=0, le=MAX_BUDGET_AMOUNT)
+
+    @model_validator(mode="after")
+    def _names_one(self):
+        if self.recurring_id is None and not self.key:
+            raise ValueError("a subscription decision names a recurring_id or a key")
+        return self
 
 
 class MonthCloseInstallmentDecision(BaseModel):

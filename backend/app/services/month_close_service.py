@@ -51,7 +51,12 @@ from app.services.installment_overview_service import (
     _installment,
     _purchase_groups,
 )
-from app.services.card_recurring_service import brand_key
+from app.services.card_recurring_service import (
+    PRICE_RISE_MIN_SHARE,
+    brand_key,
+    subscription_charges,
+    subscription_name,
+)
 from app.services.loan_schedule import add_months
 from app.services.recurring_detector_service import amount_in_currency
 from app.services.recurring_price_change_service import get_price_changes_between
@@ -88,6 +93,60 @@ async def pending_month(
 
 
 async def _price_changes(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    month: date,
+    currency: str,
+    unconverted: set[str],
+    today: date,
+) -> list[MonthClosePriceChange]:
+    """The recurring outflows whose price changed in the month: the
+    registered recurring transactions, and the subscriptions found on the
+    cards that are not registered, so the person need not register one to
+    see it got dearer."""
+    changes = await _registered_price_changes(session, workspace_id, month, currency, unconverted)
+    changes += await _card_price_changes(session, workspace_id, month, today)
+    changes.sort(key=lambda c: (c.direction != "up", -(c.monthly_amount or ZERO)))
+    return changes
+
+
+async def _card_price_changes(
+    session: AsyncSession, workspace_id: uuid.UUID, month: date, today: date
+) -> list[MonthClosePriceChange]:
+    """A card subscription whose last charge in the month costs other than
+    the last one before it. The amounts are already in the workspace's
+    currency."""
+    end = _last_day(month)
+    changes: list[MonthClosePriceChange] = []
+    for item, charges in await subscription_charges(session, workspace_id, min(end, today)):
+        if item.amount_varies:
+            continue  # a bill that changes every month has no price to change
+        before = [amount for tx, amount in charges if tx.date < month]
+        during = [amount for tx, amount in charges if month <= tx.date <= end]
+        if not before or not during:
+            continue
+        previous, current = before[-1], during[-1]
+        if abs(current - previous) <= current * PRICE_RISE_MIN_SHARE:
+            continue
+        down = current < previous
+        changes.append(
+            MonthClosePriceChange(
+                key=item.key,
+                description=subscription_name(item),
+                category_id=item.category_id,
+                on_card=True,
+                currency=item.currency,
+                direction="down" if down else "up",
+                previous_amount=previous.quantize(CENT),
+                current_amount=current.quantize(CENT),
+                monthly_amount=current.quantize(CENT),
+                monthly_saving=(previous - current).quantize(CENT) if down else None,
+            )
+        )
+    return changes
+
+
+async def _registered_price_changes(
     session: AsyncSession, workspace_id: uuid.UUID, month: date, currency: str, unconverted: set[str]
 ) -> list[MonthClosePriceChange]:
     events = [
@@ -195,7 +254,9 @@ def _months_between(earlier: date, later: date) -> int:
     return (later.year - earlier.year) * 12 + later.month - earlier.month
 
 
-async def _savings(session: AsyncSession, workspace_id: uuid.UUID, month: date) -> MonthCloseSavings:
+async def _savings(
+    session: AsyncSession, workspace_id: uuid.UUID, month: date, today: Optional[date] = None
+) -> MonthCloseSavings:
     """What the decisions of the months closed before ``month`` saved up to it.
 
     A decision taken when closing month M counts from M + 1 to ``month``. A
@@ -213,6 +274,8 @@ async def _savings(session: AsyncSession, workspace_id: uuid.UUID, month: date) 
     end = _last_day(month)
     items: list[MonthCloseAchievement] = []
     since: Optional[date] = None
+    # A cancelled card subscription is looked for among the cards' subscriptions, read once.
+    card_charges: Optional[dict[str, list[date]]] = None
     for record in records:
         if not record.decisions:
             continue
@@ -227,6 +290,21 @@ async def _savings(session: AsyncSession, workspace_id: uuid.UUID, month: date) 
                 found.append(MonthCloseAchievement(
                     kind="cheaper", description=sub.description or "", decided_in=record.month,
                     monthly_amount=sub.monthly_amount, accumulated=(sub.monthly_amount * months).quantize(CENT),
+                ))
+            elif sub.action == "cancel" and sub.recurring_id is None:
+                if card_charges is None:
+                    card_charges = {
+                        item.key: [tx.date for tx, _ in rows]
+                        for item, rows in await subscription_charges(session, workspace_id, min(end, today or app_today()))
+                    }
+                charges = [d for d in card_charges.get(sub.key or "", []) if start <= d <= end]
+                charged = {d.replace(day=1) for d in charges}
+                found.append(MonthCloseAchievement(
+                    kind="cancelled", description=sub.description or "", decided_in=record.month,
+                    monthly_amount=sub.monthly_amount,
+                    accumulated=(sub.monthly_amount * (months - len(charged))).quantize(CENT),
+                    held=month not in charged,
+                    last_charge=max(charges) if charges else None,
                 ))
             elif sub.action == "cancel":
                 charges = (
@@ -361,10 +439,10 @@ async def build_month_close(
         summary=summary,
         over=over[:OVER_SHOWN],
         under=under[:UNDER_SHOWN],
-        price_changes=await _price_changes(session, workspace_id, month, currency, unconverted),
+        price_changes=await _price_changes(session, workspace_id, month, currency, unconverted, today),
         ended_installments=await _ended_installments(session, workspace_id, month, currency, unconverted),
         budgets=rows,
-        savings=await _savings(session, workspace_id, month),
+        savings=await _savings(session, workspace_id, month, today),
         unconverted_currencies=sorted(unconverted | set(income.unconverted_currencies)),
     )
 
