@@ -354,3 +354,15 @@ async def test_editing_a_transaction_shows_on_the_dashboard_at_once(
 
     after_delete = (await client.get("/api/dashboard/summary", headers=auth_headers)).json()
     assert after_delete["monthly_expenses"] == pytest.approx(first["monthly_expenses"] - 25.50)
+
+
+def test_starting_with_the_cache_on_says_so_in_the_log(monkeypatch, caplog):
+    from sqlalchemy import event as sa_event
+
+    monkeypatch.setattr(view_cache, "_installed", False)
+    monkeypatch.setattr(sa_event, "listen", lambda *a, **k: None)  # leave the real sessions alone
+    with caplog.at_level("INFO", logger=view_cache.logger.name):
+        view_cache.install()
+        view_cache.install()  # a second call says nothing more
+
+    assert [r.getMessage() for r in caplog.records].count("view cache: on (answers kept until a commit changes the data)") == 1
