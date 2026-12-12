@@ -14,6 +14,8 @@ const api = vi.hoisted(() => ({
   budgets: { createBatch: vi.fn() },
   recurring: { cardDetected: vi.fn(), list: vi.fn(), incomeConsumption: vi.fn() },
   assets: { list: vi.fn(), create: vi.fn() },
+  accounts: { list: vi.fn() },
+  transactions: { list: vi.fn() },
   reports: { netWorth: vi.fn() },
 }))
 vi.mock('@/lib/api', () => api)
@@ -23,8 +25,9 @@ vi.mock('@/contexts/workspace-context', async () => {
   const { createContext } = await import('react')
   return { useWorkspace: () => ws, WorkspaceContext: createContext(null) }
 })
+const session = vi.hoisted(() => ({ demo: false }))
 vi.mock('@/contexts/auth-context', () => ({
-  useAuth: () => ({ user: { preferences: { currency_display: 'BRL', language: 'en' } } }),
+  useAuth: () => ({ user: { is_demo: session.demo, preferences: { currency_display: 'BRL', language: 'en' } } }),
 }))
 
 const PROGRESS: GettingStartedProgress = {
@@ -73,6 +76,8 @@ function renderAt(step: string) {
 beforeEach(() => {
   vi.clearAllMocks()
   ws.canWrite = true
+  session.demo = false
+  localStorage.clear()
   api.dashboard.gettingStarted.mockResolvedValue(PROGRESS)
   api.onboarding.trailUncategorized.mockResolvedValue(UNCATEGORIZED)
   api.onboarding.trailBudget.mockResolvedValue(BUDGET)
@@ -93,6 +98,8 @@ beforeEach(() => {
   api.recurring.list.mockResolvedValue([])
   api.recurring.incomeConsumption.mockResolvedValue({ savings: { rate: null, average_6: '0.16', months_6: 6, average_12: null, months_12: 0 } })
   api.assets.list.mockResolvedValue([])
+  api.accounts.list.mockResolvedValue([{ id: 'a1' }, { id: 'a2' }, { id: 'a3' }])
+  api.transactions.list.mockResolvedValue({ items: [], total: 187, page: 1, limit: 1 })
   api.reports.netWorth.mockResolvedValue({ summary: { primary_value: 240000 }, composition: [] })
 })
 
@@ -152,5 +159,36 @@ describe('OnboardingTrailPage', () => {
     renderAt('rules')
     await waitFor(() => expect(screen.queryByText('Active rules: 56')).not.toBeInTheDocument())
     expect(api.onboarding.trailUncategorized).not.toHaveBeenCalled()
+  })
+
+  describe('in the public demo (ADR 0112)', () => {
+    const reducedMotion = () => {
+      window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })) as never
+    }
+
+    it('plays the first step as a bank just connected, with the demo\'s own numbers', async () => {
+      session.demo = true
+      reducedMotion()
+      renderAt('transactions')
+
+      expect(await screen.findByText('Your transactions are in.')).toBeInTheDocument()
+      expect(await screen.findByText('3 accounts connected · 187 transactions imported')).toBeInTheDocument()
+    })
+
+    it('leaving the trail marks the tour as seen and writes nothing', async () => {
+      session.demo = true
+      reducedMotion()
+      renderAt('transactions')
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Do this later' }))
+      await waitFor(() => expect(localStorage.getItem('securo.demo.tour')).toBe('1'))
+      expect(api.onboarding.trailMark).not.toHaveBeenCalled()
+    })
+
+    it('leaves the real trail alone for a normal account', async () => {
+      renderAt('transactions')
+      expect(await screen.findByText('Your transactions are in.')).toBeInTheDocument()
+      expect(screen.queryByText(/accounts connected/)).not.toBeInTheDocument()
+    })
   })
 })

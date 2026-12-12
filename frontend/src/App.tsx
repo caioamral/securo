@@ -21,7 +21,6 @@ import { lazyWithPreload } from '@/lib/lazy-with-preload'
 const SetupPage = lazy(() => import('@/pages/setup'))
 const LoginPage = lazy(() => import('@/pages/login'))
 const DemoPage = lazy(() => import('@/pages/demo'))
-const DemoTourPage = lazy(() => import('@/pages/demo-tour'))
 const RegisterPage = lazy(() => import('@/pages/register'))
 const ForgotPasswordPage = lazy(() => import('@/pages/forgot-password'))
 const ResetPasswordPage = lazy(() => import('@/pages/reset-password'))
@@ -153,8 +152,6 @@ function App() {
                   <Route path="/categories" element={<ModuleRoute module="categories"><CategoriesPage /></ModuleRoute>} />
                   <Route path="/collections" element={<CollectionsPage />} />
                   <Route path="/comecar/:step?" element={<OnboardingTrailPage />} />
-                  {/* The demo's pretend first run, once per browser (ADR 0112). */}
-                  <Route path="/demo/tour" element={<DemoTourPage />} />
                   <Route path="/budgets" element={<ModuleRoute module="budgets"><BudgetsPage /></ModuleRoute>} />
                   <Route path="/budgets/close/:month" element={<ModuleRoute module="budgets"><MonthClosePage /></ModuleRoute>} />
                   <Route path="/goals" element={<ModuleRoute module="goals"><GoalsPage /></ModuleRoute>} />

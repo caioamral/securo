@@ -3813,7 +3813,8 @@
       "in": "A tranzakciói megérkeztek.",
       "inDesc": "Már átmentek a szabályokon. Nézze meg, mennyi lett kategorizálva.",
       "syncing": "Tranzakciók behozatala…",
-      "syncingDesc": "Az oldal továbblép, amint megérkeznek az elsők. Közben az országa szabályaival kategorizáljuk őket."
+      "syncingDesc": "Az oldal továbblép, amint megérkeznek az elsők. Közben az országa szabályaival kategorizáljuk őket.",
+      "pretendSummary": "{{accounts}} számla csatlakoztatva · {{n}} tranzakció importálva"
     },
     "rules": {
       "coverage": "a(z) {{total}} tranzakcióból kategorizálva",
@@ -6280,50 +6281,5 @@
     "bannerText": "az adatok kitaláltak. A módosításaidat csak te látod, és 24 órán belül törlődnek.",
     "restart": "Újrakezdés",
     "accountLabel": "Demó látogató"
-  },
-  "demoTour": {
-    "skip": "Bemutató kihagyása",
-    "finish": "Az app felfedezése",
-    "steps": {
-      "accounts": {
-        "short": "Számlák",
-        "title": "Számlák csatlakoztatása",
-        "desc": "Az első belépéskor összekapcsolod a bankot, és a számlák maguktól megjelennek. Ez csak bemutató, kitalált adatokkal."
-      },
-      "transactions": {
-        "short": "Tranzakciók",
-        "title": "Tranzakciók betöltése",
-        "desc": "Csatlakozás után a bank előzményei begépelés nélkül megérkeznek."
-      },
-      "categories": {
-        "short": "Kategóriák",
-        "title": "Automatikus besorolás",
-        "desc": "A szabályok besorolják, amit felismernek. A többi rád marad."
-      },
-      "assets": {
-        "short": "Eszközök",
-        "title": "Eszközeid mellette",
-        "desc": "A befektetések és ingatlanok a számlák mellé kerülnek, így a vagyonod egy helyen van."
-      }
-    },
-    "accounts": {
-      "connecting": "Kapcsolódás a bankhoz…",
-      "done": "{{n}} számla csatlakoztatva",
-      "connected": "Csatlakoztatva"
-    },
-    "transactions": {
-      "pulling": "Tranzakciók betöltése…",
-      "done": "tranzakció importálva a számláidról"
-    },
-    "categories": {
-      "sorting": "Besorolás… {{sorted}} kész",
-      "sorted": "A szabályok {{total}} tranzakcióból {{sorted}}-t soroltak be.",
-      "left": "{{n}} maradt kézi besorolásra.",
-      "review": "Megnézem"
-    },
-    "assets": {
-      "none": "Ebben a demóban nincsenek eszközök.",
-      "hint": "Később felveheted a sajátjaidat; ezek kitaláltak."
-    }
   }
 }

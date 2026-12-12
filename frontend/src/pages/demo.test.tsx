@@ -60,7 +60,7 @@ describe('DemoPage (ADR 0101)', () => {
     expect(api.start).toHaveBeenCalledTimes(1)
     expect(api.start).toHaveBeenCalledWith('pt-BR')
     expect(localStorage.getItem(DEMO_SESSION_KEY)).toBe('1')
-    expect(navigate).toHaveBeenCalledWith('/demo/tour', { replace: true })
+    expect(navigate).toHaveBeenCalledWith('/comecar/transactions', { replace: true })
   })
 
   it('skips the tour for a browser that has already seen it', async () => {

@@ -3813,7 +3813,8 @@
       "in": "Your transactions are in.",
       "inDesc": "They were already sorted by the rules. Next, see how much was categorized.",
       "syncing": "Bringing in your transactions…",
-      "syncingDesc": "This page moves on as soon as the first ones arrive. Meanwhile they are being categorized with the rules for your country."
+      "syncingDesc": "This page moves on as soon as the first ones arrive. Meanwhile they are being categorized with the rules for your country.",
+      "pretendSummary": "{{accounts}} accounts connected · {{n}} transactions imported"
     },
     "rules": {
       "coverage": "of {{total}} transactions categorized",
@@ -6280,50 +6281,5 @@
     "bannerText": "the data is fictional. What you change stays only with you and is erased in 24 hours.",
     "restart": "Start over",
     "accountLabel": "Demo visitor"
-  },
-  "demoTour": {
-    "skip": "Skip the tour",
-    "finish": "Explore the app",
-    "steps": {
-      "accounts": {
-        "short": "Accounts",
-        "title": "Connecting your accounts",
-        "desc": "On a first sign-in you connect your bank and the accounts show up on their own. This is only a demonstration, with fictional data."
-      },
-      "transactions": {
-        "short": "Transactions",
-        "title": "Pulling in the transactions",
-        "desc": "Once connected, the bank's history comes in without typing anything."
-      },
-      "categories": {
-        "short": "Categories",
-        "title": "Sorting them automatically",
-        "desc": "The rules file what they recognize. What they don't is left for you."
-      },
-      "assets": {
-        "short": "Assets",
-        "title": "Your assets alongside",
-        "desc": "Investments and property join the accounts, so your net worth is in one place."
-      }
-    },
-    "accounts": {
-      "connecting": "Connecting to the bank…",
-      "done": "{{n}} accounts connected",
-      "connected": "Connected"
-    },
-    "transactions": {
-      "pulling": "Pulling in the transactions…",
-      "done": "transactions imported from your accounts"
-    },
-    "categories": {
-      "sorting": "Sorting… {{sorted}} done",
-      "sorted": "The rules sorted {{sorted}} of {{total}} transactions.",
-      "left": "{{n}} are left for you to sort by hand.",
-      "review": "See them"
-    },
-    "assets": {
-      "none": "There are no assets in this demo.",
-      "hint": "You can add your own later; these are fictional."
-    }
   }
 }

@@ -3813,7 +3813,8 @@
       "in": "你的交易已导入。",
       "inDesc": "它们已经过规则处理。接下来看看有多少已分类。",
       "syncing": "正在导入你的交易…",
-      "syncingDesc": "第一批交易到达后本页会继续。在此期间，正在按你所在国家的规则进行分类。"
+      "syncingDesc": "第一批交易到达后本页会继续。在此期间，正在按你所在国家的规则进行分类。",
+      "pretendSummary": "已连接 {{accounts}} 个账户 · 已导入 {{n}} 笔交易"
     },
     "rules": {
       "coverage": "{{total}} 笔交易中已分类",
@@ -6280,50 +6281,5 @@
     "bannerText": "数据是虚构的。你的改动只对你可见，并会在 24 小时内清除。",
     "restart": "重新开始",
     "accountLabel": "演示访客"
-  },
-  "demoTour": {
-    "skip": "跳过导览",
-    "finish": "探索应用",
-    "steps": {
-      "accounts": {
-        "short": "账户",
-        "title": "正在连接你的账户",
-        "desc": "首次登录时，你连接银行，账户就会自动出现。这只是使用虚构数据的演示。"
-      },
-      "transactions": {
-        "short": "交易",
-        "title": "正在导入交易",
-        "desc": "连接后，银行的历史记录无需手动输入就会进来。"
-      },
-      "categories": {
-        "short": "分类",
-        "title": "自动分类",
-        "desc": "规则会归类它们能识别的交易，其余留给你。"
-      },
-      "assets": {
-        "short": "资产",
-        "title": "你的资产一并呈现",
-        "desc": "投资和房产与账户放在一起，你的净资产一目了然。"
-      }
-    },
-    "accounts": {
-      "connecting": "正在连接银行…",
-      "done": "已连接 {{n}} 个账户",
-      "connected": "已连接"
-    },
-    "transactions": {
-      "pulling": "正在导入交易…",
-      "done": "笔交易已从你的账户导入"
-    },
-    "categories": {
-      "sorting": "分类中… 已完成 {{sorted}}",
-      "sorted": "规则已为 {{total}} 笔交易中的 {{sorted}} 笔分类。",
-      "left": "还有 {{n}} 笔需要你手动分类。",
-      "review": "查看"
-    },
-    "assets": {
-      "none": "此演示中没有资产。",
-      "hint": "你之后可以添加自己的资产；这些是虚构的。"
-    }
   }
 }

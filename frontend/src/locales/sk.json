@@ -3979,7 +3979,8 @@
       "in": "Vaše transakcie sú tu.",
       "inDesc": "Už prešli pravidlami. Ďalej uvidíte, koľko sa ich zaradilo.",
       "syncing": "Načítavanie transakcií…",
-      "syncingDesc": "Stránka pokračuje, keď prídu prvé. Medzitým sa triedia podľa pravidiel vašej krajiny."
+      "syncingDesc": "Stránka pokračuje, keď prídu prvé. Medzitým sa triedia podľa pravidiel vašej krajiny.",
+      "pretendSummary": "Pripojených účtov: {{accounts}} · importovaných transakcií: {{n}}"
     },
     "rules": {
       "coverage": "z {{total}} transakcií zaradených",
@@ -6496,50 +6497,5 @@
     "bannerText": "údaje sú vymyslené. Vaše zmeny vidíte len vy a do 24 hodín sa vymažú.",
     "restart": "Začať odznova",
     "accountLabel": "Návštevník dema"
-  },
-  "demoTour": {
-    "skip": "Preskočiť prehliadku",
-    "finish": "Preskúmať aplikáciu",
-    "steps": {
-      "accounts": {
-        "short": "Účty",
-        "title": "Pripájanie účtov",
-        "desc": "Pri prvom prihlásení prepojíte banku a účty sa objavia samy. Toto je len ukážka s fiktívnymi údajmi."
-      },
-      "transactions": {
-        "short": "Transakcie",
-        "title": "Načítavanie transakcií",
-        "desc": "Po pripojení príde história z banky bez akéhokoľvek písania."
-      },
-      "categories": {
-        "short": "Kategórie",
-        "title": "Automatické triedenie",
-        "desc": "Pravidlá zaradia, čo spoznajú. Zvyšok ostane na vás."
-      },
-      "assets": {
-        "short": "Majetok",
-        "title": "Váš majetok vedľa",
-        "desc": "Investície a nehnuteľnosti sa pridajú k účtom a váš majetok je na jednom mieste."
-      }
-    },
-    "accounts": {
-      "connecting": "Pripájanie k banke…",
-      "done": "Pripojených účtov: {{n}}",
-      "connected": "Pripojené"
-    },
-    "transactions": {
-      "pulling": "Načítavanie transakcií…",
-      "done": "transakcií importovaných z vašich účtov"
-    },
-    "categories": {
-      "sorting": "Triedenie… hotovo {{sorted}}",
-      "sorted": "Pravidlá zaradili {{sorted}} z {{total}} transakcií.",
-      "left": "Ručne zostáva zaradiť: {{n}}.",
-      "review": "Zobraziť"
-    },
-    "assets": {
-      "none": "V tomto demo nie je žiadny majetok.",
-      "hint": "Vlastný pridáte neskôr; tieto sú fiktívne."
-    }
   }
 }

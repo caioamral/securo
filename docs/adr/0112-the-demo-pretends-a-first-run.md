@@ -10,18 +10,18 @@ A visitor of the public demo (ADR 0101) lands on a dashboard that is already ful
 
 ## Decision
 
-The first time a browser opens the demo it goes to `/demo/tour`, a page of four steps that follows the trail's order as if it were happening now, with the demo's own numbers: the accounts appearing one by one, the transactions counted up to the real total, the share the rules sorted against the few left for manual sorting (with a link to them), then the assets.
+The first time a browser opens the demo it goes to the real guided trail (`/comecar/transactions`, ADR 0104), with the same header, five steps and screens. Only the first step pretends: the bank "connects" (the trail's own syncing card for a few seconds), then the transactions are "in", with a line of the demo's own numbers (accounts and rows). The rest reads what the demo already holds: how many the rules sorted and the five left to sort (the rules step, with its groups), the suggested budget, the subscriptions, the assets and net worth.
 
-- It is the frontend alone: it reads accounts, transactions and assets through routes the demo already reaches, and writes nothing. The real trail (`/comecar`) and the first-run conversation are untouched; a normal account never sees the tour, and the page sends anyone who is not a demo visitor to the dashboard.
-- Once per browser: `localStorage` key `securo.demo.tour`, set when the tour ends, is skipped or its link to the pending rows is followed. A browser that has it goes straight to the dashboard, also after "Start over".
-- Under `prefers-reduced-motion` the animations are skipped and each step shows its end state.
-- The demo seed leaves five recent rows without a category (`demo_service.unsorted`), so "what was left" is true.
+- Frontend alone, in `onboarding-trail.tsx`: `pretend` is true for a demo visitor whose browser has no `securo.demo.tour` in `localStorage`. The steps before the current one show as done, whatever the demo's rows say. The trail for any other account is unchanged.
+- The key is set when the visitor finishes (the last step's button), or leaves with "Do this later"; leaving then writes no mark. A browser that has it goes straight to the dashboard from `/demo`, also after "Start over".
+- Under `prefers-reduced-motion` the first step shows its end state at once.
+- The demo seed leaves five recent rows without a category (`demo_service.unsorted`), so what the rules step says was left is true.
 
 ## Consequences
 
-- The tour pretends: the demo's data was seeded, not connected or imported, and the text says it is a demonstration.
+- The connection pretends: the demo's data was seeded, not connected or imported. The accounts and import options are not offered on the first step in the pretend run.
 - No table, column or route changes.
 
 ## Enforced by
 
-`backend/tests/test_demo.py` (five rows left uncategorized), `frontend/src/pages/demo-tour.test.tsx` (plays for a demo visitor, leaves when seen or not a demo), `frontend/src/pages/demo.test.tsx` (goes to the tour, or the dashboard when seen).
+`backend/tests/test_demo.py` (five rows left uncategorized), `frontend/src/pages/onboarding-trail.test.tsx` (the pretend first step with the demo's numbers, leaving marks the tour as seen and writes nothing, a normal account unchanged), `frontend/src/pages/demo.test.tsx` (goes to the trail, or the dashboard when seen).

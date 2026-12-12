@@ -3828,7 +3828,8 @@
       "in": "Vos transactions sont là.",
       "inDesc": "Elles sont déjà passées par les règles. Voyez ensuite combien ont été catégorisées.",
       "syncing": "Import de vos transactions…",
-      "syncingDesc": "Cette page avance dès que les premières arrivent. En attendant, elles sont catégorisées avec les règles de votre pays."
+      "syncingDesc": "Cette page avance dès que les premières arrivent. En attendant, elles sont catégorisées avec les règles de votre pays.",
+      "pretendSummary": "{{accounts}} comptes connectés · {{n}} transactions importées"
     },
     "rules": {
       "coverage": "des {{total}} transactions catégorisées",
@@ -6306,50 +6307,5 @@
     "bannerText": "les données sont fictives. Vos modifications ne sont visibles que par vous et sont effacées sous 24 heures.",
     "restart": "Recommencer",
     "accountLabel": "Visiteur de la démo"
-  },
-  "demoTour": {
-    "skip": "Passer la visite",
-    "finish": "Explorer l'app",
-    "steps": {
-      "accounts": {
-        "short": "Comptes",
-        "title": "Connexion de vos comptes",
-        "desc": "À la première connexion, vous reliez votre banque et les comptes apparaissent tout seuls. Ceci n'est qu'une démonstration, avec des données fictives."
-      },
-      "transactions": {
-        "short": "Transactions",
-        "title": "Import des transactions",
-        "desc": "Une fois connecté, l'historique de la banque arrive sans rien saisir."
-      },
-      "categories": {
-        "short": "Catégories",
-        "title": "Classement automatique",
-        "desc": "Les règles classent ce qu'elles reconnaissent. Le reste vous revient."
-      },
-      "assets": {
-        "short": "Actifs",
-        "title": "Vos actifs à côté",
-        "desc": "Placements et biens rejoignent les comptes : votre patrimoine est au même endroit."
-      }
-    },
-    "accounts": {
-      "connecting": "Connexion à la banque…",
-      "done": "{{n}} comptes connectés",
-      "connected": "Connecté"
-    },
-    "transactions": {
-      "pulling": "Import des transactions…",
-      "done": "transactions importées de vos comptes"
-    },
-    "categories": {
-      "sorting": "Classement… {{sorted}} faites",
-      "sorted": "Les règles ont classé {{sorted}} transactions sur {{total}}.",
-      "left": "Il en reste {{n}} à classer à la main.",
-      "review": "Les voir"
-    },
-    "assets": {
-      "none": "Aucun actif dans cette démo.",
-      "hint": "Vous pourrez ajouter les vôtres plus tard ; ceux-ci sont fictifs."
-    }
   }
 }
