@@ -104,6 +104,11 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     tx(card, "2026-04-02", "Compra antes do fechamento", "150.00", "debit", "shopping")
     tx(card, "2026-04-04", "Compra depois do fechamento", "75.30", "debit", "shopping")
     tx(card, "2026-04-15", "Compra uncategorized", "33.33", "debit")
+    # A subscription on the card, never registered as recurring, dearer from March.
+    for when, price in (("2025-10-17", "39.90"), ("2025-11-17", "39.90"), ("2025-12-17", "39.90"),
+                        ("2026-01-17", "39.90"), ("2026-02-17", "39.90"), ("2026-03-17", "44.90"),
+                        ("2026-04-17", "44.90")):
+        tx(card, when, "NETFLIX.COM", price, "debit", "subscriptions", source="sync")
     session.add_all(rows)
 
     for key, amount in (("groceries", "500.00"), ("food", "300.00")):

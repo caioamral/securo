@@ -68,8 +68,9 @@ async def get_budget_report(
 @tool(
     name="get_budget_category_detail",
     description=(
-        "One category of the budget report opened: where its budget came from, the recurring transactions it "
-        "expected and whether they arrived, the transactions behind the actual, and the months before. For a "
+        "One category of the budget report opened: where its budget came from, the recurring transactions and "
+        "the subscriptions found on the cards it expected and whether they arrived (a card subscription has no "
+        "recurring_id, a `key` instead), the transactions behind the actual, and the months before. For a "
         "category that keeps money in and out apart, pass direction."
     ),
     parameters={
@@ -257,7 +258,8 @@ async def get_budget_rollover_summary(*, session: AsyncSession, ctx: CallContext
 @tool(
     name="get_month_close",
     description=(
-        "Closing a month: how it went, what changed in it (price changes, installments that ended, savings) "
+        "Closing a month: how it went, what changed in it (price changes of recurring transactions and of the "
+        "subscriptions found on the cards, these with a `key` and no recurring_id; installments that ended; savings) "
         "and the proposed budget for the next month. Without `month` it says which month is waiting to be "
         "closed, if any. Read only: it does not close the month."
     ),
