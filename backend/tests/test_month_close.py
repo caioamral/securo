@@ -268,3 +268,118 @@ async def test_the_decisions_of_earlier_closings_add_up_and_a_cancelled_one_that
     assert savings.accumulated == Decimal("365.00")
     # The month that took the decisions does not count them as achieved.
     assert (await build_month_close(session, ws.id, OCT, reference_date=NOV)).savings.items == []
+
+
+def _side(user_id, ws, category, amount, direction, month=OCT, card="0"):
+    budget = _budget(user_id, ws, category, amount, month=month, card=card)
+    budget.direction = direction
+    return budget
+
+
+async def _two_sided(session):
+    """Someone's purchases paid for and her payments back, kept apart
+    (ADR 0107), next to an ordinary category and an income one."""
+    user_id, ws, checking, _, _ = await _workspace(session)
+    shay, food, salary = (_category(user_id, ws, n) for n in ("Shay", "Mercado", "Salário"))
+    shay.separate_directions = True
+    session.add_all([shay, food, salary])
+    session.add_all([
+        _side(user_id, ws, shay, "900.00", "outflow"),
+        _side(user_id, ws, shay, "600.00", "inflow"),
+        _budget(user_id, ws, food, "1000.00", month=OCT),
+        _budget(user_id, ws, salary, "5000.00", month=OCT),
+    ])
+    session.add(_tx(user_id, ws, checking, "CLINICA", "850.00", date(2026, 10, 8), category_id=shay.id))
+    session.add(_tx(user_id, ws, checking, "PIX SHAY", "550.00", date(2026, 10, 12), type="credit", category_id=shay.id))
+    session.add(_tx(user_id, ws, checking, "SUPER", "950.00", date(2026, 10, 9), category_id=food.id))
+    session.add(_tx(user_id, ws, checking, "SALARIO", "5000.00", date(2026, 10, 1), type="credit", category_id=salary.id))
+    await session.commit()
+    return user_id, ws, shay, food, salary
+
+
+@pytest.mark.asyncio
+async def test_a_category_with_separate_directions_has_a_row_per_side(session):
+    _, ws, shay, food, _ = await _two_sided(session)
+
+    result = await build_month_close(session, ws.id, OCT, reference_date=NOV)
+
+    rows = {(r.category_name, r.direction): r for r in result.budgets}
+    # The income category stays out, as before; the two-sided one shows both sides.
+    assert set(rows) == {("Shay", "outflow"), ("Shay", "inflow"), ("Mercado", "auto")}
+    paid, received = rows[("Shay", "outflow")], rows[("Shay", "inflow")]
+    assert (paid.amount, paid.last_amount, paid.last_actual) == (
+        Decimal("900.00"), Decimal("900.00"), Decimal("850.00")
+    )
+    assert (received.amount, received.last_amount, received.last_actual) == (
+        Decimal("600.00"), Decimal("600.00"), Decimal("550.00")
+    )
+    assert rows[("Mercado", "auto")].last_actual == Decimal("950.00")
+    # The category's rows stay together, what it pays first.
+    shay_rows = [r.direction for r in result.budgets if r.category_id == shay.id]
+    assert shay_rows == ["outflow", "inflow"]
+
+
+@pytest.mark.asyncio
+async def test_closing_writes_each_side_of_a_category_with_separate_directions(session):
+    user_id, ws, shay, food, _ = await _two_sided(session)
+    request = MonthCloseRequest(budgets=[
+        {"category_id": shay.id, "direction": "outflow", "amount": "700.00"},
+        {"category_id": shay.id, "direction": "inflow", "amount": "600.00"},  # unchanged
+        {"category_id": food.id, "amount": "900.00"},
+    ])
+
+    await close_month(session, ws.id, user_id, OCT, request, reference_date=NOV)
+
+    overrides = (await session.execute(
+        select(Budget).where(Budget.workspace_id == ws.id, Budget.is_recurring.is_(False))
+    )).scalars().all()
+    assert {(b.category_id, b.direction, b.amount) for b in overrides} == {
+        (shay.id, "outflow", Decimal("700.00")),
+        (food.id, "auto", Decimal("900.00")),
+    }
+    november = await budget_service.resolved_budgets_by_side(session, ws.id, date(2026, 11, 1))
+    assert november[(str(shay.id), "outflow")].amount == Decimal("700.00")
+    assert november[(str(shay.id), "inflow")].amount == Decimal("600.00")
+    assert (str(shay.id), "auto") not in november
+    closed = await build_month_close(session, ws.id, OCT, reference_date=NOV)
+    rows = {(r.category_name, r.direction): r.amount for r in closed.budgets}
+    assert rows[("Shay", "outflow")] == Decimal("700.00")
+
+    # Closing again changes that side's override, never the other side's.
+    request.budgets[0].amount = Decimal("650.00")
+    await close_month(session, ws.id, user_id, OCT, request, reference_date=NOV)
+    sides = (await session.execute(
+        select(Budget.direction, Budget.amount).where(Budget.category_id == shay.id, Budget.is_recurring.is_(False))
+    )).all()
+    assert sides == [("outflow", Decimal("650.00"))]
+
+
+@pytest.mark.asyncio
+async def test_closing_refuses_a_side_the_category_does_not_keep(session):
+    user_id, ws, shay, food, _ = await _two_sided(session)
+    for budgets in (
+        [{"category_id": shay.id, "amount": "700.00"}],  # no side for a two-sided category
+        [{"category_id": food.id, "direction": "outflow", "amount": "700.00"}],  # a side for a one-sided one
+        [
+            {"category_id": shay.id, "direction": "outflow", "amount": "700.00"},
+            {"category_id": shay.id, "direction": "outflow", "amount": "500.00"},
+        ],
+    ):
+        with pytest.raises(ValueError):
+            await close_month(session, ws.id, user_id, OCT, MonthCloseRequest(budgets=budgets), reference_date=NOV)
+    written = (await session.execute(
+        select(Budget).where(Budget.workspace_id == ws.id, Budget.is_recurring.is_(False))
+    )).scalars().all()
+    assert written == []
+    assert (await session.execute(select(MonthClose).where(MonthClose.workspace_id == ws.id))).first() is None
+
+
+@pytest.mark.asyncio
+async def test_a_month_budgeted_only_on_separate_sides_is_pending(session):
+    user_id, ws, _, _, _ = await _workspace(session)
+    shay = _category(user_id, ws, "Shay")
+    shay.separate_directions = True
+    session.add(shay)
+    session.add(_side(user_id, ws, shay, "900.00", "outflow"))
+    await session.commit()
+    assert (await pending_month(session, ws.id, reference_date=NOV)).month == OCT

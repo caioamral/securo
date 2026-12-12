@@ -205,7 +205,9 @@ async def propose_move_to_next_bill(
     + (
         "Build a preview for closing a month that is over (the Month close screen): it writes the next "
         "month's budget and records the month as closed. `budgets` lists the categories whose next-month "
-        "limit should change (`amount`, and `card_amount` for the part paid on the card); left out, the "
+        "limit should change (`amount`, and `card_amount` for the part paid on the card); a category with "
+        "separate directions (get_month_close shows a row per side) takes one item per side, with `direction` "
+        "`inflow` (to receive) or `outflow` (to pay); any other category takes `auto` (the default). Left out, the "
         "next month's budget stays as get_month_close shows it and the month is only marked closed. The "
         "preview lists each change with the current and the new limit. Subscription and installment "
         "decisions (cancel, keep) are not made here: use propose_cancel_recurring_transaction for those. "
@@ -222,6 +224,7 @@ async def propose_move_to_next_bill(
                     "type": "object",
                     "properties": {
                         "category_id": {"type": "string", "format": "uuid"},
+                        "direction": {"type": "string", "enum": ["auto", "inflow", "outflow"], "default": "auto"},
                         "amount": {"type": "number", "minimum": 0},
                         "card_amount": {"type": "number", "minimum": 0, "default": 0},
                     },
@@ -254,6 +257,7 @@ async def propose_close_month(
         items = [
             MonthCloseBudgetItem(
                 category_id=uuid.UUID(str(b["category_id"])),
+                direction=b.get("direction") or "auto",
                 amount=Decimal(str(b["amount"])),
                 card_amount=Decimal(str(b.get("card_amount") or 0)),
             )
@@ -265,10 +269,10 @@ async def propose_close_month(
     current = await month_close_service.build_month_close(session, ws_id, target)
     if not current.closable:
         return {"error": "only a month that is over can be closed"}
-    rows = {row.category_id: row for row in current.budgets}
+    rows = {(row.category_id, row.direction): row for row in current.budgets}
     changes = []
     for item in items:
-        row = rows.get(item.category_id)
+        row = rows.get((item.category_id, item.direction))
         before = (row.amount, row.card_amount) if row else (Decimal("0"), Decimal("0"))
         if before == (item.amount, item.card_amount):
             continue
@@ -276,6 +280,7 @@ async def propose_close_month(
             {
                 "category_id": str(item.category_id),
                 "category_name": row.category_name if row else None,
+                "direction": item.direction,
                 "current_amount": num(before[0]),
                 "current_card_amount": num(before[1]),
                 "new_amount": num(item.amount),

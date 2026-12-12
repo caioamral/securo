@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.budget import MAX_BUDGET_AMOUNT
 
+BudgetDirection = Literal["auto", "inflow", "outflow"]
+
 
 class MonthCloseSummary(BaseModel):
     """The month in four numbers: the budget's spending, what was spent in the
@@ -77,6 +79,10 @@ class MonthCloseBudgetRow(BaseModel):
     category_icon: Optional[str] = None
     category_color: Optional[str] = None
     group_name: Optional[str] = None
+    # The side of the budget (ADR 0107): ``auto`` follows the category's
+    # side; a category with separate directions has a row per side,
+    # ``inflow`` (to receive) and ``outflow`` (to pay).
+    direction: BudgetDirection = "auto"
     amount: Decimal = Decimal("0")
     card_amount: Decimal = Decimal("0")
     last_amount: Optional[Decimal] = None
@@ -174,6 +180,9 @@ class MonthClosePending(BaseModel):
 
 class MonthCloseBudgetItem(BaseModel):
     category_id: uuid.UUID
+    # ``auto`` for a category that follows its side; ``inflow`` or
+    # ``outflow`` for one with separate directions (ADR 0107).
+    direction: BudgetDirection = "auto"
     amount: Decimal = Field(ge=0, le=MAX_BUDGET_AMOUNT)
     card_amount: Decimal = Field(default=Decimal("0"), ge=0, le=MAX_BUDGET_AMOUNT)
 

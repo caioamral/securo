@@ -260,7 +260,8 @@ async def get_budget_rollover_summary(*, session: AsyncSession, ctx: CallContext
     description=(
         "Closing a month: how it went, what changed in it (price changes of recurring transactions and of the "
         "subscriptions found on the cards, these with a `key` and no recurring_id; installments that ended; savings) "
-        "and the proposed budget for the next month. Without `month` it says which month is waiting to be "
+        "and the proposed budget for the next month (a row per side, `direction` `inflow` or `outflow`, for a "
+        "category with separate directions; `auto` for any other). Without `month` it says which month is waiting to be "
         "closed, if any. Read only: it does not close the month."
     ),
     parameters={"type": "object", "properties": {"month": _MONTH}, "additionalProperties": False},

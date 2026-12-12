@@ -29,6 +29,7 @@ from app.models.workspace import Workspace
 from app.schemas.forecast import FlowDirectionEnum
 from app.schemas.month_close import (
     MonthCloseAchievement,
+    MonthCloseBudgetItem,
     MonthCloseBudgetRow,
     MonthCloseDecisions,
     MonthCloseDeviation,
@@ -86,7 +87,7 @@ async def pending_month(
     )
     if closed is not None:
         return MonthClosePending()
-    budgets = await budget_service.resolved_budgets(session, workspace_id, last)
+    budgets = await budget_service.resolved_budgets_by_side(session, workspace_id, last)
     if not any(b.amount > 0 for b in budgets.values()):
         return MonthClosePending()
     return MonthClosePending(month=last)
@@ -357,7 +358,6 @@ async def build_month_close(
     report = await build_budget_report(session, workspace_id, month=month, reference_date=today)
     shown = report.months[-1]
     outflow = [line for line in shown.lines if line.direction == FlowDirectionEnum.OUTFLOW]
-    income_lines = {line.category_id for line in shown.lines if line.direction == FlowDirectionEnum.INFLOW}
 
     income = await build_income_consumption(session, workspace_id, month=month, reference_date=today)
     this_month = next((m for m in income.months if m.month == month), None)
@@ -385,11 +385,26 @@ async def build_month_close(
     over = sorted((d for d in deviations if d.difference > 0), key=lambda d: -d.difference)
     under = sorted((d for d in deviations if d.difference < 0), key=lambda d: d.difference)
 
-    # The next month's budget: every category budgeted in either month.
-    last_budgets = await budget_service.resolved_budgets(session, workspace_id, month)
-    next_budgets = await budget_service.resolved_budgets(session, workspace_id, next_month)
-    ids = {uuid.UUID(k) for k in last_budgets} | {uuid.UUID(k) for k in next_budgets}
-    actual_by_category = {line.category_id: line.actual for line in outflow}
+    # The next month's budget: every category budgeted in either month, a
+    # row per side for a category with separate directions (ADR 0107).
+    last_budgets = await budget_service.resolved_budgets_by_side(session, workspace_id, month)
+    next_budgets = await budget_service.resolved_budgets_by_side(session, workspace_id, next_month)
+    sides_budgeted = set(last_budgets) | set(next_budgets)
+    ids = {uuid.UUID(category_id) for category_id, _ in sides_budgeted}
+    actual_by_side: dict[tuple[uuid.UUID, str], Decimal] = {}
+    for line in shown.lines:
+        if line.separate_directions:
+            side = "inflow" if line.direction == FlowDirectionEnum.INFLOW else "outflow"
+        elif line.direction == FlowDirectionEnum.OUTFLOW:
+            side = "auto"
+        else:
+            continue
+        actual_by_side[(line.category_id, side)] = line.actual
+    income_lines = {
+        line.category_id
+        for line in shown.lines
+        if line.direction == FlowDirectionEnum.INFLOW and not line.separate_directions
+    }
     rows: list[MonthCloseBudgetRow] = []
     if ids:
         categories = (
@@ -400,25 +415,42 @@ async def build_month_close(
             )
         ).all()
         for category, group_name in categories:
-            if category.id in income_lines:
+            if category.separate_directions:
+                sides: tuple[str, ...] = ("outflow", "inflow")
+            elif category.id in income_lines:
                 continue
-            nxt = next_budgets.get(str(category.id))
-            last = last_budgets.get(str(category.id))
-            rows.append(
-                MonthCloseBudgetRow(
-                    category_id=category.id,
-                    category_name=category.name,
-                    category_icon=category.icon,
-                    category_color=category.color,
-                    group_name=group_name,
-                    amount=nxt.amount if nxt else ZERO,
-                    card_amount=nxt.card_amount if nxt else ZERO,
-                    last_amount=last.amount if last else None,
-                    last_card_amount=last.card_amount if last else ZERO,
-                    last_actual=actual_by_category.get(category.id, ZERO),
+            else:
+                sides = ("auto",)
+            for side in sides:
+                key = (str(category.id), side)
+                if key not in sides_budgeted:
+                    continue  # a side never budgeted, or one left from before the switch
+                nxt = next_budgets.get(key)
+                last = last_budgets.get(key)
+                rows.append(
+                    MonthCloseBudgetRow(
+                        category_id=category.id,
+                        category_name=category.name,
+                        category_icon=category.icon,
+                        category_color=category.color,
+                        group_name=group_name,
+                        direction=side,
+                        amount=nxt.amount if nxt else ZERO,
+                        card_amount=nxt.card_amount if nxt else ZERO,
+                        last_amount=last.amount if last else None,
+                        last_card_amount=last.card_amount if last else ZERO,
+                        last_actual=actual_by_side.get((category.id, side), ZERO),
+                    )
                 )
-            )
-    rows.sort(key=lambda r: (r.group_name or "￿", -r.amount, r.category_name))
+    # A category's rows stay together, its spending side first.
+    category_amount: dict[uuid.UUID, Decimal] = defaultdict(lambda: ZERO)
+    for r in rows:
+        category_amount[r.category_id] = max(category_amount[r.category_id], r.amount)
+    rows.sort(
+        key=lambda r: (
+            r.group_name or "￿", -category_amount[r.category_id], r.category_name, r.direction == "inflow"
+        )
+    )
 
     record = await session.scalar(
         select(MonthClose).where(MonthClose.workspace_id == workspace_id, MonthClose.month == month)
@@ -463,20 +495,27 @@ async def close_month(
         raise MonthNotClosable("Only a month that is over can be closed")
     next_month = add_months(month, 1)
 
-    wanted = {item.category_id: item for item in data.budgets}
+    wanted: dict[tuple[uuid.UUID, str], MonthCloseBudgetItem] = {}
+    for item in data.budgets:
+        key = (item.category_id, item.direction)
+        if key in wanted:
+            raise ValueError("Each category and side can be budgeted only once")
+        wanted[key] = item
     if wanted:
-        known = set(
-            (
-                await session.execute(
-                    select(Category.id).where(Category.workspace_id == workspace_id, Category.id.in_(wanted))
-                )
-            ).scalars()
+        found = await session.execute(
+            select(Category.id, Category.separate_directions).where(
+                Category.workspace_id == workspace_id,
+                Category.id.in_({category_id for category_id, _ in wanted}),
+            )
         )
-        if known != set(wanted):
+        separate: dict[uuid.UUID, bool] = {category_id: two_sided for category_id, two_sided in found.all()}
+        if set(separate) != {category_id for category_id, _ in wanted}:
             raise ValueError("Category not found")
+        for category_id, direction in wanted:
+            budget_service.check_direction(separate[category_id], direction)
 
-    resolved = await budget_service.resolved_budgets(session, workspace_id, next_month)
-    overrides: dict[uuid.UUID, list[Budget]] = defaultdict(list)
+    resolved = await budget_service.resolved_budgets_by_side(session, workspace_id, next_month)
+    overrides: dict[tuple[uuid.UUID, str], list[Budget]] = defaultdict(list)
     for b in (
         await session.execute(
             select(Budget).where(
@@ -486,19 +525,19 @@ async def close_month(
             )
         )
     ).scalars():
-        overrides[b.category_id].append(b)
+        overrides[(b.category_id, b.direction or "auto")].append(b)
 
     currency = await budget_service._primary_currency(session, user_id)
-    for category_id, item in wanted.items():
+    for (category_id, direction), item in wanted.items():
         amount = item.amount.quantize(CENT)
         card = item.card_amount.quantize(CENT)
-        current = resolved.get(str(category_id))
+        current = resolved.get((str(category_id), direction))
         if current is not None and (current.amount, current.card_amount) == (amount, card):
             continue
         if current is None and amount == 0:
             continue
-        if overrides.get(category_id):
-            for override in overrides[category_id]:
+        if overrides.get((category_id, direction)):
+            for override in overrides[(category_id, direction)]:
                 override.amount = amount
                 override.card_amount = card
         else:
@@ -512,6 +551,7 @@ async def close_month(
                     currency=current.currency if current is not None and current.currency else currency,
                     month=next_month,
                     is_recurring=False,
+                    direction=direction,
                 )
             )
 

@@ -81,6 +81,11 @@ function savedBy(change: MonthClosePriceChange, action: SubscriptionAction): num
   return action === 'cancel' ? n(change.monthly_amount) : 0
 }
 
+/** A row's key: the category, and its side when it keeps money in and out apart (ADR 0107). */
+function rowKey(row: Pick<MonthCloseBudgetRow, 'category_id' | 'direction'>): string {
+  return row.direction === 'auto' ? row.category_id : `${row.category_id}:${row.direction}`
+}
+
 /**
  * The next month's budget as the closing decisions leave it: each category
  * at what it resolves to, less the subscriptions to cancel, the price drop
@@ -94,11 +99,15 @@ function planFrom(
 ): Plan {
   const plan: Plan = {}
   for (const row of data.budgets) {
-    plan[row.category_id] = { accounts: round(n(row.amount) - n(row.card_amount)), card: n(row.card_amount) }
+    plan[rowKey(row)] = { accounts: round(n(row.amount) - n(row.card_amount)), card: n(row.card_amount) }
   }
+  // What a subscription or an installment frees comes off what the category
+  // pays: its own row, or its spending side when it keeps them apart.
   const take = (categoryId: string | null, side: Side, amount: number) => {
-    if (!categoryId || !plan[categoryId]) return
-    plan[categoryId][side] = round(Math.max(0, plan[categoryId][side] - amount))
+    if (!categoryId) return
+    const key = plan[categoryId] ? categoryId : `${categoryId}:outflow`
+    if (!plan[key]) return
+    plan[key][side] = round(Math.max(0, plan[key][side] - amount))
   }
   for (const change of data.price_changes) {
     const side = change.on_card ? 'card' : 'accounts'
@@ -146,7 +155,7 @@ export default function MonthClosePage() {
   const name = valid ? monthLabel(monthParam, locale) : ''
   const nextName = data ? monthLabel(data.next_month.slice(0, 7), locale) : ''
 
-  const rowsById = new Map((data?.budgets ?? []).map((r) => [r.category_id, r]))
+  const rowsById = new Map((data?.budgets ?? []).map((r) => [rowKey(r), r]))
   const categoryById = new Map((categoryList ?? []).map((c) => [c.id, c]))
   const rows: MonthCloseBudgetRow[] = Object.keys(plan).map((id) => rowsById.get(id) ?? {
     category_id: id,
@@ -154,6 +163,7 @@ export default function MonthClosePage() {
     category_icon: categoryById.get(id)?.icon ?? null,
     category_color: categoryById.get(id)?.color ?? null,
     group_name: null,
+    direction: 'auto',
     amount: 0,
     card_amount: 0,
     last_amount: null,
@@ -166,8 +176,11 @@ export default function MonthClosePage() {
     if (typed !== undefined) return parseAmountInput(typed, locale) ?? NaN
     return plan[id]?.[side] ?? 0
   }
-  const invalid = rows.some((r) => (['accounts', 'card'] as Side[]).some((s) => !(valueOf(r.category_id, s) >= 0)))
-  const total = rows.reduce((sum, r) => sum + (valueOf(r.category_id, 'accounts') || 0) + (valueOf(r.category_id, 'card') || 0), 0)
+  const invalid = rows.some((r) => (['accounts', 'card'] as Side[]).some((s) => !(valueOf(rowKey(r), s) >= 0)))
+  // What the next month plans to spend: money to receive is not added in.
+  const total = rows
+    .filter((r) => r.direction !== 'inflow')
+    .reduce((sum, r) => sum + (valueOf(rowKey(r), 'accounts') || 0) + (valueOf(rowKey(r), 'card') || 0), 0)
 
   const savingsFound = data
     ? round(
@@ -180,8 +193,13 @@ export default function MonthClosePage() {
     mutationFn: () =>
       budgetsApi.close(monthStart, {
         budgets: rows.map((r) => {
-          const card = round(valueOf(r.category_id, 'card'))
-          return { category_id: r.category_id, amount: round(valueOf(r.category_id, 'accounts') + card), card_amount: card }
+          const card = round(valueOf(rowKey(r), 'card'))
+          return {
+            category_id: r.category_id,
+            direction: r.direction,
+            amount: round(valueOf(rowKey(r), 'accounts') + card),
+            card_amount: card,
+          }
         }),
         decisions: {
           subscriptions: data!.price_changes.map((c) => {
@@ -473,19 +491,29 @@ export default function MonthClosePage() {
             ) : (
               <ul className="divide-y divide-border">
                 {rows.map((r) => {
-                  const base = rowsById.get(r.category_id)
+                  const key = rowKey(r)
+                  const base = rowsById.get(key)
+                  const sideLabel = r.direction === 'auto' ? null : t(r.direction === 'inflow' ? 'budgets.sideInflow' : 'budgets.sideOutflow')
+                  const rowLabel = sideLabel ? `${r.category_name} · ${sideLabel}` : r.category_name
                   return (
-                    <li key={r.category_id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
+                    <li key={key} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
                       <CategoryIcon icon={r.category_icon ?? undefined} color={r.category_color ?? undefined} size="sm" />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{r.category_name}</p>
+                        <p className="truncate text-sm font-medium">
+                          {r.category_name}
+                          {sideLabel && (
+                            <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
+                              {sideLabel}
+                            </span>
+                          )}
+                        </p>
                         <p className="text-xs text-muted-foreground">
                           {t('monthClose.lastMonthLine', { month: name, planned: r.last_amount === null ? '—' : money(r.last_amount), actual: money(r.last_actual) })}
                         </p>
                       </div>
                       {(['accounts', 'card'] as Side[]).map((side) => {
                         const original = base ? (side === 'card' ? n(base.card_amount) : round(n(base.amount) - n(base.card_amount))) : 0
-                        const value = valueOf(r.category_id, side)
+                        const value = valueOf(key, side)
                         const changed = !(Math.abs(value - original) < 0.005)
                         const bad = !(value >= 0)
                         return (
@@ -500,12 +528,12 @@ export default function MonthClosePage() {
                             <input
                               type="text"
                               inputMode="decimal"
-                              aria-label={t(side === 'card' ? 'monthClose.cardOf' : 'monthClose.accountsOf', { category: r.category_name })}
+                              aria-label={t(side === 'card' ? 'monthClose.cardOf' : 'monthClose.accountsOf', { category: rowLabel })}
                               aria-invalid={bad}
                               disabled={!canWrite}
                               className="h-9 w-full min-w-0 bg-transparent text-right text-sm tabular-nums outline-none"
-                              value={edits[r.category_id]?.[side] ?? formatAmountInput(plan[r.category_id]?.[side] ?? 0, locale)}
-                              onChange={(e) => setEdits((s) => ({ ...s, [r.category_id]: { ...s[r.category_id], [side]: e.target.value } }))}
+                              value={edits[key]?.[side] ?? formatAmountInput(plan[key]?.[side] ?? 0, locale)}
+                              onChange={(e) => setEdits((s) => ({ ...s, [key]: { ...s[key], [side]: e.target.value } }))}
                             />
                           </div>
                         )

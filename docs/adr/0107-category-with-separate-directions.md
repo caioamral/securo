@@ -1,6 +1,6 @@
 # 0107. A category can show what came in and what went out apart, with a budget per side
 
-- Status: Accepted
+- Status: Accepted; the month close part superseded by [0118](0118-the-month-close-plans-each-side-of-a-category.md)
 - Date: 2026-12-11
 - Extends: [0081](0081-budget-against-actual-by-accounts-and-cards.md), [0080](0080-the-cash-plan-follows-the-budget.md)
 
@@ -26,7 +26,7 @@ Refunds are different: a store's refund should still come off what was spent in 
 
 ## Consequences
 
-- A category with separate directions does not take part in the month close, which reads one budget per category.
+- A category with separate directions does not take part in the month close, which reads one budget per category. (Superseded by ADR 0118: the close plans each side.)
 - The MCP `propose_create_budget` tool takes `direction`; `list_budgets` and `get_budget_vs_actual` return it.
 - Downgrading the migration deletes the inflow budgets, since one budget per category is all the old shape can hold.
 

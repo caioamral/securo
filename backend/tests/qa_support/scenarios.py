@@ -123,6 +123,12 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
             card_amount=Decimal("0"), month=date(2026, 4, 1), currency="BRL", amount_primary=Decimal(amount),
         ))
     cats["food"].separate_directions = True
+    # Its money out budgeted on its own side (ADR 0107), next to the older budget of the whole category.
+    session.add(Budget(
+        user_id=user.id, workspace_id=workspace.id, category_id=cats["food"].id, amount=Decimal("250.00"),
+        card_amount=Decimal("0"), month=date(2026, 4, 1), currency="BRL", amount_primary=Decimal("250.00"),
+        direction="outflow",
+    ))
     await session.commit()
     await category_line_service.replace_lines(session, split, CategoryLines(share_type="exact", lines=[
         CategoryLine(category_id=cats["groceries"].id, amount=Decimal("120.00")),
