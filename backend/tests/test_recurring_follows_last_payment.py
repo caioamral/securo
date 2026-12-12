@@ -1,4 +1,4 @@
-"""A recurring transaction whose amount follows its last payment (ADR 0110)."""
+"""A recurring transaction whose amount follows its last payment (ADR 0112, ADR 0114)."""
 import uuid
 from datetime import timedelta
 from decimal import Decimal
@@ -59,7 +59,7 @@ def _payment(test_user, test_workspace, account, bill, amount, days_ago, **extra
         id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, account_id=account.id,
         description="PARCELA WHITE TOWER", amount=Decimal(amount), currency=extra.pop("currency", "BRL"),
         date=app_today() - timedelta(days=days_ago), type=extra.pop("type", "debit"),
-        source="sync", recurring_transaction_id=bill.id, **extra,
+        source=extra.pop("source", "sync"), recurring_transaction_id=bill.id, **extra,
     )
 
 
@@ -108,8 +108,9 @@ async def test_what_does_not_move_the_bill(session, test_user, test_workspace, a
     session.add(_payment(test_user, test_workspace, account, off, "1800.00", days_ago=1))
     on = await _bill(session, test_user, test_workspace, account, description="OUTRA")
     session.add_all([
-        # A future row is not a payment yet.
-        _payment(test_user, test_workspace, account, on, "1900.00", days_ago=-3),
+        # A future row typed here, or one the bill generated, is only a plan.
+        _payment(test_user, test_workspace, account, on, "1900.00", days_ago=-3, source="manual"),
+        _payment(test_user, test_workspace, account, on, "1950.00", days_ago=-5, source="recurring"),
         # Another currency, or money back, is not the installment.
         _payment(test_user, test_workspace, account, on, "350.00", days_ago=1, currency="USD"),
         _payment(test_user, test_workspace, account, on, "100.00", days_ago=1, type="credit"),
@@ -119,6 +120,33 @@ async def test_what_does_not_move_the_bill(session, test_user, test_workspace, a
     await session.refresh(on)
     assert off.amount == Decimal("1750.00")
     assert on.amount == Decimal("1750.00")
+
+
+async def test_a_debit_the_bank_scheduled_counts_before_its_date(
+    session, test_user, test_workspace, account
+):
+    bill = await _bill(session, test_user, test_workspace, account, description="FINANC IMOBILIARIO")
+    session.add(_payment(test_user, test_workspace, account, bill, "4966.22", days_ago=18))
+    await session.commit()
+    # The bank sent next month's debit ahead: it is the real next installment.
+    session.add(_payment(test_user, test_workspace, account, bill, "4855.16", days_ago=-10))
+    await session.commit()
+    await session.refresh(bill)
+    assert bill.amount == Decimal("4855.16")
+
+    # Linking an older payment afterwards leaves the scheduled one in charge.
+    session.add(_payment(test_user, test_workspace, account, bill, "4872.19", days_ago=50))
+    await session.commit()
+    await session.refresh(bill)
+    assert bill.amount == Decimal("4855.16")
+
+    # A plan typed here for later does not override what the bank scheduled.
+    session.add(
+        _payment(test_user, test_workspace, account, bill, "5000.00", days_ago=-40, source="manual")
+    )
+    await session.commit()
+    await session.refresh(bill)
+    assert bill.amount == Decimal("4855.16")
 
 
 async def test_a_split_bill_cannot_follow(session, test_user, test_workspace, account, test_categories):

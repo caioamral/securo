@@ -118,7 +118,7 @@ async def list_recurring_transactions(
             # The asset this bill pays into (a consortium, a property under
             # construction), ADR 0091; null when it is not linked.
             "asset_id": str(r.asset_id) if getattr(r, "asset_id", None) else None,
-            # The amount follows the bill's last payment (ADR 0110).
+            # The amount follows the bill's last payment (ADR 0112).
             "follows_last_payment": bool(getattr(r, "follows_last_payment", False)),
         }
         for r in rows

@@ -31,7 +31,7 @@ class RecurringTransactionCreate(BaseModel):
     category_id: Optional[uuid.UUID] = None
     skip_first: bool = False  # Set true when first occurrence already created as a transaction
     auto_generate: bool = True  # Materialize occurrences; when false, wait for the real charge
-    # The amount follows the last payment (ADR 0110).
+    # The amount follows the last payment (ADR 0112).
     follows_last_payment: bool = False
     # The existing transaction this bill is made from. It is linked to the new
     # bill, so it stops offering "make recurring" and counts as the first
@@ -103,7 +103,7 @@ class RecurringTransactionRead(BaseModel):
     end_date: Optional[_Date] = None
     is_active: bool
     auto_generate: bool = True
-    # The amount follows the bill's last payment (ADR 0110).
+    # The amount follows the bill's last payment (ADR 0112).
     follows_last_payment: bool = False
     next_occurrence: _Date
     amount_primary: Optional[float] = None
