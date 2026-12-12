@@ -3324,6 +3324,10 @@ export type AppNotificationKind =
   | 'account_closing'
   | 'agent_routine'
   | 'recurring_detected'
+  | 'bill_due'
+  | 'large_transaction'
+  | 'month_close_pending'
+  | 'budget_missing'
 
 export type QuotaCounter =
   | 'max_personal_workspaces'
@@ -3411,6 +3415,18 @@ export type AppNotification = {
       kind: 'recurring_detected'
       data: { count: number; recurring_ids: string[]; trigger: 'sync' | 'first_sync' | 'import'; assistant: boolean }
     }
+  | {
+      kind: 'bill_due'
+      data:
+        | { source: 'recurring'; recurring_id: string; name: string; date: string; amount: string; currency: string }
+        | { source: 'card'; account_id: string; name: string; date: string; amount: string; currency: string }
+    }
+  | {
+      kind: 'large_transaction'
+      data: { transaction_id: string; name: string; date: string; amount: string; currency: string }
+    }
+  | { kind: 'month_close_pending'; data: { month: string } }
+  | { kind: 'budget_missing'; data: { month: string } }
 )
 
 export interface AppNotificationList {

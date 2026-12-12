@@ -5681,6 +5681,22 @@
       "category_suggestions": {
         "label": "Categorie suggerite dall'agente",
         "hint": "L'agente ha suggerito categorie per transazioni che nessuna regola ha coperto."
+      },
+      "bill_due": {
+        "label": "Scadenze",
+        "hint": "Un pagamento ricorrente o un estratto conto della carta scade nei prossimi 3 giorni."
+      },
+      "large_transaction": {
+        "label": "Spese elevate",
+        "hint": "È arrivata una spesa tra le più alte degli ultimi 90 giorni."
+      },
+      "month_close_pending": {
+        "label": "Mese da chiudere",
+        "hint": "Il mese è finito e attende la chiusura."
+      },
+      "budget_missing": {
+        "label": "Budget del prossimo mese",
+        "hint": "Il mese sta finendo e il prossimo non ha ancora un budget."
       }
     },
     "group": {
@@ -5701,6 +5717,24 @@
     },
     "routine": {
       "detail": "Routine: {{name}}"
+    },
+    "billDue": {
+      "title": "{{name}} scade il {{date}}",
+      "detail": "{{amount}} da pagare.",
+      "cardTitle": "L'estratto conto di {{name}} scade il {{date}}",
+      "cardDetail": "L'estratto conto è di {{amount}}."
+    },
+    "largeTransaction": {
+      "title": "Spesa elevata: {{amount}} presso {{name}}",
+      "detail": "Il {{date}}, tra le tue spese più alte degli ultimi 90 giorni."
+    },
+    "monthClose": {
+      "title": "È ora di chiudere {{month}}",
+      "detail": "Confronta il mese con il budget e prepara il prossimo."
+    },
+    "budgetMissing": {
+      "title": "{{month}} non ha ancora un budget",
+      "detail": "Preparalo perché il mese inizi con un piano."
     }
   },
   "accessLog": {

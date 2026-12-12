@@ -5666,6 +5666,22 @@
       "category_suggestions": {
         "label": "エージェントが提案したカテゴリ",
         "hint": "どのルールにも一致しなかった取引に、エージェントがカテゴリを提案しました。"
+      },
+      "bill_due": {
+        "label": "支払い期日",
+        "hint": "定期的な支払いまたはカードの請求が3日以内に期日を迎えます。"
+      },
+      "large_transaction": {
+        "label": "大きな支出",
+        "hint": "過去90日間で特に大きい支出がありました。"
+      },
+      "month_close_pending": {
+        "label": "締める月",
+        "hint": "月が終わり、締めを待っています。"
+      },
+      "budget_missing": {
+        "label": "来月の予算",
+        "hint": "月末が近づいていますが、来月の予算がまだありません。"
       }
     },
     "group": {
@@ -5684,6 +5700,24 @@
     },
     "routine": {
       "detail": "ルーティン: {{name}}"
+    },
+    "billDue": {
+      "title": "{{name}}の期日は{{date}}です",
+      "detail": "支払額は{{amount}}です。",
+      "cardTitle": "{{name}}の請求の期日は{{date}}です",
+      "cardDetail": "請求額は{{amount}}です。"
+    },
+    "largeTransaction": {
+      "title": "大きな支出: {{name}}で{{amount}}",
+      "detail": "{{date}}、過去90日間で特に大きい支出です。"
+    },
+    "monthClose": {
+      "title": "{{month}}を締める時期です",
+      "detail": "月を予算と比べて、来月の予算を立てましょう。"
+    },
+    "budgetMissing": {
+      "title": "{{month}}の予算がまだありません",
+      "detail": "計画を持って月を始められるよう設定しましょう。"
     }
   },
   "accessLog": {

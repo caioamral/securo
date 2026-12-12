@@ -85,3 +85,57 @@ describe('detected recurring records (ADR 0077)', () => {
     expect(notificationTarget(detected(2, true))).toBe('/recurring?source=detected')
   })
 })
+
+describe('notices of ADR 0111', () => {
+  const bundles = i18next.createInstance()
+  const base = { id: 'n', notified_at: '2026-12-12T10:00:00Z', read_at: null, resolved_at: null }
+  const context = (lng: string) => ({
+    t: bundles.getFixedT(lng),
+    date: (iso: string) => `day ${iso}`,
+    money: (amount: string, currency: string) => `${currency} ${amount}`,
+    month: (iso: string) => `month ${iso.slice(0, 7)}`,
+  })
+
+  beforeAll(async () => {
+    await bundles.init({ lng: 'en', resources: { en: { translation: en }, 'pt-BR': { translation: ptBR } } })
+  })
+
+  it('tells a recurring bill and a card bill coming due, each where it is paid', () => {
+    const bill = {
+      ...base,
+      kind: 'bill_due',
+      data: { source: 'recurring', recurring_id: 'r1', name: 'Aluguel', date: '2026-12-15', amount: '2500.00', currency: 'BRL' },
+    } as AppNotification
+    expect(describeNotification(bill, context('pt-BR'))).toEqual({
+      title: 'Aluguel vence em day 2026-12-15',
+      detail: 'BRL 2500.00 a pagar.',
+    })
+    expect(notificationTarget(bill)).toBe('/recurring')
+    const card = {
+      ...base,
+      kind: 'bill_due',
+      data: { source: 'card', account_id: 'a1', name: 'Nubank', date: '2026-12-14', amount: '1800.00', currency: 'BRL' },
+    } as AppNotification
+    expect(describeNotification(card, context('en')).title).toBe('Nubank bill is due on day 2026-12-14')
+    expect(notificationTarget(card)).toBe('/accounts/a1')
+  })
+
+  it('tells a large expense with its amount', () => {
+    const item = {
+      ...base,
+      kind: 'large_transaction',
+      data: { transaction_id: 't1', name: 'Loja', date: '2026-12-11', amount: '3200.00', currency: 'BRL' },
+    } as AppNotification
+    expect(describeNotification(item, context('pt-BR')).title).toBe('Gasto alto: BRL 3200.00 em Loja')
+    expect(notificationTarget(item)).toBe('/transactions')
+  })
+
+  it('opens the month to close and the month without a budget', () => {
+    const close = { ...base, kind: 'month_close_pending', data: { month: '2026-11-01' } } as AppNotification
+    expect(describeNotification(close, context('pt-BR')).title).toBe('Hora de fechar month 2026-11')
+    expect(notificationTarget(close)).toBe('/budgets/close/2026-11')
+    const missing = { ...base, kind: 'budget_missing', data: { month: '2027-01-01' } } as AppNotification
+    expect(describeNotification(missing, context('en')).title).toBe('month 2027-01 has no budget yet')
+    expect(notificationTarget(missing)).toBe('/budgets?month=2027-01')
+  })
+})

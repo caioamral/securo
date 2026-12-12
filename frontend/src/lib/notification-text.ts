@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { ArchiveX, CalendarClock, CalendarX, CalendarX2, Flag, Gauge, HandCoins, Link2, PiggyBank, ReceiptText, Repeat, Sparkles, Unplug, Users, type LucideIcon } from 'lucide-react'
+import { ArchiveX, BellRing, CalendarCheck, CalendarClock, CalendarPlus, CalendarX, CalendarX2, Flag, Gauge, HandCoins, Link2, PiggyBank, ReceiptText, Repeat, Sparkles, TrendingUp, Unplug, Users, type LucideIcon } from 'lucide-react'
 import { forwardArrow } from '@/lib/format'
 import type { AppNotification, AppNotificationKind, QuotaCounterExcess } from '@/types'
 
@@ -18,6 +18,10 @@ export const NOTIFICATION_ICONS: Record<AppNotificationKind, LucideIcon> = {
   account_closing: CalendarX,
   agent_routine: CalendarClock,
   recurring_detected: Repeat,
+  bill_due: BellRing,
+  large_transaction: TrendingUp,
+  month_close_pending: CalendarCheck,
+  budget_missing: CalendarPlus,
 }
 
 /** One line per limit the account is above: where it stands and how many to remove to fit. */
@@ -39,12 +43,14 @@ export interface NotificationTextContext {
   t: TFunction
   date: (iso: string) => string
   money: (amount: string, currency: string) => string
+  /** A month, from its first day; the plain year and month when not given. */
+  month?: (iso: string) => string
 }
 
 /** The sentence is written here, from ids and numbers, never by the server. */
 export function describeNotification(
   item: AppNotification,
-  { t, date, money }: NotificationTextContext,
+  { t, date, money, month = (iso) => iso.slice(0, 7) }: NotificationTextContext,
 ): { title: string; detail: string } {
   switch (item.kind) {
     case 'connection_error':
@@ -150,6 +156,31 @@ export function describeNotification(
         }),
         detail: t('notifications.detected.detail'),
       }
+    case 'bill_due': {
+      const { data } = item
+      const values = { name: data.name, date: date(data.date), amount: money(data.amount, data.currency) }
+      return data.source === 'card'
+        ? { title: t('notifications.billDue.cardTitle', values), detail: t('notifications.billDue.cardDetail', values) }
+        : { title: t('notifications.billDue.title', values), detail: t('notifications.billDue.detail', values) }
+    }
+    case 'large_transaction':
+      return {
+        title: t('notifications.largeTransaction.title', {
+          name: item.data.name,
+          amount: money(item.data.amount, item.data.currency),
+        }),
+        detail: t('notifications.largeTransaction.detail', { date: date(item.data.date) }),
+      }
+    case 'month_close_pending':
+      return {
+        title: t('notifications.monthClose.title', { month: month(item.data.month) }),
+        detail: t('notifications.monthClose.detail'),
+      }
+    case 'budget_missing':
+      return {
+        title: t('notifications.budgetMissing.title', { month: month(item.data.month) }),
+        detail: t('notifications.budgetMissing.detail'),
+      }
     // A kind newer than this bundle: said without its words, so the rest still shows.
     default:
       return { title: t('notifications.title'), detail: '' }
@@ -189,6 +220,14 @@ export function notificationTarget(item: AppNotification): string {
       return `/agents/${item.data.agent_id}?tab=routines&run=${item.data.run_id}`
     case 'recurring_detected':
       return '/recurring?source=detected'
+    case 'bill_due':
+      return item.data.source === 'card' ? `/accounts/${item.data.account_id}` : '/recurring'
+    case 'large_transaction':
+      return '/transactions'
+    case 'month_close_pending':
+      return `/budgets/close/${item.data.month.slice(0, 7)}`
+    case 'budget_missing':
+      return `/budgets?month=${item.data.month.slice(0, 7)}`
     // A kind newer than this bundle.
     default:
       return '/notifications'

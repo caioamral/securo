@@ -5680,6 +5680,22 @@
       "category_suggestions": {
         "label": "Categorias sugeridas pelo agente",
         "hint": "O agente sugeriu categorias para transações que nenhuma regra apanhou."
+      },
+      "bill_due": {
+        "label": "Contas a vencer",
+        "hint": "Uma conta recorrente ou um extrato de cartão vence nos próximos 3 dias."
+      },
+      "large_transaction": {
+        "label": "Despesas elevadas",
+        "hint": "Chegou uma despesa entre as maiores dos últimos 90 dias."
+      },
+      "month_close_pending": {
+        "label": "Mês por fechar",
+        "hint": "O mês terminou e está à espera de ser fechado."
+      },
+      "budget_missing": {
+        "label": "Orçamento do próximo mês",
+        "hint": "O mês está a terminar e o próximo ainda não tem orçamento."
       }
     },
     "group": {
@@ -5700,6 +5716,24 @@
     },
     "routine": {
       "detail": "Rotina: {{name}}"
+    },
+    "billDue": {
+      "title": "{{name}} vence a {{date}}",
+      "detail": "{{amount}} a pagar.",
+      "cardTitle": "O extrato do {{name}} vence a {{date}}",
+      "cardDetail": "O extrato está em {{amount}}."
+    },
+    "largeTransaction": {
+      "title": "Despesa elevada: {{amount}} em {{name}}",
+      "detail": "A {{date}}, entre as suas maiores despesas dos últimos 90 dias."
+    },
+    "monthClose": {
+      "title": "Hora de fechar {{month}}",
+      "detail": "Compare o mês com o orçamento e prepare o próximo."
+    },
+    "budgetMissing": {
+      "title": "{{month}} ainda não tem orçamento",
+      "detail": "Prepare-o para o mês começar com um plano."
     }
   },
   "accessLog": {
