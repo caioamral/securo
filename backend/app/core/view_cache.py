@@ -186,6 +186,8 @@ def install() -> None:
     event.listen(Session, "after_commit", _committed)
     event.listen(Session, "after_rollback", _rolled_back)
     _installed = True
+    # One line at start-up, so the Render logs say whether the cache is on.
+    logger.info("view cache: on (answers kept until a commit changes the data)")
 
 
 # ---------------------------------------------------------------- views

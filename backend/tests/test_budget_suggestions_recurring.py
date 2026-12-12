@@ -417,3 +417,48 @@ async def test_the_payee_text_the_bank_sent_names_the_bill_when_the_filed_payee_
 
     assert suggestion.variable_amount == Decimal("0.00")
     assert suggestion.suggested_amount == Decimal("3222.88")
+
+
+@pytest.mark.asyncio
+async def test_a_payee_the_bank_renamed_is_found_by_the_bills_day_and_exact_amount(
+    session: AsyncSession, test_user, test_workspace, test_categories
+):
+    """"CLARO S.A." became "CLARO NXT TELECOMUNICACOES S/A": same day, same cents."""
+    checking = await _account(session, test_user, "Checking")
+    phone = test_categories[0]
+    session.add(_detected(test_user, test_workspace, checking, phone, 105.80, start=date(2025, 6, 10), description="CLARO S A"))
+    old = await _payee(session, test_workspace, "CLARO S.A.")
+    new = await _payee(session, test_workspace, "CLARO NXT TELECOMUNICACOES S/A")
+    session.add_all([
+        _bank_row(test_user, checking, phone, 105.80, date(2025, 3, 10), "CLARO S.A.", old),
+        _bank_row(test_user, checking, phone, 105.80, date(2025, 4, 10), "CLARO NXT TELECOMUNICACOES S/A", new),
+        _bank_row(test_user, checking, phone, 105.80, date(2025, 5, 11), "CLARO NXT TELECOMUNICACOES S/A", new),
+    ])
+    await session.commit()
+
+    suggestion = _of(await _suggest(session, test_user, test_workspace), phone)
+
+    assert suggestion.recurring_amount == Decimal("105.80")
+    assert suggestion.variable_amount == Decimal("0.00")
+
+
+@pytest.mark.asyncio
+async def test_the_same_amount_on_another_day_is_not_taken_for_the_bill(
+    session: AsyncSession, test_user, test_workspace, test_categories
+):
+    checking = await _account(session, test_user, "Checking")
+    other = await _account(session, test_user, "Other")
+    phone = test_categories[0]
+    session.add(_detected(test_user, test_workspace, checking, phone, 105.80, start=date(2025, 6, 10), description="CLARO S A"))
+    payee = await _payee(session, test_workspace, "OFICINA DO ZE")
+    session.add_all([
+        _bank_row(test_user, checking, phone, 105.80, date(2025, 5, 25), "OFICINA DO ZE", payee),  # another day
+        _bank_row(test_user, other, phone, 105.80, date(2025, 5, 10), "OFICINA DO ZE", payee),  # another account
+        _bank_row(test_user, checking, phone, 105.81, date(2025, 4, 10), "OFICINA DO ZE", payee),  # a cent off
+    ])
+    await session.commit()
+
+    suggestion = _of(await _suggest(session, test_user, test_workspace), phone)
+
+    # none of the three is the bill's payment, so all stay in the average: (105.80 + 105.80 + 105.81) / 3
+    assert suggestion.variable_amount == Decimal("105.80")
