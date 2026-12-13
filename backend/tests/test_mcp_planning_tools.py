@@ -146,3 +146,10 @@ async def test_free_to_spend_tool_reports_the_income_not_counted(session, ctx):
     assert result["incoming"] == []
     assert "incoming_total" in result and result["free_with_incoming"] is None
     assert "incoming" in REGISTRY["get_free_to_spend"].description
+
+
+@pytest.mark.asyncio
+async def test_free_to_spend_tells_spending_from_what_went_into_assets(session, ctx):
+    result = await REGISTRY["get_free_to_spend"].handler(session=session, ctx=ctx)
+    assert "spent_so_far" in result and "committed_so_far" in result
+    assert "committed_so_far" in REGISTRY["get_free_to_spend"].description

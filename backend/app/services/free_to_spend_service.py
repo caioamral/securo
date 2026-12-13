@@ -11,6 +11,11 @@ Typical spending and the budget are not subtracted: they are what the free
 amount is for. Income still to come is not added: only money already there. It
 is listed apart (`incoming`, with `free_with_incoming`) so a negative figure can
 be read next to what is expected to arrive before the month ends.
+
+What was spent so far this month (`spent_so_far`) is spending only: the card
+bills paid and the categories that spend. What was paid into an asset (a
+consortium, a property's installments) is `committed_so_far`, apart; money
+moved to investments or between one's own accounts is in neither.
 """
 import uuid
 from datetime import date, timedelta
@@ -145,7 +150,8 @@ async def build_free_to_spend(
         incoming_total=incoming_total.quantize(CENT),
         free_with_incoming=(free + incoming_total).quantize(CENT) if incoming else None,
         per_day=per_day,
-        spent_so_far=(current.done_outflow if current else ZERO).quantize(CENT),
+        spent_so_far=(current.done_spending if current else ZERO).quantize(CENT),
+        committed_so_far=(current.done_committed if current else ZERO).quantize(CENT),
         next_cycle_card=next_cycle.quantize(CENT),
         next_month=next_month,
         unconverted_currencies=sorted(set(plan.unconverted_currencies) | goal_unconverted),

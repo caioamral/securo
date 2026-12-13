@@ -101,6 +101,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-13 · [#145](https://github.com/caioamral/securo/pull/145) · Free to spend: what was spent so far.** The free-to-spend card's "spent this month" now counts only spending (card bills paid and spending categories). Money put into investments or moved between one's own accounts no longer inflates it, and what was paid into an asset (a consortium, a property's installments) is shown on a line of its own.
+
 **2026-12-13 · [#147](https://github.com/caioamral/securo/pull/147) · Access tokens: five screens can also be written.** An access token can now be given `forecast:write`, `groups:write`, `collections:write`, `products:write` and `notifications:write`: rename detected installments and subscriptions, move a purchase to the next bill, manage shared expense groups, collections, products and notifications. Searching, the first-run conversation, the uncategorized agent and document reading stay read only, tokens that already exist gain nothing, and a token still cannot do more than the member who made it ([ADR 0121](docs/adr/0121-access-tokens-write-the-screens-that-keep-what-the-person-typed.md)).
 
 **2026-12-13 · [#146](https://github.com/caioamral/securo/pull/146) · Contract warning: says why it is over.** When what was paid and scheduled on a contract (a property bought off plan, a consortium) adds up to more than its value, the warning now explains that this is usually the index correction (such as CUB) projected at today's values and says to update the contract value if it was adjusted.

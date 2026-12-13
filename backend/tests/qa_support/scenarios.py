@@ -19,6 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.account import Account
+from app.models.asset import Asset
 from app.models.budget import Budget
 from app.models.category import Category
 from app.models.transaction import Transaction
@@ -105,6 +106,17 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     tx(savings, "2026-04-15", "Transferência sem categoria", "120.00", "credit", source="transfer", transfer_pair_id=loose)
     tx(dollars, "2026-04-02", "Assinatura em dólar", "100.00", "debit", "subscriptions", rate="5.10")
     tx(dollars, "2026-04-20", "Freela em dólar", "250.00", "credit", "salary", rate="5.20")
+    # Money put into an investment and a consortium's installment linked to its
+    # asset (ADR 0090): both leave the account, neither is spending.
+    consortium = Asset(
+        id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name="Consórcio", type="consortium",
+        currency="BRL", valuation_method="contributions", purchase_price=Decimal("10000.00"),
+        purchase_date=date(2026, 1, 1), position=0,
+    )
+    session.add(consortium)
+    await session.flush()
+    tx(checking, "2026-04-20", "Aplicação CDB", "500.00", "debit", "investments")
+    tx(checking, "2026-04-22", "Parcela consórcio", "350.00", "debit", "investments", asset_id=consortium.id)
     tx(card, "2026-04-02", "Compra antes do fechamento", "150.00", "debit", "shopping")
     tx(card, "2026-04-04", "Compra depois do fechamento", "75.30", "debit", "shopping")
     tx(card, "2026-04-15", "Compra uncategorized", "33.33", "debit")
