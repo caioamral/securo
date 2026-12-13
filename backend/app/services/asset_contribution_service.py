@@ -591,6 +591,76 @@ async def summary(session: AsyncSession, asset: Asset) -> dict:
     }
 
 
+IN_PAYMENT_CLASS = "in_payment"
+
+
+@dataclass
+class ContractBalance:
+    """What an asset still owes under its contract (ADR 0140), in its currency."""
+
+    paid: Decimal
+    owed: Decimal
+    #: The part of the contract no bill schedules yet (never below zero: bills
+    #: that pay more than the contract, as an index correction makes them, leave none).
+    unscheduled: Decimal
+    committed: Optional[Decimal]
+    open_ended: bool
+    #: A bill with no end and no contract total: something is owed, how much is not known.
+    balance_unknown: bool
+    #: Share already paid, 0 to 1: what was paid over what was paid plus what is
+    #: left, or over the contract total when that is larger.
+    progress: Optional[Decimal]
+    plan: dict
+
+
+async def contract_balance(session: AsyncSession, asset: Asset, today: date) -> Optional[ContractBalance]:
+    """The balance of an asset being paid off under a contract: a property off-plan,
+    a consortium quota, a fund's committed capital (ADR 0140). None for an asset
+    with no contract, or one already paid off. Debts lists it; the exposure view
+    of the allocation adds it to what was paid."""
+    from app.services import asset_classification
+
+    if asset.committed_amount is None and asset_classification.classify(asset, today).asset_class != IN_PAYMENT_CLASS:
+        return None
+    plan = await summary(session, asset)
+    zero = Decimal("0")
+    committed = Decimal(str(plan["committed_amount"])) if plan["committed_amount"] is not None else None
+    paid = Decimal(str(plan["total"]))
+    open_ended = bool(plan["open_ended"])
+    has_bill = plan["remaining"] is not None
+    unscheduled = max(zero, Decimal(str(plan["uncovered"]))) if plan["uncovered"] is not None else zero
+    balance_unknown = False
+    if has_bill and not open_ended:
+        owed = Decimal(str(plan["remaining"])) + unscheduled
+    elif committed is not None:
+        # A bill with no end, or none at all: the contract says what is left.
+        owed = max(zero, committed - paid)
+        unscheduled = owed if not has_bill else zero
+    elif open_ended:
+        owed, balance_unknown = zero, True
+    else:
+        return None
+    if owed <= 0 and not balance_unknown:
+        return None
+    if balance_unknown:
+        whole = committed
+    else:
+        whole = max(committed or zero, paid + owed)
+    progress = (
+        min(Decimal("1"), max(zero, paid / whole)).quantize(Decimal("0.0001")) if whole and whole > 0 else None
+    )
+    return ContractBalance(
+        paid=paid,
+        owed=owed,
+        unscheduled=unscheduled,
+        committed=committed,
+        open_ended=open_ended,
+        balance_unknown=balance_unknown,
+        progress=progress,
+        plan=plan,
+    )
+
+
 # --- Links a rule made ----------------------------------------------------------
 #
 # A rule links a row while an import, a sync or a new transaction is still being

@@ -13,10 +13,12 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
 
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
 from app.core.config import get_settings
+from app.models.asset import Asset
 from app.providers.benchmark import DI_B3_SYMBOL, BenchmarkHistoryRouter
 from app.schemas.asset import AssetRead, PortfolioPerformancePoint
 from app.schemas.portfolio_analysis import (
@@ -29,6 +31,7 @@ from app.schemas.portfolio_analysis import (
 )
 from app.services import (
     account_service,
+    asset_contribution_service,
     asset_income_service,
     asset_service,
     portfolio_performance_service,
@@ -58,8 +61,14 @@ def _share(value: Decimal, total: Decimal) -> float:
     return round(float(value / total * 100), 2) if total > 0 else 0.0
 
 
-def _view(rows: list[tuple[str, str, Decimal]], extra_liquid: Decimal = Decimal("0")) -> AllocationView:
-    """rows: (class, liquidity, value) of each holding."""
+def _view(
+    rows: list[tuple[str, str, Decimal]],
+    extra_liquid: Decimal = Decimal("0"),
+    owed: Optional[list[tuple[str, str, Decimal]]] = None,
+) -> AllocationView:
+    """rows: (class, liquidity, value) of each holding. `owed`: what contracts
+    still owe on a holding, added to its class and liquidity without counting
+    the holding twice."""
     by_class: dict[str, Decimal] = defaultdict(Decimal)
     class_count: dict[str, int] = defaultdict(int)
     by_liquidity: dict[str, Decimal] = defaultdict(Decimal)
@@ -69,6 +78,9 @@ def _view(rows: list[tuple[str, str, Decimal]], extra_liquid: Decimal = Decimal(
         class_count[asset_class] += 1
         by_liquidity[liquidity] += value
         liquidity_count[liquidity] += 1
+    for asset_class, liquidity, value in owed or []:
+        by_class[asset_class] += value
+        by_liquidity[liquidity] += value
     if extra_liquid:
         by_class["cash"] += extra_liquid
         by_liquidity["liquid"] += extra_liquid
@@ -107,9 +119,13 @@ async def build_allocation(
     wealth_rows: list[tuple[str, str, Decimal]] = []
     unpriced: list[UnpricedHolding] = []
     unclassified = 0
+    kind_of: dict[uuid.UUID, tuple[str, str]] = {}
     for read in reads:
         if read.is_sold or read.classification is None:
             continue
+        # An asset being paid off counts in the exposure view even before
+        # anything was paid into it.
+        kind_of[read.id] = (read.classification.asset_class, read.classification.liquidity)
         if read.currency != primary_currency:
             await asset_service.stamp_primary_values(session, read, primary_currency, rates)
         else:
@@ -131,14 +147,56 @@ async def build_allocation(
     accounts = await account_service.get_accounts(session, workspace_id)
     cash, _card_debt, _unconverted = await liquid_and_card_balances(session, accounts, primary_currency, today)
     cash = max(cash, Decimal("0"))
+    owed_rows, contracts_owed = await _contracts_owed(session, workspace_id, primary_currency, today, kind_of)
     return PortfolioAllocationRead(
         currency=primary_currency,
         portfolio=_view(portfolio_rows),
         wealth=_view(wealth_rows, extra_liquid=cash),
+        exposure=_view(wealth_rows, extra_liquid=cash, owed=owed_rows),
+        contracts_owed=contracts_owed.quantize(_CENT),
         cash=cash.quantize(_CENT),
         unpriced=unpriced,
         unclassified_count=unclassified,
     )
+
+
+async def _contracts_owed(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    primary_currency: str,
+    today: date,
+    kind_of: dict[uuid.UUID, tuple[str, str]],
+) -> tuple[list[tuple[str, str, Decimal]], Decimal]:
+    """What the assets being paid off still owe under their contracts (the
+    balance Debts lists, ADR 0140), in the primary currency, as rows of the
+    holding's class and liquidity: the exposure view values those assets in
+    full, what was paid plus what is left (ADR 0141)."""
+    assets = (
+        await session.execute(
+            select(Asset).where(
+                Asset.workspace_id == workspace_id,
+                Asset.is_archived.is_(False),
+                or_(Asset.sell_date.is_(None), Asset.sell_date > today),
+            )
+        )
+    ).scalars()
+    rows: list[tuple[str, str, Decimal]] = []
+    total = Decimal("0")
+    for asset in assets:
+        if asset.id not in kind_of:
+            continue
+        contract = await asset_contribution_service.contract_balance(session, asset, today)
+        if contract is None or contract.owed <= 0:
+            continue
+        owed = contract.owed
+        if asset.currency.upper() != primary_currency.upper():
+            owed, _ = await convert_or_none(session, owed, asset.currency, primary_currency, today, allow_fetch=False)
+            if owed is None:
+                continue
+        asset_class, liquidity = kind_of[asset.id]
+        rows.append((asset_class, liquidity, owed))
+        total += owed
+    return rows, total
 
 
 # --- month by month ----------------------------------------------------------

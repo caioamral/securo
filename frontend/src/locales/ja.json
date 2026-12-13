@@ -2842,6 +2842,8 @@
       "scopeWealth": "資産全体",
       "scopePortfolioHint": "金融資産のみ:不動産、車両、支払い中のものは含みません。",
       "scopeWealthHint": "口座のお金を含む、所有するすべて。",
+      "scopeExposure": "エクスポージャー",
+      "scopeExposureHint": "支払い中の資産を全額で数えた総資産：支払済みの額に、契約でまだ残っている {{owed}}（「負債」ページの残高）を足したもの。純資産ではありません：負債は差し引きません。",
       "byClass": "クラス別",
       "byLiquidity": "流動性別",
       "cash": "口座のお金",

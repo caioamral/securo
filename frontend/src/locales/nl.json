@@ -2844,6 +2844,8 @@
       "scopeWealth": "Totaal vermogen",
       "scopePortfolioHint": "Alleen financiële beleggingen: geen vastgoed, voertuigen of iets in afbetaling.",
       "scopeWealthHint": "Alles wat u bezit, met het geld op de rekeningen.",
+      "scopeExposure": "Blootstelling",
+      "scopeExposureHint": "Het hele vermogen, met wat nog wordt afbetaald tegen de volle waarde: het betaalde plus {{owed}} dat de contracten nog verschuldigd zijn (het saldo op de pagina Schulden). Geen nettovermogen: de schuld wordt niet afgetrokken.",
       "byClass": "Per categorie",
       "byLiquidity": "Per liquiditeit",
       "cash": "Geld op rekeningen",

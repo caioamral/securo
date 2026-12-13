@@ -2843,6 +2843,8 @@
       "scopeWealth": "Gesamtvermögen",
       "scopePortfolioHint": "Nur Finanzanlagen: keine Immobilien, Fahrzeuge oder Dinge in Abzahlung.",
       "scopeWealthHint": "Alles, was Sie besitzen, mit dem Geld auf den Konten.",
+      "scopeExposure": "Exposition",
+      "scopeExposureHint": "Gesamtvermögen, mit dem, was noch abbezahlt wird, zum vollen Wert: das Bezahlte plus {{owed}}, die die Verträge noch schulden (der Saldo auf der Seite Schulden). Kein Nettovermögen: die Schuld wird nicht abgezogen.",
       "byClass": "Nach Klasse",
       "byLiquidity": "Nach Liquidität",
       "cash": "Geld auf Konten",

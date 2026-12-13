@@ -2842,6 +2842,8 @@
       "scopeWealth": "全部资产",
       "scopePortfolioHint": "仅金融投资:不含房产、车辆和仍在付款的资产。",
       "scopeWealthHint": "您拥有的一切,包括账户中的钱。",
+      "scopeExposure": "敞口",
+      "scopeExposureHint": "全部资产，正在付款的资产按全额计算：已付金额加上合同仍欠的 {{owed}}（“债务”页面的余额）。这不是净资产：债务不扣除。",
       "byClass": "按类别",
       "byLiquidity": "按流动性",
       "cash": "账户资金",

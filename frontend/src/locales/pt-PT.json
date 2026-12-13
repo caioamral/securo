@@ -2850,6 +2850,8 @@
       "scopeWealth": "Património total",
       "scopePortfolioHint": "Só os investimentos financeiros: sem imóveis, veículos nem o que está em pagamento.",
       "scopeWealthHint": "Tudo o que tem, com o dinheiro nas contas.",
+      "scopeExposure": "Exposição",
+      "scopeExposureHint": "Património total, com o que está a ser pago pelo valor total: o que já foi pago mais {{owed}} que os contratos ainda devem (o saldo da página Dívidas). Não é património líquido: a dívida não é descontada.",
       "byClass": "Por classe",
       "byLiquidity": "Por liquidez",
       "cash": "Dinheiro em conta",

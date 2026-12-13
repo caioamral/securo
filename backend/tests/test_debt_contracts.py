@@ -178,3 +178,25 @@ async def test_a_yearly_call_is_not_a_month_s_cost(session: AsyncSession, test_u
     assert item.next_payment_date == TODAY + timedelta(days=90)
     assert item.due_next_30_days == Decimal("0.00")
     assert (await build_debt_overview(session, test_workspace.id)).summary.monthly_cost == Decimal("0.00")
+
+
+async def test_bills_corrected_past_the_contract_owe_what_they_pay(
+    session: AsyncSession, test_user: User, test_workspace
+):
+    """Installments corrected by an index pay more than the original contract:
+    what is owed is what they still pay, nothing is "unscheduled", and the share
+    paid is over what was paid plus what is left, not over the old total."""
+    account = Account(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Conta",
+        type="checking", balance=Decimal("0"), currency="BRL",
+    )
+    # 10 000 paid, 12 × 2 000 = 24 000 left: 34 000 against a contract of 30 000.
+    planta = _asset(test_user, test_workspace, "Planta corrigida", type="pre_construction",
+                    purchase_price=Decimal("10000"), committed_amount=Decimal("30000"))
+    session.add_all([account, planta, _bill(test_user, test_workspace, account, planta, "2000", end=_after(11))])
+    await session.commit()
+
+    (item,) = (await build_debt_overview(session, test_workspace.id)).contracts
+    assert item.balance == Decimal("24000.00")
+    assert item.unscheduled is None
+    assert item.progress == Decimal("0.2941")  # 10 000 of 34 000, not of 30 000

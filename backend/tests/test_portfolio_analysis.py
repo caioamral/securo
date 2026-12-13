@@ -198,3 +198,28 @@ async def test_routes(client: AsyncClient, auth_headers: dict):
     assert monthly.json()["months"] == 24
     refused = await client.get("/api/assets/analysis/monthly-returns?months=6", headers=auth_headers)
     assert refused.status_code == 422
+
+
+async def test_exposure_values_what_is_being_paid_off_in_full(
+    session: AsyncSession, test_user: User, test_workspace
+):
+    """The exposure view adds to each asset being paid off what its contract
+    still owes (the Debts balance, ADR 0140), in its own class; the other
+    views do not move (ADR 0141)."""
+    await _world(session, test_user, test_workspace)
+    planta = _asset(test_user, test_workspace, "Planta com contrato", "40000", type="pre_construction",
+                    purchase_price=Decimal("40000"), committed_amount=Decimal("240000"))
+    session.add(planta)
+    await session.commit()
+
+    result = await build_allocation(session, test_workspace.id, "BRL", today=TODAY)
+    # The lot with no contract owes nothing known; the other one owes 200 000.
+    assert result.contracts_owed == Decimal("200000.00")
+    wealth = {s.key: s.value for s in result.wealth.by_class}
+    exposure = {s.key: s for s in result.exposure.by_class}
+    assert wealth["in_payment"] == Decimal("100000.00")
+    assert exposure["in_payment"].value == Decimal("300000.00")
+    assert exposure["in_payment"].count == 2  # the holdings are not counted twice
+    assert result.exposure.total == result.wealth.total + Decimal("200000")
+    assert {s.key: s.value for s in result.exposure.by_liquidity}["illiquid"] == Decimal("700000.00")
+    assert result.portfolio.total == Decimal("6500.00")

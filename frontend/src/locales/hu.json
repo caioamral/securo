@@ -2842,6 +2842,8 @@
       "scopeWealth": "Teljes vagyon",
       "scopePortfolioHint": "Csak pénzügyi befektetések: ingatlan, jármű és törlesztés alatti dolgok nélkül.",
       "scopeWealthHint": "Minden, ami az öné, a számlákon lévő pénzzel.",
+      "scopeExposure": "Kitettség",
+      "scopeExposureHint": "A teljes vagyon, a még fizetés alatt álló eszközök teljes értékén: a már kifizetett összeg plusz {{owed}}, amivel a szerződések még tartoznak (az Adósságok oldal egyenlege). Nem nettó vagyon: az adósságot nem vonja le.",
       "byClass": "Osztály szerint",
       "byLiquidity": "Likviditás szerint",
       "cash": "Pénz a számlákon",

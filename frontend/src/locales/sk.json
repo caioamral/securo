@@ -2976,6 +2976,8 @@
       "scopeWealth": "Celý majetok",
       "scopePortfolioHint": "Len finančné investície: bez nehnuteľností, vozidiel a toho, čo sa spláca.",
       "scopeWealthHint": "Všetko, čo vlastníte, aj s peniazmi na účtoch.",
+      "scopeExposure": "Expozícia",
+      "scopeExposureHint": "Celý majetok, s tým, čo sa spláca, v plnej hodnote: už zaplatené plus {{owed}}, ktoré zmluvy ešte dlhujú (zostatok na stránke Dlhy). Nie je to čisté imanie: dlh sa neodpočítava.",
       "byClass": "Podľa triedy",
       "byLiquidity": "Podľa likvidity",
       "cash": "Peniaze na účtoch",

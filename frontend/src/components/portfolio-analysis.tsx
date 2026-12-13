@@ -27,7 +27,7 @@ const CDI_COLOR = '#6366F1'
 const RETURNS_AXIS_WIDTH = 44
 const RETURNS_MARGIN = { top: 4, right: 0, bottom: 0, left: 0 }
 
-type Scope = 'portfolio' | 'wealth'
+type Scope = 'portfolio' | 'wealth' | 'exposure'
 
 function SliceList({
   title,
@@ -75,7 +75,9 @@ function AllocationCard() {
     queryFn: assets.analysisAllocation,
   })
   const money = (value: string) => mask(formatCurrency(Number(value), data?.currency ?? 'BRL', locale))
-  const view: AllocationView | undefined = data ? data[scope] : undefined
+  const hasContracts = Number(data?.contracts_owed ?? 0) > 0 && data?.exposure != null
+  const shown: Scope = scope === 'exposure' && !hasContracts ? 'wealth' : scope
+  const view: AllocationView | undefined = data ? (data[shown] ?? undefined) : undefined
   const classLabel = (key: string) => (key === 'cash' ? t('assets.analysis.cash') : t(`assets.classes.${key}`))
   const liquidityLabel = (key: string) => t(`assets.analysis.liquidity.${key}`)
 
@@ -92,11 +94,12 @@ function AllocationCard() {
         </div>
         <Segmented
           label={t('assets.analysis.allocationTitle')}
-          value={scope}
+          value={shown}
           onChange={setScope}
           options={[
             { value: 'portfolio', label: t('assets.analysis.scopePortfolio') },
             { value: 'wealth', label: t('assets.analysis.scopeWealth') },
+            ...(hasContracts ? [{ value: 'exposure' as const, label: t('assets.analysis.scopeExposure') }] : []),
           ]}
         />
       </div>
@@ -113,7 +116,13 @@ function AllocationCard() {
       )}
       {data && (
         <div className="space-y-1 text-xs text-muted-foreground">
-          <p>{scope === 'portfolio' ? t('assets.analysis.scopePortfolioHint') : t('assets.analysis.scopeWealthHint')}</p>
+          <p>
+            {shown === 'portfolio'
+              ? t('assets.analysis.scopePortfolioHint')
+              : shown === 'wealth'
+                ? t('assets.analysis.scopeWealthHint')
+                : t('assets.analysis.scopeExposureHint', { owed: money(data.contracts_owed ?? '0') })}
+          </p>
           {data.unclassified_count > 0 && (
             <p>{t('assets.analysis.unclassified', { count: data.unclassified_count })}</p>
           )}

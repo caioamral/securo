@@ -204,7 +204,7 @@ export function InvestmentCommitmentsCard() {
                       )}
                     </td>
                     <td className="py-1.5 text-right tabular-nums text-muted-foreground">
-                      {item.uncovered != null && Number(item.uncovered) !== 0 ? money(item.uncovered) : '—'}
+                      {item.uncovered != null && Number(item.uncovered) > 0 ? money(item.uncovered) : '—'}
                     </td>
                   </tr>
                 ))}

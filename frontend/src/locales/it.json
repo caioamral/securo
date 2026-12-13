@@ -2851,6 +2851,8 @@
       "scopeWealth": "Patrimonio totale",
       "scopePortfolioHint": "Solo investimenti finanziari: niente immobili, veicoli o beni in pagamento.",
       "scopeWealthHint": "Tutto ciò che possiedi, con il denaro nei conti.",
+      "scopeExposure": "Esposizione",
+      "scopeExposureHint": "Tutto il patrimonio, con ciò che si sta pagando al valore pieno: il pagato più {{owed}} che i contratti devono ancora (il saldo della pagina Debiti). Non è il patrimonio netto: il debito non viene sottratto.",
       "byClass": "Per classe",
       "byLiquidity": "Per liquidità",
       "cash": "Denaro nei conti",

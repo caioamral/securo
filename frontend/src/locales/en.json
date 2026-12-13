@@ -2842,6 +2842,8 @@
       "scopeWealth": "All wealth",
       "scopePortfolioHint": "Financial holdings only: no property, vehicles or things still being paid off.",
       "scopeWealthHint": "Everything owned, with the money in the accounts.",
+      "scopeExposure": "Exposure",
+      "scopeExposureHint": "All wealth, with what is being paid off at its full value: what was paid plus {{owed}} the contracts still owe (the balance on the Debts page). Not net worth: the debt is not taken off.",
       "byClass": "By class",
       "byLiquidity": "By liquidity",
       "cash": "Money in accounts",

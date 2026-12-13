@@ -38,6 +38,12 @@ class PortfolioAllocationRead(BaseModel):
     portfolio: AllocationView
     #: Everything owned: the holdings and the money in the accounts (`cash`).
     wealth: AllocationView
+    #: Everything owned with the assets being paid off valued in full: what was
+    #: paid plus what their contracts still owe (the balance on the Debts page,
+    #: ADR 0140). Not net worth: the balance owed is not taken off (ADR 0141).
+    exposure: Optional[AllocationView] = None
+    #: What those contracts still owe, the part `exposure` adds to `wealth`.
+    contracts_owed: Decimal = Decimal("0")
     cash: Decimal
     unpriced: list[UnpricedHolding] = Field(default_factory=list)
     #: Holdings that read as `other`: the portfolio is clearer once they are classified.

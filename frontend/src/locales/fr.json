@@ -2851,6 +2851,8 @@
       "scopeWealth": "Patrimoine total",
       "scopePortfolioHint": "Placements financiers seulement : ni immobilier, ni véhicules, ni ce qui est en cours de paiement.",
       "scopeWealthHint": "Tout ce que vous possédez, avec l'argent des comptes.",
+      "scopeExposure": "Exposition",
+      "scopeExposureHint": "Tout le patrimoine, avec ce qui est en cours de paiement à sa valeur pleine : ce qui a été payé plus {{owed}} que les contrats doivent encore (le solde de la page Dettes). Ce n’est pas le patrimoine net : la dette n’est pas déduite.",
       "byClass": "Par classe",
       "byLiquidity": "Par liquidité",
       "cash": "Argent sur les comptes",

@@ -2851,6 +2851,8 @@
       "scopeWealth": "Patrimonio total",
       "scopePortfolioHint": "Solo inversiones financieras: sin inmuebles, vehículos ni lo que se está pagando.",
       "scopeWealthHint": "Todo lo que tienes, con el dinero en las cuentas.",
+      "scopeExposure": "Exposición",
+      "scopeExposureHint": "Todo el patrimonio, con lo que se está pagando por su valor completo: lo pagado más {{owed}} que los contratos aún deben (el saldo de la página Deudas). No es patrimonio neto: la deuda no se descuenta.",
       "byClass": "Por clase",
       "byLiquidity": "Por liquidez",
       "cash": "Dinero en cuentas",
