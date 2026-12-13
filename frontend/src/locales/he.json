@@ -2055,6 +2055,9 @@
     "activeHint": "הכלל פעיל. לחצו כדי לכבות",
     "inactiveHint": "הכלל לא פעיל. לחצו כדי להפעיל",
     "linkAsset": "קישור לנכס",
+    "setSpendingType": "הגדרת סוג הוצאה",
+    "selectSpendingType": "בחרו סוג",
+    "setSpendingTypeHint": "רק בהוצאות בלי סוג משלהן; סוג שנבחר ידנית נשמר.",
     "selectAsset": "בחר נכס",
     "linkedRuleMissing": "הכלל הזה כבר לא קיים."
   },

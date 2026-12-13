@@ -142,3 +142,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0126](0126-debts-in-one-view.md) | Everything owed in one view, with interest apart from bills |
 | [0127](0127-a-loan-declares-its-correction-index.md) | A loan declares its correction index, and the schedule does not compute it |
 | [0128](0128-loan-principal-counts-as-saved.md) | The principal paid down on a loan counts as saved |
+| [0129](0129-rule-action-sets-the-spending-type.md) | A rule can set a transaction's spending type |

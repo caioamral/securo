@@ -40,6 +40,7 @@ import type {
   RuleConditionNode,
   RuleAction,
 } from '@/types'
+import { SPENDING_TYPES, SPENDING_TYPE_KEY } from '@/lib/spending-types'
 
 const CONDITION_FIELDS = [
   { value: 'description', label: 'rules.fieldDescription' },
@@ -815,7 +816,7 @@ export function RuleDialog({
                   <div key={i} className="space-y-1">
                     <div className="relative grid min-w-0 gap-2 pe-7 sm:flex sm:items-center sm:pe-0">
                       <select
-                        className={`${SELECT_CLASS} w-full sm:w-40 sm:shrink-0`}
+                        className={`${SELECT_CLASS} w-full sm:w-48 sm:shrink-0`}
                         value={action.op}
                         onChange={(e) => updateAction(i, 'op', e.target.value)}
                       >
@@ -827,6 +828,7 @@ export function RuleDialog({
                         {(assetsEnabled || action.op === 'link_asset') && (
                           <option value="link_asset">{t('rules.linkAsset')}</option>
                         )}
+                        <option value="set_spending_type">{t('rules.setSpendingType')}</option>
                       </select>
                       {action.op === 'ignore' ? (
                         <span className="min-w-0 text-sm italic text-muted-foreground sm:w-0 sm:flex-1">
@@ -858,6 +860,20 @@ export function RuleDialog({
                           <option value="">{t('rules.selectAsset')}</option>
                           {assetOptions.map(asset => (
                             <option key={asset.id} value={asset.id}>{asset.name}</option>
+                          ))}
+                        </select>
+                      ) : action.op === 'set_spending_type' ? (
+                        <select
+                          className={`${SELECT_CLASS} w-full min-w-0 sm:w-0 sm:flex-1`}
+                          value={action.value}
+                          onChange={(e) => updateAction(i, 'value', e.target.value)}
+                          aria-label={t('rules.selectSpendingType')}
+                          data-testid={`rule-action-spending-type-${i}`}
+                          required
+                        >
+                          <option value="">{t('rules.selectSpendingType')}</option>
+                          {SPENDING_TYPES.map((type) => (
+                            <option key={type} value={type}>{t(`spendingType.${SPENDING_TYPE_KEY[type]}`)}</option>
                           ))}
                         </select>
                       ) : action.op === 'set_payee' ? (
@@ -900,6 +916,9 @@ export function RuleDialog({
                       <p id={`action-${i}-description-error`} className="text-xs text-rose-500">
                         {t('rules.invalidDescriptionValue')}
                       </p>
+                    )}
+                    {action.op === 'set_spending_type' && (
+                      <p className="text-xs text-muted-foreground">{t('rules.setSpendingTypeHint')}</p>
                     )}
                   </div>
                 )

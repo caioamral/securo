@@ -2035,6 +2035,9 @@
     "activeHint": "ルールは有効です。クリックで無効にします",
     "inactiveHint": "ルールは無効です。クリックで有効にします",
     "linkAsset": "資産に紐づける",
+    "setSpendingType": "支出タイプを設定",
+    "selectSpendingType": "タイプを選択",
+    "setSpendingTypeHint": "独自のタイプがない支出のみ。手動で選んだタイプはそのまま残ります。",
     "selectAsset": "資産を選択",
     "linkedRuleMissing": "このルールはもう存在しません。"
   },

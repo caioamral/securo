@@ -2155,6 +2155,9 @@
     "activeHint": "Pravidlo je aktivní. Kliknutím ho vypnete",
     "inactiveHint": "Pravidlo je neaktivní. Kliknutím ho zapnete",
     "linkAsset": "Propojit s aktivem",
+    "setSpendingType": "Nastavit typ výdaje",
+    "selectSpendingType": "Vyberte typ",
+    "setSpendingTypeHint": "Jen výdaje bez vlastního typu; ručně zvolený typ zůstane.",
     "selectAsset": "Vyberte aktivum",
     "linkedRuleMissing": "Toto pravidlo už neexistuje."
   },

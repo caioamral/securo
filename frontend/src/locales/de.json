@@ -2036,6 +2036,9 @@
     "activeHint": "Regel aktiv. Klicken zum Deaktivieren",
     "inactiveHint": "Regel inaktiv. Klicken zum Aktivieren",
     "linkAsset": "Mit Vermögenswert verknüpfen",
+    "setSpendingType": "Ausgabentyp festlegen",
+    "selectSpendingType": "Typ wählen",
+    "setSpendingTypeHint": "Nur Ausgänge ohne eigenen Typ; ein von Hand gewählter Typ bleibt.",
     "selectAsset": "Vermögenswert wählen",
     "linkedRuleMissing": "Diese Regel gibt es nicht mehr."
   },

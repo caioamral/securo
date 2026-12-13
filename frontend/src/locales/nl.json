@@ -2037,6 +2037,9 @@
     "activeHint": "Regel actief. Klik om uit te zetten",
     "inactiveHint": "Regel inactief. Klik om aan te zetten",
     "linkAsset": "Koppelen aan bezit",
+    "setSpendingType": "Uitgaventype instellen",
+    "selectSpendingType": "Kies het type",
+    "setSpendingTypeHint": "Alleen uitgaven zonder eigen type; een met de hand gekozen type blijft.",
     "selectAsset": "Kies een bezit",
     "linkedRuleMissing": "Die regel bestaat niet meer."
   },
