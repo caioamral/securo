@@ -47,6 +47,7 @@ from app.schemas.forecast import (
     CardRecurringKindEnum,
     CashPlanBill,
     CashPlanBudgetLine,
+    CashPlanDaily,
     CashPlanDay,
     CashPlanEvent,
     CashPlanEventKind,
@@ -620,6 +621,7 @@ async def build_cash_plan(
     workspace_id: uuid.UUID,
     months: int = 6,
     reference_date: Optional[date] = None,
+    with_daily: bool = False,
 ) -> CashPlanResponse:
     today = reference_date or app_today()
     month_start = today.replace(day=1)
@@ -759,6 +761,46 @@ async def build_cash_plan(
                         done=True,
                     )
                 )
+
+    # 1b. Rows already registered with a day ahead (a debit the person
+    #     scheduled, a transfer booked for later), read from their own day, or
+    #     from the competence date when one was set. A row a recurring
+    #     transaction generated is left out: the record above counts it.
+    from app.services.budget_report_service import _period_col
+
+    registered = (
+        await session.execute(
+            select(Transaction)
+            .options(without_payload())
+            .where(
+                Transaction.workspace_id == workspace_id,
+                Transaction.account_id.in_(liquid_ids or {uuid.uuid4()}),
+                Transaction.is_ignored.is_(False),
+                Transaction.source != "opening_balance",
+                Transaction.recurring_transaction_id.is_(None),
+                _period_col() > today,
+                _period_col() <= horizon_end,
+            )
+        )
+    ).scalars().all()
+    for tx in registered:
+        value = await recurring_detector_service.amount_in_currency(session, tx, currency, abs(Decimal(str(tx.amount))))
+        if value is None:
+            unconverted.add(tx.currency)
+            continue
+        day = tx.reporting_date_override or tx.date
+        direction = FlowDirectionEnum.INFLOW if tx.type == "credit" else FlowDirectionEnum.OUTFLOW
+        _dated(day, tx.category_id, value, direction)
+        events.append(
+            CashPlanEvent(
+                date=day,
+                name=tx.description or "",
+                kind=CashPlanEventKind.INCOME if direction == FlowDirectionEnum.INFLOW else CashPlanEventKind.RECURRING,
+                direction=direction,
+                amount=value,
+                category_id=tx.category_id,
+            )
+        )
 
     # 2. Patterns detected on the accounts. Cards are left to their bills.
     manual_ids = {r.id for r in rules}
@@ -1280,6 +1322,7 @@ async def build_cash_plan(
     first_negative: Optional[date] = None if available >= 0 else today
     month_rows: dict[date, dict[str, Decimal]] = {}
     projected: dict[date, Decimal] = {}
+    day_flows: dict[date, tuple[Decimal, Decimal]] = {}
     # Each month's flows by the line of the sheet they belong to (ADR 0080):
     # a budgeted category, a card bill, a dated flow outside the budget, or
     # the averages outside the budget.
@@ -1323,6 +1366,13 @@ async def build_cash_plan(
         sheet_due[m][("outside", None, FlowDirectionEnum.INFLOW)] += income_today - budget_daily_income[day]
         sheet_due[m][("outside", None, FlowDirectionEnum.OUTFLOW)] += spending_today - budget_daily_spending[day]
         projected[day] = balance
+        if with_daily:
+            day_flows[day] = (
+                sum((e.amount for e in by_day.get(day, []) if e.direction == FlowDirectionEnum.INFLOW), ZERO)
+                + income_today,
+                sum((e.amount for e in by_day.get(day, []) if e.direction != FlowDirectionEnum.INFLOW), ZERO)
+                + spending_today,
+            )
         if balance < lowest:
             lowest, lowest_date = balance, day
         if balance < 0 and first_negative is None:
@@ -1473,6 +1523,11 @@ async def build_cash_plan(
         if d <= _month_end(today)
     ]
 
+    daily = [
+        CashPlanDaily(date=d, balance=projected[d].quantize(CENT), inflow=i.quantize(CENT), outflow=o.quantize(CENT))
+        for d, (i, o) in sorted(day_flows.items())
+    ]
+
     agenda = sorted(
         (e for e in events if month_start <= e.date <= _month_end(today)),
         key=lambda e: (e.date, e.kind != CashPlanEventKind.INCOME, e.name),
@@ -1490,6 +1545,7 @@ async def build_cash_plan(
         daily_typical_spending=daily_typical,
         daily_typical_income=daily_income,
         days=days,
+        daily=daily,
         months=month_list,
         agenda=agenda,
         bills=sorted((b for b in bills if b.due_date > today), key=lambda b: b.due_date),
