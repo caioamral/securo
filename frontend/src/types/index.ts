@@ -4189,6 +4189,40 @@ export interface MonthlyReturn {
   cdi: number | null
   excess: number | null
   partial: boolean
+  incomes: string
+}
+
+export type AssetIncomeKind = 'dividend' | 'jcp' | 'income' | 'coupon' | 'amortization' | 'tax'
+
+export interface AssetIncomeItem {
+  id: string
+  asset_id: string
+  asset_name: string
+  ticker: string | null
+  transaction_id: string | null
+  kind: AssetIncomeKind
+  date: string
+  amount: string
+  currency: string
+  amount_primary: string | null
+}
+
+export interface AssetIncomeTotal {
+  asset_id: string
+  asset_name: string
+  ticker: string | null
+  total: string
+  count: number
+}
+
+export interface AssetIncomes {
+  start_date: string
+  end_date: string
+  currency: string
+  items: AssetIncomeItem[]
+  by_asset: AssetIncomeTotal[]
+  total: string
+  unconverted_currencies: string[]
 }
 
 export interface AllocationTargetItem {
@@ -4249,6 +4283,7 @@ export interface InvestmentCommitments {
 
 export interface PortfolioMonthlyReturns {
   months: number
+  currency: string
   start_date: string
   end_date: string
   cdi_available: boolean
@@ -4259,4 +4294,5 @@ export interface PortfolioMonthlyReturns {
   months_above_cdi: number
   months_compared: number
   holdings_count: number
+  incomes_total: string
 }

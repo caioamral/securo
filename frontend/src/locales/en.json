@@ -2909,6 +2909,28 @@
         "inMoney": "In money",
         "offBadge": "Out of plan",
         "factsOnly": "Distance from your own plan, not a recommendation."
+      },
+      "incomesIncluded": "The return counts the payouts as gain: {{total}} in the range."
+    },
+    "incomes": {
+      "title": "Payouts",
+      "hint": "Dividends, interest on equity, fund income and coupons over the last 12 months, read from the credits on the account they were paid into, net of the tax withheld. A credit is linked when its description has the holding's ticker.",
+      "none": "No payouts in the last 12 months. They show up here when a credit on a synced account has the holding's ticker in its description.",
+      "total": "Received in 12 months",
+      "totalShort": "12 months:",
+      "byAsset": "By holding",
+      "recent": "Latest",
+      "payments": "{{n}} payment(s)",
+      "showAll": "Show all {{n}}",
+      "showLess": "Show fewer",
+      "unconverted": "Payouts in {{currencies}} are left out of the totals: no exchange rate for their day.",
+      "kinds": {
+        "dividend": "Dividend",
+        "jcp": "Interest on equity",
+        "income": "Income",
+        "coupon": "Coupon",
+        "amortization": "Amortization",
+        "tax": "Tax withheld"
       }
     }
   },

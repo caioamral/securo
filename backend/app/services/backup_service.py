@@ -392,6 +392,7 @@ EXCLUDED_WORKSPACE_TABLES: dict[str, str] = {
     "display_names": "names a person gave detected installments and subscriptions; the detection finds them again and the name is set once more",
     "month_closes": "the months a workspace closed (ADR 0086); the budgets they wrote are backed up, and a restore only asks again to close the month just over",
     "recurring_dismissals": "detected recurring patterns a person deleted; at worst one is detected again and deleted once more",
+    "asset_incomes": "which holding each payout credit came from (ADR 0139); the transactions are backed up, and the next sync links them again",
 }
 
 

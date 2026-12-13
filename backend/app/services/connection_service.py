@@ -108,6 +108,7 @@ from app.services.rule_service import (
     read_description_is_manual,
     rule_payee_ids,
 )
+from app.services import asset_income_service
 from app.services.card_mirror_service import ignore_mirrored_card_charges
 from app.services.transfer_detection_service import detect_transfer_pairs
 from app.services.fx_rate_service import (
@@ -3019,6 +3020,9 @@ async def _run_first_import(
 
     # Detect transfer pairs among newly synced transactions
     await detect_transfer_pairs(session, workspace_id, candidate_ids=new_tx_ids)
+
+    # Link the payouts the first import brought to their holdings (ADR 0139).
+    await asset_income_service.safe_match(session, workspace_id)
 
     # Re-evaluate unpublished zero-balance cards now that card mirrors are
     # ignored and checking↔card payments carry transfer_pair_id (issue #1254).
@@ -7012,6 +7016,9 @@ async def _sync_connection(
         await _set_aside_card_mirrors(
             session, connection, new_tx_ids, complete_feed_account_ids
         )
+        # Every run too: a payout an earlier run saw before its holding had a
+        # ticker is linked once it has one (ADR 0139).
+        await asset_income_service.safe_match(session, workspace_id)
 
         # Detect transfer pairs among newly synced transactions
         if new_tx_ids:

@@ -152,3 +152,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0136](0136-import-a-statement-through-the-assistant.md) | Importing a statement through the assistant |
 | [0137](0137-one-projection-of-the-money-ahead.md) | One projection of the money ahead: the cash flow report reads the cash plan |
 | [0138](0138-cash-plan-looking-back-and-further-ahead.md) | The cash plan looks back and further ahead, without storing anything |
+| [0139](0139-payouts-read-from-the-account-they-were-paid-into.md) | Payouts read from the account they were paid into, and counted in the return |

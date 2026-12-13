@@ -2918,6 +2918,28 @@
         "inMoney": "In denaro",
         "offBadge": "Fuori piano",
         "factsOnly": "Distanza dal tuo piano, non una raccomandazione."
+      },
+      "incomesIncluded": "Il rendimento conta i proventi come guadagno: {{total}} nel periodo."
+    },
+    "incomes": {
+      "title": "Proventi",
+      "hint": "Dividendi, interessi sul capitale, proventi di fondi e cedole degli ultimi 12 mesi, letti dagli accrediti sul conto dove sono arrivati, al netto della ritenuta. Un accredito viene collegato quando la descrizione riporta il ticker del titolo.",
+      "none": "Nessun provento negli ultimi 12 mesi. Compaiono qui quando un accredito di un conto collegato riporta il ticker del titolo.",
+      "total": "Ricevuto in 12 mesi",
+      "totalShort": "12 mesi:",
+      "byAsset": "Per titolo",
+      "recent": "Ultimi",
+      "payments": "{{n}} pagamento/i",
+      "showAll": "Mostra tutti i {{n}}",
+      "showLess": "Mostra meno",
+      "unconverted": "I proventi in {{currencies}} restano fuori dai totali: nessun cambio per il loro giorno.",
+      "kinds": {
+        "dividend": "Dividendo",
+        "jcp": "Interessi sul capitale",
+        "income": "Provento",
+        "coupon": "Cedola",
+        "amortization": "Ammortamento",
+        "tax": "Ritenuta"
       }
     }
   },

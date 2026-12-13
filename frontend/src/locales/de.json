@@ -2910,6 +2910,28 @@
         "inMoney": "In Geld",
         "offBadge": "Außerhalb des Plans",
         "factsOnly": "Abstand zu deinem eigenen Plan, keine Empfehlung."
+      },
+      "incomesIncluded": "Die Rendite zählt die Ausschüttungen als Gewinn: {{total}} im Zeitraum."
+    },
+    "incomes": {
+      "title": "Ausschüttungen",
+      "hint": "Dividenden, Eigenkapitalzinsen, Fondserträge und Kupons der letzten 12 Monate, gelesen aus den Gutschriften auf dem Konto, auf das sie flossen, nach Quellensteuer. Eine Gutschrift wird zugeordnet, wenn ihre Beschreibung das Kürzel der Position enthält.",
+      "none": "Keine Ausschüttungen in den letzten 12 Monaten. Sie erscheinen hier, wenn eine Gutschrift eines verbundenen Kontos das Kürzel der Position enthält.",
+      "total": "In 12 Monaten erhalten",
+      "totalShort": "12 Monate:",
+      "byAsset": "Nach Position",
+      "recent": "Neueste",
+      "payments": "{{n}} Zahlung(en)",
+      "showAll": "Alle {{n}} anzeigen",
+      "showLess": "Weniger anzeigen",
+      "unconverted": "Ausschüttungen in {{currencies}} fehlen in den Summen: kein Wechselkurs für ihren Tag.",
+      "kinds": {
+        "dividend": "Dividende",
+        "jcp": "Eigenkapitalzinsen",
+        "income": "Ertrag",
+        "coupon": "Kupon",
+        "amortization": "Tilgung",
+        "tax": "Quellensteuer"
       }
     }
   },

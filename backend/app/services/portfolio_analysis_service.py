@@ -27,8 +27,14 @@ from app.schemas.portfolio_analysis import (
     PortfolioMonthlyReturnsRead,
     UnpricedHolding,
 )
-from app.services import account_service, asset_service, portfolio_performance_service
+from app.services import (
+    account_service,
+    asset_income_service,
+    asset_service,
+    portfolio_performance_service,
+)
 from app.services.cashflow_forecast_service import liquid_and_card_balances
+from app.services.fx_rate_service import convert_or_none
 
 #: Classes that are wealth but not a portfolio: what they are worth is not
 #: invested money one can reallocate. Everything else counts in the portfolio,
@@ -220,7 +226,7 @@ async def build_monthly_returns(
     starts = _month_starts(today, months)
     reads = await asset_service.get_assets(session, workspace_id)
     holding_ids = [read.id for read in reads if read.classification is not None and _in_portfolio(read)]
-    empty = PortfolioMonthlyReturnsRead(months=months, start_date=starts[0], end_date=today)
+    empty = PortfolioMonthlyReturnsRead(months=months, start_date=starts[0], end_date=today, currency=currency)
     if not holding_ids:
         return empty
 
@@ -254,6 +260,10 @@ async def build_monthly_returns(
             )
         )
 
+    paid = await _incomes_by_month(session, workspace_id, holding_ids, currency, starts[0], today)
+    for item in items:
+        item.incomes = paid.get(item.month, Decimal("0"))
+
     compared = [item for item in items if item.portfolio is not None and item.cdi is not None]
     portfolio_return = _compound([item.portfolio for item in items if item.portfolio is not None])
     # The CDI over the same months the portfolio was measured, so the two compare.
@@ -270,6 +280,7 @@ async def build_monthly_returns(
         months=months,
         start_date=starts[0],
         end_date=today,
+        currency=currency,
         cdi_available=bool(cdi),
         items=items,
         portfolio_return=portfolio_return,
@@ -278,4 +289,27 @@ async def build_monthly_returns(
         months_above_cdi=sum(1 for item in compared if item.excess is not None and item.excess > 0),
         months_compared=len(compared),
         holdings_count=len(holding_ids),
+        incomes_total=sum((item.incomes for item in items), Decimal("0")),
     )
+
+
+async def _incomes_by_month(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    holding_ids: list[uuid.UUID],
+    currency: str,
+    start: date,
+    end: date,
+) -> dict[date, Decimal]:
+    """What the holdings paid out each month (ADR 0139), in ``currency``; a
+    payout in a currency with no rate on its day is left out."""
+    totals: dict[date, Decimal] = defaultdict(Decimal)
+    for row in await asset_income_service.list_incomes(
+        session, workspace_id, asset_ids=holding_ids, start=start, end=end
+    ):
+        value, _rate = await convert_or_none(
+            session, row.amount, row.currency, currency, row.date, allow_fetch=False
+        )
+        if value is not None:
+            totals[row.date.replace(day=1)] += value
+    return {month: value.quantize(Decimal("0.01")) for month, value in totals.items()}

@@ -2918,6 +2918,28 @@
         "inMoney": "Em dinheiro",
         "offBadge": "Fora do plano",
         "factsOnly": "Distância do seu próprio plano, não uma recomendação."
+      },
+      "incomesIncluded": "A rentabilidade conta os proventos como ganho: {{total}} no período."
+    },
+    "incomes": {
+      "title": "Proventos",
+      "hint": "Dividendos, JCP, rendimentos e cupons dos últimos 12 meses, lidos dos créditos na conta em que caíram, já sem o imposto retido. Um crédito é ligado quando a descrição traz o ticker do ativo.",
+      "none": "Nenhum provento nos últimos 12 meses. Eles aparecem aqui quando um crédito de uma conta conectada traz o ticker do ativo na descrição.",
+      "total": "Recebido em 12 meses",
+      "totalShort": "12 meses:",
+      "byAsset": "Por ativo",
+      "recent": "Últimos",
+      "payments": "{{n}} pagamento(s)",
+      "showAll": "Ver todos os {{n}}",
+      "showLess": "Ver menos",
+      "unconverted": "Proventos em {{currencies}} ficam fora dos totais: sem cotação para o dia.",
+      "kinds": {
+        "dividend": "Dividendo",
+        "jcp": "JCP",
+        "income": "Rendimento",
+        "coupon": "Cupom",
+        "amortization": "Amortização",
+        "tax": "Imposto retido"
       }
     }
   },

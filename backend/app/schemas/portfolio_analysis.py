@@ -55,10 +55,15 @@ class MonthlyReturn(BaseModel):
     excess: Optional[float] = None
     #: The month is still running: its return is up to the last day measured.
     partial: bool = False
+    #: What the holdings paid out in the month (dividends, interest on equity,
+    #: coupons, net of the tax withheld; ADR 0139), in the viewer's currency.
+    incomes: Decimal = Decimal("0")
 
 
 class PortfolioMonthlyReturnsRead(BaseModel):
     months: int
+    #: The currency `incomes` are in.
+    currency: str = "BRL"
     start_date: date
     end_date: date
     #: Whether the CDI could be read (the benchmark switch is on and the source answered).
@@ -73,6 +78,8 @@ class PortfolioMonthlyReturnsRead(BaseModel):
     months_above_cdi: int = 0
     months_compared: int = 0
     holdings_count: int = 0
+    #: What the holdings paid out over the whole range (ADR 0139).
+    incomes_total: Decimal = Decimal("0")
 
 
 # --- commitments against the liquid reserve (ADR 0134) -------------------------
@@ -164,3 +171,44 @@ class AllocationTargetsRead(BaseModel):
     targets: list[AllocationTargetItem]
     rows: list[AllocationDeviation]
     out_of_plan_count: int
+
+
+class AssetIncomeItem(BaseModel):
+    """One payout a holding made into an account (ADR 0139)."""
+
+    id: uuid.UUID
+    asset_id: uuid.UUID
+    asset_name: str
+    ticker: Optional[str] = None
+    #: The account transaction it was read from.
+    transaction_id: Optional[uuid.UUID] = None
+    #: dividend, jcp, income, coupon, amortization, or tax (withheld; negative).
+    kind: str
+    date: date
+    #: Signed, in its own currency: positive paid out, negative tax withheld.
+    amount: Decimal
+    currency: str
+    #: In the viewer's currency; None when no rate is known for its day.
+    amount_primary: Optional[Decimal] = None
+
+
+class AssetIncomeTotal(BaseModel):
+    asset_id: uuid.UUID
+    asset_name: str
+    ticker: Optional[str] = None
+    #: Net of the tax withheld, in the viewer's currency.
+    total: Decimal
+    count: int
+
+
+class AssetIncomesRead(BaseModel):
+    start_date: date
+    end_date: date
+    currency: str
+    items: list[AssetIncomeItem] = Field(default_factory=list)
+    #: Each holding's net payouts in the range, largest first.
+    by_asset: list[AssetIncomeTotal] = Field(default_factory=list)
+    #: Net of the tax withheld, in the viewer's currency.
+    total: Decimal = Decimal("0")
+    #: Payout currencies with no rate on their day, left out of the totals.
+    unconverted_currencies: list[str] = Field(default_factory=list)

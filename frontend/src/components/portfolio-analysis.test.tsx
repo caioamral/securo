@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
     analysisCommitments: vi.fn(),
     analysisTargets: vi.fn(),
     setAnalysisTargets: vi.fn(),
+    incomes: vi.fn(),
   },
 }))
 vi.mock('@/lib/api', () => api)
@@ -52,15 +53,21 @@ const noCommitments = {
   exceeds_reserve_month: null, unconverted_currencies: [],
 }
 
+const noIncomes = {
+  start_date: '2025-03-01', end_date: '2026-03-15', currency: 'BRL', items: [], by_asset: [], total: '0',
+  unconverted_currencies: [],
+}
+
 const monthly = (months: number): PortfolioMonthlyReturns => ({
   months,
+  currency: 'BRL',
   start_date: '2025-04-01',
   end_date: '2026-03-15',
   cdi_available: true,
   items: [
-    { month: '2026-01-01', portfolio: 1.0, cdi: 0.8, excess: 0.2, partial: false },
-    { month: '2026-02-01', portfolio: -0.5, cdi: 0.8, excess: -1.3, partial: false },
-    { month: '2026-03-01', portfolio: 0.3, cdi: 0.4, excess: -0.1, partial: true },
+    { month: '2026-01-01', portfolio: 1.0, cdi: 0.8, excess: 0.2, partial: false, incomes: '0' },
+    { month: '2026-02-01', portfolio: -0.5, cdi: 0.8, excess: -1.3, partial: false, incomes: '22.25' },
+    { month: '2026-03-01', portfolio: 0.3, cdi: 0.4, excess: -0.1, partial: true, incomes: '0' },
   ],
   portfolio_return: 0.8,
   cdi_return: 2.0,
@@ -68,6 +75,7 @@ const monthly = (months: number): PortfolioMonthlyReturns => ({
   months_above_cdi: 1,
   months_compared: 3,
   holdings_count: 2,
+  incomes_total: '22.25',
 })
 
 describe('PortfolioAnalysis', () => {
@@ -76,6 +84,7 @@ describe('PortfolioAnalysis', () => {
     api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
     api.assets.analysisCommitments.mockResolvedValue(noCommitments)
     api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
     renderWithProviders(<PortfolioAnalysis />)
 
     expect(await screen.findByText('Fixed income · inflation')).toBeInTheDocument()
@@ -93,6 +102,7 @@ describe('PortfolioAnalysis', () => {
     api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
     api.assets.analysisCommitments.mockResolvedValue(noCommitments)
     api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
     renderWithProviders(<PortfolioAnalysis />)
 
     const table = await screen.findByRole('table')
@@ -102,6 +112,9 @@ describe('PortfolioAnalysis', () => {
     expect(within(rows[2]).getByText('-1.30 p.p.')).toBeInTheDocument()
     expect(screen.getByText('40%')).toBeInTheDocument()
     expect(screen.getByText('1 / 3')).toBeInTheDocument()
+    // What the holdings paid out, counted in the return (ADR 0139).
+    expect(within(rows[2]).getByText(/R\$\s?22\.25/)).toBeInTheDocument()
+    expect(screen.getByText(/counts the payouts as gain/)).toBeInTheDocument()
 
     const ranges = screen.getByRole('tablist', { name: MONTHLY_TITLE })
     fireEvent.click(within(ranges).getByRole('tab', { name: '24 months' }))

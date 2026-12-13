@@ -3047,6 +3047,28 @@
         "inMoney": "V peniazoch",
         "offBadge": "Mimo plánu",
         "factsOnly": "Vzdialenosť od vášho vlastného plánu, nie odporúčanie."
+      },
+      "incomesIncluded": "Výnos započítava výplaty ako zisk: {{total}} za obdobie."
+    },
+    "incomes": {
+      "title": "Výplaty",
+      "hint": "Dividendy, úroky z kapitálu, výnosy fondov a kupóny za posledných 12 mesiacov, načítané z pripísaných súm na účte, kam prišli, po zrazenej dani. Pripísaná suma sa priradí, keď popis obsahuje ticker pozície.",
+      "none": "Za posledných 12 mesiacov žiadne výplaty. Objavia sa tu, keď pripísaná suma na pripojenom účte obsahuje ticker pozície.",
+      "total": "Prijaté za 12 mesiacov",
+      "totalShort": "12 mesiacov:",
+      "byAsset": "Podľa pozície",
+      "recent": "Posledné",
+      "payments": "Platieb: {{n}}",
+      "showAll": "Zobraziť všetkých {{n}}",
+      "showLess": "Zobraziť menej",
+      "unconverted": "Výplaty v {{currencies}} nie sú v súčtoch: chýba kurz pre ich deň.",
+      "kinds": {
+        "dividend": "Dividenda",
+        "jcp": "Úrok z kapitálu",
+        "income": "Výnos",
+        "coupon": "Kupón",
+        "amortization": "Splátka istiny",
+        "tax": "Zrazená daň"
       }
     }
   },

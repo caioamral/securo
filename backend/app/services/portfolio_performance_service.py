@@ -1026,8 +1026,14 @@ async def _cash_flows(
     *,
     use_gross_values: bool = False,
     liquidate_on_sale_day: bool = False,
+    include_incomes: bool = False,
 ) -> CashFlows:
     """Money moved into and out of the holdings, per date.
+
+    With ``include_incomes`` what the holdings paid out (dividends, interest
+    on equity, coupons, net of the tax withheld; ADR 0139) leaves them on the
+    day it was paid, so the return is the total one: a payout is gain taken
+    out, not a fall in value.
 
     A holding without a ledger leaves through its sale proceeds the day after
     sell_date, when the performance series values it at 0. With
@@ -1397,7 +1403,28 @@ async def _cash_flows(
         if proceeds > 0:
             record(liquidation_date, -proceeds)
 
+    if include_incomes:
+        await _record_incomes(session, asset_ids, start_date, end_date, in_primary, record)
+
     return flows
+
+
+async def _record_incomes(session, asset_ids, start_date: date, end_date: date, in_primary, record) -> None:
+    """Payouts leave the holdings on the day they were paid (ADR 0139),
+    netted per day across holdings so a coupon and its withheld tax are one
+    amount."""
+    from app.services import asset_income_service
+
+    per_day: dict[date, float] = {}
+    for by_date in (await asset_income_service.by_asset_and_date(session, asset_ids)).values():
+        for day, items in by_date.items():
+            if not start_date < day <= end_date:
+                continue
+            for amount, currency in items:
+                per_day[day] = per_day.get(day, 0.0) + await in_primary(amount, currency, day)
+    for day in sorted(per_day):
+        if per_day[day]:
+            record(day, -per_day[day])
 
 
 async def _record_linked_contributions(session, asset: Asset, first_seen: date, add_flow) -> None:
@@ -1615,6 +1642,7 @@ async def get_portfolio_performance_multi(
         portfolio_start,
         last_date,
         use_gross_values=True,
+        include_incomes=True,
     )
 
     rows_by_date = {date.fromisoformat(str(row["date"])): row for row in raw_trend}

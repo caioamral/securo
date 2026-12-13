@@ -2909,6 +2909,28 @@
         "inMoney": "金额",
         "offBadge": "偏离计划",
         "factsOnly": "与您自己计划的差距，并非建议。"
+      },
+      "incomesIncluded": "收益率已将派息计为收益:区间内 {{total}}。"
+    },
+    "incomes": {
+      "title": "分红派息",
+      "hint": "过去 12 个月的股息、资本利息、基金收益和债券票息,读取自到账账户的入账记录,已扣除代扣税。入账描述中含有持仓代码时会被关联。",
+      "none": "过去 12 个月没有分红派息。当已连接账户的入账描述含有持仓代码时,会显示在这里。",
+      "total": "12 个月共收到",
+      "totalShort": "12 个月:",
+      "byAsset": "按持仓",
+      "recent": "最近",
+      "payments": "{{n}} 笔",
+      "showAll": "显示全部 {{n}} 笔",
+      "showLess": "收起",
+      "unconverted": "{{currencies}} 的派息不计入合计:当天没有汇率。",
+      "kinds": {
+        "dividend": "股息",
+        "jcp": "资本利息",
+        "income": "收益",
+        "coupon": "票息",
+        "amortization": "摊还",
+        "tax": "代扣税"
       }
     }
   },

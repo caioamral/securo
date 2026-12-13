@@ -3063,6 +3063,28 @@
         "inMoney": "V penězích",
         "offBadge": "Mimo plán",
         "factsOnly": "Vzdálenost od vašeho vlastního plánu, ne doporučení."
+      },
+      "incomesIncluded": "Výnos započítává výplaty jako zisk: {{total}} za období."
+    },
+    "incomes": {
+      "title": "Výplaty",
+      "hint": "Dividendy, úroky z kapitálu, výnosy fondů a kupony za posledních 12 měsíců, načtené z připsaných částek na účtu, kam přišly, po sražené dani. Připsaná částka se přiřadí, když popis obsahuje ticker pozice.",
+      "none": "Za posledních 12 měsíců žádné výplaty. Objeví se zde, když připsaná částka na připojeném účtu obsahuje ticker pozice.",
+      "total": "Přijato za 12 měsíců",
+      "totalShort": "12 měsíců:",
+      "byAsset": "Podle pozice",
+      "recent": "Poslední",
+      "payments": "Plateb: {{n}}",
+      "showAll": "Zobrazit všech {{n}}",
+      "showLess": "Zobrazit méně",
+      "unconverted": "Výplaty v {{currencies}} nejsou v součtech: chybí kurz pro jejich den.",
+      "kinds": {
+        "dividend": "Dividenda",
+        "jcp": "Úrok z kapitálu",
+        "income": "Výnos",
+        "coupon": "Kupon",
+        "amortization": "Splátka jistiny",
+        "tax": "Sražená daň"
       }
     }
   },

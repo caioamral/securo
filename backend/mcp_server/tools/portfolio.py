@@ -1,9 +1,12 @@
 """Read tools for the portfolio's Analysis tab (ADR 0133, ADR 0134): what it is
-made of, how it did month by month against the CDI, and what the assets being
-paid off ask for against the liquid reserve. Each calls the service its
+made of, how it did month by month against the CDI, what the assets being
+paid off ask for against the liquid reserve, and what the holdings paid out
+(ADR 0139). Each calls the service its
 route calls, so the assistant sees what the screen shows."""
 from __future__ import annotations
 
+import uuid
+from datetime import date
 from typing import Any
 
 from fastapi.encoders import jsonable_encoder
@@ -11,7 +14,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
 from app.models.workspace import Workspace
-from app.services import allocation_target_service, investment_commitment_service, portfolio_analysis_service
+from app.services import (
+    allocation_target_service,
+    asset_income_service,
+    investment_commitment_service,
+    portfolio_analysis_service,
+)
 from mcp_server.auth import CallContext
 from mcp_server.registry import tool
 from mcp_server.tools._helpers import resolve_workspace_id
@@ -59,7 +67,10 @@ async def get_portfolio_allocation(*, session: AsyncSession, ctx: CallContext) -
         "The Assets > Analysis tab: the portfolio's time-weighted return in each of the last 12 or 24 "
         "calendar months (the current one up to today, `partial`), next to the CDI's and the difference in "
         "percentage points, over the financial holdings only (no property, vehicle or thing being paid "
-        "off), so money put in or taken out is not counted as gain. Also the return over the range, the "
+        "off), so money put in or taken out is not counted as gain. It is the total return: what the "
+        "holdings paid out (dividends, interest on equity, coupons, net of tax; ADR 0139) counts as gain, "
+        "and each month's payouts are in `incomes`, the range's in `incomes_total` (money, in the "
+        "workspace's currency; list_asset_incomes has each payment). Also the return over the range, the "
         "CDI's over the same months, the portfolio as a share of the CDI (`pct_of_cdi`, 110 is 110% do CDI) "
         "and how many months beat it. Percentages, not money. `cdi_available` false means the index could "
         "not be read; say so rather than compare."
@@ -122,4 +133,62 @@ async def get_investment_commitments(
         await investment_commitment_service.build_commitments(session, ws_id, currency, int(months))
     )
     result["items"] = [item for item in result["items"] if float(item["amount"]) != 0]
+    return result
+
+
+@tool(
+    name="list_asset_incomes",
+    description=(
+        "What the holdings paid out (ADR 0139): dividends (`dividend`), interest on equity (`jcp`), a "
+        "fund's income (`income`), a bond's coupon (`coupon`) or amortization (`amortization`), and the tax "
+        "withheld on them (`tax`, negative). Each was read from the credit on the account it was paid into, "
+        "found by the holding's ticker in the description, so it is the money that arrived; the account "
+        "transaction stays income in the cash flow (`transaction_id`). Newest first, in the range given "
+        "(the last 12 months by default), optionally of one holding (`asset_id` from list_assets). "
+        "`by_asset` is each holding's net total, largest first, and `total` the range's, in `currency`. A "
+        "payout the bank credited without the ticker is not here; nothing is typed by hand."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "start_date": {"type": "string", "format": "date", "description": "Inclusive (YYYY-MM-DD)"},
+            "end_date": {"type": "string", "format": "date", "description": "Inclusive (YYYY-MM-DD)"},
+            "asset_id": {"type": "string", "format": "uuid", "description": "One holding, from list_assets"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50},
+        },
+        "additionalProperties": False,
+    },
+    tags=["read", "assets"],
+)
+async def list_asset_incomes(
+    *,
+    session: AsyncSession,
+    ctx: CallContext,
+    start_date: str | None = None,
+    end_date: str | None = None,
+    asset_id: str | None = None,
+    limit: int = 50,
+) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    try:
+        start = date.fromisoformat(start_date) if start_date else None
+        end = date.fromisoformat(end_date) if end_date else None
+        holding = uuid.UUID(asset_id) if asset_id else None
+    except ValueError:
+        return {"error": "start_date and end_date are YYYY-MM-DD and asset_id a uuid"}
+    if start and end and start > end:
+        return {"error": "start_date must not be after end_date"}
+    user = await session.get(User, ctx.user_id)
+    workspace = await session.get(Workspace, ws_id)
+    currency = (user.primary_currency if user else None) or (workspace.default_currency if workspace else "BRL")
+    result = jsonable_encoder(
+        await asset_income_service.build_incomes(
+            session, ws_id, currency, start=start, end=end, asset_id=holding
+        )
+    )
+    limit = max(1, min(int(limit), 200))
+    result["has_more"] = len(result["items"]) > limit
+    result["items"] = [
+        {key: value for key, value in item.items() if value is not None} for item in result["items"][:limit]
+    ]
     return result
