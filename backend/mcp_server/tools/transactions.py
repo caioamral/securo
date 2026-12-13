@@ -276,6 +276,7 @@ async def list_transactions(
             "reporting_date_override": (
                 t.reporting_date_override.isoformat() if t.reporting_date_override else None
             ),
+            "spending_type_override": t.spending_type_override,
             "description": t.description,
             "amount": num(t.amount),
             "currency": t.currency,

@@ -58,6 +58,7 @@ import { PageHeader } from '@/components/page-header'
 import { calculateRangeSelection } from '@/lib/selection-utils'
 import { TransactionCategoryIcon, TransactionCategoryLabel } from '@/components/category-lines-display'
 import { CategoryOrigin } from '@/components/category-origin'
+import { SPENDING_TYPE_KEY } from '@/lib/spending-types'
 import { CategorySelect } from '@/components/category-select'
 import { CategoryPicker } from '@/components/category-picker'
 import { TransactionDialog, type SaveAction, type TransactionSavePayload } from '@/components/transaction-dialog'
@@ -1632,6 +1633,11 @@ export default function TransactionsPage() {
               <div className="flex min-w-0 flex-col items-start gap-0.5">
                 <TransactionCategoryLabel tx={tx} />
                 <CategoryOrigin tx={tx} rules={rulesForOffer} linkToRule={rulesOn} />
+                {tx.spending_type_override && (
+                  <span className="text-[11px] text-muted-foreground" data-testid="transaction-own-spending-type">
+                    {t('spendingType.ownBadge', { type: t(`spendingType.${SPENDING_TYPE_KEY[tx.spending_type_override]}`) })}
+                  </span>
+                )}
               </div>
             )}
           </TableCell>

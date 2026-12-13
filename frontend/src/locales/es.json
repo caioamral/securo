@@ -161,7 +161,8 @@
     "documentation": "Documentación",
     "mySubscription": "Mi suscripción",
     "collapseSidebar": "Contraer barra lateral",
-    "expandSidebar": "Expandir barra lateral"
+    "expandSidebar": "Expandir barra lateral",
+    "debts": "Deudas"
   },
   "invoices": {
     "title": "Invoices",
@@ -1382,6 +1383,16 @@
       "price": "Cuota fija (francés)",
       "sac": "Amortización constante (SAC)"
     },
+    "loanIndex": "Índice de corrección",
+    "loanIndexHint": "Si el banco corrige el saldo por un índice, el saldo por encima del cronograma se muestra como corrección, no como atraso.",
+    "loanIndexes": {
+      "none": "Ninguno",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Otro índice"
+    },
     "balanceLoan": "Deuda pendiente",
     "creditLimit": "Límite de crédito",
     "statementCloseDay": "Día de cierre de estado",
@@ -1557,6 +1568,7 @@
     "projectedPayoff": "Liquidación al ritmo actual",
     "ahead": "{{amount}} por delante del contrato",
     "behind": "{{amount}} por detrás del contrato",
+    "indexCorrection": "{{amount}} de corrección por {{index}}",
     "onSchedule": "Al día",
     "paidOff": "Liquidado",
     "progress": "{{paid}} de {{total}} cuotas pagadas",
@@ -1712,7 +1724,19 @@
     "sideInflow": "por cobrar",
     "sideOutflow": "por pagar",
     "receiveFor": "{{category}}: previsto que entre",
-    "receiveShort": "Entra"
+    "receiveShort": "Entra",
+    "partCut": "{{amount}} de recorte",
+    "cut": {
+      "label": "Gastar menos al mes",
+      "placeholder": "p. ej. 500",
+      "apply": "Aplicar",
+      "clear": "Borrar",
+      "hint": "Sale primero de las categorías recortables, hasta cero, y después de las reducibles, hasta la mitad. Los gastos fijos y esenciales y lo ya programado no se recortan.",
+      "reached": "Recorte de {{reached}} de los {{asked}} pedidos.",
+      "from": "{{cuttable}} de lo recortable, {{reducible}} de lo reducible.",
+      "short": "Faltan {{short}}: el gasto flexible no tiene más margen.",
+      "shortCommitments": "Faltan {{short}}. Solo cancelando cargos programados se llegaría: {{list}}."
+    }
   },
   "goals": {
     "title": "Objetivos",
@@ -2017,6 +2041,9 @@
     "activeHint": "Regla activa. Haz clic para desactivarla",
     "inactiveHint": "Regla inactiva. Haz clic para activarla",
     "linkAsset": "Vincular al activo",
+    "setSpendingType": "Definir tipo de gasto",
+    "selectSpendingType": "Elige el tipo",
+    "setSpendingTypeHint": "Solo en salidas sin tipo propio; un tipo elegido a mano se mantiene.",
     "selectAsset": "Selecciona un activo",
     "linkedRuleMissing": "Esa regla ya no existe."
   },
@@ -2113,7 +2140,9 @@
     "existingBudgetsInflow": "por cobrar",
     "existingBudgetsOutflow": "por pagar",
     "existingBudgetsSideHint": "Conservan sus importes y pasan a ese lado.",
-    "separateDirectionsTransferDesc": "Lleva esta categoría de transferencia al presupuesto, en la sección de Inversiones: lo que inviertes y lo que rescatas tienen cada uno su presupuesto, sin contar como ingreso ni gasto."
+    "separateDirectionsTransferDesc": "Lleva esta categoría de transferencia al presupuesto, en la sección de Inversiones: lo que inviertes y lo que rescatas tienen cada uno su presupuesto, sin contar como ingreso ni gasto.",
+    "countsAsSaved": "Cuenta como ahorrado",
+    "countsAsSavedDesc": "El dinero movido aquí cuenta en \"Ahorrado en el mes\" en Ingresos × Consumo (p. ej., inversiones, una hucha). Los retiros de vuelta restan."
   },
   "categoryIcons": {
     "house": "Casa / Vivienda",
@@ -2780,7 +2809,7 @@
       "next": "próxima de {{amount}} el {{date}}",
       "last": "última en {{date}}",
       "unscheduled": "{{amount}} del contrato aún no tienen cuota programada",
-      "overCommitted": "Lo pagado y lo programado superan el contrato en {{amount}}",
+      "overCommitted": "Lo pagado y lo programado suman {{amount}} más que el valor del contrato. Suele ser la corrección del índice (p. ej., CUB) proyectada a valores de hoy; actualiza el valor del contrato si fue reajustado.",
       "linkTitle": "Vincular recurrentes a {{name}}",
       "linkDescription": "Elige las cuotas programadas que pagan este activo. Lo que ya pagaron viene con ellas, y cada pago nuevo se vincula solo.",
       "noCandidates": "No hay recurrentes activas.",
@@ -5379,7 +5408,8 @@
       "perDay": "≈ {{amount}} al día · {{days}} días hasta fin de mes, contando hoy",
       "short": "faltan {{amount}}",
       "shortHint": "Lo que vence antes de fin de mes supera el dinero de tus cuentas.",
-      "spent": "Salió de las cuentas este mes",
+      "spent": "Gastado este mes",
+      "committed": "Además, {{amount}} pagados a activos (consorcios, inmuebles)",
       "free": "Libre",
       "nextCycle": "{{amount}} en la tarjeta este mes → reduce lo libre de {{month}}.",
       "how": "Cómo llegamos a este número",
@@ -5401,6 +5431,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Coste de vida esencial",
+      "hint": "Cuánto cuestan al mes los gastos fijos y esenciales, y cuántos meses cubre el saldo en cuentas.",
+      "open": "Abrir informe",
+      "empty": "Clasifica las categorías por tipo de gasto para ver cuánto cuesta la vida esencial.",
+      "average": "media de los últimos {{n}} meses cerrados",
+      "thisMonth": "este mes hasta ahora",
+      "untyped": "Parte del gasto aún no tiene tipo."
     }
   },
   "offline": {
@@ -6076,10 +6115,15 @@
     "colToReceive": "Por recibir",
     "aboveExpected": "por encima de lo previsto",
     "investedTitle": "Inversiones: aportes",
-    "redeemedTitle": "Inversiones: rescates"
+    "redeemedTitle": "Inversiones: rescates",
+    "types": {
+      "title": "Por tipo de gasto",
+      "group": "Agrupar gastos por tipo",
+      "ownNote": "Transacciones con tipo propio este mes: {{count}}. Aquí cuentan por el tipo de su categoría, como el presupuesto."
+    }
   },
   "incomeConsumption": {
-    "intro": "¿Estás viviendo dentro de lo que ganas, y eso mejora o empeora? Aquí una compra con tarjeta cuenta el día en que se hizo, y una compra a plazos cuenta entera ese día.",
+    "intro": "¿Vives dentro de lo que ganas, y va a mejor o a peor? Aquí una compra con tarjeta cuenta el día en que se hizo, y una compra a plazos cuenta una cuota al mes.",
     "seeCashPlan": "Para el dinero en las cuentas cuando vencen las facturas, mira Caja.",
     "empty": "Nada que mostrar aún: ingresos y consumo aparecen cuando haya transacciones categorizadas.",
     "how": "Ingresos y consumo vienen de las transacciones categorizadas, en su periodo, como en Presupuestado vs. real; los pagos de tarjeta y las transferencias entre cuentas no cuentan.",
@@ -6105,7 +6149,7 @@
       "columns": "este mes · media · diferencia",
       "others": "Otras categorías",
       "top": "{{name}}, {{amount}}",
-      "topInstallments": "{{name}}, {{amount}} en {{n}} plazos",
+      "topInstallments": "{{name}}, cuota {{number}} de {{n}}: {{amount}}",
       "moreItems": "{{n}} compras más de lo normal",
       "fewerItems": "{{n}} compras menos de lo normal",
       "higher": "un poco por encima de lo habitual",
@@ -6151,9 +6195,33 @@
       "bill": "Factura {{card}} · vence {{date}}",
       "billOpen": "ya comprado, de ~{{amount}} en Caja",
       "billClosed": "factura cerrada",
-      "later": "Plazos en las facturas siguientes",
-      "laterUntil": "ya comprados, hasta {{date}}",
+      "later": "Cuotas en los extractos siguientes",
+      "laterUntil": "aún no contadas: cada una cuenta en su mes, hasta {{date}}",
       "open": "Ver las fechas en Caja →"
+    },
+    "types": {
+      "title": "Adónde va el consumo",
+      "subtitle": "según la flexibilidad de cada gasto",
+      "essential": "Coste de vida esencial",
+      "cutPotential": "Potencial de recorte",
+      "saved": "Ahorrado en el mes",
+      "average": "{{amount}} de media en los últimos {{n}} meses",
+      "share": "{{percent}} del consumo",
+      "savedShare": "{{percent}} de lo que sobró",
+      "savedShareWithLoans": "{{percent}} de lo que sobró más la amortización",
+      "intoAssets": "incluye {{amount}} aportados a activos",
+      "intoLoans": "incluye {{amount}} de amortización de préstamos",
+      "emergency": "El saldo en cuentas cubre {{months}}× el coste esencial",
+      "untyped": "{{percent}} del consumo está en categorías sin tipo de gasto."
+    },
+    "newInstallments": {
+      "title": "Nuevas compras a plazos en {{month}}",
+      "subtitle": "cada cuota cuenta en su mes",
+      "total": "comprometido en total",
+      "thisMonth": "contado este mes",
+      "later": "queda para los meses siguientes",
+      "item": "{{n}} cuotas de {{amount}}",
+      "more": "y {{n}} más"
     }
   },
   "cardBills": {
@@ -6333,6 +6401,63 @@
     "forCategory": "Tipo de gasto de {{name}}",
     "unclassifiedCount": "Aún sin tipo: {{count}}",
     "allClassified": "Todas las categorías están clasificadas.",
-    "notConsumptionNote": "Las transferencias, inversiones y categorías ignoradas no son gasto, así que no llevan tipo."
+    "notConsumptionNote": "Las transferencias, inversiones y categorías ignoradas no son gasto, así que no llevan tipo.",
+    "fromCategory": "De la categoría: {{type}}",
+    "fromCategoryNone": "De la categoría: sin tipo",
+    "fromParts": "De la categoría de cada parte",
+    "transactionHint": "Viene de la categoría. Elige otro solo cuando esta transacción sea una excepción, como una reparación en una categoría fija.",
+    "ownBadge": "Tipo propio: {{type}}"
+  },
+  "debts": {
+    "title": "Deudas",
+    "intro": "Todo lo que debes en un solo lugar. Las deudas que cobran intereses van aparte de las facturas y cuotas que no, para que una factura pagada a tiempo no parezca deuda.",
+    "error": "No se pudieron cargar tus deudas.",
+    "empty": "Nada que pagar: ningún préstamo, descubierto, factura o cuota pendiente.",
+    "totalDebt": "Deuda total",
+    "totalDebtNote": "Solo lo que cobra intereses",
+    "monthlyCost": "Coste mensual",
+    "monthlyCostNote": "Cuotas de los préstamos y las del próximo mes",
+    "incomeShare": "Parte de los ingresos",
+    "incomeShareNote": "De unos ingresos medios de {{income}} al mes",
+    "noIncome": "No hay ingresos registrados en los últimos meses",
+    "interestNext12m": "Intereses en los próximos 12 meses",
+    "interestPaid12m": "Pagados en los últimos 12 meses: {{amount}}",
+    "estimated": "estimación",
+    "debtFreeOn": "Sin deudas el {{date}}",
+    "debtFreeOnPartial": "El último fin conocido es el {{date}}; algunas deudas no tienen fecha de fin",
+    "withInterest": "Con intereses",
+    "withInterestHint": "Préstamos, crédito revolvente de la tarjeta y descubierto",
+    "withoutInterest": "Sin intereses",
+    "withoutInterestHint": "Facturas, cuotas aún no cargadas y préstamos sin intereses",
+    "noInterestDebt": "Ninguna deuda con intereses.",
+    "noCommitments": "Ninguna factura o cuota que pagar.",
+    "grandTotal": "Total general",
+    "unconverted": "Los importes en {{currencies}} no se pudieron convertir y quedan fuera.",
+    "monthly": "{{amount}}/mes",
+    "rate": "{{rate}} % {{period}}",
+    "interestPaid": "Intereses pagados en 12 meses: {{amount}}",
+    "interestPaidEstimated": "Intereses pagados en 12 meses: unos {{amount}}",
+    "interestRemaining": "Intereses por pagar: {{amount}}",
+    "indexNote": "sin el {{index}} que aún falta",
+    "installmentsLeft": "Quedan {{left}} de {{total}} cuotas",
+    "dueOn": "Vence el {{date}}",
+    "endsOn": "Termina el {{date}}",
+    "openSince": "Pendiente desde el {{date}}",
+    "progress": "Pagado",
+    "missingTerms": "Los términos del contrato están incompletos, así que la cuota, los intereses y la fecha de fin son desconocidos.",
+    "fillTerms": "Completar los términos",
+    "kind": {
+      "loan": "Préstamo",
+      "revolving": "Crédito revolvente",
+      "overdraft": "Descubierto",
+      "card_bill": "Factura",
+      "installments": "Cuotas",
+      "informal": "Préstamo informal"
+    },
+    "ratePeriod": {
+      "monthly": "mensual",
+      "yearly_effective": "anual",
+      "yearly_nominal": "anual (nominal)"
+    }
   }
 }

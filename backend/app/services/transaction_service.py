@@ -1837,6 +1837,7 @@ async def create_transaction(
         status=data.status or "posted",
         notes=data.notes,
         effective_bill_date=data.effective_bill_date,
+        spending_type_override=data.spending_type_override,
         installment_number=data.installment_number,
         total_installments=data.total_installments,
         installment_total_amount=data.installment_total_amount,
@@ -1974,6 +1975,7 @@ async def create_installment_series(
             status=data.first_installment_status if i == 1 else "pending",
             notes=base.notes,
             effective_bill_date=base.effective_bill_date,
+            spending_type_override=base.spending_type_override,
             installment_number=i,
             total_installments=n,
             installment_total_amount=total,
@@ -2965,7 +2967,7 @@ async def update_transaction(
     #
     # Scoped edits only repeat the fields that make sense across a series:
     # description, amount, currency (+FX override), category, type, payee,
-    # account, and notes. Everything else — date, status, ignore flag,
+    # account, notes and the spending type. Everything else — date, status, ignore flag,
     # bill-cycle override, splits — stays untouched on sibling installments
     # so editing one parcel's bookkeeping never bleeds into the rest.
     # Account moves ride along so the whole series lands on the new
@@ -2982,6 +2984,7 @@ async def update_transaction(
             "payee_id",
             "account_id",
             "notes",
+            "spending_type_override",
         }
     )
     rows = [transaction]

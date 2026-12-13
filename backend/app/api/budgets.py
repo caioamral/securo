@@ -1,3 +1,4 @@
+from decimal import Decimal
 import uuid
 from datetime import date
 from typing import Optional
@@ -87,11 +88,13 @@ async def create_budgets_batch(
 async def budget_suggestions(
     month: Optional[date] = Query(None),
     months: int = Query(3, ge=1, le=24),
+    # Spend this much less a month: taken from the cuttable categories, then the reducible ones (ADR 0123).
+    cut: Optional[Decimal] = Query(None, gt=0, le=1_000_000_000, max_digits=15, decimal_places=2),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
     return await budget_service.get_budget_suggestions(
-        session, ctx.workspace.id, ctx.user_id, month, months
+        session, ctx.workspace.id, ctx.user_id, month, months, cut
     )
 
 

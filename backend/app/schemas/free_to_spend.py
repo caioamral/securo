@@ -69,8 +69,13 @@ class FreeToSpendResponse(BaseModel):
     free_with_incoming: Optional[Decimal] = None
     # free / days_left, or None when free is not positive.
     per_day: Optional[Decimal] = None
-    # What already left the accounts this month, up to today.
+    # What was spent this month, up to today: card bills paid and the
+    # categories that spend. Money moved to investments or between one's own
+    # accounts, and what was paid into an asset, are not in it.
     spent_so_far: Decimal
+    # What was paid into an asset this month, up to today (a consortium, a
+    # property's installments: rows linked to the asset, ADR 0090).
+    committed_so_far: Decimal = Decimal("0")
     # What the cards already hold on bills that fall due next month: it will
     # reduce next month's free amount, not this one's.
     next_cycle_card: Decimal = Decimal("0")

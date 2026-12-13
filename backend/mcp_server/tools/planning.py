@@ -1,4 +1,4 @@
-"""Read tools for the planning screens: the budget report, income against
+"""Read tools for the planning screens: the debts overview, the budget report, income against
 consumption, free to spend, the cash plan, installments, card bills, card
 subscriptions, budget suggestions, rollover, month close, category statement.
 
@@ -7,6 +7,7 @@ what the screen shows (ADR 0081, 0082, 0085, 0086, 0102, 0105, 0107).
 """
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from fastapi.encoders import jsonable_encoder
@@ -20,6 +21,7 @@ from app.services import (
     card_recurring_service,
     cash_plan_service,
     category_statement_service,
+    debt_overview_service,
     free_to_spend_service,
     getting_started_service,
     income_consumption_service,
@@ -42,7 +44,12 @@ def _out(value: Any) -> dict[str, Any]:
     name="get_budget_report",
     description=(
         "The Budget vs. actual screen: for each category its budget, what was done (accounts and card apart), "
-        "the usual amount from earlier closed months and how it was paid lately. Use `months` for a longer "
+        "the usual amount from earlier closed months and how it was paid lately. Each spending line carries its "
+        "category's `spending_type` (fixed, essential_variable, reducible, cuttable) and each month "
+        "`by_spending_type`: budget, actual in the budgeted categories and unbudgeted spending per type, which "
+        "add up to the month's outflow totals. They follow the category, as the budget does; "
+        "`own_spending_types` counts the month's spending with a type of its own, which they do not read. "
+        "Use `months` for a longer "
         "window ending in `month`. For one category's detail use get_budget_category_detail."
     ),
     parameters={
@@ -115,8 +122,22 @@ async def get_budget_category_detail(
     name="get_income_consumption",
     description=(
         "Income against consumption: the savings rate, the month against the average, the net's trend, the "
-        "months that weigh most, and the card bills still to pay from what was consumed. Default month is "
-        "the last closed one."
+        "months that weigh most, and the card bills still to pay from what was consumed. A purchase in "
+        "installments counts one installment in each month, in that installment's spending type; "
+        "`new_installments` lists the month's new installment purchases with what they commit whole and what "
+        "is left for the months after. A category that keeps money in and out apart counts its inflows as "
+        "income and its outflows as consumption. `bridge.total` is the next bills only; "
+        "`bridge.later_installments` (not consumed yet) is apart. Each month splits "
+        "its consumption by spending type, a transaction's own type over its category's "
+        "(`by_spending_type`: fixed, essential_variable, "
+        "reducible, cuttable, untyped; they add up to the consumption) and says what was set aside "
+        "(`saved`: into savings accounts, categories that count as saved, payments into assets and "
+        "the principal of loan payments split into principal and interest, net of what came back; "
+        "not consumption; the loan payment itself stays consumption). `spending_types` gives the essential cost of living (fixed plus "
+        "essential variable), the cut potential (reducible plus cuttable), their averages over the closed "
+        "months before, the untyped share, and `emergency_months`: how many months of the average essential "
+        "cost the liquid accounts cover today. `saved` sums what was set aside (`into_assets` and `into_loans` are parts of it). Default month is the last "
+        "closed one."
     ),
     parameters={"type": "object", "properties": {"month": _MONTH}, "additionalProperties": False},
     tags=["read", "reports"],
@@ -129,12 +150,36 @@ async def get_income_consumption(
 
 
 @tool(
+    name="get_debt_overview",
+    description=(
+        "Everything owed, as the Debts screen shows it, in the workspace currency. `with_interest`: loans "
+        "with a rate (or with no terms entered, see `missing_terms`), a card whose recent bill charged "
+        "interest (`revolving`) and a checking account below zero (`overdraft`). `without_interest`: what "
+        "each card holds today to pay on its bills (`card_bill`), installments not yet charged "
+        "(`installments`) and zero-rate loans (an informal loan from a person; `open_since` is the day it "
+        "was taken). `summary`: total_debt (with interest only), total_commitments, monthly_cost (loan "
+        "payments plus next month's installments), income_share (monthly_cost over the average income of "
+        "the last closed months), interest paid in the last 12 months and expected in the next 12, and "
+        "debt_free_on. Card and overdraft interest is read from charge descriptions, so it is an estimate."
+    ),
+    parameters={"type": "object", "properties": {}, "additionalProperties": False},
+    tags=["read", "forecast", "reports", "accounts"],
+)
+async def get_debt_overview(*, session: AsyncSession, ctx: CallContext) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    return _out(await debt_overview_service.build_debt_overview(session, ws_id))
+
+
+@tool(
     name="get_free_to_spend",
     description=(
         "What is free to spend until the end of the month: the money in the accounts less the card bills due, "
         "the commitments still to come and the goals' monthly reserve (cash basis). Income still to come "
         "by the month's end is not added: it is listed in `incoming` with `free_with_incoming` (free plus "
-        "it), so a negative `free` can be read next to what is expected to arrive."
+        "it), so a negative `free` can be read next to what is expected to arrive. `spent_so_far` is the "
+        "month's spending up to today (card bills paid and spending categories); money moved to investments "
+        "or between one's own accounts is not in it, and what was paid into an asset (a consortium, a "
+        "property's installments) is `committed_so_far`, apart."
     ),
     parameters={"type": "object", "properties": {}, "additionalProperties": False},
     tags=["read", "forecast", "reports"],
@@ -221,20 +266,33 @@ async def get_card_recurring(*, session: AsyncSession, ctx: CallContext) -> dict
     description=(
         "Suggested budget amounts per category: the average of recent months plus the installments due in the "
         "month, the registered recurring transactions and the card subscriptions found by the detection. Each "
-        "suggestion says how much of it is installments, recurring and subscriptions, and what stays as average."
+        "suggestion says how much of it is installments, recurring and subscriptions, and what stays as average, "
+        "and carries its category's `spending_type`. For a tighter budget pass `cut`, the amount to spend less a "
+        "month: it comes out of the averages of the cuttable categories first (down to zero), then of the "
+        "reducible ones (down to half); fixed, essential variable and untyped categories and the charges already "
+        "scheduled are never cut, and categories that already have a budget are left as they are. Each suggestion "
+        "then shows its `cut_amount`, and `cut` says what was reached, from which level, what is `short`, and the "
+        "flexible categories whose scheduled charges (`commitments`) only cancelling would save."
     ),
     parameters={
         "type": "object",
-        "properties": {"month": _MONTH, "months": {"type": "integer", "minimum": 1, "maximum": 24, "default": 3}},
+        "properties": {
+            "month": _MONTH,
+            "months": {"type": "integer", "minimum": 1, "maximum": 24, "default": 3},
+            "cut": {"type": "number", "exclusiveMinimum": 0, "description": "Spend this much less a month, in the workspace's currency"},
+        },
         "additionalProperties": False,
     },
     tags=["read", "budgets"],
 )
 async def get_budget_suggestions(
-    *, session: AsyncSession, ctx: CallContext, month: str | None = None, months: int = 3
+    *, session: AsyncSession, ctx: CallContext, month: str | None = None, months: int = 3, cut: float | None = None
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
-    rep = await budget_service.get_budget_suggestions(session, ws_id, ctx.user_id, parse_date(month), int(months))
+    rep = await budget_service.get_budget_suggestions(
+        session, ws_id, ctx.user_id, parse_date(month), int(months),
+        Decimal(str(cut)).quantize(Decimal("0.01")) if cut else None,
+    )
     return _out(rep)
 
 

@@ -329,6 +329,8 @@ export interface Category {
   separate_directions?: boolean
   /** How flexible the spending under it is (ADR 0119); null when not classified. */
   spending_type?: SpendingType | null
+  /** Outflows here count as money set aside (only read with treat_as_transfer). */
+  counts_as_saved?: boolean
 }
 
 /** From the most rigid to the freest (ADR 0119). */
@@ -445,6 +447,7 @@ export interface Account {
   loan_term_months?: number | null
   loan_first_payment_date?: string | null
   loan_amortization?: LoanAmortization | null
+  loan_index?: LoanIndex | null
   balance: number
   // Provider balance as reported; reserves are a separate display-only breakdown.
   current_balance: number
@@ -622,6 +625,8 @@ export interface Transaction {
   // Optional period-attribution override. The bank-provided `date` remains
   // unchanged; null restores automatic cash/accrual bucketing.
   reporting_date_override: string | null
+  /** Its own spending type over its category's (ADR 0124); null takes the category's. */
+  spending_type_override?: SpendingType | null
   // The date the paginated list filtered and ordered this row by (#1386):
   // the override, a manual bill date or, in accrual mode, a card's bill due
   // date. Absent outside the list.
@@ -2026,6 +2031,9 @@ export interface BudgetSuggestion {
   subscriptions_amount: string
   subscriptions_count: number
   has_subscription_history: boolean
+  /** How flexible the category's spending is, and what a tighter suggestion took from its average (ADR 0123). */
+  spending_type?: SpendingType | null
+  cut_amount?: string
 }
 
 export interface BudgetSuggestionResponse {
@@ -2033,6 +2041,18 @@ export interface BudgetSuggestionResponse {
   months_requested: number
   months_analyzed: number
   suggestions: BudgetSuggestion[]
+  /** Present when a cut was asked (ADR 0123). */
+  cut?: BudgetCut | null
+}
+
+export interface BudgetCut {
+  asked: string
+  reached: string
+  from_cuttable: string
+  from_reducible: string
+  short: string
+  /** Flexible categories with charges already scheduled, which only cancelling would save. */
+  commitments: { category_id: string; category_name: string; spending_type: SpendingType; amount: string }[]
 }
 
 export interface Asset {
@@ -3232,6 +3252,8 @@ export interface ReconciliationHistoryEvent {
 export type LoanKind = 'mortgage' | 'auto' | 'personal' | 'student' | 'other'
 export type LoanRatePeriod = 'monthly' | 'yearly_effective' | 'yearly_nominal'
 export type LoanAmortization = 'price' | 'sac'
+/** The index a lender corrects the balance by (ADR 0127). */
+export type LoanIndex = 'tr' | 'ipca' | 'incc' | 'igpm' | 'other'
 
 export interface LoanInstallment {
   number: number
@@ -3275,6 +3297,9 @@ export interface LoanSchedule {
   payoff_date: string | null
   projected_payoff_date: string | null
   paid_off: boolean
+  /** The contract's correction index and the part of the debt above the schedule it accounts for. */
+  index?: LoanIndex | null
+  index_correction?: number | null
   installments: LoanInstallment[]
 }
 
@@ -3525,6 +3550,8 @@ export interface CashPlanMonth {
   partial: boolean
   done_inflow?: string
   done_outflow?: string
+  done_spending?: string
+  done_committed?: string
   done_lines?: CashPlanDoneLine[]
   start?: string
   sheet?: CashPlanSheetLine[]
@@ -3563,6 +3590,55 @@ export interface CashPlanDoneLine {
 }
 
 /** What is free to spend until the end of the month, on a cash basis (ADR 0085). */
+export type DebtKind = 'loan' | 'revolving' | 'overdraft' | 'card_bill' | 'installments'
+
+/** One debt or commitment on the Debts screen (ADR 0126); amounts in the workspace currency. */
+export interface DebtItem {
+  kind: DebtKind
+  name: string
+  account_id: string | null
+  loan_kind: string | null
+  currency: string
+  balance: string
+  monthly_payment: string | null
+  interest_rate: string | null
+  rate_period: string | null
+  index?: LoanIndex | null
+  interest_paid_12m: string
+  interest_paid_estimated: boolean
+  interest_remaining: string | null
+  interest_next_12m: string | null
+  payoff_date: string | null
+  progress: string | null
+  missing_terms: string[]
+  open_since: string | null
+  remaining_installments: number | null
+  total_installments: number | null
+}
+
+export interface DebtOverview {
+  workspace_id: string
+  currency: string
+  today: string
+  summary: {
+    total_debt: string
+    total_commitments: string
+    grand_total: string
+    monthly_cost: string
+    average_income: string | null
+    income_months: number
+    income_share: string | null
+    interest_paid_12m: string
+    interest_next_12m: string
+    interest_next_12m_estimated: boolean
+    debt_free_on: string | null
+    debt_free_on_partial: boolean
+  }
+  with_interest: DebtItem[]
+  without_interest: DebtItem[]
+  unconverted_currencies: string[]
+}
+
 export interface FreeToSpend {
   workspace_id: string
   currency: string
@@ -3582,6 +3658,7 @@ export interface FreeToSpend {
   free_with_incoming: string | null
   per_day: string | null
   spent_so_far: string
+  committed_so_far?: string
   next_cycle_card: string
   next_month: string
   unconverted_currencies: string[]
@@ -3627,6 +3704,16 @@ export interface BudgetReportLine {
   separate_directions?: boolean
   /** Money invested or back from investments, a section of its own (ADR 0107). */
   investment?: boolean
+  /** How flexible the category's spending is (ADR 0119); only on spending lines. */
+  spending_type?: SpendingType | null
+}
+
+/** The month's spending lines of one type (ADR 0123). */
+export interface BudgetTypeSubtotal {
+  spending_type: SpendingType | 'untyped'
+  planned: string
+  actual: string
+  unbudgeted: string
 }
 
 export interface BudgetReportMonth {
@@ -3638,6 +3725,10 @@ export interface BudgetReportMonth {
   actual_outflow: string
   unbudgeted_outflow: string
   lines: BudgetReportLine[]
+  /** The spending by type, rigid to free, then untyped (ADR 0123). */
+  by_spending_type?: BudgetTypeSubtotal[]
+  /** Spending with a type of its own, which the subtotals do not read (ADR 0124). */
+  own_spending_types?: number
 }
 
 export interface BudgetPaymentMix {
@@ -3733,6 +3824,35 @@ export interface IncomeConsumptionMonth {
   net_trend: string | null
   before_history: boolean
   partial: boolean
+  /** The consumption by spending type (ADR 0119); the parts add up to it. */
+  by_spending_type?: IncomeConsumptionBreakdown
+  /** Money set aside: savings accounts, categories that count as saved, assets. */
+  saved?: string
+}
+
+export type IncomeConsumptionBreakdown = Record<SpendingType | 'untyped', string>
+
+export interface IncomeConsumptionSpendingTypes {
+  essential: string
+  essential_average: string | null
+  essential_share: string | null
+  cut_potential: string
+  cut_potential_average: string | null
+  cut_potential_share: string | null
+  untyped: string
+  untyped_share: string | null
+  months: number
+  liquid_balance: string | null
+  emergency_months: string | null
+}
+
+export interface IncomeConsumptionSaved {
+  amount: string
+  average: string | null
+  months: number
+  into_assets: string
+  into_loans?: string
+  share_of_net: string | null
 }
 
 export interface IncomeConsumptionDriver {
@@ -3748,8 +3868,21 @@ export interface IncomeConsumptionDriver {
     amount: string
     date: string
     installments: number | null
+    installment_number: number | null
     on_card: boolean
   } | null
+}
+
+/** A purchase in installments made in the month shown (ADR 0125). */
+export interface IncomeConsumptionNewPurchase {
+  name: string
+  date: string
+  installments: number
+  installment_amount: string
+  total: string
+  this_month: string
+  later: string
+  on_card: boolean
 }
 
 export interface IncomeConsumptionSeasonalMonth {
@@ -3810,7 +3943,17 @@ export interface IncomeConsumption {
     later_installments: string
     later_until: string | null
   } | null
+  new_installments: {
+    count: number
+    total: string
+    this_month: string
+    later: string
+    purchases: IncomeConsumptionNewPurchase[]
+  } | null
   unconverted_currencies: string[]
+  /** Essential cost and what could be cut (ADR 0119); null with no history. */
+  spending_types?: IncomeConsumptionSpendingTypes | null
+  saved?: IncomeConsumptionSaved | null
 }
 
 /** Closing a month (ADR 0086): how it went, what changed, the next month's budget. */

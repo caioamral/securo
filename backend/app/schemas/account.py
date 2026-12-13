@@ -10,6 +10,9 @@ from app.core.currency import parse_supported_currency
 LoanKind = Literal["mortgage", "auto", "personal", "student", "other"]
 LoanRatePeriod = Literal["monthly", "yearly_effective", "yearly_nominal"]
 LoanAmortization = Literal["price", "sac"]
+# The index a contract corrects its balance by (ADR 0127). The schedule never
+# computes it: it only explains why the balance sits above the contract.
+LoanIndex = Literal["tr", "ipca", "incc", "igpm", "other"]
 
 
 class AccountBase(BaseModel):
@@ -44,6 +47,7 @@ class AccountCreate(BaseModel):
     loan_term_months: Optional[int] = Field(default=None, ge=1, le=600)
     loan_first_payment_date: Optional[date] = None
     loan_amortization: Optional[LoanAmortization] = None
+    loan_index: Optional[LoanIndex] = None
 
     @field_validator("currency", mode="before")
     @classmethod
@@ -74,6 +78,7 @@ class AccountUpdate(BaseModel):
     loan_term_months: Optional[int] = Field(default=None, ge=1, le=600)
     loan_first_payment_date: Optional[date] = None
     loan_amortization: Optional[LoanAmortization] = None
+    loan_index: Optional[LoanIndex] = None
 
 
 class AccountReservedBalanceRead(BaseModel):
@@ -132,6 +137,7 @@ class AccountRead(AccountBase):
     loan_term_months: Optional[int] = None
     loan_first_payment_date: Optional[date] = None
     loan_amortization: Optional[str] = None
+    loan_index: Optional[str] = None
     shared_balance_group: Optional[str] = None
     # Open bill of a card on a shared credit line (earliest due_date on or
     # after today), in the account's currency. The sidebar leads with it so
@@ -251,6 +257,11 @@ class LoanScheduleRead(BaseModel):
     payoff_date: Optional[date] = None
     projected_payoff_date: Optional[date] = None
     paid_off: bool = False
+    # The contract's correction index (ADR 0127), and the part of a balance
+    # above the schedule it accounts for: on an indexed contract a debt above
+    # the schedule is read as the index, not as a payment behind.
+    index: Optional[str] = None
+    index_correction: Optional[float] = None
     installments: list[LoanInstallmentRead] = []
 
 

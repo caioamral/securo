@@ -13,6 +13,7 @@ from app.models.category import Category
 from app.models.payee import Payee
 from app.models.transaction import CATEGORY_SOURCE_RULE, Transaction, provider_category_text
 
+from app.schemas.category import SPENDING_TYPES
 from app.schemas.rule import (
     RuleCreate,
     RuleExportPayload,
@@ -57,7 +58,7 @@ _ALLOWED_CONDITION_OPS = {
 }
 _ALLOWED_ACTION_OPS = {
     "set_category", "set_payee", "set_description", "append_notes", "ignore",
-    "link_asset",
+    "link_asset", "set_spending_type",
 }
 # The provider category is free text, so a numeric comparison would read the
 # label as 0 and match every row, including those without provider data.
@@ -157,6 +158,11 @@ async def validate_rule_definition(
                 raise ValueError("Payee not found")
         elif op == "link_asset":
             await _check_rule_asset(session, workspace_id, value)
+        elif op == "set_spending_type":
+            if value not in SPENDING_TYPES:
+                raise ValueError(
+                    "Invalid action: set_spending_type takes fixed, essential_variable, reducible or cuttable"
+                )
         elif op == "set_description":
             if not isinstance(value, str) or not value.strip():
                 raise ValueError("Description cannot be blank")
@@ -461,6 +467,7 @@ async def ensure_default_categories(
             group_id=target_group.id if target_group else None,
             treat_as_transfer=data.get("treat_as_transfer", False),
             spending_type=data.get("spending_type"),
+            counts_as_saved=data.get("counts_as_saved", False),
         )
         session.add(cat)
     await session.flush()
@@ -755,6 +762,7 @@ _PREVIEW_COLUMNS = (
     Transaction.has_category_lines,
     Transaction.transfer_pair_id,
     Transaction.asset_id,
+    Transaction.spending_type_override,
 )
 
 
@@ -780,6 +788,7 @@ def _rule_preview(transaction: Transaction, *, include_raw_data: bool = True) ->
         is_ignored=transaction.is_ignored,
         transfer_pair_id=transaction.transfer_pair_id,
         asset_id=transaction.asset_id,
+        spending_type_override=transaction.spending_type_override,
         raw_data=transaction.raw_data if include_raw_data else None,
     )
 
@@ -890,6 +899,7 @@ async def apply_rules_to_settled_transaction(
             "has_category_lines",
             "payee_id",
             "is_ignored",
+            "spending_type_override",
         ],
         with_for_update=True,
     )
@@ -917,6 +927,8 @@ async def apply_rules_to_settled_transaction(
     # The preview started from the row's notes, so its notes keep the user's.
     transaction.notes = preview.notes
     transaction.is_ignored = preview.is_ignored
+    # Filled only where the row had none, so a type the user chose stays.
+    transaction.spending_type_override = preview.spending_type_override
 
 
 async def _check_rule_asset(session: AsyncSession, workspace_id: uuid.UUID, value) -> None:
@@ -1187,6 +1199,7 @@ def _rule_effect_state(tx: Transaction) -> tuple:
         tx.description_is_rule_managed,
         tx.notes,
         tx.is_ignored,
+        tx.spending_type_override,
         tx.asset_id,
     )
 
@@ -1390,6 +1403,7 @@ async def apply_single_rule(
             tx.description_is_rule_managed,
             tx.notes,
             tx.is_ignored,
+            tx.spending_type_override,
             tx.asset_id,
         )
         apply_rule_actions(
@@ -1415,6 +1429,7 @@ async def apply_single_rule(
             tx.description_is_rule_managed,
             tx.notes,
             tx.is_ignored,
+            tx.spending_type_override,
             tx.asset_id,
         )
         if before != after:
@@ -1460,6 +1475,7 @@ async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int
             tx.description_is_rule_managed,
             tx.notes,
             tx.is_ignored,
+            tx.spending_type_override,
             tx.asset_id,
         )
         if tx.description_is_rule_managed:
@@ -1504,6 +1520,7 @@ async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int
             tx.description_is_rule_managed,
             tx.notes,
             tx.is_ignored,
+            tx.spending_type_override,
             tx.asset_id,
         )
         if matched or before != after:

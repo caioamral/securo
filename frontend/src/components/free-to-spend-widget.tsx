@@ -59,6 +59,7 @@ export function FreeToSpendWidget() {
   const nextMonthName = day(data.next_month).toLocaleDateString(locale, { month: 'long' })
   const nextCycle = Number(data.next_cycle_card)
   const incomingTotal = Number(data.incoming_total)
+  const committed = Number(data.committed_so_far ?? 0)
 
   const rows: { key: string; label: string; hint?: string; value: string }[] = [
     { key: 'available', label: t('widgets.freeToSpend.available'), value: `+ ${m(data.available_now)}` },
@@ -126,6 +127,11 @@ export function FreeToSpendWidget() {
               <div className="bg-muted-foreground/50" style={{ width: `${spentShare}%` }} />
               <div className="bg-emerald-500" style={{ width: `${100 - spentShare}%` }} />
             </div>
+            {committed > 0 && (
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                {t('widgets.freeToSpend.committed', { amount: m(committed) })}
+              </p>
+            )}
           </div>
 
           {incomingTotal > 0 && data.free_with_incoming !== null && (

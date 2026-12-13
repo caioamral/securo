@@ -67,7 +67,8 @@ async def test_the_savings_rate_and_the_month_against_the_average(session):
 
 
 @pytest.mark.asyncio
-async def test_a_purchase_in_installments_counts_whole_on_the_day_it_was_made(session):
+async def test_a_purchase_in_installments_counts_each_installment_in_its_month(session):
+    """ADR 0125: an installment counts in its own month, not the purchase whole."""
     months = {add_months(NOV, -n): ("10000.00", "6000.00") for n in range(0, 4)}
     user_id, ws, _, card, _, _ = await _salary_and_spending(session, months)
     shopping = _category(user_id, ws, "Shopping")
@@ -86,15 +87,46 @@ async def test_a_purchase_in_installments_counts_whole_on_the_day_it_was_made(se
     report = await build_income_consumption(session, ws.id, reference_date=TODAY)
 
     by_month = {m.month: m for m in report.months}
-    assert by_month[date(2026, 9, 1)].consumption == Decimal("12000.00")  # 6000 + 10 × 600
-    assert by_month[date(2026, 10, 1)].consumption == Decimal("6000.00")
-    assert by_month[NOV].consumption == Decimal("6000.00")
+    assert by_month[date(2026, 9, 1)].consumption == Decimal("6600.00")
+    assert by_month[date(2026, 10, 1)].consumption == Decimal("6600.00")
+    assert by_month[NOV].consumption == Decimal("6600.00")
+    # November's purchases: none in installments.
+    assert report.new_installments is None
 
     september = await build_income_consumption(session, ws.id, month=date(2026, 9, 1), reference_date=TODAY)
     assert september.comparison is not None
     [driver] = [d for d in september.comparison.drivers if d.category_name == "Shopping"]
     assert driver.top is not None
-    assert (driver.top.name, driver.top.amount, driver.top.installments) == ("NOTEBOOK", Decimal("6000.00"), 10)
+    assert (driver.top.name, driver.top.amount, driver.top.installment_number, driver.top.installments) == (
+        "NOTEBOOK", Decimal("600.00"), 1, 10,
+    )
+    # The month it was bought says what the purchase commits for the months after.
+    new = september.new_installments
+    assert new is not None and new.count == 1
+    assert (new.total, new.this_month, new.later) == (Decimal("6000.00"), Decimal("600.00"), Decimal("5400.00"))
+    [purchase] = new.purchases
+    assert (purchase.name, purchase.installments, purchase.installment_amount, purchase.date, purchase.on_card) == (
+        "NOTEBOOK", 10, Decimal("600.00"), bought, True,
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_category_with_money_in_and_out_apart_never_nets_one_against_the_other(session):
+    """ADR 0107 and 0125: a two-sided category's inflows are income, its outflows consumption."""
+    months = {NOV: ("10000.00", "6000.00")}
+    user_id, ws, checking, _, _, _ = await _salary_and_spending(session, months)
+    side_job = _category(user_id, ws, "Side job")
+    side_job.separate_directions = True
+    session.add(side_job)
+    # More came in than went out: before, the category was income net of its costs.
+    session.add(_tx(user_id, ws, checking, "CLIENT", "3000.00", date(2026, 11, 12), type="credit", category_id=side_job.id))
+    session.add(_tx(user_id, ws, checking, "SUPPLIES", "800.00", date(2026, 11, 14), category_id=side_job.id))
+    await session.commit()
+
+    report = await build_income_consumption(session, ws.id, reference_date=TODAY)
+
+    nov = report.months[-1]
+    assert (nov.income, nov.consumption, nov.net) == (Decimal("13000.00"), Decimal("6800.00"), Decimal("6200.00"))
 
 
 @pytest.mark.asyncio
@@ -172,6 +204,30 @@ async def test_the_bridge_reads_what_the_cards_still_owe_from_their_bills(sessio
     assert bill.account_name == "Card"
     assert bill.bought == Decimal("400.00")
     assert bridge.total == Decimal("400.00")
+
+
+@pytest.mark.asyncio
+async def test_the_bridge_leaves_the_later_installments_out_of_its_total(session):
+    """ADR 0125: installments on later bills are not consumed yet; listed apart."""
+    months = {NOV: ("10000.00", "6000.00")}
+    user_id, ws, _, card, _, _ = await _salary_and_spending(session, months)
+    shop = _category(user_id, ws, "Shop")
+    session.add(shop)
+    bought = TODAY - timedelta(days=1)
+    session.add(
+        _card_tx(
+            user_id, ws, card, "TV 01/05", "500.00", bought, category_id=shop.id,
+            installment_number=1, total_installments=5, installment_purchase_date=bought,
+        )
+    )
+    await session.commit()
+
+    report = await build_income_consumption(session, ws.id, reference_date=TODAY)
+
+    bridge = report.bridge
+    assert bridge is not None
+    assert bridge.total == Decimal("500.00")
+    assert bridge.later_installments == Decimal("2000.00")
 
 
 @pytest.mark.asyncio

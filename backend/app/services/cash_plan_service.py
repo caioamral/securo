@@ -56,7 +56,7 @@ from app.schemas.forecast import (
     FlowDirectionEnum,
     SubscriptionStatusEnum,
 )
-from app.services._query_filters import without_payload
+from app.services._query_filters import counts_as_done, without_payload
 from app.services import account_service, budget_service, recurring_detector_service
 from app.services.card_recurring_service import brand_key, detect_card_recurring
 from app.services.cashflow_forecast_service import (
@@ -234,7 +234,7 @@ async def moved(
     end: date,
     unconverted: set[str],
     category_ids: Optional[set[uuid.UUID]] = None,
-    statuses: tuple[str, ...] = ("posted",),
+    as_of: Optional[date] = None,
 ) -> list[tuple[Transaction, Decimal, uuid.UUID]]:
     """The parts in the investment categories (`investment_categories`) of
     the transactions in ``account_ids`` between ``start`` and ``end`` on
@@ -244,6 +244,8 @@ async def moved(
     They count toward no P&L, so the reports' readers leave them out; read
     here only from the accounts and cards, the money the person spends from,
     so the other leg of a move into an investment account is not counted.
+    What counts is what :func:`counts_as_done` counts on ``as_of`` (today by
+    default), card purchases still pending included (ADR 0131).
     """
     from app.services.budget_report_service import _period_col
 
@@ -262,7 +264,7 @@ async def moved(
                 parts.c.category_id.in_(ids),
                 Transaction.is_ignored.is_(False),
                 Transaction.source != "opening_balance",
-                Transaction.status.in_(statuses),
+                counts_as_done(as_of or app_today()),
                 _period_col() >= start,
                 _period_col() <= end,
             )
@@ -348,7 +350,7 @@ async def budget_history(
             .where(
                 Transaction.workspace_id == workspace_id,
                 Transaction.source != "opening_balance",
-                Transaction.status == "posted",
+                counts_as_done(today),
                 reportable.c.category_id.isnot(None),
                 Transaction.date >= today - timedelta(days=DIRECTION_LOOKBACK_DAYS),
                 Transaction.date <= today,
@@ -457,9 +459,15 @@ async def _month_so_far(
     bill_held: Callable[[uuid.UUID, date], list[CashPlanCategoryAmount]],
     payee_names: Optional[dict[uuid.UUID, str]] = None,
     bill_of_amount: Optional[Callable[[Decimal, date], Optional[uuid.UUID]]] = None,
-) -> tuple[Decimal, Decimal, list[CashPlanDoneLine]]:
+) -> tuple[Decimal, Decimal, list[CashPlanDoneLine], Decimal, Decimal]:
     """What already came into and went out of the accounts this month, up to
     today: the money itself, so a card's spending shows when its bill is paid.
+
+    Besides the totals and the lines, it tells apart what of the money out was
+    spending (bills paid and the categories that spend) and what was committed
+    to an asset (a row linked to the asset it pays into, ADR 0090: a consortium,
+    a property's installments). Money moved to investments or between one's own
+    accounts is neither.
 
     A move between two of the accounts is neither. A bill paid to a known card
     is named after the card, with what the bill held by category
@@ -475,7 +483,7 @@ async def _month_so_far(
     lists its transactions.
     """
     if not liquid_ids:
-        return ZERO, ZERO, []
+        return ZERO, ZERO, [], ZERO, ZERO
     payee_names = payee_names or {}
     rows = (
         await session.execute(
@@ -515,6 +523,8 @@ async def _month_so_far(
     paid_bills: dict[str, list[tuple[uuid.UUID, date]]] = defaultdict(list)
     items: dict[tuple[Optional[uuid.UUID], FlowDirectionEnum], list[CashPlanSheetItem]] = defaultdict(list)
     moved: dict[Optional[uuid.UUID], Decimal] = defaultdict(Decimal)  # transfer category: in minus out
+    spending = ZERO
+    committed = ZERO
     for tx in rows:
         accounts_in_pair = other_side.get(tx.transfer_pair_id, set()) if tx.transfer_pair_id else set()
         if accounts_in_pair and accounts_in_pair <= liquid_ids:
@@ -538,15 +548,23 @@ async def _month_so_far(
                 named = [card_id for card_id, card in cards.items() if words & (_name_words(card.name) | _name_words(card.account.name))]
                 if len(named) == 1:
                     paid_card = named[0]
+        out = direction == FlowDirectionEnum.OUTFLOW
         if paid_card is not None:
             key = ("bill", cards[paid_card].name, None, direction)
             paid_bills[cards[paid_card].name].append((paid_card, tx.date))
+            spending += value if out else ZERO
         elif named_bill:
             key = ("bill", _shown_name(tx, payee_names) or None, None, direction)
+            spending += value if out else ZERO
         elif tx.category_id in transfer_categories:
             moved[tx.category_id] += value if direction == FlowDirectionEnum.INFLOW else -value
+            committed += value if out and tx.asset_id is not None else ZERO
             continue
         else:
+            if out and tx.asset_id is not None:
+                committed += value
+            elif out:
+                spending += value
             key = ("category", None, tx.category_id, direction)
             items[(tx.category_id, direction)].append(
                 CashPlanSheetItem(date=tx.date, name=_shown_name(tx, payee_names), amount=value.quantize(CENT))
@@ -575,7 +593,7 @@ async def _month_so_far(
         )
         if v.quantize(CENT) > 0
     ]
-    return came.quantize(CENT), went.quantize(CENT), lines
+    return came.quantize(CENT), went.quantize(CENT), lines, spending.quantize(CENT), committed.quantize(CENT)
 
 
 def _bill_lines(
@@ -1329,7 +1347,7 @@ async def build_cash_plan(
         }
         return found.pop() if len(found) == 1 else None
 
-    done_in, done_out, done_lines = await _month_so_far(
+    done_in, done_out, done_lines, done_spending, done_committed = await _month_so_far(
         session, workspace_id, currency, month_start, today, liquid_ids, cards, category_names, unconverted,
         _bill_held, payee_names, _bill_of_amount,
     )
@@ -1425,6 +1443,8 @@ async def build_cash_plan(
                 partial=n == 0,
                 done_inflow=done_in if n == 0 else ZERO,
                 done_outflow=done_out if n == 0 else ZERO,
+                done_spending=done_spending if n == 0 else ZERO,
+                done_committed=done_committed if n == 0 else ZERO,
                 done_lines=done_lines if n == 0 else [],
                 start=previous_balance.quantize(CENT),
                 sheet=_sheet(m),

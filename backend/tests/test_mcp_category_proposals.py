@@ -218,3 +218,20 @@ async def test_create_category_takes_the_spending_type(session: AsyncSession, ex
     )
     assert result["proposed"]["spending_type"] == "fixed"
     assert (await _fresh(session, Category, uuid.UUID(result["id"]))).spending_type == "fixed"
+
+
+async def test_counts_as_saved_is_read_and_proposed(session: AsyncSession, ctx, ext_ctx, test_user, test_workspace):
+    cat = await _mk_category(session, test_user, test_workspace, name="Caixinha", treat_as_transfer=True)
+    listed = await _call("list_categories")(session=session, ctx=ctx)
+    assert next(c for c in listed["items"] if c["id"] == str(cat.id))["counts_as_saved"] is False
+
+    done = await _call("propose_update_category")(
+        session=session, ctx=ext_ctx, category_id=str(cat.id), counts_as_saved=True, apply=True
+    )
+    assert done["changes"] == {"counts_as_saved": True} and done["applied"] is True
+    assert (await _fresh(session, Category, cat.id)).counts_as_saved is True
+
+    created = await _call("propose_create_category")(
+        session=session, ctx=ext_ctx, name="Previdência", treat_as_transfer=True, counts_as_saved=True, apply=True
+    )
+    assert (await _fresh(session, Category, uuid.UUID(created["id"]))).counts_as_saved is True

@@ -13,6 +13,7 @@ import type {
   BudgetReportCategoryDetail,
   IncomeConsumption,
   CashPlan,
+  DebtOverview,
   FreeToSpend,
   MonthClose,
   MonthCloseRequest,
@@ -1675,6 +1676,11 @@ export const recurring = {
     const { data } = await api.get('/forecast/income-consumption', { params: { month } })
     return data
   },
+  /** Everything owed: debts with interest apart from bills and installments (ADR 0126). */
+  debts: async (): Promise<DebtOverview> => {
+    const { data } = await api.get('/forecast/debts')
+    return data
+  },
   /** What is free to spend until the end of the month. */
   freeToSpend: async (): Promise<FreeToSpend> => {
     const { data } = await api.get('/forecast/free-to-spend')
@@ -1742,8 +1748,9 @@ export const budgets = {
     const { data } = await api.get('/budgets/comparison', { params: { month } })
     return normalizeBudgetComparisonRows(data)
   },
-  suggestions: async (month: string, months: number): Promise<BudgetSuggestionResponse> => {
-    const { data } = await api.get('/budgets/suggestions', { params: { month, months } })
+  /** `cut`: spend this much less a month, from the most flexible spending first (ADR 0123). */
+  suggestions: async (month: string, months: number, cut?: number | null): Promise<BudgetSuggestionResponse> => {
+    const { data } = await api.get('/budgets/suggestions', { params: { month, months, ...(cut ? { cut } : {}) } })
     return data
   },
   createBatch: async (payload: {

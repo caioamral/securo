@@ -161,7 +161,8 @@
     "documentation": "Dokumentation",
     "mySubscription": "Mein Abonnement",
     "collapseSidebar": "Seitenleiste einklappen",
-    "expandSidebar": "Seitenleiste ausklappen"
+    "expandSidebar": "Seitenleiste ausklappen",
+    "debts": "Schulden"
   },
   "invoices": {
     "title": "Invoices",
@@ -1377,6 +1378,16 @@
       "price": "Gleiche Rate (Annuität)",
       "sac": "Gleiche Tilgung"
     },
+    "loanIndex": "Indexierung",
+    "loanIndexHint": "Wenn der Kreditgeber den Saldo nach einem Index anpasst, erscheint ein Saldo über dem Tilgungsplan als Anpassung, nicht als Rückstand.",
+    "loanIndexes": {
+      "none": "Keiner",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Anderer Index"
+    },
     "balanceLoan": "Offene Schuld",
     "creditLimit": "Kreditlimit",
     "statementCloseDay": "Abrechnungsstichtag",
@@ -1552,6 +1563,7 @@
     "projectedPayoff": "Ende im aktuellen Tempo",
     "ahead": "{{amount}} vor dem Vertrag",
     "behind": "{{amount}} hinter dem Vertrag",
+    "indexCorrection": "{{amount}} Anpassung ({{index}})",
     "onSchedule": "Im Plan",
     "paidOff": "Abbezahlt",
     "progress": "{{paid}} von {{total}} Raten bezahlt",
@@ -1707,7 +1719,19 @@
     "sideInflow": "zu erhalten",
     "sideOutflow": "zu zahlen",
     "receiveFor": "{{category}}: erwarteter Eingang",
-    "receiveShort": "Ein"
+    "receiveShort": "Ein",
+    "partCut": "{{amount}} gekürzt",
+    "cut": {
+      "label": "Monatlich weniger ausgeben",
+      "placeholder": "z. B. 500",
+      "apply": "Anwenden",
+      "clear": "Löschen",
+      "hint": "Zuerst aus streichbaren Kategorien, bis auf null, dann aus reduzierbaren, bis zur Hälfte. Fixe und notwendige Ausgaben und bereits Geplantes werden nicht gekürzt.",
+      "reached": "Kürzung um {{reached}} von gewünschten {{asked}}.",
+      "from": "{{cuttable}} aus Streichbarem, {{reducible}} aus Reduzierbarem.",
+      "short": "Es fehlen {{short}}: Die flexiblen Ausgaben haben keinen Spielraum mehr.",
+      "shortCommitments": "Es fehlen {{short}}. Nur das Kündigen geplanter Abbuchungen würde reichen: {{list}}."
+    }
   },
   "goals": {
     "title": "Ziele",
@@ -2012,6 +2036,9 @@
     "activeHint": "Regel aktiv. Klicken zum Deaktivieren",
     "inactiveHint": "Regel inaktiv. Klicken zum Aktivieren",
     "linkAsset": "Mit Vermögenswert verknüpfen",
+    "setSpendingType": "Ausgabentyp festlegen",
+    "selectSpendingType": "Typ wählen",
+    "setSpendingTypeHint": "Nur Ausgänge ohne eigenen Typ; ein von Hand gewählter Typ bleibt.",
     "selectAsset": "Vermögenswert wählen",
     "linkedRuleMissing": "Diese Regel gibt es nicht mehr."
   },
@@ -2108,7 +2135,9 @@
     "existingBudgetsInflow": "zu erhalten",
     "existingBudgetsOutflow": "zu zahlen",
     "existingBudgetsSideHint": "Sie behalten ihre Beträge und wechseln auf diese Seite.",
-    "separateDirectionsTransferDesc": "Nimmt diese Transferkategorie ins Budget auf, im Bereich Investitionen: Angelegtes und Zurückerhaltenes haben je ein eigenes Budget und zählen weder als Einnahme noch als Ausgabe."
+    "separateDirectionsTransferDesc": "Nimmt diese Transferkategorie ins Budget auf, im Bereich Investitionen: Angelegtes und Zurückerhaltenes haben je ein eigenes Budget und zählen weder als Einnahme noch als Ausgabe.",
+    "countsAsSaved": "Zählt als gespart",
+    "countsAsSavedDesc": "Hierher verschobenes Geld zählt bei Einnahmen × Konsum unter „Diesen Monat gespart“ (z. B. Anlagen, Sparkonto). Rückbuchungen werden abgezogen."
   },
   "categoryIcons": {
     "house": "Wohnung / Wohnen",
@@ -2772,7 +2801,7 @@
       "next": "nächste {{amount}} am {{date}}",
       "last": "letzte im {{date}}",
       "unscheduled": "Für {{amount}} des Vertrags ist noch keine Rate geplant",
-      "overCommitted": "Gezahltes und Geplantes übersteigen den Vertrag um {{amount}}",
+      "overCommitted": "Gezahlte und geplante Raten übersteigen den Vertragswert um {{amount}}. Meist ist das die Indexanpassung (z. B. CUB), hochgerechnet auf heutige Werte; passe den Vertragswert an, falls er angepasst wurde.",
       "linkTitle": "Daueraufträge mit {{name}} verknüpfen",
       "linkDescription": "Wähle die geplanten Raten, die in diesen Vermögenswert zahlen. Was sie schon gezahlt haben, kommt mit, und jede neue Zahlung wird automatisch verknüpft.",
       "noCandidates": "Keine aktiven Daueraufträge.",
@@ -5365,7 +5394,8 @@
       "perDay": "≈ {{amount}} pro Tag · {{days}} Tage bis Monatsende, heute eingeschlossen",
       "short": "{{amount}} fehlen",
       "shortHint": "Was vor Monatsende fällig wird, übersteigt das Geld auf Ihren Konten.",
-      "spent": "Diesen Monat von den Konten abgegangen",
+      "spent": "Diesen Monat ausgegeben",
+      "committed": "Dazu {{amount}} in Vermögenswerte eingezahlt (Konsortien, Immobilien)",
       "free": "Frei",
       "nextCycle": "{{amount}} auf Karten diesen Monat → verringert das Freie im {{month}}.",
       "how": "So kommen wir auf diese Zahl",
@@ -5387,6 +5417,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Grundlegende Lebenshaltungskosten",
+      "hint": "Was fixe und notwendige Ausgaben im Monat kosten und wie viele Monate das Kontoguthaben deckt.",
+      "open": "Bericht öffnen",
+      "empty": "Ordne deinen Kategorien einen Ausgabentyp zu, um die Grundkosten zu sehen.",
+      "average": "Durchschnitt der letzten {{n}} abgeschlossenen Monate",
+      "thisMonth": "dieser Monat bisher",
+      "untyped": "Ein Teil der Ausgaben hat noch keinen Typ."
     }
   },
   "offline": {
@@ -6051,10 +6090,15 @@
     "colToReceive": "Noch offen",
     "aboveExpected": "über dem Erwarteten",
     "investedTitle": "Investitionen: angelegt",
-    "redeemedTitle": "Investitionen: zurück"
+    "redeemedTitle": "Investitionen: zurück",
+    "types": {
+      "title": "Nach Ausgabentyp",
+      "group": "Ausgaben nach Typ gruppieren",
+      "ownNote": "Transaktionen mit eigenem Typ in diesem Monat: {{count}}. Hier zählen sie nach dem Typ ihrer Kategorie, wie das Budget."
+    }
   },
   "incomeConsumption": {
-    "intro": "Leben Sie im Rahmen Ihres Einkommens, und wird es besser oder schlechter? Hier zählt ein Kartenkauf am Tag des Kaufs, und ein Ratenkauf zählt an diesem Tag ganz.",
+    "intro": "Leben Sie im Rahmen Ihres Einkommens, und wird es besser oder schlechter? Hier zählt ein Kartenkauf am Tag des Kaufs, und ein Ratenkauf zählt eine Rate pro Monat.",
     "seeCashPlan": "Für das Geld auf den Konten, wenn Abrechnungen fällig werden, siehe „Liquidität“.",
     "empty": "Noch nichts zu zeigen: Einnahmen und Konsum erscheinen, sobald es kategorisierte Buchungen gibt.",
     "how": "Einnahmen und Konsum stammen aus kategorisierten Buchungen in ihrem Zeitraum, wie bei Budget vs. Ist; Kartenzahlungen und Umbuchungen zwischen Konten zählen nicht.",
@@ -6080,7 +6124,7 @@
       "columns": "dieser Monat · Durchschnitt · Differenz",
       "others": "Andere Kategorien",
       "top": "{{name}}, {{amount}}",
-      "topInstallments": "{{name}}, {{amount}} in {{n}} Raten",
+      "topInstallments": "{{name}}, Rate {{number}} von {{n}}: {{amount}}",
       "moreItems": "{{n}} Käufe mehr als üblich",
       "fewerItems": "{{n}} Käufe weniger als üblich",
       "higher": "etwas über dem Üblichen",
@@ -6126,9 +6170,33 @@
       "bill": "Abrechnung {{card}} · fällig {{date}}",
       "billOpen": "bereits gekauft, von ~{{amount}} unter „Liquidität“",
       "billClosed": "abgeschlossene Abrechnung",
-      "later": "Raten auf den folgenden Abrechnungen",
-      "laterUntil": "bereits gekauft, bis {{date}}",
+      "later": "Raten auf den späteren Abrechnungen",
+      "laterUntil": "noch nicht gezählt: jede zählt in ihrem Monat, bis {{date}}",
       "open": "Daten unter „Liquidität“ ansehen →"
+    },
+    "types": {
+      "title": "Wohin der Konsum geht",
+      "subtitle": "nach Flexibilität jeder Ausgabe",
+      "essential": "Grundlegende Lebenshaltungskosten",
+      "cutPotential": "Einsparpotenzial",
+      "saved": "Diesen Monat gespart",
+      "average": "durchschnittlich {{amount}} in den letzten {{n}} Monaten",
+      "share": "{{percent}} des Konsums",
+      "savedShare": "{{percent}} des Überschusses",
+      "savedShareWithLoans": "{{percent}} des Überschusses plus Tilgung",
+      "intoAssets": "davon {{amount}} in Vermögenswerte eingezahlt",
+      "intoLoans": "davon {{amount}} Tilgung von Krediten",
+      "emergency": "Das Kontoguthaben deckt das {{months}}-Fache der Grundkosten",
+      "untyped": "{{percent}} des Konsums liegt in Kategorien ohne Ausgabentyp."
+    },
+    "newInstallments": {
+      "title": "Neue Ratenkäufe im {{month}}",
+      "subtitle": "jede Rate zählt in ihrem Monat",
+      "total": "insgesamt gebunden",
+      "thisMonth": "in diesem Monat gezählt",
+      "later": "für die folgenden Monate",
+      "item": "{{n}} Raten zu {{amount}}",
+      "more": "und {{n}} weitere"
     }
   },
   "cardBills": {
@@ -6308,6 +6376,63 @@
     "forCategory": "Ausgabenart von {{name}}",
     "unclassifiedCount": "Noch nicht eingeordnet: {{count}}",
     "allClassified": "Alle Kategorien sind eingeordnet.",
-    "notConsumptionNote": "Überweisungen, Geldanlagen und ignorierte Kategorien sind keine Ausgaben und haben daher keine Art."
+    "notConsumptionNote": "Überweisungen, Geldanlagen und ignorierte Kategorien sind keine Ausgaben und haben daher keine Art.",
+    "fromCategory": "Aus der Kategorie: {{type}}",
+    "fromCategoryNone": "Aus der Kategorie: nicht festgelegt",
+    "fromParts": "Aus der Kategorie jedes Teils",
+    "transactionHint": "Kommt aus der Kategorie. Wähle nur dann einen anderen, wenn diese Transaktion eine Ausnahme ist, etwa eine Reparatur in einer fixen Kategorie.",
+    "ownBadge": "Eigener Typ: {{type}}"
+  },
+  "debts": {
+    "title": "Schulden",
+    "intro": "Alles, was Sie schulden, an einem Ort. Schulden mit Zinsen stehen getrennt von Rechnungen und Raten ohne Zinsen, damit eine pünktlich bezahlte Kartenabrechnung nicht als Schuld erscheint.",
+    "error": "Ihre Schulden konnten nicht geladen werden.",
+    "empty": "Nichts offen: kein Kredit, Dispo, keine Kartenabrechnung oder Rate.",
+    "totalDebt": "Gesamtschulden",
+    "totalDebtNote": "Nur verzinste Schulden",
+    "monthlyCost": "Monatliche Kosten",
+    "monthlyCostNote": "Kreditraten und die Raten des nächsten Monats",
+    "incomeShare": "Anteil am Einkommen",
+    "incomeShareNote": "Bei einem durchschnittlichen Einkommen von {{income}} im Monat",
+    "noIncome": "Kein Einkommen in den letzten Monaten erfasst",
+    "interestNext12m": "Zinsen in den nächsten 12 Monaten",
+    "interestPaid12m": "In den letzten 12 Monaten gezahlt: {{amount}}",
+    "estimated": "Schätzung",
+    "debtFreeOn": "Schuldenfrei am {{date}}",
+    "debtFreeOnPartial": "Das letzte bekannte Ende ist der {{date}}; einige Schulden haben kein Enddatum",
+    "withInterest": "Mit Zinsen",
+    "withInterestHint": "Kredite, revolvierender Kartenkredit und Dispo",
+    "withoutInterest": "Ohne Zinsen",
+    "withoutInterestHint": "Kartenabrechnungen, noch nicht belastete Raten und zinsfreie Darlehen",
+    "noInterestDebt": "Keine verzinsten Schulden.",
+    "noCommitments": "Keine Abrechnung oder Rate zu zahlen.",
+    "grandTotal": "Gesamt",
+    "unconverted": "Beträge in {{currencies}} konnten nicht umgerechnet werden und fehlen.",
+    "monthly": "{{amount}}/Monat",
+    "rate": "{{rate}} % {{period}}",
+    "interestPaid": "Gezahlte Zinsen in 12 Monaten: {{amount}}",
+    "interestPaidEstimated": "Gezahlte Zinsen in 12 Monaten: etwa {{amount}}",
+    "interestRemaining": "Noch zu zahlende Zinsen: {{amount}}",
+    "indexNote": "ohne künftige {{index}}-Anpassung",
+    "installmentsLeft": "Noch {{left}} von {{total}} Raten",
+    "dueOn": "Fällig am {{date}}",
+    "endsOn": "Endet am {{date}}",
+    "openSince": "Offen seit {{date}}",
+    "progress": "Abbezahlt",
+    "missingTerms": "Die Vertragsbedingungen sind unvollständig, daher sind Rate, Zinsen und Enddatum unbekannt.",
+    "fillTerms": "Bedingungen ergänzen",
+    "kind": {
+      "loan": "Kredit",
+      "revolving": "Revolvierender Kredit",
+      "overdraft": "Dispo",
+      "card_bill": "Kartenabrechnung",
+      "installments": "Ratenkauf",
+      "informal": "Privates Darlehen"
+    },
+    "ratePeriod": {
+      "monthly": "pro Monat",
+      "yearly_effective": "pro Jahr",
+      "yearly_nominal": "pro Jahr (nominal)"
+    }
   }
 }

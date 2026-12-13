@@ -21,6 +21,7 @@ from app.services.viewer_currency import ViewerCurrency, viewer_currency
 from app.services._query_filters import (
     _others_share_in_primary,
     _viewer_member_ids,
+    counts_as_done,
     counts_as_pnl,
     counts_as_user_pnl,
     forecast_owner_share_fractions,
@@ -787,7 +788,7 @@ async def get_income_expenses_report(
             # leaves out must not reach them or both read higher (#345).
             Transaction.type.in_(("credit", "debit")),
             Transaction.source != "opening_balance",
-            Transaction.status == "posted",
+            counts_as_done(real_today),
             counts_as_user_pnl(line_category_id()),
             *acct_filter,
         )
@@ -795,9 +796,10 @@ async def get_income_expenses_report(
     )
     cat_trend_rows = list(cat_trend_result.all())
 
-    # Build the actual (posted-only) data map. Forecast rows are kept in a
-    # separate map below so the report can expose the same distinction as
-    # balances: actual income/expenses never silently absorb pending entries.
+    # Build the actual data map: posted rows, and card purchases already made
+    # that the bank still reports as pending (ADR 0131). Forecast rows are
+    # kept in a separate map below so actual income/expenses never silently
+    # absorb the other pending entries.
     # The parts are summed in Decimal, as the database did, so the totals come
     # out exactly what the aggregate returned before.
     period_totals: dict[str, list[Decimal]] = {}
@@ -830,7 +832,7 @@ async def get_income_expenses_report(
         report_date >= start,
         report_date <= axis_end,
         Transaction.source != "opening_balance",
-        Transaction.status == "posted",
+        counts_as_done(real_today),
         counts_as_user_pnl(Transaction.category_id),
     )
     owner_filters = (Transaction.user_id == user_id, *split_filters)
@@ -887,7 +889,7 @@ async def get_income_expenses_report(
         workspace_id=workspace_id,
         end_inclusive=True,
         label_expr=label_expr,
-        # The actuals above count posted rows up to the window's end, so the
+        # The actuals above count their rows up to the window's end, so the
         # offsets reach as far.
         cutoff=axis_end,
     )
@@ -929,7 +931,7 @@ async def get_income_expenses_report(
         # stored type adds to neither (#345).
         Transaction.type.in_(("credit", "debit")),
         Transaction.source != "opening_balance",
-        Transaction.status == "posted",
+        counts_as_done(real_today),
         counts_as_user_pnl(Transaction.category_id),
     )
     shared_by_period = {} if filtered else await viewer_shares_in_primary(
@@ -988,6 +990,7 @@ async def get_income_expenses_report(
         forecast_transactions = await _get_forecast_transactions(
             session, workspace_id, forecast_start, window_end, account_ids,
             range_date_col=report_date,
+            pending_card_purchases_done=True,
         )
         forecast_fractions = (
             {} if filtered
@@ -1194,7 +1197,7 @@ async def get_income_expenses_report(
             report_date >= start,
             report_date <= axis_end,
             Transaction.source != "opening_balance",
-            Transaction.status == "posted",
+            counts_as_done(real_today),
             Transaction.transfer_pair_id.is_(None),
             Transaction.is_ignored.is_(False),
             Transaction.exclude_from_pnl.is_(False),
@@ -1601,7 +1604,7 @@ async def _get_baseline_projection(
             Account.is_closed == False,
             report_date <= today,
             Transaction.source != "opening_balance",
-            Transaction.status == "posted",
+            counts_as_done(today),
             counts_as_pnl(line_category_id()),
             *acct_filter,
         )
@@ -1627,7 +1630,7 @@ async def _get_baseline_projection(
             report_date >= window_start,
             report_date <= today,
             Transaction.source != "opening_balance",
-            Transaction.status == "posted",
+            counts_as_done(today),
             counts_as_pnl(line_category_id()),
             *acct_filter,
         )

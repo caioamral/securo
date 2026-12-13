@@ -6,9 +6,9 @@ Read covers GET and HEAD, write covers every other method.
 The route map is deny by default: an access token can only reach a path
 listed in `_ROUTE_RESOURCES` (or `_OPEN_TO_ANY_TOKEN`). Everything else
 (account settings, workspace membership and invitations, admin, minting
-more tokens) stays
-reachable only from a signed-in session, so a leaked token can never widen
-its own access.
+more tokens, the assistant's connections and memory) stays reachable only from
+a signed-in session, so a leaked token can never widen its own access. What a
+person only reads on a screen is open to a read-only scope (ADR 0120).
 
 Scopes only narrow what the member who created the token can do: every
 request still runs with that member's current role in the workspace.
@@ -30,6 +30,9 @@ _ROUTE_RESOURCES: dict[str, tuple[str, ...]] = {
         "/api/mortgage-payments",
         "/api/import-logs",
         "/api/reconciliation",
+        # Moves card purchases to the next bill: it changes transactions, so it takes
+        # their scope and not the forecast's (the longer prefix wins).
+        "/api/forecast/card-bills/move-to-next",
     ),
     "categories": ("/api/categories", "/api/category-groups"),
     "payees": ("/api/payees",),
@@ -40,16 +43,47 @@ _ROUTE_RESOURCES: dict[str, tuple[str, ...]] = {
     "assets": ("/api/assets", "/api/asset-groups"),
     "reports": ("/api/reports", "/api/dashboard"),
     "invoices": ("/api/invoices", "/api/invoice-schedules"),
+    # Read-only resources (ADR 0120): screens that only show what the others hold.
+    "forecast": ("/api/forecast",),
+    "groups": ("/api/groups",),
+    "collections": ("/api/collections",),
+    "products": ("/api/products",),
+    "notifications": ("/api/notifications",),
+    "onboarding": ("/api/onboarding",),
+    "search": ("/api/search",),
+    "category_fallback": ("/api/category-fallback",),
+    # Only what was read from a document; the model connection stays session-only.
+    "documents": ("/api/document-ai/extractions", "/api/document-ai/status"),
 }
 
 # Resources whose routes only ever read: a `:write` scope is meaningless.
-_READ_ONLY_RESOURCES = frozenset({"reports"})
+_READ_ONLY_RESOURCES = frozenset(
+    {
+        "reports",
+        "onboarding",
+        "search",
+        "category_fallback",
+        "documents",
+    }
+)
 
 # Reference data and token self-inspection any token may read, whatever its scopes.
 _OPEN_TO_ANY_TOKEN: tuple[str, ...] = (
     "/api/currencies",
     "/api/timezones",
     "/api/auth/token-info",
+    "/api/fx-rates",
+    "/api/fiscal",
+    "/api/info",
+    "/api/settings/attachments",
+)
+
+# Read-only and matched on the whole path, never as a prefix: who the token acts
+# for and in which workspace. Their siblings (`/api/users/me/...`, the list of
+# every workspace, the members) stay session-only.
+_OPEN_EXACT_TO_ANY_TOKEN: tuple[str, ...] = (
+    "/api/users/me",
+    "/api/workspaces/current",
 )
 
 # Routes no token ever opens, because no user is behind them: a provider's
@@ -94,7 +128,9 @@ def required_scope(method: str, path: str) -> Optional[str]:
     if any(_matches(path, p) for p in NO_TOKEN_ROUTES):
         return None
     is_read = method.upper() in _READ_METHODS
-    if is_read and any(_matches(path, p) for p in _OPEN_TO_ANY_TOKEN):
+    if is_read and (
+        path in _OPEN_EXACT_TO_ANY_TOKEN or any(_matches(path, p) for p in _OPEN_TO_ANY_TOKEN)
+    ):
         return ""
     resource = _resource_for(path)
     if resource is None:

@@ -5,9 +5,11 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.app_clock import app_today
 from app.models.transaction import Transaction
 from app.models.category import Category
 from app.services._query_filters import (
+    counts_as_done,
     is_not_transfer,
     is_not_ignored,
     reporting_date_col,
@@ -27,9 +29,12 @@ from mcp_server.tools._helpers import num, parse_bool, parse_date, parse_uuid_li
         "(sum|count|avg) and a group_by (category|month|account|payee|day). "
         "Returns a list of {bucket, value, count} rows. Amounts use the "
         "user's primary currency when available, falling back to native. "
-        "By default counts only POSTED transactions (status='posted') and "
-        "excludes transfers (exclude_transfers=true) — set status='all' or "
-        "'pending' to include scheduled/recurring rows, and "
+        "By default counts what the app's totals count (status='done'): posted "
+        "transactions plus card purchases already made that the bank still "
+        "reports as pending, the same rows as the budget, the dashboard and "
+        "the reports. It excludes transfers by default (exclude_transfers=true). "
+        "Set status='posted' for settled rows only, 'all' or 'pending' to "
+        "include scheduled/recurring rows, and "
         "exclude_transfers=false to include transfers. "
         "Synthetic opening_balance rows are also excluded by default (matching "
         "list_transactions and P&L reports); to reconcile full table counts "
@@ -52,7 +57,7 @@ from mcp_server.tools._helpers import num, parse_bool, parse_date, parse_uuid_li
             "currency": {"type": "string", "description": "Restrict to one native currency (BRL, USD, EUR, ...)"},
             "tx_type": {"type": "string", "enum": ["expense", "income"], "description": "Filter to expenses or income only"},
             "description_contains": {"type": "string", "description": "Case-insensitive substring match against the transaction description — use this to scope to a merchant/keyword like 'uber', 'spotify', 'amigos do bem'."},
-            "status": {"type": "string", "enum": ["posted", "pending", "all"], "default": "posted", "description": "Default 'posted' = only money that already moved. Use 'pending' for scheduled/recurring not yet settled, or 'all' to include both."},
+            "status": {"type": "string", "enum": ["done", "posted", "pending", "all"], "default": "done", "description": "Default 'done' = what the app's totals count: posted rows and card purchases already made that are still pending. 'posted' = settled rows only. 'pending' = every row not yet settled (scheduled, recurring, card purchases on the open bill). 'all' = both."},
             "exclude_transfers": {"type": "boolean", "default": True, "description": "Leave out transfers: paired transfer legs and rows in a category flagged treat_as_transfer."},
             "include_opening_balance": {
                 "type": "boolean",
@@ -63,7 +68,7 @@ from mcp_server.tools._helpers import num, parse_bool, parse_date, parse_uuid_li
                     "reconciling full table counts (and pending rows or "
                     "transfers exist), pair include_opening_balance=true with "
                     "status='all' and exclude_transfers=false since aggregate "
-                    "defaults to status='posted' and exclude_transfers=true."
+                    "defaults to status='done' and exclude_transfers=true."
                 ),
             },
             "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 25, "description": "Max bucket rows in the result. Capped at 50."},
@@ -88,7 +93,7 @@ async def aggregate(
     currency: str | None = None,
     tx_type: str | None = None,
     description_contains: str | None = None,
-    status: str = "posted",
+    status: str = "done",
     exclude_transfers: bool = True,
     include_opening_balance: bool | None = False,
     limit: int = 25,
@@ -167,10 +172,12 @@ async def aggregate(
         q = q.where(Transaction.currency == currency.upper())
     if description_contains:
         q = q.where(Transaction.description.ilike(f"%{description_contains}%"))
-    # Status: default to "posted" so totals reflect money that actually
-    # moved. The model can opt into "pending" or "all" when the user
-    # explicitly asks about scheduled/projected amounts.
-    if status == "posted":
+    # Status: default to "done", the rows the app's totals count (ADR 0131):
+    # posted, and card purchases already made the bank still reports as
+    # pending. The model can opt into "posted", "pending" or "all".
+    if status == "done":
+        q = q.where(counts_as_done(app_today()))
+    elif status == "posted":
         q = q.where(Transaction.status == "posted")
     elif status == "pending":
         q = q.where(Transaction.status == "pending")

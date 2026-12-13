@@ -1,6 +1,6 @@
 # 0012. Authentication: sessions, OIDC, passkeys, TOTP and scoped access tokens
 
-- Status: Accepted
+- Status: Accepted; which routes a token reaches is amended by [0120](0120-access-tokens-read-every-screen-that-is-not-administration.md)
 - Date: 2026-04-03
 - Origin: #52 (TOTP), #275 (OIDC), #330 (passkeys), #434 (OIDC-only mode), #1395 (access tokens), #839 (trusted proxies)
 

@@ -58,6 +58,9 @@ class Account(Base):
     loan_term_months: Mapped[Optional[int]] = mapped_column(SmallInteger, nullable=True)
     loan_first_payment_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     loan_amortization: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    # The index the lender corrects the balance by (tr, ipca, incc, igpm,
+    # other; ADR 0127). Declared, never computed.
+    loan_index: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
     currency: Mapped[str] = mapped_column(String(3), default="USD")
     balance_primary: Mapped[Optional[Decimal]] = mapped_column(Numeric(precision=15, scale=2), nullable=True)
     credit_limit: Mapped[Optional[Decimal]] = mapped_column(Numeric(precision=15, scale=2), nullable=True)

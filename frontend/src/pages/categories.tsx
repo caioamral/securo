@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import axios from 'axios'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -68,10 +69,21 @@ export default function CategoriesPage() {
   // color follows the group chosen for it.
   const [formColorPicked, setFormColorPicked] = useState(false)
   const [formTreatAsTransfer, setFormTreatAsTransfer] = useState(false)
+  const [formCountsAsSaved, setFormCountsAsSaved] = useState(false)
   const [formIgnoreTransfer, setFormIgnoreTransfer] = useState(false)
   const [formSeparateDirections, setFormSeparateDirections] = useState(false)
   const [formSpendingType, setFormSpendingType] = useState<SpendingType | null>(null)
-  const [classifierOpen, setClassifierOpen] = useState(false)
+  // `?classify=1` (the link from Income × Consumption) opens the classifier.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [classifierOpen, setClassifierOpenState] = useState(() => searchParams.get('classify') === '1')
+  const setClassifierOpen = (open: boolean) => {
+    setClassifierOpenState(open)
+    if (!open && searchParams.has('classify')) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('classify')
+      setSearchParams(next, { replace: true })
+    }
+  }
   // Turning separate directions on: which side the category's budgets already plan (ADR 0107).
   const [formExistingSide, setFormExistingSide] = useState<'inflow' | 'outflow'>('outflow')
   const [groupDialogOpen, setGroupDialogOpen] = useState(false)
@@ -270,6 +282,7 @@ export default function CategoriesPage() {
     setFormColorValid(true)
     setFormColorPicked(false)
     setFormTreatAsTransfer(cat?.treat_as_transfer ?? false)
+    setFormCountsAsSaved(cat?.counts_as_saved ?? false)
     setFormIgnoreTransfer(cat?.is_ignored ?? false)
     setFormSeparateDirections(cat?.separate_directions ?? false)
     setFormSpendingType(cat?.spending_type ?? null)
@@ -524,6 +537,7 @@ export default function CategoriesPage() {
                 color: formData.get('color') as string,
                 group_id: (formData.get('group_id') as string) || null,
                 treat_as_transfer: formTreatAsTransfer,
+                counts_as_saved: formTreatAsTransfer && formCountsAsSaved,
                 is_ignored: formIgnoreTransfer,
                 separate_directions: formSeparateDirections,
                 spending_type: formSpendingType,
@@ -605,6 +619,20 @@ export default function CategoriesPage() {
                     <p className="text-xs text-muted-foreground mt-0.5">{t('categories.treatAsTransferDesc')}</p>
                   </div>
                 </label>
+                {formTreatAsTransfer && (
+                  <label className="ms-7 flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formCountsAsSaved}
+                      onChange={(e) => setFormCountsAsSaved(e.target.checked)}
+                      className="h-4 w-4 mt-0.5 rounded border-border shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <span className="text-sm font-medium text-foreground">{t('categories.countsAsSaved')}</span>
+                      <p className="text-xs text-muted-foreground mt-0.5">{t('categories.countsAsSavedDesc')}</p>
+                    </div>
+                  </label>
+                )}
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
                     type="checkbox"

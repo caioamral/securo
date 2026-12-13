@@ -3,7 +3,6 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
-import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,7 +17,6 @@ from app.services import account_service, reimbursement_service
 from mcp_server.auth import CallContext
 from mcp_server.registry import REGISTRY
 
-pytestmark = pytest.mark.asyncio
 
 TOOLS = [
     "get_transaction_reimbursements",

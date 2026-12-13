@@ -161,7 +161,8 @@
     "documentation": "ドキュメント",
     "mySubscription": "サブスクリプション",
     "collapseSidebar": "サイドバーを折りたたむ",
-    "expandSidebar": "サイドバーを展開する"
+    "expandSidebar": "サイドバーを展開する",
+    "debts": "負債"
   },
   "invoices": {
     "title": "請求書",
@@ -1376,6 +1377,16 @@
       "price": "元利均等",
       "sac": "元金均等"
     },
+    "loanIndex": "補正指数",
+    "loanIndexHint": "貸し手が指数で残高を補正する場合、返済予定を上回る残高は延滞ではなく補正として表示されます。",
+    "loanIndexes": {
+      "none": "なし",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "その他の指数"
+    },
     "balanceLoan": "残債",
     "creditLimit": "利用枠",
     "statementCloseDay": "締め日",
@@ -1551,6 +1562,7 @@
     "projectedPayoff": "現在のペースでの完済日",
     "ahead": "契約より {{amount}} 先行",
     "behind": "契約より {{amount}} 遅れ",
+    "indexCorrection": "{{index}}による補正 {{amount}}",
     "onSchedule": "予定どおり",
     "paidOff": "完済",
     "progress": "{{total}}回中{{paid}}回支払い済み",
@@ -1706,7 +1718,19 @@
     "sideInflow": "受取予定",
     "sideOutflow": "支払予定",
     "receiveFor": "{{category}}：入金予定",
-    "receiveShort": "入金"
+    "receiveShort": "入金",
+    "partCut": "{{amount}} 削減",
+    "cut": {
+      "label": "毎月の支出を減らす",
+      "placeholder": "例：500",
+      "apply": "適用",
+      "clear": "クリア",
+      "hint": "まずやめられるカテゴリーからゼロまで、次に減らせるカテゴリーから半分まで削減します。固定費・必須の支出と予定済みの支払いは削減しません。",
+      "reached": "依頼額 {{asked}} のうち {{reached}} を削減。",
+      "from": "やめられる支出から {{cuttable}}、減らせる支出から {{reducible}}。",
+      "short": "{{short}} 足りません：柔軟な支出にもう余地がありません。",
+      "shortCommitments": "{{short}} 足りません。予定済みの請求を解約しないと届きません：{{list}}。"
+    }
   },
   "goals": {
     "title": "目標",
@@ -2011,6 +2035,9 @@
     "activeHint": "ルールは有効です。クリックで無効にします",
     "inactiveHint": "ルールは無効です。クリックで有効にします",
     "linkAsset": "資産に紐づける",
+    "setSpendingType": "支出タイプを設定",
+    "selectSpendingType": "タイプを選択",
+    "setSpendingTypeHint": "独自のタイプがない支出のみ。手動で選んだタイプはそのまま残ります。",
     "selectAsset": "資産を選択",
     "linkedRuleMissing": "このルールはもう存在しません。"
   },
@@ -2107,7 +2134,9 @@
     "existingBudgetsInflow": "受け取るお金",
     "existingBudgetsOutflow": "支払うお金",
     "existingBudgetsSideHint": "金額はそのままで、その側に移ります。",
-    "separateDirectionsTransferDesc": "この振替カテゴリを予算の「投資」セクションに入れます。投資した額と戻ってきた額にそれぞれ予算を設定し、収入や支出には数えません。"
+    "separateDirectionsTransferDesc": "この振替カテゴリを予算の「投資」セクションに入れます。投資した額と戻ってきた額にそれぞれ予算を設定し、収入や支出には数えません。",
+    "countsAsSaved": "貯蓄として数える",
+    "countsAsSavedDesc": "ここに移したお金は、収入 × 消費の「今月の貯蓄」に数えられます（例：投資、貯金箱）。引き出して戻した分は差し引かれます。"
   },
   "categoryIcons": {
     "house": "家 / 住居",
@@ -2771,7 +2800,7 @@
       "next": "次回 {{amount}}（{{date}}）",
       "last": "最終 {{date}}",
       "unscheduled": "契約のうち {{amount}} にはまだ予定の支払いがありません",
-      "overCommitted": "支払済みと予定の合計が契約を {{amount}} 上回っています",
+      "overCommitted": "支払済みと予定の分割払いの合計が契約額を {{amount}} 上回っています。多くは指数補正(例: CUB)を今日の値で見込んだもので、契約額が改定された場合は更新してください。",
       "linkTitle": "{{name}} に定期取引をリンク",
       "linkDescription": "この資産に払い込む予定の支払いを選んでください。支払済みの分も一緒にリンクされ、新しい支払いは自動でリンクされます。",
       "noCandidates": "有効な定期取引はありません。",
@@ -5364,7 +5393,8 @@
       "perDay": "≈ 1日あたり{{amount}} · 月末まで今日を含めて{{days}}日",
       "short": "{{amount}}不足",
       "shortHint": "月末までに支払期日が来る額が、口座のお金を上回っています。",
-      "spent": "今月口座から出た額",
+      "spent": "今月の支出",
+      "committed": "ほかに資産への支払い {{amount}}（コンソーシアム、不動産）",
       "free": "自由",
       "nextCycle": "今月のカード利用{{amount}} → {{month}}の自由額を減らします。",
       "how": "この金額の求め方",
@@ -5386,6 +5416,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "必須の生活費",
+      "hint": "固定費と必須の支出が月にいくらかかり、口座残高で何か月まかなえるか。",
+      "open": "レポートを開く",
+      "empty": "カテゴリーに支出タイプを設定すると、必須の生活費が表示されます。",
+      "average": "締めた直近{{n}}か月の平均",
+      "thisMonth": "今月これまで",
+      "untyped": "一部の支出にまだタイプがありません。"
     }
   },
   "offline": {
@@ -6050,10 +6089,15 @@
     "colToReceive": "受取予定",
     "aboveExpected": "予定超過",
     "investedTitle": "投資：積立",
-    "redeemedTitle": "投資：払い戻し"
+    "redeemedTitle": "投資：払い戻し",
+    "types": {
+      "title": "支出タイプ別",
+      "group": "支出をタイプ別にまとめる",
+      "ownNote": "今月、独自の種類を持つ取引: {{count}}。ここでは予算と同じく、カテゴリの種類で集計されます。"
+    }
   },
   "incomeConsumption": {
-    "intro": "収入の範囲で暮らせていますか？それは良くなっていますか、悪くなっていますか？ここではカードの買い物は購入した日に、分割払いの買い物はその日に全額で数えます。",
+    "intro": "収入の範囲内で暮らせていますか。良くなっていますか、悪くなっていますか。ここではカードでの購入は購入日に、分割払いの購入は毎月1回分ずつ計上されます。",
     "seeCashPlan": "カードの引き落とし日に口座にあるお金は Cash で確認できます。",
     "empty": "まだ表示するものがありません。分類済みの取引があると収入と消費が表示されます。",
     "how": "収入と消費は、予算と実績と同じく、分類済みの取引をその計上期間で集計します。カードの支払いと口座間の振替は含みません。",
@@ -6079,7 +6123,7 @@
       "columns": "今月 · 平均 · 差",
       "others": "その他のカテゴリ",
       "top": "{{name}}、{{amount}}",
-      "topInstallments": "{{name}}、{{amount}}（{{n}} 回払い）",
+      "topInstallments": "{{name}}、{{n}}回中{{number}}回目: {{amount}}",
       "moreItems": "いつもより {{n}} 件多い買い物",
       "fewerItems": "いつもより {{n}} 件少ない買い物",
       "higher": "いつもより少し多い",
@@ -6126,8 +6170,32 @@
       "billOpen": "購入済み、Cash の見込み ~{{amount}} のうち",
       "billClosed": "確定した請求",
       "later": "以降の請求の分割払い",
-      "laterUntil": "購入済み、{{date}}まで",
+      "laterUntil": "まだ計上されていません: 各回はその月に計上されます({{date}}まで)",
       "open": "Cash で日付を見る →"
+    },
+    "types": {
+      "title": "消費の行き先",
+      "subtitle": "支出ごとの柔軟性別",
+      "essential": "必須の生活費",
+      "cutPotential": "削減の余地",
+      "saved": "今月の貯蓄",
+      "average": "過去{{n}}か月の平均 {{amount}}",
+      "share": "消費の{{percent}}",
+      "savedShare": "残った額の{{percent}}",
+      "savedShareWithLoans": "残った額に元本返済を足した額の{{percent}}",
+      "intoAssets": "うち資産への払い込み {{amount}}",
+      "intoLoans": "うちローン元本の返済 {{amount}}",
+      "emergency": "口座残高で必須生活費の{{months}}倍をまかなえます",
+      "untyped": "消費の{{percent}}が支出タイプ未設定のカテゴリーにあります。"
+    },
+    "newInstallments": {
+      "title": "{{month}}の新しい分割払いの購入",
+      "subtitle": "各回はその月に計上されます",
+      "total": "合計の確定額",
+      "thisMonth": "今月計上",
+      "later": "翌月以降に残る額",
+      "item": "{{amount}} × {{n}}回",
+      "more": "ほか{{n}}件"
     }
   },
   "cardBills": {
@@ -6307,6 +6375,63 @@
     "forCategory": "{{name}} の支出タイプ",
     "unclassifiedCount": "未分類: {{count}}",
     "allClassified": "すべてのカテゴリが分類されています。",
-    "notConsumptionNote": "振替、投資、無視するカテゴリは支出ではないため、タイプはありません。"
+    "notConsumptionNote": "振替、投資、無視するカテゴリは支出ではないため、タイプはありません。",
+    "fromCategory": "カテゴリから: {{type}}",
+    "fromCategoryNone": "カテゴリから: 未設定",
+    "fromParts": "各部分のカテゴリから",
+    "transactionHint": "カテゴリから引き継ぎます。固定カテゴリでの修理のように、この取引が例外のときだけ別の種類を選んでください。",
+    "ownBadge": "独自の種類: {{type}}"
+  },
+  "debts": {
+    "title": "負債",
+    "intro": "借りているものをすべて一か所に。利息がかかる負債は利息のかからない請求や分割払いと分けて表示するので、期日どおりに払うカードの請求が負債に見えることはありません。",
+    "error": "負債を読み込めませんでした。",
+    "empty": "支払うものはありません。ローン、当座貸越、請求、分割払いはありません。",
+    "totalDebt": "負債の合計",
+    "totalDebtNote": "利息がかかるものだけ",
+    "monthlyCost": "毎月の負担",
+    "monthlyCostNote": "ローンの返済と来月の分割払い",
+    "incomeShare": "収入に占める割合",
+    "incomeShareNote": "月平均収入 {{income}} に対して",
+    "noIncome": "直近の月に収入の記録がありません",
+    "interestNext12m": "今後12か月の利息",
+    "interestPaid12m": "過去12か月に支払った額：{{amount}}",
+    "estimated": "推定",
+    "debtFreeOn": "{{date}} に完済",
+    "debtFreeOnPartial": "最後にわかっている完了日は {{date}} です。終了日のない負債もあります",
+    "withInterest": "利息あり",
+    "withInterestHint": "ローン、カードのリボ払い、当座貸越",
+    "withoutInterest": "利息なし",
+    "withoutInterestHint": "カードの請求、まだ計上されていない分割払い、無利息の借入",
+    "noInterestDebt": "利息のかかる負債はありません。",
+    "noCommitments": "支払う請求や分割払いはありません。",
+    "grandTotal": "総合計",
+    "unconverted": "{{currencies}} の金額は換算できなかったため含まれていません。",
+    "monthly": "月 {{amount}}",
+    "rate": "{{period}} {{rate}}%",
+    "interestPaid": "12か月に支払った利息：{{amount}}",
+    "interestPaidEstimated": "12か月に支払った利息：約 {{amount}}",
+    "interestRemaining": "残りの利息：{{amount}}",
+    "indexNote": "今後の{{index}}は含みません",
+    "installmentsLeft": "残り {{left}} / {{total}} 回",
+    "dueOn": "支払期日 {{date}}",
+    "endsOn": "{{date}} に終了",
+    "openSince": "{{date}} から未返済",
+    "progress": "完済",
+    "missingTerms": "契約条件が不完全なため、返済額、利息、終了日がわかりません。",
+    "fillTerms": "条件を入力",
+    "kind": {
+      "loan": "ローン",
+      "revolving": "リボ払い",
+      "overdraft": "当座貸越",
+      "card_bill": "カードの請求",
+      "installments": "分割払い",
+      "informal": "個人からの借入"
+    },
+    "ratePeriod": {
+      "monthly": "月利",
+      "yearly_effective": "年利",
+      "yearly_nominal": "年利（名目）"
+    }
   }
 }

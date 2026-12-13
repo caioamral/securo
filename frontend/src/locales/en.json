@@ -161,7 +161,8 @@
     "documentation": "Documentation",
     "mySubscription": "My subscription",
     "collapseSidebar": "Collapse sidebar",
-    "expandSidebar": "Expand sidebar"
+    "expandSidebar": "Expand sidebar",
+    "debts": "Debts"
   },
   "invoices": {
     "title": "Invoices",
@@ -1376,6 +1377,16 @@
       "price": "Fixed payment (Price)",
       "sac": "Fixed principal (SAC)"
     },
+    "loanIndex": "Correction index",
+    "loanIndexHint": "If the lender corrects the balance by an index, a balance above the schedule is shown as the correction, not as a late payment.",
+    "loanIndexes": {
+      "none": "None",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Other index"
+    },
     "balanceLoan": "Outstanding debt",
     "creditLimit": "Credit limit",
     "statementCloseDay": "Statement close day",
@@ -1551,6 +1562,7 @@
     "projectedPayoff": "Payoff at this pace",
     "ahead": "{{amount}} ahead of the contract",
     "behind": "{{amount}} behind the contract",
+    "indexCorrection": "{{amount}} of {{index}} correction",
     "onSchedule": "On schedule",
     "paidOff": "Paid off",
     "progress": "{{paid}} of {{total}} payments made",
@@ -1706,7 +1718,19 @@
     "sideInflow": "to receive",
     "sideOutflow": "to pay",
     "receiveFor": "{{category}}: expected to come in",
-    "receiveShort": "In"
+    "receiveShort": "In",
+    "partCut": "{{amount}} cut",
+    "cut": {
+      "label": "Spend less a month",
+      "placeholder": "e.g. 500",
+      "apply": "Apply",
+      "clear": "Clear",
+      "hint": "Taken from the cuttable categories first, down to zero, then the reducible ones, down to half. Fixed and essential spending and what is already scheduled are not cut.",
+      "reached": "Cut of {{reached}} of the {{asked}} asked.",
+      "from": "{{cuttable}} from cuttable, {{reducible}} from reducible.",
+      "short": "{{short}} is still short: the flexible spending has no more room.",
+      "shortCommitments": "{{short}} is still short. Only cancelling scheduled charges would save it: {{list}}."
+    }
   },
   "goals": {
     "title": "Goals",
@@ -2011,6 +2035,9 @@
     "activeHint": "Active rule. Click to turn it off",
     "inactiveHint": "Inactive rule. Click to turn it on",
     "linkAsset": "Link to asset",
+    "setSpendingType": "Set spending type",
+    "selectSpendingType": "Choose the type",
+    "setSpendingTypeHint": "Only outflows without a type of their own; a type chosen by hand stays.",
     "selectAsset": "Select an asset",
     "linkedRuleMissing": "That rule no longer exists."
   },
@@ -2107,7 +2134,9 @@
     "existingBudgetsInflow": "to receive",
     "existingBudgetsOutflow": "to pay",
     "existingBudgetsSideHint": "They keep their amounts and move to that side.",
-    "separateDirectionsTransferDesc": "Puts this transfer category in the budget, in the Investments section: what you invest and what comes back each get their own budget, without counting as income or spending."
+    "separateDirectionsTransferDesc": "Puts this transfer category in the budget, in the Investments section: what you invest and what comes back each get their own budget, without counting as income or spending.",
+    "countsAsSaved": "Counts as saved",
+    "countsAsSavedDesc": "Money moved here counts in \"Saved this month\" in Income × Consumption (e.g. investments, a savings pot). Withdrawals back subtract."
   },
   "categoryIcons": {
     "house": "Home / Housing",
@@ -2771,7 +2800,7 @@
       "next": "next {{amount}} on {{date}}",
       "last": "last in {{date}}",
       "unscheduled": "{{amount}} of the contract has no installment scheduled yet",
-      "overCommitted": "Paid and scheduled exceed the contract by {{amount}}",
+      "overCommitted": "Paid and scheduled installments add up to {{amount}} more than the contract value. This is usually the index correction (e.g. CUB) projected at today's values; update the contract value if it was adjusted.",
       "linkTitle": "Link recurring transactions to {{name}}",
       "linkDescription": "Pick the scheduled installments that pay into this asset. What they already paid comes along, and every new payment is linked by itself.",
       "noCandidates": "No active recurring transactions.",
@@ -5364,7 +5393,8 @@
       "perDay": "≈ {{amount}} a day · {{days}} days left this month, today included",
       "short": "{{amount}} short",
       "shortHint": "What falls due before the month ends is more than the money in your accounts.",
-      "spent": "Left the accounts this month",
+      "spent": "Spent this month",
+      "committed": "Plus {{amount}} paid into assets (consortiums, property)",
       "free": "Free",
       "nextCycle": "{{amount}} on cards this month → reduces what is free in {{month}}.",
       "how": "How we got to this number",
@@ -5386,6 +5416,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Essential cost of living",
+      "hint": "What fixed and essential expenses cost a month, and how many months your accounts cover.",
+      "open": "Open report",
+      "empty": "Classify your categories by spending type to see what essential living costs.",
+      "average": "average of the last {{n}} closed months",
+      "thisMonth": "this month so far",
+      "untyped": "Some spending has no type yet."
     }
   },
   "offline": {
@@ -6050,10 +6089,15 @@
     "colToReceive": "To receive",
     "aboveExpected": "above expected",
     "investedTitle": "Invested",
-    "redeemedTitle": "Back from investments"
+    "redeemedTitle": "Back from investments",
+    "types": {
+      "title": "By spending type",
+      "group": "Group spending by type",
+      "ownNote": "Transactions with a type of their own this month: {{count}}. Here they count by their category's type, as the budget does."
+    }
   },
   "incomeConsumption": {
-    "intro": "Are you living within what you earn, and is it getting better or worse? Here a card purchase counts on the day it was made, and a purchase in installments counts whole on that day.",
+    "intro": "Are you living within what you earn, and is it getting better or worse? Here a card purchase counts on the day it was made, and a purchase in installments counts one installment a month.",
     "seeCashPlan": "For the money in the accounts when bills are due, see the Cash plan.",
     "empty": "Nothing to show yet: income and consumption appear once there are categorized transactions.",
     "how": "Income and consumption come from categorized transactions on their reporting period, as in Budget vs. actual; card bill payments and transfers between accounts don't count.",
@@ -6079,7 +6123,7 @@
       "columns": "this month · average · difference",
       "others": "Other categories",
       "top": "{{name}}, {{amount}}",
-      "topInstallments": "{{name}}, {{amount}} in {{n}} installments",
+      "topInstallments": "{{name}}, installment {{number}} of {{n}}: {{amount}}",
       "moreItems": "{{n}} more purchases than usual",
       "fewerItems": "{{n}} fewer purchases than usual",
       "higher": "a little above usual",
@@ -6126,8 +6170,32 @@
       "billOpen": "already bought, of ~{{amount}} in the Cash plan",
       "billClosed": "closed bill",
       "later": "Installments on the later bills",
-      "laterUntil": "already bought, until {{date}}",
+      "laterUntil": "not counted yet: each counts in its own month, until {{date}}",
       "open": "See the dates in the Cash plan →"
+    },
+    "types": {
+      "title": "Where consumption goes",
+      "subtitle": "by how flexible each expense is",
+      "essential": "Essential cost of living",
+      "cutPotential": "Could be cut",
+      "saved": "Saved this month",
+      "average": "{{amount}} on average over {{n}} months",
+      "share": "{{percent}} of consumption",
+      "savedShare": "{{percent}} of what was left",
+      "savedShareWithLoans": "{{percent}} of what was left plus the loan amortization",
+      "intoAssets": "includes {{amount}} paid into assets",
+      "intoLoans": "includes {{amount}} of loan principal paid down",
+      "emergency": "Your accounts cover {{months}}× the essential cost",
+      "untyped": "{{percent}} of consumption is in categories without a spending type."
+    },
+    "newInstallments": {
+      "title": "New installment purchases in {{month}}",
+      "subtitle": "each installment counts in its own month",
+      "total": "committed in total",
+      "thisMonth": "counted in this month",
+      "later": "left for the months after",
+      "item": "{{n}} installments of {{amount}}",
+      "more": "and {{n}} more"
     }
   },
   "cardBills": {
@@ -6307,6 +6375,63 @@
     "forCategory": "Spending type of {{name}}",
     "unclassifiedCount": "Not classified yet: {{count}}",
     "allClassified": "Every category is classified.",
-    "notConsumptionNote": "Transfers, investments and ignored categories are not spending, so they take no type."
+    "notConsumptionNote": "Transfers, investments and ignored categories are not spending, so they take no type.",
+    "fromCategory": "Category's: {{type}}",
+    "fromCategoryNone": "Category's: not set",
+    "fromParts": "Each part's category",
+    "transactionHint": "Comes from the category. Choose another only when this transaction is an exception, such as a repair in a fixed category.",
+    "ownBadge": "Own type: {{type}}"
+  },
+  "debts": {
+    "title": "Debts",
+    "intro": "Everything you owe in one place. Debts that cost interest are apart from bills and installments that do not, so a card bill paid on time does not read as debt.",
+    "error": "Could not load your debts.",
+    "empty": "Nothing owed: no loan, overdraft, card bill or installment left to pay.",
+    "totalDebt": "Total debt",
+    "totalDebtNote": "With interest only",
+    "monthlyCost": "Monthly cost",
+    "monthlyCostNote": "Loan payments and next month's installments",
+    "incomeShare": "Share of income",
+    "incomeShareNote": "Of an average income of {{income}} a month",
+    "noIncome": "No income recorded in the last months",
+    "interestNext12m": "Interest, next 12 months",
+    "interestPaid12m": "Paid in the last 12 months: {{amount}}",
+    "estimated": "estimate",
+    "debtFreeOn": "Free of debts on {{date}}",
+    "debtFreeOnPartial": "The last known end is {{date}}; some debts have no end date",
+    "withInterest": "With interest",
+    "withInterestHint": "Loans, revolving card credit and overdraft",
+    "withoutInterest": "Without interest",
+    "withoutInterestHint": "Card bills, installments not yet charged and interest-free loans",
+    "noInterestDebt": "No debt with interest.",
+    "noCommitments": "No bill or installment to pay.",
+    "grandTotal": "Everything owed",
+    "unconverted": "Amounts in {{currencies}} could not be converted and are left out.",
+    "monthly": "{{amount}}/month",
+    "rate": "{{rate}}% {{period}}",
+    "interestPaid": "Interest paid in 12 months: {{amount}}",
+    "interestPaidEstimated": "Interest paid in 12 months: about {{amount}}",
+    "interestRemaining": "Interest still to pay: {{amount}}",
+    "indexNote": "without the {{index}} still to come",
+    "installmentsLeft": "{{left}} of {{total}} installments left",
+    "dueOn": "Due on {{date}}",
+    "endsOn": "Ends on {{date}}",
+    "openSince": "Open since {{date}}",
+    "progress": "Paid off",
+    "missingTerms": "The contract terms are incomplete, so the payment, interest and end date are unknown.",
+    "fillTerms": "Fill in the terms",
+    "kind": {
+      "loan": "Loan",
+      "revolving": "Revolving credit",
+      "overdraft": "Overdraft",
+      "card_bill": "Card bill",
+      "installments": "Installments",
+      "informal": "Informal loan"
+    },
+    "ratePeriod": {
+      "monthly": "a month",
+      "yearly_effective": "a year",
+      "yearly_nominal": "a year (nominal)"
+    }
   }
 }

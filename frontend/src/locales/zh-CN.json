@@ -161,7 +161,8 @@
     "documentation": "文档",
     "mySubscription": "我的订阅",
     "collapseSidebar": "收起侧边栏",
-    "expandSidebar": "展开侧边栏"
+    "expandSidebar": "展开侧边栏",
+    "debts": "债务"
   },
   "invoices": {
     "title": "发票",
@@ -1376,6 +1377,16 @@
       "price": "等额本息（Price）",
       "sac": "等额本金（SAC）"
     },
+    "loanIndex": "修正指数",
+    "loanIndexHint": "如果贷款方按指数修正余额，高于还款计划的余额将显示为修正，而不是逾期。",
+    "loanIndexes": {
+      "none": "无",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "其他指数"
+    },
     "balanceLoan": "未还本金余额",
     "creditLimit": "信用额度",
     "statementCloseDay": "账单日",
@@ -1551,6 +1562,7 @@
     "projectedPayoff": "按当前进度结清",
     "ahead": "领先合同进度 {{amount}}",
     "behind": "落后合同进度 {{amount}}",
+    "indexCorrection": "{{index}} 修正 {{amount}}",
     "onSchedule": "按计划进行",
     "paidOff": "已还清",
     "progress": "已还 {{paid}} / 共 {{total}} 期",
@@ -1706,7 +1718,19 @@
     "sideInflow": "待收",
     "sideOutflow": "待付",
     "receiveFor": "{{category}}：预计收入",
-    "receiveShort": "收入"
+    "receiveShort": "收入",
+    "partCut": "削减 {{amount}}",
+    "cut": {
+      "label": "每月少花",
+      "placeholder": "例如 500",
+      "apply": "应用",
+      "clear": "清除",
+      "hint": "先从可取消的类别削减，直到为零，再从可减少的类别削减，最多一半。固定和必要支出以及已安排的款项不会削减。",
+      "reached": "已削减 {{reached}}，目标 {{asked}}。",
+      "from": "可取消支出 {{cuttable}}，可减少支出 {{reducible}}。",
+      "short": "还差 {{short}}：灵活支出已没有余地。",
+      "shortCommitments": "还差 {{short}}。只有取消已安排的扣款才能达到：{{list}}。"
+    }
   },
   "goals": {
     "title": "目标",
@@ -2011,6 +2035,9 @@
     "activeHint": "规则已启用。点击停用",
     "inactiveHint": "规则已停用。点击启用",
     "linkAsset": "关联到资产",
+    "setSpendingType": "设置支出类型",
+    "selectSpendingType": "选择类型",
+    "setSpendingTypeHint": "仅适用于没有自身类型的支出；手动选择的类型会保留。",
     "selectAsset": "选择资产",
     "linkedRuleMissing": "该规则已不存在。"
   },
@@ -2107,7 +2134,9 @@
     "existingBudgetsInflow": "待收的钱",
     "existingBudgetsOutflow": "待付的钱",
     "existingBudgetsSideHint": "金额保持不变，移到这一边。",
-    "separateDirectionsTransferDesc": "将此转账类别放入预算的“投资”部分：投入和赎回各有自己的预算，不计入收入或支出。"
+    "separateDirectionsTransferDesc": "将此转账类别放入预算的“投资”部分：投入和赎回各有自己的预算，不计入收入或支出。",
+    "countsAsSaved": "计为储蓄",
+    "countsAsSavedDesc": "转入这里的钱会计入收入 × 消费中的“本月储蓄”（例如投资、储蓄罐）。转回的取款会被扣除。"
   },
   "categoryIcons": {
     "house": "家居 / 住房",
@@ -2771,7 +2800,7 @@
       "next": "下次 {{amount}}，{{date}}",
       "last": "最后 {{date}}",
       "unscheduled": "合同中有 {{amount}} 尚无计划分期",
-      "overCommitted": "已付与计划合计超出合同 {{amount}}",
+      "overCommitted": "已付与计划分期合计比合同金额多 {{amount}}。这通常是按今日数值预估的指数调整(如 CUB);若合同已调整,请更新合同金额。",
       "linkTitle": "将周期交易关联到 {{name}}",
       "linkDescription": "选择为此资产付款的计划分期。已支付的部分会一起关联，之后的每笔新付款会自动关联。",
       "noCandidates": "没有有效的周期交易。",
@@ -5364,7 +5393,8 @@
       "perDay": "≈ 每天 {{amount}} · 距月底还有 {{days}} 天（含今天）",
       "short": "缺 {{amount}}",
       "shortHint": "月底前到期的金额超过了账户里的钱。",
-      "spent": "本月已从账户支出",
+      "spent": "本月支出",
+      "committed": "另有 {{amount}} 投入资产（合买、房产）",
       "free": "可支配",
       "nextCycle": "本月信用卡消费 {{amount}} → 会减少{{month}}的可支配金额。",
       "how": "这个数字是怎么算的",
@@ -5386,6 +5416,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "基本生活成本",
+      "hint": "固定和必要支出每月花费多少，以及账户余额能覆盖几个月。",
+      "open": "打开报告",
+      "empty": "为类别设置支出类型，即可查看基本生活成本。",
+      "average": "最近 {{n}} 个已结月份的平均值",
+      "thisMonth": "本月至今",
+      "untyped": "部分支出尚未设置类型。"
     }
   },
   "offline": {
@@ -6050,10 +6089,15 @@
     "colToReceive": "待收",
     "aboveExpected": "高于预期",
     "investedTitle": "投资：投入",
-    "redeemedTitle": "投资：赎回"
+    "redeemedTitle": "投资：赎回",
+    "types": {
+      "title": "按支出类型",
+      "group": "按类型分组支出",
+      "ownNote": "本月有自有类型的交易：{{count}}。这里与预算一样，按其分类的类型计算。"
+    }
   },
   "incomeConsumption": {
-    "intro": "你是否量入为出？情况在变好还是变差？这里刷卡消费按消费当天计算，分期消费在当天按全额计算。",
+    "intro": "你是否量入为出？情况在变好还是变坏？这里信用卡消费按消费当天计入，分期购买每月计入一期。",
     "seeCashPlan": "信用卡还款日账户里的钱，请看 Cash。",
     "empty": "暂无内容：有已分类的交易后，收入和消费会显示在这里。",
     "how": "收入和消费取自已分类的交易，按其归属期计算，与“预算与实际”相同；信用卡还款和账户间转账不计入。",
@@ -6079,7 +6123,7 @@
       "columns": "本月 · 平均 · 差额",
       "others": "其他分类",
       "top": "{{name}}，{{amount}}",
-      "topInstallments": "{{name}}，{{amount}}，分 {{n}} 期",
+      "topInstallments": "{{name}}，第 {{number}}/{{n}} 期：{{amount}}",
       "moreItems": "比平时多 {{n}} 笔消费",
       "fewerItems": "比平时少 {{n}} 笔消费",
       "higher": "略高于平时",
@@ -6126,8 +6170,32 @@
       "billOpen": "已购买，Cash 预计约 {{amount}}",
       "billClosed": "已出账单",
       "later": "后续账单中的分期",
-      "laterUntil": "已购买，至{{date}}",
+      "laterUntil": "尚未计入：每期计入其所在月份，直至 {{date}}",
       "open": "在 Cash 中查看日期 →"
+    },
+    "types": {
+      "title": "消费去向",
+      "subtitle": "按每笔支出的灵活程度",
+      "essential": "基本生活成本",
+      "cutPotential": "可削减空间",
+      "saved": "本月储蓄",
+      "average": "过去 {{n}} 个月平均 {{amount}}",
+      "share": "占消费的 {{percent}}",
+      "savedShare": "占结余的 {{percent}}",
+      "savedShareWithLoans": "占结余加本金偿还的 {{percent}}",
+      "intoAssets": "其中 {{amount}} 投入资产",
+      "intoLoans": "其中 {{amount}} 偿还贷款本金",
+      "emergency": "账户余额可覆盖 {{months}} 倍的基本成本",
+      "untyped": "{{percent}} 的消费位于未设支出类型的类别中。"
+    },
+    "newInstallments": {
+      "title": "{{month}}新增的分期购买",
+      "subtitle": "每期计入其所在月份",
+      "total": "承诺总额",
+      "thisMonth": "本月已计入",
+      "later": "留待之后的月份",
+      "item": "{{n}} 期，每期 {{amount}}",
+      "more": "还有 {{n}} 笔"
     }
   },
   "cardBills": {
@@ -6307,6 +6375,63 @@
     "forCategory": "{{name}} 的支出类型",
     "unclassifiedCount": "尚未分类：{{count}}",
     "allClassified": "所有分类都已归类。",
-    "notConsumptionNote": "转账、投资和已忽略的分类不是支出，因此没有类型。"
+    "notConsumptionNote": "转账、投资和已忽略的分类不是支出，因此没有类型。",
+    "fromCategory": "来自分类：{{type}}",
+    "fromCategoryNone": "来自分类：未设置",
+    "fromParts": "来自每部分的分类",
+    "transactionHint": "来自分类。只有当这笔交易是例外时才选择其他类型，例如固定分类中的一次维修。",
+    "ownBadge": "自有类型：{{type}}"
+  },
+  "debts": {
+    "title": "债务",
+    "intro": "把你欠的所有钱放在一个地方。产生利息的债务与不产生利息的账单和分期分开显示，按时还清的信用卡账单不会被当作债务。",
+    "error": "无法加载你的债务。",
+    "empty": "没有需要偿还的：没有贷款、透支、账单或分期。",
+    "totalDebt": "债务总额",
+    "totalDebtNote": "仅计产生利息的部分",
+    "monthlyCost": "每月负担",
+    "monthlyCostNote": "贷款还款和下个月的分期",
+    "incomeShare": "占收入比例",
+    "incomeShareNote": "按每月平均收入 {{income}} 计算",
+    "noIncome": "最近几个月没有记录收入",
+    "interestNext12m": "未来12个月利息",
+    "interestPaid12m": "过去12个月已付：{{amount}}",
+    "estimated": "估计",
+    "debtFreeOn": "{{date}} 还清全部债务",
+    "debtFreeOnPartial": "已知最晚结束日期为 {{date}}；部分债务没有结束日期",
+    "withInterest": "有利息",
+    "withInterestHint": "贷款、信用卡循环信用和透支",
+    "withoutInterest": "无利息",
+    "withoutInterestHint": "信用卡账单、尚未入账的分期和无息借款",
+    "noInterestDebt": "没有产生利息的债务。",
+    "noCommitments": "没有需要支付的账单或分期。",
+    "grandTotal": "总计",
+    "unconverted": "{{currencies}} 的金额无法换算，未计入。",
+    "monthly": "每月 {{amount}}",
+    "rate": "{{period}} {{rate}}%",
+    "interestPaid": "12个月已付利息：{{amount}}",
+    "interestPaidEstimated": "12个月已付利息：约 {{amount}}",
+    "interestRemaining": "剩余利息：{{amount}}",
+    "indexNote": "不含未来的 {{index}}",
+    "installmentsLeft": "剩余 {{left}}/{{total}} 期",
+    "dueOn": "{{date}} 到期",
+    "endsOn": "{{date}} 结束",
+    "openSince": "自 {{date}} 起未还",
+    "progress": "已还清",
+    "missingTerms": "合同条款不完整，因此还款额、利息和结束日期未知。",
+    "fillTerms": "填写条款",
+    "kind": {
+      "loan": "贷款",
+      "revolving": "循环信用",
+      "overdraft": "透支",
+      "card_bill": "信用卡账单",
+      "installments": "分期",
+      "informal": "私人借款"
+    },
+    "ratePeriod": {
+      "monthly": "月利率",
+      "yearly_effective": "年利率",
+      "yearly_nominal": "年利率（名义）"
+    }
   }
 }

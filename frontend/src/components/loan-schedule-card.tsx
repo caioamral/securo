@@ -114,14 +114,22 @@ export function LoanScheduleCard({
 
   const total = data.installments.length
   const aheadBy = data.ahead_by ?? 0
-  const behind = !data.paid_off && aheadBy <= -ON_SCHEDULE_TOLERANCE
+  // On an indexed contract (ADR 0127) a debt above the schedule is the
+  // index's correction, not a payment behind: shown plainly, not in red.
+  const corrected = !data.paid_off && !!data.index && aheadBy <= -ON_SCHEDULE_TOLERANCE
+  const behind = !data.paid_off && !corrected && aheadBy <= -ON_SCHEDULE_TOLERANCE
   const status = data.paid_off
     ? t('loans.paidOff')
     : Math.abs(aheadBy) < ON_SCHEDULE_TOLERANCE
       ? t('loans.onSchedule')
       : aheadBy > 0
         ? t('loans.ahead', { amount: money(aheadBy) })
-        : t('loans.behind', { amount: money(-aheadBy) })
+        : corrected
+          ? t('loans.indexCorrection', {
+              amount: money(data.index_correction ?? -aheadBy),
+              index: t(`accounts.loanIndexes.${data.index}`),
+            })
+          : t('loans.behind', { amount: money(-aheadBy) })
   const statusTone = data.paid_off ? 'good' : behind ? 'bad' : aheadBy > 0 ? 'good' : 'neutral'
 
   const remaining = data.remaining_payments ?? 0
@@ -195,7 +203,7 @@ export function LoanScheduleCard({
           <span
             className={cn(
               'text-lg font-bold tabular-nums',
-              !data.projected_payoff_date ? 'text-muted-foreground' : behind ? 'text-rose-500' : 'text-emerald-600',
+              !data.projected_payoff_date || corrected ? 'text-muted-foreground' : behind ? 'text-rose-500' : 'text-emerald-600',
             )}
           >
             {data.projected_payoff_date ? day(data.projected_payoff_date) : '—'}

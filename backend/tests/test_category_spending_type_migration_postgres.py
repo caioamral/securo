@@ -12,7 +12,6 @@ from sqlalchemy import select
 
 from app.models.category import Category
 
-pytestmark = pytest.mark.asyncio
 
 _MIGRATION_PATH = (
     Path(__file__).resolve().parent.parent / "alembic" / "versions" / "175_category_spending_type.py"

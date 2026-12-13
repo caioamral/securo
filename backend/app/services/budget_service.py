@@ -25,11 +25,13 @@ from app.schemas.budget import (
     BudgetUpdate,
     BudgetVsActual,
 )
+from app.services.budget_cut_service import apply_cut
 from app.services.budget_recurring_service import budget_recurring
 from app.services.budget_card_subscription_service import budget_card_subscriptions
 from app.services.installment_overview_service import budget_installments
 from app.services.viewer_currency import viewer_currency
 from app.services._query_filters import (
+    counts_as_done,
     counts_as_user_pnl,
     forecast_owner_share_fractions,
     line_category_id,
@@ -436,7 +438,7 @@ async def _separate_sides(
                 report_date >= start,
                 report_date < end,
                 report_date <= app_today(),
-                Transaction.status == "posted",
+                counts_as_done(app_today()),
                 Transaction.source != "opening_balance",
                 Transaction.is_ignored.is_(False),
                 line_category_id().in_([uuid.UUID(c) for c in category_ids]),
@@ -545,7 +547,7 @@ async def get_budget_vs_actual(
             report_date < month_end,
             line_category_id().isnot(None),
             report_date <= app_today(),
-            Transaction.status == "posted",
+            counts_as_done(app_today()),
             counts_as_user_pnl(line_category_id()),
         )
         .group_by(line_category_id())
@@ -616,6 +618,7 @@ async def get_budget_vs_actual(
     forecast_transactions = await _get_forecast_transactions(
         session, workspace_id, month_start, month_end,
         range_date_col=report_date,
+        pending_card_purchases_done=True,
     )
     forecast_fractions = await forecast_owner_share_fractions(
         session, user_id, forecast_transactions
@@ -668,7 +671,7 @@ async def get_budget_vs_actual(
             report_date < prev_month_end,
             line_category_id().isnot(None),
             report_date <= app_today(),
-            Transaction.status == "posted",
+            counts_as_done(app_today()),
             counts_as_user_pnl(line_category_id()),
         )
         .group_by(line_category_id())
@@ -728,6 +731,7 @@ async def get_budget_vs_actual(
     prev_forecast_transactions = await _get_forecast_transactions(
         session, workspace_id, prev_month_start, prev_month_end,
         range_date_col=report_date,
+        pending_card_purchases_done=True,
     )
     prev_forecast_fractions = await forecast_owner_share_fractions(
         session, user_id, prev_forecast_transactions
@@ -859,8 +863,13 @@ async def get_budget_suggestions(
     user_id: uuid.UUID,
     month: Optional[date] = None,
     months: int = 3,
+    cut: Optional[Decimal] = None,
 ) -> BudgetSuggestionResponse:
     """Suggest budget amounts from average spending over recent months.
+
+    With ``cut``, the suggestions spend that much less a month, taken from the
+    cuttable categories first and then the reducible ones (ADR 0123,
+    ``budget_cut_service.apply_cut``).
 
     The window covers the ``months`` calendar months immediately before
     ``month`` (the target month, default: current). Any month that is not
@@ -913,7 +922,7 @@ async def get_budget_suggestions(
         report_date < window_end,
         report_date <= today,
         line_category_id().isnot(None),
-        Transaction.status == "posted",
+        counts_as_done(today),
         counts_as_user_pnl(line_category_id()),
     )
 
@@ -1116,17 +1125,21 @@ async def get_budget_suggestions(
             subscriptions_amount=billed,
             subscriptions_count=due_sub.count if due_sub else 0,
             has_subscription_history=paid_sub > 0,
+            # Money under a transfer-like or ignored category is not consumption (ADR 0119).
+            spending_type=None if category.treat_as_transfer or category.is_ignored else category.spending_type,
         ))
 
-    suggestions.sort(key=lambda s: s.suggested_amount, reverse=True)
     for s in suggestions:
         s.existing_budget = str(s.category_id) in budget_map
+    tighter = apply_cut(suggestions, cut)
+    suggestions.sort(key=lambda s: s.suggested_amount, reverse=True)
 
     return BudgetSuggestionResponse(
         month=target,
         months_requested=months,
         months_analyzed=len(analyzed),
         suggestions=suggestions,
+        cut=tighter,
     )
 
 

@@ -37,12 +37,13 @@ from app.models.asset_value import AssetValue
 from app.models.budget import Budget
 from app.models.category import Category
 from app.models.goal import Goal
+from app.models.mortgage_payment_allocation import MortgagePaymentAllocation
 from app.models.payee import Payee
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.models.workspace import Workspace
-from app.services import onboarding_service, user_removal_service
+from app.services import loan_schedule, mortgage_service, onboarding_service, user_removal_service
 from app.services.category_defaults import default_category_key_for_name
 from app.services.category_service import create_default_categories
 from app.services.credit_card_service import apply_effective_date
@@ -116,6 +117,12 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "goal_emergency": "Reserva de emergência",
         "goal_trip": "Viagem de férias",
         "asset": "Tesouro Selic (exemplo)",
+        "car_asset": "Carro (exemplo)",
+        "car_loan": "Financiamento do carro",
+        "car_loan_opening": "Contrato do financiamento",
+        "car_loan_payment": "Prestação do financiamento do carro",
+        "family_loan": "Empréstimo da família",
+        "family_loan_opening": "Empréstimo recebido",
         "unsorted": ["PIX Marcos Silva", "Compra Loja 4471", "Mercado Pago*Vendedor", "Tarifa avulsa", "Pagto Boleto 8830"],
     },
     "en": {
@@ -154,6 +161,12 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "goal_emergency": "Emergency fund",
         "goal_trip": "Vacation trip",
         "asset": "Treasury bond (example)",
+        "car_asset": "Car (example)",
+        "car_loan": "Car loan",
+        "car_loan_opening": "Loan contract",
+        "car_loan_payment": "Car loan installment",
+        "family_loan": "Loan from family",
+        "family_loan_opening": "Loan received",
         "unsorted": ["Transfer Marcos Silva", "Store purchase 4471", "Marketplace*Seller", "Misc. fee", "Bill payment 8830"],
     },
 }
@@ -441,6 +454,7 @@ class _Seeder:
         self.budgets()
         self.goals()
         self.asset()
+        await self.debts(checking)
 
     def account(self, name: str, kind: str, balance: float, **card) -> Account:
         account = Account(
@@ -557,6 +571,9 @@ class _Seeder:
                 payee=t["electronics"],
                 installment_number=number,
                 total_installments=10,
+                # Shopping is reducible; this one purchase could have been
+                # skipped: a type of its own (ADR 0124).
+                spending_type_override="cuttable",
                 installment_total_amount=parcel * 10,
                 installment_purchase_date=bought,
                 installment_series_id=series,
@@ -651,6 +668,97 @@ class _Seeder:
                 AssetValue(asset_id=asset.id, workspace_id=self.workspace.id, amount=value, date=month, source="manual")
             )
             value = (value * Decimal("1.0085")).quantize(_CENTS, rounding=ROUND_HALF_UP)
+
+
+    async def debts(self, checking: Account) -> None:
+        """A car loan paid for two months and a short loan from family, so the
+        Debts screen (ADR 0126) has one of each block and "Guardado no mês"
+        shows the loan principal (ADR 0128).
+
+        The car's installments leave the checking account, each split into
+        principal and interest by the contract's own schedule, as the loan
+        breakdown on a transaction does. The family loan has its opening
+        balance only."""
+        t = self.texts
+        original = self.money(30000)
+        rate = Decimal("1.29")
+        first = _on_day(_month_start(self.today, 2), 15)
+        opened = first - timedelta(days=25)
+        car = self.account(
+            t["car_loan"], "loan", 0,
+            loan_kind="auto",
+            loan_original_amount=original,
+            loan_interest_rate=rate,
+            loan_rate_period="monthly",
+            loan_term_months=48,
+            loan_first_payment_date=first,
+            loan_amortization="price",
+        )
+        # The financed car is an asset too: without it the loan alone would halve the demo's net worth.
+        price = self.money(36000)
+        vehicle = Asset(
+            id=uuid.uuid4(), user_id=self.user.id, workspace_id=self.workspace.id, name=t["car_asset"],
+            type="vehicle", currency=self.currency, valuation_method="manual", purchase_date=opened,
+            purchase_price=price, purchase_price_primary=price, source="manual",
+        )
+        self.session.add(vehicle)
+        worth = Decimal(price)
+        for month in [m for m in self.months() if m >= _month_start(opened, 0)] or [self.today]:
+            self.session.add(AssetValue(asset_id=vehicle.id, workspace_id=self.workspace.id, amount=worth, date=month, source="manual"))
+            worth = (worth * Decimal("0.995")).quantize(_CENTS, rounding=ROUND_HALF_UP)
+        family = self.account(t["family_loan"], "loan", 0, loan_kind="other", loan_interest_rate=Decimal("0"))
+        rows: list[Any] = [
+            self._opening(car, opened, t["car_loan_opening"], original),
+            self._opening(family, self.today - timedelta(days=9), t["family_loan_opening"], self.money(1500)),
+        ]
+        schedule = loan_schedule.build_schedule(
+            principal=original, rate_percent=rate, rate_period="monthly", term_months=48,
+            first_payment_date=first, method="price",
+        )
+        # The bill that pays the loan (ADR 0115): the payments belong to it.
+        bill = self.recurring(checking, t["car_loan_payment"], 0, "debit", "other", 15)
+        bill.loan_account_id = car.id
+        bill.amount = schedule[0].payment
+        bill.amount_primary = schedule[0].payment
+        breakdowns: list[MortgagePaymentAllocation] = []
+        for installment in schedule:
+            if installment.due_date > self.today:
+                break
+            payment = self.add(
+                checking, installment.due_date, t["car_loan_payment"], installment.payment, "debit", "other",
+                payee=t["car_loan"], recurring_transaction_id=bill.id,
+            )
+            # run() already added self.rows to the session: this one goes with its breakdown.
+            self.rows.remove(payment)
+            rows.append(payment)
+            entry = mortgage_service.principal_entry(car, self.user.id, payment, installment.principal)
+            entry.id = uuid.uuid4()
+            entry.amount_primary = installment.principal
+            entry.fx_rate_used = Decimal("1")
+            entry.is_read = True
+            rows.append(entry)
+            breakdowns.append(
+                MortgagePaymentAllocation(
+                    workspace_id=self.workspace.id,
+                    payment_transaction_id=payment.id,
+                    loan_account_id=car.id,
+                    principal_amount=installment.principal,
+                    interest_amount=installment.interest,
+                    loan_transaction_id=entry.id,
+                )
+            )
+        self.session.add_all(rows)
+        # The breakdowns point at the payments and entries: they go in after them.
+        await self.session.flush()
+        self.session.add_all(breakdowns)
+
+    def _opening(self, account: Account, when: date, description: str, amount: Decimal) -> Transaction:
+        return Transaction(
+            id=uuid.uuid4(), user_id=self.user.id, workspace_id=self.workspace.id, account_id=account.id,
+            description=description, amount=amount, currency=self.currency, date=when, effective_date=when,
+            type="debit", source="opening_balance", status="posted", amount_primary=amount,
+            fx_rate_used=Decimal("1"), is_read=True,
+        )
 
 
 def _key_of(categories: dict[str, uuid.UUID], category_id: Optional[uuid.UUID]) -> Optional[str]:
