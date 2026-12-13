@@ -104,7 +104,6 @@ export function InvestmentCommitmentsCard() {
                   tickLine={false}
                   axisLine={false}
                   width={64}
-                  domain={[0, (max: number) => Math.max(max, reserve) * 1.05]}
                   tickFormatter={(value: number) => mask(value.toLocaleString(locale, { notation: 'compact', maximumFractionDigits: 1 }))}
                 />
                 <Tooltip
@@ -114,6 +113,7 @@ export function InvestmentCommitmentsCard() {
                 />
                 <ReferenceLine
                   y={reserve}
+                  ifOverflow="extendDomain"
                   stroke="var(--foreground)"
                   strokeDasharray="4 4"
                   label={{ value: t('assets.analysis.commitments.reserve'), position: 'insideTopLeft', fontSize: 11, fill: 'var(--muted-foreground)' }}
