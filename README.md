@@ -102,6 +102,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-13 · [#156](https://github.com/caioamral/securo/pull/156) · Demo: loan principal in "Saved this month".** The public demo's car loan now has paid installments, each split into principal and interest, so Income × Consumption shows the line with the loan principal there, and the Debts page shows a loan already being paid down. The principal a loan breakdown posts on the loan no longer counts as something to categorize in the first-steps trail. ADRs 0128 and 0129 note the numbers their commit messages cite.
+
 **2026-12-13 · [#155](https://github.com/caioamral/securo/pull/155) · Rules: set the spending type.** A rule can now give the outflows it matches a spending type of their own, such as every repair in a fixed Housing category counted as reducible, without marking them one by one. It only fills a type that is empty: a type chosen by hand, or by an earlier rule, stays, even when every rule is reapplied. Money coming in and transfers are skipped. The assistant can propose such a rule too.
 
 **2026-12-13 · [#153](https://github.com/caioamral/securo/pull/153) · Income × Consumption: loan principal counts as saved.** When a loan installment is split into principal and interest, the principal now counts in "Saved this month", shown apart as the part that paid loans down. The installment itself is still consumption, in its category and spending type, so consumption, the savings rate and the budget do not change. An installment without a split counts nothing, since the app cannot tell its principal.
