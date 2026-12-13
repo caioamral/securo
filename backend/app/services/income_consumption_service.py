@@ -711,7 +711,13 @@ async def _spending_and_saved(
         months=len(baseline),
         into_assets=into_assets.get(shown, ZERO).quantize(CENT),
         into_loans=into_loans.get(shown, ZERO).quantize(CENT),
-        share_of_net=_ratio(saved.get(shown, ZERO), left) if left > 0 else None,
+        # The principal paid down is consumption (so it is out of `left`) and also
+        # saved: the share reads it over what was left before it (ADR 0130).
+        share_of_net=(
+            _ratio(saved.get(shown, ZERO), left + into_loans.get(shown, ZERO))
+            if left + into_loans.get(shown, ZERO) > 0
+            else None
+        ),
     )
     return types, saved_summary
 
