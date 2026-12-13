@@ -317,6 +317,22 @@ describe('Budget vs. actual', () => {
     expect(within(tables[1]).getByText('Dining')).toBeInTheDocument()
   })
 
+  it('says how many transactions have a type of their own, which the subtotals do not read (ADR 0124)', async () => {
+    api.recurring.budgetReport.mockImplementation(async () => report([month('2026-12-01', {
+      partial: true,
+      by_spending_type: [
+        { spending_type: 'essential_variable', planned: '900.00', actual: '1050.00', unbudgeted: '0' },
+        { spending_type: 'untyped', planned: '0', actual: '0', unbudgeted: '80.00' },
+      ],
+      own_spending_types: 2,
+    })]))
+    renderWithProviders(<BudgetReportView />)
+    const types = await screen.findByTestId('budget-report-types')
+    expect(within(types).getByTestId('budget-report-own-types')).toHaveTextContent(
+      t('budgetReport.types.ownNote', { count: 2 }),
+    )
+  })
+
   it('shows no type block when nothing is classified', async () => {
     renderWithProviders(<BudgetReportView />)
     await screen.findAllByTestId('budget-report-table')

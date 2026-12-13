@@ -6077,7 +6077,8 @@
     "redeemedTitle": "Befektetések: visszavétel",
     "types": {
       "title": "Kiadástípus szerint",
-      "group": "Kiadások csoportosítása típus szerint"
+      "group": "Kiadások csoportosítása típus szerint",
+      "ownNote": "Saját típusú tranzakciók ebben a hónapban: {{count}}. Itt a kategóriájuk típusa szerint számítanak, ahogy a költségvetés."
     }
   },
   "incomeConsumption": {
@@ -6348,6 +6349,11 @@
     "forCategory": "{{name}} kiadástípusa",
     "unclassifiedCount": "Még besorolatlan: {{count}}",
     "allClassified": "Minden kategória be van sorolva.",
-    "notConsumptionNote": "Az átvezetések, befektetések és figyelmen kívül hagyott kategóriák nem kiadások, ezért nincs típusuk."
+    "notConsumptionNote": "Az átvezetések, befektetések és figyelmen kívül hagyott kategóriák nem kiadások, ezért nincs típusuk.",
+    "fromCategory": "A kategóriából: {{type}}",
+    "fromCategoryNone": "A kategóriából: nincs megadva",
+    "fromParts": "Az egyes részek kategóriájából",
+    "transactionHint": "A kategóriából jön. Csak akkor válassz mást, ha ez a tranzakció kivétel, például egy javítás egy fix kategóriában.",
+    "ownBadge": "Saját típus: {{type}}"
   }
 }

@@ -557,6 +557,9 @@ class _Seeder:
                 payee=t["electronics"],
                 installment_number=number,
                 total_installments=10,
+                # Shopping is reducible; this one purchase could have been
+                # skipped: a type of its own (ADR 0124).
+                spending_type_override="cuttable",
                 installment_total_amount=parcel * 10,
                 installment_purchase_date=bought,
                 installment_series_id=series,

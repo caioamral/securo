@@ -6259,7 +6259,8 @@
     "redeemedTitle": "Inwestycje: wypłaty",
     "types": {
       "title": "Według typu wydatku",
-      "group": "Grupuj wydatki według typu"
+      "group": "Grupuj wydatki według typu",
+      "ownNote": "Transakcje z własnym typem w tym miesiącu: {{count}}. Tutaj liczą się według typu swojej kategorii, tak jak budżet."
     }
   },
   "incomeConsumption": {
@@ -6530,6 +6531,11 @@
     "forCategory": "Rodzaj wydatku: {{name}}",
     "unclassifiedCount": "Jeszcze bez rodzaju: {{count}}",
     "allClassified": "Wszystkie kategorie są sklasyfikowane.",
-    "notConsumptionNote": "Przelewy, inwestycje i ignorowane kategorie nie są wydatkami, więc nie mają rodzaju."
+    "notConsumptionNote": "Przelewy, inwestycje i ignorowane kategorie nie są wydatkami, więc nie mają rodzaju.",
+    "fromCategory": "Z kategorii: {{type}}",
+    "fromCategoryNone": "Z kategorii: nie ustawiono",
+    "fromParts": "Z kategorii każdej części",
+    "transactionHint": "Pochodzi z kategorii. Wybierz inny tylko wtedy, gdy ta transakcja jest wyjątkiem, np. naprawa w kategorii stałej.",
+    "ownBadge": "Własny typ: {{type}}"
   }
 }

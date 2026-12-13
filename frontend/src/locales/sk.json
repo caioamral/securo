@@ -6293,7 +6293,8 @@
     "redeemedTitle": "Investície: výbery",
     "types": {
       "title": "Podľa typu výdavku",
-      "group": "Zoskupiť výdavky podľa typu"
+      "group": "Zoskupiť výdavky podľa typu",
+      "ownNote": "Transakcie s vlastným typom v tomto mesiaci: {{count}}. Tu sa počítajú podľa typu svojej kategórie, rovnako ako rozpočet."
     }
   },
   "incomeConsumption": {
@@ -6564,6 +6565,11 @@
     "forCategory": "Typ výdavku: {{name}}",
     "unclassifiedCount": "Zatiaľ bez typu: {{count}}",
     "allClassified": "Všetky kategórie sú roztriedené.",
-    "notConsumptionNote": "Prevody, investície a ignorované kategórie nie sú výdavky, preto typ nemajú."
+    "notConsumptionNote": "Prevody, investície a ignorované kategórie nie sú výdavky, preto typ nemajú.",
+    "fromCategory": "Z kategórie: {{type}}",
+    "fromCategoryNone": "Z kategórie: nenastavené",
+    "fromParts": "Z kategórie každej časti",
+    "transactionHint": "Preberá sa z kategórie. Iný zvoľte len vtedy, keď je táto transakcia výnimkou, napríklad oprava v pevnej kategórii.",
+    "ownBadge": "Vlastný typ: {{type}}"
   }
 }

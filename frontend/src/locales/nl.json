@@ -6079,7 +6079,8 @@
     "redeemedTitle": "Beleggingen: terug",
     "types": {
       "title": "Per uitgaventype",
-      "group": "Uitgaven per type groeperen"
+      "group": "Uitgaven per type groeperen",
+      "ownNote": "Transacties met een eigen type deze maand: {{count}}. Hier tellen ze volgens het type van hun categorie, zoals het budget."
     }
   },
   "incomeConsumption": {
@@ -6350,6 +6351,11 @@
     "forCategory": "Uitgaventype van {{name}}",
     "unclassifiedCount": "Nog niet ingedeeld: {{count}}",
     "allClassified": "Alle categorieën zijn ingedeeld.",
-    "notConsumptionNote": "Overboekingen, beleggingen en genegeerde categorieën zijn geen uitgaven en krijgen dus geen type."
+    "notConsumptionNote": "Overboekingen, beleggingen en genegeerde categorieën zijn geen uitgaven en krijgen dus geen type.",
+    "fromCategory": "Van de categorie: {{type}}",
+    "fromCategoryNone": "Van de categorie: niet ingesteld",
+    "fromParts": "Van de categorie van elk deel",
+    "transactionHint": "Komt van de categorie. Kies alleen een ander als deze transactie een uitzondering is, zoals een reparatie in een vaste categorie.",
+    "ownBadge": "Eigen type: {{type}}"
   }
 }

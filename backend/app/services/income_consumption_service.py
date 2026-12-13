@@ -84,6 +84,8 @@ class _Item:
     name: str
     on_card: bool
     installments: Optional[int] = None
+    # The transaction's own spending type over its category's (ADR 0124).
+    spending_type: Optional[str] = None
 
 
 def _ratio(part: Decimal, whole: Decimal) -> Optional[Decimal]:
@@ -128,7 +130,16 @@ async def _items(
             previous, _ = signed_of.get(tx.id, (Decimal("0"), on_card))
             signed_of[tx.id] = (previous + signed, on_card)
             continue
-        items.append(_Item(_period(tx), category_id, signed, _shown_name(tx, payee_names), on_card))
+        items.append(
+            _Item(
+                _period(tx),
+                category_id,
+                signed,
+                _shown_name(tx, payee_names),
+                on_card,
+                spending_type=tx.spending_type_override,
+            )
+        )
 
     # An installment purchase counts once, whole, on the day it was made.
     for group in _group_purchases(installment_rows):
@@ -142,7 +153,18 @@ async def _items(
             continue
         signed, on_card = signed_of[first.id]
         name = _clean_description(_shown_name(first, payee_names))
-        items.append(_Item(made_on, category_of[first.id], signed * total, name, on_card, total))
+        # Counted whole, it takes the first installment's own type, if any.
+        items.append(
+            _Item(
+                made_on,
+                category_of[first.id],
+                signed * total,
+                name,
+                on_card,
+                total,
+                spending_type=first.spending_type_override,
+            )
+        )
     return items
 
 
@@ -295,7 +317,7 @@ async def build_income_consumption(
             income[m] += item.signed
             continue
         consumed[m] += -item.signed
-        kind = type_of.get(item.category_id)
+        kind = item.spending_type or type_of.get(item.category_id)
         by_type[(m, kind if kind in _TYPES else "untyped")] += -item.signed
         by_category[(m, item.category_id)] += -item.signed
         if item.signed < 0:

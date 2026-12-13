@@ -229,10 +229,20 @@ async def build_budget_report(
     mix: dict[tuple[uuid.UUID, bool], Decimal] = defaultdict(Decimal)
     mix_from = today - timedelta(days=MIX_WINDOW_DAYS)
     start = min(add_months(month_keys[0], -AVERAGE_MONTHS), mix_from)
+    # Spending with a type of its own (ADR 0124): the subtotals by type read
+    # the category's, as the budget does; the screen says how many differ.
+    own_type: dict[date, set[uuid.UUID]] = defaultdict(set)
     for tx, signed, on_card, category_id in await _done(
         session, workspace_id, currency, liquid_ids, card_ids, start, today, unconverted
     ):
         m = _period(tx).replace(day=1)
+        if (
+            signed < 0
+            and tx.spending_type_override
+            and tx.spending_type_override != spending_types.get(category_id)
+            and (category_id in separate or category_id not in income_cats)
+        ):
+            own_type[m].add(tx.id)
         if category_id in separate:
             done_sides[(m, category_id, "inflow" if signed > 0 else "outflow", on_card)] += abs(signed)
             if mix_from < _period(tx) and signed < 0:
@@ -348,6 +358,7 @@ async def build_budget_report(
                 by_spending_type=[
                     sub for sub in subtotals.values() if sub.planned or sub.actual or sub.unbudgeted
                 ],
+                own_spending_types=len(own_type.get(m, ())),
             )
         )
 

@@ -14,7 +14,7 @@ from pydantic import (
 
 from app.core.currency import clean_currency_input, normalize_currency_code
 from app.core.money import bounded_fx_rate, bounded_money, check_zero_rate
-from app.schemas.category import CategoryRead
+from app.schemas.category import CategoryRead, SpendingType
 from app.schemas.transaction_category_line import (
     TransactionCategoryLineRead,
     TransactionCategoryLinesInput,
@@ -86,6 +86,8 @@ class TransactionCreate(TransactionBase):
     amount_primary: Optional[Decimal] = None
     fx_rate_used: Optional[Decimal] = None
     effective_bill_date: Optional[_Date] = None
+    # This transaction's own spending type over its category's (ADR 0124).
+    spending_type_override: Optional[SpendingType] = None
     splits: Optional[TransactionSplitsInput] = None
     # Split the amount across several categories instead of one
     # `category_id`. Mutually exclusive with `category_id` and `splits`.
@@ -223,6 +225,9 @@ class TransactionUpdate(BaseModel):
     # Optional period-attribution correction. This intentionally does not alter
     # bank-date/credit-card-cycle behavior without mutating provider truth.
     reporting_date_override: Optional[_Date] = None
+    # This transaction's own spending type over its category's (ADR 0124).
+    # Updates use exclude_unset: an explicit null goes back to the category's.
+    spending_type_override: Optional[SpendingType] = None
     # When provided, replaces the transaction's splits wholesale. Pass
     # an object with an empty `splits` list to clear them.
     splits: Optional[TransactionSplitsInput] = None
@@ -399,6 +404,7 @@ class TransactionRead(TransactionBase):
     card_masked_number: Optional[str] = None
     effective_bill_date: Optional[_Date] = None
     reporting_date_override: Optional[_Date] = None
+    spending_type_override: Optional[str] = None
     # The date the list filtered and ordered this row by: the reporting
     # override, a manual bill date or, in accrual mode, a card's bill due
     # date, else `date` (#1386). Set by the list; null elsewhere.

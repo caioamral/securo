@@ -6077,7 +6077,8 @@
     "redeemedTitle": "投資：払い戻し",
     "types": {
       "title": "支出タイプ別",
-      "group": "支出をタイプ別にまとめる"
+      "group": "支出をタイプ別にまとめる",
+      "ownNote": "今月、独自の種類を持つ取引: {{count}}。ここでは予算と同じく、カテゴリの種類で集計されます。"
     }
   },
   "incomeConsumption": {
@@ -6348,6 +6349,11 @@
     "forCategory": "{{name}} の支出タイプ",
     "unclassifiedCount": "未分類: {{count}}",
     "allClassified": "すべてのカテゴリが分類されています。",
-    "notConsumptionNote": "振替、投資、無視するカテゴリは支出ではないため、タイプはありません。"
+    "notConsumptionNote": "振替、投資、無視するカテゴリは支出ではないため、タイプはありません。",
+    "fromCategory": "カテゴリから: {{type}}",
+    "fromCategoryNone": "カテゴリから: 未設定",
+    "fromParts": "各部分のカテゴリから",
+    "transactionHint": "カテゴリから引き継ぎます。固定カテゴリでの修理のように、この取引が例外のときだけ別の種類を選んでください。",
+    "ownBadge": "独自の種類: {{type}}"
   }
 }

@@ -6103,7 +6103,8 @@
     "redeemedTitle": "Inversiones: rescates",
     "types": {
       "title": "Por tipo de gasto",
-      "group": "Agrupar gastos por tipo"
+      "group": "Agrupar gastos por tipo",
+      "ownNote": "Transacciones con tipo propio este mes: {{count}}. Aquí cuentan por el tipo de su categoría, como el presupuesto."
     }
   },
   "incomeConsumption": {
@@ -6374,6 +6375,11 @@
     "forCategory": "Tipo de gasto de {{name}}",
     "unclassifiedCount": "Aún sin tipo: {{count}}",
     "allClassified": "Todas las categorías están clasificadas.",
-    "notConsumptionNote": "Las transferencias, inversiones y categorías ignoradas no son gasto, así que no llevan tipo."
+    "notConsumptionNote": "Las transferencias, inversiones y categorías ignoradas no son gasto, así que no llevan tipo.",
+    "fromCategory": "De la categoría: {{type}}",
+    "fromCategoryNone": "De la categoría: sin tipo",
+    "fromParts": "De la categoría de cada parte",
+    "transactionHint": "Viene de la categoría. Elige otro solo cuando esta transacción sea una excepción, como una reparación en una categoría fija.",
+    "ownBadge": "Tipo propio: {{type}}"
   }
 }

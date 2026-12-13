@@ -2860,6 +2860,7 @@ async def _transaction_snapshot(
         "reporting_date": (
             tx.reporting_date_override.isoformat() if tx.reporting_date_override else None
         ),
+        "spending_type": tx.spending_type_override,
         "description": tx.description,
         "amount": num(tx.amount),
         "currency": tx.currency,
@@ -2941,7 +2942,11 @@ _UPDATE_CATEGORY_LINES_FIELD: dict[str, Any] = {
         "people are not edited here. `reporting_date` moves the row to another "
         "period in every report (the transaction's competence date, 'data de "
         "competência') without touching the bank date or the card bill; an "
-        "empty string clears it back to the bank date."
+        "empty string clears it back to the bank date. `spending_type` gives "
+        "this one transaction a spending type of its own over its category's "
+        "(e.g. a repair in a fixed Housing category as reducible); Income x "
+        "Consumption reads it, the budget report keeps the category's; an "
+        "empty string goes back to the category's."
     ),
     parameters={
         "type": "object",
@@ -2958,6 +2963,14 @@ _UPDATE_CATEGORY_LINES_FIELD: dict[str, Any] = {
                     "The period the row counts in (YYYY-MM-DD), e.g. a salary "
                     "paid on the 3rd that belongs to the month before. The "
                     "bank date stays. Empty string clears it."
+                ),
+            },
+            "spending_type": {
+                "type": "string",
+                "enum": [*SPENDING_TYPES, ""],
+                "description": (
+                    "This transaction's own spending type over its category's. "
+                    "Empty string goes back to the category's. " + SPENDING_TYPE_HELP
                 ),
             },
             "amount": {
@@ -3060,6 +3073,7 @@ async def propose_update_transaction(
     apply_to_transfer_pair: bool = False,
     clear_fx: bool = False,
     reporting_date: str | None = None,
+    spending_type: str | None = None,
     apply: bool = False,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
@@ -3215,6 +3229,15 @@ async def propose_update_transaction(
             if parsed_reporting is None:
                 return {"error": "invalid reporting_date"}
             changes["reporting_date_override"] = parsed_reporting
+    if spending_type is not None:
+        if not spending_type.strip():
+            if tx.spending_type_override is None:
+                return {"error": "this transaction has no spending type of its own to clear"}
+            changes["spending_type_override"] = None
+        elif spending_type.strip() not in SPENDING_TYPES:
+            return {"error": f"spending_type must be one of {list(SPENDING_TYPES)} or empty"}
+        else:
+            changes["spending_type_override"] = spending_type.strip()
     if apply_to_transfer_pair:
         changes["apply_to_transfer_pair"] = True
     if clear_fx:

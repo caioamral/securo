@@ -440,6 +440,9 @@ class BudgetReportMonth(BaseModel):
     # The spending lines by spending type, rigid to free, then untyped; they
     # add up to planned_outflow, actual_outflow and unbudgeted_outflow.
     by_spending_type: list[BudgetTypeSubtotal] = []
+    # Spending this month with a type of its own (ADR 0124), which the
+    # subtotals above do not read: they follow the category, as the budget.
+    own_spending_types: int = 0
 
 
 class BudgetPaymentMix(BaseModel):
