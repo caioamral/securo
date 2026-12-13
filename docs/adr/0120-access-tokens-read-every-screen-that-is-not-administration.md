@@ -25,4 +25,4 @@ ADR 0012 made the route map of access tokens deny by default: a route is closed 
 
 ## Enforced by
 
-`tests/test_access_tokens.py` (the new scopes read and never write, the exact-path rule for `users/me` and `workspaces/current`, and the session-only list), `tests/test_notifications.py`, and `tests/api_contract`.
+`tests/test_access_tokens.py` (the new scopes read and never write, the exact-path rule for the user and current-workspace reads, and the session-only list), `tests/test_notifications.py`, and `tests/api_contract`.
