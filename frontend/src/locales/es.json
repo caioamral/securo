@@ -2817,6 +2817,31 @@
       "candidateOpen": "Próxima el {{date}} · sin fecha de fin",
       "linkedElsewhere": "vinculada a otro activo",
       "linkSelected": "Vincular ({{n}})"
+    },
+    "classification": {
+      "class": "Clase",
+      "indexer": "Índice",
+      "indexerPct": "% del índice",
+      "fixedRate": "Tasa fija (% anual)",
+      "spread": "Diferencial (% anual)",
+      "automatic": "Automático",
+      "automaticAs": "Automático: {{value}}",
+      "hint": "En automático, sigue lo que informa el banco, el tipo y el nombre."
+    },
+    "classes": {
+      "rf_pos": "Renta fija variable",
+      "rf_pre": "Renta fija a tasa fija",
+      "rf_inflation": "Renta fija inflación",
+      "stocks_br": "Acciones Brasil",
+      "reits_br": "Fondos inmobiliarios",
+      "stocks_intl": "Acciones extranjeras",
+      "funds": "Fondos",
+      "pension": "Pensión",
+      "crypto": "Cripto",
+      "real_estate": "Inmuebles",
+      "in_payment": "En pago",
+      "vehicle": "Vehículos",
+      "other": "Otros"
     }
   },
   "reports": {

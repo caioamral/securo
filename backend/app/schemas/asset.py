@@ -32,6 +32,14 @@ def _bounded_asset_amount(value: Optional[Decimal], field: str) -> Optional[Deci
 #: when it arrives instead of being stored and never priced.
 AssetValuationMethod = Literal["manual", "growth_rule", "market_price", "contributions"]
 
+#: What a holding is and the index it follows (ADR 0132), the values
+#: `app.services.asset_classification` knows.
+AssetClassName = Literal[
+    "rf_pos", "rf_pre", "rf_inflation", "stocks_br", "reits_br", "stocks_intl",
+    "funds", "pension", "crypto", "real_estate", "in_payment", "vehicle", "other",
+]
+IndexerName = Literal["cdi", "selic", "ipca", "igpm", "pre"]
+
 
 class AssetCreate(BaseModel):
     name: str
@@ -63,6 +71,12 @@ class AssetCreate(BaseModel):
     unit_price: Optional[Decimal] = None
     # What the contract commits to in all (ADR 0091), in the asset's currency.
     committed_amount: Optional[Decimal] = None
+    # What the holding is, when the person says so (ADR 0132); null leaves it
+    # derived from the provider, the type and the name.
+    asset_class: Optional[AssetClassName] = None
+    indexer: Optional[IndexerName] = None
+    indexer_pct: Optional[Decimal] = Field(default=None, ge=0, le=1000)
+    fixed_rate: Optional[Decimal] = Field(default=None, ge=-100, le=1000)
 
     @field_validator("purchase_price", "sell_price", "current_value", "committed_amount")
     @classmethod
@@ -121,6 +135,12 @@ class AssetUpdate(BaseModel):
     ticker: Optional[str] = None
     ticker_exchange: Optional[str] = None
     committed_amount: Optional[Decimal] = None
+    # What the holding is, when the person says so (ADR 0132); null leaves it
+    # derived from the provider, the type and the name.
+    asset_class: Optional[AssetClassName] = None
+    indexer: Optional[IndexerName] = None
+    indexer_pct: Optional[Decimal] = Field(default=None, ge=0, le=1000)
+    fixed_rate: Optional[Decimal] = Field(default=None, ge=-100, le=1000)
 
     @field_validator("purchase_price", "sell_price", "committed_amount")
     @classmethod
@@ -204,8 +224,28 @@ class AssetRead(BaseModel):
     average_sell_price: Optional[float] = None
     sold_cost: Optional[float] = None
     sale_proceeds: Optional[float] = None
+    # The class, indexer and rates the person set (null where derived), and
+    # what the holding resolves to (ADR 0132).
+    asset_class: Optional[str] = None
+    indexer: Optional[str] = None
+    indexer_pct: Optional[float] = None
+    fixed_rate: Optional[float] = None
+    classification: Optional["AssetClassificationRead"] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class AssetClassificationRead(BaseModel):
+    """What a holding is (ADR 0132). `source` says what decided the class:
+    `manual` (set by the person), `provider` (the bank connection's report),
+    `type`, `name`, or `default` when nothing did (`other`)."""
+
+    asset_class: str
+    source: str
+    indexer: Optional[str] = None
+    indexer_pct: Optional[float] = None
+    fixed_rate: Optional[float] = None
+    liquidity: str
 
 
 class AssetTransactionCreate(BaseModel):

@@ -598,3 +598,29 @@ class TestAssetListMissingFxRate:
         assert body["gain_loss"] is not None
         assert body["current_value_primary"] is None
         assert body["gain_loss_primary"] is None
+
+
+@pytest.mark.asyncio
+async def test_class_indexer_and_rate_round_trip(client: AsyncClient, auth_headers: dict):
+    created = await client.post("/api/assets", headers=auth_headers, json={
+        "name": "CDB - MERCADO CREDITO", "type": "investment", "currency": "BRL", "current_value": 1000,
+    })
+    assert created.status_code == 201
+    body = created.json()
+    assert body["asset_class"] is None
+    assert body["classification"]["asset_class"] == "other"
+    assert body["classification"]["source"] == "default"
+
+    updated = await client.patch(f"/api/assets/{body['id']}", headers=auth_headers, json={
+        "indexer": "cdi", "indexer_pct": 110,
+    })
+    assert updated.status_code == 200
+    body = updated.json()
+    assert (body["indexer"], body["indexer_pct"]) == ("cdi", 110.0)
+    assert body["classification"] == {
+        "asset_class": "rf_pos", "source": "manual", "indexer": "cdi",
+        "indexer_pct": 110.0, "fixed_rate": None, "liquidity": "liquid",
+    }
+
+    refused = await client.patch(f"/api/assets/{body['id']}", headers=auth_headers, json={"asset_class": "gold"})
+    assert refused.status_code == 422

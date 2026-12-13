@@ -2816,6 +2816,31 @@
       "candidateOpen": "Próxima a {{date}} · sem data de fim",
       "linkedElsewhere": "ligada a outro ativo",
       "linkSelected": "Ligar ({{n}})"
+    },
+    "classification": {
+      "class": "Classe",
+      "indexer": "Indexante",
+      "indexerPct": "% do indexante",
+      "fixedRate": "Taxa fixa (% ao ano)",
+      "spread": "Taxa adicional (% ao ano)",
+      "automatic": "Automático",
+      "automaticAs": "Automático: {{value}}",
+      "hint": "Em automático, segue o que o banco indica, o tipo e o nome."
+    },
+    "classes": {
+      "rf_pos": "Rendimento fixo variável",
+      "rf_pre": "Rendimento fixo taxa fixa",
+      "rf_inflation": "Rendimento fixo inflação",
+      "stocks_br": "Ações Brasil",
+      "reits_br": "Fundos imobiliários",
+      "stocks_intl": "Ações estrangeiras",
+      "funds": "Fundos",
+      "pension": "Reforma",
+      "crypto": "Cripto",
+      "real_estate": "Imóveis",
+      "in_payment": "Em pagamento",
+      "vehicle": "Veículos",
+      "other": "Outros"
     }
   },
   "reports": {

@@ -2808,6 +2808,31 @@
       "candidateOpen": "下次 {{date}} · 无结束日期",
       "linkedElsewhere": "已关联到其他资产",
       "linkSelected": "关联（{{n}}）"
+    },
+    "classification": {
+      "class": "资产类别",
+      "indexer": "指数",
+      "indexerPct": "指数百分比",
+      "fixedRate": "固定利率(年%)",
+      "spread": "利差(年%)",
+      "automatic": "自动",
+      "automaticAs": "自动:{{value}}",
+      "hint": "自动时,依据银行提供的信息、类型和名称。"
+    },
+    "classes": {
+      "rf_pos": "浮动利率固收",
+      "rf_pre": "固定利率固收",
+      "rf_inflation": "通胀挂钩固收",
+      "stocks_br": "巴西股票",
+      "reits_br": "房地产基金",
+      "stocks_intl": "海外股票",
+      "funds": "基金",
+      "pension": "养老金",
+      "crypto": "加密货币",
+      "real_estate": "房产",
+      "in_payment": "付款中",
+      "vehicle": "车辆",
+      "other": "其他"
     }
   },
   "reports": {

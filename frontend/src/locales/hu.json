@@ -2808,6 +2808,31 @@
       "candidateOpen": "Következő: {{date}} · nincs záró dátum",
       "linkedElsewhere": "másik eszközhöz kapcsolva",
       "linkSelected": "Összekapcsolás ({{n}})"
+    },
+    "classification": {
+      "class": "Eszközosztály",
+      "indexer": "Index",
+      "indexerPct": "Az index %-a",
+      "fixedRate": "Fix kamat (évi %)",
+      "spread": "Felár (évi %)",
+      "automatic": "Automatikus",
+      "automaticAs": "Automatikus: {{value}}",
+      "hint": "Automatikusan a bank adatait, a típust és a nevet követi."
+    },
+    "classes": {
+      "rf_pos": "Változó kamatozású",
+      "rf_pre": "Fix kamatozású",
+      "rf_inflation": "Inflációkövető",
+      "stocks_br": "Brazil részvények",
+      "reits_br": "Ingatlanalapok",
+      "stocks_intl": "Külföldi részvények",
+      "funds": "Alapok",
+      "pension": "Nyugdíj",
+      "crypto": "Kripto",
+      "real_estate": "Ingatlan",
+      "in_payment": "Törlesztés alatt",
+      "vehicle": "Járművek",
+      "other": "Egyéb"
     }
   },
   "reports": {

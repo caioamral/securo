@@ -158,7 +158,14 @@ async def list_recurring_transactions(
         "given); use get_asset_contributions for the payments, what is left to pay "
         "and the next installment. A property or vehicle also carries `loans` (the "
         "loan accounts secured on it), `outstanding_debt_primary` (what is still "
-        "owed, in the primary currency) and `equity_primary` (value less debt)."
+        "owed, in the primary currency) and `equity_primary` (value less debt). "
+        "`classification` says what each holding is (ADR 0132): `asset_class` (rf_pos, "
+        "rf_pre, rf_inflation, stocks_br, reits_br, stocks_intl, funds, pension, crypto, "
+        "real_estate, in_payment, vehicle, other), a fixed income's `indexer` (cdi, selic, "
+        "ipca, igpm, pre) with `indexer_pct` (% of the indexer) and `fixed_rate` (fixed "
+        "rate or spread a year), `liquidity` (liquid, until_maturity, illiquid) and "
+        "`source`, what decided the class (manual, provider, type, name, default). Correct "
+        "it with propose_classify_assets."
     ),
     parameters={
         "type": "object",
@@ -214,6 +221,9 @@ async def list_assets(
             "purchase_price": num(d.get("purchase_price")),
             "contributed_amount": num(d.get("contributed_amount")),
             "committed_amount": num(d.get("committed_amount")),
+            "source": d.get("source"),
+            "maturity_date": d.get("maturity_date"),
+            "classification": d.get("classification"),
         }
         loans = loans_by_asset.get(str(d.get("id")))
         if loans is not None:

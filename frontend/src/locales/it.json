@@ -2817,6 +2817,31 @@
       "candidateOpen": "Prossima il {{date}} · senza data di fine",
       "linkedElsewhere": "collegata a un altro bene",
       "linkSelected": "Collega ({{n}})"
+    },
+    "classification": {
+      "class": "Classe",
+      "indexer": "Indice",
+      "indexerPct": "% dell'indice",
+      "fixedRate": "Tasso fisso (% annuo)",
+      "spread": "Spread (% annuo)",
+      "automatic": "Automatico",
+      "automaticAs": "Automatico: {{value}}",
+      "hint": "In automatico segue ciò che indica la banca, il tipo e il nome."
+    },
+    "classes": {
+      "rf_pos": "Reddito fisso variabile",
+      "rf_pre": "Reddito fisso a tasso fisso",
+      "rf_inflation": "Reddito fisso inflazione",
+      "stocks_br": "Azioni Brasile",
+      "reits_br": "Fondi immobiliari",
+      "stocks_intl": "Azioni estere",
+      "funds": "Fondi",
+      "pension": "Previdenza",
+      "crypto": "Cripto",
+      "real_estate": "Immobili",
+      "in_payment": "In pagamento",
+      "vehicle": "Veicoli",
+      "other": "Altro"
     }
   },
   "reports": {

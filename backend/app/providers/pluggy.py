@@ -1,4 +1,5 @@
 import asyncio
+import re
 import calendar
 import dataclasses
 import hashlib
@@ -478,7 +479,32 @@ def _build_holding_data(inv: dict) -> HoldingData:
         value_date=_date_or_none(inv.get("date")),
         is_withdrawn=is_withdrawn,
         metadata=metadata or None,
+        ticker=_holding_ticker(inv, pluggy_type),
+        asset_type=_PLUGGY_ASSET_TYPES.get(pluggy_type),
     )
+
+
+# Securo's asset type for a Pluggy investment `type` (ADR 0132). Fixed income,
+# COE and anything else stay the generic "investment": their class comes from
+# the subtype and rate (`asset_classification`), not from the type. A type the
+# person picked is never replaced (`_upsert_asset_from_holding`).
+_PLUGGY_ASSET_TYPES = {"EQUITY": "stock", "ETF": "etf", "MUTUAL_FUND": "fund"}
+_TICKER_CODE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,31}$")
+
+
+def _holding_ticker(inv: dict, pluggy_type: str) -> Optional[str]:
+    """The B3 code of a stock, unit, FII, BDR or ETF (`code`), upper case.
+
+    Only exchange-traded positions: a fixed income's `code` is the issuer's
+    internal id, not something a quote or a broker file knows.
+    """
+    if pluggy_type not in _EXCHANGE_TRADED_TYPES:
+        return None
+    code = inv.get("code")
+    if not isinstance(code, str):
+        return None
+    code = code.strip().upper()
+    return code if _TICKER_CODE.match(code) else None
 
 
 # Execution costs in Pluggy's `expenses` breakdown. Income tax withheld on

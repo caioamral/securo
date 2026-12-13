@@ -2831,6 +2831,31 @@
       "candidateOpen": "הבא ב-{{date}} · ללא תאריך סיום",
       "linkedElsewhere": "מקושרת לנכס אחר",
       "linkSelected": "קישור ({{n}})"
+    },
+    "classification": {
+      "class": "סוג נכס",
+      "indexer": "מדד",
+      "indexerPct": "% מהמדד",
+      "fixedRate": "ריבית קבועה (% לשנה)",
+      "spread": "מרווח (% לשנה)",
+      "automatic": "אוטומטי",
+      "automaticAs": "אוטומטי: {{value}}",
+      "hint": "במצב אוטומטי, לפי מה שהבנק מדווח, הסוג והשם."
+    },
+    "classes": {
+      "rf_pos": "אג\"ח משתנה",
+      "rf_pre": "אג\"ח קבועה",
+      "rf_inflation": "אג\"ח צמודה",
+      "stocks_br": "מניות ברזיל",
+      "reits_br": "קרנות נדל\"ן",
+      "stocks_intl": "מניות חו\"ל",
+      "funds": "קרנות",
+      "pension": "פנסיה",
+      "crypto": "קריפטו",
+      "real_estate": "נדל\"ן",
+      "in_payment": "בתשלום",
+      "vehicle": "רכבים",
+      "other": "אחר"
     }
   },
   "reports": {

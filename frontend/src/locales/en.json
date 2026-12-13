@@ -2808,6 +2808,31 @@
       "candidateOpen": "Next on {{date}} · no end date",
       "linkedElsewhere": "linked to another asset",
       "linkSelected": "Link ({{n}})"
+    },
+    "classification": {
+      "class": "Asset class",
+      "indexer": "Indexer",
+      "indexerPct": "% of the indexer",
+      "fixedRate": "Fixed rate (% a year)",
+      "spread": "Spread (% a year)",
+      "automatic": "Automatic",
+      "automaticAs": "Automatic: {{value}}",
+      "hint": "Left on automatic, it follows what the bank reports, the type and the name."
+    },
+    "classes": {
+      "rf_pos": "Fixed income · floating",
+      "rf_pre": "Fixed income · fixed rate",
+      "rf_inflation": "Fixed income · inflation",
+      "stocks_br": "Brazilian stocks",
+      "reits_br": "Real estate funds",
+      "stocks_intl": "Stocks abroad",
+      "funds": "Funds",
+      "pension": "Pension",
+      "crypto": "Crypto",
+      "real_estate": "Real estate",
+      "in_payment": "Being paid off",
+      "vehicle": "Vehicle",
+      "other": "Other"
     }
   },
   "reports": {

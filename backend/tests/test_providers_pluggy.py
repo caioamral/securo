@@ -1749,3 +1749,28 @@ def test_non_string_category_is_dropped(category):
     txn = _transfer_txn("Transfers", "111.444.777-35", "529.982.247-25")
     txn["category"] = category
     assert PluggyProvider._parse_transaction(txn, "auto").pluggy_category is None
+
+
+# ---------------------------------------------------------------------------
+# _build_holding_data: ticker and type from the investment's code and type (ADR 0132)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("pluggy_type", "code", "ticker", "asset_type"),
+    [
+        ("EQUITY", "bbas3", "BBAS3", "stock"),
+        ("ETF", "BOVA11", "BOVA11", "etf"),
+        ("EQUITY", "not a ticker!", None, "stock"),
+        ("EQUITY", None, None, "stock"),
+        ("MUTUAL_FUND", "123456", None, "fund"),
+        ("FIXED_INCOME", "CDB123", None, None),
+    ],
+)
+def test_holding_takes_ticker_and_type_from_the_investment(pluggy_type, code, ticker, asset_type):
+    inv = {**_investment(balance=100, quantity=1), "type": pluggy_type}
+    if code is not None:
+        inv["code"] = code
+    holding = _build_holding_data(inv)
+    assert holding.ticker == ticker
+    assert holding.asset_type == asset_type
