@@ -1706,7 +1706,19 @@
     "sideInflow": "受取予定",
     "sideOutflow": "支払予定",
     "receiveFor": "{{category}}：入金予定",
-    "receiveShort": "入金"
+    "receiveShort": "入金",
+    "partCut": "{{amount}} 削減",
+    "cut": {
+      "label": "毎月の支出を減らす",
+      "placeholder": "例：500",
+      "apply": "適用",
+      "clear": "クリア",
+      "hint": "まずやめられるカテゴリーからゼロまで、次に減らせるカテゴリーから半分まで削減します。固定費・必須の支出と予定済みの支払いは削減しません。",
+      "reached": "依頼額 {{asked}} のうち {{reached}} を削減。",
+      "from": "やめられる支出から {{cuttable}}、減らせる支出から {{reducible}}。",
+      "short": "{{short}} 足りません：柔軟な支出にもう余地がありません。",
+      "shortCommitments": "{{short}} 足りません。予定済みの請求を解約しないと届きません：{{list}}。"
+    }
   },
   "goals": {
     "title": "目標",
@@ -6062,7 +6074,11 @@
     "colToReceive": "受取予定",
     "aboveExpected": "予定超過",
     "investedTitle": "投資：積立",
-    "redeemedTitle": "投資：払い戻し"
+    "redeemedTitle": "投資：払い戻し",
+    "types": {
+      "title": "支出タイプ別",
+      "group": "支出をタイプ別にまとめる"
+    }
   },
   "incomeConsumption": {
     "intro": "収入の範囲で暮らせていますか？それは良くなっていますか、悪くなっていますか？ここではカードの買い物は購入した日に、分割払いの買い物はその日に全額で数えます。",

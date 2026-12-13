@@ -33,8 +33,10 @@ from app.schemas.forecast import (
     BudgetReportLine,
     BudgetReportMonth,
     BudgetReportResponse,
+    BudgetTypeSubtotal,
     FlowDirectionEnum,
 )
+from app.schemas.category import SPENDING_TYPES
 from app.services._query_filters import without_payload
 from app.services import account_service, budget_service, category_line_service, recurring_detector_service
 from app.services.recurring_transaction_service import get_occurrences_in_range
@@ -204,16 +206,17 @@ async def build_budget_report(
     names, income_cats, _ = await budget_history(
         session, workspace_id, currency, today, today.replace(day=1), liquid_ids | card_ids, liquid_ids, unconverted
     )
-    groups = {
-        c_id: g_name
-        for c_id, g_name in (
-            await session.execute(
-                select(Category.id, CategoryGroup.name)
-                .outerjoin(CategoryGroup, Category.group_id == CategoryGroup.id)
-                .where(Category.workspace_id == workspace_id)
-            )
-        ).all()
-    }
+    groups: dict[uuid.UUID, Optional[str]] = {}
+    spending_types: dict[uuid.UUID, Optional[str]] = {}
+    for c_id, g_name, s_type in (
+        await session.execute(
+            select(Category.id, CategoryGroup.name, Category.spending_type)
+            .outerjoin(CategoryGroup, Category.group_id == CategoryGroup.id)
+            .where(Category.workspace_id == workspace_id)
+        )
+    ).all():
+        groups[c_id] = g_name
+        spending_types[c_id] = s_type
 
     # Categories that show what came in and what went out apart (ADR 0107).
     separate = await separate_direction_categories(session, workspace_id)
@@ -322,6 +325,16 @@ async def build_budget_report(
         # Investments are a section of their own, out of the month's income and spending.
         inflow = [line for line in lines if line.direction == FlowDirectionEnum.INFLOW and not line.investment]
         outflow = [line for line in lines if line.direction == FlowDirectionEnum.OUTFLOW and not line.investment]
+        # Spending by how flexible it is (ADR 0119): a line of money in takes no type.
+        subtotals = {t: BudgetTypeSubtotal(spending_type=t) for t in (*SPENDING_TYPES, "untyped")}
+        for line in outflow:
+            line.spending_type = spending_types.get(line.category_id)
+            sub = subtotals[line.spending_type or "untyped"]
+            if line.planned is None:
+                sub.unbudgeted += line.actual
+            else:
+                sub.planned += line.planned
+                sub.actual += line.actual
         month_list.append(
             BudgetReportMonth(
                 month=m,
@@ -332,6 +345,9 @@ async def build_budget_report(
                 actual_outflow=sum((line.actual for line in outflow if line.planned is not None), ZERO),
                 unbudgeted_outflow=sum((line.actual for line in outflow if line.planned is None), ZERO),
                 lines=lines,
+                by_spending_type=[
+                    sub for sub in subtotals.values() if sub.planned or sub.actual or sub.unbudgeted
+                ],
             )
         )
 

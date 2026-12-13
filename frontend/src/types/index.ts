@@ -2028,6 +2028,9 @@ export interface BudgetSuggestion {
   subscriptions_amount: string
   subscriptions_count: number
   has_subscription_history: boolean
+  /** How flexible the category's spending is, and what a tighter suggestion took from its average (ADR 0123). */
+  spending_type?: SpendingType | null
+  cut_amount?: string
 }
 
 export interface BudgetSuggestionResponse {
@@ -2035,6 +2038,18 @@ export interface BudgetSuggestionResponse {
   months_requested: number
   months_analyzed: number
   suggestions: BudgetSuggestion[]
+  /** Present when a cut was asked (ADR 0123). */
+  cut?: BudgetCut | null
+}
+
+export interface BudgetCut {
+  asked: string
+  reached: string
+  from_cuttable: string
+  from_reducible: string
+  short: string
+  /** Flexible categories with charges already scheduled, which only cancelling would save. */
+  commitments: { category_id: string; category_name: string; spending_type: SpendingType; amount: string }[]
 }
 
 export interface Asset {
@@ -3632,6 +3647,16 @@ export interface BudgetReportLine {
   separate_directions?: boolean
   /** Money invested or back from investments, a section of its own (ADR 0107). */
   investment?: boolean
+  /** How flexible the category's spending is (ADR 0119); only on spending lines. */
+  spending_type?: SpendingType | null
+}
+
+/** The month's spending lines of one type (ADR 0123). */
+export interface BudgetTypeSubtotal {
+  spending_type: SpendingType | 'untyped'
+  planned: string
+  actual: string
+  unbudgeted: string
 }
 
 export interface BudgetReportMonth {
@@ -3643,6 +3668,8 @@ export interface BudgetReportMonth {
   actual_outflow: string
   unbudgeted_outflow: string
   lines: BudgetReportLine[]
+  /** The spending by type, rigid to free, then untyped (ADR 0123). */
+  by_spending_type?: BudgetTypeSubtotal[]
 }
 
 export interface BudgetPaymentMix {

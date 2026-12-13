@@ -1706,7 +1706,19 @@
     "sideInflow": "beérkező",
     "sideOutflow": "fizetendő",
     "receiveFor": "{{category}}: várható bevétel",
-    "receiveShort": "Be"
+    "receiveShort": "Be",
+    "partCut": "{{amount}} csökkentés",
+    "cut": {
+      "label": "Havonta kevesebbet költeni",
+      "placeholder": "pl. 500",
+      "apply": "Alkalmaz",
+      "clear": "Törlés",
+      "hint": "Először az elhagyható kategóriákból, nulláig, majd a csökkenthetőkből, feléig. A fix és szükséges kiadások és a már ütemezettek nem csökkennek.",
+      "reached": "{{reached}} csökkentés a kért {{asked}}-ból.",
+      "from": "{{cuttable}} az elhagyhatóból, {{reducible}} a csökkenthetőből.",
+      "short": "Még {{short}} hiányzik: a rugalmas kiadásokban nincs több tartalék.",
+      "shortCommitments": "Még {{short}} hiányzik. Csak ütemezett terhelések lemondásával lehetne elérni: {{list}}."
+    }
   },
   "goals": {
     "title": "Célok",
@@ -6062,7 +6074,11 @@
     "colToReceive": "Még várható",
     "aboveExpected": "a vártnál több",
     "investedTitle": "Befektetések: befizetés",
-    "redeemedTitle": "Befektetések: visszavétel"
+    "redeemedTitle": "Befektetések: visszavétel",
+    "types": {
+      "title": "Kiadástípus szerint",
+      "group": "Kiadások csoportosítása típus szerint"
+    }
   },
   "incomeConsumption": {
     "intro": "A bevételeiden belül élsz, és ez javul vagy romlik? Itt a kártyás vásárlás a vásárlás napján számít, a részletre vásárlás pedig egészében azon a napon.",

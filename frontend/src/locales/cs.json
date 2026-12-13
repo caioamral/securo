@@ -1792,7 +1792,19 @@
     "sideInflow": "k přijetí",
     "sideOutflow": "k zaplacení",
     "receiveFor": "{{category}}: očekávaný příjem",
-    "receiveShort": "Příjem"
+    "receiveShort": "Příjem",
+    "partCut": "škrt {{amount}}",
+    "cut": {
+      "label": "Utrácet méně měsíčně",
+      "placeholder": "např. 500",
+      "apply": "Použít",
+      "clear": "Vymazat",
+      "hint": "Nejprve z kategorií, které lze zrušit, až na nulu, pak ze snížitelných, až na polovinu. Pevné a nezbytné výdaje a to, co je už naplánované, se nekrátí.",
+      "reached": "Škrt {{reached}} z požadovaných {{asked}}.",
+      "from": "{{cuttable}} ze zrušitelných, {{reducible}} ze snížitelných.",
+      "short": "Chybí {{short}}: pružné výdaje už nemají rezervu.",
+      "shortCommitments": "Chybí {{short}}. Pomohlo by jen zrušení naplánovaných plateb: {{list}}."
+    }
   },
   "goals": {
     "title": "Cíle",
@@ -6294,7 +6306,11 @@
     "colToReceive": "K přijetí",
     "aboveExpected": "nad očekávání",
     "investedTitle": "Investice: vklady",
-    "redeemedTitle": "Investice: výběry"
+    "redeemedTitle": "Investice: výběry",
+    "types": {
+      "title": "Podle typu výdaje",
+      "group": "Seskupit výdaje podle typu"
+    }
   },
   "incomeConsumption": {
     "intro": "Žijete v rámci toho, co vyděláte, a zlepšuje se to, nebo zhoršuje? Tady se nákup kartou počítá v den nákupu a nákup na splátky se v ten den počítá celý.",

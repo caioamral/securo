@@ -202,3 +202,37 @@ async def test_free_to_spend_tells_spending_from_what_went_into_assets(session, 
     result = await REGISTRY["get_free_to_spend"].handler(session=session, ctx=ctx)
     assert "spent_so_far" in result and "committed_so_far" in result
     assert "committed_so_far" in REGISTRY["get_free_to_spend"].description
+
+
+@pytest.mark.asyncio
+async def test_budget_tools_tell_the_spending_types_and_take_a_cut(session, ctx, test_user, test_workspace, test_account):
+    """ADR 0123: the report carries subtotals by type and the suggestions take `cut`."""
+    from datetime import datetime, timezone
+    from decimal import Decimal
+
+    from app.core.app_clock import app_today
+    from app.models.category import Category
+    from app.models.transaction import Transaction
+    from app.services.loan_schedule import add_months
+
+    games = Category(id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Jogos", spending_type="cuttable")
+    session.add(games)
+    this_month = app_today().replace(day=1)
+    for back in (1, 2, 3):
+        on = add_months(this_month, -back).replace(day=10)
+        session.add(Transaction(
+            id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, account_id=test_account.id,
+            category_id=games.id, description="GAME", amount=Decimal("90.00"), amount_primary=Decimal("90.00"),
+            currency="BRL", date=on, effective_date=on, type="debit", source="sync", status="posted",
+            created_at=datetime.now(timezone.utc),
+        ))
+    await session.commit()
+
+    report = await REGISTRY["get_budget_report"].handler(session=session, ctx=ctx, month=add_months(this_month, -1).isoformat())
+    assert report["months"][0]["by_spending_type"][0]["spending_type"] == "cuttable"
+    suggestions = await REGISTRY["get_budget_suggestions"].handler(session=session, ctx=ctx, cut=50)
+    games_row = next(s for s in suggestions["suggestions"] if s["category_name"] == "Jogos")
+    assert Decimal(str(games_row["cut_amount"])) == Decimal("50.00")
+    assert Decimal(str(suggestions["cut"]["reached"])) == Decimal("50.00")
+    assert "cut" in REGISTRY["get_budget_suggestions"].parameters["properties"]
+    assert "by_spending_type" in REGISTRY["get_budget_report"].description

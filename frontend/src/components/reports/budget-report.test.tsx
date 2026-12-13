@@ -288,4 +288,39 @@ describe('Budget vs. actual', () => {
     await user.click(within(market).getByRole('button', { name: t('budgetReport.detail.restoreGuess') }))
     expect(within(market).getByRole('button', { name: t('budgetReport.detail.confirm') })).toBeInTheDocument()
   })
+
+  it('adds the spending up by type and groups the table by type', async () => {
+    api.recurring.budgetReport.mockImplementation(async () => report([month('2026-12-01', {
+      partial: true,
+      lines: [
+        ...month('2026-12-01').lines.map((line) => (line.category_id === 'food' ? { ...line, spending_type: 'essential_variable' as const } : line)),
+      ],
+      by_spending_type: [
+        { spending_type: 'essential_variable', planned: '900.00', actual: '1050.00', unbudgeted: '0' },
+        { spending_type: 'untyped', planned: '0', actual: '0', unbudgeted: '80.00' },
+      ],
+    })]))
+    const { user } = renderWithProviders(<BudgetReportView />)
+
+    const types = await screen.findByTestId('budget-report-types')
+    const rows = within(types).getAllByTestId('budget-report-type')
+    expect(rows[0]).toHaveTextContent(t('spendingType.essentialVariable'))
+    expect(rows[0]).toHaveTextContent('117%')
+    expect(rows[1]).toHaveTextContent(t('spendingType.none'))
+    expect(rows[1]).toHaveTextContent('$80.00')
+
+    await user.click(within(types).getByRole('checkbox', { name: t('budgetReport.types.group') }))
+    const tables = screen.getAllByTestId('budget-report-expense')
+    expect(tables).toHaveLength(2)
+    expect(tables[0]).toHaveTextContent(t('spendingType.essentialVariable'))
+    expect(within(tables[0]).getByText('Groceries')).toBeInTheDocument()
+    expect(within(tables[1]).getByText('Dining')).toBeInTheDocument()
+  })
+
+  it('shows no type block when nothing is classified', async () => {
+    renderWithProviders(<BudgetReportView />)
+    await screen.findAllByTestId('budget-report-table')
+    expect(screen.queryByTestId('budget-report-types')).not.toBeInTheDocument()
+  })
 })
+

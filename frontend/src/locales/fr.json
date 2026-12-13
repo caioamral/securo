@@ -1712,7 +1712,19 @@
     "sideInflow": "à recevoir",
     "sideOutflow": "à payer",
     "receiveFor": "{{category}} : entrée prévue",
-    "receiveShort": "Entrée"
+    "receiveShort": "Entrée",
+    "partCut": "{{amount}} de réduction",
+    "cut": {
+      "label": "Dépenser moins par mois",
+      "placeholder": "ex. : 500",
+      "apply": "Appliquer",
+      "clear": "Effacer",
+      "hint": "Pris d'abord sur les catégories supprimables, jusqu'à zéro, puis sur les réductibles, jusqu'à la moitié. Les dépenses fixes et essentielles et ce qui est déjà programmé ne sont pas réduits.",
+      "reached": "Réduction de {{reached}} sur les {{asked}} demandés.",
+      "from": "{{cuttable}} sur le supprimable, {{reducible}} sur le réductible.",
+      "short": "Il manque {{short}} : les dépenses flexibles n'ont plus de marge.",
+      "shortCommitments": "Il manque {{short}}. Seule la résiliation de prélèvements programmés le permettrait : {{list}}."
+    }
   },
   "goals": {
     "title": "Objectifs",
@@ -6088,7 +6100,11 @@
     "colToReceive": "À recevoir",
     "aboveExpected": "au-dessus du prévu",
     "investedTitle": "Investissements : placements",
-    "redeemedTitle": "Investissements : rachats"
+    "redeemedTitle": "Investissements : rachats",
+    "types": {
+      "title": "Par type de dépense",
+      "group": "Regrouper les dépenses par type"
+    }
   },
   "incomeConsumption": {
     "intro": "Vivez-vous selon vos moyens, et cela s'améliore-t-il ou se dégrade-t-il ? Ici, un achat par carte compte le jour où il a été fait, et un achat en plusieurs fois compte en entier ce jour-là.",
