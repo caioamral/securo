@@ -57,6 +57,7 @@ TOOL_MODULES: dict[str, ModuleId] = {
     "get_asset_provider_details": ModuleId.ASSETS,
     "get_holding_trade_import_status": ModuleId.ASSETS,
     "propose_enable_holding_trade_import": ModuleId.ASSETS,
+    "propose_set_holding_cost": ModuleId.ASSETS,
     "propose_classify_assets": ModuleId.ASSETS,
     "get_portfolio_allocation": ModuleId.ASSETS,
     "get_portfolio_monthly_returns": ModuleId.ASSETS,
