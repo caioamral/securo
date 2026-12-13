@@ -66,4 +66,6 @@ TOOL_MODULES: dict[str, ModuleId] = {
     "propose_unlink_asset_transactions": ModuleId.ASSETS,
     "propose_link_asset_recurring": ModuleId.ASSETS,
     "propose_unlink_asset_recurring": ModuleId.ASSETS,
+    # Import
+    "propose_import_transactions": ModuleId.IMPORT,
 }
