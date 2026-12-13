@@ -6077,7 +6077,8 @@
     "redeemedTitle": "投资：赎回",
     "types": {
       "title": "按支出类型",
-      "group": "按类型分组支出"
+      "group": "按类型分组支出",
+      "ownNote": "本月有自有类型的交易：{{count}}。这里与预算一样，按其分类的类型计算。"
     }
   },
   "incomeConsumption": {
@@ -6348,6 +6349,11 @@
     "forCategory": "{{name}} 的支出类型",
     "unclassifiedCount": "尚未分类：{{count}}",
     "allClassified": "所有分类都已归类。",
-    "notConsumptionNote": "转账、投资和已忽略的分类不是支出，因此没有类型。"
+    "notConsumptionNote": "转账、投资和已忽略的分类不是支出，因此没有类型。",
+    "fromCategory": "来自分类：{{type}}",
+    "fromCategoryNone": "来自分类：未设置",
+    "fromParts": "来自每部分的分类",
+    "transactionHint": "来自分类。只有当这笔交易是例外时才选择其他类型，例如固定分类中的一次维修。",
+    "ownBadge": "自有类型：{{type}}"
   }
 }

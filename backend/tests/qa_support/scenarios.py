@@ -95,7 +95,8 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     tx(checking, "2026-03-31", "Mercado fim de março", "180.00", "debit", "groceries")
     tx(checking, "2026-04-01", "Mercado início de abril", "220.50", "debit", "groceries")
     tx(checking, "2026-04-05", "Salário", "5000.00", "credit", "salary")
-    tx(checking, "2026-04-12", "Restaurante", "90.00", "debit", "food")
+    # A type of its own over the category's (ADR 0124): reducible food, this one cuttable.
+    tx(checking, "2026-04-12", "Restaurante", "90.00", "debit", "food", spending_type_override="cuttable")
     tx(checking, "2026-04-13", "Estorno restaurante", "40.00", "credit", "food")
     tx(checking, "2026-04-30", "Aluguel (agendado)", "1800.00", "debit", "housing")
     pair = uuid.uuid4()

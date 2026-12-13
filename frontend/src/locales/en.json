@@ -6077,7 +6077,8 @@
     "redeemedTitle": "Back from investments",
     "types": {
       "title": "By spending type",
-      "group": "Group spending by type"
+      "group": "Group spending by type",
+      "ownNote": "Transactions with a type of their own this month: {{count}}. Here they count by their category's type, as the budget does."
     }
   },
   "incomeConsumption": {
@@ -6348,6 +6349,11 @@
     "forCategory": "Spending type of {{name}}",
     "unclassifiedCount": "Not classified yet: {{count}}",
     "allClassified": "Every category is classified.",
-    "notConsumptionNote": "Transfers, investments and ignored categories are not spending, so they take no type."
+    "notConsumptionNote": "Transfers, investments and ignored categories are not spending, so they take no type.",
+    "fromCategory": "Category's: {{type}}",
+    "fromCategoryNone": "Category's: not set",
+    "fromParts": "Each part's category",
+    "transactionHint": "Comes from the category. Choose another only when this transaction is an exception, such as a repair in a fixed category.",
+    "ownBadge": "Own type: {{type}}"
   }
 }

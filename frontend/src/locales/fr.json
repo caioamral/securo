@@ -6103,7 +6103,8 @@
     "redeemedTitle": "Investissements : rachats",
     "types": {
       "title": "Par type de dépense",
-      "group": "Regrouper les dépenses par type"
+      "group": "Regrouper les dépenses par type",
+      "ownNote": "Transactions avec un type propre ce mois-ci : {{count}}. Ici, elles comptent selon le type de leur catégorie, comme le budget."
     }
   },
   "incomeConsumption": {
@@ -6374,6 +6375,11 @@
     "forCategory": "Type de dépense de {{name}}",
     "unclassifiedCount": "Pas encore classées : {{count}}",
     "allClassified": "Toutes les catégories sont classées.",
-    "notConsumptionNote": "Les virements, placements et catégories ignorées ne sont pas des dépenses : ils n’ont pas de type."
+    "notConsumptionNote": "Les virements, placements et catégories ignorées ne sont pas des dépenses : ils n’ont pas de type.",
+    "fromCategory": "De la catégorie : {{type}}",
+    "fromCategoryNone": "De la catégorie : non défini",
+    "fromParts": "De la catégorie de chaque partie",
+    "transactionHint": "Vient de la catégorie. N'en choisissez un autre que si cette transaction est une exception, comme une réparation dans une catégorie fixe.",
+    "ownBadge": "Type propre : {{type}}"
   }
 }

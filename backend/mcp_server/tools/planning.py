@@ -46,7 +46,9 @@ def _out(value: Any) -> dict[str, Any]:
         "the usual amount from earlier closed months and how it was paid lately. Each spending line carries its "
         "category's `spending_type` (fixed, essential_variable, reducible, cuttable) and each month "
         "`by_spending_type`: budget, actual in the budgeted categories and unbudgeted spending per type, which "
-        "add up to the month's outflow totals. Use `months` for a longer "
+        "add up to the month's outflow totals. They follow the category, as the budget does; "
+        "`own_spending_types` counts the month's spending with a type of its own, which they do not read. "
+        "Use `months` for a longer "
         "window ending in `month`. For one category's detail use get_budget_category_detail."
     ),
     parameters={
@@ -120,7 +122,8 @@ async def get_budget_category_detail(
     description=(
         "Income against consumption: the savings rate, the month against the average, the net's trend, the "
         "months that weigh most, and the card bills still to pay from what was consumed. Each month splits "
-        "its consumption by the categories' spending type (`by_spending_type`: fixed, essential_variable, "
+        "its consumption by spending type, a transaction's own type over its category's "
+        "(`by_spending_type`: fixed, essential_variable, "
         "reducible, cuttable, untyped; they add up to the consumption) and says what was set aside "
         "(`saved`: into savings accounts, categories that count as saved and payments into assets, net of "
         "what came back; not consumption). `spending_types` gives the essential cost of living (fixed plus "

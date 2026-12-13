@@ -195,7 +195,7 @@ function MonthView({
       ) : (
         <>
           {income.length > 0 && <Table kind="income" lines={income} money={money} onOpen={openLine} />}
-          {typed && <TypeSubtotals subtotals={types} money={money} byType={byType} onByType={setByType} />}
+          {typed && <TypeSubtotals subtotals={types} own={month.own_spending_types ?? 0} money={money} byType={byType} onByType={setByType} />}
           {expense.length > 0 &&
             (byType && typed ? (
               [...SPENDING_TYPES, 'untyped' as const].map((type) => {
@@ -220,11 +220,14 @@ function MonthView({
  *  with no budget. */
 function TypeSubtotals({
   subtotals,
+  own,
   money,
   byType,
   onByType,
 }: {
   subtotals: BudgetTypeSubtotal[]
+  /** Spending this month with a type of its own, not read here (ADR 0124). */
+  own: number
   money: Money
   byType: boolean
   onByType: (on: boolean) => void
@@ -268,6 +271,11 @@ function TypeSubtotals({
           )
         })}
       </ul>
+      {own > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground" data-testid="budget-report-own-types">
+          {t('budgetReport.types.ownNote', { count: own })}
+        </p>
+      )}
     </div>
   )
 }

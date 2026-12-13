@@ -6078,7 +6078,8 @@
     "redeemedTitle": "Investitionen: zurück",
     "types": {
       "title": "Nach Ausgabentyp",
-      "group": "Ausgaben nach Typ gruppieren"
+      "group": "Ausgaben nach Typ gruppieren",
+      "ownNote": "Transaktionen mit eigenem Typ in diesem Monat: {{count}}. Hier zählen sie nach dem Typ ihrer Kategorie, wie das Budget."
     }
   },
   "incomeConsumption": {
@@ -6349,6 +6350,11 @@
     "forCategory": "Ausgabenart von {{name}}",
     "unclassifiedCount": "Noch nicht eingeordnet: {{count}}",
     "allClassified": "Alle Kategorien sind eingeordnet.",
-    "notConsumptionNote": "Überweisungen, Geldanlagen und ignorierte Kategorien sind keine Ausgaben und haben daher keine Art."
+    "notConsumptionNote": "Überweisungen, Geldanlagen und ignorierte Kategorien sind keine Ausgaben und haben daher keine Art.",
+    "fromCategory": "Aus der Kategorie: {{type}}",
+    "fromCategoryNone": "Aus der Kategorie: nicht festgelegt",
+    "fromParts": "Aus der Kategorie jedes Teils",
+    "transactionHint": "Kommt aus der Kategorie. Wähle nur dann einen anderen, wenn diese Transaktion eine Ausnahme ist, etwa eine Reparatur in einer fixen Kategorie.",
+    "ownBadge": "Eigener Typ: {{type}}"
   }
 }

@@ -6103,7 +6103,8 @@
     "redeemedTitle": "Investimenti: riscatti",
     "types": {
       "title": "Per tipo di spesa",
-      "group": "Raggruppa le spese per tipo"
+      "group": "Raggruppa le spese per tipo",
+      "ownNote": "Transazioni con un tipo proprio questo mese: {{count}}. Qui contano secondo il tipo della loro categoria, come il budget."
     }
   },
   "incomeConsumption": {
@@ -6374,6 +6375,11 @@
     "forCategory": "Tipo di spesa di {{name}}",
     "unclassifiedCount": "Ancora da classificare: {{count}}",
     "allClassified": "Tutte le categorie sono classificate.",
-    "notConsumptionNote": "Trasferimenti, investimenti e categorie ignorate non sono spese, quindi non hanno un tipo."
+    "notConsumptionNote": "Trasferimenti, investimenti e categorie ignorate non sono spese, quindi non hanno un tipo.",
+    "fromCategory": "Dalla categoria: {{type}}",
+    "fromCategoryNone": "Dalla categoria: non impostato",
+    "fromParts": "Dalla categoria di ogni parte",
+    "transactionHint": "Viene dalla categoria. Scegline un altro solo se questa transazione è un'eccezione, come una riparazione in una categoria fissa.",
+    "ownBadge": "Tipo proprio: {{type}}"
   }
 }
