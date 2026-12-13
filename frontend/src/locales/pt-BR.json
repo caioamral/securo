@@ -6542,9 +6542,9 @@
     "error": "Não foi possível carregar suas dívidas.",
     "empty": "Nada a pagar: nenhum empréstimo, cheque especial, fatura ou parcela em aberto.",
     "totalDebt": "Total devido",
-    "totalDebtNote": "Só o que cobra juros",
+    "totalDebtNote": "Com juros e contratos a pagar",
     "monthlyCost": "Custo mensal",
-    "monthlyCostNote": "Parcelas dos empréstimos e as do próximo mês",
+    "monthlyCostNote": "Parcelas dos empréstimos, o que os contratos pagam nos próximos 30 dias e as do cartão do próximo mês",
     "incomeShare": "Parte da renda",
     "incomeShareNote": "De uma renda média de {{income}} por mês",
     "noIncome": "Nenhuma renda registrada nos últimos meses",
@@ -6580,12 +6580,19 @@
       "overdraft": "Cheque especial",
       "card_bill": "Fatura",
       "installments": "Parcelado",
-      "informal": "Empréstimo informal"
+      "informal": "Empréstimo informal",
+      "contract": "Contrato"
     },
     "ratePeriod": {
       "monthly": "ao mês",
       "yearly_effective": "ao ano",
       "yearly_nominal": "ao ano (nominal)"
-    }
+    },
+    "unscheduled": "{{amount}} do contrato sem parcela agendada",
+    "noEnd": "Sem data para acabar",
+    "balanceUnknown": "Saldo desconhecido",
+    "contracts": "Contratos a pagar",
+    "contractsHint": "Imóvel na planta, cotas de consórcio e aportes contratados em fundos: dívida, mesmo sem juros",
+    "nextPayment": "Próxima: {{amount}} em {{date}}"
   }
 }

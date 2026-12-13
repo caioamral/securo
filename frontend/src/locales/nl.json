@@ -6518,9 +6518,9 @@
     "error": "Je schulden konden niet worden geladen.",
     "empty": "Niets te betalen: geen lening, roodstand, afschrift of termijn open.",
     "totalDebt": "Totale schuld",
-    "totalDebtNote": "Alleen wat rente kost",
+    "totalDebtNote": "Met rente en contracten in afbetaling",
     "monthlyCost": "Maandelijkse kosten",
-    "monthlyCostNote": "Aflossingen en de termijnen van volgende maand",
+    "monthlyCostNote": "Leningtermijnen, wat de contracten de komende 30 dagen betalen en de kaarttermijnen van volgende maand",
     "incomeShare": "Deel van het inkomen",
     "incomeShareNote": "Van een gemiddeld inkomen van {{income}} per maand",
     "noIncome": "Geen inkomen geregistreerd in de afgelopen maanden",
@@ -6556,12 +6556,19 @@
       "overdraft": "Roodstand",
       "card_bill": "Kaartafschrift",
       "installments": "Termijnen",
-      "informal": "Informele lening"
+      "informal": "Informele lening",
+      "contract": "Contract"
     },
     "ratePeriod": {
       "monthly": "per maand",
       "yearly_effective": "per jaar",
       "yearly_nominal": "per jaar (nominaal)"
-    }
+    },
+    "unscheduled": "{{amount}} van het contract zonder geplande termijn",
+    "noEnd": "Geen einddatum",
+    "balanceUnknown": "Saldo onbekend",
+    "contracts": "Contracten in afbetaling",
+    "contractsHint": "Woning in aanbouw, consortiumaandelen en toegezegd kapitaal in fondsen: schuld, ook zonder rente",
+    "nextPayment": "Volgende: {{amount}} op {{date}}"
   }
 }

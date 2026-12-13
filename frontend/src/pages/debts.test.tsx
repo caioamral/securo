@@ -123,4 +123,29 @@ describe('DebtsPage', () => {
 
     expect(await screen.findByTestId('debts-income-share')).toHaveTextContent('No income recorded')
   })
+  it('lists the contracts being paid off apart and keeps the interest block to its own total', async () => {
+    api.recurring.debts.mockResolvedValue(
+      overview({
+        summary: { ...overview().summary, total_debt: '73000.00', total_contracts: '25000.00', grand_total: '74800.00' },
+        contracts: [
+          item({
+            kind: 'contract', name: 'Lot off-plan', account_id: null, loan_kind: null, balance: '25000.00',
+            monthly_payment: '1500.00', payoff_date: '2027-12-10', progress: '0.1667', asset_id: 'a1', unscheduled: '7000.00',
+          }),
+          item({
+            kind: 'contract', name: 'Open quota', account_id: null, loan_kind: null, balance: '0.00',
+            monthly_payment: '600.00', open_ended: true, balance_unknown: true,
+          }),
+        ],
+      }),
+    )
+    renderWithProviders(<DebtsPage />)
+    const block = await screen.findByTestId('debts-contracts')
+    expect(within(block).getByText('Contracts being paid off')).toBeInTheDocument()
+    expect(within(block).getAllByText('$25,000.00')).toHaveLength(2)
+    expect(within(block).getByText(/\$7,000\.00 of the contract with no installment scheduled/)).toBeInTheDocument()
+    expect(within(block).getByText('Balance unknown')).toBeInTheDocument()
+    expect(within(block).getByText(/No end date/)).toBeInTheDocument()
+    expect(within(screen.getByTestId('debts-with-interest')).getByText('$48,000.00', { selector: 'span.text-lg' })).toBeInTheDocument()
+  })
 })

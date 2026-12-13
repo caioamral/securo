@@ -6567,9 +6567,9 @@
     "error": "לא ניתן לטעון את החובות שלך.",
     "empty": "אין מה לשלם: אין הלוואה, משיכת יתר, חשבון או תשלום פתוחים.",
     "totalDebt": "סך החוב",
-    "totalDebtNote": "רק מה שעולה ריבית",
+    "totalDebtNote": "עם ריבית וחוזים לתשלום",
     "monthlyCost": "עלות חודשית",
-    "monthlyCostNote": "החזרי הלוואות והתשלומים של החודש הבא",
+    "monthlyCostNote": "תשלומי הלוואות, מה שהחוזים משלמים ב-30 הימים הקרובים ותשלומי הכרטיס של החודש הבא",
     "incomeShare": "חלק מההכנסה",
     "incomeShareNote": "מתוך הכנסה ממוצעת של {{income}} בחודש",
     "noIncome": "לא נרשמה הכנסה בחודשים האחרונים",
@@ -6605,12 +6605,19 @@
       "overdraft": "משיכת יתר",
       "card_bill": "חשבון כרטיס",
       "installments": "תשלומים",
-      "informal": "הלוואה פרטית"
+      "informal": "הלוואה פרטית",
+      "contract": "חוזה"
     },
     "ratePeriod": {
       "monthly": "לחודש",
       "yearly_effective": "לשנה",
       "yearly_nominal": "לשנה (נומינלי)"
-    }
+    },
+    "unscheduled": "{{amount}} מהחוזה ללא תשלום מתוכנן",
+    "noEnd": "ללא תאריך סיום",
+    "balanceUnknown": "יתרה לא ידועה",
+    "contracts": "חוזים לתשלום",
+    "contractsHint": "נכס בבנייה, מניות בקונסורציום והון שהתחייבת לקרנות: חוב, גם ללא ריבית",
+    "nextPayment": "הבא: {{amount}} ב-{{date}}"
   }
 }

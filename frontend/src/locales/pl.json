@@ -6702,9 +6702,9 @@
     "error": "Nie udało się wczytać twoich długów.",
     "empty": "Nic do spłaty: żadnej pożyczki, debetu, rachunku ani raty.",
     "totalDebt": "Łączny dług",
-    "totalDebtNote": "Tylko to, co kosztuje odsetki",
+    "totalDebtNote": "Z odsetkami i umowy do spłaty",
     "monthlyCost": "Koszt miesięczny",
-    "monthlyCostNote": "Raty pożyczek i raty z przyszłego miesiąca",
+    "monthlyCostNote": "Raty pożyczek, to, co umowy płacą w ciągu 30 dni, i raty kartowe w przyszłym miesiącu",
     "incomeShare": "Udział w dochodzie",
     "incomeShareNote": "Przy średnim dochodzie {{income}} miesięcznie",
     "noIncome": "Brak dochodu w ostatnich miesiącach",
@@ -6740,12 +6740,19 @@
       "overdraft": "Debet",
       "card_bill": "Rachunek karty",
       "installments": "Raty",
-      "informal": "Pożyczka prywatna"
+      "informal": "Pożyczka prywatna",
+      "contract": "Umowa"
     },
     "ratePeriod": {
       "monthly": "miesięcznie",
       "yearly_effective": "rocznie",
       "yearly_nominal": "rocznie (nominalnie)"
-    }
+    },
+    "unscheduled": "{{amount}} umowy bez zaplanowanej raty",
+    "noEnd": "Bez daty zakończenia",
+    "balanceUnknown": "Saldo nieznane",
+    "contracts": "Umowy do spłaty",
+    "contractsHint": "Nieruchomość w budowie, udziały w konsorcjum i kapitał zadeklarowany w funduszach: dług, nawet bez odsetek",
+    "nextPayment": "Następna: {{amount}} dnia {{date}}"
   }
 }

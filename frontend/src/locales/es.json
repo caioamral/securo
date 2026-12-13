@@ -6542,9 +6542,9 @@
     "error": "No se pudieron cargar tus deudas.",
     "empty": "Nada que pagar: ningún préstamo, descubierto, factura o cuota pendiente.",
     "totalDebt": "Deuda total",
-    "totalDebtNote": "Solo lo que cobra intereses",
+    "totalDebtNote": "Con intereses y contratos por pagar",
     "monthlyCost": "Coste mensual",
-    "monthlyCostNote": "Cuotas de los préstamos y las del próximo mes",
+    "monthlyCostNote": "Cuotas de préstamos, lo que los contratos pagan en los próximos 30 días y las de la tarjeta del mes que viene",
     "incomeShare": "Parte de los ingresos",
     "incomeShareNote": "De unos ingresos medios de {{income}} al mes",
     "noIncome": "No hay ingresos registrados en los últimos meses",
@@ -6580,12 +6580,19 @@
       "overdraft": "Descubierto",
       "card_bill": "Factura",
       "installments": "Cuotas",
-      "informal": "Préstamo informal"
+      "informal": "Préstamo informal",
+      "contract": "Contrato"
     },
     "ratePeriod": {
       "monthly": "mensual",
       "yearly_effective": "anual",
       "yearly_nominal": "anual (nominal)"
-    }
+    },
+    "unscheduled": "{{amount}} del contrato sin cuota programada",
+    "noEnd": "Sin fecha de fin",
+    "balanceUnknown": "Saldo desconocido",
+    "contracts": "Contratos por pagar",
+    "contractsHint": "Inmueble en construcción, cuotas de consorcio y aportes comprometidos en fondos: deuda, aunque sin intereses",
+    "nextPayment": "Próxima: {{amount}} el {{date}}"
   }
 }

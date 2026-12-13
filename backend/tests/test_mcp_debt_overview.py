@@ -45,3 +45,18 @@ async def test_the_tool_answers_what_the_screen_shows(session, test_user, test_w
     assert Decimal(str(item["balance"])) == Decimal("2500.00")
     assert item["open_since"] == (TODAY - timedelta(days=4)).isoformat()
     assert Decimal(str(result["summary"]["total_commitments"])) == Decimal("2500.00")
+
+
+@pytest.mark.asyncio
+async def test_the_tool_lists_contracts_being_paid_off(session, test_user, test_workspace):
+    from tests.test_debt_contracts import _world
+
+    await _world(session, test_user, test_workspace)
+    ctx = CallContext(user_id=test_user.id, workspace_id=test_workspace.id, conversation_id=uuid.uuid4())
+    result = await REGISTRY["get_debt_overview"].handler(session=session, ctx=ctx)
+
+    contracts = {item["name"]: item for item in result["contracts"]}
+    assert set(contracts) == {"Lote na planta", "Consórcio com carta", "Consórcio aberto", "Fundo de startups"}
+    assert contracts["Lote na planta"]["kind"] == "contract"
+    assert Decimal(str(contracts["Lote na planta"]["unscheduled"])) == Decimal("7000.00")
+    assert Decimal(str(result["summary"]["total_contracts"])) == Decimal("88000.00")

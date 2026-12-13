@@ -6542,9 +6542,9 @@
     "error": "Impossibile caricare i tuoi debiti.",
     "empty": "Niente da pagare: nessun prestito, scoperto, estratto conto o rata in sospeso.",
     "totalDebt": "Debito totale",
-    "totalDebtNote": "Solo ciò che costa interessi",
+    "totalDebtNote": "Con interessi e contratti da pagare",
     "monthlyCost": "Costo mensile",
-    "monthlyCostNote": "Rate dei prestiti e quelle del mese prossimo",
+    "monthlyCostNote": "Rate dei prestiti, quanto i contratti pagano nei prossimi 30 giorni e le rate della carta del mese prossimo",
     "incomeShare": "Quota del reddito",
     "incomeShareNote": "Su un reddito medio di {{income}} al mese",
     "noIncome": "Nessun reddito registrato negli ultimi mesi",
@@ -6580,12 +6580,19 @@
       "overdraft": "Scoperto",
       "card_bill": "Estratto conto",
       "installments": "Rate",
-      "informal": "Prestito informale"
+      "informal": "Prestito informale",
+      "contract": "Contratto"
     },
     "ratePeriod": {
       "monthly": "al mese",
       "yearly_effective": "all'anno",
       "yearly_nominal": "all'anno (nominale)"
-    }
+    },
+    "unscheduled": "{{amount}} del contratto senza rata programmata",
+    "noEnd": "Senza data di fine",
+    "balanceUnknown": "Saldo sconosciuto",
+    "contracts": "Contratti da pagare",
+    "contractsHint": "Immobile su progetto, quote di consorzio e capitale impegnato in fondi: debito, anche senza interessi",
+    "nextPayment": "Prossima: {{amount}} il {{date}}"
   }
 }

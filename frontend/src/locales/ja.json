@@ -6516,9 +6516,9 @@
     "error": "負債を読み込めませんでした。",
     "empty": "支払うものはありません。ローン、当座貸越、請求、分割払いはありません。",
     "totalDebt": "負債の合計",
-    "totalDebtNote": "利息がかかるものだけ",
+    "totalDebtNote": "利息付きと支払い中の契約",
     "monthlyCost": "毎月の負担",
-    "monthlyCostNote": "ローンの返済と来月の分割払い",
+    "monthlyCostNote": "ローンの返済、今後30日間の契約の支払い、来月のカード分割払い",
     "incomeShare": "収入に占める割合",
     "incomeShareNote": "月平均収入 {{income}} に対して",
     "noIncome": "直近の月に収入の記録がありません",
@@ -6554,12 +6554,19 @@
       "overdraft": "当座貸越",
       "card_bill": "カードの請求",
       "installments": "分割払い",
-      "informal": "個人からの借入"
+      "informal": "個人からの借入",
+      "contract": "契約"
     },
     "ratePeriod": {
       "monthly": "月利",
       "yearly_effective": "年利",
       "yearly_nominal": "年利（名目）"
-    }
+    },
+    "unscheduled": "契約のうち{{amount}}は支払予定なし",
+    "noEnd": "終了日なし",
+    "balanceUnknown": "残高不明",
+    "contracts": "支払い中の契約",
+    "contractsHint": "建築中の物件、コンソーシアム持分、ファンドへの出資約束：利息がなくても負債",
+    "nextPayment": "次回：{{date}} に {{amount}}"
   }
 }
