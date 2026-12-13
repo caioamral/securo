@@ -6396,6 +6396,7 @@
       "share": "{{percent}} spotreby",
       "savedShare": "{{percent}} z toho, čo zostalo",
       "intoAssets": "z toho {{amount}} vložené do majetku",
+      "intoLoans": "z toho {{amount}} splatené z istiny úverov",
       "emergency": "Zostatok na účtoch pokryje {{months}}× základné náklady",
       "untyped": "{{percent}} spotreby je v kategóriách bez typu výdavku."
     },

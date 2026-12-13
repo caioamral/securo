@@ -95,4 +95,20 @@ describe('IncomeConsumptionView by spending type', () => {
     expect(screen.queryByTestId('untyped-warning')).not.toBeInTheDocument()
     expect(within(card).getByTestId('saved')).not.toHaveTextContent(t('incomeConsumption.types.intoAssets', { amount: '$0.00' }))
   })
+
+  it('shows the loan principal paid down inside what was saved, only when there is some', async () => {
+    api.recurring.incomeConsumption.mockResolvedValue({
+      ...data,
+      saved: { ...data.saved!, into_loans: '900.00' },
+    })
+    const { unmount } = renderWithProviders(<IncomeConsumptionView />)
+    const line = await screen.findByTestId('saved-into-loans')
+    expect(line).toHaveTextContent(t('incomeConsumption.types.intoLoans', { amount: '$900.00' }))
+    unmount()
+
+    api.recurring.incomeConsumption.mockResolvedValue({ ...data, saved: { ...data.saved!, into_loans: '0.00' } })
+    renderWithProviders(<IncomeConsumptionView />)
+    await screen.findByTestId('saved')
+    expect(screen.queryByTestId('saved-into-loans')).not.toBeInTheDocument()
+  })
 })

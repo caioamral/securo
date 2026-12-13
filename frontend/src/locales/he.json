@@ -6231,6 +6231,7 @@
       "share": "{{percent}} מהצריכה",
       "savedShare": "{{percent}} ממה שנשאר",
       "intoAssets": "כולל {{amount}} שהושקעו בנכסים",
+      "intoLoans": "כולל {{amount}} החזר קרן של הלוואות",
       "emergency": "היתרה בחשבונות מכסה פי {{months}} מהעלות החיונית",
       "untyped": "{{percent}} מהצריכה בקטגוריות ללא סוג הוצאה."
     },

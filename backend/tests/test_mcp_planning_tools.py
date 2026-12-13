@@ -247,3 +247,54 @@ async def test_budget_tools_tell_the_spending_types_and_take_a_cut(session, ctx,
     assert Decimal(str(suggestions["cut"]["reached"])) == Decimal("50.00")
     assert "cut" in REGISTRY["get_budget_suggestions"].parameters["properties"]
     assert "by_spending_type" in REGISTRY["get_budget_report"].description
+
+
+@pytest.mark.asyncio
+async def test_income_consumption_tool_counts_the_loan_principal_as_saved(
+    session, ctx, test_user, test_workspace, test_account
+):
+    """ADR 0128: the principal of a split loan payment is set aside, the payment stays consumption."""
+    from datetime import datetime, timezone
+    from decimal import Decimal
+
+    from app.core.app_clock import app_today
+    from app.models.account import Account
+    from app.models.category import Category
+    from app.models.mortgage_payment_allocation import MortgagePaymentAllocation
+    from app.models.transaction import Transaction
+    from app.services.loan_schedule import add_months
+
+    shown = add_months(app_today().replace(day=1), -1)
+    loan = Account(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Financiamento",
+        type="loan", balance=Decimal("0"), currency="BRL",
+    )
+    housing = Category(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Financiamento",
+        spending_type="fixed",
+    )
+    session.add(housing)
+    on = shown.replace(day=10)
+    payment = Transaction(
+        category_id=housing.id,
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, account_id=test_account.id,
+        description="PRESTACAO", amount=Decimal("2000.00"), amount_primary=Decimal("2000.00"), currency="BRL",
+        date=on, effective_date=on, type="debit", source="sync", status="posted",
+        created_at=datetime.now(timezone.utc),
+    )
+    session.add_all([loan, payment])
+    await session.flush()
+    session.add(MortgagePaymentAllocation(
+        workspace_id=test_workspace.id, payment_transaction_id=payment.id, loan_account_id=loan.id,
+        principal_amount=Decimal("700.00"), interest_amount=Decimal("1300.00"),
+    ))
+    await session.commit()
+
+    result = await REGISTRY["get_income_consumption"].handler(session=session, ctx=ctx, month=shown.isoformat())
+
+    month = next(m for m in result["months"] if m["month"] == shown.isoformat())
+    assert Decimal(str(month["saved"])) == Decimal("700.00")
+    assert Decimal(str(month["consumption"])) == Decimal("2000.00")
+    assert Decimal(str(month["by_spending_type"]["fixed"])) == Decimal("2000.00")
+    assert Decimal(str(result["saved"]["into_loans"])) == Decimal("700.00")
+    assert "into_loans" in REGISTRY["get_income_consumption"].description

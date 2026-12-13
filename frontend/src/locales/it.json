@@ -6206,6 +6206,7 @@
       "share": "{{percent}} del consumo",
       "savedShare": "{{percent}} di ciò che è avanzato",
       "intoAssets": "include {{amount}} versati in beni",
+      "intoLoans": "include {{amount}} di capitale dei prestiti rimborsato",
       "emergency": "Il saldo dei conti copre {{months}}× il costo essenziale",
       "untyped": "{{percent}} del consumo è in categorie senza tipo di spesa."
     },

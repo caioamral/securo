@@ -6206,6 +6206,7 @@
       "share": "{{percent}} de la consommation",
       "savedShare": "{{percent}} de ce qui restait",
       "intoAssets": "dont {{amount}} versés dans des actifs",
+      "intoLoans": "dont {{amount}} de capital de prêts remboursé",
       "emergency": "Le solde des comptes couvre {{months}}× le coût essentiel",
       "untyped": "{{percent}} de la consommation est dans des catégories sans type de dépense."
     },

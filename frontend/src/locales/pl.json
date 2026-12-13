@@ -6362,6 +6362,7 @@
       "share": "{{percent}} konsumpcji",
       "savedShare": "{{percent}} tego, co zostało",
       "intoAssets": "w tym {{amount}} wpłacone w aktywa",
+      "intoLoans": "w tym {{amount}} spłaconego kapitału kredytów",
       "emergency": "Saldo na kontach pokrywa {{months}}× niezbędne koszty",
       "untyped": "{{percent}} konsumpcji jest w kategoriach bez typu wydatku."
     },

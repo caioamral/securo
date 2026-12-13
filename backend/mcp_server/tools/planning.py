@@ -131,11 +131,12 @@ async def get_budget_category_detail(
         "its consumption by spending type, a transaction's own type over its category's "
         "(`by_spending_type`: fixed, essential_variable, "
         "reducible, cuttable, untyped; they add up to the consumption) and says what was set aside "
-        "(`saved`: into savings accounts, categories that count as saved and payments into assets, net of "
-        "what came back; not consumption). `spending_types` gives the essential cost of living (fixed plus "
+        "(`saved`: into savings accounts, categories that count as saved, payments into assets and "
+        "the principal of loan payments split into principal and interest, net of what came back; "
+        "not consumption; the loan payment itself stays consumption). `spending_types` gives the essential cost of living (fixed plus "
         "essential variable), the cut potential (reducible plus cuttable), their averages over the closed "
         "months before, the untyped share, and `emergency_months`: how many months of the average essential "
-        "cost the liquid accounts cover today. `saved` sums what was set aside. Default month is the last "
+        "cost the liquid accounts cover today. `saved` sums what was set aside (`into_assets` and `into_loans` are parts of it). Default month is the last "
         "closed one."
     ),
     parameters={"type": "object", "properties": {"month": _MONTH}, "additionalProperties": False},
