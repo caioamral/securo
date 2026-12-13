@@ -5,7 +5,6 @@ come with a suggested type, which the person changes freely.
 """
 import uuid
 
-import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,7 +15,6 @@ from app.models.workspace import Workspace
 from app.services import category_service, rule_service
 from app.services.category_defaults import DEFAULT_CATEGORIES
 
-pytestmark = pytest.mark.asyncio
 
 _SUGGESTED = {
     "housing": "fixed",

@@ -105,7 +105,7 @@ async def update_fallback(
     except LookupError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent or category not found")
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc))
     return await _read(session, ctx)
 
 

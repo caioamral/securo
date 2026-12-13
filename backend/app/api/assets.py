@@ -921,7 +921,7 @@ async def link_asset_contributions(
     try:
         await asset_contribution_service.link(session, ctx.workspace.id, asset, data.transaction_ids)
     except asset_contribution_service.ContributionError as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
     except LookupError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
     result = await asset_contribution_service.summary(session, asset)
@@ -962,7 +962,7 @@ async def link_asset_recurring(
             session, ctx.workspace.id, asset, data.recurring_ids
         )
     except asset_contribution_service.ContributionError as e:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
     except LookupError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
     result = await asset_contribution_service.summary(session, asset)
