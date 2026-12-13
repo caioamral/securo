@@ -33,4 +33,5 @@ from mcp_server.tools import (  # noqa: F401
     loans,
     category_proposals,
     reconciliation,
+    import_proposals,
 )

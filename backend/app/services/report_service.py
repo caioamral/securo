@@ -1953,6 +1953,7 @@ async def get_cash_flow_report(
     #     never disagree. The chart's own recurring-only projection above
     #     stays for the historical-mean baseline and for a chart narrowed to
     #     some accounts, which the plan does not take.
+    plan_balance: dict[date, float] = {}
     if not baseline and account_ids is None:
         from app.services import cash_plan_service
 
@@ -1968,6 +1969,7 @@ async def get_cash_flow_report(
             pending_current_delta = 0.0
             for row in plan.daily:
                 if today < row.date <= end:
+                    plan_balance[row.date] = float(row.balance)
                     _add_flow(row.date, float(row.inflow), True)
                     _add_flow(row.date, float(row.outflow), False)
                     _add_balance_flow(row.date, float(row.inflow), True)
@@ -2046,6 +2048,10 @@ async def get_cash_flow_report(
         cursor_d = cursor_d + timedelta(days=1)
         balance_bucket = balance_flows.get(cursor_d, {"inflow": 0.0, "outflow": 0.0})
         running += balance_bucket["inflow"] - balance_bucket["outflow"]
+        # The plan's own balance, so rounding each day's flows never drifts
+        # the chart away from the Cash plan screen.
+        if cursor_d in plan_balance:
+            running = plan_balance[cursor_d]
         daily_balance[cursor_d] = running
         report_bucket = flows.get(cursor_d, {"inflow": 0.0, "outflow": 0.0})
         daily_inflow[cursor_d] = report_bucket["inflow"]
