@@ -25,3 +25,7 @@ The performance service already knew where this stops: `observation_boundary`, t
 - The tab shows fewer months for a portfolio connected recently, and the ones it shows are real. They fill in as the months pass.
 - The performance screen's own period return is unchanged: it still counts the gain from the purchase price, which is real, but over the whole period. Only the month-by-month read stops putting that gain in one month.
 - MCP `get_portfolio_monthly_returns` returns `observed_from` and each month's `measured_from`.
+
+## Amendment: the seed whose price changed
+
+The boundary recognized the purchase-price seed only when its amount and date matched the holding's purchase price and date. A later sync can change those on the holding while the seed it wrote first stays as it was; on real data the seed then read as an observation, the boundary fell at the range's start and the months stayed at 0%. A synced value followed by more than 31 days with no value, before the first snapshot, is now a seed as well (`_SEED_GAP_DAYS` in `portfolio_performance_service`): snapshots come with every sync, so a month without one means the value was not a reading of the market. A connection that stopped syncing for over a month before its first steady run starts being measured later, which is the cautious side.
