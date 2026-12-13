@@ -44,6 +44,8 @@ describe('InvestmentCommitmentsCard', () => {
     renderWithProviders(<InvestmentCommitmentsCard />)
 
     expect(await screen.findByText('August 2026')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Scheduled contributions vs. reserve' })).toBeInTheDocument()
+    expect(screen.getByText(/balance owed on these contracts is on the Debts page/)).toBeInTheDocument()
     expect(screen.getByText(/R\$\s?11,000\.00/)).toBeInTheDocument()
     expect(screen.getByText(/No income is counted here/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See the cash plan, with income' })).toHaveAttribute('href', '/reports?tab=cash_plan')

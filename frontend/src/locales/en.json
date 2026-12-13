@@ -2842,6 +2842,8 @@
       "scopeWealth": "All wealth",
       "scopePortfolioHint": "Financial holdings only: no property, vehicles or things still being paid off.",
       "scopeWealthHint": "Everything owned, with the money in the accounts.",
+      "scopeExposure": "Exposure",
+      "scopeExposureHint": "All wealth, with what is being paid off at its full value: what was paid plus {{owed}} the contracts still owe (the balance on the Debts page). Not net worth: the debt is not taken off.",
       "byClass": "By class",
       "byLiquidity": "By liquidity",
       "cash": "Money in accounts",
@@ -2868,8 +2870,8 @@
         "illiquid": "Illiquid"
       },
       "commitments": {
-        "title": "Commitments",
-        "hint": "What the installments of assets being paid off ask for, month by month, against the money you can use today.",
+        "title": "Scheduled contributions vs. reserve",
+        "hint": "What the installments of assets being paid off ask for, month by month, against the money you can use today. The balance owed on these contracts is on the Debts page.",
         "none": "No asset has a recurring transaction linked to it. Link the installments of a property bought off-plan or a consortium to its asset to see them here.",
         "inRange": "Next {{months}} months",
         "reserve": "Liquid reserve",

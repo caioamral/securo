@@ -4187,6 +4187,10 @@ export interface PortfolioAllocation {
   currency: string
   portfolio: AllocationView
   wealth: AllocationView
+  /** Wealth with what is being paid off valued in full: paid plus what its contract still owes. */
+  exposure?: AllocationView | null
+  /** What those contracts still owe (the Debts balance). */
+  contracts_owed?: string
   cash: string
   unpriced: { asset_id: string; name: string; currency: string }[]
   unclassified_count: number

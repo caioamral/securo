@@ -2949,6 +2949,8 @@
       "scopeWealth": "Cały majątek",
       "scopePortfolioHint": "Tylko inwestycje finansowe: bez nieruchomości, pojazdów i tego, co jest spłacane.",
       "scopeWealthHint": "Wszystko, co posiadasz, z pieniędzmi na kontach.",
+      "scopeExposure": "Ekspozycja",
+      "scopeExposureHint": "Cały majątek, z tym, co jest spłacane, w pełnej wartości: to, co zapłacono, plus {{owed}}, które umowy jeszcze winne (saldo na stronie Długi). To nie majątek netto: dług nie jest odejmowany.",
       "byClass": "Według klasy",
       "byLiquidity": "Według płynności",
       "cash": "Pieniądze na kontach",
@@ -2979,8 +2981,8 @@
         "illiquid": "Niepłynne"
       },
       "commitments": {
-        "title": "Zobowiązania",
-        "hint": "Ile miesiąc po miesiącu wymagają raty spłacanych aktywów, w porównaniu z pieniędzmi dostępnymi dziś.",
+        "title": "Zaplanowane wpłaty a rezerwa",
+        "hint": "Ile miesiąc po miesiącu wymagają raty spłacanych aktywów, w porównaniu z pieniędzmi dostępnymi dziś. Saldo do spłaty tych umów jest na stronie Długi.",
         "none": "Żadne aktywo nie ma powiązanej transakcji cyklicznej. Powiąż raty nieruchomości w budowie lub konsorcjum z aktywem, aby zobaczyć je tutaj.",
         "inRange": "Następne {{months}} miesięcy",
         "reserve": "Rezerwa płynna",

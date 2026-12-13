@@ -2851,6 +2851,8 @@
       "scopeWealth": "Patrimoine total",
       "scopePortfolioHint": "Placements financiers seulement : ni immobilier, ni véhicules, ni ce qui est en cours de paiement.",
       "scopeWealthHint": "Tout ce que vous possédez, avec l'argent des comptes.",
+      "scopeExposure": "Exposition",
+      "scopeExposureHint": "Tout le patrimoine, avec ce qui est en cours de paiement à sa valeur pleine : ce qui a été payé plus {{owed}} que les contrats doivent encore (le solde de la page Dettes). Ce n’est pas le patrimoine net : la dette n’est pas déduite.",
       "byClass": "Par classe",
       "byLiquidity": "Par liquidité",
       "cash": "Argent sur les comptes",
@@ -2877,8 +2879,8 @@
         "illiquid": "Illiquide"
       },
       "commitments": {
-        "title": "Engagements",
-        "hint": "Ce que demandent les échéances des actifs en cours de paiement, mois par mois, face à l'argent disponible aujourd'hui.",
+        "title": "Versements programmés vs réserve",
+        "hint": "Ce que demandent les échéances des actifs en cours de paiement, mois par mois, face à l'argent disponible aujourd'hui. Le solde restant dû sur ces contrats est sur la page Dettes.",
         "none": "Aucun actif n'a de transaction récurrente liée. Liez les échéances d'un bien sur plan ou d'un consortium à son actif pour les voir ici.",
         "inRange": "{{months}} prochains mois",
         "reserve": "Réserve liquide",

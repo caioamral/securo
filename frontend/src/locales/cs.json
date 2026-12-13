@@ -2992,6 +2992,8 @@
       "scopeWealth": "Celý majetek",
       "scopePortfolioHint": "Jen finanční investice: bez nemovitostí, vozidel a toho, co se splácí.",
       "scopeWealthHint": "Vše, co vlastníte, i s penězi na účtech.",
+      "scopeExposure": "Expozice",
+      "scopeExposureHint": "Celý majetek, s tím, co se splácí, v plné hodnotě: již zaplaceno plus {{owed}}, které smlouvy ještě dluží (zůstatek na stránce Dluhy). Není to čisté jmění: dluh se neodečítá.",
       "byClass": "Podle třídy",
       "byLiquidity": "Podle likvidity",
       "cash": "Peníze na účtech",
@@ -3022,8 +3024,8 @@
         "illiquid": "Nelikvidní"
       },
       "commitments": {
-        "title": "Závazky",
-        "hint": "Kolik si měsíc po měsíci žádají splátky splácených aktiv, ve srovnání s penězi, které můžete použít dnes.",
+        "title": "Plánované vklady vs. rezerva",
+        "hint": "Kolik si měsíc po měsíci žádají splátky splácených aktiv, ve srovnání s penězi, které můžete použít dnes. Dlužný zůstatek těchto smluv je na stránce Dluhy.",
         "none": "Žádné aktivum nemá propojenou opakovanou transakci. Propojte splátky nemovitosti ve výstavbě nebo konsorcia s aktivem a uvidíte je zde.",
         "inRange": "Příštích {{months}} měsíců",
         "reserve": "Likvidní rezerva",

@@ -2851,6 +2851,8 @@
       "scopeWealth": "Patrimônio todo",
       "scopePortfolioHint": "Só os investimentos financeiros: sem imóveis, veículos nem o que está em pagamento.",
       "scopeWealthHint": "Tudo o que você tem, com o dinheiro nas contas.",
+      "scopeExposure": "Exposição",
+      "scopeExposureHint": "Patrimônio todo, com o que está em pagamento pelo valor cheio: o que já foi pago mais {{owed}} que os contratos ainda devem (o saldo da página Dívidas). Não é patrimônio líquido: a dívida não é descontada.",
       "byClass": "Por classe",
       "byLiquidity": "Por liquidez",
       "cash": "Dinheiro em conta",
@@ -2877,8 +2879,8 @@
         "illiquid": "Ilíquido"
       },
       "commitments": {
-        "title": "Compromissos",
-        "hint": "O que as parcelas dos ativos em pagamento pedem, mês a mês, contra o dinheiro que dá para usar hoje.",
+        "title": "Aportes programados × reserva",
+        "hint": "O que as parcelas dos ativos em pagamento pedem, mês a mês, contra o dinheiro que dá para usar hoje. O saldo devedor desses contratos fica na página Dívidas.",
         "none": "Nenhum ativo tem uma recorrente ligada. Ligue as parcelas de um imóvel na planta ou de um consórcio ao ativo para vê-las aqui.",
         "inRange": "Próximos {{months}} meses",
         "reserve": "Reserva líquida",

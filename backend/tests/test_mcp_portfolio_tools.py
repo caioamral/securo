@@ -47,6 +47,24 @@ async def test_allocation_matches_the_service(session, test_user, test_workspace
     assert slice_["share"] == 100.0
 
 
+async def test_allocation_has_the_exposure_view(session, test_user, test_workspace):
+    """An asset being paid off counts in full in `exposure`: paid plus owed (ADR 0141)."""
+    asset = Asset(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Planta",
+        type="pre_construction", currency=test_workspace.default_currency, valuation_method="manual",
+        position=0, purchase_price=Decimal("1000"), committed_amount=Decimal("5000"),
+    )
+    asset.values = [
+        AssetValue(asset_id=asset.id, workspace_id=test_workspace.id, amount=Decimal("1000"),
+                   date=date(2026, 1, 1), source="manual")
+    ]
+    session.add(asset)
+    await session.commit()
+    result = await REGISTRY["get_portfolio_allocation"].handler(session=session, ctx=_ctx(test_user, test_workspace))
+    assert float(result["contracts_owed"]) == 4000.0
+    assert float(result["exposure"]["total"]) == float(result["wealth"]["total"]) + 4000.0
+
+
 async def test_monthly_returns_takes_12_or_24(session, test_user, test_workspace):
     handler = REGISTRY["get_portfolio_monthly_returns"].handler
     result = await handler(session=session, ctx=_ctx(test_user, test_workspace), months=24)

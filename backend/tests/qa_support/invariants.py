@@ -121,6 +121,26 @@ def debts_add_up(reads: dict) -> tuple[bool, str]:
     return not problems, "; ".join(problems) or f"debt {debt}, commitments {commitments}"
 
 
+def exposure_adds_the_contracts_debts_lists(reads: dict) -> tuple[bool, str]:
+    """The allocation's exposure view is all wealth plus what the contracts still
+    owe, and that is the balance the Debts page lists for them (ADR 0141)."""
+    allocation = _body(reads, "assets.allocation")
+    debts = _body(reads, "forecast.debts")
+    if allocation is None or allocation.get("exposure") is None:
+        return True, "not checked (unavailable)"
+    owed = num(allocation.get("contracts_owed", 0))
+    problems = []
+    if abs(num(allocation["exposure"]["total"]) - num(allocation["wealth"]["total"]) - owed) > CENT:
+        problems.append(f"exposure {allocation['exposure']['total']} != wealth {allocation['wealth']['total']} + {owed}")
+    if debts is not None:
+        listed = sum(
+            (num(i["balance"]) for i in debts.get("contracts", []) if not i.get("balance_unknown")), Decimal("0")
+        )
+        if abs(listed - owed) > CENT:
+            problems.append(f"contracts owed {owed} != Debts contracts {listed}")
+    return not problems, "; ".join(problems) or f"contracts owed {owed}"
+
+
 def spending_types_add_up_to_consumption(reads: dict) -> tuple[bool, str]:
     body = _body(reads, "forecast.income-consumption")
     months = [m for m in (body or {}).get("months", []) if m.get("by_spending_type")]
@@ -166,6 +186,7 @@ CHECKS: list[tuple[str, Callable[[dict], tuple[bool, str]]]] = [
     ("spending by category adds up to 100%", category_percentages_sum_to_100),
     ("free to spend starts from the dashboard's cash", free_to_spend_starts_from_cash),
     ("debts: totals are the rows, installments within what is left", debts_add_up),
+    ("allocation: exposure = wealth + the contracts Debts lists", exposure_adds_the_contracts_debts_lists),
     ("income × consumption: spending types add up to the consumption", spending_types_add_up_to_consumption),
     ("budget vs. actual: spending types add up to the month", budget_types_add_up_to_the_month),
     ("tighter suggestion: the categories' cuts add up to the cut", cut_adds_up),

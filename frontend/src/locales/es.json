@@ -2851,6 +2851,8 @@
       "scopeWealth": "Patrimonio total",
       "scopePortfolioHint": "Solo inversiones financieras: sin inmuebles, vehículos ni lo que se está pagando.",
       "scopeWealthHint": "Todo lo que tienes, con el dinero en las cuentas.",
+      "scopeExposure": "Exposición",
+      "scopeExposureHint": "Todo el patrimonio, con lo que se está pagando por su valor completo: lo pagado más {{owed}} que los contratos aún deben (el saldo de la página Deudas). No es patrimonio neto: la deuda no se descuenta.",
       "byClass": "Por clase",
       "byLiquidity": "Por liquidez",
       "cash": "Dinero en cuentas",
@@ -2877,8 +2879,8 @@
         "illiquid": "Ilíquido"
       },
       "commitments": {
-        "title": "Compromisos",
-        "hint": "Lo que piden las cuotas de los activos en pago, mes a mes, frente al dinero que puedes usar hoy.",
+        "title": "Aportes programados vs. reserva",
+        "hint": "Lo que piden las cuotas de los activos en pago, mes a mes, frente al dinero que puedes usar hoy. El saldo pendiente de estos contratos está en la página Deudas.",
         "none": "Ningún activo tiene una transacción recurrente vinculada. Vincula las cuotas de un inmueble en construcción o de un consorcio a su activo para verlas aquí.",
         "inRange": "Próximos {{months}} meses",
         "reserve": "Reserva líquida",

@@ -95,6 +95,33 @@ describe('PortfolioAnalysis', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'All wealth' }))
     expect(screen.getByText('Real estate')).toBeInTheDocument()
     expect(screen.getByText('Money in accounts')).toBeInTheDocument()
+    // Nothing being paid off: no exposure view to pick.
+    expect(screen.queryByRole('tab', { name: 'Exposure' })).not.toBeInTheDocument()
+  })
+
+  it('values what is being paid off in full in the exposure view', async () => {
+    api.assets.analysisAllocation.mockResolvedValue({
+      ...allocation,
+      contracts_owed: '200000.00',
+      exposure: {
+        total: '670000.00',
+        by_class: [
+          { key: 'real_estate', value: '400000.00', share: 59.7, count: 1 },
+          { key: 'in_payment', value: '260000.00', share: 38.81, count: 1 },
+        ],
+        by_liquidity: [{ key: 'illiquid', value: '660000.00', share: 98.51, count: 2 }],
+      },
+    })
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
+    renderWithProviders(<PortfolioAnalysis />)
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Exposure' }))
+    expect(screen.getByText(/R\$\s?670,000\.00/)).toBeInTheDocument()
+    expect(screen.getByText(/R\$\s?200,000\.00 the contracts still owe/)).toBeInTheDocument()
+    expect(screen.getByText(/Not net worth/)).toBeInTheDocument()
   })
 
   it('lists each month against the CDI and switches to 24 months', async () => {

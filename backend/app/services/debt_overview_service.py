@@ -40,7 +40,7 @@ from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
 from app.schemas.debt_overview import DebtItem, DebtOverviewResponse, DebtSummary
-from app.services import account_service, asset_classification, asset_contribution_service, loan_schedule
+from app.services import account_service, asset_contribution_service, loan_schedule
 from app.services._query_filters import signed_amount_expr, without_payload
 from app.services.fx_rate_service import convert_or_none
 from app.services.income_consumption_service import build_income_consumption
@@ -67,8 +67,6 @@ _CARD_INTEREST_WORDS = frozenset({"juros", "rotativo", "encargo", "encargos", "m
 _CHECKING_INTEREST_WORDS = _CARD_INTEREST_WORDS | {"iof", "overdraft"}
 
 _KIND_ORDER = {"loan": 0, "revolving": 1, "overdraft": 2, "card_bill": 3, "installments": 4, "contract": 5}
-# The asset class of what is bought in parts (asset_classification).
-_PURCHASE_CLASS = "in_payment"
 
 
 def _dec(value) -> Decimal:
@@ -262,29 +260,12 @@ async def _contract_items(
     ).scalars()
     items: list[DebtItem] = []
     for asset in assets:
-        # A property off-plan or a consortium quota, or any asset with a
-        # contract to pay into it (a fund's committed capital).
-        if asset.committed_amount is None and asset_classification.classify(asset, today).asset_class != _PURCHASE_CLASS:
+        contract = await asset_contribution_service.contract_balance(session, asset, today)
+        if contract is None:
             continue
-        plan = await asset_contribution_service.summary(session, asset)
-        committed = _dec(plan["committed_amount"]) if plan["committed_amount"] is not None else None
-        paid = _dec(plan["total"])
-        open_ended = bool(plan["open_ended"])
-        has_bill = plan["remaining"] is not None
-        unscheduled = max(ZERO, _dec(plan["uncovered"])) if plan["uncovered"] is not None else ZERO
-        balance_unknown = False
-        if has_bill and not open_ended:
-            owed = _dec(plan["remaining"]) + unscheduled
-        elif committed is not None:
-            # A bill with no end, or none at all: the contract says what is left.
-            owed = max(ZERO, committed - paid)
-            unscheduled = owed if not has_bill else ZERO
-        elif open_ended:
-            owed, balance_unknown = ZERO, True
-        else:
-            continue
-        if owed <= 0 and not balance_unknown:
-            continue
+        plan = contract.plan
+        owed, unscheduled = contract.owed, contract.unscheduled
+        open_ended, balance_unknown = contract.open_ended, contract.balance_unknown
         balance = await to_ws(owed, asset.currency)
         if balance is None:
             continue
@@ -313,10 +294,6 @@ async def _contract_items(
         next_payment = (
             await to_ws(_dec(plan["next_amount"]), asset.currency) if plan["next_amount"] is not None else None
         )
-        progress = None
-        whole = committed if committed is not None else (paid + owed if not balance_unknown else None)
-        if whole and whole > 0:
-            progress = min(Decimal("1"), max(ZERO, paid / whole)).quantize(Decimal("0.0001"))
         items.append(
             DebtItem(
                 kind="contract",
@@ -330,7 +307,7 @@ async def _contract_items(
                 due_next_30_days=soon,
                 interest_rate=None,
                 payoff_date=plan["last_date"],
-                progress=progress,
+                progress=contract.progress,
                 unscheduled=(await to_ws(unscheduled, asset.currency)) if unscheduled > 0 else None,
                 open_ended=open_ended,
                 balance_unknown=balance_unknown,

@@ -2844,6 +2844,8 @@
       "scopeWealth": "Totaal vermogen",
       "scopePortfolioHint": "Alleen financiële beleggingen: geen vastgoed, voertuigen of iets in afbetaling.",
       "scopeWealthHint": "Alles wat u bezit, met het geld op de rekeningen.",
+      "scopeExposure": "Blootstelling",
+      "scopeExposureHint": "Het hele vermogen, met wat nog wordt afbetaald tegen de volle waarde: het betaalde plus {{owed}} dat de contracten nog verschuldigd zijn (het saldo op de pagina Schulden). Geen nettovermogen: de schuld wordt niet afgetrokken.",
       "byClass": "Per categorie",
       "byLiquidity": "Per liquiditeit",
       "cash": "Geld op rekeningen",
@@ -2870,8 +2872,8 @@
         "illiquid": "Illiquide"
       },
       "commitments": {
-        "title": "Verplichtingen",
-        "hint": "Wat de termijnen van bezittingen in afbetaling per maand vragen, tegenover het geld dat je vandaag kunt gebruiken.",
+        "title": "Geplande stortingen vs. reserve",
+        "hint": "Wat de termijnen van bezittingen in afbetaling per maand vragen, tegenover het geld dat je vandaag kunt gebruiken. Het openstaande saldo van deze contracten staat op de pagina Schulden.",
         "none": "Geen bezitting heeft een gekoppelde terugkerende transactie. Koppel de termijnen van een woning in aanbouw of een consortium aan de bezitting om ze hier te zien.",
         "inRange": "Komende {{months}} maanden",
         "reserve": "Liquide reserve",
