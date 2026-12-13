@@ -92,6 +92,59 @@ def counts_in_current_balance(as_of: date):
     )
 
 
+def is_pending_card_purchase(as_of: date):
+    """SQL filter: a card purchase already made that the bank still reports
+    as pending (ADR 0131).
+
+    A card purchase is owed from the moment it is authorized, which is why
+    the card's balance already counts it (:func:`counts_in_current_balance`).
+    Some banks keep the whole open bill, or months of history, pending, so
+    without this the purchase never reached what was spent. Three things
+    stay out: a row dated after ``as_of`` (a scheduled installment is pending
+    by design), a recurring placeholder (``source == "recurring"``, invented
+    from a schedule while the real charge has not matched it), and a pending
+    row on any other kind of account (a debit the bank scheduled is a
+    forecast until it clears).
+
+    The account is read through a subquery so the filter fits a query that
+    does not join ``Account``.
+    """
+    return and_(
+        Transaction.status == "pending",
+        Transaction.source != "recurring",
+        Transaction.date <= as_of,
+        Transaction.account_id.in_(
+            select(Account.id).where(Account.type == "credit_card").scalar_subquery()
+        ),
+    )
+
+
+def counts_as_done(as_of: date):
+    """SQL filter: the row counts as spent or received in the totals of what
+    was done (budget, Income × Consumption, dashboard, reports).
+
+    A posted row, and a card purchase already made that is still pending
+    (:func:`is_pending_card_purchase`, ADR 0131). Everything else pending
+    stays forecast. ``as_of`` is today, never the end of the period read: a
+    pending card purchase dated after today has not happened yet.
+    """
+    return or_(is_confirmed(), is_pending_card_purchase(as_of))
+
+
+def counts_as_done_value(
+    transaction: Transaction, account_type: Optional[str], as_of: date
+) -> bool:
+    """Python equivalent of :func:`counts_as_done` for loaded rows."""
+    if transaction.status == "posted":
+        return True
+    return (
+        transaction.status == "pending"
+        and transaction.source != "recurring"
+        and transaction.date <= as_of
+        and account_type == "credit_card"
+    )
+
+
 def amount_in_account_currency(account_currency):
     """SQL expression: a row's amount in its account's currency.
 

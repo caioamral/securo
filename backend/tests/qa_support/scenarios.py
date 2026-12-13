@@ -172,7 +172,8 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     ]))
     # April's subscription charge split 70/30 (ADR 0117 expects it part by part).
     netflix.category_id = None
-    netflix.status = "pending"  # still on the open bill: not done in the expected list yet
+    # Still pending on the open bill, already made: done all the same (ADR 0131).
+    netflix.status = "pending"
     await category_line_service.replace_lines(session, netflix, CategoryLines(share_type="exact", lines=[
         CategoryLine(category_id=cats["subscriptions"].id, amount=Decimal("31.43")),
         CategoryLine(category_id=cats["shopping"].id, amount=Decimal("13.47")),

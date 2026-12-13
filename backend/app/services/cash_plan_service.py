@@ -56,7 +56,7 @@ from app.schemas.forecast import (
     FlowDirectionEnum,
     SubscriptionStatusEnum,
 )
-from app.services._query_filters import without_payload
+from app.services._query_filters import counts_as_done, without_payload
 from app.services import account_service, budget_service, recurring_detector_service
 from app.services.card_recurring_service import brand_key, detect_card_recurring
 from app.services.cashflow_forecast_service import (
@@ -234,7 +234,7 @@ async def moved(
     end: date,
     unconverted: set[str],
     category_ids: Optional[set[uuid.UUID]] = None,
-    statuses: tuple[str, ...] = ("posted",),
+    as_of: Optional[date] = None,
 ) -> list[tuple[Transaction, Decimal, uuid.UUID]]:
     """The parts in the investment categories (`investment_categories`) of
     the transactions in ``account_ids`` between ``start`` and ``end`` on
@@ -244,6 +244,8 @@ async def moved(
     They count toward no P&L, so the reports' readers leave them out; read
     here only from the accounts and cards, the money the person spends from,
     so the other leg of a move into an investment account is not counted.
+    What counts is what :func:`counts_as_done` counts on ``as_of`` (today by
+    default), card purchases still pending included (ADR 0131).
     """
     from app.services.budget_report_service import _period_col
 
@@ -262,7 +264,7 @@ async def moved(
                 parts.c.category_id.in_(ids),
                 Transaction.is_ignored.is_(False),
                 Transaction.source != "opening_balance",
-                Transaction.status.in_(statuses),
+                counts_as_done(as_of or app_today()),
                 _period_col() >= start,
                 _period_col() <= end,
             )
@@ -348,7 +350,7 @@ async def budget_history(
             .where(
                 Transaction.workspace_id == workspace_id,
                 Transaction.source != "opening_balance",
-                Transaction.status == "posted",
+                counts_as_done(today),
                 reportable.c.category_id.isnot(None),
                 Transaction.date >= today - timedelta(days=DIRECTION_LOOKBACK_DAYS),
                 Transaction.date <= today,

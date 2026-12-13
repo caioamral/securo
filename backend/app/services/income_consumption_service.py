@@ -7,7 +7,8 @@ purchase counts on the day it was made, and a purchase in installments counts
 each installment in its own month (ADR 0125, which replaces ADR 0082's
 purchase counted whole). The month's new installment purchases are listed
 apart, with what they commit for the months after. Transactions are read as
-in the budget report (``budget_report_service._done``): posted, categorized,
+in the budget report (``budget_report_service._done``): posted, or a card
+purchase already made the bank still reports as pending (ADR 0131), categorized,
 on their reporting period, without card bill payments or moves between
 accounts. A category that keeps money in and out apart (ADR 0107) counts what
 came in as income and what went out as consumption, never one against the
@@ -53,7 +54,7 @@ from app.schemas.income_consumption import (
     TrendDirection,
 )
 from app.services import account_service
-from app.services._query_filters import without_payload
+from app.services._query_filters import counts_as_done, without_payload
 from app.services import recurring_detector_service
 from app.services.budget_report_service import _done, _period, _period_col
 from app.services.cash_plan_service import _payee_names, _shown_name, build_cash_plan
@@ -143,7 +144,7 @@ async def _items(
     installment_rows: list[Transaction] = []
     items_of: dict[uuid.UUID, list[int]] = defaultdict(list)
     for tx, signed, on_card, category_id in await _done(
-        session, workspace_id, currency, liquid_ids, card_ids, start, today, unconverted
+        session, workspace_id, currency, liquid_ids, card_ids, start, today, unconverted, as_of=today
     ):
         name = _shown_name(tx, payee_names)
         marker = _installment(tx) if _is_installment(tx, on_card) else None
@@ -246,7 +247,7 @@ async def _saved(
         Transaction.workspace_id == workspace_id,
         Transaction.account_id.in_(spending_ids),
         Transaction.source != "opening_balance",
-        Transaction.status == "posted",
+        counts_as_done(today),
         Transaction.is_ignored.is_(False),
         _period_col() >= start,
         _period_col() <= today,

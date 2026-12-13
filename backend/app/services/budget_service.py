@@ -31,6 +31,7 @@ from app.services.budget_card_subscription_service import budget_card_subscripti
 from app.services.installment_overview_service import budget_installments
 from app.services.viewer_currency import viewer_currency
 from app.services._query_filters import (
+    counts_as_done,
     counts_as_user_pnl,
     forecast_owner_share_fractions,
     line_category_id,
@@ -437,7 +438,7 @@ async def _separate_sides(
                 report_date >= start,
                 report_date < end,
                 report_date <= app_today(),
-                Transaction.status == "posted",
+                counts_as_done(app_today()),
                 Transaction.source != "opening_balance",
                 Transaction.is_ignored.is_(False),
                 line_category_id().in_([uuid.UUID(c) for c in category_ids]),
@@ -546,7 +547,7 @@ async def get_budget_vs_actual(
             report_date < month_end,
             line_category_id().isnot(None),
             report_date <= app_today(),
-            Transaction.status == "posted",
+            counts_as_done(app_today()),
             counts_as_user_pnl(line_category_id()),
         )
         .group_by(line_category_id())
@@ -617,6 +618,7 @@ async def get_budget_vs_actual(
     forecast_transactions = await _get_forecast_transactions(
         session, workspace_id, month_start, month_end,
         range_date_col=report_date,
+        pending_card_purchases_done=True,
     )
     forecast_fractions = await forecast_owner_share_fractions(
         session, user_id, forecast_transactions
@@ -669,7 +671,7 @@ async def get_budget_vs_actual(
             report_date < prev_month_end,
             line_category_id().isnot(None),
             report_date <= app_today(),
-            Transaction.status == "posted",
+            counts_as_done(app_today()),
             counts_as_user_pnl(line_category_id()),
         )
         .group_by(line_category_id())
@@ -729,6 +731,7 @@ async def get_budget_vs_actual(
     prev_forecast_transactions = await _get_forecast_transactions(
         session, workspace_id, prev_month_start, prev_month_end,
         range_date_col=report_date,
+        pending_card_purchases_done=True,
     )
     prev_forecast_fractions = await forecast_owner_share_fractions(
         session, user_id, prev_forecast_transactions
@@ -919,7 +922,7 @@ async def get_budget_suggestions(
         report_date < window_end,
         report_date <= today,
         line_category_id().isnot(None),
-        Transaction.status == "posted",
+        counts_as_done(today),
         counts_as_user_pnl(line_category_id()),
     )
 

@@ -493,11 +493,12 @@ class TestSpendingByCategory:
     async def test_pending_credit_card_spend_is_available_in_projected_total(
         self, session, test_user, test_workspace, cc_account, test_categories, mode
     ):
-        """The dashboard category widget can include pending card spend.
+        """A card purchase already made counts in the category widget while
+        the bank still reports it as pending (ADR 0131).
 
-        ``total`` remains the settled-only value used by the actual/forecast
-        split, while ``projected_total`` is the all-in value that must match
-        the dashboard drill-down.
+        ``total`` is the actual and counts it; ``projected_total`` is the
+        all-in value that must match the dashboard drill-down, and adds it
+        once, not again as forecast.
         """
         food = test_categories[0]
         today = date.today()
@@ -514,7 +515,7 @@ class TestSpendingByCategory:
         )
         food_row = next(row for row in spending if row.category_id == str(food.id))
 
-        assert food_row.total == 0.0
+        assert food_row.total == 100.0
         assert food_row.projected_total == 100.0
 
     @pytest.mark.asyncio

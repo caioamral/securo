@@ -22,7 +22,9 @@ from app.schemas.dashboard import DashboardSummary, SpendingByCategory, MonthlyT
 from app.services._query_filters import (
     without_payload,
     account_totals_aggregate_first,
+    counts_as_done,
     counts_as_user_pnl,
+    is_pending_card_purchase,
     line_amount,
     line_amount_primary,
     line_category_id,
@@ -270,6 +272,7 @@ async def _get_forecast_transactions(
     account_ids: Optional[list[uuid.UUID]] = None,
     range_date_col=None,
     future_date_col=None,
+    pending_card_purchases_done: bool = False,
 ) -> list[Transaction]:
     """Return real rows that belong to the forecast, not the current balance.
 
@@ -277,6 +280,11 @@ async def _get_forecast_transactions(
     today is also forecast: this is how future installments and generate-ahead
     recurring rows follow the same rule as bank pending rows without needing a
     source-specific branch at every consumer.
+
+    ``pending_card_purchases_done`` is for the readers of income and expense,
+    whose actuals count a card purchase already made that is still pending
+    (``counts_as_done``, ADR 0131): such a row is left out here, unless its
+    period is after today, so it is counted once. Balance readers leave it off.
 
     ``range_date_col`` controls period attribution. ``future_date_col`` may
     keep actual-versus-forecast classification on the movement date when those
@@ -299,7 +307,12 @@ async def _get_forecast_transactions(
             bucket_date < range_end,
             Transaction.source != "opening_balance",
             or_(
-                Transaction.status == "pending",
+                and_(
+                    Transaction.status == "pending",
+                    ~is_pending_card_purchase(today),
+                )
+                if pending_card_purchases_done
+                else Transaction.status == "pending",
                 future_date > today,
             ),
         )
@@ -514,8 +527,9 @@ async def get_summary(
     # don't inflate the month's income figure. counts_as_user_pnl() skips
     # paired transfers, transfer-like categories AND settlement movements
     # (whose offset is already in the owner's share, see share-only model).
-    # Only posted (settled) transactions count in the actual period totals;
-    # pending and future rows are layered into the forecast fields below.
+    # Posted transactions, and card purchases already made that the bank still
+    # reports as pending (ADR 0131), count in the actual period totals; the
+    # other pending rows and future rows are layered into the forecast below.
     monthly_result = await session.execute(
         with_category_lines(
             select(
@@ -529,7 +543,7 @@ async def get_summary(
             report_date < month_end,
             report_date <= today,
             Transaction.source != "opening_balance",
-            Transaction.status == "posted",
+            counts_as_done(today),
             counts_as_user_pnl(line_category_id()),
             *acct_filter,
         )
@@ -578,6 +592,7 @@ async def get_summary(
     forecast_transactions = await _get_forecast_transactions(
         session, workspace_id, month_start, month_end, account_ids,
         range_date_col=report_date,
+        pending_card_purchases_done=True,
     )
     # Same share-only rule as the posted totals above, and gated the same way.
     forecast_fractions = (
@@ -703,7 +718,7 @@ async def get_summary(
     monthly_expenses_primary = abs(real_monthly_expenses)
 
     # Use amount_primary sums for more accurate multi-currency income/expenses.
-    # Same posted-only rule as the native-currency totals above. Another
+    # Same rule as the native-currency totals above (``counts_as_done``). Another
     # member's stamp is in their currency, so it is read in the viewer's.
     primary_result = await session.execute(
         with_category_lines(
@@ -718,7 +733,7 @@ async def get_summary(
             report_date < month_end,
             report_date <= today,
             Transaction.source != "opening_balance",
-            Transaction.status == "posted",
+            counts_as_done(today),
             counts_as_user_pnl(line_category_id()),
             Transaction.amount_primary.isnot(None),
             *acct_filter,
@@ -951,7 +966,7 @@ async def get_spending_by_category(
             report_date < month_end,
             report_date <= today,
             Transaction.source != "opening_balance",
-            Transaction.status == "posted",
+            counts_as_done(today),
             counts_as_user_pnl(line_category_id()),
             *acct_filter,
         )
@@ -1090,11 +1105,13 @@ async def get_spending_by_category(
                 "projected": proj_amount_float,
             }
 
-    # Pending and future-dated real transactions are forecast rows. They are
-    # deliberately layered after posted actuals, alongside recurring rules.
+    # Pending and future-dated real transactions are forecast rows, except a
+    # card purchase already made, which the actuals count (ADR 0131). They are
+    # deliberately layered after the actuals, alongside recurring rules.
     forecast_transactions = await _get_forecast_transactions(
         session, workspace_id, month_start, month_end, account_ids,
         range_date_col=report_date,
+        pending_card_purchases_done=True,
     )
     forecast_fractions = (
         {} if filtered
@@ -1138,8 +1155,8 @@ async def get_spending_by_category(
                 )
                 spending_map[cat_id] = {**info, "total": 0.0, "projected": projected_amount}
 
-    # `total` stays posted-only so the breakdown adds up to the expenses card,
-    # which is also posted-only. The forecast rides along in `projected_total`
+    # `total` stays actuals-only so the breakdown adds up to the expenses card,
+    # which counts the same rows (``counts_as_done``). The forecast rides along in `projected_total`
     # (actual + forecast) for callers that want the same split the card shows.
     grand_total = sum(entry["total"] for entry in spending_map.values())
     spending = []
@@ -1191,7 +1208,7 @@ async def get_monthly_trend(
             Transaction.workspace_id == workspace_id,
             Transaction.source != "opening_balance",
             report_date <= today,
-            Transaction.status == "posted",
+            counts_as_done(today),
             counts_as_user_pnl(line_category_id()),
             *acct_filter,
         )
@@ -1218,6 +1235,7 @@ async def get_monthly_trend(
     forecast_transactions = await _get_forecast_transactions(
         session, workspace_id, forecast_start, forecast_end, account_ids,
         range_date_col=report_date,
+        pending_card_purchases_done=True,
     )
     forecast_fractions = (
         {} if filtered
