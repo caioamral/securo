@@ -6193,6 +6193,7 @@
       "share": "{{percent}} do consumo",
       "savedShare": "{{percent}} do que sobrou",
       "intoAssets": "inclui {{amount}} de aportes em ativos",
+      "intoLoans": "inclui {{amount}} de amortização de empréstimos",
       "emergency": "O saldo nas contas cobre {{months}}× o custo essencial",
       "untyped": "{{percent}} do consumo está em categorias sem tipo de despesa."
     },

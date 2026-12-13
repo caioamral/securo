@@ -65,13 +65,16 @@ class SpendingTypeSummary(BaseModel):
 
 class SavedSummary(BaseModel):
     """Money set aside in the month shown and on average over the closed
-    months before it, and how much of it came from payments into assets.
+    months before it, how much of it came from payments into assets and how
+    much paid loans' principal down.
     ``share_of_net`` is the month's saved over its net (what was left)."""
 
     amount: Decimal
     average: Optional[Decimal] = None
     months: int = 0
     into_assets: Decimal = Decimal("0")
+    # The principal paid down on loans in the month (ADR 0126).
+    into_loans: Decimal = Decimal("0")
     share_of_net: Optional[Decimal] = None
 
 

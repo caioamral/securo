@@ -6168,6 +6168,7 @@
       "share": "a fogyasztás {{percent}}-a",
       "savedShare": "a maradék {{percent}}-a",
       "intoAssets": "ebből {{amount}} eszközökbe befizetve",
+      "intoLoans": "ebből {{amount}} hiteltörlesztés (tőke)",
       "emergency": "A számlák egyenlege az alapköltség {{months}}-szorosát fedezi",
       "untyped": "A fogyasztás {{percent}}-a kiadástípus nélküli kategóriákban van."
     },

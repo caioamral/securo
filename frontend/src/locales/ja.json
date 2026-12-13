@@ -6168,6 +6168,7 @@
       "share": "消費の{{percent}}",
       "savedShare": "残った額の{{percent}}",
       "intoAssets": "うち資産への払い込み {{amount}}",
+      "intoLoans": "うちローン元本の返済 {{amount}}",
       "emergency": "口座残高で必須生活費の{{months}}倍をまかなえます",
       "untyped": "消費の{{percent}}が支出タイプ未設定のカテゴリーにあります。"
     },

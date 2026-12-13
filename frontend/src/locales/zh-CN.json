@@ -6168,6 +6168,7 @@
       "share": "占消费的 {{percent}}",
       "savedShare": "占结余的 {{percent}}",
       "intoAssets": "其中 {{amount}} 投入资产",
+      "intoLoans": "其中 {{amount}} 偿还贷款本金",
       "emergency": "账户余额可覆盖 {{months}} 倍的基本成本",
       "untyped": "{{percent}} 的消费位于未设支出类型的类别中。"
     },

@@ -6169,6 +6169,7 @@
       "share": "{{percent}} des Konsums",
       "savedShare": "{{percent}} des Überschusses",
       "intoAssets": "davon {{amount}} in Vermögenswerte eingezahlt",
+      "intoLoans": "davon {{amount}} Tilgung von Krediten",
       "emergency": "Das Kontoguthaben deckt das {{months}}-Fache der Grundkosten",
       "untyped": "{{percent}} des Konsums liegt in Kategorien ohne Ausgabentyp."
     },

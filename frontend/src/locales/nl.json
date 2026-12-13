@@ -6170,6 +6170,7 @@
       "share": "{{percent}} van de consumptie",
       "savedShare": "{{percent}} van wat overbleef",
       "intoAssets": "inclusief {{amount}} ingelegd in bezittingen",
+      "intoLoans": "inclusief {{amount}} aflossing op leningen",
       "emergency": "Het saldo op de rekeningen dekt {{months}}× de essentiële kosten",
       "untyped": "{{percent}} van de consumptie staat in categorieën zonder uitgaventype."
     },

@@ -5,7 +5,7 @@ cards, installments, recurring bills, budgets, goals, an asset). `edge` is a
 small hand-made world aimed at what moves numbers: other currency, transfers,
 refunds, the first and last day of a month, a card bill's closing day, a
 category with money in and out apart, money set aside (to savings and back,
-into investments) next to a card bill paid.
+into investments, a loan installment's principal) next to a card bill paid.
 
 Both only write rows; the reads happen in runner.py. Ids are random, so the
 snapshot never keeps them (see runner.normalize).
@@ -30,7 +30,7 @@ from app.schemas.transaction_category_line import (
     TransactionCategoryLineInput as CategoryLine,
     TransactionCategoryLinesInput as CategoryLines,
 )
-from app.services import category_line_service, demo_service
+from app.services import category_line_service, demo_service, mortgage_service
 from app.services.category_defaults import default_category_key_for_name
 from app.services.category_service import create_default_categories
 from app.services.credit_card_service import apply_effective_date
@@ -70,6 +70,7 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     savings = account("Poupança", "savings", "BRL")
     dollars = account("Conta em dólar", "checking", "USD")
     card = account("Cartão", "credit_card", "BRL", credit_limit=Decimal("5000"), statement_close_day=3, payment_due_day=10)
+    loan = account("Financiamento", "loan", "BRL")
     await session.flush()
 
     rows: list[Transaction] = []
@@ -145,6 +146,9 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
                         ("2026-01-17", "39.90"), ("2026-02-17", "39.90"), ("2026-03-17", "44.90"),
                         ("2026-04-17", "44.90")):
         netflix = tx(card, when, "NETFLIX.COM", price, "debit", "subscriptions", source="sync")
+    # A loan installment from checking, split into principal and interest (ADR 0115):
+    # all of it consumption, the principal also set aside (ADR 0126).
+    installment = tx(checking, "2026-04-15", "Prestação financiamento", "1200.00", "debit", "housing")
     # Split across categories (ADR 0017): the row has no category, its lines do.
     split = tx(checking, "2026-04-08", "Mercado e casa", "200.00", "debit")
     session.add_all(rows)
@@ -174,6 +178,12 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         CategoryLine(category_id=cats["shopping"].id, amount=Decimal("13.47")),
     ]))
     await session.commit()
+    await mortgage_service.replace_allocations(
+        session, workspace_id=workspace.id, user_id=user.id, primary_currency="BRL", payment_id=installment.id,
+        parts=[mortgage_service.AllocationPart(
+            loan_account_id=loan.id, principal_amount=Decimal("400.00"), interest_amount=Decimal("800.00"),
+        )],
+    )
 
 
 BUILDERS = {"demo": build_demo, "edge": build_edge}

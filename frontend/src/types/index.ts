@@ -3796,6 +3796,7 @@ export interface IncomeConsumptionSaved {
   average: string | null
   months: number
   into_assets: string
+  into_loans?: string
   share_of_net: string | null
 }
 

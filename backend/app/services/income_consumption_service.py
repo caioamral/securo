@@ -21,7 +21,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -29,6 +29,7 @@ from app.core.app_clock import app_today
 from app.core.config import get_settings
 from app.models.account import Account
 from app.models.category import Category
+from app.models.mortgage_payment_allocation import MortgagePaymentAllocation
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
 from app.schemas.income_consumption import (
@@ -218,12 +219,15 @@ async def _saved(
     start: date,
     today: date,
     unconverted: set[str],
-) -> tuple[dict[date, Decimal], dict[date, Decimal]]:
-    """Money set aside per month, and the part of it paid into assets.
+) -> tuple[dict[date, Decimal], dict[date, Decimal], dict[date, Decimal]]:
+    """Money set aside per month, the part of it paid into assets and the
+    part that paid a loan's principal down.
 
     A movement counts on the spending account it left (or came back to): a
     transfer to a savings account, a part in a transfer-like category that
-    counts as saved, or a payment into an asset (ADR 0090). Out is positive,
+    counts as saved, a payment into an asset (ADR 0090), or the principal of
+    a loan payment split into principal and interest (ADR 0126; the payment
+    itself stays consumption, the principal only shows here). Out is positive,
     what came back negative. A movement that is more than one of these counts
     once; moves between other accounts (to the broker, between savings) are
     not read, so nothing counts twice."""
@@ -237,7 +241,7 @@ async def _saved(
         ).scalars()
     )
     if not spending_ids:
-        return {}, {}
+        return {}, {}, {}
     base = (
         Transaction.workspace_id == workspace_id,
         Transaction.account_id.in_(spending_ids),
@@ -272,11 +276,26 @@ async def _saved(
         )
     )
 
+    # A loan payment split into principal and interest (ADR 0115): the
+    # principal paid the debt down. Paid from a spending account only.
+    principal_paid = (
+        select(Transaction, func.sum(MortgagePaymentAllocation.principal_amount)).options(without_payload())
+        .join(MortgagePaymentAllocation, MortgagePaymentAllocation.payment_transaction_id == Transaction.id)
+        .where(
+            *base,
+            Transaction.type == "debit",
+            MortgagePaymentAllocation.workspace_id == workspace_id,
+            MortgagePaymentAllocation.principal_amount > 0,
+        )
+        .group_by(Transaction.id)
+    )
+
     saved: dict[date, Decimal] = defaultdict(Decimal)
     into_assets: dict[date, Decimal] = defaultdict(Decimal)
+    into_loans: dict[date, Decimal] = defaultdict(Decimal)
     seen: set[uuid.UUID] = set()
 
-    async def add(tx: Transaction, amount: Optional[Decimal], asset: bool) -> None:
+    async def add(tx: Transaction, amount: Optional[Decimal], asset: bool, loan: bool = False) -> None:
         value = await recurring_detector_service.amount_in_currency(session, tx, currency, amount)
         if value is None:
             unconverted.add(tx.currency)
@@ -286,6 +305,8 @@ async def _saved(
         saved[m] += signed
         if asset:
             into_assets[m] += signed
+        if loan:
+            into_loans[m] += signed
 
     for tx in (await session.execute(into_asset)).scalars().unique():
         seen.add(tx.id)
@@ -294,12 +315,16 @@ async def _saved(
         if tx.id not in seen:
             seen.add(tx.id)
             await add(tx, None, False)
+    for tx, principal in (await session.execute(principal_paid)).all():
+        if tx.id not in seen:
+            seen.add(tx.id)
+            await add(tx, Decimal(str(principal)), False, loan=True)
     for tx, amount in (await session.execute(saved_categories)).all():
         # A split row gives one part per category; the parts outside a
         # saved category are not read.
         if tx.id not in seen:
             await add(tx, Decimal(str(amount)), False)
-    return saved, into_assets
+    return saved, into_assets, into_loans
 
 
 def _month_range(first: date, last: date) -> list[date]:
@@ -380,7 +405,7 @@ async def build_income_consumption(
         if m == shown:
             shown_items[item.category_id].append(item)
 
-    saved, into_assets = await _saved(session, workspace_id, currency, start, today, unconverted)
+    saved, into_assets, into_loans = await _saved(session, workspace_id, currency, start, today, unconverted)
 
     first_month = min((item.on.replace(day=1) for item in items), default=None)
 
@@ -505,7 +530,7 @@ async def build_income_consumption(
     # 3b. Essential living and what could be cut, and what was set aside (ADR 0119).
     spending_types, saved_summary = await _spending_and_saved(
         session, workspace_id, currency, today, shown, baseline, consumed, by_type, net,
-        saved, into_assets, in_history(shown), unconverted,
+        saved, into_assets, into_loans, in_history(shown), unconverted,
     )
 
     # 4. Where the net has been going.
@@ -630,6 +655,7 @@ async def _spending_and_saved(
     net,
     saved: dict[date, Decimal],
     into_assets: dict[date, Decimal],
+    into_loans: dict[date, Decimal],
     shown_in_history: bool,
     unconverted: set[str],
 ) -> tuple[Optional[SpendingTypeSummary], Optional[SavedSummary]]:
@@ -684,6 +710,7 @@ async def _spending_and_saved(
         average=saved_avg.quantize(CENT) if saved_avg is not None else None,
         months=len(baseline),
         into_assets=into_assets.get(shown, ZERO).quantize(CENT),
+        into_loans=into_loans.get(shown, ZERO).quantize(CENT),
         share_of_net=_ratio(saved.get(shown, ZERO), left) if left > 0 else None,
     )
     return types, saved_summary

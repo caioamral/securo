@@ -388,6 +388,9 @@ function SpendingTypesCard({ data, money, monthOf }: { data: IncomeConsumption; 
             {saved.average !== null && <p>{t('incomeConsumption.types.average', { amount: money(saved.average), n: saved.months })}</p>}
             {saved.share_of_net !== null && <p>{t('incomeConsumption.types.savedShare', { percent: pct(saved.share_of_net, 0) })}</p>}
             {Number(saved.into_assets) > 0 && <p>{t('incomeConsumption.types.intoAssets', { amount: money(saved.into_assets) })}</p>}
+            {Number(saved.into_loans ?? 0) > 0 && (
+              <p data-testid="saved-into-loans">{t('incomeConsumption.types.intoLoans', { amount: money(saved.into_loans!) })}</p>
+            )}
           </Figure>
         )}
       </div>

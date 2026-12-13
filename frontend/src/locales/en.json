@@ -6168,6 +6168,7 @@
       "share": "{{percent}} of consumption",
       "savedShare": "{{percent}} of what was left",
       "intoAssets": "includes {{amount}} paid into assets",
+      "intoLoans": "includes {{amount}} of loan principal paid down",
       "emergency": "Your accounts cover {{months}}× the essential cost",
       "untyped": "{{percent}} of consumption is in categories without a spending type."
     },
