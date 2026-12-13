@@ -692,6 +692,8 @@ class _Seeder:
         )
         bill = self.recurring(checking, self.texts["consortium_payment"], 900, "debit", "other", 20)
         bill.asset_id = asset.id
+        # The six paid are before the demo's history: the bill starts with the next.
+        bill.start_date = bill.next_occurrence
         bill.end_date = _on_day(_month_start(bill.next_occurrence, -29), 20)
 
     async def debts(self, checking: Account) -> None:
