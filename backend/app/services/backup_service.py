@@ -36,6 +36,7 @@ from app.models.category import Category
 from app.models.category_group import CategoryGroup
 from app.models.collection import Collection, collection_accounts, collection_asset_groups
 from app.models.credit_card_bill import CreditCardBill
+from app.models.allocation_target import AllocationTarget
 from app.models.custom_benchmark import CustomBenchmark, CustomBenchmarkComponent
 from app.models.goal import Goal
 from app.models.group import Group, GroupMember
@@ -186,6 +187,7 @@ RESTORE_ORDER: list[str] = [
     "custom_benchmarks",
     "custom_benchmark_components",
     "goals",
+    "allocation_targets",
 ]
 
 MODEL_SPECS: dict[str, EntitySpec] = {
@@ -245,6 +247,7 @@ MODEL_SPECS: dict[str, EntitySpec] = {
     ),
     "reconciliation_events": EntitySpec("reconciliation_events", ReconciliationEvent),
     "custom_benchmarks": EntitySpec("custom_benchmarks", CustomBenchmark),
+    "allocation_targets": EntitySpec("allocation_targets", AllocationTarget),
     "custom_benchmark_components": EntitySpec(
         "custom_benchmark_components", CustomBenchmarkComponent
     ),
@@ -305,6 +308,7 @@ CONFIG_NAMES = [
     "custom_benchmarks",
     "custom_benchmark_components",
     "goals",
+    "allocation_targets",
 ]
 DATA_NAMES = [
     "workspace_tax_ids",
@@ -353,6 +357,7 @@ DATA_NAMES = [
     "custom_benchmarks",
     "custom_benchmark_components",
     "goals",
+    "allocation_targets",
 ]
 BOTH_NAMES = list(dict.fromkeys([*DATA_NAMES, *CONFIG_NAMES]))
 
@@ -1721,6 +1726,7 @@ async def _clear_workspace_entities(
         "import_logs",
         "asset_transactions",
         "asset_values",
+        "allocation_targets",
         "custom_benchmark_components",
         "custom_benchmarks",
         "goals",

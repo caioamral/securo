@@ -2887,6 +2887,28 @@
         "openEnded": "No end date",
         "until": "until {{date}}",
         "unconverted": "Left out for want of an exchange rate: {{currencies}}."
+      },
+      "targets": {
+        "title": "Target allocation",
+        "hint": "Your plan for the portfolio against today. A class more than {{tolerance}} percentage points from its target is out of plan.",
+        "empty": "Set the share of the portfolio you mean to keep in each class to see how far today is from it.",
+        "set": "Set targets",
+        "edit": "Edit targets",
+        "save": "Save",
+        "cancel": "Cancel",
+        "clear": "Remove targets",
+        "saved": "Targets saved",
+        "saveError": "Could not save the targets",
+        "sum": "Total: {{sum}}% (must be 100%)",
+        "outOfPlan": "Classes out of plan: {{n}}",
+        "onPlan": "Every class is within the plan",
+        "class": "Class",
+        "current": "Today",
+        "target": "Target",
+        "deviation": "Deviation",
+        "inMoney": "In money",
+        "offBadge": "Out of plan",
+        "factsOnly": "Distance from your own plan, not a recommendation."
       }
     }
   },

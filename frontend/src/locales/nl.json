@@ -2889,6 +2889,28 @@
         "openEnded": "Zonder einddatum",
         "until": "tot {{date}}",
         "unconverted": "Weggelaten bij gebrek aan wisselkoers: {{currencies}}."
+      },
+      "targets": {
+        "title": "Doelallocatie",
+        "hint": "Je plan voor de portefeuille tegenover vandaag. Een klasse die meer dan {{tolerance}} procentpunt van haar doel afwijkt, valt buiten het plan.",
+        "empty": "Stel in welk deel van de portefeuille je in elke klasse wilt houden om de afstand van vandaag te zien.",
+        "set": "Doelen instellen",
+        "edit": "Doelen bewerken",
+        "save": "Opslaan",
+        "cancel": "Annuleren",
+        "clear": "Doelen verwijderen",
+        "saved": "Doelen opgeslagen",
+        "saveError": "Doelen konden niet worden opgeslagen",
+        "sum": "Totaal: {{sum}}% (moet 100% zijn)",
+        "outOfPlan": "Klassen buiten het plan: {{n}}",
+        "onPlan": "Alle klassen vallen binnen het plan",
+        "class": "Klasse",
+        "current": "Vandaag",
+        "target": "Doel",
+        "deviation": "Afwijking",
+        "inMoney": "In geld",
+        "offBadge": "Buiten plan",
+        "factsOnly": "Afstand tot je eigen plan, geen advies."
       }
     }
   },

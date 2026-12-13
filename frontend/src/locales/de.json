@@ -2888,6 +2888,28 @@
         "openEnded": "Ohne Enddatum",
         "until": "bis {{date}}",
         "unconverted": "Mangels Wechselkurs ausgelassen: {{currencies}}."
+      },
+      "targets": {
+        "title": "Zielallokation",
+        "hint": "Dein Plan für das Portfolio im Vergleich zu heute. Eine Klasse, die mehr als {{tolerance}} Prozentpunkte vom Ziel abweicht, liegt außerhalb des Plans.",
+        "empty": "Lege fest, welchen Anteil des Portfolios du in jeder Klasse halten willst, um die Abweichung von heute zu sehen.",
+        "set": "Ziele festlegen",
+        "edit": "Ziele bearbeiten",
+        "save": "Speichern",
+        "cancel": "Abbrechen",
+        "clear": "Ziele entfernen",
+        "saved": "Ziele gespeichert",
+        "saveError": "Ziele konnten nicht gespeichert werden",
+        "sum": "Summe: {{sum}} % (muss 100 % ergeben)",
+        "outOfPlan": "Klassen außerhalb des Plans: {{n}}",
+        "onPlan": "Alle Klassen liegen im Plan",
+        "class": "Klasse",
+        "current": "Heute",
+        "target": "Ziel",
+        "deviation": "Abweichung",
+        "inMoney": "In Geld",
+        "offBadge": "Außerhalb des Plans",
+        "factsOnly": "Abstand zu deinem eigenen Plan, keine Empfehlung."
       }
     }
   },

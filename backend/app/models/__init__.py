@@ -27,6 +27,7 @@ from app.models.month_close import MonthClose
 from app.models.import_log import ImportLog
 from app.models.asset import Asset
 from app.models.asset_group import AssetGroup
+from app.models.allocation_target import AllocationTarget
 from app.models.asset_transaction import AssetTransaction
 from app.models.asset_value import AssetValue
 from app.models.custom_benchmark import CustomBenchmark, CustomBenchmarkComponent
@@ -113,6 +114,7 @@ __all__ = [
     "ImportLog",
     "Asset",
     "AssetGroup",
+    "AllocationTarget",
     "AssetTransaction",
     "AssetValue",
     "CustomBenchmark",

@@ -126,3 +126,41 @@ class InvestmentCommitmentsRead(BaseModel):
     exceeds_reserve_month: Optional[date] = None
     #: Bill currencies with no rate, left out instead of counted 1:1.
     unconverted_currencies: list[str] = []
+
+
+# --- target allocation (ADR 0135) ----------------------------------------------
+
+
+class AllocationTargetItem(BaseModel):
+    asset_class: str
+    target_pct: Decimal = Field(gt=0, le=100, max_digits=5, decimal_places=2)
+
+
+class AllocationTargetsWrite(BaseModel):
+    #: Every target at once; they add up to 100, or the list is empty to drop them.
+    targets: list[AllocationTargetItem] = Field(max_length=20)
+
+
+class AllocationDeviation(BaseModel):
+    asset_class: str
+    value: Decimal
+    #: Share of the portfolio today, in percent.
+    current_pct: float
+    #: Null for a class held with no target (its target reads as 0).
+    target_pct: Optional[Decimal] = None
+    #: current - target, in percentage points.
+    deviation_pp: float
+    #: What the class holds above (positive) or below (negative) its target, in money.
+    deviation_value: Decimal
+    out_of_plan: bool
+
+
+class AllocationTargetsRead(BaseModel):
+    currency: str
+    #: The portfolio's total today (the allocation's `portfolio` view).
+    total: Decimal
+    #: How far a class may drift, in percentage points, before it reads as out of plan.
+    tolerance_pp: float
+    targets: list[AllocationTargetItem]
+    rows: list[AllocationDeviation]
+    out_of_plan_count: int

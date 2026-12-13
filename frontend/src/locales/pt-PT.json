@@ -2895,6 +2895,28 @@
         "openEnded": "Sem data final",
         "until": "até {{date}}",
         "unconverted": "Excluído por falta de câmbio: {{currencies}}."
+      },
+      "targets": {
+        "title": "Alocação-alvo",
+        "hint": "O seu plano para a carteira face à de hoje. Uma classe a mais de {{tolerance}} pontos percentuais do alvo fica fora do plano.",
+        "empty": "Defina quanto da carteira quer em cada classe para ver a distância de hoje até ao plano.",
+        "set": "Definir alvos",
+        "edit": "Editar alvos",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "clear": "Remover alvos",
+        "saved": "Alvos guardados",
+        "saveError": "Não foi possível guardar os alvos",
+        "sum": "Total: {{sum}}% (tem de dar 100%)",
+        "outOfPlan": "Classes fora do plano: {{n}}",
+        "onPlan": "Todas as classes estão dentro do plano",
+        "class": "Classe",
+        "current": "Hoje",
+        "target": "Alvo",
+        "deviation": "Desvio",
+        "inMoney": "Em dinheiro",
+        "offBadge": "Fora do plano",
+        "factsOnly": "Distância do seu próprio plano, não uma recomendação."
       }
     }
   },

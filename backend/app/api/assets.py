@@ -70,6 +70,7 @@ from app.services import (
     asset_contribution_service,
     asset_import_service,
     asset_service,
+    allocation_target_service,
     asset_transaction_service,
     connection_service,
     custom_benchmark_service,
@@ -79,6 +80,8 @@ from app.services import (
     portfolio_performance_service,
 )
 from app.schemas.portfolio_analysis import (
+    AllocationTargetsRead,
+    AllocationTargetsWrite,
     InvestmentCommitmentsRead,
     PortfolioAllocationRead,
     PortfolioMonthlyReturnsRead,
@@ -414,6 +417,34 @@ async def investment_commitments(
         )
     return await investment_commitment_service.build_commitments(
         session, ctx.workspace.id, ctx.user.primary_currency, months
+    )
+
+
+@router.get("/analysis/targets", response_model=AllocationTargetsRead)
+async def allocation_targets(
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+) -> AllocationTargetsRead:
+    """The target share of each asset class and how far the portfolio is from
+    it (ADR 0135)."""
+    return await allocation_target_service.build_targets(
+        session, ctx.workspace.id, ctx.user.primary_currency
+    )
+
+
+@router.put("/analysis/targets", response_model=AllocationTargetsRead)
+async def set_allocation_targets(
+    data: AllocationTargetsWrite,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+) -> AllocationTargetsRead:
+    """Replace the targets: they add up to 100, or an empty list drops them."""
+    try:
+        await allocation_target_service.set_targets(session, ctx.workspace.id, data.targets)
+    except allocation_target_service.TargetError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
+    return await allocation_target_service.build_targets(
+        session, ctx.workspace.id, ctx.user.primary_currency
     )
 
 

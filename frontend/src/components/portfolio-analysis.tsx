@@ -1,6 +1,7 @@
 // The portfolio's Analysis tab (ADR 0133): what it is made of, by class and
 // by liquidity, its return month by month against the CDI, and what the
-// assets being paid off ask for against the liquid reserve (ADR 0134).
+// assets being paid off ask for against the liquid reserve (ADR 0134), and the
+// distance from the person's target allocation (ADR 0135).
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +14,7 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Segmented } from '@/components/segmented'
 import { InvestmentCommitmentsCard } from '@/components/investment-commitments'
+import { AllocationTargetsCard } from '@/components/allocation-targets'
 import type { AllocationSlice, AllocationView, MonthlyReturn } from '@/types'
 
 // The performance screen's own colors: the portfolio green, the first index indigo.
@@ -253,6 +255,7 @@ export function PortfolioAnalysis() {
   return (
     <div className="space-y-4">
       <AllocationCard />
+      <AllocationTargetsCard />
       <MonthlyReturnsCard />
       <InvestmentCommitmentsCard />
     </div>

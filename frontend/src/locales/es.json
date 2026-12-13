@@ -2896,6 +2896,28 @@
         "openEnded": "Sin fecha final",
         "until": "hasta {{date}}",
         "unconverted": "Excluido por falta de tipo de cambio: {{currencies}}."
+      },
+      "targets": {
+        "title": "Asignación objetivo",
+        "hint": "Tu plan para la cartera frente a la de hoy. Una clase a más de {{tolerance}} puntos porcentuales de su objetivo queda fuera del plan.",
+        "empty": "Define cuánto de la cartera quieres en cada clase para ver la distancia de hoy al plan.",
+        "set": "Definir objetivos",
+        "edit": "Editar objetivos",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "clear": "Quitar objetivos",
+        "saved": "Objetivos guardados",
+        "saveError": "No se pudieron guardar los objetivos",
+        "sum": "Total: {{sum}}% (debe sumar 100%)",
+        "outOfPlan": "Clases fuera del plan: {{n}}",
+        "onPlan": "Todas las clases están dentro del plan",
+        "class": "Clase",
+        "current": "Hoy",
+        "target": "Objetivo",
+        "deviation": "Desvío",
+        "inMoney": "En dinero",
+        "offBadge": "Fuera del plan",
+        "factsOnly": "Distancia de tu propio plan, no una recomendación."
       }
     }
   },

@@ -8,6 +8,12 @@ export const ASSET_CLASSES = [
 ] as const
 export type AssetClassName = (typeof ASSET_CLASSES)[number]
 
+/** The classes a target allocation can name: the portfolio's, not property,
+ * vehicles or what is still being paid off (ADR 0135). */
+export const TARGET_CLASSES = ASSET_CLASSES.filter(
+  c => c !== 'real_estate' && c !== 'in_payment' && c !== 'vehicle',
+)
+
 export const INDEXERS = ['cdi', 'selic', 'ipca', 'igpm', 'pre'] as const
 export type IndexerName = (typeof INDEXERS)[number]
 

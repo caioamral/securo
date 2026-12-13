@@ -8,11 +8,13 @@ const api = vi.hoisted(() => ({
     analysisAllocation: vi.fn(),
     analysisMonthlyReturns: vi.fn(),
     analysisCommitments: vi.fn(),
+    analysisTargets: vi.fn(),
+    setAnalysisTargets: vi.fn(),
   },
 }))
 vi.mock('@/lib/api', () => api)
 vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
-vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ hasModule: () => true }) }))
+vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ hasModule: () => true, canWrite: true }) }))
 vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (v: string) => v, privacyMode: false }) }))
 
 import { PortfolioAnalysis } from './portfolio-analysis'
@@ -41,6 +43,8 @@ const allocation: PortfolioAllocation = {
 }
 
 const MONTHLY_TITLE = 'Return month by month'
+
+const noTargets = { currency: 'BRL', total: '0.00', tolerance_pp: 5, targets: [], rows: [], out_of_plan_count: 0 }
 
 const noCommitments = {
   currency: 'BRL', months: 36, start_date: '2026-03-01', end_date: '2029-02-28', items: [], assets: [],
@@ -71,6 +75,7 @@ describe('PortfolioAnalysis', () => {
     api.assets.analysisAllocation.mockResolvedValue(allocation)
     api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
     api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
     renderWithProviders(<PortfolioAnalysis />)
 
     expect(await screen.findByText('Fixed income · inflation')).toBeInTheDocument()
@@ -87,6 +92,7 @@ describe('PortfolioAnalysis', () => {
     api.assets.analysisAllocation.mockResolvedValue(allocation)
     api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
     api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
     renderWithProviders(<PortfolioAnalysis />)
 
     const table = await screen.findByRole('table')
