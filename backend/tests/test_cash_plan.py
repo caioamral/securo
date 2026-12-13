@@ -920,3 +920,41 @@ async def test_a_bill_tells_its_posted_installments_apart(session):
     assert bill.posted == Decimal("350.00")
     assert bill.posted_installments == Decimal("300.00")
     assert sum(line.amount for line in bill.posted_lines) == Decimal("50.00")
+
+
+@pytest.mark.asyncio
+async def test_a_purchase_abroad_counts_on_the_bill_by_what_the_card_was_charged(session):
+    """A USD purchase on a BRL card, with no USD rate stored: the bill holds
+    what the bank charged in reais (ADR 0027), not nothing."""
+    user_id, ws, checking, _, card = await _workspace(session)
+    today = date(2026, 11, 5)  # after the close on the 3rd, before the due date on the 10th
+    session.add(_tx(user_id, ws, checking, "Salário", "8000.00", date(2026, 10, 1), type="credit"))
+    session.add(_card_tx(user_id, ws, card, "MERCADO", "1200.00", date(2026, 10, 25)))
+    abroad = _card_tx(user_id, ws, card, "AIR TRANS NEWARK", "713.62", date(2026, 10, 20))
+    abroad.currency = "USD"
+    abroad.amount_primary = Decimal("4176.03")
+    abroad.amount_account = Decimal("4176.03")
+    abroad.amount_account_source = "bank"
+    session.add(abroad)
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=today)
+
+    [bill] = [b for b in plan.bills if b.due_date == date(2026, 11, 10)]
+    assert bill.posted == Decimal("5376.03")
+    assert "USD" not in plan.unconverted_currencies
+
+
+@pytest.mark.asyncio
+async def test_a_part_of_a_purchase_abroad_takes_its_share_of_the_charge(session):
+    from app.services.recurring_detector_service import amount_in_currency
+
+    user_id, ws, _, _, card = await _workspace(session)
+    abroad = _card_tx(user_id, ws, card, "HOTEL", "100.00", date(2026, 10, 20))
+    abroad.currency = "USD"
+    abroad.amount_account = Decimal("560.00")
+    session.add(abroad)
+    await session.commit()
+
+    assert await amount_in_currency(session, abroad, "BRL") == Decimal("560.00")
+    assert await amount_in_currency(session, abroad, "BRL", Decimal("25.00")) == Decimal("140.00")
