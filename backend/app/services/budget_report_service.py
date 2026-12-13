@@ -37,7 +37,12 @@ from app.schemas.forecast import (
     FlowDirectionEnum,
 )
 from app.schemas.category import SPENDING_TYPES
-from app.services._query_filters import without_payload
+from app.services._query_filters import (
+    counts_as_done,
+    counts_as_done_value,
+    is_pending_card_purchase,
+    without_payload,
+)
 from app.services import account_service, budget_service, category_line_service, recurring_detector_service
 from app.services.recurring_transaction_service import get_occurrences_in_range
 from app.services.text_similarity import token_overlap
@@ -84,7 +89,7 @@ async def _refunded_on_cards(
     card_ids: set[uuid.UUID],
     start: date,
     end: date,
-    statuses: tuple[str, ...],
+    as_of: date,
 ) -> set[uuid.UUID]:
     """Card charges and the credits that undid them, as ids.
 
@@ -103,7 +108,7 @@ async def _refunded_on_cards(
                 Transaction.account_id.in_(card_ids),
                 Transaction.is_ignored.is_(False),
                 Transaction.source != "opening_balance",
-                Transaction.status.in_(statuses),
+                counts_as_done(as_of),
                 _period_col() >= start - pad,
                 _period_col() <= end + pad,
             )
@@ -123,17 +128,19 @@ async def _done(
     end: date,
     unconverted: set[str],
     category_id: Optional[uuid.UUID] = None,
-    statuses: tuple[str, ...] = ("posted",),
+    as_of: Optional[date] = None,
 ) -> list[tuple[Transaction, Decimal, bool, uuid.UUID]]:
     """What was done between ``start`` and ``end``: each part of a
     transaction that counts, signed (in minus out) in ``currency``, whether
     it was on a card, and its category. A row split across categories gives
     one entry per category, the same transaction each time. Card bill
     payments are left out, and so is what has no rate. A transaction counts
-    on its reporting period (see :func:`_period`). ``statuses`` widens it to
-    pending rows, for what is still to come."""
+    on its reporting period (see :func:`_period`). It counts what
+    :func:`counts_as_done` counts on ``as_of`` (today by default): posted
+    rows, and card purchases already made that are still pending (ADR 0131)."""
     if not (liquid_ids or card_ids) or start > end:
         return []
+    as_of = as_of or app_today()
     reportable = recurring_detector_service.category_parts(workspace_id)
     query = (
         select(Transaction, reportable.c.amount, reportable.c.category_id).options(without_payload())
@@ -142,7 +149,7 @@ async def _done(
             Transaction.workspace_id == workspace_id,
             Transaction.account_id.in_(liquid_ids | card_ids),
             Transaction.source != "opening_balance",
-            Transaction.status.in_(statuses),
+            counts_as_done(as_of),
             reportable.c.category_id.isnot(None),
             _period_col() >= start,
             _period_col() <= end,
@@ -152,7 +159,7 @@ async def _done(
     if category_id is not None:
         query = query.where(reportable.c.category_id == category_id)
     out: list[tuple[Transaction, Decimal, bool, uuid.UUID]] = []
-    undone = await _refunded_on_cards(session, workspace_id, card_ids, start, end, statuses)
+    undone = await _refunded_on_cards(session, workspace_id, card_ids, start, end, as_of)
     for tx, amount, part_category in (await session.execute(query)).all():
         if tx.id in undone:
             continue
@@ -233,7 +240,7 @@ async def build_budget_report(
     # the category's, as the budget does; the screen says how many differ.
     own_type: dict[date, set[uuid.UUID]] = defaultdict(set)
     for tx, signed, on_card, category_id in await _done(
-        session, workspace_id, currency, liquid_ids, card_ids, start, today, unconverted
+        session, workspace_id, currency, liquid_ids, card_ids, start, today, unconverted, as_of=today
     ):
         m = _period(tx).replace(day=1)
         if (
@@ -255,7 +262,7 @@ async def build_budget_report(
     # `_done` leaves it out; it is read on its own (ADR 0107).
     investments = await investment_categories(session, workspace_id)
     for tx, signed, part_category in await moved_rows(
-        session, workspace_id, currency, liquid_ids | card_ids, start, today, unconverted
+        session, workspace_id, currency, liquid_ids | card_ids, start, today, unconverted, as_of=today
     ):
         m = _period(tx).replace(day=1)
         on_card = tx.account_id in card_ids
@@ -463,11 +470,14 @@ async def build_category_detail(
         done = [
             (tx, signed, tx.account_id in card_ids, part_category)
             for tx, signed, part_category in await moved_rows(
-                session, workspace_id, currency, liquid_ids | card_ids, first, end, set(), {category_id}
+                session, workspace_id, currency, liquid_ids | card_ids, first, end, set(), {category_id},
+                as_of=today,
             )
         ]
     else:
-        done = await _done(session, workspace_id, currency, liquid_ids, card_ids, first, end, set(), category_id)
+        done = await _done(
+            session, workspace_id, currency, liquid_ids, card_ids, first, end, set(), category_id, as_of=today
+        )
     transactions = [
         BudgetDetailTransaction(
             id=tx.id,
@@ -543,7 +553,7 @@ async def build_category_detail(
             )
     expected.sort(key=lambda item: (item.date, item.description))
     pending = await _pending(
-        session, workspace_id, currency, liquid_ids | card_ids, category_id, first, following, names, sign
+        session, workspace_id, currency, liquid_ids | card_ids, category_id, first, following, names, sign, today
     )
     if two_sided:
         pending = [item for item in pending if item.amount > 0]
@@ -611,11 +621,11 @@ async def _card_subscriptions_expected(
 
     for item, charges in found:
         in_month = [(tx, amount) for tx, amount in charges if first <= tx.date < following]
-        # Done as the actual counts it: only a posted charge. One still pending
-        # on the open bill has come but is not counted yet, so it is upcoming
-        # on its own date, never late.
-        posted = [(tx, amount) for tx, amount in in_month if tx.status == "posted"]
-        waiting = [(tx, amount) for tx, amount in in_month if tx.status != "posted"]
+        # Done as the actual counts it (ADR 0131): a posted charge, or one
+        # already made that the card still reports as pending. Anything else
+        # waiting (dated after today) is upcoming on its own date, never late.
+        posted = [(tx, amount) for tx, amount in in_month if counts_as_done_value(tx, "credit_card", today)]
+        waiting = [(tx, amount) for tx, amount in in_month if not counts_as_done_value(tx, "credit_card", today)]
         if not in_month:
             started = charges[0][0].date.replace(day=1)
             if not item.is_active or first < started or first > today.replace(day=1):
@@ -659,10 +669,13 @@ async def _pending(
     following: date,
     names: dict[uuid.UUID, str],
     sign: Decimal,
+    today: date,
 ) -> list[BudgetDetailGuess]:
     """The category's pending transactions that month, not yet linked to a
     recurring one: a bill already scheduled at the bank, which a guess can
-    point to without counting it as done."""
+    point to without counting it as done. A card purchase already made is
+    left out: it counts as done (ADR 0131) and is among the month's
+    transactions already."""
     if not account_ids:
         return []
     rows = (
@@ -672,6 +685,7 @@ async def _pending(
                 Transaction.account_id.in_(account_ids),
                 Transaction.category_id == category_id,
                 Transaction.status == "pending",
+                ~is_pending_card_purchase(today),
                 Transaction.recurring_transaction_id.is_(None),
                 _period_col() >= first,
                 _period_col() < following,

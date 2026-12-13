@@ -29,6 +29,7 @@ from app.schemas.report import (
     CategoryStatementSection,
 )
 from app.services._query_filters import (
+    counts_as_done,
     counts_as_user_pnl,
     line_amount,
     line_category_id,
@@ -291,7 +292,8 @@ async def get_category_statement(
 ) -> CategoryStatementResponse:
     """Build the statement for ``month`` and the ``months - 1`` months before it.
 
-    Posted transactions only, bucketed by the same reporting date as the other
+    Posted transactions, and card purchases already made that the bank still
+    reports as pending (ADR 0131), bucketed by the same reporting date as the other
     reports, and never past today. Closed accounts keep their history here,
     as in the other period reports. A split expense counts only the viewer's
     share: the owner keeps the amount less the other members' shares, a
@@ -315,7 +317,7 @@ async def get_category_statement(
     base_filters = [
         Transaction.workspace_id == workspace_id,
         Transaction.source != "opening_balance",
-        Transaction.status == "posted",
+        counts_as_done(today),
         report_date <= today,
         *acct_filter,
     ]
