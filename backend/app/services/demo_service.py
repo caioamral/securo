@@ -122,6 +122,7 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "consortium_payment": "Parcela do consórcio",
         "fund": "Fundo imobiliário EXPL11 (exemplo)",
         "fund_payout": "RENDIMENTO - FII EXEMPLO - EXPL11",
+        "fund_category": "Rendimentos de investimentos",
         "car_loan": "Financiamento do carro",
         "car_loan_opening": "Contrato do financiamento",
         "car_loan_payment": "Prestação do financiamento do carro",
@@ -170,6 +171,7 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "consortium_payment": "Consortium installment",
         "fund": "Real estate fund EXPL11 (example)",
         "fund_payout": "DIVIDEND - EXAMPLE FUND - EXPL11",
+        "fund_category": "Investment income",
         "car_loan": "Car loan",
         "car_loan_opening": "Loan contract",
         "car_loan_payment": "Car loan installment",
@@ -418,6 +420,10 @@ class _Seeder:
             key = default_category_key_for_name(category.name)
             if key:
                 self.categories.setdefault(key, category.id)
+        # The income group, where the fund's payouts get a category of their own.
+        self.income_group = next(
+            (c.group_id for c in categories if default_category_key_for_name(c.name) == "salary"), None
+        )
 
         t = self.texts
         checking = self.account(t["checking"], "checking", 4200)
@@ -716,6 +722,14 @@ class _Seeder:
             purchase_price_primary=price, asset_class="reits_br", source="manual",
         )
         self.session.add(asset)
+        # Income of its own, as a person files a broker's payouts: the
+        # investments category is a transfer and "other" nets against spending.
+        category = Category(
+            id=uuid.uuid4(), user_id=self.user.id, workspace_id=self.workspace.id,
+            group_id=self.income_group, name=self.texts["fund_category"], icon="trending-up", color="#10B981",
+        )
+        self.session.add(category)
+        self.categories["fund_payouts"] = category.id
         value = Decimal(price)
         for index, month in enumerate(self.months()):
             self.session.add(
@@ -726,7 +740,7 @@ class _Seeder:
             if self.start < when <= self.today:
                 # Fixed amounts: the random draws the rest of the demo makes stay as they were.
                 payout = self.money(48 + index % 3)
-                self.add(checking, when, self.texts["fund_payout"], payout, "credit", "investments")
+                self.add(checking, when, self.texts["fund_payout"], payout, "credit", "fund_payouts")
 
     async def debts(self, checking: Account) -> None:
         """A car loan paid for two months and a short loan from family, so the
