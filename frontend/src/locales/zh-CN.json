@@ -2771,7 +2771,7 @@
       "next": "下次 {{amount}}，{{date}}",
       "last": "最后 {{date}}",
       "unscheduled": "合同中有 {{amount}} 尚无计划分期",
-      "overCommitted": "已付与计划合计超出合同 {{amount}}",
+      "overCommitted": "已付与计划分期合计比合同金额多 {{amount}}。这通常是按今日数值预估的指数调整(如 CUB);若合同已调整,请更新合同金额。",
       "linkTitle": "将周期交易关联到 {{name}}",
       "linkDescription": "选择为此资产付款的计划分期。已支付的部分会一起关联，之后的每笔新付款会自动关联。",
       "noCandidates": "没有有效的周期交易。",

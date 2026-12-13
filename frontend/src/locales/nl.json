@@ -2773,7 +2773,7 @@
       "next": "volgende {{amount}} op {{date}}",
       "last": "laatste in {{date}}",
       "unscheduled": "Voor {{amount}} van het contract is nog geen termijn gepland",
-      "overCommitted": "Betaald en gepland overschrijden het contract met {{amount}}",
+      "overCommitted": "Betaalde en geplande termijnen liggen {{amount}} boven de contractwaarde. Meestal is dat de indexcorrectie (bijv. CUB) doorgerekend tegen de waarden van vandaag; werk de contractwaarde bij als die is aangepast.",
       "linkTitle": "Terugkerende koppelen aan {{name}}",
       "linkDescription": "Kies de geplande termijnen die in dit bezit betalen. Wat ze al betaalden komt mee, en elke nieuwe betaling wordt vanzelf gekoppeld.",
       "noCandidates": "Geen actieve terugkerende transacties.",

@@ -2771,7 +2771,7 @@
       "next": "következő {{amount}}, {{date}}",
       "last": "utolsó: {{date}}",
       "unscheduled": "A szerződésből {{amount}} összegre még nincs ütemezett részlet",
-      "overCommitted": "A kifizetett és az ütemezett {{amount}} összeggel meghaladja a szerződést",
+      "overCommitted": "A kifizetett és az ütemezett részletek {{amount}} összeggel meghaladják a szerződés értékét. Ez általában az index szerinti korrekció (pl. CUB) mai értéken vetítve; frissítsd a szerződés értékét, ha módosították.",
       "linkTitle": "Ismétlődők összekapcsolása ezzel: {{name}}",
       "linkDescription": "Válaszd ki az eszközbe fizető ütemezett részleteket. Amit már kifizettek, az is jön velük, és minden új fizetés magától kapcsolódik.",
       "noCandidates": "Nincs aktív ismétlődő tranzakció.",

@@ -8,8 +8,8 @@ Taking the row with a lock before anything is written makes the two queue, the
 way the administrative routes already do: if the deletion went first this
 answers 404 instead of failing.
 
-Only this route replaces the library's; `GET /api/users/me` stays the one
-fastapi-users mounts (see `app/main.py`).
+`GET /api/users/me` is here too, so that an access token can read who it acts
+for (ADR 0120): the library's route only accepts a session JWT.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import (
     SESSION_TOKEN_HEADER,
     UserManager,
+    current_active_user,
     fastapi_users,
     get_jwt_strategy,
     password_stamp,
@@ -37,6 +38,17 @@ router = APIRouter(prefix="/api/users/me", tags=["users"])
 # The same dependency the library's route used: a session JWT, and nothing an
 # access token can reach (an unlisted route, ADR 0012).
 current_user = fastapi_users.current_user(active=True)
+
+
+@router.get(
+    "",
+    response_model=UserRead,
+    name="users:current_user",
+    responses={status.HTTP_401_UNAUTHORIZED: {"description": "Missing token or inactive user."}},
+)
+async def read_me(user: User = Depends(current_active_user)):
+    """The caller's own account, from a session or an access token."""
+    return user
 
 
 @router.patch(

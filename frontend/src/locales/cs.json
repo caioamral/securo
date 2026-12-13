@@ -2921,7 +2921,7 @@
       "next": "další {{amount}} dne {{date}}",
       "last": "poslední {{date}}",
       "unscheduled": "{{amount}} smlouvy zatím nemá naplánovanou splátku",
-      "overCommitted": "Zaplacené a plánované převyšují smlouvu o {{amount}}",
+      "overCommitted": "Zaplacené a plánované splátky převyšují hodnotu smlouvy o {{amount}}. Obvykle jde o indexační korekci (např. CUB) promítnutou při dnešních hodnotách; pokud byla smlouva upravena, aktualizujte její hodnotu.",
       "linkTitle": "Propojit opakované transakce s {{name}}",
       "linkDescription": "Vyberte plánované splátky, které platí do tohoto aktiva. Co už zaplatily, přejde s nimi, a každá nová platba se propojí sama.",
       "noCandidates": "Žádné aktivní opakované transakce.",

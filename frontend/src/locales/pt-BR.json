@@ -2780,7 +2780,7 @@
       "next": "próxima de {{amount}} em {{date}}",
       "last": "última em {{date}}",
       "unscheduled": "{{amount}} do contrato ainda não têm parcela agendada",
-      "overCommitted": "O pago e o agendado passam do contrato em {{amount}}",
+      "overCommitted": "O pago e o agendado somam {{amount}} a mais que o valor do contrato. Costuma ser a correção do índice (ex.: CUB) projetada a valores de hoje; atualize o valor do contrato se ele foi reajustado.",
       "linkTitle": "Ligar recorrentes a {{name}}",
       "linkDescription": "Escolha as parcelas agendadas que pagam este ativo. O que elas já pagaram vem junto, e cada novo pagamento é ligado sozinho.",
       "noCandidates": "Nenhuma recorrente ativa.",

@@ -2772,7 +2772,7 @@
       "next": "nächste {{amount}} am {{date}}",
       "last": "letzte im {{date}}",
       "unscheduled": "Für {{amount}} des Vertrags ist noch keine Rate geplant",
-      "overCommitted": "Gezahltes und Geplantes übersteigen den Vertrag um {{amount}}",
+      "overCommitted": "Gezahlte und geplante Raten übersteigen den Vertragswert um {{amount}}. Meist ist das die Indexanpassung (z. B. CUB), hochgerechnet auf heutige Werte; passe den Vertragswert an, falls er angepasst wurde.",
       "linkTitle": "Daueraufträge mit {{name}} verknüpfen",
       "linkDescription": "Wähle die geplanten Raten, die in diesen Vermögenswert zahlen. Was sie schon gezahlt haben, kommt mit, und jede neue Zahlung wird automatisch verknüpft.",
       "noCandidates": "Keine aktiven Daueraufträge.",

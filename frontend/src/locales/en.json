@@ -2771,7 +2771,7 @@
       "next": "next {{amount}} on {{date}}",
       "last": "last in {{date}}",
       "unscheduled": "{{amount}} of the contract has no installment scheduled yet",
-      "overCommitted": "Paid and scheduled exceed the contract by {{amount}}",
+      "overCommitted": "Paid and scheduled installments add up to {{amount}} more than the contract value. This is usually the index correction (e.g. CUB) projected at today's values; update the contract value if it was adjusted.",
       "linkTitle": "Link recurring transactions to {{name}}",
       "linkDescription": "Pick the scheduled installments that pay into this asset. What they already paid comes along, and every new payment is linked by itself.",
       "noCandidates": "No active recurring transactions.",

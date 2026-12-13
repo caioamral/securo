@@ -2780,7 +2780,7 @@
       "next": "prochaine de {{amount}} le {{date}}",
       "last": "dernière en {{date}}",
       "unscheduled": "{{amount}} du contrat n'ont pas encore d'échéance programmée",
-      "overCommitted": "Le payé et le programmé dépassent le contrat de {{amount}}",
+      "overCommitted": "Le payé et le programmé dépassent de {{amount}} la valeur du contrat. C'est souvent la correction d'indice (p. ex. CUB) projetée aux valeurs d'aujourd'hui ; mettez à jour la valeur du contrat s'il a été révisé.",
       "linkTitle": "Lier des récurrentes à {{name}}",
       "linkDescription": "Choisissez les échéances programmées qui paient cet actif. Ce qu'elles ont déjà payé suit, et chaque nouveau paiement est lié automatiquement.",
       "noCandidates": "Aucune récurrente active.",

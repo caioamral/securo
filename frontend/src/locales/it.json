@@ -2780,7 +2780,7 @@
       "next": "prossima di {{amount}} il {{date}}",
       "last": "ultima a {{date}}",
       "unscheduled": "{{amount}} del contratto non hanno ancora una rata programmata",
-      "overCommitted": "Pagato e programmato superano il contratto di {{amount}}",
+      "overCommitted": "Le rate pagate e programmate superano di {{amount}} il valore del contratto. Di solito è la correzione dell'indice (es. CUB) proiettata ai valori di oggi; aggiorna il valore del contratto se è stato rivalutato.",
       "linkTitle": "Collega ricorrenti a {{name}}",
       "linkDescription": "Scegli le rate programmate che pagano questo bene. Quanto hanno già pagato viene con loro, e ogni nuovo pagamento si collega da solo.",
       "noCandidates": "Nessuna ricorrente attiva.",
