@@ -28,6 +28,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.models.category import Category
 from app.models.category_suggestion import CategorySuggestion
 from app.models.rule import Rule
+from app.models.mortgage_payment_allocation import MORTGAGE_PRINCIPAL_SOURCE
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
 
@@ -88,11 +89,14 @@ def group_key(description: str) -> tuple[str, str]:
 
 def _counted(workspace_id: uuid.UUID):
     """The transactions the trail counts: this workspace's, not ignored, and not an
-    opening balance (it is where an account starts, not something to file)."""
+    opening balance (it is where an account starts, not something to file) nor the
+    principal a loan payment's breakdown posts on the loan (ADR 0128: the payment
+    is what gets a category)."""
     return (
         Transaction.workspace_id == workspace_id,
         Transaction.is_ignored.is_(False),
         Transaction.source.is_distinct_from("opening_balance"),
+        Transaction.source.is_distinct_from(MORTGAGE_PRINCIPAL_SOURCE),
     )
 
 

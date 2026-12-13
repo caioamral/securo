@@ -19,3 +19,7 @@ ADR 0124 lets a transaction have a spending type of its own over its category's,
 
 - A rule changes Income × Consumption by type the same way a type set by hand does; Budget vs. actual keeps reading the category's type (ADR 0124).
 - Editing a rule's type later does not move the rows it already typed, since they now have a type; the person clears them, or edits them, to change it.
+
+## Note on the number
+
+This ADR was written as 0127 and its pull request's commit message (#155) still says "ADR 0127". Main took 0127 (loan correction index) first, so it was renumbered to 0129 before the merge. Every reference in the code and docs says 0129.

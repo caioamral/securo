@@ -102,3 +102,32 @@ async def test_another_workspace_principal_is_not_read(session):
     assert _month(mine, NOV).saved == ZERO
     theirs = await build_income_consumption(session, other_ws.id, reference_date=TODAY)
     assert _month(theirs, NOV).saved == Decimal("500.00")
+
+
+async def test_the_share_of_what_was_left_counts_the_principal_on_both_sides(session):
+    """The principal is consumption (out of the net) and saved: over the net alone
+    the share passed 100% (ADR 0130)."""
+    user_id, ws, checking, savings, card, cats = await _world(session)
+    loan = await _loan(session, user_id, ws)
+    payment = _tx(user_id, ws, checking, "PRESTACAO", "4800.00", date(2026, 11, 15))
+    session.add(payment)
+    await session.flush()
+    session.add(_split(ws, payment, loan, "4500.00", "300.00"))
+    await session.commit()
+
+    report = await build_income_consumption(session, ws.id, reference_date=TODAY)
+    nov = _month(report, NOV)
+    assert report.saved is not None
+    # saved 4500 over a net of 2200 would be 205%; over 2200 + 4500 it is 67%.
+    assert nov.net > 0 and report.saved.into_loans == Decimal("4500.00")
+    assert report.saved.share_of_net == (nov.saved / (nov.net + report.saved.into_loans)).quantize(Decimal("0.0001"))
+    assert report.saved.share_of_net <= 1
+
+
+async def test_without_a_loan_the_share_is_unchanged(session):
+    user_id, ws, checking, savings, card, cats = await _world(session)
+    report = await build_income_consumption(session, ws.id, reference_date=TODAY)
+    nov = _month(report, NOV)
+    assert report.saved is not None and report.saved.into_loans == ZERO
+    if nov.net > 0 and report.saved.share_of_net is not None:
+        assert report.saved.share_of_net == (nov.saved / nov.net).quantize(Decimal("0.0001"))

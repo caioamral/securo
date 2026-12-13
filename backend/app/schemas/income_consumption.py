@@ -67,7 +67,8 @@ class SavedSummary(BaseModel):
     """Money set aside in the month shown and on average over the closed
     months before it, how much of it came from payments into assets and how
     much paid loans' principal down.
-    ``share_of_net`` is the month's saved over its net (what was left)."""
+    ``share_of_net`` is the month's saved over its net (what was left), plus the
+    loan principal, which is consumption but also saved (ADR 0130)."""
 
     amount: Decimal
     average: Optional[Decimal] = None
