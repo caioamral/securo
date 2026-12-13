@@ -1378,6 +1378,16 @@
       "price": "Vaste termijn (annuïtair)",
       "sac": "Vaste aflossing (lineair)"
     },
+    "loanIndex": "Indexering",
+    "loanIndexHint": "Als de geldverstrekker het saldo met een index corrigeert, verschijnt een saldo boven het schema als correctie, niet als achterstand.",
+    "loanIndexes": {
+      "none": "Geen",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Andere index"
+    },
     "balanceLoan": "Openstaande schuld",
     "creditLimit": "Kredietlimiet",
     "statementCloseDay": "Verklaring sluitingsdag",
@@ -1554,6 +1564,7 @@
     "projectedPayoff": "Einde in het huidige tempo",
     "ahead": "{{amount}} voor op het contract",
     "behind": "{{amount}} achter op het contract",
+    "indexCorrection": "{{amount}} correctie ({{index}})",
     "onSchedule": "Op schema",
     "paidOff": "Afgelost",
     "progress": "{{paid}} van {{total}} betalingen voldaan",
@@ -6398,6 +6409,7 @@
     "interestPaid": "Betaalde rente in 12 maanden: {{amount}}",
     "interestPaidEstimated": "Betaalde rente in 12 maanden: ongeveer {{amount}}",
     "interestRemaining": "Nog te betalen rente: {{amount}}",
+    "indexNote": "zonder de toekomstige {{index}}",
     "installmentsLeft": "Nog {{left}} van {{total}} termijnen",
     "dueOn": "Vervalt op {{date}}",
     "endsOn": "Eindigt op {{date}}",

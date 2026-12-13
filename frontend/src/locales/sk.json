@@ -1435,6 +1435,16 @@
       "price": "Rovnaká splátka (anuita)",
       "sac": "Rovnaká istina"
     },
+    "loanIndex": "Index valorizácie",
+    "loanIndexHint": "Ak veriteľ upravuje zostatok podľa indexu, zostatok nad splátkovým kalendárom sa zobrazí ako valorizácia, nie ako omeškanie.",
+    "loanIndexes": {
+      "none": "Žiadny",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Iný index"
+    },
     "balanceLoan": "Zostatok dlhu",
     "creditLimit": "Kreditný limit",
     "statementCloseDay": "Deň uzávierky výpisu",
@@ -1622,6 +1632,7 @@
     "projectedPayoff": "Splatenie súčasným tempom",
     "ahead": "{{amount}} vpred oproti zmluve",
     "behind": "{{amount}} pozadu oproti zmluve",
+    "indexCorrection": "{{amount}} valorizácie ({{index}})",
     "onSchedule": "Podľa plánu",
     "paidOff": "Splatené",
     "progress": "{{paid}} z {{total}} splátok uhradených",
@@ -6612,6 +6623,7 @@
     "interestPaid": "Zaplatené úroky za 12 mesiacov: {{amount}}",
     "interestPaidEstimated": "Zaplatené úroky za 12 mesiacov: asi {{amount}}",
     "interestRemaining": "Úroky ešte na zaplatenie: {{amount}}",
+    "indexNote": "bez budúcej valorizácie {{index}}",
     "installmentsLeft": "Zostáva {{left}} z {{total}} splátok",
     "dueOn": "Splatné {{date}}",
     "endsOn": "Končí {{date}}",

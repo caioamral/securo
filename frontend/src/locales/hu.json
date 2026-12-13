@@ -1383,6 +1383,16 @@
       "price": "Egyenlő részlet (annuitás)",
       "sac": "Egyenlő tőketörlesztés"
     },
+    "loanIndex": "Indexálás",
+    "loanIndexHint": "Ha a hitelező indexszel korrigálja az egyenleget, az ütemterv feletti egyenleg korrekcióként jelenik meg, nem késésként.",
+    "loanIndexes": {
+      "none": "Nincs",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Másik index"
+    },
     "balanceLoan": "Fennálló tartozás",
     "creditLimit": "Hitelkeret",
     "statementCloseDay": "Kivonat zárónapja",
@@ -1552,6 +1562,7 @@
     "projectedPayoff": "Lejárat a jelenlegi ütemben",
     "ahead": "{{amount}} előrébb a szerződésnél",
     "behind": "{{amount}} lemaradás a szerződéshez képest",
+    "indexCorrection": "{{amount}} korrekció ({{index}})",
     "onSchedule": "Ütemterv szerint",
     "paidOff": "Visszafizetve",
     "progress": "{{total}} részletből {{paid}} kifizetve",
@@ -6396,6 +6407,7 @@
     "interestPaid": "Fizetett kamat 12 hónap alatt: {{amount}}",
     "interestPaidEstimated": "Fizetett kamat 12 hónap alatt: kb. {{amount}}",
     "interestRemaining": "Még fizetendő kamat: {{amount}}",
+    "indexNote": "a jövőbeli {{index}} nélkül",
     "installmentsLeft": "Hátralévő részletek: {{left}} / {{total}}",
     "dueOn": "Esedékes: {{date}}",
     "endsOn": "Vége: {{date}}",

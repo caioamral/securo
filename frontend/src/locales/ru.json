@@ -1400,6 +1400,16 @@
       "price": "Аннуитетный платёж",
       "sac": "Дифференцированный платёж"
     },
+    "loanIndex": "Индекс корректировки",
+    "loanIndexHint": "Если кредитор корректирует остаток по индексу, остаток выше графика показывается как корректировка, а не как просрочка.",
+    "loanIndexes": {
+      "none": "Нет",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Другой индекс"
+    },
     "balanceLoan": "Остаток долга",
     "creditLimit": "Кредитный лимит",
     "statementCloseDay": "Дата закрытия выписки",
@@ -1575,6 +1585,7 @@
     "projectedPayoff": "Погашение в текущем темпе",
     "ahead": "{{amount}} с опережением договора",
     "behind": "{{amount}} с отставанием от договора",
+    "indexCorrection": "{{amount}} корректировки ({{index}})",
     "onSchedule": "По графику",
     "paidOff": "Погашен",
     "progress": "{{paid}} из {{total}} платежей внесено",
@@ -6489,6 +6500,7 @@
     "interestPaid": "Уплаченные проценты за 12 мес.: {{amount}}",
     "interestPaidEstimated": "Уплаченные проценты за 12 мес.: около {{amount}}",
     "interestRemaining": "Осталось уплатить процентов: {{amount}}",
+    "indexNote": "без будущей корректировки {{index}}",
     "installmentsLeft": "Осталось платежей: {{left}} из {{total}}",
     "dueOn": "Срок оплаты: {{date}}",
     "endsOn": "Заканчивается {{date}}",

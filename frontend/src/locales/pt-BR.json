@@ -1383,6 +1383,16 @@
       "price": "Parcela fixa (Price)",
       "sac": "Amortização constante (SAC)"
     },
+    "loanIndex": "Índice de correção",
+    "loanIndexHint": "Se o banco corrige o saldo por um índice, o saldo acima do cronograma aparece como correção, não como atraso.",
+    "loanIndexes": {
+      "none": "Nenhum",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Outro índice"
+    },
     "balanceLoan": "Dívida em aberto",
     "creditLimit": "Limite do cartão",
     "statementCloseDay": "Dia de fechamento",
@@ -1558,6 +1568,7 @@
     "projectedPayoff": "Quitação no ritmo atual",
     "ahead": "{{amount}} adiantado em relação ao contrato",
     "behind": "{{amount}} atrasado em relação ao contrato",
+    "indexCorrection": "{{amount}} de correção pela {{index}}",
     "onSchedule": "Em dia",
     "paidOff": "Quitado",
     "progress": "{{paid}} de {{total}} parcelas pagas",
@@ -6422,6 +6433,7 @@
     "interestPaid": "Juros pagos em 12 meses: {{amount}}",
     "interestPaidEstimated": "Juros pagos em 12 meses: cerca de {{amount}}",
     "interestRemaining": "Juros ainda a pagar: {{amount}}",
+    "indexNote": "sem a {{index}} que ainda vai entrar",
     "installmentsLeft": "Faltam {{left}} de {{total}} parcelas",
     "dueOn": "Vence em {{date}}",
     "endsOn": "Termina em {{date}}",

@@ -1007,6 +1007,16 @@
       "price": "Σταθερή δόση",
       "sac": "Σταθερό κεφάλαιο"
     },
+    "loanIndex": "Δείκτης αναπροσαρμογής",
+    "loanIndexHint": "Αν ο δανειστής αναπροσαρμόζει το υπόλοιπο με δείκτη, ένα υπόλοιπο πάνω από το πρόγραμμα εμφανίζεται ως αναπροσαρμογή, όχι ως καθυστέρηση.",
+    "loanIndexes": {
+      "none": "Κανένας",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Άλλος δείκτης"
+    },
     "balanceLoan": "Ανεξόφλητο χρέος",
     "creditLimit": "Πιστωτικό όριο",
     "statementCloseDay": "Ημέρα κλεισίματος λογαριασμού",
@@ -1182,6 +1192,7 @@
     "projectedPayoff": "Εξόφληση με τον τρέχοντα ρυθμό",
     "ahead": "{{amount}} μπροστά από τη σύμβαση",
     "behind": "{{amount}} πίσω από τη σύμβαση",
+    "indexCorrection": "{{amount}} αναπροσαρμογή ({{index}})",
     "onSchedule": "Εντός προγράμματος",
     "paidOff": "Εξοφλήθηκε",
     "progress": "{{paid}} από {{total}} δόσεις πληρωμένες",
@@ -6396,6 +6407,7 @@
     "interestPaid": "Τόκοι που πληρώθηκαν σε 12 μήνες: {{amount}}",
     "interestPaidEstimated": "Τόκοι που πληρώθηκαν σε 12 μήνες: περίπου {{amount}}",
     "interestRemaining": "Τόκοι που μένουν: {{amount}}",
+    "indexNote": "χωρίς τη μελλοντική {{index}}",
     "installmentsLeft": "Απομένουν {{left}} από {{total}} δόσεις",
     "dueOn": "Λήγει στις {{date}}",
     "endsOn": "Τελειώνει στις {{date}}",

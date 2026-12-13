@@ -447,6 +447,7 @@ export interface Account {
   loan_term_months?: number | null
   loan_first_payment_date?: string | null
   loan_amortization?: LoanAmortization | null
+  loan_index?: LoanIndex | null
   balance: number
   // Provider balance as reported; reserves are a separate display-only breakdown.
   current_balance: number
@@ -3251,6 +3252,8 @@ export interface ReconciliationHistoryEvent {
 export type LoanKind = 'mortgage' | 'auto' | 'personal' | 'student' | 'other'
 export type LoanRatePeriod = 'monthly' | 'yearly_effective' | 'yearly_nominal'
 export type LoanAmortization = 'price' | 'sac'
+/** The index a lender corrects the balance by (ADR 0127). */
+export type LoanIndex = 'tr' | 'ipca' | 'incc' | 'igpm' | 'other'
 
 export interface LoanInstallment {
   number: number
@@ -3294,6 +3297,9 @@ export interface LoanSchedule {
   payoff_date: string | null
   projected_payoff_date: string | null
   paid_off: boolean
+  /** The contract's correction index and the part of the debt above the schedule it accounts for. */
+  index?: LoanIndex | null
+  index_correction?: number | null
   installments: LoanInstallment[]
 }
 
@@ -3597,6 +3603,7 @@ export interface DebtItem {
   monthly_payment: string | null
   interest_rate: string | null
   rate_period: string | null
+  index?: LoanIndex | null
   interest_paid_12m: string
   interest_paid_estimated: boolean
   interest_remaining: string | null

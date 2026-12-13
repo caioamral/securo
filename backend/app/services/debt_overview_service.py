@@ -189,6 +189,7 @@ async def _loan_item(
         balance=balance,
         interest_rate=_dec(rate_entered) if rate_entered is not None else None,
         rate_period=acc.get("loan_rate_period"),
+        index=acc.get("loan_index"),
     )
     interest_free = rate_entered is not None and _dec(rate_entered) == 0
 

@@ -205,6 +205,7 @@ function Row({
   }
   if (item.interest_remaining && Number(item.interest_remaining) > 0) {
     details.push(t('debts.interestRemaining', { amount: money(item.interest_remaining) }))
+    if (item.index) details.push(t('debts.indexNote', { index: t(`accounts.loanIndexes.${item.index}`) }))
   }
   if (item.remaining_installments != null && item.total_installments != null) {
     details.push(t('debts.installmentsLeft', { left: item.remaining_installments, total: item.total_installments }))

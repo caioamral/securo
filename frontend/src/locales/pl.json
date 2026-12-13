@@ -1423,6 +1423,16 @@
       "price": "Raty równe",
       "sac": "Raty malejące"
     },
+    "loanIndex": "Indeks waloryzacji",
+    "loanIndexHint": "Jeśli pożyczkodawca waloryzuje saldo indeksem, saldo powyżej harmonogramu jest pokazane jako waloryzacja, a nie zaległość.",
+    "loanIndexes": {
+      "none": "Brak",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Inny indeks"
+    },
     "balanceLoan": "Pozostałe zadłużenie",
     "creditLimit": "Limit kredytowy",
     "statementCloseDay": "Dzień zamknięcia okresu rozliczeniowego",
@@ -1607,6 +1617,7 @@
     "projectedPayoff": "Spłata w obecnym tempie",
     "ahead": "{{amount}} przed harmonogramem",
     "behind": "{{amount}} za harmonogramem",
+    "indexCorrection": "{{amount}} waloryzacji ({{index}})",
     "onSchedule": "Zgodnie z planem",
     "paidOff": "Spłacony",
     "progress": "{{paid}} z {{total}} rat opłaconych",
@@ -6578,6 +6589,7 @@
     "interestPaid": "Odsetki zapłacone w 12 mies.: {{amount}}",
     "interestPaidEstimated": "Odsetki zapłacone w 12 mies.: około {{amount}}",
     "interestRemaining": "Odsetki do zapłaty: {{amount}}",
+    "indexNote": "bez przyszłej waloryzacji {{index}}",
     "installmentsLeft": "Pozostało rat: {{left}} z {{total}}",
     "dueOn": "Termin {{date}}",
     "endsOn": "Kończy się {{date}}",
