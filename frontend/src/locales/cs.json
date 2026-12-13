@@ -6414,6 +6414,7 @@
       "average": "průměrně {{amount}} (poslední měsíce: {{n}})",
       "share": "{{percent}} spotřeby",
       "savedShare": "{{percent}} z toho, co zbylo",
+      "savedShareWithLoans": "{{percent}} z toho, co zbylo, plus umořování úvěru",
       "intoAssets": "z toho {{amount}} vloženo do majetku",
       "intoLoans": "z toho {{amount}} splaceno z jistiny úvěrů",
       "emergency": "Zůstatek na účtech pokryje {{months}}× základní náklady",

@@ -6208,6 +6208,7 @@
       "average": "{{amount}} in media negli ultimi {{n}} mesi",
       "share": "{{percent}} del consumo",
       "savedShare": "{{percent}} di ciò che è avanzato",
+      "savedShareWithLoans": "{{percent}} di ciò che è avanzato più l'ammortamento",
       "intoAssets": "include {{amount}} versati in beni",
       "intoLoans": "include {{amount}} di capitale dei prestiti rimborsato",
       "emergency": "Il saldo dei conti copre {{months}}× il costo essenziale",

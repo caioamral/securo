@@ -6182,6 +6182,7 @@
       "average": "{{amount}} on average over {{n}} months",
       "share": "{{percent}} of consumption",
       "savedShare": "{{percent}} of what was left",
+      "savedShareWithLoans": "{{percent}} of what was left plus the loan amortization",
       "intoAssets": "includes {{amount}} paid into assets",
       "intoLoans": "includes {{amount}} of loan principal paid down",
       "emergency": "Your accounts cover {{months}}× the essential cost",
