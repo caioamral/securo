@@ -2118,6 +2118,9 @@
     "activeHint": "Reguła aktywna. Kliknij, aby ją wyłączyć",
     "inactiveHint": "Reguła nieaktywna. Kliknij, aby ją włączyć",
     "linkAsset": "Powiąż ze składnikiem",
+    "setSpendingType": "Ustaw typ wydatku",
+    "selectSpendingType": "Wybierz typ",
+    "setSpendingTypeHint": "Tylko wydatki bez własnego typu; typ wybrany ręcznie zostaje.",
     "selectAsset": "Wybierz składnik",
     "linkedRuleMissing": "Ta reguła już nie istnieje."
   },

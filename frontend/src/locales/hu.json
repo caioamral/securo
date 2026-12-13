@@ -2035,6 +2035,9 @@
     "activeHint": "A szabály aktív. Kattints a kikapcsoláshoz",
     "inactiveHint": "A szabály inaktív. Kattints a bekapcsoláshoz",
     "linkAsset": "Kapcsolás eszközhöz",
+    "setSpendingType": "Kiadástípus beállítása",
+    "selectSpendingType": "Válasszon típust",
+    "setSpendingTypeHint": "Csak saját típus nélküli kiadásokra; a kézzel választott típus megmarad.",
     "selectAsset": "Válassz eszközt",
     "linkedRuleMissing": "Ez a szabály már nem létezik."
   },

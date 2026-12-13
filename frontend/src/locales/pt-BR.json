@@ -2041,6 +2041,9 @@
     "activeHint": "Regra ativa. Clique para desativar",
     "inactiveHint": "Regra desativada. Clique para ativar",
     "linkAsset": "Ligar ao ativo",
+    "setSpendingType": "Definir tipo de gasto",
+    "selectSpendingType": "Escolha o tipo",
+    "setSpendingTypeHint": "Só em saídas sem tipo próprio; um tipo escolhido à mão é mantido.",
     "selectAsset": "Selecione um ativo",
     "linkedRuleMissing": "Essa regra não existe mais."
   },

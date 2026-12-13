@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from app.models.mortgage_payment_allocation import MORTGAGE_PRINCIPAL_SOURCE
 from app.models.transaction import CATEGORY_SOURCE_RULE
+from app.schemas.category import SPENDING_TYPES
 
 if TYPE_CHECKING:
     from app.models.transaction import Transaction
@@ -286,6 +287,11 @@ def apply_rule_actions(
     `link_asset` links the row to the asset it pays into (ADR 0090), only to
     an asset in `linkable_asset_ids` and never a transfer leg, an opening
     balance or a row someone already linked (a link made by hand stays).
+
+    `set_spending_type` gives an outflow a spending type of its own (ADR 0124,
+    ADR 0129), only when it has none: a type chosen by hand, or by an earlier
+    rule, stays. Never on a transfer leg or money coming in, where the type is
+    not read.
     """
     is_transfer_leg = getattr(tx, "transfer_pair_id", None) is not None
     for action in actions:
@@ -355,5 +361,15 @@ def apply_rule_actions(
                 continue
             if asset_id in linkable_asset_ids:
                 tx.asset_id = asset_id
+
+        elif op == "set_spending_type":
+            if (
+                is_transfer_leg
+                or getattr(tx, "type", None) != "debit"
+                or getattr(tx, "spending_type_override", None) is not None
+                or value not in SPENDING_TYPES
+            ):
+                continue
+            tx.spending_type_override = value
 
     return category_already_set

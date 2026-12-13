@@ -39,7 +39,10 @@ _RULE_CAPABILITIES = (
     "{\"op\": \"link_asset\", \"value\": \"<asset id from list_assets>\"} "
     "(a property under construction, a consortium, a fund; never a transfer, an "
     "opening balance or a row already linked to an asset; refused for assets kept "
-    "by a quote, a connection or a buy/sell ledger)."
+    "by a quote, a connection or a buy/sell ledger), or give an outflow a spending "
+    "type of its own over its category's: {\"op\": \"set_spending_type\", \"value\": "
+    "\"fixed|essential_variable|reducible|cuttable\"} (only outflows without a type of "
+    "their own; a type chosen by hand stays, never on a transfer or money coming in)."
 )
 
 

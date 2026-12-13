@@ -2041,6 +2041,9 @@
     "activeHint": "Regola attiva. Fai clic per disattivarla",
     "inactiveHint": "Regola inattiva. Fai clic per attivarla",
     "linkAsset": "Collega a un bene",
+    "setSpendingType": "Imposta tipo di spesa",
+    "selectSpendingType": "Scegli il tipo",
+    "setSpendingTypeHint": "Solo uscite senza un tipo proprio; un tipo scelto a mano resta.",
     "selectAsset": "Seleziona un bene",
     "linkedRuleMissing": "Questa regola non esiste più."
   },
