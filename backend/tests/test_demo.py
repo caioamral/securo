@@ -88,7 +88,7 @@ async def test_start_seeds_a_demo_workspace(session, demo):
     assert installments == 10
     assert await session.scalar(
         select(func.count(RecurringTransaction.id)).where(RecurringTransaction.workspace_id == workspace.id)
-    ) == 7
+    ) == 8
     assert await session.scalar(
         select(func.count(Budget.id)).where(Budget.workspace_id == workspace.id)
     ) >= 6
@@ -337,7 +337,36 @@ async def test_demo_leaves_a_few_rows_for_the_tour_to_hand_back(session, demo):
         select(func.count(Transaction.id)).where(
             Transaction.workspace_id == demo.workspace.id,
             Transaction.category_id.is_(None),
-            Transaction.source != "opening_balance",
+            Transaction.source.notin_(("opening_balance", "mortgage_principal")),
         )
     )
     assert left == 5
+
+
+@pytest.mark.asyncio
+async def test_the_car_loan_has_paid_installments_split_into_principal_and_interest(session, demo):
+    """"Guardado no mês" (ADR 0128) shows the principal of a split loan payment,
+    so the demo's car loan has paid installments with their breakdown."""
+    from app.models.mortgage_payment_allocation import MortgagePaymentAllocation
+    from app.services.income_consumption_service import build_income_consumption
+
+    allocations = (
+        await session.scalars(
+            select(MortgagePaymentAllocation).where(MortgagePaymentAllocation.workspace_id == demo.workspace.id)
+        )
+    ).all()
+    assert len(allocations) >= 2
+    for allocation in allocations:
+        payment = await session.get(Transaction, allocation.payment_transaction_id)
+        assert payment is not None and payment.type == "debit" and payment.status == "posted"
+        assert allocation.principal_amount > 0 and allocation.interest_amount > 0
+        assert allocation.principal_amount + allocation.interest_amount == payment.amount
+        entry = await session.get(Transaction, allocation.loan_transaction_id)
+        assert entry is not None and entry.amount == allocation.principal_amount
+        assert entry.source == "mortgage_principal" and entry.exclude_from_pnl
+
+    from app.core.app_clock import app_today
+
+    last_month = (app_today().replace(day=1) - timedelta(days=1)).replace(day=1)
+    result = await build_income_consumption(session, demo.workspace.id, last_month)
+    assert result.saved is not None and result.saved.into_loans > 0

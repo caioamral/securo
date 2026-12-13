@@ -19,3 +19,8 @@ ADR 0122 shows in Income × Consumption what was set aside in the month: transfe
 
 - A mortgage paid every month now shows in "Saved this month" with its principal, and the share of the net that was set aside grows by it.
 - A loan paid without a breakdown shows nothing saved; the report cannot guess the principal. The schedule split of ADR 0115 fills it for a recurring bill tied to the loan.
+- The public demo's car loan has two or three paid installments, split into principal and interest by its own schedule, so the line "includes R$ X of loan principal" shows there (`_Seeder.debts` in `demo_service.py`). The principal entries the breakdown posts on the loan are left out of the onboarding trail's uncategorized count (`onboarding_trail_service._counted`): the payment is what gets a category.
+
+## Note on the number
+
+This ADR was written as 0126 and its pull request's commit message (#153) still says "ADR 0126". Main took 0126 (Debts) and 0127 (loan correction index) first, so it was renumbered to 0128 before the merge. Every reference in the code and docs says 0128.
