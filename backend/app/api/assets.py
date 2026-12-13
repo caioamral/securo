@@ -73,11 +73,16 @@ from app.services import (
     asset_transaction_service,
     connection_service,
     custom_benchmark_service,
+    investment_commitment_service,
     portfolio_analysis_service,
     portfolio_invested_service,
     portfolio_performance_service,
 )
-from app.schemas.portfolio_analysis import PortfolioAllocationRead, PortfolioMonthlyReturnsRead
+from app.schemas.portfolio_analysis import (
+    InvestmentCommitmentsRead,
+    PortfolioAllocationRead,
+    PortfolioMonthlyReturnsRead,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -391,6 +396,24 @@ async def portfolio_monthly_returns(
         )
     return await portfolio_analysis_service.build_monthly_returns(
         session, ctx.workspace.id, ctx.user_id, ctx.workspace.default_currency, months
+    )
+
+
+@router.get("/analysis/commitments", response_model=InvestmentCommitmentsRead)
+async def investment_commitments(
+    months: int = Query(36),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+) -> InvestmentCommitmentsRead:
+    """What the assets being paid off ask for, month by month, against the
+    liquid reserve (ADR 0134)."""
+    if months not in investment_commitment_service.MONTH_RANGES:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="months must be 12, 24, 36 or 60",
+        )
+    return await investment_commitment_service.build_commitments(
+        session, ctx.workspace.id, ctx.user.primary_currency, months
     )
 
 

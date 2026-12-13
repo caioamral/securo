@@ -73,3 +73,56 @@ class PortfolioMonthlyReturnsRead(BaseModel):
     months_above_cdi: int = 0
     months_compared: int = 0
     holdings_count: int = 0
+
+
+# --- commitments against the liquid reserve (ADR 0134) -------------------------
+
+
+class CommitmentMonth(BaseModel):
+    month: date
+    #: What the bills linked to assets pay that month, in the primary currency.
+    amount: Decimal
+    #: From the first month to this one.
+    cumulative: Decimal
+
+
+class CommitmentAsset(BaseModel):
+    asset_id: uuid.UUID
+    name: str
+    asset_class: Optional[str] = None
+    next_date: Optional[date] = None
+    next_amount: Optional[Decimal] = None
+    #: What its bills pay inside the horizon.
+    in_horizon: Decimal
+    #: What its bills pay up to their end; null when one has no end date.
+    remaining: Optional[Decimal] = None
+    last_date: Optional[date] = None
+    open_ended: bool = False
+    #: The contract's total less what was paid and what the bills still pay,
+    #: in the primary currency; null without a contract total or with a bill
+    #: that has no end date.
+    uncovered: Optional[Decimal] = None
+
+
+class LiquidReserve(BaseModel):
+    #: Money in the liquid accounts, never below zero.
+    cash: Decimal
+    #: Holdings that can be sold any day (the `liquid` ones of the portfolio).
+    liquid_holdings: Decimal
+    total: Decimal
+
+
+class InvestmentCommitmentsRead(BaseModel):
+    currency: str
+    months: int
+    start_date: date
+    end_date: date
+    items: list[CommitmentMonth]
+    assets: list[CommitmentAsset]
+    total_in_horizon: Decimal
+    reserve: LiquidReserve
+    #: The first month whose cumulative commitments pass the reserve, with no
+    #: income counted; null when the reserve covers the whole horizon.
+    exceeds_reserve_month: Optional[date] = None
+    #: Bill currencies with no rate, left out instead of counted 1:1.
+    unconverted_currencies: list[str] = []

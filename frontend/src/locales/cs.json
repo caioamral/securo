@@ -3020,6 +3020,27 @@
         "liquid": "Likvidní",
         "until_maturity": "Do splatnosti",
         "illiquid": "Nelikvidní"
+      },
+      "commitments": {
+        "title": "Závazky",
+        "hint": "Kolik si měsíc po měsíci žádají splátky splácených aktiv, ve srovnání s penězi, které můžete použít dnes.",
+        "none": "Žádné aktivum nemá propojenou opakovanou transakci. Propojte splátky nemovitosti ve výstavbě nebo konsorcia s aktivem a uvidíte je zde.",
+        "inRange": "Příštích {{months}} měsíců",
+        "reserve": "Likvidní rezerva",
+        "reserveParts": "{{cash}} na účtech + {{holdings}} v likvidních investicích",
+        "passes": "Splátky přesáhnou rezervu v",
+        "covered": "Rezerva pokryje období",
+        "cumulative": "Splátky celkem",
+        "month": "V měsíci",
+        "noIncome": "Příjmy se zde nepočítají: tolik by splátky vzaly z dnešní rezervy.",
+        "openCashPlan": "Zobrazit plán hotovosti s příjmy",
+        "asset": "Aktivum",
+        "next": "Příští splátka",
+        "remaining": "Zbývá zaplatit",
+        "uncovered": "Nenaplánováno",
+        "openEnded": "Bez data ukončení",
+        "until": "do {{date}}",
+        "unconverted": "Vynecháno pro chybějící kurz: {{currencies}}."
       }
     }
   },

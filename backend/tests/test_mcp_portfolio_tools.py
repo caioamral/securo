@@ -1,4 +1,4 @@
-"""MCP read tools of the portfolio's Analysis tab (ADR 0133)."""
+"""MCP read tools of the portfolio's Analysis tab (ADR 0133, ADR 0134)."""
 import uuid
 from datetime import date
 from decimal import Decimal
@@ -24,7 +24,7 @@ def _ctx(test_user, test_workspace) -> CallContext:
 
 
 async def test_registered_as_assets_reads():
-    for name in ("get_portfolio_allocation", "get_portfolio_monthly_returns"):
+    for name in ("get_portfolio_allocation", "get_portfolio_monthly_returns", "get_investment_commitments"):
         assert not REGISTRY[name].is_proposal
         assert TOOL_MODULES[name] == ModuleId.ASSETS
 
@@ -53,3 +53,40 @@ async def test_monthly_returns_takes_12_or_24(session, test_user, test_workspace
     assert result["months"] == 24 and result["items"] == []
     refused = await handler(session=session, ctx=_ctx(test_user, test_workspace), months=3)
     assert "12 or 24" in refused["error"]
+
+
+async def test_commitments_lists_only_months_with_a_payment(session, test_user, test_workspace):
+    from app.models.account import Account
+    from app.models.recurring_transaction import RecurringTransaction
+    from app.core.app_clock import app_today
+
+    account = Account(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Conta",
+        type="checking", balance=Decimal("0"), currency=test_workspace.default_currency,
+    )
+    asset = Asset(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Consórcio",
+        type="consortium", currency=test_workspace.default_currency, valuation_method="manual", position=0,
+    )
+    first = app_today().replace(day=1)
+    next_month = date(first.year + (first.month == 12), first.month % 12 + 1, 10)
+    session.add_all([
+        account, asset,
+        RecurringTransaction(
+            id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, account_id=account.id,
+            description="PARCELA", amount=Decimal("800"), currency=test_workspace.default_currency,
+            type="debit", frequency="monthly", day_of_month=10, start_date=next_month,
+            end_date=next_month, next_occurrence=next_month, is_active=True, auto_generate=False,
+            asset_id=asset.id,
+        ),
+    ])
+    await session.commit()
+    handler = REGISTRY["get_investment_commitments"].handler
+    result = await handler(session=session, ctx=_ctx(test_user, test_workspace), months=12)
+    assert [(item["month"], float(item["amount"])) for item in result["items"]] == [
+        (next_month.replace(day=1).isoformat(), 800.0)
+    ]
+    assert result["assets"][0]["name"] == "Consórcio"
+    assert float(result["total_in_horizon"]) == 800.0
+    refused = await handler(session=session, ctx=_ctx(test_user, test_workspace), months=7)
+    assert "error" in refused

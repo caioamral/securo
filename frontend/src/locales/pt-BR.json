@@ -2875,6 +2875,27 @@
         "liquid": "Líquido",
         "until_maturity": "No vencimento",
         "illiquid": "Ilíquido"
+      },
+      "commitments": {
+        "title": "Compromissos",
+        "hint": "O que as parcelas dos ativos em pagamento pedem, mês a mês, contra o dinheiro que dá para usar hoje.",
+        "none": "Nenhum ativo tem uma recorrente ligada. Ligue as parcelas de um imóvel na planta ou de um consórcio ao ativo para vê-las aqui.",
+        "inRange": "Próximos {{months}} meses",
+        "reserve": "Reserva líquida",
+        "reserveParts": "{{cash}} em contas + {{holdings}} em investimentos líquidos",
+        "passes": "As parcelas passam a reserva em",
+        "covered": "A reserva cobre o período",
+        "cumulative": "Parcelas acumuladas",
+        "month": "No mês",
+        "noIncome": "Aqui não entra renda: é o que as parcelas tirariam da reserva de hoje.",
+        "openCashPlan": "Ver o plano de caixa, com a renda",
+        "asset": "Ativo",
+        "next": "Próxima parcela",
+        "remaining": "Falta pagar",
+        "uncovered": "Sem parcela agendada",
+        "openEnded": "Sem data final",
+        "until": "até {{date}}",
+        "unconverted": "Fora por falta de cotação: {{currencies}}."
       }
     }
   },

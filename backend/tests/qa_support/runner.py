@@ -39,6 +39,7 @@ READS: list[tuple[str, str, dict]] = [
     # The portfolio's Analysis tab (ADR 0133). Its month-by-month return reads the CDI from
     # outside, so it stays out of the frozen world.
     ("assets.allocation", "/api/assets/analysis/allocation", {}),
+    ("assets.commitments", "/api/assets/analysis/commitments", {"months": 36}),
     ("recurring", "/api/recurring-transactions", {}),
     ("recurring.summary", "/api/recurring-transactions/summary", {"month": MONTH}),
     ("dashboard.summary", "/api/dashboard/summary", {"month": MONTH}),

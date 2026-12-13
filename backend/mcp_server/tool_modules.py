@@ -60,6 +60,7 @@ TOOL_MODULES: dict[str, ModuleId] = {
     "propose_classify_assets": ModuleId.ASSETS,
     "get_portfolio_allocation": ModuleId.ASSETS,
     "get_portfolio_monthly_returns": ModuleId.ASSETS,
+    "get_investment_commitments": ModuleId.ASSETS,
     "propose_link_asset_transactions": ModuleId.ASSETS,
     "propose_unlink_asset_transactions": ModuleId.ASSETS,
     "propose_link_asset_recurring": ModuleId.ASSETS,

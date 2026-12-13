@@ -2977,6 +2977,27 @@
         "liquid": "Płynne",
         "until_maturity": "Do zapadalności",
         "illiquid": "Niepłynne"
+      },
+      "commitments": {
+        "title": "Zobowiązania",
+        "hint": "Ile miesiąc po miesiącu wymagają raty spłacanych aktywów, w porównaniu z pieniędzmi dostępnymi dziś.",
+        "none": "Żadne aktywo nie ma powiązanej transakcji cyklicznej. Powiąż raty nieruchomości w budowie lub konsorcjum z aktywem, aby zobaczyć je tutaj.",
+        "inRange": "Następne {{months}} miesięcy",
+        "reserve": "Rezerwa płynna",
+        "reserveParts": "{{cash}} na kontach + {{holdings}} w płynnych inwestycjach",
+        "passes": "Raty przekroczą rezerwę w",
+        "covered": "Rezerwa pokrywa okres",
+        "cumulative": "Raty narastająco",
+        "month": "W miesiącu",
+        "noIncome": "Dochody nie są tu liczone: tyle raty zabrałyby z dzisiejszej rezerwy.",
+        "openCashPlan": "Zobacz plan gotówkowy z dochodami",
+        "asset": "Aktywo",
+        "next": "Następna rata",
+        "remaining": "Pozostało do zapłaty",
+        "uncovered": "Niezaplanowane",
+        "openEnded": "Bez daty końcowej",
+        "until": "do {{date}}",
+        "unconverted": "Pominięto z braku kursu: {{currencies}}."
       }
     }
   },

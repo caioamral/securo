@@ -88,7 +88,7 @@ async def test_start_seeds_a_demo_workspace(session, demo):
     assert installments == 10
     assert await session.scalar(
         select(func.count(RecurringTransaction.id)).where(RecurringTransaction.workspace_id == workspace.id)
-    ) == 8
+    ) == 9  # the consortium's installment among them (ADR 0134)
     assert await session.scalar(
         select(func.count(Budget.id)).where(Budget.workspace_id == workspace.id)
     ) >= 6

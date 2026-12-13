@@ -2866,6 +2866,27 @@
         "liquid": "Liquid",
         "until_maturity": "Until maturity",
         "illiquid": "Illiquid"
+      },
+      "commitments": {
+        "title": "Commitments",
+        "hint": "What the installments of assets being paid off ask for, month by month, against the money you can use today.",
+        "none": "No asset has a recurring transaction linked to it. Link the installments of a property bought off-plan or a consortium to its asset to see them here.",
+        "inRange": "Next {{months}} months",
+        "reserve": "Liquid reserve",
+        "reserveParts": "{{cash}} in accounts + {{holdings}} in liquid holdings",
+        "passes": "Installments pass the reserve in",
+        "covered": "The reserve covers the period",
+        "cumulative": "Installments to date",
+        "month": "In the month",
+        "noIncome": "No income is counted here: this is what the installments would take from today's reserve.",
+        "openCashPlan": "See the cash plan, with income",
+        "asset": "Asset",
+        "next": "Next installment",
+        "remaining": "Left to pay",
+        "uncovered": "Not scheduled",
+        "openEnded": "No end date",
+        "until": "until {{date}}",
+        "unconverted": "Left out for want of an exchange rate: {{currencies}}."
       }
     }
   },

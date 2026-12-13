@@ -118,6 +118,8 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "goal_trip": "Viagem de férias",
         "asset": "Tesouro Selic (exemplo)",
         "car_asset": "Carro (exemplo)",
+        "consortium": "Consórcio de imóvel (exemplo)",
+        "consortium_payment": "Parcela do consórcio",
         "car_loan": "Financiamento do carro",
         "car_loan_opening": "Contrato do financiamento",
         "car_loan_payment": "Prestação do financiamento do carro",
@@ -162,6 +164,8 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "goal_trip": "Vacation trip",
         "asset": "Treasury bond (example)",
         "car_asset": "Car (example)",
+        "consortium": "Property consortium (example)",
+        "consortium_payment": "Consortium installment",
         "car_loan": "Car loan",
         "car_loan_opening": "Loan contract",
         "car_loan_payment": "Car loan installment",
@@ -454,6 +458,7 @@ class _Seeder:
         self.budgets()
         self.goals()
         self.asset()
+        self.consortium(checking)
         await self.debts(checking)
 
     def account(self, name: str, kind: str, balance: float, **card) -> Account:
@@ -669,6 +674,25 @@ class _Seeder:
             )
             value = (value * Decimal("1.0085")).quantize(_CENTS, rounding=ROUND_HALF_UP)
 
+
+    def consortium(self, checking: Account) -> None:
+        """A consortium quota being paid off, its installment a bill linked to
+        it (ADR 0091), so the Analysis tab's commitments (ADR 0134) have one:
+        36 installments, 6 paid before the demo's history, 30 to come."""
+        paid = self.money(900 * 6)
+        asset = Asset(
+            id=uuid.uuid4(), user_id=self.user.id, workspace_id=self.workspace.id,
+            name=self.texts["consortium"], type="consortium", currency=self.currency,
+            valuation_method="manual", purchase_date=self.start, purchase_price=paid,
+            purchase_price_primary=paid, committed_amount=self.money(900 * 36), source="manual",
+        )
+        self.session.add(asset)
+        self.session.add(
+            AssetValue(asset_id=asset.id, workspace_id=self.workspace.id, amount=paid, date=self.today, source="manual")
+        )
+        bill = self.recurring(checking, self.texts["consortium_payment"], 900, "debit", "other", 20)
+        bill.asset_id = asset.id
+        bill.end_date = _on_day(_month_start(bill.next_occurrence, -29), 20)
 
     async def debts(self, checking: Account) -> None:
         """A car loan paid for two months and a short loan from family, so the

@@ -2867,6 +2867,27 @@
         "liquid": "Liquide",
         "until_maturity": "Bis Fälligkeit",
         "illiquid": "Illiquide"
+      },
+      "commitments": {
+        "title": "Verpflichtungen",
+        "hint": "Was die Raten der Vermögenswerte in Abzahlung Monat für Monat verlangen, verglichen mit dem Geld, das heute verfügbar ist.",
+        "none": "Kein Vermögenswert hat eine verknüpfte wiederkehrende Buchung. Verknüpfe die Raten einer Immobilie im Bau oder eines Konsortiums mit dem Vermögenswert, um sie hier zu sehen.",
+        "inRange": "Nächste {{months}} Monate",
+        "reserve": "Liquide Reserve",
+        "reserveParts": "{{cash}} auf Konten + {{holdings}} in liquiden Anlagen",
+        "passes": "Die Raten übersteigen die Reserve im",
+        "covered": "Die Reserve deckt den Zeitraum",
+        "cumulative": "Raten kumuliert",
+        "month": "Im Monat",
+        "noIncome": "Hier wird kein Einkommen gezählt: so viel würden die Raten der heutigen Reserve entnehmen.",
+        "openCashPlan": "Zum Liquiditätsplan, mit Einkommen",
+        "asset": "Vermögenswert",
+        "next": "Nächste Rate",
+        "remaining": "Noch zu zahlen",
+        "uncovered": "Nicht geplant",
+        "openEnded": "Ohne Enddatum",
+        "until": "bis {{date}}",
+        "unconverted": "Mangels Wechselkurs ausgelassen: {{currencies}}."
       }
     }
   },

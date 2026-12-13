@@ -1,5 +1,6 @@
 // The portfolio's Analysis tab (ADR 0133): what it is made of, by class and
-// by liquidity, and its return month by month against the CDI.
+// by liquidity, its return month by month against the CDI, and what the
+// assets being paid off ask for against the liquid reserve (ADR 0134).
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +11,8 @@ import { formatCurrency } from '@/lib/format'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Segmented } from '@/components/segmented'
+import { InvestmentCommitmentsCard } from '@/components/investment-commitments'
 import type { AllocationSlice, AllocationView, MonthlyReturn } from '@/types'
 
 // The performance screen's own colors: the portfolio green, the first index indigo.
@@ -17,35 +20,6 @@ const PORTFOLIO_COLOR = '#10B981'
 const CDI_COLOR = '#6366F1'
 
 type Scope = 'portfolio' | 'wealth'
-
-function Segmented<T extends string | number>({
-  value,
-  options,
-  onChange,
-  label,
-}: {
-  value: T
-  options: { value: T; label: string }[]
-  onChange: (next: T) => void
-  label: string
-}) {
-  return (
-    <div role="tablist" aria-label={label} className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
-      {options.map(option => (
-        <button
-          key={String(option.value)}
-          type="button"
-          role="tab"
-          aria-selected={value === option.value}
-          onClick={() => onChange(option.value)}
-          className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${value === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 function SliceList({
   title,
@@ -280,6 +254,7 @@ export function PortfolioAnalysis() {
     <div className="space-y-4">
       <AllocationCard />
       <MonthlyReturnsCard />
+      <InvestmentCommitmentsCard />
     </div>
   )
 }

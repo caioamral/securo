@@ -2874,6 +2874,27 @@
         "liquid": "Líquido",
         "until_maturity": "No vencimento",
         "illiquid": "Ilíquido"
+      },
+      "commitments": {
+        "title": "Compromissos",
+        "hint": "O que as prestações dos ativos em pagamento pedem, mês a mês, face ao dinheiro que pode usar hoje.",
+        "none": "Nenhum ativo tem uma recorrente associada. Associe as prestações de um imóvel em planta ou de um consórcio ao ativo para as ver aqui.",
+        "inRange": "Próximos {{months}} meses",
+        "reserve": "Reserva líquida",
+        "reserveParts": "{{cash}} em contas + {{holdings}} em investimentos líquidos",
+        "passes": "As prestações ultrapassam a reserva em",
+        "covered": "A reserva cobre o período",
+        "cumulative": "Prestações acumuladas",
+        "month": "No mês",
+        "noIncome": "Aqui não entra rendimento: é o que as prestações tirariam da reserva de hoje.",
+        "openCashPlan": "Ver o plano de tesouraria, com o rendimento",
+        "asset": "Ativo",
+        "next": "Próxima prestação",
+        "remaining": "Falta pagar",
+        "uncovered": "Sem prestação agendada",
+        "openEnded": "Sem data final",
+        "until": "até {{date}}",
+        "unconverted": "Excluído por falta de câmbio: {{currencies}}."
       }
     }
   },

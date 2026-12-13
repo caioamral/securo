@@ -1,5 +1,6 @@
-"""Read tools for the portfolio's Analysis tab (ADR 0133): what it is made of
-and how it did month by month against the CDI. Each calls the service its
+"""Read tools for the portfolio's Analysis tab (ADR 0133, ADR 0134): what it is
+made of, how it did month by month against the CDI, and what the assets being
+paid off ask for against the liquid reserve. Each calls the service its
 route calls, so the assistant sees what the screen shows."""
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
 from app.models.workspace import Workspace
-from app.services import portfolio_analysis_service
+from app.services import investment_commitment_service, portfolio_analysis_service
 from mcp_server.auth import CallContext
 from mcp_server.registry import tool
 from mcp_server.tools._helpers import resolve_workspace_id
@@ -69,3 +70,43 @@ async def get_portfolio_monthly_returns(
         session, ws_id, ctx.user_id, currency, int(months)
     )
     return jsonable_encoder(result)
+
+
+@tool(
+    name="get_investment_commitments",
+    description=(
+        "The Assets > Analysis tab, Commitments: what the recurring bills linked to assets (property "
+        "bought off-plan, consortium quotas, funds paid in installments) will pay, month by month over the "
+        "next 12, 24, 36 or 60 months from this one, in `currency`, with the running total, against the "
+        "liquid reserve today (`reserve`: money in the liquid accounts plus holdings that can be sold any "
+        "day). `exceeds_reserve_month` is the first month the running total passes the reserve with NO "
+        "income counted (the cash plan, get_cash_plan, is the read with income); null when the reserve "
+        "covers the range. Per asset: next payment, what falls in the range, what is left to its end "
+        "(`remaining`, null with a bill that has no end date, `open_ended`), and `uncovered` (the contract's "
+        "total less what was paid and what the bills still pay, for a part no bill schedules yet). Loan "
+        "installments are not here (get_debt_overview). Only months with a payment are listed. Facts, not "
+        "advice."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "months": {"type": "integer", "enum": list(investment_commitment_service.MONTH_RANGES), "default": 36}
+        },
+        "additionalProperties": False,
+    },
+    tags=["read", "assets"],
+)
+async def get_investment_commitments(
+    *, session: AsyncSession, ctx: CallContext, months: int = 36
+) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    if int(months) not in investment_commitment_service.MONTH_RANGES:
+        return {"error": "months must be 12, 24, 36 or 60"}
+    user = await session.get(User, ctx.user_id)
+    workspace = await session.get(Workspace, ws_id)
+    currency = (user.primary_currency if user else None) or (workspace.default_currency if workspace else "BRL")
+    result = jsonable_encoder(
+        await investment_commitment_service.build_commitments(session, ws_id, currency, int(months))
+    )
+    result["items"] = [item for item in result["items"] if float(item["amount"]) != 0]
+    return result

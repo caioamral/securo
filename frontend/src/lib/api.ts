@@ -134,6 +134,7 @@ import type {
   PortfolioPerformance,
   PortfolioAllocation,
   PortfolioMonthlyReturns,
+  InvestmentCommitments,
   PortfolioPerformancePeriod,
   Attachment,
   Goal,
@@ -2077,6 +2078,10 @@ export const assets = {
   },
   analysisMonthlyReturns: async (months: 12 | 24): Promise<PortfolioMonthlyReturns> => {
     const { data } = await api.get<PortfolioMonthlyReturns>('/assets/analysis/monthly-returns', { params: { months } })
+    return data
+  },
+  analysisCommitments: async (months: 12 | 24 | 36 | 60): Promise<InvestmentCommitments> => {
+    const { data } = await api.get<InvestmentCommitments>('/assets/analysis/commitments', { params: { months } })
     return data
   },
   performance: async (
