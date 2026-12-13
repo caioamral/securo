@@ -1,4 +1,4 @@
-# 0122. Income × Consumption counts installments month by month
+# 0125. Income × Consumption counts installments month by month
 
 - Status: Accepted
 - Date: 2026-12-13
@@ -16,6 +16,7 @@ A second problem: a category was income when, over the months read, more came in
 - **Each installment counts in its own month**, on its reporting period, as in the budget report. The drivers name the installment ("installment 3 of 10").
 - **The month's new installment purchases are listed apart** (`new_installments`): each purchase made in the month shown, its installments, the installment's value, what it commits whole, the part counted in the month and the part left for the months after, with the totals. Purchases are grouped as in `installment_overview_service`. Nothing of what is left is added to the month's consumption.
 - **A category with money in and out apart is never netted**: what came in is income, what went out is consumption. The net rule of ADR 0082 still decides the other categories, whose refunds keep netting against them.
+- **Each installment takes its own spending type** (ADR 0119, ADR 0124): the one set on that installment, else its category's. The rule of ADR 0124 that a purchase counted whole takes its first installment's type no longer applies.
 - **The bridge to the cash plan** totals only the next bills' purchases. The installments already bought for the later bills are not consumed yet; they stay in the card, outside the total, until the months they count in.
 
 ## Consequences

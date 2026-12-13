@@ -5,7 +5,18 @@ from decimal import Decimal
 from enum import Enum
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+
+class SpendingBreakdown(BaseModel):
+    """A month's consumption by spending type (ADR 0119). ``untyped`` is what
+    sits in categories with no type; the five add up to the consumption."""
+
+    fixed: Decimal = Decimal("0")
+    essential_variable: Decimal = Decimal("0")
+    reducible: Decimal = Decimal("0")
+    cuttable: Decimal = Decimal("0")
+    untyped: Decimal = Decimal("0")
 
 
 class IncomeConsumptionMonth(BaseModel):
@@ -24,6 +35,44 @@ class IncomeConsumptionMonth(BaseModel):
     # Before the first month with data: shown empty, left out of averages.
     before_history: bool = False
     partial: bool = False
+    # The consumption by how flexible it is (ADR 0119); the parts add up to it.
+    by_spending_type: SpendingBreakdown = Field(default_factory=SpendingBreakdown)
+    # Money set aside: into savings accounts, categories that count as saved,
+    # and payments into an asset; net of what came back. Not consumption.
+    saved: Decimal = Decimal("0")
+
+
+class SpendingTypeSummary(BaseModel):
+    """What essential living costs and what could be cut, in the month shown
+    and on average over the closed months before it (the same months as the
+    comparison). ``essential`` is fixed plus essential variable; ``cuttable``
+    is reducible plus cuttable. Shares are of the consumption.
+    ``emergency_months`` is how many months of the average essential cost the
+    money in the liquid accounts covers today."""
+
+    essential: Decimal
+    essential_average: Optional[Decimal] = None
+    essential_share: Optional[Decimal] = None
+    cut_potential: Decimal
+    cut_potential_average: Optional[Decimal] = None
+    cut_potential_share: Optional[Decimal] = None
+    untyped: Decimal
+    untyped_share: Optional[Decimal] = None
+    months: int = 0
+    liquid_balance: Optional[Decimal] = None
+    emergency_months: Optional[Decimal] = None
+
+
+class SavedSummary(BaseModel):
+    """Money set aside in the month shown and on average over the closed
+    months before it, and how much of it came from payments into assets.
+    ``share_of_net`` is the month's saved over its net (what was left)."""
+
+    amount: Decimal
+    average: Optional[Decimal] = None
+    months: int = 0
+    into_assets: Decimal = Decimal("0")
+    share_of_net: Optional[Decimal] = None
 
 
 class SavingsSummary(BaseModel):
@@ -149,7 +198,7 @@ class ConsumptionBridge(BaseModel):
     """What was consumed on the cards and has not left the accounts yet: the
     next bill of each card (``total``). The installments already bought that
     fall on the bills after those (until ``later_until``) are not consumed yet,
-    each counts in its own month (ADR 0122); they are reported apart, outside
+    each counts in its own month (ADR 0125); they are reported apart, outside
     ``total``."""
 
     total: Decimal
@@ -173,7 +222,7 @@ class NewInstallmentPurchase(BaseModel):
 
 class NewInstallments(BaseModel):
     """The purchases in installments made in the month shown: only their
-    installments count in consumption, month by month (ADR 0122); this says
+    installments count in consumption, month by month (ADR 0125); this says
     what they commit for the months after."""
 
     count: int
@@ -196,4 +245,6 @@ class IncomeConsumptionResponse(BaseModel):
     seasonality: Seasonality
     bridge: Optional[ConsumptionBridge] = None
     new_installments: Optional[NewInstallments] = None
+    spending_types: Optional[SpendingTypeSummary] = None
+    saved: Optional[SavedSummary] = None
     unconverted_currencies: list[str] = []

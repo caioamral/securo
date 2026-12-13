@@ -4,7 +4,7 @@ getting better or worse? (ADR 0082)
 The cash plan looks ahead at the money in the accounts, a card purchase
 weighing when its bill is due. This report looks back at consumption: a card
 purchase counts on the day it was made, and a purchase in installments counts
-each installment in its own month (ADR 0122, which replaces ADR 0082's
+each installment in its own month (ADR 0125, which replaces ADR 0082's
 purchase counted whole). The month's new installment purchases are listed
 apart, with what they commit for the months after. Transactions are read as
 in the budget report (``budget_report_service._done``): posted, categorized,
@@ -23,9 +23,11 @@ from typing import Optional
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core.app_clock import app_today
 from app.core.config import get_settings
+from app.models.account import Account
 from app.models.category import Category
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
@@ -40,16 +42,21 @@ from app.schemas.income_consumption import (
     NetTrend,
     NewInstallmentPurchase,
     NewInstallments,
+    SavedSummary,
     SavingsSummary,
     SeasonalMonth,
     Seasonality,
     SeasonalityState,
+    SpendingBreakdown,
+    SpendingTypeSummary,
     TrendDirection,
 )
 from app.services import account_service
-from app.services.budget_report_service import _done, _period
+from app.services._query_filters import without_payload
+from app.services import recurring_detector_service
+from app.services.budget_report_service import _done, _period, _period_col
 from app.services.cash_plan_service import _payee_names, _shown_name, build_cash_plan
-from app.services.cashflow_forecast_service import _LIQUID_ACCOUNT_TYPES
+from app.services.cashflow_forecast_service import _LIQUID_ACCOUNT_TYPES, liquid_and_card_balances
 from app.services.installment_overview_service import (
     _clean_description,
     _first_charge,
@@ -84,6 +91,8 @@ class _Item:
     on_card: bool
     installments: Optional[int] = None
     installment_number: Optional[int] = None
+    # The transaction's own spending type over its category's (ADR 0124).
+    spending_type: Optional[str] = None
 
 
 @dataclass
@@ -143,10 +152,29 @@ async def _items(
             items_of[tx.id].append(len(items))
             number, total = marker
             items.append(
-                _Item(_period(tx), category_id, signed, _clean_description(name), on_card, total, number)
+                _Item(
+                    _period(tx),
+                    category_id,
+                    signed,
+                    _clean_description(name),
+                    on_card,
+                    total,
+                    number,
+                    # Each installment counts in its month, in its own type (ADR 0124).
+                    spending_type=tx.spending_type_override,
+                )
             )
             continue
-        items.append(_Item(_period(tx), category_id, signed, name, on_card))
+        items.append(
+            _Item(
+                _period(tx),
+                category_id,
+                signed,
+                name,
+                on_card,
+                spending_type=tx.spending_type_override,
+            )
+        )
 
     purchases: list[_Purchase] = []
     for group in _group_purchases(installment_rows):
@@ -175,6 +203,103 @@ async def _items(
             )
         )
     return items, purchases
+
+
+# Where spending money sits: what leaves these to a savings account, to a
+# category that counts as saved or into an asset was set aside (ADR 0119).
+_SPENDING_ACCOUNT_TYPES = ("checking", "wallet", "credit_card")
+_TYPES = ("fixed", "essential_variable", "reducible", "cuttable")
+
+
+async def _saved(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    currency: str,
+    start: date,
+    today: date,
+    unconverted: set[str],
+) -> tuple[dict[date, Decimal], dict[date, Decimal]]:
+    """Money set aside per month, and the part of it paid into assets.
+
+    A movement counts on the spending account it left (or came back to): a
+    transfer to a savings account, a part in a transfer-like category that
+    counts as saved, or a payment into an asset (ADR 0090). Out is positive,
+    what came back negative. A movement that is more than one of these counts
+    once; moves between other accounts (to the broker, between savings) are
+    not read, so nothing counts twice."""
+    spending_ids = set(
+        (
+            await session.execute(
+                select(Account.id).where(
+                    Account.workspace_id == workspace_id, Account.type.in_(_SPENDING_ACCOUNT_TYPES)
+                )
+            )
+        ).scalars()
+    )
+    if not spending_ids:
+        return {}, {}
+    base = (
+        Transaction.workspace_id == workspace_id,
+        Transaction.account_id.in_(spending_ids),
+        Transaction.source != "opening_balance",
+        Transaction.status == "posted",
+        Transaction.is_ignored.is_(False),
+        _period_col() >= start,
+        _period_col() <= today,
+    )
+    other = aliased(Transaction)
+    savings_account = aliased(Account)
+    to_savings = (
+        select(Transaction).options(without_payload())
+        .join(
+            other,
+            (other.transfer_pair_id == Transaction.transfer_pair_id) & (other.id != Transaction.id),
+        )
+        .join(savings_account, savings_account.id == other.account_id)
+        .where(*base, Transaction.transfer_pair_id.isnot(None), savings_account.type == "savings")
+    )
+    into_asset = select(Transaction).options(without_payload()).where(*base, Transaction.asset_id.isnot(None))
+    parts = recurring_detector_service.category_parts(workspace_id, pnl=False)
+    saved_categories = (
+        select(Transaction, parts.c.amount).options(without_payload())
+        .join(parts, parts.c.transaction_id == Transaction.id)
+        .join(Category, Category.id == parts.c.category_id)
+        .where(
+            *base,
+            Category.counts_as_saved.is_(True),
+            Category.treat_as_transfer.is_(True),
+            Category.is_ignored.is_(False),
+        )
+    )
+
+    saved: dict[date, Decimal] = defaultdict(Decimal)
+    into_assets: dict[date, Decimal] = defaultdict(Decimal)
+    seen: set[uuid.UUID] = set()
+
+    async def add(tx: Transaction, amount: Optional[Decimal], asset: bool) -> None:
+        value = await recurring_detector_service.amount_in_currency(session, tx, currency, amount)
+        if value is None:
+            unconverted.add(tx.currency)
+            return
+        signed = value if tx.type == "debit" else -value
+        m = _period(tx).replace(day=1)
+        saved[m] += signed
+        if asset:
+            into_assets[m] += signed
+
+    for tx in (await session.execute(into_asset)).scalars().unique():
+        seen.add(tx.id)
+        await add(tx, None, True)
+    for tx in (await session.execute(to_savings)).scalars().unique():
+        if tx.id not in seen:
+            seen.add(tx.id)
+            await add(tx, None, False)
+    for tx, amount in (await session.execute(saved_categories)).all():
+        # A split row gives one part per category; the parts outside a
+        # saved category are not read.
+        if tx.id not in seen:
+            await add(tx, Decimal(str(amount)), False)
+    return saved, into_assets
 
 
 def _month_range(first: date, last: date) -> list[date]:
@@ -227,8 +352,17 @@ async def build_income_consumption(
             return item.signed > 0
         return item.category_id in income_categories
 
+    type_of = {
+        c.id: c.spending_type
+        for c in (
+            await session.execute(
+                select(Category).where(Category.id.in_({i.category_id for i in items} or {uuid.uuid4()}))
+            )
+        ).scalars()
+    }
     income: dict[date, Decimal] = defaultdict(Decimal)
     consumed: dict[date, Decimal] = defaultdict(Decimal)
+    by_type: dict[tuple[date, str], Decimal] = defaultdict(Decimal)
     by_category: dict[tuple[date, uuid.UUID], Decimal] = defaultdict(Decimal)
     counts: dict[tuple[date, uuid.UUID], int] = defaultdict(int)
     shown_items: dict[uuid.UUID, list[_Item]] = defaultdict(list)
@@ -238,13 +372,22 @@ async def build_income_consumption(
             income[m] += item.signed
             continue
         consumed[m] += -item.signed
+        kind = item.spending_type or type_of.get(item.category_id)
+        by_type[(m, kind if kind in _TYPES else "untyped")] += -item.signed
         by_category[(m, item.category_id)] += -item.signed
         if item.signed < 0:
             counts[(m, item.category_id)] += 1
         if m == shown:
             shown_items[item.category_id].append(item)
 
+    saved, into_assets = await _saved(session, workspace_id, currency, start, today, unconverted)
+
     first_month = min((item.on.replace(day=1) for item in items), default=None)
+
+    def breakdown(m: date) -> SpendingBreakdown:
+        return SpendingBreakdown(
+            **{k: by_type.get((m, k), ZERO).quantize(CENT) for k in (*_TYPES, "untyped")}
+        )
 
     def in_history(m: date) -> bool:
         return first_month is not None and first_month <= m <= current
@@ -272,6 +415,8 @@ async def build_income_consumption(
                 net_trend=trend,
                 before_history=not in_history(m),
                 partial=m == current,
+                by_spending_type=breakdown(m),
+                saved=saved.get(m, ZERO).quantize(CENT),
             )
         )
 
@@ -357,6 +502,12 @@ async def build_income_consumption(
             drivers=listed,
         )
 
+    # 3b. Essential living and what could be cut, and what was set aside (ADR 0119).
+    spending_types, saved_summary = await _spending_and_saved(
+        session, workspace_id, currency, today, shown, baseline, consumed, by_type, net,
+        saved, into_assets, in_history(shown), unconverted,
+    )
+
     # 4. Where the net has been going.
     trend: Optional[NetTrend] = None
     if in_history(shown) and in_history(add_months(shown, -1)):
@@ -420,6 +571,8 @@ async def build_income_consumption(
         seasonality=seasonality,
         bridge=bridge,
         new_installments=new_installments,
+        spending_types=spending_types,
+        saved=saved_summary,
         unconverted_currencies=sorted(unconverted),
     )
 
@@ -465,6 +618,75 @@ def _new_installments(
         later=sum((p.later for p in out), ZERO),
         purchases=out,
     )
+async def _spending_and_saved(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    currency: str,
+    today: date,
+    shown: date,
+    baseline: list[date],
+    consumed: dict[date, Decimal],
+    by_type: dict[tuple[date, str], Decimal],
+    net,
+    saved: dict[date, Decimal],
+    into_assets: dict[date, Decimal],
+    shown_in_history: bool,
+    unconverted: set[str],
+) -> tuple[Optional[SpendingTypeSummary], Optional[SavedSummary]]:
+    if not shown_in_history:
+        return None, None
+
+    def kinds(m: date, *names: str) -> Decimal:
+        return sum((by_type.get((m, k), ZERO) for k in names), ZERO)
+
+    def average(of) -> Optional[Decimal]:
+        if not baseline:
+            return None
+        return sum((of(k) for k in baseline), ZERO) / len(baseline)
+
+    essential = ("fixed", "essential_variable")
+    cut = ("reducible", "cuttable")
+    essential_avg = average(lambda k: kinds(k, *essential))
+    cut_avg = average(lambda k: kinds(k, *cut))
+    # The shares read the baseline when there is one, so one odd month does
+    # not swing them; the month alone otherwise.
+    window = baseline or [shown]
+    window_consumed = sum((consumed.get(k, ZERO) for k in window), ZERO)
+    untyped_window = sum((kinds(k, "untyped") for k in window), ZERO)
+
+    liquid: Optional[Decimal] = None
+    months_covered: Optional[Decimal] = None
+    accounts = await account_service.get_accounts(session, workspace_id)
+    if any(a["type"] in _LIQUID_ACCOUNT_TYPES for a in accounts):
+        balance, _, missing = await liquid_and_card_balances(session, accounts, currency, today)
+        unconverted |= missing
+        liquid = balance.quantize(CENT)
+        if essential_avg and essential_avg > 0:
+            months_covered = (max(balance, ZERO) / essential_avg).quantize(Decimal("0.1"))
+
+    types = SpendingTypeSummary(
+        essential=kinds(shown, *essential).quantize(CENT),
+        essential_average=essential_avg.quantize(CENT) if essential_avg is not None else None,
+        essential_share=_ratio(sum((kinds(k, *essential) for k in window), ZERO), window_consumed),
+        cut_potential=kinds(shown, *cut).quantize(CENT),
+        cut_potential_average=cut_avg.quantize(CENT) if cut_avg is not None else None,
+        cut_potential_share=_ratio(sum((kinds(k, *cut) for k in window), ZERO), window_consumed),
+        untyped=kinds(shown, "untyped").quantize(CENT),
+        untyped_share=_ratio(untyped_window, window_consumed),
+        months=len(baseline),
+        liquid_balance=liquid,
+        emergency_months=months_covered,
+    )
+    saved_avg = average(lambda k: saved.get(k, ZERO))
+    left = net(shown)
+    saved_summary = SavedSummary(
+        amount=saved.get(shown, ZERO).quantize(CENT),
+        average=saved_avg.quantize(CENT) if saved_avg is not None else None,
+        months=len(baseline),
+        into_assets=into_assets.get(shown, ZERO).quantize(CENT),
+        share_of_net=_ratio(saved.get(shown, ZERO), left) if left > 0 else None,
+    )
+    return types, saved_summary
 
 
 async def _seasonality(
@@ -561,7 +783,7 @@ async def _bridge(session: AsyncSession, workspace_id: uuid.UUID, today: date) -
             later_until = bill.due_date
     bills = [b for b in next_bill.values() if b.bought > 0]
     # The installments on the later bills are not consumed yet: each counts in
-    # its own month (ADR 0122). They are listed apart, outside the total.
+    # its own month (ADR 0125). They are listed apart, outside the total.
     total = sum((b.bought for b in bills), ZERO)
     if total <= 0 and later <= 0:
         return None

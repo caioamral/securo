@@ -1706,7 +1706,19 @@
     "sideInflow": "受取予定",
     "sideOutflow": "支払予定",
     "receiveFor": "{{category}}：入金予定",
-    "receiveShort": "入金"
+    "receiveShort": "入金",
+    "partCut": "{{amount}} 削減",
+    "cut": {
+      "label": "毎月の支出を減らす",
+      "placeholder": "例：500",
+      "apply": "適用",
+      "clear": "クリア",
+      "hint": "まずやめられるカテゴリーからゼロまで、次に減らせるカテゴリーから半分まで削減します。固定費・必須の支出と予定済みの支払いは削減しません。",
+      "reached": "依頼額 {{asked}} のうち {{reached}} を削減。",
+      "from": "やめられる支出から {{cuttable}}、減らせる支出から {{reducible}}。",
+      "short": "{{short}} 足りません：柔軟な支出にもう余地がありません。",
+      "shortCommitments": "{{short}} 足りません。予定済みの請求を解約しないと届きません：{{list}}。"
+    }
   },
   "goals": {
     "title": "目標",
@@ -2107,7 +2119,9 @@
     "existingBudgetsInflow": "受け取るお金",
     "existingBudgetsOutflow": "支払うお金",
     "existingBudgetsSideHint": "金額はそのままで、その側に移ります。",
-    "separateDirectionsTransferDesc": "この振替カテゴリを予算の「投資」セクションに入れます。投資した額と戻ってきた額にそれぞれ予算を設定し、収入や支出には数えません。"
+    "separateDirectionsTransferDesc": "この振替カテゴリを予算の「投資」セクションに入れます。投資した額と戻ってきた額にそれぞれ予算を設定し、収入や支出には数えません。",
+    "countsAsSaved": "貯蓄として数える",
+    "countsAsSavedDesc": "ここに移したお金は、収入 × 消費の「今月の貯蓄」に数えられます（例：投資、貯金箱）。引き出して戻した分は差し引かれます。"
   },
   "categoryIcons": {
     "house": "家 / 住居",
@@ -5387,6 +5401,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "必須の生活費",
+      "hint": "固定費と必須の支出が月にいくらかかり、口座残高で何か月まかなえるか。",
+      "open": "レポートを開く",
+      "empty": "カテゴリーに支出タイプを設定すると、必須の生活費が表示されます。",
+      "average": "締めた直近{{n}}か月の平均",
+      "thisMonth": "今月これまで",
+      "untyped": "一部の支出にまだタイプがありません。"
     }
   },
   "offline": {
@@ -6051,7 +6074,12 @@
     "colToReceive": "受取予定",
     "aboveExpected": "予定超過",
     "investedTitle": "投資：積立",
-    "redeemedTitle": "投資：払い戻し"
+    "redeemedTitle": "投資：払い戻し",
+    "types": {
+      "title": "支出タイプ別",
+      "group": "支出をタイプ別にまとめる",
+      "ownNote": "今月、独自の種類を持つ取引: {{count}}。ここでは予算と同じく、カテゴリの種類で集計されます。"
+    }
   },
   "incomeConsumption": {
     "intro": "収入の範囲内で暮らせていますか。良くなっていますか、悪くなっていますか。ここではカードでの購入は購入日に、分割払いの購入は毎月1回分ずつ計上されます。",
@@ -6129,6 +6157,19 @@
       "later": "以降の請求の分割払い",
       "laterUntil": "まだ計上されていません: 各回はその月に計上されます({{date}}まで)",
       "open": "Cash で日付を見る →"
+    },
+    "types": {
+      "title": "消費の行き先",
+      "subtitle": "支出ごとの柔軟性別",
+      "essential": "必須の生活費",
+      "cutPotential": "削減の余地",
+      "saved": "今月の貯蓄",
+      "average": "過去{{n}}か月の平均 {{amount}}",
+      "share": "消費の{{percent}}",
+      "savedShare": "残った額の{{percent}}",
+      "intoAssets": "うち資産への払い込み {{amount}}",
+      "emergency": "口座残高で必須生活費の{{months}}倍をまかなえます",
+      "untyped": "消費の{{percent}}が支出タイプ未設定のカテゴリーにあります。"
     },
     "newInstallments": {
       "title": "{{month}}の新しい分割払いの購入",
@@ -6317,6 +6358,11 @@
     "forCategory": "{{name}} の支出タイプ",
     "unclassifiedCount": "未分類: {{count}}",
     "allClassified": "すべてのカテゴリが分類されています。",
-    "notConsumptionNote": "振替、投資、無視するカテゴリは支出ではないため、タイプはありません。"
+    "notConsumptionNote": "振替、投資、無視するカテゴリは支出ではないため、タイプはありません。",
+    "fromCategory": "カテゴリから: {{type}}",
+    "fromCategoryNone": "カテゴリから: 未設定",
+    "fromParts": "各部分のカテゴリから",
+    "transactionHint": "カテゴリから引き継ぎます。固定カテゴリでの修理のように、この取引が例外のときだけ別の種類を選んでください。",
+    "ownBadge": "独自の種類: {{type}}"
   }
 }

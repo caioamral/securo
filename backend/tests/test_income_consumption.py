@@ -68,7 +68,7 @@ async def test_the_savings_rate_and_the_month_against_the_average(session):
 
 @pytest.mark.asyncio
 async def test_a_purchase_in_installments_counts_each_installment_in_its_month(session):
-    """ADR 0122: an installment counts in its own month, not the purchase whole."""
+    """ADR 0125: an installment counts in its own month, not the purchase whole."""
     months = {add_months(NOV, -n): ("10000.00", "6000.00") for n in range(0, 4)}
     user_id, ws, _, card, _, _ = await _salary_and_spending(session, months)
     shopping = _category(user_id, ws, "Shopping")
@@ -112,7 +112,7 @@ async def test_a_purchase_in_installments_counts_each_installment_in_its_month(s
 
 @pytest.mark.asyncio
 async def test_a_category_with_money_in_and_out_apart_never_nets_one_against_the_other(session):
-    """ADR 0107 and 0122: a two-sided category's inflows are income, its outflows consumption."""
+    """ADR 0107 and 0125: a two-sided category's inflows are income, its outflows consumption."""
     months = {NOV: ("10000.00", "6000.00")}
     user_id, ws, checking, _, _, _ = await _salary_and_spending(session, months)
     side_job = _category(user_id, ws, "Side job")
@@ -208,7 +208,7 @@ async def test_the_bridge_reads_what_the_cards_still_owe_from_their_bills(sessio
 
 @pytest.mark.asyncio
 async def test_the_bridge_leaves_the_later_installments_out_of_its_total(session):
-    """ADR 0122: installments on later bills are not consumed yet; listed apart."""
+    """ADR 0125: installments on later bills are not consumed yet; listed apart."""
     months = {NOV: ("10000.00", "6000.00")}
     user_id, ws, _, card, _, _ = await _salary_and_spending(session, months)
     shop = _category(user_id, ws, "Shop")

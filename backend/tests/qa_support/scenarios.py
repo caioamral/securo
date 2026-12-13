@@ -4,7 +4,8 @@
 cards, installments, recurring bills, budgets, goals, an asset). `edge` is a
 small hand-made world aimed at what moves numbers: other currency, transfers,
 refunds, the first and last day of a month, a card bill's closing day, a
-category with money in and out apart.
+category with money in and out apart, money set aside (to savings and back,
+into investments) next to a card bill paid.
 
 Both only write rows; the reads happen in runner.py. Ids are random, so the
 snapshot never keeps them (see runner.normalize).
@@ -94,7 +95,8 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     tx(checking, "2026-03-31", "Mercado fim de março", "180.00", "debit", "groceries")
     tx(checking, "2026-04-01", "Mercado início de abril", "220.50", "debit", "groceries")
     tx(checking, "2026-04-05", "Salário", "5000.00", "credit", "salary")
-    tx(checking, "2026-04-12", "Restaurante", "90.00", "debit", "food")
+    # A type of its own over the category's (ADR 0124): reducible food, this one cuttable.
+    tx(checking, "2026-04-12", "Restaurante", "90.00", "debit", "food", spending_type_override="cuttable")
     tx(checking, "2026-04-13", "Estorno restaurante", "40.00", "credit", "food")
     tx(checking, "2026-04-30", "Aluguel (agendado)", "1800.00", "debit", "housing")
     pair = uuid.uuid4()
@@ -104,6 +106,15 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     loose = uuid.uuid4()
     tx(checking, "2026-04-15", "Transferência sem categoria", "120.00", "debit", source="transfer", transfer_pair_id=loose)
     tx(savings, "2026-04-15", "Transferência sem categoria", "120.00", "credit", source="transfer", transfer_pair_id=loose)
+    # Back from savings (subtracts from what was saved), into investments (counts as
+    # saved, ADR 0119), and a card bill paid (never saved, never consumption).
+    back = uuid.uuid4()
+    tx(savings, "2026-04-22", "Resgate da poupança", "100.00", "debit", "transfers", source="transfer", transfer_pair_id=back)
+    tx(checking, "2026-04-22", "Resgate da poupança", "100.00", "credit", "transfers", source="transfer", transfer_pair_id=back)
+    tx(checking, "2026-04-06", "Aplicação no CDB", "500.00", "debit", "investments")
+    bill = uuid.uuid4()
+    tx(checking, "2026-04-10", "Pagamento da fatura", "225.30", "debit", "transfers", source="transfer", transfer_pair_id=bill)
+    tx(card, "2026-04-10", "Pagamento recebido", "225.30", "credit", "transfers", source="transfer", transfer_pair_id=bill)
     tx(dollars, "2026-04-02", "Assinatura em dólar", "100.00", "debit", "subscriptions", rate="5.10")
     tx(dollars, "2026-04-20", "Freela em dólar", "250.00", "credit", "salary", rate="5.20")
     # Money put into an investment and a consortium's installment linked to its
@@ -125,7 +136,7 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     abroad = tx(card, "2026-04-18", "Compra no exterior", "20.00", "debit", "shopping", rate="5.52",
                 source="sync", amount_account=Decimal("110.40"), amount_account_source="bank")
     abroad.currency = "USD"
-    # A purchase in six installments made in April (ADR 0122): one installment counts
+    # A purchase in six installments made in April (ADR 0125): one installment counts
     # in April, the rest in the months after, listed apart as the month's new purchase.
     tx(card, "2026-04-08", "Geladeira 01/06", "300.00", "debit", "shopping",
        installment_number=1, total_installments=6, installment_purchase_date=date(2026, 4, 8))

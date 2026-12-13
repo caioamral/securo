@@ -149,6 +149,55 @@ async def test_free_to_spend_tool_reports_the_income_not_counted(session, ctx):
 
 
 @pytest.mark.asyncio
+async def test_income_consumption_tells_the_spending_types_and_what_was_saved(
+    session, ctx, test_user, test_workspace, test_account
+):
+    """ADR 0119: the tool returns each month by spending type, the essential
+    cost and the cut potential, and what was set aside."""
+    from datetime import datetime, timezone
+    from decimal import Decimal
+
+    from app.core.app_clock import app_today
+    from app.models.category import Category
+    from app.models.transaction import Transaction
+    from app.services.loan_schedule import add_months
+
+    def cat(name, **kw):
+        return Category(id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name=name, **kw)
+
+    salary, rent, games = cat("Salário"), cat("Aluguel", spending_type="fixed"), cat("Jogos", spending_type="cuttable")
+    invest = cat("Investimentos", treat_as_transfer=True, counts_as_saved=True)
+    session.add_all([salary, rent, games, invest])
+    shown = add_months(app_today().replace(day=1), -1)
+
+    def tx(category, amount, day, kind="debit"):
+        on = shown.replace(day=day)
+        return Transaction(
+            id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, account_id=test_account.id,
+            category_id=category.id, description=category.name.upper(), amount=Decimal(amount),
+            amount_primary=Decimal(amount), currency="BRL", date=on, effective_date=on, type=kind,
+            source="sync", status="posted", created_at=datetime.now(timezone.utc),
+        )
+
+    session.add_all([
+        tx(salary, "8000.00", 5, "credit"), tx(rent, "2500.00", 6), tx(games, "200.00", 7), tx(invest, "1000.00", 8),
+    ])
+    await session.commit()
+
+    result = await REGISTRY["get_income_consumption"].handler(session=session, ctx=ctx)
+
+    month = next(m for m in result["months"] if m["month"] == shown.isoformat())
+    assert Decimal(str(month["by_spending_type"]["fixed"])) == Decimal("2500.00")
+    assert Decimal(str(month["by_spending_type"]["cuttable"])) == Decimal("200.00")
+    assert Decimal(str(month["saved"])) == Decimal("1000.00")
+    assert Decimal(str(result["spending_types"]["essential"])) == Decimal("2500.00")
+    assert Decimal(str(result["spending_types"]["cut_potential"])) == Decimal("200.00")
+    assert Decimal(str(result["saved"]["amount"])) == Decimal("1000.00")
+    description = REGISTRY["get_income_consumption"].description
+    assert "by_spending_type" in description and "emergency_months" in description
+
+
+@pytest.mark.asyncio
 async def test_free_to_spend_tells_spending_from_what_went_into_assets(session, ctx):
     result = await REGISTRY["get_free_to_spend"].handler(session=session, ctx=ctx)
     assert "spent_so_far" in result and "committed_so_far" in result
@@ -157,8 +206,42 @@ async def test_free_to_spend_tells_spending_from_what_went_into_assets(session, 
 
 @pytest.mark.asyncio
 async def test_income_consumption_tool_lists_the_months_new_installment_purchases(session, ctx):
-    """ADR 0122: installments month by month, the month's new purchases apart."""
+    """ADR 0125: installments month by month, the month's new purchases apart."""
     result = await REGISTRY["get_income_consumption"].handler(session=session, ctx=ctx)
     assert "new_installments" in result
     description = REGISTRY["get_income_consumption"].description
     assert "new_installments" in description and "one installment in each month" in description
+
+
+@pytest.mark.asyncio
+async def test_budget_tools_tell_the_spending_types_and_take_a_cut(session, ctx, test_user, test_workspace, test_account):
+    """ADR 0123: the report carries subtotals by type and the suggestions take `cut`."""
+    from datetime import datetime, timezone
+    from decimal import Decimal
+
+    from app.core.app_clock import app_today
+    from app.models.category import Category
+    from app.models.transaction import Transaction
+    from app.services.loan_schedule import add_months
+
+    games = Category(id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Jogos", spending_type="cuttable")
+    session.add(games)
+    this_month = app_today().replace(day=1)
+    for back in (1, 2, 3):
+        on = add_months(this_month, -back).replace(day=10)
+        session.add(Transaction(
+            id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, account_id=test_account.id,
+            category_id=games.id, description="GAME", amount=Decimal("90.00"), amount_primary=Decimal("90.00"),
+            currency="BRL", date=on, effective_date=on, type="debit", source="sync", status="posted",
+            created_at=datetime.now(timezone.utc),
+        ))
+    await session.commit()
+
+    report = await REGISTRY["get_budget_report"].handler(session=session, ctx=ctx, month=add_months(this_month, -1).isoformat())
+    assert report["months"][0]["by_spending_type"][0]["spending_type"] == "cuttable"
+    suggestions = await REGISTRY["get_budget_suggestions"].handler(session=session, ctx=ctx, cut=50)
+    games_row = next(s for s in suggestions["suggestions"] if s["category_name"] == "Jogos")
+    assert Decimal(str(games_row["cut_amount"])) == Decimal("50.00")
+    assert Decimal(str(suggestions["cut"]["reached"])) == Decimal("50.00")
+    assert "cut" in REGISTRY["get_budget_suggestions"].parameters["properties"]
+    assert "by_spending_type" in REGISTRY["get_budget_report"].description

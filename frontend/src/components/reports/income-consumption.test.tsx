@@ -100,7 +100,7 @@ describe('IncomeConsumptionView', () => {
     expect(screen.getByTestId('trend-headline')).toHaveTextContent(
       t('incomeConsumption.trend.falling', { n: 3, from: '$4,300.00', start: 'August', now: '$1,500.00', month: 'November' }),
     )
-    // The bridge's total leaves out the installments on the later bills (ADR 0122).
+    // The bridge's total leaves out the installments on the later bills (ADR 0125).
     expect(screen.getAllByText('$4,120.00').length).toBeGreaterThan(0)
     const fresh = screen.getByTestId('income-consumption-new-installments')
     expect(fresh).toHaveTextContent('$20,000.00')

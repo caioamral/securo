@@ -7,6 +7,7 @@ what the screen shows (ADR 0081, 0082, 0085, 0086, 0102, 0105, 0107).
 """
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from fastapi.encoders import jsonable_encoder
@@ -42,7 +43,12 @@ def _out(value: Any) -> dict[str, Any]:
     name="get_budget_report",
     description=(
         "The Budget vs. actual screen: for each category its budget, what was done (accounts and card apart), "
-        "the usual amount from earlier closed months and how it was paid lately. Use `months` for a longer "
+        "the usual amount from earlier closed months and how it was paid lately. Each spending line carries its "
+        "category's `spending_type` (fixed, essential_variable, reducible, cuttable) and each month "
+        "`by_spending_type`: budget, actual in the budgeted categories and unbudgeted spending per type, which "
+        "add up to the month's outflow totals. They follow the category, as the budget does; "
+        "`own_spending_types` counts the month's spending with a type of its own, which they do not read. "
+        "Use `months` for a longer "
         "window ending in `month`. For one category's detail use get_budget_category_detail."
     ),
     parameters={
@@ -116,11 +122,20 @@ async def get_budget_category_detail(
     description=(
         "Income against consumption: the savings rate, the month against the average, the net's trend, the "
         "months that weigh most, and the card bills still to pay from what was consumed. A purchase in "
-        "installments counts one installment in each month; `new_installments` lists the month's new "
-        "installment purchases with what they commit whole and what is left for the months after. A category "
-        "that keeps money in and out apart counts its inflows as income and its outflows as consumption. "
-        "`bridge.total` is the next bills only; `bridge.later_installments` (not consumed yet) is apart. "
-        "Default month is the last closed one."
+        "installments counts one installment in each month, in that installment's spending type; "
+        "`new_installments` lists the month's new installment purchases with what they commit whole and what "
+        "is left for the months after. A category that keeps money in and out apart counts its inflows as "
+        "income and its outflows as consumption. `bridge.total` is the next bills only; "
+        "`bridge.later_installments` (not consumed yet) is apart. Each month splits "
+        "its consumption by spending type, a transaction's own type over its category's "
+        "(`by_spending_type`: fixed, essential_variable, "
+        "reducible, cuttable, untyped; they add up to the consumption) and says what was set aside "
+        "(`saved`: into savings accounts, categories that count as saved and payments into assets, net of "
+        "what came back; not consumption). `spending_types` gives the essential cost of living (fixed plus "
+        "essential variable), the cut potential (reducible plus cuttable), their averages over the closed "
+        "months before, the untyped share, and `emergency_months`: how many months of the average essential "
+        "cost the liquid accounts cover today. `saved` sums what was set aside. Default month is the last "
+        "closed one."
     ),
     parameters={"type": "object", "properties": {"month": _MONTH}, "additionalProperties": False},
     tags=["read", "reports"],
@@ -228,20 +243,33 @@ async def get_card_recurring(*, session: AsyncSession, ctx: CallContext) -> dict
     description=(
         "Suggested budget amounts per category: the average of recent months plus the installments due in the "
         "month, the registered recurring transactions and the card subscriptions found by the detection. Each "
-        "suggestion says how much of it is installments, recurring and subscriptions, and what stays as average."
+        "suggestion says how much of it is installments, recurring and subscriptions, and what stays as average, "
+        "and carries its category's `spending_type`. For a tighter budget pass `cut`, the amount to spend less a "
+        "month: it comes out of the averages of the cuttable categories first (down to zero), then of the "
+        "reducible ones (down to half); fixed, essential variable and untyped categories and the charges already "
+        "scheduled are never cut, and categories that already have a budget are left as they are. Each suggestion "
+        "then shows its `cut_amount`, and `cut` says what was reached, from which level, what is `short`, and the "
+        "flexible categories whose scheduled charges (`commitments`) only cancelling would save."
     ),
     parameters={
         "type": "object",
-        "properties": {"month": _MONTH, "months": {"type": "integer", "minimum": 1, "maximum": 24, "default": 3}},
+        "properties": {
+            "month": _MONTH,
+            "months": {"type": "integer", "minimum": 1, "maximum": 24, "default": 3},
+            "cut": {"type": "number", "exclusiveMinimum": 0, "description": "Spend this much less a month, in the workspace's currency"},
+        },
         "additionalProperties": False,
     },
     tags=["read", "budgets"],
 )
 async def get_budget_suggestions(
-    *, session: AsyncSession, ctx: CallContext, month: str | None = None, months: int = 3
+    *, session: AsyncSession, ctx: CallContext, month: str | None = None, months: int = 3, cut: float | None = None
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
-    rep = await budget_service.get_budget_suggestions(session, ws_id, ctx.user_id, parse_date(month), int(months))
+    rep = await budget_service.get_budget_suggestions(
+        session, ws_id, ctx.user_id, parse_date(month), int(months),
+        Decimal(str(cut)).quantize(Decimal("0.01")) if cut else None,
+    )
     return _out(rep)
 
 

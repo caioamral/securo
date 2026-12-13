@@ -1742,8 +1742,9 @@ export const budgets = {
     const { data } = await api.get('/budgets/comparison', { params: { month } })
     return normalizeBudgetComparisonRows(data)
   },
-  suggestions: async (month: string, months: number): Promise<BudgetSuggestionResponse> => {
-    const { data } = await api.get('/budgets/suggestions', { params: { month, months } })
+  /** `cut`: spend this much less a month, from the most flexible spending first (ADR 0123). */
+  suggestions: async (month: string, months: number, cut?: number | null): Promise<BudgetSuggestionResponse> => {
+    const { data } = await api.get('/budgets/suggestions', { params: { month, months, ...(cut ? { cut } : {}) } })
     return data
   },
   createBatch: async (payload: {

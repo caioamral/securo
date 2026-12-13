@@ -1708,7 +1708,19 @@
     "sideInflow": "te ontvangen",
     "sideOutflow": "te betalen",
     "receiveFor": "{{category}}: verwachte inkomst",
-    "receiveShort": "In"
+    "receiveShort": "In",
+    "partCut": "{{amount}} bezuinigd",
+    "cut": {
+      "label": "Per maand minder uitgeven",
+      "placeholder": "bijv. 500",
+      "apply": "Toepassen",
+      "clear": "Wissen",
+      "hint": "Eerst uit schrapbare categorieën, tot nul, dan uit beperkbare, tot de helft. Vaste en noodzakelijke uitgaven en wat al gepland is worden niet verlaagd.",
+      "reached": "Bezuiniging van {{reached}} van de gevraagde {{asked}}.",
+      "from": "{{cuttable}} uit schrapbaar, {{reducible}} uit beperkbaar.",
+      "short": "Er ontbreekt {{short}}: de flexibele uitgaven hebben geen ruimte meer.",
+      "shortCommitments": "Er ontbreekt {{short}}. Alleen geplande afschrijvingen opzeggen zou volstaan: {{list}}."
+    }
   },
   "goals": {
     "title": "Doelen",
@@ -2109,7 +2121,9 @@
     "existingBudgetsInflow": "te ontvangen",
     "existingBudgetsOutflow": "te betalen",
     "existingBudgetsSideHint": "Ze houden hun bedragen en gaan naar die kant.",
-    "separateDirectionsTransferDesc": "Neemt deze overboekingscategorie op in het budget, in de sectie Beleggingen: wat je inlegt en wat terugkomt krijgen elk een eigen budget, zonder als inkomen of uitgave te tellen."
+    "separateDirectionsTransferDesc": "Neemt deze overboekingscategorie op in het budget, in de sectie Beleggingen: wat je inlegt en wat terugkomt krijgen elk een eigen budget, zonder als inkomen of uitgave te tellen.",
+    "countsAsSaved": "Telt als gespaard",
+    "countsAsSavedDesc": "Geld dat hierheen gaat telt mee in 'Gespaard deze maand' bij Inkomen × Consumptie (bijv. beleggingen, spaarpot). Opnames terug worden afgetrokken."
   },
   "categoryIcons": {
     "house": "Woning / Huisvesting",
@@ -5389,6 +5403,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Essentiële kosten van levensonderhoud",
+      "hint": "Wat vaste en noodzakelijke uitgaven per maand kosten, en hoeveel maanden het saldo dekt.",
+      "open": "Rapport openen",
+      "empty": "Deel je categorieën in naar uitgaventype om te zien wat het essentiële leven kost.",
+      "average": "gemiddelde van de laatste {{n}} afgesloten maanden",
+      "thisMonth": "deze maand tot nu toe",
+      "untyped": "Een deel van de uitgaven heeft nog geen type."
     }
   },
   "offline": {
@@ -6053,7 +6076,12 @@
     "colToReceive": "Nog te ontvangen",
     "aboveExpected": "boven verwacht",
     "investedTitle": "Beleggingen: ingelegd",
-    "redeemedTitle": "Beleggingen: terug"
+    "redeemedTitle": "Beleggingen: terug",
+    "types": {
+      "title": "Per uitgaventype",
+      "group": "Uitgaven per type groeperen",
+      "ownNote": "Transacties met een eigen type deze maand: {{count}}. Hier tellen ze volgens het type van hun categorie, zoals het budget."
+    }
   },
   "incomeConsumption": {
     "intro": "Leef je binnen wat je verdient, en wordt het beter of slechter? Hier telt een kaartaankoop op de dag dat hij is gedaan, en een aankoop in termijnen telt één termijn per maand.",
@@ -6131,6 +6159,19 @@
       "later": "Termijnen op de latere afschriften",
       "laterUntil": "nog niet geteld: elke telt in zijn eigen maand, tot {{date}}",
       "open": "Bekijk de datums in Cash →"
+    },
+    "types": {
+      "title": "Waar de consumptie heen gaat",
+      "subtitle": "naar hoe flexibel elke uitgave is",
+      "essential": "Essentiële kosten van levensonderhoud",
+      "cutPotential": "Besparingspotentieel",
+      "saved": "Gespaard deze maand",
+      "average": "gemiddeld {{amount}} over de laatste {{n}} maanden",
+      "share": "{{percent}} van de consumptie",
+      "savedShare": "{{percent}} van wat overbleef",
+      "intoAssets": "inclusief {{amount}} ingelegd in bezittingen",
+      "emergency": "Het saldo op de rekeningen dekt {{months}}× de essentiële kosten",
+      "untyped": "{{percent}} van de consumptie staat in categorieën zonder uitgaventype."
     },
     "newInstallments": {
       "title": "Nieuwe aankopen in termijnen in {{month}}",
@@ -6319,6 +6360,11 @@
     "forCategory": "Uitgaventype van {{name}}",
     "unclassifiedCount": "Nog niet ingedeeld: {{count}}",
     "allClassified": "Alle categorieën zijn ingedeeld.",
-    "notConsumptionNote": "Overboekingen, beleggingen en genegeerde categorieën zijn geen uitgaven en krijgen dus geen type."
+    "notConsumptionNote": "Overboekingen, beleggingen en genegeerde categorieën zijn geen uitgaven en krijgen dus geen type.",
+    "fromCategory": "Van de categorie: {{type}}",
+    "fromCategoryNone": "Van de categorie: niet ingesteld",
+    "fromParts": "Van de categorie van elk deel",
+    "transactionHint": "Komt van de categorie. Kies alleen een ander als deze transactie een uitzondering is, zoals een reparatie in een vaste categorie.",
+    "ownBadge": "Eigen type: {{type}}"
   }
 }

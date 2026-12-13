@@ -329,6 +329,8 @@ export interface Category {
   separate_directions?: boolean
   /** How flexible the spending under it is (ADR 0119); null when not classified. */
   spending_type?: SpendingType | null
+  /** Outflows here count as money set aside (only read with treat_as_transfer). */
+  counts_as_saved?: boolean
 }
 
 /** From the most rigid to the freest (ADR 0119). */
@@ -622,6 +624,8 @@ export interface Transaction {
   // Optional period-attribution override. The bank-provided `date` remains
   // unchanged; null restores automatic cash/accrual bucketing.
   reporting_date_override: string | null
+  /** Its own spending type over its category's (ADR 0124); null takes the category's. */
+  spending_type_override?: SpendingType | null
   // The date the paginated list filtered and ordered this row by (#1386):
   // the override, a manual bill date or, in accrual mode, a card's bill due
   // date. Absent outside the list.
@@ -2026,6 +2030,9 @@ export interface BudgetSuggestion {
   subscriptions_amount: string
   subscriptions_count: number
   has_subscription_history: boolean
+  /** How flexible the category's spending is, and what a tighter suggestion took from its average (ADR 0123). */
+  spending_type?: SpendingType | null
+  cut_amount?: string
 }
 
 export interface BudgetSuggestionResponse {
@@ -2033,6 +2040,18 @@ export interface BudgetSuggestionResponse {
   months_requested: number
   months_analyzed: number
   suggestions: BudgetSuggestion[]
+  /** Present when a cut was asked (ADR 0123). */
+  cut?: BudgetCut | null
+}
+
+export interface BudgetCut {
+  asked: string
+  reached: string
+  from_cuttable: string
+  from_reducible: string
+  short: string
+  /** Flexible categories with charges already scheduled, which only cancelling would save. */
+  commitments: { category_id: string; category_name: string; spending_type: SpendingType; amount: string }[]
 }
 
 export interface Asset {
@@ -3630,6 +3649,16 @@ export interface BudgetReportLine {
   separate_directions?: boolean
   /** Money invested or back from investments, a section of its own (ADR 0107). */
   investment?: boolean
+  /** How flexible the category's spending is (ADR 0119); only on spending lines. */
+  spending_type?: SpendingType | null
+}
+
+/** The month's spending lines of one type (ADR 0123). */
+export interface BudgetTypeSubtotal {
+  spending_type: SpendingType | 'untyped'
+  planned: string
+  actual: string
+  unbudgeted: string
 }
 
 export interface BudgetReportMonth {
@@ -3641,6 +3670,10 @@ export interface BudgetReportMonth {
   actual_outflow: string
   unbudgeted_outflow: string
   lines: BudgetReportLine[]
+  /** The spending by type, rigid to free, then untyped (ADR 0123). */
+  by_spending_type?: BudgetTypeSubtotal[]
+  /** Spending with a type of its own, which the subtotals do not read (ADR 0124). */
+  own_spending_types?: number
 }
 
 export interface BudgetPaymentMix {
@@ -3736,6 +3769,34 @@ export interface IncomeConsumptionMonth {
   net_trend: string | null
   before_history: boolean
   partial: boolean
+  /** The consumption by spending type (ADR 0119); the parts add up to it. */
+  by_spending_type?: IncomeConsumptionBreakdown
+  /** Money set aside: savings accounts, categories that count as saved, assets. */
+  saved?: string
+}
+
+export type IncomeConsumptionBreakdown = Record<SpendingType | 'untyped', string>
+
+export interface IncomeConsumptionSpendingTypes {
+  essential: string
+  essential_average: string | null
+  essential_share: string | null
+  cut_potential: string
+  cut_potential_average: string | null
+  cut_potential_share: string | null
+  untyped: string
+  untyped_share: string | null
+  months: number
+  liquid_balance: string | null
+  emergency_months: string | null
+}
+
+export interface IncomeConsumptionSaved {
+  amount: string
+  average: string | null
+  months: number
+  into_assets: string
+  share_of_net: string | null
 }
 
 export interface IncomeConsumptionDriver {
@@ -3756,7 +3817,7 @@ export interface IncomeConsumptionDriver {
   } | null
 }
 
-/** A purchase in installments made in the month shown (ADR 0122). */
+/** A purchase in installments made in the month shown (ADR 0125). */
 export interface IncomeConsumptionNewPurchase {
   name: string
   date: string
@@ -3834,6 +3895,9 @@ export interface IncomeConsumption {
     purchases: IncomeConsumptionNewPurchase[]
   } | null
   unconverted_currencies: string[]
+  /** Essential cost and what could be cut (ADR 0119); null with no history. */
+  spending_types?: IncomeConsumptionSpendingTypes | null
+  saved?: IncomeConsumptionSaved | null
 }
 
 /** Closing a month (ADR 0086): how it went, what changed, the next month's budget. */

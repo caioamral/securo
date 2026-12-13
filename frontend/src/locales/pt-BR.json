@@ -1712,7 +1712,19 @@
     "sideInflow": "a receber",
     "sideOutflow": "a pagar",
     "receiveFor": "{{category}}: previsto para entrar",
-    "receiveShort": "Entra"
+    "receiveShort": "Entra",
+    "partCut": "{{amount}} de corte",
+    "cut": {
+      "label": "Gastar menos por mês",
+      "placeholder": "ex.: 500",
+      "apply": "Aplicar",
+      "clear": "Limpar",
+      "hint": "Sai primeiro das categorias cortáveis, até zerar, depois das reduzíveis, até a metade. Gastos fixos e essenciais e o que já está agendado não são cortados.",
+      "reached": "Corte de {{reached}} dos {{asked}} pedidos.",
+      "from": "{{cuttable}} do cortável, {{reducible}} do reduzível.",
+      "short": "Faltam {{short}}: os gastos flexíveis não têm mais de onde cortar.",
+      "shortCommitments": "Faltam {{short}}. Só cancelando cobranças agendadas daria para chegar lá: {{list}}."
+    }
   },
   "goals": {
     "title": "Metas",
@@ -2113,7 +2125,9 @@
     "existingBudgetsInflow": "a receber",
     "existingBudgetsOutflow": "a pagar",
     "existingBudgetsSideHint": "Elas mantêm os valores e passam para esse lado.",
-    "separateDirectionsTransferDesc": "Coloca esta categoria de transferência no orçamento, na seção de Investimentos: o que você aplica e o que resgata têm cada um sua previsão, sem contar como renda nem como gasto."
+    "separateDirectionsTransferDesc": "Coloca esta categoria de transferência no orçamento, na seção de Investimentos: o que você aplica e o que resgata têm cada um sua previsão, sem contar como renda nem como gasto.",
+    "countsAsSaved": "Conta como guardado",
+    "countsAsSavedDesc": "O dinheiro movido para cá entra em \"Guardado no mês\" no Renda × Consumo (ex.: investimentos, caixinha). Resgates de volta subtraem."
   },
   "categoryIcons": {
     "house": "Casa / Moradia",
@@ -5402,6 +5416,15 @@
       "expenses": "Despesas",
       "netWorth": "O patrimônio foi de {{from}} para {{to}}.",
       "topSpend": "Para onde foi o dinheiro deste mês"
+    },
+    "essentialCost": {
+      "title": "Custo de vida essencial",
+      "hint": "Quanto custam por mês os gastos fixos e essenciais, e quantos meses o saldo em conta cobre.",
+      "open": "Abrir relatório",
+      "empty": "Classifique as categorias por tipo de gasto para ver quanto custa a vida essencial.",
+      "average": "média dos últimos {{n}} meses fechados",
+      "thisMonth": "neste mês até agora",
+      "untyped": "Parte dos gastos ainda está sem tipo."
     }
   },
   "offline": {
@@ -6077,7 +6100,12 @@
     "colToReceive": "A receber",
     "aboveExpected": "acima do previsto",
     "investedTitle": "Investimentos: aplicações",
-    "redeemedTitle": "Investimentos: resgates"
+    "redeemedTitle": "Investimentos: resgates",
+    "types": {
+      "title": "Por tipo de gasto",
+      "group": "Agrupar gastos por tipo",
+      "ownNote": "Transações com tipo próprio neste mês: {{count}}. Aqui elas contam pelo tipo da categoria, como o orçamento."
+    }
   },
   "incomeConsumption": {
     "intro": "Você está vivendo dentro do que ganha, e isso está melhorando ou piorando? Aqui uma compra no cartão conta no dia em que foi feita, e uma compra parcelada conta uma parcela por mês.",
@@ -6155,6 +6183,19 @@
       "later": "Parcelas nas faturas seguintes",
       "laterUntil": "ainda não contadas: cada uma conta no seu mês, até {{date}}",
       "open": "Ver as datas no Caixa →"
+    },
+    "types": {
+      "title": "Para onde vai o consumo",
+      "subtitle": "pela flexibilidade de cada gasto",
+      "essential": "Custo de vida essencial",
+      "cutPotential": "Potencial de corte",
+      "saved": "Guardado no mês",
+      "average": "{{amount}} em média nos últimos {{n}} meses",
+      "share": "{{percent}} do consumo",
+      "savedShare": "{{percent}} do que sobrou",
+      "intoAssets": "inclui {{amount}} de aportes em ativos",
+      "emergency": "O saldo em conta cobre {{months}}× o custo essencial",
+      "untyped": "{{percent}} do consumo está em categorias sem tipo de gasto."
     },
     "newInstallments": {
       "title": "Novas compras parceladas em {{month}}",
@@ -6343,6 +6384,11 @@
     "forCategory": "Tipo de gasto de {{name}}",
     "unclassifiedCount": "Ainda sem tipo: {{count}}",
     "allClassified": "Todas as categorias estão classificadas.",
-    "notConsumptionNote": "Transferências, investimentos e categorias ignoradas não são gasto, então ficam sem tipo."
+    "notConsumptionNote": "Transferências, investimentos e categorias ignoradas não são gasto, então ficam sem tipo.",
+    "fromCategory": "Da categoria: {{type}}",
+    "fromCategoryNone": "Da categoria: sem tipo",
+    "fromParts": "Da categoria de cada parte",
+    "transactionHint": "Vem da categoria. Escolha outro só quando esta transação for uma exceção, como um conserto numa categoria fixa.",
+    "ownBadge": "Tipo próprio: {{type}}"
   }
 }

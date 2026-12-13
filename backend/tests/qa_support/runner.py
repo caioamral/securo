@@ -32,6 +32,8 @@ READS: list[tuple[str, str, dict]] = [
     ("budgets.rollover", "/api/budgets/rollover-summary", {"month": MONTH}),
     ("budgets.comparison", "/api/budgets/comparison", {"month": MONTH}),
     ("budgets.suggestions", "/api/budgets/suggestions", {"month": MONTH}),
+    # A tighter suggestion (ADR 0123): the cut from the cuttable, then the reducible categories.
+    ("budgets.suggestions.cut", "/api/budgets/suggestions", {"month": MONTH, "cut": "300"}),
     ("goals", "/api/goals", {}),
     ("assets", "/api/assets", {}),
     ("recurring", "/api/recurring-transactions", {}),

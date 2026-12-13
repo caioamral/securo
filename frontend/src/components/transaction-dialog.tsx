@@ -63,7 +63,8 @@ import {
   isManualInstallmentSeriesRow,
 } from '@/lib/installment-series'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
-import type { Account, Transaction, RecurringTransaction, TransactionSplitsInput, TransactionEditPayload, InstallmentSeriesInput, TransactionApplyScope, CategoryGroup, Category, CategoryLineShareType, Rule, RuleCondition, RuleConditionNode, Payee } from '@/types'
+import { SPENDING_TYPES, SPENDING_TYPE_KEY, takesSpendingType } from '@/lib/spending-types'
+import type { Account, Transaction, RecurringTransaction, TransactionSplitsInput, TransactionEditPayload, InstallmentSeriesInput, TransactionApplyScope, CategoryGroup, Category, CategoryLineShareType, SpendingType, Rule, RuleCondition, RuleConditionNode, Payee } from '@/types'
 import { TransactionCategoryLinesSection } from '@/components/transaction-category-lines-section'
 import {
   buildLinesPayload,
@@ -734,6 +735,9 @@ function TransactionForm({
   const [reportingDateOverride, setReportingDateOverride] = useState(
     seed?.reporting_date_override ?? '',
   )
+  // Its own spending type over its category's (ADR 0124). Empty = the category's.
+  const initialSpendingType = seed?.spending_type_override ?? ''
+  const [spendingTypeOverride, setSpendingTypeOverride] = useState<SpendingType | ''>(initialSpendingType)
   const [convertedAmount, setConvertedAmount] = useState(
     seed?.amount_primary != null ? formatAmountInput(seed.amount_primary, displayLocale, 8) : ''
   )
@@ -1023,6 +1027,21 @@ function TransactionForm({
     enabled: !!transaction && !!onCreateRule,
   })
   const displayCategories = allCategoriesList ?? categories
+  // Only spending takes a type: hidden on money in, ignored rows, transfers
+  // and categories that are not consumption.
+  const chosenCategory = displayCategories.find((c) => c.id === categoryId)
+  const showSpendingType =
+    type === 'debit' &&
+    !isIgnored &&
+    !transaction?.transfer_pair_id &&
+    (lineRows != null || !chosenCategory || takesSpendingType(chosenCategory))
+  const inheritedSpendingType = lineRows
+    ? t('spendingType.fromParts')
+    : chosenCategory?.spending_type
+      ? t('spendingType.fromCategory', {
+          type: t(`spendingType.${SPENDING_TYPE_KEY[chosenCategory.spending_type]}`),
+        })
+      : t('spendingType.fromCategoryNone')
   const displayCategoryGroups = allCategoryGroupsList ?? categoryGroups
 
   // Counterpart leg of a transfer. Fetched lazily so only transfer dialogs
@@ -1343,6 +1362,12 @@ function TransactionForm({
         // Credit-card bill assignment and general period attribution are
         // distinct controls. Synchronized non-card rows can move between
         // report periods without changing their immutable bank date.
+        // Sent only when it changed, so an edit to every installment does not
+        // copy this row's type over the others'.
+        const spendingTypePayload: Pick<TransactionEditPayload, 'spending_type_override'> =
+          spendingTypeOverride !== initialSpendingType
+            ? { spending_type_override: spendingTypeOverride || null }
+            : {}
         const overridePayload: Partial<Transaction> = isCreditCardSelected
           ? { effective_bill_date: effectiveBillDate || null }
           : showReportingDateOverride
@@ -1404,6 +1429,7 @@ function TransactionForm({
               is_ignored: isIgnored,
               ...pnlExclusionPayload,
               ...overridePayload,
+              ...spendingTypePayload,
               ...splitsPayload,
               ...paybackPayload,
               ...categoryLinesPayload,
@@ -1425,6 +1451,7 @@ function TransactionForm({
               status,
               ...fxFields,
               ...overridePayload,
+              ...spendingTypePayload,
               ...splitsPayload,
               ...paybackPayload,
               ...categoryLinesPayload,
@@ -1825,6 +1852,25 @@ function TransactionForm({
           <p className="text-xs text-muted-foreground">
             {t('transactions.reportingDateHint')}
           </p>
+        </div>
+      )}
+      {showSpendingType && (
+        <div className="space-y-2">
+          <Label htmlFor={`${id}-spending-type`}>{t('spendingType.label')}</Label>
+          <select
+            id={`${id}-spending-type`}
+            data-testid="transaction-spending-type"
+            className="w-full border border-border rounded-md px-3 py-2 text-sm bg-card h-9 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-ring/30 focus-visible:ring-[2px]"
+            value={spendingTypeOverride}
+            onChange={(e) => setSpendingTypeOverride(e.target.value as SpendingType | '')}
+            disabled={!canWrite}
+          >
+            <option value="">{inheritedSpendingType}</option>
+            {SPENDING_TYPES.map((kind) => (
+              <option key={kind} value={kind}>{t(`spendingType.${SPENDING_TYPE_KEY[kind]}`)}</option>
+            ))}
+          </select>
+          <p className="text-xs text-muted-foreground">{t('spendingType.transactionHint')}</p>
         </div>
       )}
       {showConversion && (

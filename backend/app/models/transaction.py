@@ -142,6 +142,10 @@ class Transaction(Base):
     # `date` remains immutable bank truth; this field only affects reporting
     # bucketing and is deliberately ignored by sync, balances, matching, and FX.
     reporting_date_override: Mapped[Optional[_date]] = mapped_column(Date, nullable=True)
+    # The person's own spending type for this one transaction (ADR 0124),
+    # over its category's (ADR 0119). Null takes the category's. Only
+    # Income x Consumption reads it; sync and rules never set it.
+    spending_type_override: Mapped[Optional[str]] = mapped_column(String(24), nullable=True)
     type: Mapped[str] = mapped_column(String(10))  # debit, credit
     source: Mapped[str] = mapped_column(String(20))  # sync, ofx, csv, manual
     status: Mapped[str] = mapped_column(String(10), default="posted")  # posted, pending

@@ -10,7 +10,8 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { recurring as recurringApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
 import { cn, upperFirst } from '@/lib/utils'
-import type { IncomeConsumption, IncomeConsumptionDriver, IncomeConsumptionMonth } from '@/types'
+import { SPENDING_TYPES, SPENDING_TYPE_COLOR, SPENDING_TYPE_KEY } from '@/lib/spending-types'
+import type { IncomeConsumption, IncomeConsumptionDriver, IncomeConsumptionMonth, SpendingType } from '@/types'
 import { LoadingRegion, SkeletonReport } from '@/components/loading-skeleton'
 
 type Money = (v: string | number | null | undefined) => string
@@ -113,6 +114,7 @@ export function IncomeConsumptionView() {
           {data.new_installments && (
             <NewInstallmentsCard data={data} money={money} monthOf={monthOf} />
           )}
+          {data.spending_types && <SpendingTypesCard data={data} money={money} monthOf={monthOf} />}
           <TrendCard data={data} money={money} monthOf={monthOf} />
           <div className="grid gap-5 lg:grid-cols-[7fr_4fr]">
             <SeasonCard data={data} money={money} monthOf={monthOf} />
@@ -327,6 +329,130 @@ function SavingsCard({ data, money, monthOf }: { data: IncomeConsumption; money:
           { color: 'color-mix(in srgb, var(--chart-1), transparent 60%)', label: t('incomeConsumption.savings.legendBefore') },
         ]}
       />
+    </Card>
+  )
+}
+
+const TYPE_COLOR = SPENDING_TYPE_COLOR
+const STACK: (SpendingType | 'untyped')[] = [...SPENDING_TYPES, 'untyped']
+// From this share of the consumption without a type, the card asks to classify.
+const UNTYPED_WARNING = 0.1
+
+function Figure({ label, value, children, testId }: { label: string; value: string; children?: React.ReactNode; testId?: string }) {
+  return (
+    <div className="min-w-0 space-y-0.5" data-testid={testId}>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-2xl font-semibold tabular-nums tracking-tight">{value}</p>
+      <div className="space-y-0.5 text-xs text-muted-foreground tabular-nums">{children}</div>
+    </div>
+  )
+}
+
+/** The consumption by how flexible it is (ADR 0119): what essential living
+ *  costs, what could be cut, and, apart, what was set aside. */
+function SpendingTypesCard({ data, money, monthOf }: { data: IncomeConsumption; money: Money; monthOf: MonthOf }) {
+  const { t } = useTranslation()
+  const pct = usePct()
+  const locale = useDisplayLocale()
+  const compact = useCompact(data.currency)
+  const st = data.spending_types!
+  const saved = data.saved
+  const months = data.months.filter((m) => !m.before_history && m.by_spending_type)
+  const total = (m: IncomeConsumptionMonth) => STACK.reduce((sum, k) => sum + Math.max(Number(m.by_spending_type![k]), 0), 0)
+  const top = Math.max(...months.map(total), 1)
+  const height = 140
+  const label = (k: SpendingType | 'untyped') => (k === 'untyped' ? t('spendingType.none') : t(`spendingType.${SPENDING_TYPE_KEY[k]}`))
+  const untypedShare = st.untyped_share === null ? 0 : Number(st.untyped_share)
+  return (
+    <Card title={t('incomeConsumption.types.title')} aside={t('incomeConsumption.types.subtitle')} testId="income-consumption-types">
+      <div className="grid gap-5 sm:grid-cols-3">
+        <Figure label={t('incomeConsumption.types.essential')} value={money(st.essential)} testId="essential-cost">
+          {st.essential_average !== null && (
+            <p>{t('incomeConsumption.types.average', { amount: money(st.essential_average), n: st.months })}</p>
+          )}
+          {st.essential_share !== null && <p>{t('incomeConsumption.types.share', { percent: pct(st.essential_share, 0) })}</p>}
+          {st.emergency_months !== null && (
+            <p className="font-medium text-foreground" data-testid="emergency-months">
+              {t('incomeConsumption.types.emergency', { months: Number(st.emergency_months).toLocaleString(locale, { maximumFractionDigits: 1 }) })}
+            </p>
+          )}
+        </Figure>
+        <Figure label={t('incomeConsumption.types.cutPotential')} value={money(st.cut_potential)} testId="cut-potential">
+          {st.cut_potential_average !== null && (
+            <p>{t('incomeConsumption.types.average', { amount: money(st.cut_potential_average), n: st.months })}</p>
+          )}
+          {st.cut_potential_share !== null && <p>{t('incomeConsumption.types.share', { percent: pct(st.cut_potential_share, 0) })}</p>}
+        </Figure>
+        {saved && (
+          <Figure label={t('incomeConsumption.types.saved')} value={money(saved.amount)} testId="saved">
+            {saved.average !== null && <p>{t('incomeConsumption.types.average', { amount: money(saved.average), n: saved.months })}</p>}
+            {saved.share_of_net !== null && <p>{t('incomeConsumption.types.savedShare', { percent: pct(saved.share_of_net, 0) })}</p>}
+            {Number(saved.into_assets) > 0 && <p>{t('incomeConsumption.types.intoAssets', { amount: money(saved.into_assets) })}</p>}
+          </Figure>
+        )}
+      </div>
+      <div className="space-y-1.5">
+        <div className="relative mt-2 flex gap-1.5" style={{ height }}>
+          <div className="absolute inset-x-0 bottom-0 border-t border-border" />
+          {months.map((m, i) => {
+            const sum = total(m)
+            const tip = [
+              upperFirst(monthOf(m.month)),
+              ...STACK.filter((k) => Number(m.by_spending_type![k]) > 0).map((k) => `${label(k)}: ${money(m.by_spending_type![k])}`),
+              `${t('incomeConsumption.types.saved')}: ${money(m.saved ?? 0)}`,
+            ].join('\n')
+            return (
+              <div key={m.month} className="group relative flex-1" data-testid="type-bar" aria-label={tip.replace(/\n/g, '; ')} role="img">
+                <div
+                  className="absolute inset-x-[15%] bottom-0 flex flex-col-reverse gap-[2px] overflow-hidden rounded-t"
+                  style={{ height: Math.max((sum / top) * (height - 18), sum > 0 ? 2 : 0) }}
+                >
+                  {STACK.map((k) => {
+                    const v = Math.max(Number(m.by_spending_type![k]), 0)
+                    return v > 0 ? <div key={k} style={{ flex: `${v} 1 0`, backgroundColor: TYPE_COLOR[k] }} /> : null
+                  })}
+                </div>
+                <span
+                  className="absolute -inset-x-2 text-center text-[10px] font-medium tabular-nums text-muted-foreground"
+                  style={{ bottom: Math.max((sum / top) * (height - 18), 0) + 2 }}
+                >
+                  {sum > 0 ? compact(sum) : ''}
+                </span>
+                <div
+                  className={cn(
+                    'pointer-events-none absolute bottom-full z-30 hidden whitespace-pre group-hover:block',
+                    // The tooltips at the ends stay inside the card.
+                    i === 0 ? 'left-0' : i >= months.length - 2 ? 'right-0' : 'left-1/2 -translate-x-1/2',
+                  )}
+                >
+                  <div className="rounded-md border border-border bg-popover px-2 py-1.5 text-xs text-popover-foreground shadow-md">
+                    {tip}
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <div className="flex gap-1.5">
+          {months.map((m, i) => (
+            <span
+              key={m.month}
+              className={cn('flex-1 text-center text-[11px] text-muted-foreground', i === months.length - 1 && 'font-semibold text-foreground')}
+            >
+              {monthOf(m.month, SHORT).replace('.', '')}
+            </span>
+          ))}
+        </div>
+      </div>
+      <Legend items={STACK.map((k) => ({ color: TYPE_COLOR[k], label: label(k) }))} />
+      {untypedShare >= UNTYPED_WARNING && (
+        <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs" data-testid="untyped-warning">
+          {t('incomeConsumption.types.untyped', { percent: pct(untypedShare, 0) })}{' '}
+          <Link to="/categories?classify=1" className="font-medium text-primary hover:underline">
+            {t('spendingType.classifyButton')}
+          </Link>
+        </p>
+      )}
     </Card>
   )
 }

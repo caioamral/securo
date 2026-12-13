@@ -1712,7 +1712,19 @@
     "sideInflow": "da ricevere",
     "sideOutflow": "da pagare",
     "receiveFor": "{{category}}: entrata prevista",
-    "receiveShort": "Entra"
+    "receiveShort": "Entra",
+    "partCut": "{{amount}} di taglio",
+    "cut": {
+      "label": "Spendere meno al mese",
+      "placeholder": "es. 500",
+      "apply": "Applica",
+      "clear": "Cancella",
+      "hint": "Si parte dalle categorie eliminabili, fino a zero, poi dalle riducibili, fino a metà. Spese fisse ed essenziali e ciò che è già programmato non vengono tagliati.",
+      "reached": "Taglio di {{reached}} sui {{asked}} richiesti.",
+      "from": "{{cuttable}} dall'eliminabile, {{reducible}} dal riducibile.",
+      "short": "Mancano {{short}}: la spesa flessibile non ha più margine.",
+      "shortCommitments": "Mancano {{short}}. Solo disdicendo addebiti programmati ci si arriverebbe: {{list}}."
+    }
   },
   "goals": {
     "title": "Obiettivi",
@@ -2113,7 +2125,9 @@
     "existingBudgetsInflow": "da ricevere",
     "existingBudgetsOutflow": "da pagare",
     "existingBudgetsSideHint": "Mantengono gli importi e passano a quel lato.",
-    "separateDirectionsTransferDesc": "Porta questa categoria di trasferimento nel budget, nella sezione Investimenti: ciò che investi e ciò che riscatti hanno ciascuno il proprio budget, senza contare come entrata né come spesa."
+    "separateDirectionsTransferDesc": "Porta questa categoria di trasferimento nel budget, nella sezione Investimenti: ciò che investi e ciò che riscatti hanno ciascuno il proprio budget, senza contare come entrata né come spesa.",
+    "countsAsSaved": "Conta come risparmiato",
+    "countsAsSavedDesc": "Il denaro spostato qui conta in «Risparmiato nel mese» in Entrate × Consumi (es. investimenti, salvadanaio). I prelievi di ritorno sottraggono."
   },
   "categoryIcons": {
     "house": "Casa / Abitazione",
@@ -5402,6 +5416,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Costo della vita essenziale",
+      "hint": "Quanto costano al mese le spese fisse ed essenziali e quanti mesi copre il saldo dei conti.",
+      "open": "Apri il report",
+      "empty": "Classifica le categorie per tipo di spesa per vedere quanto costa la vita essenziale.",
+      "average": "media degli ultimi {{n}} mesi chiusi",
+      "thisMonth": "questo mese finora",
+      "untyped": "Parte delle spese non ha ancora un tipo."
     }
   },
   "offline": {
@@ -6077,7 +6100,12 @@
     "colToReceive": "Da ricevere",
     "aboveExpected": "sopra il previsto",
     "investedTitle": "Investimenti: versamenti",
-    "redeemedTitle": "Investimenti: riscatti"
+    "redeemedTitle": "Investimenti: riscatti",
+    "types": {
+      "title": "Per tipo di spesa",
+      "group": "Raggruppa le spese per tipo",
+      "ownNote": "Transazioni con un tipo proprio questo mese: {{count}}. Qui contano secondo il tipo della loro categoria, come il budget."
+    }
   },
   "incomeConsumption": {
     "intro": "Stai vivendo entro quello che guadagni, e sta migliorando o peggiorando? Qui un acquisto con carta conta il giorno in cui è stato fatto, e un acquisto a rate conta una rata al mese.",
@@ -6155,6 +6183,19 @@
       "later": "Rate negli estratti successivi",
       "laterUntil": "non ancora contate: ognuna conta nel suo mese, fino a {{date}}",
       "open": "Vedi le date in Liquidità →"
+    },
+    "types": {
+      "title": "Dove va il consumo",
+      "subtitle": "secondo la flessibilità di ogni spesa",
+      "essential": "Costo della vita essenziale",
+      "cutPotential": "Potenziale di taglio",
+      "saved": "Risparmiato nel mese",
+      "average": "{{amount}} in media negli ultimi {{n}} mesi",
+      "share": "{{percent}} del consumo",
+      "savedShare": "{{percent}} di ciò che è avanzato",
+      "intoAssets": "include {{amount}} versati in beni",
+      "emergency": "Il saldo dei conti copre {{months}}× il costo essenziale",
+      "untyped": "{{percent}} del consumo è in categorie senza tipo di spesa."
     },
     "newInstallments": {
       "title": "Nuovi acquisti a rate a {{month}}",
@@ -6343,6 +6384,11 @@
     "forCategory": "Tipo di spesa di {{name}}",
     "unclassifiedCount": "Ancora da classificare: {{count}}",
     "allClassified": "Tutte le categorie sono classificate.",
-    "notConsumptionNote": "Trasferimenti, investimenti e categorie ignorate non sono spese, quindi non hanno un tipo."
+    "notConsumptionNote": "Trasferimenti, investimenti e categorie ignorate non sono spese, quindi non hanno un tipo.",
+    "fromCategory": "Dalla categoria: {{type}}",
+    "fromCategoryNone": "Dalla categoria: non impostato",
+    "fromParts": "Dalla categoria di ogni parte",
+    "transactionHint": "Viene dalla categoria. Scegline un altro solo se questa transazione è un'eccezione, come una riparazione in una categoria fissa.",
+    "ownBadge": "Tipo proprio: {{type}}"
   }
 }

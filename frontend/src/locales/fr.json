@@ -1712,7 +1712,19 @@
     "sideInflow": "à recevoir",
     "sideOutflow": "à payer",
     "receiveFor": "{{category}} : entrée prévue",
-    "receiveShort": "Entrée"
+    "receiveShort": "Entrée",
+    "partCut": "{{amount}} de réduction",
+    "cut": {
+      "label": "Dépenser moins par mois",
+      "placeholder": "ex. : 500",
+      "apply": "Appliquer",
+      "clear": "Effacer",
+      "hint": "Pris d'abord sur les catégories supprimables, jusqu'à zéro, puis sur les réductibles, jusqu'à la moitié. Les dépenses fixes et essentielles et ce qui est déjà programmé ne sont pas réduits.",
+      "reached": "Réduction de {{reached}} sur les {{asked}} demandés.",
+      "from": "{{cuttable}} sur le supprimable, {{reducible}} sur le réductible.",
+      "short": "Il manque {{short}} : les dépenses flexibles n'ont plus de marge.",
+      "shortCommitments": "Il manque {{short}}. Seule la résiliation de prélèvements programmés le permettrait : {{list}}."
+    }
   },
   "goals": {
     "title": "Objectifs",
@@ -2113,7 +2125,9 @@
     "existingBudgetsInflow": "à recevoir",
     "existingBudgetsOutflow": "à payer",
     "existingBudgetsSideHint": "Ils gardent leurs montants et passent de ce côté.",
-    "separateDirectionsTransferDesc": "Met cette catégorie de transfert dans le budget, section Investissements : ce que vous placez et ce que vous récupérez ont chacun leur budget, sans compter comme revenu ni dépense."
+    "separateDirectionsTransferDesc": "Met cette catégorie de transfert dans le budget, section Investissements : ce que vous placez et ce que vous récupérez ont chacun leur budget, sans compter comme revenu ni dépense.",
+    "countsAsSaved": "Compte comme épargné",
+    "countsAsSavedDesc": "L'argent déplacé ici compte dans « Épargné ce mois-ci » dans Revenus × Consommation (ex. : placements, cagnotte). Les retraits viennent en déduction."
   },
   "categoryIcons": {
     "house": "Maison / Logement",
@@ -5402,6 +5416,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Coût de la vie essentiel",
+      "hint": "Ce que coûtent par mois les dépenses fixes et essentielles, et combien de mois le solde des comptes couvre.",
+      "open": "Ouvrir le rapport",
+      "empty": "Classez vos catégories par type de dépense pour voir ce que coûte la vie essentielle.",
+      "average": "moyenne des {{n}} derniers mois clos",
+      "thisMonth": "ce mois-ci jusqu'à présent",
+      "untyped": "Une partie des dépenses n'a pas encore de type."
     }
   },
   "offline": {
@@ -6077,7 +6100,12 @@
     "colToReceive": "À recevoir",
     "aboveExpected": "au-dessus du prévu",
     "investedTitle": "Investissements : placements",
-    "redeemedTitle": "Investissements : rachats"
+    "redeemedTitle": "Investissements : rachats",
+    "types": {
+      "title": "Par type de dépense",
+      "group": "Regrouper les dépenses par type",
+      "ownNote": "Transactions avec un type propre ce mois-ci : {{count}}. Ici, elles comptent selon le type de leur catégorie, comme le budget."
+    }
   },
   "incomeConsumption": {
     "intro": "Vivez-vous selon vos revenus, et est-ce que ça s'améliore ou se dégrade ? Ici, un achat par carte compte le jour où il a été fait, et un achat en plusieurs fois compte une échéance par mois.",
@@ -6155,6 +6183,19 @@
       "later": "Échéances sur les relevés suivants",
       "laterUntil": "pas encore comptées : chacune compte dans son mois, jusqu'à {{date}}",
       "open": "Voir les dates dans Trésorerie →"
+    },
+    "types": {
+      "title": "Où va la consommation",
+      "subtitle": "selon la flexibilité de chaque dépense",
+      "essential": "Coût de la vie essentiel",
+      "cutPotential": "Potentiel de réduction",
+      "saved": "Épargné ce mois-ci",
+      "average": "{{amount}} en moyenne sur les {{n}} derniers mois",
+      "share": "{{percent}} de la consommation",
+      "savedShare": "{{percent}} de ce qui restait",
+      "intoAssets": "dont {{amount}} versés dans des actifs",
+      "emergency": "Le solde des comptes couvre {{months}}× le coût essentiel",
+      "untyped": "{{percent}} de la consommation est dans des catégories sans type de dépense."
     },
     "newInstallments": {
       "title": "Nouveaux achats en plusieurs fois en {{month}}",
@@ -6343,6 +6384,11 @@
     "forCategory": "Type de dépense de {{name}}",
     "unclassifiedCount": "Pas encore classées : {{count}}",
     "allClassified": "Toutes les catégories sont classées.",
-    "notConsumptionNote": "Les virements, placements et catégories ignorées ne sont pas des dépenses : ils n’ont pas de type."
+    "notConsumptionNote": "Les virements, placements et catégories ignorées ne sont pas des dépenses : ils n’ont pas de type.",
+    "fromCategory": "De la catégorie : {{type}}",
+    "fromCategoryNone": "De la catégorie : non défini",
+    "fromParts": "De la catégorie de chaque partie",
+    "transactionHint": "Vient de la catégorie. N'en choisissez un autre que si cette transaction est une exception, comme une réparation dans une catégorie fixe.",
+    "ownBadge": "Type propre : {{type}}"
   }
 }

@@ -1707,7 +1707,19 @@
     "sideInflow": "zu erhalten",
     "sideOutflow": "zu zahlen",
     "receiveFor": "{{category}}: erwarteter Eingang",
-    "receiveShort": "Ein"
+    "receiveShort": "Ein",
+    "partCut": "{{amount}} gekürzt",
+    "cut": {
+      "label": "Monatlich weniger ausgeben",
+      "placeholder": "z. B. 500",
+      "apply": "Anwenden",
+      "clear": "Löschen",
+      "hint": "Zuerst aus streichbaren Kategorien, bis auf null, dann aus reduzierbaren, bis zur Hälfte. Fixe und notwendige Ausgaben und bereits Geplantes werden nicht gekürzt.",
+      "reached": "Kürzung um {{reached}} von gewünschten {{asked}}.",
+      "from": "{{cuttable}} aus Streichbarem, {{reducible}} aus Reduzierbarem.",
+      "short": "Es fehlen {{short}}: Die flexiblen Ausgaben haben keinen Spielraum mehr.",
+      "shortCommitments": "Es fehlen {{short}}. Nur das Kündigen geplanter Abbuchungen würde reichen: {{list}}."
+    }
   },
   "goals": {
     "title": "Ziele",
@@ -2108,7 +2120,9 @@
     "existingBudgetsInflow": "zu erhalten",
     "existingBudgetsOutflow": "zu zahlen",
     "existingBudgetsSideHint": "Sie behalten ihre Beträge und wechseln auf diese Seite.",
-    "separateDirectionsTransferDesc": "Nimmt diese Transferkategorie ins Budget auf, im Bereich Investitionen: Angelegtes und Zurückerhaltenes haben je ein eigenes Budget und zählen weder als Einnahme noch als Ausgabe."
+    "separateDirectionsTransferDesc": "Nimmt diese Transferkategorie ins Budget auf, im Bereich Investitionen: Angelegtes und Zurückerhaltenes haben je ein eigenes Budget und zählen weder als Einnahme noch als Ausgabe.",
+    "countsAsSaved": "Zählt als gespart",
+    "countsAsSavedDesc": "Hierher verschobenes Geld zählt bei Einnahmen × Konsum unter „Diesen Monat gespart“ (z. B. Anlagen, Sparkonto). Rückbuchungen werden abgezogen."
   },
   "categoryIcons": {
     "house": "Wohnung / Wohnen",
@@ -5388,6 +5402,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Grundlegende Lebenshaltungskosten",
+      "hint": "Was fixe und notwendige Ausgaben im Monat kosten und wie viele Monate das Kontoguthaben deckt.",
+      "open": "Bericht öffnen",
+      "empty": "Ordne deinen Kategorien einen Ausgabentyp zu, um die Grundkosten zu sehen.",
+      "average": "Durchschnitt der letzten {{n}} abgeschlossenen Monate",
+      "thisMonth": "dieser Monat bisher",
+      "untyped": "Ein Teil der Ausgaben hat noch keinen Typ."
     }
   },
   "offline": {
@@ -6052,7 +6075,12 @@
     "colToReceive": "Noch offen",
     "aboveExpected": "über dem Erwarteten",
     "investedTitle": "Investitionen: angelegt",
-    "redeemedTitle": "Investitionen: zurück"
+    "redeemedTitle": "Investitionen: zurück",
+    "types": {
+      "title": "Nach Ausgabentyp",
+      "group": "Ausgaben nach Typ gruppieren",
+      "ownNote": "Transaktionen mit eigenem Typ in diesem Monat: {{count}}. Hier zählen sie nach dem Typ ihrer Kategorie, wie das Budget."
+    }
   },
   "incomeConsumption": {
     "intro": "Leben Sie im Rahmen Ihres Einkommens, und wird es besser oder schlechter? Hier zählt ein Kartenkauf am Tag des Kaufs, und ein Ratenkauf zählt eine Rate pro Monat.",
@@ -6130,6 +6158,19 @@
       "later": "Raten auf den späteren Abrechnungen",
       "laterUntil": "noch nicht gezählt: jede zählt in ihrem Monat, bis {{date}}",
       "open": "Daten unter „Liquidität“ ansehen →"
+    },
+    "types": {
+      "title": "Wohin der Konsum geht",
+      "subtitle": "nach Flexibilität jeder Ausgabe",
+      "essential": "Grundlegende Lebenshaltungskosten",
+      "cutPotential": "Einsparpotenzial",
+      "saved": "Diesen Monat gespart",
+      "average": "durchschnittlich {{amount}} in den letzten {{n}} Monaten",
+      "share": "{{percent}} des Konsums",
+      "savedShare": "{{percent}} des Überschusses",
+      "intoAssets": "davon {{amount}} in Vermögenswerte eingezahlt",
+      "emergency": "Das Kontoguthaben deckt das {{months}}-Fache der Grundkosten",
+      "untyped": "{{percent}} des Konsums liegt in Kategorien ohne Ausgabentyp."
     },
     "newInstallments": {
       "title": "Neue Ratenkäufe im {{month}}",
@@ -6318,6 +6359,11 @@
     "forCategory": "Ausgabenart von {{name}}",
     "unclassifiedCount": "Noch nicht eingeordnet: {{count}}",
     "allClassified": "Alle Kategorien sind eingeordnet.",
-    "notConsumptionNote": "Überweisungen, Geldanlagen und ignorierte Kategorien sind keine Ausgaben und haben daher keine Art."
+    "notConsumptionNote": "Überweisungen, Geldanlagen und ignorierte Kategorien sind keine Ausgaben und haben daher keine Art.",
+    "fromCategory": "Aus der Kategorie: {{type}}",
+    "fromCategoryNone": "Aus der Kategorie: nicht festgelegt",
+    "fromParts": "Aus der Kategorie jedes Teils",
+    "transactionHint": "Kommt aus der Kategorie. Wähle nur dann einen anderen, wenn diese Transaktion eine Ausnahme ist, etwa eine Reparatur in einer fixen Kategorie.",
+    "ownBadge": "Eigener Typ: {{type}}"
   }
 }

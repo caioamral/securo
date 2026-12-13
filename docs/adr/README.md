@@ -135,4 +135,7 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0119](0119-spending-type-is-a-category-flexibility-scale.md) | A category's spending type is one scale of flexibility |
 | [0120](0120-access-tokens-read-every-screen-that-is-not-administration.md) | Access tokens read every screen that is not administration |
 | [0121](0121-access-tokens-write-the-screens-that-keep-what-the-person-typed.md) | Access tokens write the screens that keep what the person typed |
-| [0122](0122-income-consumption-counts-installments-month-by-month.md) | Income × Consumption counts installments month by month |
+| [0122](0122-essential-cost-and-money-set-aside-in-income-consumption.md) | Essential cost and money set aside in Income × Consumption |
+| [0123](0123-budgets-by-spending-type-and-a-tighter-suggestion.md) | Budgets by spending type and a tighter suggestion |
+| [0124](0124-spending-type-override-per-transaction.md) | A transaction's own spending type over its category's |
+| [0125](0125-income-consumption-counts-installments-month-by-month.md) | Income × Consumption counts installments month by month |

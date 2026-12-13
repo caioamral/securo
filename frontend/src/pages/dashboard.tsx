@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { ProjectedTransactionBadge } from '@/components/projected-transaction-badge'
 import { PaybackBadge } from '@/components/payback-badge'
 import { CashflowForecastWidget, CommitmentsWidget, MonthInsightsWidget, OwedToMeWidget, TrendWidget } from '@/components/dashboard-insights-widgets'
+import { EssentialCostWidget } from '@/components/essential-cost-widget'
 import { FreeToSpendWidget } from '@/components/free-to-spend-widget'
 import {
   Select,
@@ -954,6 +955,7 @@ export default function DashboardPage() {
     'spending-pace': <SpendingPaceWidget scope={widgetScope} />,
     'spending-distribution': <SpendingDistributionWidget scope={widgetScope} />,
     'month-result': <MonthResultWidget scope={widgetScope} />,
+    'essential-cost': <EssentialCostWidget />,
     upcoming: <UpcomingWidget scope={widgetScope} />,
     flagged: <FlaggedWidget scope={widgetScope} onOpen={(tx) => { setEditingTx(tx); setDialogOpen(true) }} />,
     'credit-cards': <CreditCardsWidget scope={widgetScope} />,
