@@ -312,6 +312,47 @@ async def _bill_amount(session: AsyncSession, bill: RecurringTransaction, curren
     return amount if bill.type == "debit" else -amount
 
 
+def bill_ended(bill: RecurringTransaction) -> bool:
+    """A bill that pays nothing more: switched off, or past its end date."""
+    return not bill.is_active or (
+        bill.end_date is not None and bill.next_occurrence > bill.end_date
+    )
+
+
+def bill_dates(bill: RecurringTransaction, until: Optional[date] = None) -> list[date]:
+    """The dates a bill still pays on, from its next occurrence.
+
+    Up to its end date, or, with ``until``, up to the earlier of the two; a
+    bill with no end date and no ``until`` gives its next occurrence only.
+    The same dates generation and the cash plan use.
+    """
+    from app.services.recurring_transaction_service import (
+        adjust_weekend_date,
+        get_occurrences_in_range,
+    )
+
+    last = bill.end_date or bill.next_occurrence
+    if until is not None:
+        last = min(bill.end_date, until) if bill.end_date is not None else until
+    first = adjust_weekend_date(bill.next_occurrence, bill.weekend_adjustment)
+    # The scan reads effective dates; a nominal date the weekend rule
+    # moved back can sit a few days before the pointer.
+    range_start = min(first, bill.next_occurrence)
+    range_end = last + timedelta(days=4)
+    return [
+        day for day in get_occurrences_in_range(
+            start=bill.start_date,
+            frequency=bill.frequency,
+            end_date=last,
+            range_start=range_start,
+            range_end=range_end,
+            intended_day=bill.day_of_month or bill.start_date.day,
+            weekend_adjustment=bill.weekend_adjustment,
+        )
+        if day >= first
+    ]
+
+
 async def schedule(session: AsyncSession, asset: Asset) -> dict:
     """What the bills linked to `asset` still have to pay, in its currency.
 
@@ -319,11 +360,6 @@ async def schedule(session: AsyncSession, asset: Asset) -> dict:
     same dates generation and the cash plan use. A bill with no end date has
     no last occurrence, so what is left is not known and is reported apart.
     """
-    from app.services.recurring_transaction_service import (
-        adjust_weekend_date,
-        get_occurrences_in_range,
-    )
-
     bills = list(
         (
             await session.execute(
@@ -343,29 +379,8 @@ async def schedule(session: AsyncSession, asset: Asset) -> dict:
     items = []
     for bill in bills:
         amount = await _bill_amount(session, bill, asset.currency)
-        dates: list[date] = []
-        ended = (
-            not bill.is_active
-            or (bill.end_date is not None and bill.next_occurrence > bill.end_date)
-        )
-        if not ended:
-            first = adjust_weekend_date(bill.next_occurrence, bill.weekend_adjustment)
-            # The scan reads effective dates; a nominal date the weekend rule
-            # moved back can sit a few days before the pointer.
-            range_start = min(first, bill.next_occurrence)
-            range_end = (bill.end_date or bill.next_occurrence) + timedelta(days=4)
-            dates = [
-                day for day in get_occurrences_in_range(
-                    start=bill.start_date,
-                    frequency=bill.frequency,
-                    end_date=bill.end_date or bill.next_occurrence,
-                    range_start=range_start,
-                    range_end=range_end,
-                    intended_day=bill.day_of_month or bill.start_date.day,
-                    weekend_adjustment=bill.weekend_adjustment,
-                )
-                if day >= first
-            ]
+        ended = bill_ended(bill)
+        dates = [] if ended else bill_dates(bill)
         if bill.end_date is None and not ended:
             open_ended = True
             left = None

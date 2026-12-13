@@ -2875,6 +2875,27 @@
         "liquid": "Liquido",
         "until_maturity": "A scadenza",
         "illiquid": "Illiquido"
+      },
+      "commitments": {
+        "title": "Impegni",
+        "hint": "Quanto chiedono le rate dei beni in pagamento, mese per mese, rispetto al denaro disponibile oggi.",
+        "none": "Nessun bene ha una transazione ricorrente collegata. Collega le rate di un immobile in costruzione o di un consorzio al bene per vederle qui.",
+        "inRange": "Prossimi {{months}} mesi",
+        "reserve": "Riserva liquida",
+        "reserveParts": "{{cash}} sui conti + {{holdings}} in investimenti liquidi",
+        "passes": "Le rate superano la riserva a",
+        "covered": "La riserva copre il periodo",
+        "cumulative": "Rate cumulate",
+        "month": "Nel mese",
+        "noIncome": "Qui non si contano entrate: è quanto le rate toglierebbero alla riserva di oggi.",
+        "openCashPlan": "Vedi il piano di cassa, con le entrate",
+        "asset": "Bene",
+        "next": "Prossima rata",
+        "remaining": "Da pagare",
+        "uncovered": "Non programmato",
+        "openEnded": "Senza data di fine",
+        "until": "fino a {{date}}",
+        "unconverted": "Escluso per mancanza di cambio: {{currencies}}."
       }
     }
   },

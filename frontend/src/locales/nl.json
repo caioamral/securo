@@ -2868,6 +2868,27 @@
         "liquid": "Liquide",
         "until_maturity": "Tot de vervaldatum",
         "illiquid": "Illiquide"
+      },
+      "commitments": {
+        "title": "Verplichtingen",
+        "hint": "Wat de termijnen van bezittingen in afbetaling per maand vragen, tegenover het geld dat je vandaag kunt gebruiken.",
+        "none": "Geen bezitting heeft een gekoppelde terugkerende transactie. Koppel de termijnen van een woning in aanbouw of een consortium aan de bezitting om ze hier te zien.",
+        "inRange": "Komende {{months}} maanden",
+        "reserve": "Liquide reserve",
+        "reserveParts": "{{cash}} op rekeningen + {{holdings}} in liquide beleggingen",
+        "passes": "De termijnen overschrijden de reserve in",
+        "covered": "De reserve dekt de periode",
+        "cumulative": "Termijnen opgeteld",
+        "month": "In de maand",
+        "noIncome": "Hier telt geen inkomen mee: dit is wat de termijnen van de huidige reserve zouden afnemen.",
+        "openCashPlan": "Bekijk het kasplan, met inkomen",
+        "asset": "Bezitting",
+        "next": "Volgende termijn",
+        "remaining": "Nog te betalen",
+        "uncovered": "Niet gepland",
+        "openEnded": "Zonder einddatum",
+        "until": "tot {{date}}",
+        "unconverted": "Weggelaten bij gebrek aan wisselkoers: {{currencies}}."
       }
     }
   },

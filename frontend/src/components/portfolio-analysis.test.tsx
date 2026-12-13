@@ -7,10 +7,12 @@ const api = vi.hoisted(() => ({
   assets: {
     analysisAllocation: vi.fn(),
     analysisMonthlyReturns: vi.fn(),
+    analysisCommitments: vi.fn(),
   },
 }))
 vi.mock('@/lib/api', () => api)
 vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
+vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ hasModule: () => true }) }))
 vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (v: string) => v, privacyMode: false }) }))
 
 import { PortfolioAnalysis } from './portfolio-analysis'
@@ -38,6 +40,14 @@ const allocation: PortfolioAllocation = {
   unclassified_count: 1,
 }
 
+const MONTHLY_TITLE = 'Return month by month'
+
+const noCommitments = {
+  currency: 'BRL', months: 36, start_date: '2026-03-01', end_date: '2029-02-28', items: [], assets: [],
+  total_in_horizon: '0.00', reserve: { cash: '0.00', liquid_holdings: '0.00', total: '0.00' },
+  exceeds_reserve_month: null, unconverted_currencies: [],
+}
+
 const monthly = (months: number): PortfolioMonthlyReturns => ({
   months,
   start_date: '2025-04-01',
@@ -60,6 +70,7 @@ describe('PortfolioAnalysis', () => {
   it('shows the allocation of the portfolio and of all wealth', async () => {
     api.assets.analysisAllocation.mockResolvedValue(allocation)
     api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
     renderWithProviders(<PortfolioAnalysis />)
 
     expect(await screen.findByText('Fixed income · inflation')).toBeInTheDocument()
@@ -75,6 +86,7 @@ describe('PortfolioAnalysis', () => {
   it('lists each month against the CDI and switches to 24 months', async () => {
     api.assets.analysisAllocation.mockResolvedValue(allocation)
     api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
     renderWithProviders(<PortfolioAnalysis />)
 
     const table = await screen.findByRole('table')
@@ -85,7 +97,8 @@ describe('PortfolioAnalysis', () => {
     expect(screen.getByText('40%')).toBeInTheDocument()
     expect(screen.getByText('1 / 3')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('tab', { name: '24 months' }))
+    const ranges = screen.getByRole('tablist', { name: MONTHLY_TITLE })
+    fireEvent.click(within(ranges).getByRole('tab', { name: '24 months' }))
     expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(24)
   })
 })

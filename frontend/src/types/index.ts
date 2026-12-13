@@ -4174,6 +4174,38 @@ export interface MonthlyReturn {
   partial: boolean
 }
 
+export interface CommitmentMonth {
+  month: string
+  amount: string
+  cumulative: string
+}
+
+export interface CommitmentAsset {
+  asset_id: string
+  name: string
+  asset_class: string | null
+  next_date: string | null
+  next_amount: string | null
+  in_horizon: string
+  remaining: string | null
+  last_date: string | null
+  open_ended: boolean
+  uncovered: string | null
+}
+
+export interface InvestmentCommitments {
+  currency: string
+  months: number
+  start_date: string
+  end_date: string
+  items: CommitmentMonth[]
+  assets: CommitmentAsset[]
+  total_in_horizon: string
+  reserve: { cash: string; liquid_holdings: string; total: string }
+  exceeds_reserve_month: string | null
+  unconverted_currencies: string[]
+}
+
 export interface PortfolioMonthlyReturns {
   months: number
   start_date: string

@@ -2875,6 +2875,27 @@
         "liquid": "Líquido",
         "until_maturity": "Al vencimiento",
         "illiquid": "Ilíquido"
+      },
+      "commitments": {
+        "title": "Compromisos",
+        "hint": "Lo que piden las cuotas de los activos en pago, mes a mes, frente al dinero que puedes usar hoy.",
+        "none": "Ningún activo tiene una transacción recurrente vinculada. Vincula las cuotas de un inmueble en construcción o de un consorcio a su activo para verlas aquí.",
+        "inRange": "Próximos {{months}} meses",
+        "reserve": "Reserva líquida",
+        "reserveParts": "{{cash}} en cuentas + {{holdings}} en inversiones líquidas",
+        "passes": "Las cuotas superan la reserva en",
+        "covered": "La reserva cubre el período",
+        "cumulative": "Cuotas acumuladas",
+        "month": "En el mes",
+        "noIncome": "Aquí no se cuentan ingresos: es lo que las cuotas sacarían de la reserva de hoy.",
+        "openCashPlan": "Ver el plan de caja, con ingresos",
+        "asset": "Activo",
+        "next": "Próxima cuota",
+        "remaining": "Falta pagar",
+        "uncovered": "Sin cuota programada",
+        "openEnded": "Sin fecha final",
+        "until": "hasta {{date}}",
+        "unconverted": "Excluido por falta de tipo de cambio: {{currencies}}."
       }
     }
   },

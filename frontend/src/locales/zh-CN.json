@@ -2866,6 +2866,27 @@
         "liquid": "流动",
         "until_maturity": "至到期",
         "illiquid": "非流动"
+      },
+      "commitments": {
+        "title": "承诺",
+        "hint": "正在付款的资产分期每月需要多少，对比今天可用的资金。",
+        "none": "没有资产关联了周期交易。将期房或联合购买计划的分期关联到资产，即可在此查看。",
+        "inRange": "未来 {{months}} 个月",
+        "reserve": "流动储备",
+        "reserveParts": "账户中 {{cash}} + 流动投资 {{holdings}}",
+        "passes": "分期超过储备的月份",
+        "covered": "储备可覆盖整个期间",
+        "cumulative": "累计分期",
+        "month": "当月",
+        "noIncome": "此处不计收入：这是分期将从今天的储备中取走的金额。",
+        "openCashPlan": "查看包含收入的现金计划",
+        "asset": "资产",
+        "next": "下一期",
+        "remaining": "剩余待付",
+        "uncovered": "未安排",
+        "openEnded": "无结束日期",
+        "until": "至 {{date}}",
+        "unconverted": "因缺少汇率而排除：{{currencies}}。"
       }
     }
   },

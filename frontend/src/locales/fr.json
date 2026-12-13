@@ -2875,6 +2875,27 @@
         "liquid": "Liquide",
         "until_maturity": "À l'échéance",
         "illiquid": "Illiquide"
+      },
+      "commitments": {
+        "title": "Engagements",
+        "hint": "Ce que demandent les échéances des actifs en cours de paiement, mois par mois, face à l'argent disponible aujourd'hui.",
+        "none": "Aucun actif n'a de transaction récurrente liée. Liez les échéances d'un bien sur plan ou d'un consortium à son actif pour les voir ici.",
+        "inRange": "{{months}} prochains mois",
+        "reserve": "Réserve liquide",
+        "reserveParts": "{{cash}} sur les comptes + {{holdings}} en placements liquides",
+        "passes": "Les échéances dépassent la réserve en",
+        "covered": "La réserve couvre la période",
+        "cumulative": "Échéances cumulées",
+        "month": "Dans le mois",
+        "noIncome": "Aucun revenu n'est compté ici : c'est ce que les échéances prendraient sur la réserve d'aujourd'hui.",
+        "openCashPlan": "Voir le plan de trésorerie, avec les revenus",
+        "asset": "Actif",
+        "next": "Prochaine échéance",
+        "remaining": "Reste à payer",
+        "uncovered": "Non planifié",
+        "openEnded": "Sans date de fin",
+        "until": "jusqu'à {{date}}",
+        "unconverted": "Exclu faute de taux de change : {{currencies}}."
       }
     }
   },

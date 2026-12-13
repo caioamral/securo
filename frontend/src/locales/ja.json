@@ -2866,6 +2866,27 @@
         "liquid": "流動的",
         "until_maturity": "満期まで",
         "illiquid": "非流動的"
+      },
+      "commitments": {
+        "title": "コミットメント",
+        "hint": "支払い中の資産の分割払いが毎月いくら必要か、今日使えるお金と比べて表示します。",
+        "none": "定期取引が紐づいた資産はありません。建設中の物件やコンソーシアムの分割払いを資産に紐づけると、ここに表示されます。",
+        "inRange": "今後{{months}}か月",
+        "reserve": "流動性のある準備金",
+        "reserveParts": "口座に{{cash}} + 流動性のある投資に{{holdings}}",
+        "passes": "分割払いが準備金を超える月",
+        "covered": "準備金で期間をカバーできます",
+        "cumulative": "分割払いの累計",
+        "month": "当月",
+        "noIncome": "ここでは収入を含みません。分割払いが今日の準備金から差し引く額です。",
+        "openCashPlan": "収入を含むキャッシュプランを見る",
+        "asset": "資産",
+        "next": "次回の支払い",
+        "remaining": "残りの支払い",
+        "uncovered": "未予定",
+        "openEnded": "終了日なし",
+        "until": "{{date}}まで",
+        "unconverted": "為替レートがないため除外: {{currencies}}。"
       }
     }
   },

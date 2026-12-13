@@ -2866,6 +2866,27 @@
         "liquid": "Likvid",
         "until_maturity": "Lejáratig",
         "illiquid": "Nem likvid"
+      },
+      "commitments": {
+        "title": "Kötelezettségek",
+        "hint": "Mennyit kérnek havonta a törlesztés alatt álló eszközök részletei, összevetve a ma felhasználható pénzzel.",
+        "none": "Egyik eszközhöz sincs kapcsolt ismétlődő tranzakció. Kapcsold egy épülő ingatlan vagy egy konzorcium részleteit az eszközhöz, hogy itt lásd őket.",
+        "inRange": "Következő {{months}} hónap",
+        "reserve": "Likvid tartalék",
+        "reserveParts": "{{cash}} a számlákon + {{holdings}} likvid befektetésekben",
+        "passes": "A részletek meghaladják a tartalékot:",
+        "covered": "A tartalék fedezi az időszakot",
+        "cumulative": "Részletek összesen",
+        "month": "A hónapban",
+        "noIncome": "Jövedelem itt nem számít: ennyit vennének el a részletek a mai tartalékból.",
+        "openCashPlan": "A pénzforgalmi terv megnyitása, jövedelemmel",
+        "asset": "Eszköz",
+        "next": "Következő részlet",
+        "remaining": "Hátralévő",
+        "uncovered": "Nincs ütemezve",
+        "openEnded": "Nincs záró dátum",
+        "until": "eddig: {{date}}",
+        "unconverted": "Árfolyam hiányában kihagyva: {{currencies}}."
       }
     }
   },
