@@ -1,6 +1,6 @@
 # 0120. Access tokens read every screen that is not administration
 
-- Status: Accepted
+- Status: Accepted; the write on five of them is opened by ADR 0121
 - Date: 2026-12-13
 - Origin: #144
 

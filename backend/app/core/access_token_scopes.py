@@ -57,11 +57,6 @@ _ROUTE_RESOURCES: dict[str, tuple[str, ...]] = {
 _READ_ONLY_RESOURCES = frozenset(
     {
         "reports",
-        "forecast",
-        "groups",
-        "collections",
-        "products",
-        "notifications",
         "onboarding",
         "search",
         "category_fallback",

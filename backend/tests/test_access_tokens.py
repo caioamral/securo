@@ -756,21 +756,35 @@ READ_ONLY_SCREENS = {
 }
 
 
+WRITABLE_SCREENS = ("forecast", "groups", "collections", "products", "notifications")
+
+
 def test_the_read_only_screens_have_no_write_scope():
     for resource in READ_ONLY_SCREENS:
         assert f"{resource}:read" in ALL_SCOPES
-        assert f"{resource}:write" not in ALL_SCOPES
+        if resource in WRITABLE_SCREENS:
+            assert f"{resource}:write" in ALL_SCOPES
+        else:
+            assert f"{resource}:write" not in ALL_SCOPES
 
 
 def test_a_read_only_screen_is_read_by_scope_and_never_written():
     assert required_scope("GET", "/api/forecast/cash-plan") == "forecast:read"
     assert required_scope("GET", "/api/forecast/budget-report/categories/abc") == "forecast:read"
-    assert required_scope("PUT", "/api/forecast/display-names") is None
-    assert required_scope("POST", "/api/forecast/card-bills/move-to-next") is None
-    assert required_scope("POST", "/api/notifications/read-all") is None
-    assert required_scope("PUT", "/api/notifications/preferences/bills/in_app") is None
-    assert required_scope("POST", "/api/groups") is None
     assert required_scope("POST", "/api/category-fallback/suggestions/accept") is None
+    assert required_scope("POST", "/api/onboarding/skip") is None
+    assert required_scope("POST", "/api/search") is None
+
+
+def test_the_screens_that_change_what_the_person_keeps_take_a_write_scope():
+    assert required_scope("PUT", "/api/forecast/display-names") == "forecast:write"
+    assert required_scope("POST", "/api/forecast/card-bills/move-to-next") == "forecast:write"
+    assert required_scope("POST", "/api/notifications/read-all") == "notifications:write"
+    assert required_scope("PUT", "/api/notifications/preferences/bills/in_app") == "notifications:write"
+    assert required_scope("POST", "/api/groups") == "groups:write"
+    assert required_scope("POST", "/api/groups/abc/settlements") == "groups:write"
+    assert required_scope("DELETE", "/api/collections/abc") == "collections:write"
+    assert required_scope("POST", "/api/products") == "products:write"
 
 
 def test_documents_open_the_extractions_and_the_status_but_not_the_model_connection():
@@ -862,13 +876,30 @@ async def test_a_read_only_screen_cannot_be_written_even_by_a_token_with_every_s
 ):
     token = (await _create(client, auth_headers, list(ALL_SCOPES)))["token"]
     for method, path in (
-        ("POST", "/api/groups"),
-        ("POST", "/api/collections"),
-        ("POST", "/api/notifications/read-all"),
-        ("PUT", "/api/forecast/display-names"),
+        ("POST", "/api/onboarding/skip"),
+        ("PUT", "/api/category-fallback"),
+        ("POST", "/api/document-ai/extractions"),
         ("PUT", "/api/document-ai/settings"),
         ("GET", "/api/agents/connections"),
         ("POST", "/api/agents/mcp-tokens"),
     ):
         resp = await client.request(method, path, headers=_bearer(token), json={})
         assert resp.status_code in (401, 403), (method, path, resp.status_code)
+
+
+@pytest.mark.asyncio
+async def test_a_write_scope_changes_the_screen_and_a_read_scope_does_not(client: AsyncClient, auth_headers: dict):
+    writer = (await _create(client, auth_headers, ["collections:write"]))["token"]
+    reader = (await _create(client, auth_headers, ["collections:read"]))["token"]
+    body = {"name": "Viagem"}
+
+    assert (await client.post("/api/collections", headers=_bearer(reader), json=body)).status_code == 403
+    made = await client.post("/api/collections", headers=_bearer(writer), json=body)
+    assert made.status_code in (200, 201), made.text
+    cid = made.json()["id"]
+    # Write includes read, and the owner still sees what the token made.
+    assert (await client.get("/api/collections", headers=_bearer(writer))).status_code == 200
+    assert cid in [c["id"] for c in (await client.get("/api/collections", headers=auth_headers)).json()]
+    assert (await client.delete(f"/api/collections/{cid}", headers=_bearer(reader))).status_code == 403
+    assert (await client.delete(f"/api/collections/{cid}", headers=_bearer(writer))).status_code in (200, 204)
+
