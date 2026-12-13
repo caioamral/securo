@@ -56,5 +56,5 @@ Add a section when a pull request settles a new convention: a component's sizes,
 ## Charts over time
 
 - **A chart of many months scrolls sideways instead of squeezing them.** Wrap it in `ScrollableChart` from `frontend/src/components/scrollable-chart.tsx`: each month keeps a minimum width (40px), and when the months do not fit the card (24 or 36 on a laptop, 12 on a phone) the plot scrolls inside the card while the page stays put. The y axis is a second chart with the same data and margins, fixed on the left, so the scale stays in view. A chart of what happened opens on the latest months, at the right end; one of what is coming opens on the first.
-- **The axis names a month short** (`dez/26`, `axisMonthLabel` in `frontend/src/lib/date-utils.ts`), so the last label is not cut at the edge; the tooltip and the table keep the long form (`dez. de 26`).
+- **The axis names a month short** ("dez/26", `axisMonthLabel` in `frontend/src/lib/date-utils.ts`), so the last label is not cut at the edge; the tooltip and the table keep the long form (`dez. de 26`).
 - **The legend of a scrolling chart sits below it, in HTML**, not inside the chart, so the fixed axis and the plot keep the same height.

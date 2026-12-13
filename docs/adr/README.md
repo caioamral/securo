@@ -154,3 +154,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0138](0138-cash-plan-looking-back-and-further-ahead.md) | The cash plan looks back and further ahead, without storing anything |
 | [0139](0139-payouts-read-from-the-account-they-were-paid-into.md) | Payouts read from the account they were paid into, and counted in the return |
 | [0140](0140-contracts-being-paid-off-are-debt.md) | Contracts being paid off are debt |
+| [0141](0141-exposure-values-what-is-being-paid-off-in-full.md) | Exposure values what is being paid off in full |
