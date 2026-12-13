@@ -2898,7 +2898,7 @@
       },
       "targets": {
         "title": "Alocação-alvo",
-        "hint": "O seu plano para a carteira face à de hoje. Uma classe a mais de {{tolerance}} pontos percentuais do alvo fica fora do plano.",
+        "hint": "O seu plano para a carteira, comparado com hoje. Uma classe a mais de {{tolerance}} pontos percentuais do alvo fica fora do plano.",
         "empty": "Defina quanto da carteira quer em cada classe para ver a distância de hoje até ao plano.",
         "set": "Definir alvos",
         "edit": "Editar alvos",
