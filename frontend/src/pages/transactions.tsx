@@ -519,6 +519,23 @@ export default function TransactionsPage() {
       }),
   })
 
+  // Coming in through the sidebar's pending count lands on the uncategorized
+  // rows; once the last one is categorized, fall back to the full list.
+  const sawUncategorizedRows = useRef(false)
+  useEffect(() => {
+    if (!filterUncategorized) {
+      sawUncategorizedRows.current = false
+      return
+    }
+    if (!data || !isSuccess || fetchStatus !== 'idle') return
+    if (data.total > 0) {
+      sawUncategorizedRows.current = true
+    } else if (sawUncategorizedRows.current) {
+      sawUncategorizedRows.current = false
+      setFilterUncategorized(false)
+    }
+  }, [data, isSuccess, fetchStatus, filterUncategorized])
+
   // "Mark all as read" clears every unread row of the workspace, whatever the
   // filters show, so the review queue also counts those (issue #411). The key
   // sits under ['transactions'], so every invalidation of the list refreshes it.
