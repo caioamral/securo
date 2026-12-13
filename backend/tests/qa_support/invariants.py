@@ -93,6 +93,18 @@ def free_to_spend_starts_from_cash(reads: dict) -> tuple[bool, str]:
     return abs(expected - num(free.get("available_now"))) <= CENT, f"dashboard cash {expected}, free to spend starts at {free.get('available_now')}"
 
 
+def spending_types_add_up_to_consumption(reads: dict) -> tuple[bool, str]:
+    body = _body(reads, "forecast.income-consumption")
+    months = [m for m in (body or {}).get("months", []) if m.get("by_spending_type")]
+    if not months:
+        return True, "not on this version"
+    off = [
+        m["month"] for m in months
+        if abs(sum(num(v) for v in m["by_spending_type"].values()) - num(m.get("consumption"))) > CENT
+    ]
+    return not off, f"{len(months)} months add up" if not off else f"months off: {off}"
+
+
 CHECKS: list[tuple[str, Callable[[dict], tuple[bool, str]]]] = [
     ("every read answers 200", reads_succeed),
     ("transactions: net = income - expense", summary_net_is_income_minus_expense),
@@ -102,6 +114,7 @@ CHECKS: list[tuple[str, Callable[[dict], tuple[bool, str]]]] = [
     ("dashboard cash balance = sum of cash accounts' balances", cash_balance_is_sum_of_accounts),
     ("spending by category adds up to 100%", category_percentages_sum_to_100),
     ("free to spend starts from the dashboard's cash", free_to_spend_starts_from_cash),
+    ("income × consumption: spending types add up to the consumption", spending_types_add_up_to_consumption),
 ]
 
 

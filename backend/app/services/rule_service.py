@@ -461,6 +461,7 @@ async def ensure_default_categories(
             group_id=target_group.id if target_group else None,
             treat_as_transfer=data.get("treat_as_transfer", False),
             spending_type=data.get("spending_type"),
+            counts_as_saved=data.get("counts_as_saved", False),
         )
         session.add(cat)
     await session.flush()

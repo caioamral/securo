@@ -55,5 +55,10 @@ class Category(Base, PluginOrigin):
     # keep a value but no analysis reads it.
     spending_type: Mapped[Optional[str]] = mapped_column(String(24), nullable=True)
 
+    # Money moved out under this transfer-like category counts as set aside
+    # (invested, saved), net of what came back: the "saved" line of Income ×
+    # Consumption. Only read with `treat_as_transfer` on.
+    counts_as_saved: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
     user: Mapped["User"] = relationship(back_populates="categories")
     group: Mapped[Optional["CategoryGroup"]] = relationship(back_populates="categories")

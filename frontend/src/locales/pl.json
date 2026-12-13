@@ -2190,7 +2190,9 @@
     "existingBudgetsInflow": "do otrzymania",
     "existingBudgetsOutflow": "do zapłaty",
     "existingBudgetsSideHint": "Zachowują kwoty i przechodzą na tę stronę.",
-    "separateDirectionsTransferDesc": "Dodaje tę kategorię przelewów do budżetu, w sekcji Inwestycje: to, co inwestujesz, i to, co wraca, mają własne budżety i nie liczą się jako przychód ani wydatek."
+    "separateDirectionsTransferDesc": "Dodaje tę kategorię przelewów do budżetu, w sekcji Inwestycje: to, co inwestujesz, i to, co wraca, mają własne budżety i nie liczą się jako przychód ani wydatek.",
+    "countsAsSaved": "Liczy się jako oszczędności",
+    "countsAsSavedDesc": "Pieniądze przeniesione tutaj liczą się w „Odłożone w miesiącu” w raporcie Dochody × Konsumpcja (np. inwestycje, skarbonka). Wypłaty z powrotem są odejmowane."
   },
   "categoryIcons": {
     "house": "Mieszkanie",
@@ -5545,6 +5547,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Niezbędne koszty życia",
+      "hint": "Ile miesięcznie kosztują wydatki stałe i niezbędne oraz na ile miesięcy wystarczy saldo.",
+      "open": "Otwórz raport",
+      "empty": "Przypisz kategoriom typ wydatku, aby zobaczyć niezbędne koszty życia.",
+      "average": "średnia z zamkniętych miesięcy: {{n}}",
+      "thisMonth": "ten miesiąc do teraz",
+      "untyped": "Część wydatków nie ma jeszcze typu."
     }
   },
   "offline": {
@@ -6311,6 +6322,19 @@
       "later": "Raty w kolejnych wyciągach",
       "laterUntil": "już kupione, do {{date}}",
       "open": "Zobacz daty w Cash →"
+    },
+    "types": {
+      "title": "Na co idzie konsumpcja",
+      "subtitle": "według elastyczności każdego wydatku",
+      "essential": "Niezbędne koszty życia",
+      "cutPotential": "Potencjał cięć",
+      "saved": "Odłożone w miesiącu",
+      "average": "średnio {{amount}} (ostatnie miesiące: {{n}})",
+      "share": "{{percent}} konsumpcji",
+      "savedShare": "{{percent}} tego, co zostało",
+      "intoAssets": "w tym {{amount}} wpłacone w aktywa",
+      "emergency": "Saldo na kontach pokrywa {{months}}× niezbędne koszty",
+      "untyped": "{{percent}} konsumpcji jest w kategoriach bez typu wydatku."
     }
   },
   "cardBills": {

@@ -2109,7 +2109,9 @@
     "existingBudgetsInflow": "te ontvangen",
     "existingBudgetsOutflow": "te betalen",
     "existingBudgetsSideHint": "Ze houden hun bedragen en gaan naar die kant.",
-    "separateDirectionsTransferDesc": "Neemt deze overboekingscategorie op in het budget, in de sectie Beleggingen: wat je inlegt en wat terugkomt krijgen elk een eigen budget, zonder als inkomen of uitgave te tellen."
+    "separateDirectionsTransferDesc": "Neemt deze overboekingscategorie op in het budget, in de sectie Beleggingen: wat je inlegt en wat terugkomt krijgen elk een eigen budget, zonder als inkomen of uitgave te tellen.",
+    "countsAsSaved": "Telt als gespaard",
+    "countsAsSavedDesc": "Geld dat hierheen gaat telt mee in 'Gespaard deze maand' bij Inkomen × Consumptie (bijv. beleggingen, spaarpot). Opnames terug worden afgetrokken."
   },
   "categoryIcons": {
     "house": "Woning / Huisvesting",
@@ -5389,6 +5391,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Essentiële kosten van levensonderhoud",
+      "hint": "Wat vaste en noodzakelijke uitgaven per maand kosten, en hoeveel maanden het saldo dekt.",
+      "open": "Rapport openen",
+      "empty": "Deel je categorieën in naar uitgaventype om te zien wat het essentiële leven kost.",
+      "average": "gemiddelde van de laatste {{n}} afgesloten maanden",
+      "thisMonth": "deze maand tot nu toe",
+      "untyped": "Een deel van de uitgaven heeft nog geen type."
     }
   },
   "offline": {
@@ -6131,6 +6142,19 @@
       "later": "Termijnen op de volgende afschriften",
       "laterUntil": "al gekocht, tot {{date}}",
       "open": "Bekijk de datums in Cash →"
+    },
+    "types": {
+      "title": "Waar de consumptie heen gaat",
+      "subtitle": "naar hoe flexibel elke uitgave is",
+      "essential": "Essentiële kosten van levensonderhoud",
+      "cutPotential": "Besparingspotentieel",
+      "saved": "Gespaard deze maand",
+      "average": "gemiddeld {{amount}} over de laatste {{n}} maanden",
+      "share": "{{percent}} van de consumptie",
+      "savedShare": "{{percent}} van wat overbleef",
+      "intoAssets": "inclusief {{amount}} ingelegd in bezittingen",
+      "emergency": "Het saldo op de rekeningen dekt {{months}}× de essentiële kosten",
+      "untyped": "{{percent}} van de consumptie staat in categorieën zonder uitgaventype."
     }
   },
   "cardBills": {
