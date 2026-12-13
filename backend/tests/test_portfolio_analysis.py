@@ -257,6 +257,36 @@ async def test_months_before_the_first_reported_value_are_not_measured(
     assert result.months_compared == 1
 
 
+async def test_a_seed_the_purchase_price_no_longer_matches_is_not_measured(
+    session: AsyncSession, test_user: User, test_workspace
+):
+    """The connection seeded the purchase price it reported then; a later sync
+    changed the holding's purchase price and date, and the seed stayed. It is
+    still a seed: a lone value followed by months of nothing is not a snapshot
+    (ADR 0144)."""
+    bond = Asset(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id,
+        name="DEBENTURES - BANCO BTG", type="investment", currency="BRL",
+        valuation_method="manual", position=0, source="pluggy",
+        external_metadata={"type": "FIXED_INCOME", "subtype": "DEBENTURES"},
+        purchase_date=date(2021, 10, 18), purchase_price=Decimal("10324.16"),
+    )
+    session.add(bond)
+    await session.flush()
+    for when, value in ((date(2021, 10, 15), "10000"), (date(2026, 3, 5), "10820"), (date(2026, 3, 13), "10874.10")):
+        session.add(AssetValue(asset_id=bond.id, workspace_id=test_workspace.id, amount=Decimal(value), date=when, source="sync"))
+    await session.commit()
+
+    result = await build_monthly_returns(
+        session, test_workspace.id, test_user.id, "BRL", 12, today=TODAY, provider=FakeCdi([])
+    )
+
+    assert result.observed_from == date(2026, 3, 5)
+    by_month = {item.month: item for item in result.items}
+    assert by_month[date(2026, 2, 1)].portfolio is None
+    assert by_month[date(2026, 3, 1)].portfolio == pytest.approx(0.5, abs=0.01)
+
+
 async def test_a_holding_valued_at_what_was_paid_is_not_compared(
     session: AsyncSession, test_user: User, test_workspace
 ):

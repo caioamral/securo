@@ -86,6 +86,9 @@ _SYNCED_FIXED_INCOME_TYPES = {
 _SPLIT_PRICE_RATIO = 0.6
 # Amounts are money: anything this small left after a sale is float residue.
 _HELD_DUST = 1e-6
+# A synced value followed by more than this many days with none, before the
+# first snapshot, is the purchase-price seed, not an observation (ADR 0144).
+_SEED_GAP_DAYS = 31
 # A portfolio worth less than half a cent holds nothing.
 _EMPTY_VALUE = 0.005
 # How long a snapshot without a share count may take to show a trade (a
@@ -407,7 +410,7 @@ async def _asset_observation_starts(
     for asset in assets:
         points = rows_by_asset[asset.id]
         later_dates = {point_date for point_date, _, _ in points}
-        for point_date, amount, source in points:
+        for index, (point_date, amount, source) in enumerate(points):
             is_historical_seed = (
                 _is_synced_fixed_income(asset)
                 and source == "sync"
@@ -416,7 +419,19 @@ async def _asset_observation_starts(
                 and amount == asset.purchase_price
                 and any(other_date > point_date for other_date in later_dates)
             )
-            if is_historical_seed:
+            # A later sync can change the holding's purchase price or date
+            # while the seed it wrote first stays as it was. A synced value
+            # with nothing for over a month after it is not a snapshot (they
+            # come with every sync): before the first snapshot, it is the
+            # seed (ADR 0144).
+            next_date = points[index + 1][0] if index + 1 < len(points) else None
+            is_lone_seed = (
+                asset.source != "manual"
+                and source == "sync"
+                and next_date is not None
+                and (next_date - point_date).days > _SEED_GAP_DAYS
+            )
+            if is_historical_seed or is_lone_seed:
                 continue
             starts[str(asset.id)] = point_date
             break
