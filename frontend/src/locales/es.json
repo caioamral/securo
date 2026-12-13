@@ -2780,7 +2780,7 @@
       "next": "próxima de {{amount}} el {{date}}",
       "last": "última en {{date}}",
       "unscheduled": "{{amount}} del contrato aún no tienen cuota programada",
-      "overCommitted": "Lo pagado y lo programado superan el contrato en {{amount}}",
+      "overCommitted": "Lo pagado y lo programado suman {{amount}} más que el valor del contrato. Suele ser la corrección del índice (p. ej., CUB) proyectada a valores de hoy; actualiza el valor del contrato si fue reajustado.",
       "linkTitle": "Vincular recurrentes a {{name}}",
       "linkDescription": "Elige las cuotas programadas que pagan este activo. Lo que ya pagaron viene con ellas, y cada pago nuevo se vincula solo.",
       "noCandidates": "No hay recurrentes activas.",
