@@ -329,6 +329,8 @@ export interface Category {
   separate_directions?: boolean
   /** How flexible the spending under it is (ADR 0119); null when not classified. */
   spending_type?: SpendingType | null
+  /** Outflows here count as money set aside (only read with treat_as_transfer). */
+  counts_as_saved?: boolean
 }
 
 /** From the most rigid to the freest (ADR 0119). */
@@ -3733,6 +3735,34 @@ export interface IncomeConsumptionMonth {
   net_trend: string | null
   before_history: boolean
   partial: boolean
+  /** The consumption by spending type (ADR 0119); the parts add up to it. */
+  by_spending_type?: IncomeConsumptionBreakdown
+  /** Money set aside: savings accounts, categories that count as saved, assets. */
+  saved?: string
+}
+
+export type IncomeConsumptionBreakdown = Record<SpendingType | 'untyped', string>
+
+export interface IncomeConsumptionSpendingTypes {
+  essential: string
+  essential_average: string | null
+  essential_share: string | null
+  cut_potential: string
+  cut_potential_average: string | null
+  cut_potential_share: string | null
+  untyped: string
+  untyped_share: string | null
+  months: number
+  liquid_balance: string | null
+  emergency_months: string | null
+}
+
+export interface IncomeConsumptionSaved {
+  amount: string
+  average: string | null
+  months: number
+  into_assets: string
+  share_of_net: string | null
 }
 
 export interface IncomeConsumptionDriver {
@@ -3811,6 +3841,9 @@ export interface IncomeConsumption {
     later_until: string | null
   } | null
   unconverted_currencies: string[]
+  /** Essential cost and what could be cut (ADR 0119); null with no history. */
+  spending_types?: IncomeConsumptionSpendingTypes | null
+  saved?: IncomeConsumptionSaved | null
 }
 
 /** Closing a month (ADR 0086): how it went, what changed, the next month's budget. */

@@ -2107,7 +2107,9 @@
     "existingBudgetsInflow": "待收的钱",
     "existingBudgetsOutflow": "待付的钱",
     "existingBudgetsSideHint": "金额保持不变，移到这一边。",
-    "separateDirectionsTransferDesc": "将此转账类别放入预算的“投资”部分：投入和赎回各有自己的预算，不计入收入或支出。"
+    "separateDirectionsTransferDesc": "将此转账类别放入预算的“投资”部分：投入和赎回各有自己的预算，不计入收入或支出。",
+    "countsAsSaved": "计为储蓄",
+    "countsAsSavedDesc": "转入这里的钱会计入收入 × 消费中的“本月储蓄”（例如投资、储蓄罐）。转回的取款会被扣除。"
   },
   "categoryIcons": {
     "house": "家居 / 住房",
@@ -5386,6 +5388,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "基本生活成本",
+      "hint": "固定和必要支出每月花费多少，以及账户余额能覆盖几个月。",
+      "open": "打开报告",
+      "empty": "为类别设置支出类型，即可查看基本生活成本。",
+      "average": "最近 {{n}} 个已结月份的平均值",
+      "thisMonth": "本月至今",
+      "untyped": "部分支出尚未设置类型。"
     }
   },
   "offline": {
@@ -6128,6 +6139,19 @@
       "later": "后续账单中的分期",
       "laterUntil": "已购买，至{{date}}",
       "open": "在 Cash 中查看日期 →"
+    },
+    "types": {
+      "title": "消费去向",
+      "subtitle": "按每笔支出的灵活程度",
+      "essential": "基本生活成本",
+      "cutPotential": "可削减空间",
+      "saved": "本月储蓄",
+      "average": "过去 {{n}} 个月平均 {{amount}}",
+      "share": "占消费的 {{percent}}",
+      "savedShare": "占结余的 {{percent}}",
+      "intoAssets": "其中 {{amount}} 投入资产",
+      "emergency": "账户余额可覆盖 {{months}} 倍的基本成本",
+      "untyped": "{{percent}} 的消费位于未设支出类型的类别中。"
     }
   },
   "cardBills": {

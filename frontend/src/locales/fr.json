@@ -2113,7 +2113,9 @@
     "existingBudgetsInflow": "à recevoir",
     "existingBudgetsOutflow": "à payer",
     "existingBudgetsSideHint": "Ils gardent leurs montants et passent de ce côté.",
-    "separateDirectionsTransferDesc": "Met cette catégorie de transfert dans le budget, section Investissements : ce que vous placez et ce que vous récupérez ont chacun leur budget, sans compter comme revenu ni dépense."
+    "separateDirectionsTransferDesc": "Met cette catégorie de transfert dans le budget, section Investissements : ce que vous placez et ce que vous récupérez ont chacun leur budget, sans compter comme revenu ni dépense.",
+    "countsAsSaved": "Compte comme épargné",
+    "countsAsSavedDesc": "L'argent déplacé ici compte dans « Épargné ce mois-ci » dans Revenus × Consommation (ex. : placements, cagnotte). Les retraits viennent en déduction."
   },
   "categoryIcons": {
     "house": "Maison / Logement",
@@ -5401,6 +5403,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Coût de la vie essentiel",
+      "hint": "Ce que coûtent par mois les dépenses fixes et essentielles, et combien de mois le solde des comptes couvre.",
+      "open": "Ouvrir le rapport",
+      "empty": "Classez vos catégories par type de dépense pour voir ce que coûte la vie essentielle.",
+      "average": "moyenne des {{n}} derniers mois clos",
+      "thisMonth": "ce mois-ci jusqu'à présent",
+      "untyped": "Une partie des dépenses n'a pas encore de type."
     }
   },
   "offline": {
@@ -6154,6 +6165,19 @@
       "later": "Échéances sur les relevés suivants",
       "laterUntil": "déjà achetées, jusqu'en {{date}}",
       "open": "Voir les dates dans Trésorerie →"
+    },
+    "types": {
+      "title": "Où va la consommation",
+      "subtitle": "selon la flexibilité de chaque dépense",
+      "essential": "Coût de la vie essentiel",
+      "cutPotential": "Potentiel de réduction",
+      "saved": "Épargné ce mois-ci",
+      "average": "{{amount}} en moyenne sur les {{n}} derniers mois",
+      "share": "{{percent}} de la consommation",
+      "savedShare": "{{percent}} de ce qui restait",
+      "intoAssets": "dont {{amount}} versés dans des actifs",
+      "emergency": "Le solde des comptes couvre {{months}}× le coût essentiel",
+      "untyped": "{{percent}} de la consommation est dans des catégories sans type de dépense."
     }
   },
   "cardBills": {

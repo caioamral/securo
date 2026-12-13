@@ -428,7 +428,8 @@
       "group": "other",
       "icon": "trending-up",
       "color": "#0EA5E9",
-      "treat_as_transfer": true
+      "treat_as_transfer": true,
+      "counts_as_saved": true
     },
     "salary": {
       "names": {

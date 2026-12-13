@@ -2211,7 +2211,9 @@
     "existingBudgetsInflow": "na prijatie",
     "existingBudgetsOutflow": "na zaplatenie",
     "existingBudgetsSideHint": "Zachovajú si sumy a prejdú na túto stranu.",
-    "separateDirectionsTransferDesc": "Zaradí túto kategóriu prevodov do rozpočtu, do sekcie Investície: čo investujete a čo sa vracia, má každé vlastný rozpočet a nepočíta sa ako príjem ani výdavok."
+    "separateDirectionsTransferDesc": "Zaradí túto kategóriu prevodov do rozpočtu, do sekcie Investície: čo investujete a čo sa vracia, má každé vlastný rozpočet a nepočíta sa ako príjem ani výdavok.",
+    "countsAsSaved": "Počíta sa ako ušetrené",
+    "countsAsSavedDesc": "Peniaze presunuté sem sa počítajú do „Ušetrené za mesiac“ v prehľade Príjmy × Spotreba (napr. investície, sporiaca kasička). Výbery späť sa odpočítavajú."
   },
   "categoryIcons": {
     "house": "Domov / Bývanie",
@@ -5578,6 +5580,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Základné životné náklady",
+      "hint": "Koľko mesačne stoja pevné a nevyhnutné výdavky a koľko mesiacov pokryje zostatok na účtoch.",
+      "open": "Otvoriť prehľad",
+      "empty": "Zaraďte kategórie podľa typu výdavku, aby ste videli základné životné náklady.",
+      "average": "priemer uzavretých mesiacov: {{n}}",
+      "thisMonth": "tento mesiac zatiaľ",
+      "untyped": "Časť výdavkov ešte nemá typ."
     }
   },
   "offline": {
@@ -6344,6 +6355,19 @@
       "later": "Splátky v ďalších výpisoch",
       "laterUntil": "už nakúpené, do {{date}}",
       "open": "Zobraziť dátumy v Cash →"
+    },
+    "types": {
+      "title": "Kam ide spotreba",
+      "subtitle": "podľa pružnosti každého výdavku",
+      "essential": "Základné životné náklady",
+      "cutPotential": "Potenciál úspor",
+      "saved": "Ušetrené za mesiac",
+      "average": "priemerne {{amount}} (posledné mesiace: {{n}})",
+      "share": "{{percent}} spotreby",
+      "savedShare": "{{percent}} z toho, čo zostalo",
+      "intoAssets": "z toho {{amount}} vložené do majetku",
+      "emergency": "Zostatok na účtoch pokryje {{months}}× základné náklady",
+      "untyped": "{{percent}} spotreby je v kategóriách bez typu výdavku."
     }
   },
   "cardBills": {

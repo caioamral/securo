@@ -2107,7 +2107,9 @@
     "existingBudgetsInflow": "to receive",
     "existingBudgetsOutflow": "to pay",
     "existingBudgetsSideHint": "They keep their amounts and move to that side.",
-    "separateDirectionsTransferDesc": "Puts this transfer category in the budget, in the Investments section: what you invest and what comes back each get their own budget, without counting as income or spending."
+    "separateDirectionsTransferDesc": "Puts this transfer category in the budget, in the Investments section: what you invest and what comes back each get their own budget, without counting as income or spending.",
+    "countsAsSaved": "Counts as saved",
+    "countsAsSavedDesc": "Money moved here counts in \"Saved this month\" in Income × Consumption (e.g. investments, a savings pot). Withdrawals back subtract."
   },
   "categoryIcons": {
     "house": "Home / Housing",
@@ -5386,6 +5388,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Essential cost of living",
+      "hint": "What fixed and essential expenses cost a month, and how many months your accounts cover.",
+      "open": "Open report",
+      "empty": "Classify your categories by spending type to see what essential living costs.",
+      "average": "average of the last {{n}} closed months",
+      "thisMonth": "this month so far",
+      "untyped": "Some spending has no type yet."
     }
   },
   "offline": {
@@ -6128,6 +6139,19 @@
       "later": "Installments on the later bills",
       "laterUntil": "already bought, until {{date}}",
       "open": "See the dates in the Cash plan →"
+    },
+    "types": {
+      "title": "Where consumption goes",
+      "subtitle": "by how flexible each expense is",
+      "essential": "Essential cost of living",
+      "cutPotential": "Could be cut",
+      "saved": "Saved this month",
+      "average": "{{amount}} on average over {{n}} months",
+      "share": "{{percent}} of consumption",
+      "savedShare": "{{percent}} of what was left",
+      "intoAssets": "includes {{amount}} paid into assets",
+      "emergency": "Your accounts cover {{months}}× the essential cost",
+      "untyped": "{{percent}} of consumption is in categories without a spending type."
     }
   },
   "cardBills": {

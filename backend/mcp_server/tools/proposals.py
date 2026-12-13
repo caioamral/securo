@@ -458,6 +458,10 @@ async def propose_update_transaction_notes(
                 "enum": [*SPENDING_TYPES, None],
                 "description": SPENDING_TYPE_HELP,
             },
+            "counts_as_saved": {
+                "type": "boolean",
+                "description": "With treat_as_transfer: money moved out under it counts as set aside (invested, saved).",
+            },
             "apply": _APPLY_FIELD,
         },
         "required": ["name"],
@@ -478,6 +482,7 @@ async def propose_create_category(
     is_ignored: bool = False,
     separate_directions: bool = False,
     spending_type: str | None = None,
+    counts_as_saved: bool = False,
     apply: bool = False,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
@@ -502,6 +507,7 @@ async def propose_create_category(
             "is_ignored": is_ignored,
             "separate_directions": separate_directions,
             "spending_type": spending_type,
+            "counts_as_saved": counts_as_saved,
         },
         "name_collision": {"id": str(existing.id), "name": existing.name} if existing else None,
         "apply_endpoint": "POST /api/categories",
@@ -523,6 +529,7 @@ async def propose_create_category(
                 is_ignored=is_ignored,
                 separate_directions=separate_directions,
                 spending_type=cast(Optional[SpendingType], spending_type),
+                counts_as_saved=counts_as_saved,
             ),
         )
         return {**preview, "applied": True, "id": str(created.id)}

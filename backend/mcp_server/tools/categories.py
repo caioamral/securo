@@ -17,7 +17,8 @@ from mcp_server.tools._helpers import resolve_workspace_id
         "group_id, icon, color and the switches treat_as_transfer, is_ignored, "
         "is_hidden and separate_directions, and `spending_type`: how flexible the "
         "spending under it is (fixed, essential_variable, reducible, cuttable, "
-        "or null when not classified; only read for consumption). Use the ids when filtering or proposing "
+        "or null when not classified; only read for consumption) and `counts_as_saved` "
+        "(on a transfer-like category, money moved out under it counts as set aside). Use the ids when filtering or proposing "
         "categorization."
     ),
     parameters={"type": "object", "properties": {}, "additionalProperties": False},
@@ -43,6 +44,7 @@ async def list_categories(
             "is_hidden": bool(getattr(c, "is_hidden", False)),
             "separate_directions": bool(getattr(c, "separate_directions", False)),
             "spending_type": getattr(c, "spending_type", None),
+            "counts_as_saved": bool(getattr(c, "counts_as_saved", False)),
         }
         for c in cats
     ]

@@ -2113,7 +2113,9 @@
     "existingBudgetsInflow": "a receber",
     "existingBudgetsOutflow": "a pagar",
     "existingBudgetsSideHint": "Elas mantêm os valores e passam para esse lado.",
-    "separateDirectionsTransferDesc": "Coloca esta categoria de transferência no orçamento, na seção de Investimentos: o que você aplica e o que resgata têm cada um sua previsão, sem contar como renda nem como gasto."
+    "separateDirectionsTransferDesc": "Coloca esta categoria de transferência no orçamento, na seção de Investimentos: o que você aplica e o que resgata têm cada um sua previsão, sem contar como renda nem como gasto.",
+    "countsAsSaved": "Conta como guardado",
+    "countsAsSavedDesc": "O dinheiro movido para cá entra em \"Guardado no mês\" no Renda × Consumo (ex.: investimentos, caixinha). Resgates de volta subtraem."
   },
   "categoryIcons": {
     "house": "Casa / Moradia",
@@ -5401,6 +5403,15 @@
       "expenses": "Despesas",
       "netWorth": "O patrimônio foi de {{from}} para {{to}}.",
       "topSpend": "Para onde foi o dinheiro deste mês"
+    },
+    "essentialCost": {
+      "title": "Custo de vida essencial",
+      "hint": "Quanto custam por mês os gastos fixos e essenciais, e quantos meses o saldo em conta cobre.",
+      "open": "Abrir relatório",
+      "empty": "Classifique as categorias por tipo de gasto para ver quanto custa a vida essencial.",
+      "average": "média dos últimos {{n}} meses fechados",
+      "thisMonth": "neste mês até agora",
+      "untyped": "Parte dos gastos ainda está sem tipo."
     }
   },
   "offline": {
@@ -6154,6 +6165,19 @@
       "later": "Parcelas nas faturas seguintes",
       "laterUntil": "já compradas, até {{date}}",
       "open": "Ver as datas no Caixa →"
+    },
+    "types": {
+      "title": "Para onde vai o consumo",
+      "subtitle": "pela flexibilidade de cada gasto",
+      "essential": "Custo de vida essencial",
+      "cutPotential": "Potencial de corte",
+      "saved": "Guardado no mês",
+      "average": "{{amount}} em média nos últimos {{n}} meses",
+      "share": "{{percent}} do consumo",
+      "savedShare": "{{percent}} do que sobrou",
+      "intoAssets": "inclui {{amount}} de aportes em ativos",
+      "emergency": "O saldo em conta cobre {{months}}× o custo essencial",
+      "untyped": "{{percent}} do consumo está em categorias sem tipo de gasto."
     }
   },
   "cardBills": {

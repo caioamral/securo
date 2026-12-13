@@ -101,4 +101,26 @@ describe('Spending type on a category', () => {
     expect(within(row).getByRole('button', { name: t('spendingType.cuttable') })).toHaveAttribute('aria-pressed', 'true')
     expect(within(dialog).getByText(t('spendingType.allClassified'))).toBeInTheDocument()
   })
+
+  it('opens the quick screen from the report link', async () => {
+    renderWithProviders(<CategoriesPage />, { route: '/categories?classify=1' })
+    expect(await screen.findByRole('dialog')).toHaveTextContent(t('spendingType.classifyTitle'))
+  })
+})
+
+describe('Counts as saved', () => {
+  it('is offered only with treat as transfer and is sent', async () => {
+    renderWithProviders(<CategoriesPage />)
+    await screen.findByText('Delivery')
+    openEdit('Delivery')
+    expect(screen.queryByText(t('categories.countsAsSaved'))).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    openEdit('Caixinha')
+    fireEvent.click(await screen.findByRole('checkbox', { name: new RegExp(t('categories.countsAsSaved')) }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => {
+      expect(api.categories.update).toHaveBeenCalledWith('savings', expect.objectContaining({ counts_as_saved: true, treat_as_transfer: true }))
+    })
+  })
 })

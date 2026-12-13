@@ -2108,7 +2108,9 @@
     "existingBudgetsInflow": "zu erhalten",
     "existingBudgetsOutflow": "zu zahlen",
     "existingBudgetsSideHint": "Sie behalten ihre Beträge und wechseln auf diese Seite.",
-    "separateDirectionsTransferDesc": "Nimmt diese Transferkategorie ins Budget auf, im Bereich Investitionen: Angelegtes und Zurückerhaltenes haben je ein eigenes Budget und zählen weder als Einnahme noch als Ausgabe."
+    "separateDirectionsTransferDesc": "Nimmt diese Transferkategorie ins Budget auf, im Bereich Investitionen: Angelegtes und Zurückerhaltenes haben je ein eigenes Budget und zählen weder als Einnahme noch als Ausgabe.",
+    "countsAsSaved": "Zählt als gespart",
+    "countsAsSavedDesc": "Hierher verschobenes Geld zählt bei Einnahmen × Konsum unter „Diesen Monat gespart“ (z. B. Anlagen, Sparkonto). Rückbuchungen werden abgezogen."
   },
   "categoryIcons": {
     "house": "Wohnung / Wohnen",
@@ -5387,6 +5389,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Grundlegende Lebenshaltungskosten",
+      "hint": "Was fixe und notwendige Ausgaben im Monat kosten und wie viele Monate das Kontoguthaben deckt.",
+      "open": "Bericht öffnen",
+      "empty": "Ordne deinen Kategorien einen Ausgabentyp zu, um die Grundkosten zu sehen.",
+      "average": "Durchschnitt der letzten {{n}} abgeschlossenen Monate",
+      "thisMonth": "dieser Monat bisher",
+      "untyped": "Ein Teil der Ausgaben hat noch keinen Typ."
     }
   },
   "offline": {
@@ -6129,6 +6140,19 @@
       "later": "Raten auf den folgenden Abrechnungen",
       "laterUntil": "bereits gekauft, bis {{date}}",
       "open": "Daten unter „Liquidität“ ansehen →"
+    },
+    "types": {
+      "title": "Wohin der Konsum geht",
+      "subtitle": "nach Flexibilität jeder Ausgabe",
+      "essential": "Grundlegende Lebenshaltungskosten",
+      "cutPotential": "Einsparpotenzial",
+      "saved": "Diesen Monat gespart",
+      "average": "durchschnittlich {{amount}} in den letzten {{n}} Monaten",
+      "share": "{{percent}} des Konsums",
+      "savedShare": "{{percent}} des Überschusses",
+      "intoAssets": "davon {{amount}} in Vermögenswerte eingezahlt",
+      "emergency": "Das Kontoguthaben deckt das {{months}}-Fache der Grundkosten",
+      "untyped": "{{percent}} des Konsums liegt in Kategorien ohne Ausgabentyp."
     }
   },
   "cardBills": {
