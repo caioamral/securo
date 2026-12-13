@@ -22,6 +22,7 @@ PLANNING_TOOLS = [
     "get_month_close",
     "get_category_statement",
     "get_getting_started",
+    "get_debt_overview",
 ]
 
 
@@ -67,6 +68,7 @@ def test_budget_tools_follow_the_budgets_module():
         ("get_month_close", {"month": "2026-11-01"}),
         ("get_category_statement", {"month": "2026-11"}),
         ("get_getting_started", {}),
+        ("get_debt_overview", {}),
     ],
 )
 async def test_planning_tools_answer_in_an_empty_workspace(session, ctx, name, kwargs):

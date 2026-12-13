@@ -33,6 +33,7 @@ if (typeof window !== 'undefined' && window.location.pathname === '/' && localSt
 }
 const TransactionsPage = lazy(() => import('@/pages/transactions'))
 const AccountsPage = lazy(() => import('@/pages/accounts'))
+const DebtsPage = lazy(() => import('@/pages/debts'))
 const AccountDetailPage = lazy(() => import('@/pages/account-detail'))
 const ImportPage = lazy(() => import('@/pages/import'))
 const NotificationsPage = lazy(() => import('@/pages/notifications'))
@@ -141,6 +142,7 @@ function App() {
                   <Route path="/" element={<DashboardPage />} />
                   <Route path="/transactions" element={<ModuleRoute module="transactions"><TransactionsPage /></ModuleRoute>} />
                   <Route path="/accounts" element={<ModuleRoute module="accounts"><AccountsPage /></ModuleRoute>} />
+                  <Route path="/dividas" element={<ModuleRoute module="accounts"><DebtsPage /></ModuleRoute>} />
                   <Route path="/accounts/:id" element={<ModuleRoute module="accounts"><AccountDetailPage /></ModuleRoute>} />
                   <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
                   <Route path="/enable-banking" element={<OAuthCallbackPage />} />

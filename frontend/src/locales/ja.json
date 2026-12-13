@@ -161,7 +161,8 @@
     "documentation": "ドキュメント",
     "mySubscription": "サブスクリプション",
     "collapseSidebar": "サイドバーを折りたたむ",
-    "expandSidebar": "サイドバーを展開する"
+    "expandSidebar": "サイドバーを展開する",
+    "debts": "負債"
   },
   "invoices": {
     "title": "請求書",
@@ -6364,5 +6365,56 @@
     "fromParts": "各部分のカテゴリから",
     "transactionHint": "カテゴリから引き継ぎます。固定カテゴリでの修理のように、この取引が例外のときだけ別の種類を選んでください。",
     "ownBadge": "独自の種類: {{type}}"
+  },
+  "debts": {
+    "title": "負債",
+    "intro": "借りているものをすべて一か所に。利息がかかる負債は利息のかからない請求や分割払いと分けて表示するので、期日どおりに払うカードの請求が負債に見えることはありません。",
+    "error": "負債を読み込めませんでした。",
+    "empty": "支払うものはありません。ローン、当座貸越、請求、分割払いはありません。",
+    "totalDebt": "負債の合計",
+    "totalDebtNote": "利息がかかるものだけ",
+    "monthlyCost": "毎月の負担",
+    "monthlyCostNote": "ローンの返済と来月の分割払い",
+    "incomeShare": "収入に占める割合",
+    "incomeShareNote": "月平均収入 {{income}} に対して",
+    "noIncome": "直近の月に収入の記録がありません",
+    "interestNext12m": "今後12か月の利息",
+    "interestPaid12m": "過去12か月に支払った額：{{amount}}",
+    "estimated": "推定",
+    "debtFreeOn": "{{date}} に完済",
+    "debtFreeOnPartial": "最後にわかっている完了日は {{date}} です。終了日のない負債もあります",
+    "withInterest": "利息あり",
+    "withInterestHint": "ローン、カードのリボ払い、当座貸越",
+    "withoutInterest": "利息なし",
+    "withoutInterestHint": "カードの請求、まだ計上されていない分割払い、無利息の借入",
+    "noInterestDebt": "利息のかかる負債はありません。",
+    "noCommitments": "支払う請求や分割払いはありません。",
+    "grandTotal": "総合計",
+    "unconverted": "{{currencies}} の金額は換算できなかったため含まれていません。",
+    "monthly": "月 {{amount}}",
+    "rate": "{{period}} {{rate}}%",
+    "interestPaid": "12か月に支払った利息：{{amount}}",
+    "interestPaidEstimated": "12か月に支払った利息：約 {{amount}}",
+    "interestRemaining": "残りの利息：{{amount}}",
+    "installmentsLeft": "残り {{left}} / {{total}} 回",
+    "dueOn": "支払期日 {{date}}",
+    "endsOn": "{{date}} に終了",
+    "openSince": "{{date}} から未返済",
+    "progress": "完済",
+    "missingTerms": "契約条件が不完全なため、返済額、利息、終了日がわかりません。",
+    "fillTerms": "条件を入力",
+    "kind": {
+      "loan": "ローン",
+      "revolving": "リボ払い",
+      "overdraft": "当座貸越",
+      "card_bill": "カードの請求",
+      "installments": "分割払い",
+      "informal": "個人からの借入"
+    },
+    "ratePeriod": {
+      "monthly": "月利",
+      "yearly_effective": "年利",
+      "yearly_nominal": "年利（名目）"
+    }
   }
 }

@@ -161,7 +161,8 @@
     "documentation": "दस्तावेज़",
     "mySubscription": "मेरी सदस्यता",
     "collapseSidebar": "साइडबार छोटा करें",
-    "expandSidebar": "साइडबार बड़ा करें"
+    "expandSidebar": "साइडबार बड़ा करें",
+    "debts": "कर्ज़"
   },
   "invoices": {
     "title": "इनवॉइस",
@@ -6364,5 +6365,56 @@
     "fromParts": "हर हिस्से की श्रेणी से",
     "transactionHint": "यह श्रेणी से आता है। दूसरा तभी चुनें जब यह लेनदेन अपवाद हो, जैसे किसी तय श्रेणी में मरम्मत।",
     "ownBadge": "अपना प्रकार: {{type}}"
+  },
+  "debts": {
+    "title": "कर्ज़",
+    "intro": "आप पर जो कुछ बकाया है, वह सब एक जगह। ब्याज वाले कर्ज़ बिना ब्याज वाले बिलों और किस्तों से अलग दिखते हैं, ताकि समय पर चुकाया गया कार्ड बिल कर्ज़ न लगे।",
+    "error": "आपके कर्ज़ लोड नहीं हो सके।",
+    "empty": "कुछ भी बकाया नहीं: कोई लोन, ओवरड्राफ्ट, बिल या किस्त नहीं।",
+    "totalDebt": "कुल कर्ज़",
+    "totalDebtNote": "केवल ब्याज वाला",
+    "monthlyCost": "मासिक खर्च",
+    "monthlyCostNote": "लोन की किस्तें और अगले महीने की किस्तें",
+    "incomeShare": "आय का हिस्सा",
+    "incomeShareNote": "{{income}} प्रति माह की औसत आय में से",
+    "noIncome": "पिछले महीनों में कोई आय दर्ज नहीं",
+    "interestNext12m": "अगले 12 महीनों का ब्याज",
+    "interestPaid12m": "पिछले 12 महीनों में चुकाया: {{amount}}",
+    "estimated": "अनुमान",
+    "debtFreeOn": "{{date}} को कर्ज़मुक्त",
+    "debtFreeOnPartial": "अंतिम ज्ञात समाप्ति {{date}} है; कुछ कर्ज़ों की कोई समाप्ति तिथि नहीं है",
+    "withInterest": "ब्याज सहित",
+    "withInterestHint": "लोन, कार्ड का रिवॉल्विंग क्रेडिट और ओवरड्राफ्ट",
+    "withoutInterest": "बिना ब्याज",
+    "withoutInterestHint": "कार्ड बिल, अभी न लगी किस्तें और बिना ब्याज के लोन",
+    "noInterestDebt": "कोई ब्याज वाला कर्ज़ नहीं।",
+    "noCommitments": "चुकाने के लिए कोई बिल या किस्त नहीं।",
+    "grandTotal": "कुल योग",
+    "unconverted": "{{currencies}} की राशियाँ बदली नहीं जा सकीं और शामिल नहीं हैं।",
+    "monthly": "{{amount}}/माह",
+    "rate": "{{rate}}% {{period}}",
+    "interestPaid": "12 महीनों में चुकाया ब्याज: {{amount}}",
+    "interestPaidEstimated": "12 महीनों में चुकाया ब्याज: लगभग {{amount}}",
+    "interestRemaining": "बाकी ब्याज: {{amount}}",
+    "installmentsLeft": "{{total}} में से {{left}} किस्तें बाकी",
+    "dueOn": "देय तिथि {{date}}",
+    "endsOn": "{{date}} को समाप्त",
+    "openSince": "{{date}} से बकाया",
+    "progress": "चुकता",
+    "missingTerms": "अनुबंध की शर्तें अधूरी हैं, इसलिए किस्त, ब्याज और समाप्ति तिथि अज्ञात हैं।",
+    "fillTerms": "शर्तें भरें",
+    "kind": {
+      "loan": "लोन",
+      "revolving": "रिवॉल्विंग क्रेडिट",
+      "overdraft": "ओवरड्राफ्ट",
+      "card_bill": "कार्ड बिल",
+      "installments": "किस्तें",
+      "informal": "निजी उधार"
+    },
+    "ratePeriod": {
+      "monthly": "प्रति माह",
+      "yearly_effective": "प्रति वर्ष",
+      "yearly_nominal": "प्रति वर्ष (नाममात्र)"
+    }
   }
 }

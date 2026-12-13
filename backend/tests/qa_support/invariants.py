@@ -93,6 +93,30 @@ def free_to_spend_starts_from_cash(reads: dict) -> tuple[bool, str]:
     return abs(expected - num(free.get("available_now"))) <= CENT, f"dashboard cash {expected}, free to spend starts at {free.get('available_now')}"
 
 
+def debts_add_up(reads: dict) -> tuple[bool, str]:
+    """The Debts screen's totals are its rows (ADR 0126), and an installment
+    counted there is never more than what the installment overview has left."""
+    body = _body(reads, "forecast.debts")
+    if body is None:
+        return True, "not checked (unavailable)"
+    summary = body["summary"]
+    debt = sum((num(i["balance"]) for i in body["with_interest"]), Decimal("0"))
+    commitments = sum((num(i["balance"]) for i in body["without_interest"]), Decimal("0"))
+    problems = []
+    if abs(debt - num(summary["total_debt"])) > CENT:
+        problems.append(f"with interest {debt} != total_debt {summary['total_debt']}")
+    if abs(commitments - num(summary["total_commitments"])) > CENT:
+        problems.append(f"without interest {commitments} != total_commitments {summary['total_commitments']}")
+    if abs(num(summary["total_debt"]) + num(summary["total_commitments"]) - num(summary["grand_total"])) > CENT:
+        problems.append("grand_total != total_debt + total_commitments")
+    overview = _body(reads, "forecast.installments") or {}
+    left = sum((num(p.get("remaining_amount")) for p in overview.get("purchases", [])), Decimal("0"))
+    counted = sum((num(i["balance"]) for i in body["without_interest"] if i["kind"] == "installments"), Decimal("0"))
+    if counted > left + CENT:
+        problems.append(f"installments counted {counted} > left to pay {left}")
+    return not problems, "; ".join(problems) or f"debt {debt}, commitments {commitments}"
+
+
 def spending_types_add_up_to_consumption(reads: dict) -> tuple[bool, str]:
     body = _body(reads, "forecast.income-consumption")
     months = [m for m in (body or {}).get("months", []) if m.get("by_spending_type")]
@@ -137,6 +161,7 @@ CHECKS: list[tuple[str, Callable[[dict], tuple[bool, str]]]] = [
     ("dashboard cash balance = sum of cash accounts' balances", cash_balance_is_sum_of_accounts),
     ("spending by category adds up to 100%", category_percentages_sum_to_100),
     ("free to spend starts from the dashboard's cash", free_to_spend_starts_from_cash),
+    ("debts: totals are the rows, installments within what is left", debts_add_up),
     ("income × consumption: spending types add up to the consumption", spending_types_add_up_to_consumption),
     ("budget vs. actual: spending types add up to the month", budget_types_add_up_to_the_month),
     ("tighter suggestion: the categories' cuts add up to the cut", cut_adds_up),

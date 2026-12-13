@@ -139,3 +139,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0123](0123-budgets-by-spending-type-and-a-tighter-suggestion.md) | Budgets by spending type and a tighter suggestion |
 | [0124](0124-spending-type-override-per-transaction.md) | A transaction's own spending type over its category's |
 | [0125](0125-income-consumption-counts-installments-month-by-month.md) | Income × Consumption counts installments month by month |
+| [0126](0126-debts-in-one-view.md) | Everything owed in one view, with interest apart from bills |

@@ -161,7 +161,8 @@
     "documentation": "Documentazione",
     "mySubscription": "Il mio abbonamento",
     "collapseSidebar": "Riduci barra laterale",
-    "expandSidebar": "Espandi barra laterale"
+    "expandSidebar": "Espandi barra laterale",
+    "debts": "Debiti"
   },
   "invoices": {
     "title": "Invoices",
@@ -6390,5 +6391,56 @@
     "fromParts": "Dalla categoria di ogni parte",
     "transactionHint": "Viene dalla categoria. Scegline un altro solo se questa transazione è un'eccezione, come una riparazione in una categoria fissa.",
     "ownBadge": "Tipo proprio: {{type}}"
+  },
+  "debts": {
+    "title": "Debiti",
+    "intro": "Tutto ciò che devi in un unico posto. I debiti con interessi sono separati da estratti conto e rate senza interessi, così un estratto conto pagato in tempo non sembra un debito.",
+    "error": "Impossibile caricare i tuoi debiti.",
+    "empty": "Niente da pagare: nessun prestito, scoperto, estratto conto o rata in sospeso.",
+    "totalDebt": "Debito totale",
+    "totalDebtNote": "Solo ciò che costa interessi",
+    "monthlyCost": "Costo mensile",
+    "monthlyCostNote": "Rate dei prestiti e quelle del mese prossimo",
+    "incomeShare": "Quota del reddito",
+    "incomeShareNote": "Su un reddito medio di {{income}} al mese",
+    "noIncome": "Nessun reddito registrato negli ultimi mesi",
+    "interestNext12m": "Interessi nei prossimi 12 mesi",
+    "interestPaid12m": "Pagati negli ultimi 12 mesi: {{amount}}",
+    "estimated": "stima",
+    "debtFreeOn": "Senza debiti il {{date}}",
+    "debtFreeOnPartial": "L'ultima fine nota è il {{date}}; alcuni debiti non hanno una data di fine",
+    "withInterest": "Con interessi",
+    "withInterestHint": "Prestiti, credito revolving della carta e scoperto",
+    "withoutInterest": "Senza interessi",
+    "withoutInterestHint": "Estratti conto, rate non ancora addebitate e prestiti senza interessi",
+    "noInterestDebt": "Nessun debito con interessi.",
+    "noCommitments": "Nessun estratto conto o rata da pagare.",
+    "grandTotal": "Totale generale",
+    "unconverted": "Gli importi in {{currencies}} non sono stati convertiti e sono esclusi.",
+    "monthly": "{{amount}}/mese",
+    "rate": "{{rate}}% {{period}}",
+    "interestPaid": "Interessi pagati in 12 mesi: {{amount}}",
+    "interestPaidEstimated": "Interessi pagati in 12 mesi: circa {{amount}}",
+    "interestRemaining": "Interessi ancora da pagare: {{amount}}",
+    "installmentsLeft": "Restano {{left}} rate su {{total}}",
+    "dueOn": "Scade il {{date}}",
+    "endsOn": "Termina il {{date}}",
+    "openSince": "Aperto dal {{date}}",
+    "progress": "Estinto",
+    "missingTerms": "I termini del contratto sono incompleti, quindi rata, interessi e data di fine sono sconosciuti.",
+    "fillTerms": "Completa i termini",
+    "kind": {
+      "loan": "Prestito",
+      "revolving": "Credito revolving",
+      "overdraft": "Scoperto",
+      "card_bill": "Estratto conto",
+      "installments": "Rate",
+      "informal": "Prestito informale"
+    },
+    "ratePeriod": {
+      "monthly": "al mese",
+      "yearly_effective": "all'anno",
+      "yearly_nominal": "all'anno (nominale)"
+    }
   }
 }

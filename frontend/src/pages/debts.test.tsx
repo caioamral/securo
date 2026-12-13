@@ -1,0 +1,126 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, within } from '@testing-library/react'
+
+import DebtsPage from '@/pages/debts'
+import { renderWithProviders } from '@/test/utils'
+import type { DebtItem, DebtOverview } from '@/types'
+
+const api = vi.hoisted(() => ({ recurring: { debts: vi.fn() } }))
+vi.mock('@/lib/api', () => api)
+vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
+vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (v: string) => v, privacyMode: false, MASK: '••••' }) }))
+vi.mock('@/contexts/workspace-context', async () => {
+  const { createContext } = await import('react')
+  return { WorkspaceContext: createContext(null), useWorkspace: () => ({ canWrite: true }) }
+})
+
+function item(overrides: Partial<DebtItem>): DebtItem {
+  return {
+    kind: 'loan',
+    name: 'Car loan',
+    account_id: 'acc-car',
+    loan_kind: 'auto',
+    currency: 'USD',
+    balance: '48000.00',
+    monthly_payment: null,
+    interest_rate: null,
+    rate_period: null,
+    interest_paid_12m: '0.00',
+    interest_paid_estimated: false,
+    interest_remaining: null,
+    interest_next_12m: null,
+    payoff_date: null,
+    progress: null,
+    missing_terms: [],
+    open_since: null,
+    remaining_installments: null,
+    total_installments: null,
+    ...overrides,
+  }
+}
+
+function overview(overrides: Partial<DebtOverview> = {}): DebtOverview {
+  return {
+    workspace_id: 'w',
+    currency: 'USD',
+    today: '2026-12-12',
+    summary: {
+      total_debt: '48000.00',
+      total_commitments: '1800.00',
+      grand_total: '49800.00',
+      monthly_cost: '1627.48',
+      average_income: '8200.00',
+      income_months: 3,
+      income_share: '0.1985',
+      interest_paid_12m: '0.00',
+      interest_next_12m: '6782.80',
+      interest_next_12m_estimated: false,
+      debt_free_on: '2030-04-15',
+      debt_free_on_partial: true,
+    },
+    with_interest: [
+      item({
+        monthly_payment: '1347.58', interest_rate: '1.29', rate_period: 'monthly',
+        interest_remaining: '16684.00', payoff_date: '2030-04-15', progress: '0.0000',
+      }),
+    ],
+    without_interest: [
+      item({ kind: 'card_bill', name: 'Visa', account_id: 'acc-card', loan_kind: null, balance: '300.00', payoff_date: '2027-01-10' }),
+      item({ name: 'Dad', account_id: 'acc-dad', loan_kind: 'other', balance: '1500.00', interest_rate: '0', open_since: '2026-12-03' }),
+    ],
+    unconverted_currencies: [],
+    ...overrides,
+  }
+}
+
+describe('DebtsPage', () => {
+  beforeEach(() => {
+    api.recurring.debts.mockReset()
+  })
+
+  it('shows the totals and the two blocks apart', async () => {
+    api.recurring.debts.mockResolvedValue(overview())
+    renderWithProviders(<DebtsPage />)
+
+    expect(await screen.findByTestId('debts-total')).toHaveTextContent('$48,000.00')
+    expect(screen.getByTestId('debts-monthly')).toHaveTextContent('$1,627.48')
+    expect(screen.getByTestId('debts-income-share')).toHaveTextContent('19.9%')
+    expect(screen.getByTestId('debts-grand-total')).toHaveTextContent('$49,800.00')
+
+    const withInterest = screen.getByTestId('debts-with-interest')
+    expect(within(withInterest).getByText('Car loan')).toBeInTheDocument()
+    expect(within(withInterest).getByText(/1.29% a month/)).toBeInTheDocument()
+    expect(within(withInterest).getByRole('progressbar')).toBeInTheDocument()
+
+    const without = screen.getByTestId('debts-without-interest')
+    expect(within(without).getByText('Informal loan')).toBeInTheDocument()
+    expect(within(without).getByText(/Open since Dec 3, 2026/)).toBeInTheDocument()
+    expect(within(without).getByText(/Due on Jan 10, 2027/)).toBeInTheDocument()
+  })
+
+  it('asks for the contract terms a loan is missing', async () => {
+    api.recurring.debts.mockResolvedValue(
+      overview({ with_interest: [item({ missing_terms: ['loan_interest_rate'] })], without_interest: [] }),
+    )
+    renderWithProviders(<DebtsPage />)
+
+    const link = await screen.findByRole('link', { name: 'Fill in the terms' })
+    expect(link).toHaveAttribute('href', '/accounts/acc-car')
+  })
+
+  it('says when there is nothing to pay', async () => {
+    api.recurring.debts.mockResolvedValue(overview({ with_interest: [], without_interest: [] }))
+    renderWithProviders(<DebtsPage />)
+
+    expect(await screen.findByTestId('debts-empty')).toBeInTheDocument()
+  })
+
+  it('leaves the income share empty without income', async () => {
+    const data = overview()
+    data.summary = { ...data.summary, average_income: null, income_months: 0, income_share: null }
+    api.recurring.debts.mockResolvedValue(data)
+    renderWithProviders(<DebtsPage />)
+
+    expect(await screen.findByTestId('debts-income-share')).toHaveTextContent('No income recorded')
+  })
+})

@@ -1,4 +1,4 @@
-"""Read tools for the planning screens: the budget report, income against
+"""Read tools for the planning screens: the debts overview, the budget report, income against
 consumption, free to spend, the cash plan, installments, card bills, card
 subscriptions, budget suggestions, rollover, month close, category statement.
 
@@ -21,6 +21,7 @@ from app.services import (
     card_recurring_service,
     cash_plan_service,
     category_statement_service,
+    debt_overview_service,
     free_to_spend_service,
     getting_started_service,
     income_consumption_service,
@@ -145,6 +146,27 @@ async def get_income_consumption(
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
     return _out(await income_consumption_service.build_income_consumption(session, ws_id, month=parse_date(month)))
+
+
+@tool(
+    name="get_debt_overview",
+    description=(
+        "Everything owed, as the Debts screen shows it, in the workspace currency. `with_interest`: loans "
+        "with a rate (or with no terms entered, see `missing_terms`), a card whose recent bill charged "
+        "interest (`revolving`) and a checking account below zero (`overdraft`). `without_interest`: what "
+        "each card holds today to pay on its bills (`card_bill`), installments not yet charged "
+        "(`installments`) and zero-rate loans (an informal loan from a person; `open_since` is the day it "
+        "was taken). `summary`: total_debt (with interest only), total_commitments, monthly_cost (loan "
+        "payments plus next month's installments), income_share (monthly_cost over the average income of "
+        "the last closed months), interest paid in the last 12 months and expected in the next 12, and "
+        "debt_free_on. Card and overdraft interest is read from charge descriptions, so it is an estimate."
+    ),
+    parameters={"type": "object", "properties": {}, "additionalProperties": False},
+    tags=["read", "forecast", "reports", "accounts"],
+)
+async def get_debt_overview(*, session: AsyncSession, ctx: CallContext) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    return _out(await debt_overview_service.build_debt_overview(session, ws_id))
 
 
 @tool(
