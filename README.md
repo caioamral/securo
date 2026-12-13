@@ -101,6 +101,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-13 · [#143](https://github.com/caioamral/securo/pull/143) · MCP: reporting date and reconciliation rules.** The assistant can now set or clear the period a transaction counts in (its reporting date), keeping the bank's date, and read and change the reconciliation rules: an amount margin in percent, the date window and the description similarity for linking charges to their recurring bills. An approximate amount on a rule that links by itself requires a single candidate, as on the Rules page.
+
 **2026-12-12 · [#141](https://github.com/caioamral/securo/pull/141) · Categories: spending type.** Each category can now say how flexible its spending is: fixed, essential variable, reducible or cuttable. The default categories come with a suggested type, filled in only where none was chosen, and it can be changed in the category dialog, on the new "Classify spending" screen of the categories page, or by the assistant. Transfers, investments and ignored categories take no type. No number in the app changes yet: this is the base for the essential cost of living and the cut potential in Income × Consumption.
 
 **2026-12-12 · [#140](https://github.com/caioamral/securo/pull/140) · Docs: the screen cache's code version in the map.** AGENTS.md now says that the kept answers are filed under a hash of the backend's code and data files, and what to do if the code starts reading another kind of file; no change in the app.
