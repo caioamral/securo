@@ -104,11 +104,14 @@ describe('IncomeConsumptionView by spending type', () => {
     const { unmount } = renderWithProviders(<IncomeConsumptionView />)
     const line = await screen.findByTestId('saved-into-loans')
     expect(line).toHaveTextContent(t('incomeConsumption.types.intoLoans', { amount: '$900.00' }))
+    // The share's base is what was left plus the principal: the line says so.
+    expect(screen.getByTestId('saved-share')).toHaveTextContent(t('incomeConsumption.types.savedShareWithLoans', { percent: '75%' }))
     unmount()
 
     api.recurring.incomeConsumption.mockResolvedValue({ ...data, saved: { ...data.saved!, into_loans: '0.00' } })
     renderWithProviders(<IncomeConsumptionView />)
     await screen.findByTestId('saved')
     expect(screen.queryByTestId('saved-into-loans')).not.toBeInTheDocument()
+    expect(screen.getByTestId('saved-share')).toHaveTextContent(t('incomeConsumption.types.savedShare', { percent: '75%' }))
   })
 })

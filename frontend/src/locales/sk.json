@@ -6398,6 +6398,7 @@
       "average": "priemerne {{amount}} (posledné mesiace: {{n}})",
       "share": "{{percent}} spotreby",
       "savedShare": "{{percent}} z toho, čo zostalo",
+      "savedShareWithLoans": "{{percent}} z toho, čo zostalo, plus splácanie istiny",
       "intoAssets": "z toho {{amount}} vložené do majetku",
       "intoLoans": "z toho {{amount}} splatené z istiny úverov",
       "emergency": "Zostatok na účtoch pokryje {{months}}× základné náklady",

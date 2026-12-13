@@ -6182,6 +6182,7 @@
       "average": "过去 {{n}} 个月平均 {{amount}}",
       "share": "占消费的 {{percent}}",
       "savedShare": "占结余的 {{percent}}",
+      "savedShareWithLoans": "占结余加本金偿还的 {{percent}}",
       "intoAssets": "其中 {{amount}} 投入资产",
       "intoLoans": "其中 {{amount}} 偿还贷款本金",
       "emergency": "账户余额可覆盖 {{months}} 倍的基本成本",

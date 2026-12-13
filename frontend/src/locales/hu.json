@@ -6182,6 +6182,7 @@
       "average": "átlagosan {{amount}} (utolsó hónapok: {{n}})",
       "share": "a fogyasztás {{percent}}-a",
       "savedShare": "a maradék {{percent}}-a",
+      "savedShareWithLoans": "a maradék és a törlesztett tőke összegének {{percent}}-a",
       "intoAssets": "ebből {{amount}} eszközökbe befizetve",
       "intoLoans": "ebből {{amount}} hiteltörlesztés (tőke)",
       "emergency": "A számlák egyenlege az alapköltség {{months}}-szorosát fedezi",

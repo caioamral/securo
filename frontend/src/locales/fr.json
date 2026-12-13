@@ -6208,6 +6208,7 @@
       "average": "{{amount}} en moyenne sur les {{n}} derniers mois",
       "share": "{{percent}} de la consommation",
       "savedShare": "{{percent}} de ce qui restait",
+      "savedShareWithLoans": "{{percent}} de ce qui restait plus l'amortissement",
       "intoAssets": "dont {{amount}} versés dans des actifs",
       "intoLoans": "dont {{amount}} de capital de prêts remboursé",
       "emergency": "Le solde des comptes couvre {{months}}× le coût essentiel",

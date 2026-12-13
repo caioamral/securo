@@ -6208,6 +6208,7 @@
       "average": "{{amount}} em média nos últimos {{n}} meses",
       "share": "{{percent}} do consumo",
       "savedShare": "{{percent}} do que sobrou",
+      "savedShareWithLoans": "{{percent}} do que sobrou mais a amortização",
       "intoAssets": "inclui {{amount}} de aportes em ativos",
       "intoLoans": "inclui {{amount}} de amortização de financiamentos",
       "emergency": "O saldo em conta cobre {{months}}× o custo essencial",

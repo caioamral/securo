@@ -6184,6 +6184,7 @@
       "average": "gemiddeld {{amount}} over de laatste {{n}} maanden",
       "share": "{{percent}} van de consumptie",
       "savedShare": "{{percent}} van wat overbleef",
+      "savedShareWithLoans": "{{percent}} van wat overbleef plus de aflossing",
       "intoAssets": "inclusief {{amount}} ingelegd in bezittingen",
       "intoLoans": "inclusief {{amount}} aflossing op leningen",
       "emergency": "Het saldo op de rekeningen dekt {{months}}× de essentiële kosten",

@@ -6182,6 +6182,7 @@
       "average": "पिछले {{n}} महीनों में औसतन {{amount}}",
       "share": "उपभोग का {{percent}}",
       "savedShare": "बचे हुए का {{percent}}",
+      "savedShareWithLoans": "बचे हुए में ऋण के मूलधन की अदायगी जोड़कर उसका {{percent}}",
       "intoAssets": "इसमें परिसंपत्तियों में जमा {{amount}} शामिल",
       "intoLoans": "इसमें ऋणों के मूलधन का {{amount}} भुगतान शामिल",
       "emergency": "खातों की शेष राशि आवश्यक लागत का {{months}}× कवर करती है",

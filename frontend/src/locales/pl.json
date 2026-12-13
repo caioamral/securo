@@ -6364,6 +6364,7 @@
       "average": "średnio {{amount}} (ostatnie miesiące: {{n}})",
       "share": "{{percent}} konsumpcji",
       "savedShare": "{{percent}} tego, co zostało",
+      "savedShareWithLoans": "{{percent}} tego, co zostało, plus spłata kapitału",
       "intoAssets": "w tym {{amount}} wpłacone w aktywa",
       "intoLoans": "w tym {{amount}} spłaconego kapitału kredytów",
       "emergency": "Saldo na kontach pokrywa {{months}}× niezbędne koszty",
