@@ -5,6 +5,7 @@ import re
 import unicodedata
 import uuid
 from collections import deque
+from dataclasses import dataclass
 from collections.abc import Awaitable, Callable, Collection
 from typing import Optional
 import warnings
@@ -1173,6 +1174,81 @@ def _collapse_split_groups(
         for i, txn in enumerate(transactions)
         if i not in absorbed
     ]
+
+
+@dataclass
+class ParsedStatement:
+    transactions: list[TransactionImport]
+    failed_rows: list[FailedRow]
+    detected_format: str
+    parse_error: Optional[str] = None
+
+
+def parse_statement(
+    filename: str,
+    content: bytes,
+    *,
+    date_format: Optional[str] = None,
+    flip_amount: bool = False,
+    inflow_column: Optional[str] = None,
+    outflow_column: Optional[str] = None,
+    column_mapping: Optional[dict] = None,
+) -> ParsedStatement:
+    """Read a statement file in any supported format (OFX/QFX, QIF, CAMT, CSV).
+
+    The extension picks the parser; without a known one each format is tried
+    in turn. A CSV whose columns cannot be mapped but whose headers can be read
+    comes back with `parse_error` set and no rows, so a caller can ask for the
+    mapping. Any other failure raises. Shared by the import preview route and
+    the MCP import tool."""
+    parse_error: Optional[str] = None
+    failed_rows: list[FailedRow] = []
+    parsed_mapping = column_mapping
+    if filename.lower().endswith('.ofx') or filename.lower().endswith('.qfx'):
+        transactions = parse_ofx(content)
+        detected_format = "ofx"
+    elif filename.lower().endswith('.qif'):
+        transactions, failed_rows = parse_qif(content, date_format=date_format)
+        detected_format = "qif"
+    elif filename.lower().endswith('.xml') or filename.lower().endswith('.camt'):
+        transactions, failed_rows = parse_camt(content)
+        detected_format = "camt"
+    elif filename.lower().endswith('.csv'):
+        detected_format = "csv"
+        try:
+            transactions, failed_rows = parse_csv(
+                content,
+                date_format=date_format,
+                flip_amount=flip_amount,
+                inflow_column=inflow_column,
+                outflow_column=outflow_column,
+                column_mapping=parsed_mapping,
+            )
+        except ValueError as csv_err:
+            # The CSV's columns couldn't be auto-mapped. As long as we can
+            # still read its headers, return a soft failure so the UI can
+            # show the column-mapping dropdowns instead of a hard error.
+            if not detect_csv_columns(content):
+                raise
+            transactions = []
+            parse_error = str(csv_err)
+    else:
+        # Try to detect format
+        try:
+            transactions = parse_ofx(content)
+            detected_format = "ofx"
+        except Exception:
+            try:
+                transactions, failed_rows = parse_qif(content, date_format=date_format)
+                detected_format = "qif"
+            except Exception:
+                try:
+                    transactions, failed_rows = parse_camt(content)
+                    detected_format = "camt"
+                except Exception:
+                    transactions, failed_rows = parse_csv(content)
+                    detected_format = "csv"
+    return ParsedStatement(transactions, failed_rows, detected_format, parse_error)
 
 
 async def enrich_with_category_suggestions(
