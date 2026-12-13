@@ -73,7 +73,7 @@ class SavedSummary(BaseModel):
     average: Optional[Decimal] = None
     months: int = 0
     into_assets: Decimal = Decimal("0")
-    # The principal paid down on loans in the month (ADR 0126).
+    # The principal paid down on loans in the month (ADR 0128).
     into_loans: Decimal = Decimal("0")
     share_of_net: Optional[Decimal] = None
 

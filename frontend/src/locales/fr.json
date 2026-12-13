@@ -161,7 +161,8 @@
     "documentation": "Documentation",
     "mySubscription": "Mon abonnement",
     "collapseSidebar": "Réduire la barre latérale",
-    "expandSidebar": "Développer la barre latérale"
+    "expandSidebar": "Développer la barre latérale",
+    "debts": "Dettes"
   },
   "invoices": {
     "title": "Invoices",
@@ -1382,6 +1383,16 @@
       "price": "Échéance constante",
       "sac": "Amortissement constant"
     },
+    "loanIndex": "Indice de révision",
+    "loanIndexHint": "Si le prêteur révise le solde selon un indice, un solde au-dessus de l'échéancier est montré comme la révision, pas comme un retard.",
+    "loanIndexes": {
+      "none": "Aucun",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Autre indice"
+    },
     "balanceLoan": "Dette restante",
     "creditLimit": "Limite de crédit",
     "statementCloseDay": "Jour de clôture du relevé",
@@ -1557,6 +1568,7 @@
     "projectedPayoff": "Fin au rythme actuel",
     "ahead": "{{amount}} d'avance sur le contrat",
     "behind": "{{amount}} de retard sur le contrat",
+    "indexCorrection": "{{amount}} de révision ({{index}})",
     "onSchedule": "À jour",
     "paidOff": "Remboursé",
     "progress": "{{paid}} sur {{total}} paiements effectués",
@@ -6391,5 +6403,57 @@
     "fromParts": "De la catégorie de chaque partie",
     "transactionHint": "Vient de la catégorie. N'en choisissez un autre que si cette transaction est une exception, comme une réparation dans une catégorie fixe.",
     "ownBadge": "Type propre : {{type}}"
+  },
+  "debts": {
+    "title": "Dettes",
+    "intro": "Tout ce que vous devez au même endroit. Les dettes qui coûtent des intérêts sont séparées des relevés et mensualités qui n'en coûtent pas, pour qu'un relevé payé à temps ne compte pas comme une dette.",
+    "error": "Impossible de charger vos dettes.",
+    "empty": "Rien à payer : aucun prêt, découvert, relevé ou mensualité en cours.",
+    "totalDebt": "Dette totale",
+    "totalDebtNote": "Uniquement ce qui coûte des intérêts",
+    "monthlyCost": "Coût mensuel",
+    "monthlyCostNote": "Échéances des prêts et mensualités du mois prochain",
+    "incomeShare": "Part des revenus",
+    "incomeShareNote": "Sur un revenu moyen de {{income}} par mois",
+    "noIncome": "Aucun revenu enregistré ces derniers mois",
+    "interestNext12m": "Intérêts sur les 12 prochains mois",
+    "interestPaid12m": "Payés sur les 12 derniers mois : {{amount}}",
+    "estimated": "estimation",
+    "debtFreeOn": "Sans dettes le {{date}}",
+    "debtFreeOnPartial": "La dernière fin connue est le {{date}} ; certaines dettes n'ont pas de date de fin",
+    "withInterest": "Avec intérêts",
+    "withInterestHint": "Prêts, crédit renouvelable de la carte et découvert",
+    "withoutInterest": "Sans intérêts",
+    "withoutInterestHint": "Relevés de carte, mensualités pas encore débitées et prêts sans intérêts",
+    "noInterestDebt": "Aucune dette avec intérêts.",
+    "noCommitments": "Aucun relevé ni mensualité à payer.",
+    "grandTotal": "Total général",
+    "unconverted": "Les montants en {{currencies}} n'ont pas pu être convertis et sont exclus.",
+    "monthly": "{{amount}}/mois",
+    "rate": "{{rate}} % {{period}}",
+    "interestPaid": "Intérêts payés sur 12 mois : {{amount}}",
+    "interestPaidEstimated": "Intérêts payés sur 12 mois : environ {{amount}}",
+    "interestRemaining": "Intérêts restant à payer : {{amount}}",
+    "indexNote": "sans l'{{index}} à venir",
+    "installmentsLeft": "Il reste {{left}} mensualités sur {{total}}",
+    "dueOn": "Échéance le {{date}}",
+    "endsOn": "Se termine le {{date}}",
+    "openSince": "En cours depuis le {{date}}",
+    "progress": "Remboursé",
+    "missingTerms": "Les conditions du contrat sont incomplètes : l'échéance, les intérêts et la date de fin sont inconnus.",
+    "fillTerms": "Compléter les conditions",
+    "kind": {
+      "loan": "Prêt",
+      "revolving": "Crédit renouvelable",
+      "overdraft": "Découvert",
+      "card_bill": "Relevé de carte",
+      "installments": "Paiement échelonné",
+      "informal": "Prêt informel"
+    },
+    "ratePeriod": {
+      "monthly": "par mois",
+      "yearly_effective": "par an",
+      "yearly_nominal": "par an (nominal)"
+    }
   }
 }

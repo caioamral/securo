@@ -226,7 +226,7 @@ async def _saved(
     A movement counts on the spending account it left (or came back to): a
     transfer to a savings account, a part in a transfer-like category that
     counts as saved, a payment into an asset (ADR 0090), or the principal of
-    a loan payment split into principal and interest (ADR 0126; the payment
+    a loan payment split into principal and interest (ADR 0128; the payment
     itself stays consumption, the principal only shows here). Out is positive,
     what came back negative. A movement that is more than one of these counts
     once; moves between other accounts (to the broker, between savings) are

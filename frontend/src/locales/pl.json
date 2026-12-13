@@ -161,7 +161,8 @@
     "mySubscription": "Moja subskrypcja",
     "collapseSidebar": "Zwiń pasek boczny",
     "expandSidebar": "Rozwiń pasek boczny",
-    "collections": "Kolekcje"
+    "collections": "Kolekcje",
+    "debts": "Długi"
   },
   "invoices": {
     "title": "Invoices",
@@ -1422,6 +1423,16 @@
       "price": "Raty równe",
       "sac": "Raty malejące"
     },
+    "loanIndex": "Indeks waloryzacji",
+    "loanIndexHint": "Jeśli pożyczkodawca waloryzuje saldo indeksem, saldo powyżej harmonogramu jest pokazane jako waloryzacja, a nie zaległość.",
+    "loanIndexes": {
+      "none": "Brak",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Inny indeks"
+    },
     "balanceLoan": "Pozostałe zadłużenie",
     "creditLimit": "Limit kredytowy",
     "statementCloseDay": "Dzień zamknięcia okresu rozliczeniowego",
@@ -1606,6 +1617,7 @@
     "projectedPayoff": "Spłata w obecnym tempie",
     "ahead": "{{amount}} przed harmonogramem",
     "behind": "{{amount}} za harmonogramem",
+    "indexCorrection": "{{amount}} waloryzacji ({{index}})",
     "onSchedule": "Zgodnie z planem",
     "paidOff": "Spłacony",
     "progress": "{{paid}} z {{total}} rat opłaconych",
@@ -6547,5 +6559,57 @@
     "fromParts": "Z kategorii każdej części",
     "transactionHint": "Pochodzi z kategorii. Wybierz inny tylko wtedy, gdy ta transakcja jest wyjątkiem, np. naprawa w kategorii stałej.",
     "ownBadge": "Własny typ: {{type}}"
+  },
+  "debts": {
+    "title": "Długi",
+    "intro": "Wszystko, co jesteś winien, w jednym miejscu. Długi z odsetkami są oddzielone od rachunków i rat bez odsetek, aby rachunek karty zapłacony na czas nie wyglądał jak dług.",
+    "error": "Nie udało się wczytać twoich długów.",
+    "empty": "Nic do spłaty: żadnej pożyczki, debetu, rachunku ani raty.",
+    "totalDebt": "Łączny dług",
+    "totalDebtNote": "Tylko to, co kosztuje odsetki",
+    "monthlyCost": "Koszt miesięczny",
+    "monthlyCostNote": "Raty pożyczek i raty z przyszłego miesiąca",
+    "incomeShare": "Udział w dochodzie",
+    "incomeShareNote": "Przy średnim dochodzie {{income}} miesięcznie",
+    "noIncome": "Brak dochodu w ostatnich miesiącach",
+    "interestNext12m": "Odsetki w ciągu 12 miesięcy",
+    "interestPaid12m": "Zapłacone w ostatnich 12 miesiącach: {{amount}}",
+    "estimated": "szacunek",
+    "debtFreeOn": "Bez długów od {{date}}",
+    "debtFreeOnPartial": "Ostatni znany koniec to {{date}}; niektóre długi nie mają daty końca",
+    "withInterest": "Z odsetkami",
+    "withInterestHint": "Pożyczki, kredyt odnawialny karty i debet",
+    "withoutInterest": "Bez odsetek",
+    "withoutInterestHint": "Rachunki kart, raty jeszcze nieobciążone i pożyczki bez odsetek",
+    "noInterestDebt": "Brak długów z odsetkami.",
+    "noCommitments": "Brak rachunków i rat do zapłaty.",
+    "grandTotal": "Razem",
+    "unconverted": "Kwot w {{currencies}} nie udało się przeliczyć i nie są uwzględnione.",
+    "monthly": "{{amount}}/mies.",
+    "rate": "{{rate}}% {{period}}",
+    "interestPaid": "Odsetki zapłacone w 12 mies.: {{amount}}",
+    "interestPaidEstimated": "Odsetki zapłacone w 12 mies.: około {{amount}}",
+    "interestRemaining": "Odsetki do zapłaty: {{amount}}",
+    "indexNote": "bez przyszłej waloryzacji {{index}}",
+    "installmentsLeft": "Pozostało rat: {{left}} z {{total}}",
+    "dueOn": "Termin {{date}}",
+    "endsOn": "Kończy się {{date}}",
+    "openSince": "Otwarte od {{date}}",
+    "progress": "Spłacone",
+    "missingTerms": "Warunki umowy są niepełne, więc rata, odsetki i data końca są nieznane.",
+    "fillTerms": "Uzupełnij warunki",
+    "kind": {
+      "loan": "Pożyczka",
+      "revolving": "Kredyt odnawialny",
+      "overdraft": "Debet",
+      "card_bill": "Rachunek karty",
+      "installments": "Raty",
+      "informal": "Pożyczka prywatna"
+    },
+    "ratePeriod": {
+      "monthly": "miesięcznie",
+      "yearly_effective": "rocznie",
+      "yearly_nominal": "rocznie (nominalnie)"
+    }
   }
 }

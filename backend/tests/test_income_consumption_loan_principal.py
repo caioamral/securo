@@ -1,4 +1,4 @@
-"""The principal paid down on a loan counts in what was set aside (ADR 0126)."""
+"""The principal paid down on a loan counts in what was set aside (ADR 0128)."""
 import uuid
 from datetime import date
 from decimal import Decimal

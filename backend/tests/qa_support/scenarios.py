@@ -147,7 +147,7 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
                         ("2026-04-17", "44.90")):
         netflix = tx(card, when, "NETFLIX.COM", price, "debit", "subscriptions", source="sync")
     # A loan installment from checking, split into principal and interest (ADR 0115):
-    # all of it consumption, the principal also set aside (ADR 0126).
+    # all of it consumption, the principal also set aside (ADR 0128).
     installment = tx(checking, "2026-04-15", "Prestação financiamento", "1200.00", "debit", "housing")
     # Split across categories (ADR 0017): the row has no category, its lines do.
     split = tx(checking, "2026-04-08", "Mercado e casa", "200.00", "debit")

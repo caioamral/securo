@@ -161,7 +161,8 @@
     "documentation": "Dokumentation",
     "mySubscription": "Mein Abonnement",
     "collapseSidebar": "Seitenleiste einklappen",
-    "expandSidebar": "Seitenleiste ausklappen"
+    "expandSidebar": "Seitenleiste ausklappen",
+    "debts": "Schulden"
   },
   "invoices": {
     "title": "Invoices",
@@ -1377,6 +1378,16 @@
       "price": "Gleiche Rate (Annuität)",
       "sac": "Gleiche Tilgung"
     },
+    "loanIndex": "Indexierung",
+    "loanIndexHint": "Wenn der Kreditgeber den Saldo nach einem Index anpasst, erscheint ein Saldo über dem Tilgungsplan als Anpassung, nicht als Rückstand.",
+    "loanIndexes": {
+      "none": "Keiner",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Anderer Index"
+    },
     "balanceLoan": "Offene Schuld",
     "creditLimit": "Kreditlimit",
     "statementCloseDay": "Abrechnungsstichtag",
@@ -1552,6 +1563,7 @@
     "projectedPayoff": "Ende im aktuellen Tempo",
     "ahead": "{{amount}} vor dem Vertrag",
     "behind": "{{amount}} hinter dem Vertrag",
+    "indexCorrection": "{{amount}} Anpassung ({{index}})",
     "onSchedule": "Im Plan",
     "paidOff": "Abbezahlt",
     "progress": "{{paid}} von {{total}} Raten bezahlt",
@@ -6366,5 +6378,57 @@
     "fromParts": "Aus der Kategorie jedes Teils",
     "transactionHint": "Kommt aus der Kategorie. Wähle nur dann einen anderen, wenn diese Transaktion eine Ausnahme ist, etwa eine Reparatur in einer fixen Kategorie.",
     "ownBadge": "Eigener Typ: {{type}}"
+  },
+  "debts": {
+    "title": "Schulden",
+    "intro": "Alles, was Sie schulden, an einem Ort. Schulden mit Zinsen stehen getrennt von Rechnungen und Raten ohne Zinsen, damit eine pünktlich bezahlte Kartenabrechnung nicht als Schuld erscheint.",
+    "error": "Ihre Schulden konnten nicht geladen werden.",
+    "empty": "Nichts offen: kein Kredit, Dispo, keine Kartenabrechnung oder Rate.",
+    "totalDebt": "Gesamtschulden",
+    "totalDebtNote": "Nur verzinste Schulden",
+    "monthlyCost": "Monatliche Kosten",
+    "monthlyCostNote": "Kreditraten und die Raten des nächsten Monats",
+    "incomeShare": "Anteil am Einkommen",
+    "incomeShareNote": "Bei einem durchschnittlichen Einkommen von {{income}} im Monat",
+    "noIncome": "Kein Einkommen in den letzten Monaten erfasst",
+    "interestNext12m": "Zinsen in den nächsten 12 Monaten",
+    "interestPaid12m": "In den letzten 12 Monaten gezahlt: {{amount}}",
+    "estimated": "Schätzung",
+    "debtFreeOn": "Schuldenfrei am {{date}}",
+    "debtFreeOnPartial": "Das letzte bekannte Ende ist der {{date}}; einige Schulden haben kein Enddatum",
+    "withInterest": "Mit Zinsen",
+    "withInterestHint": "Kredite, revolvierender Kartenkredit und Dispo",
+    "withoutInterest": "Ohne Zinsen",
+    "withoutInterestHint": "Kartenabrechnungen, noch nicht belastete Raten und zinsfreie Darlehen",
+    "noInterestDebt": "Keine verzinsten Schulden.",
+    "noCommitments": "Keine Abrechnung oder Rate zu zahlen.",
+    "grandTotal": "Gesamt",
+    "unconverted": "Beträge in {{currencies}} konnten nicht umgerechnet werden und fehlen.",
+    "monthly": "{{amount}}/Monat",
+    "rate": "{{rate}} % {{period}}",
+    "interestPaid": "Gezahlte Zinsen in 12 Monaten: {{amount}}",
+    "interestPaidEstimated": "Gezahlte Zinsen in 12 Monaten: etwa {{amount}}",
+    "interestRemaining": "Noch zu zahlende Zinsen: {{amount}}",
+    "indexNote": "ohne künftige {{index}}-Anpassung",
+    "installmentsLeft": "Noch {{left}} von {{total}} Raten",
+    "dueOn": "Fällig am {{date}}",
+    "endsOn": "Endet am {{date}}",
+    "openSince": "Offen seit {{date}}",
+    "progress": "Abbezahlt",
+    "missingTerms": "Die Vertragsbedingungen sind unvollständig, daher sind Rate, Zinsen und Enddatum unbekannt.",
+    "fillTerms": "Bedingungen ergänzen",
+    "kind": {
+      "loan": "Kredit",
+      "revolving": "Revolvierender Kredit",
+      "overdraft": "Dispo",
+      "card_bill": "Kartenabrechnung",
+      "installments": "Ratenkauf",
+      "informal": "Privates Darlehen"
+    },
+    "ratePeriod": {
+      "monthly": "pro Monat",
+      "yearly_effective": "pro Jahr",
+      "yearly_nominal": "pro Jahr (nominal)"
+    }
   }
 }

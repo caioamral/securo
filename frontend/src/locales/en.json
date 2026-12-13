@@ -161,7 +161,8 @@
     "documentation": "Documentation",
     "mySubscription": "My subscription",
     "collapseSidebar": "Collapse sidebar",
-    "expandSidebar": "Expand sidebar"
+    "expandSidebar": "Expand sidebar",
+    "debts": "Debts"
   },
   "invoices": {
     "title": "Invoices",
@@ -1376,6 +1377,16 @@
       "price": "Fixed payment (Price)",
       "sac": "Fixed principal (SAC)"
     },
+    "loanIndex": "Correction index",
+    "loanIndexHint": "If the lender corrects the balance by an index, a balance above the schedule is shown as the correction, not as a late payment.",
+    "loanIndexes": {
+      "none": "None",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Other index"
+    },
     "balanceLoan": "Outstanding debt",
     "creditLimit": "Credit limit",
     "statementCloseDay": "Statement close day",
@@ -1551,6 +1562,7 @@
     "projectedPayoff": "Payoff at this pace",
     "ahead": "{{amount}} ahead of the contract",
     "behind": "{{amount}} behind the contract",
+    "indexCorrection": "{{amount}} of {{index}} correction",
     "onSchedule": "On schedule",
     "paidOff": "Paid off",
     "progress": "{{paid}} of {{total}} payments made",
@@ -6365,5 +6377,57 @@
     "fromParts": "Each part's category",
     "transactionHint": "Comes from the category. Choose another only when this transaction is an exception, such as a repair in a fixed category.",
     "ownBadge": "Own type: {{type}}"
+  },
+  "debts": {
+    "title": "Debts",
+    "intro": "Everything you owe in one place. Debts that cost interest are apart from bills and installments that do not, so a card bill paid on time does not read as debt.",
+    "error": "Could not load your debts.",
+    "empty": "Nothing owed: no loan, overdraft, card bill or installment left to pay.",
+    "totalDebt": "Total debt",
+    "totalDebtNote": "With interest only",
+    "monthlyCost": "Monthly cost",
+    "monthlyCostNote": "Loan payments and next month's installments",
+    "incomeShare": "Share of income",
+    "incomeShareNote": "Of an average income of {{income}} a month",
+    "noIncome": "No income recorded in the last months",
+    "interestNext12m": "Interest, next 12 months",
+    "interestPaid12m": "Paid in the last 12 months: {{amount}}",
+    "estimated": "estimate",
+    "debtFreeOn": "Free of debts on {{date}}",
+    "debtFreeOnPartial": "The last known end is {{date}}; some debts have no end date",
+    "withInterest": "With interest",
+    "withInterestHint": "Loans, revolving card credit and overdraft",
+    "withoutInterest": "Without interest",
+    "withoutInterestHint": "Card bills, installments not yet charged and interest-free loans",
+    "noInterestDebt": "No debt with interest.",
+    "noCommitments": "No bill or installment to pay.",
+    "grandTotal": "Everything owed",
+    "unconverted": "Amounts in {{currencies}} could not be converted and are left out.",
+    "monthly": "{{amount}}/month",
+    "rate": "{{rate}}% {{period}}",
+    "interestPaid": "Interest paid in 12 months: {{amount}}",
+    "interestPaidEstimated": "Interest paid in 12 months: about {{amount}}",
+    "interestRemaining": "Interest still to pay: {{amount}}",
+    "indexNote": "without the {{index}} still to come",
+    "installmentsLeft": "{{left}} of {{total}} installments left",
+    "dueOn": "Due on {{date}}",
+    "endsOn": "Ends on {{date}}",
+    "openSince": "Open since {{date}}",
+    "progress": "Paid off",
+    "missingTerms": "The contract terms are incomplete, so the payment, interest and end date are unknown.",
+    "fillTerms": "Fill in the terms",
+    "kind": {
+      "loan": "Loan",
+      "revolving": "Revolving credit",
+      "overdraft": "Overdraft",
+      "card_bill": "Card bill",
+      "installments": "Installments",
+      "informal": "Informal loan"
+    },
+    "ratePeriod": {
+      "monthly": "a month",
+      "yearly_effective": "a year",
+      "yearly_nominal": "a year (nominal)"
+    }
   }
 }

@@ -116,6 +116,10 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "goal_emergency": "Reserva de emergência",
         "goal_trip": "Viagem de férias",
         "asset": "Tesouro Selic (exemplo)",
+        "car_loan": "Financiamento do carro",
+        "car_loan_opening": "Contrato do financiamento",
+        "family_loan": "Empréstimo da família",
+        "family_loan_opening": "Empréstimo recebido",
         "unsorted": ["PIX Marcos Silva", "Compra Loja 4471", "Mercado Pago*Vendedor", "Tarifa avulsa", "Pagto Boleto 8830"],
     },
     "en": {
@@ -154,6 +158,10 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "goal_emergency": "Emergency fund",
         "goal_trip": "Vacation trip",
         "asset": "Treasury bond (example)",
+        "car_loan": "Car loan",
+        "car_loan_opening": "Loan contract",
+        "family_loan": "Loan from family",
+        "family_loan_opening": "Loan received",
         "unsorted": ["Transfer Marcos Silva", "Store purchase 4471", "Marketplace*Seller", "Misc. fee", "Bill payment 8830"],
     },
 }
@@ -441,6 +449,7 @@ class _Seeder:
         self.budgets()
         self.goals()
         self.asset()
+        self.debts()
 
     def account(self, name: str, kind: str, balance: float, **card) -> Account:
         account = Account(
@@ -654,6 +663,38 @@ class _Seeder:
                 AssetValue(asset_id=asset.id, workspace_id=self.workspace.id, amount=value, date=month, source="manual")
             )
             value = (value * Decimal("1.0085")).quantize(_CENTS, rounding=ROUND_HALF_UP)
+
+
+    def debts(self) -> None:
+        """A car loan that just started and a short loan from family, so the
+        Debts screen (ADR 0126) has one of each block. Opening balances only:
+        no payment leaves the checking account, so the other screens keep
+        their numbers."""
+        t = self.texts
+        opened = self.today - timedelta(days=20)
+        car = self.account(
+            t["car_loan"], "loan", 0,
+            loan_kind="auto",
+            loan_original_amount=self.money(48000),
+            loan_interest_rate=Decimal("1.29"),
+            loan_rate_period="monthly",
+            loan_term_months=48,
+            loan_first_payment_date=_next_on_day(self.today, 15),
+            loan_amortization="price",
+        )
+        family = self.account(t["family_loan"], "loan", 0, loan_kind="other", loan_interest_rate=Decimal("0"))
+        self.session.add_all([
+            self._opening(car, opened, t["car_loan_opening"], self.money(48000)),
+            self._opening(family, self.today - timedelta(days=9), t["family_loan_opening"], self.money(1500)),
+        ])
+
+    def _opening(self, account: Account, when: date, description: str, amount: Decimal) -> Transaction:
+        return Transaction(
+            id=uuid.uuid4(), user_id=self.user.id, workspace_id=self.workspace.id, account_id=account.id,
+            description=description, amount=amount, currency=self.currency, date=when, effective_date=when,
+            type="debit", source="opening_balance", status="posted", amount_primary=amount,
+            fx_rate_used=Decimal("1"), is_read=True,
+        )
 
 
 def _key_of(categories: dict[str, uuid.UUID], category_id: Optional[uuid.UUID]) -> Optional[str]:

@@ -1,4 +1,4 @@
-# 0126. The principal paid down on a loan counts as saved
+# 0128. The principal paid down on a loan counts as saved
 
 - Status: Accepted
 - Date: 2026-12-13

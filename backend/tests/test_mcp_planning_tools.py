@@ -22,6 +22,7 @@ PLANNING_TOOLS = [
     "get_month_close",
     "get_category_statement",
     "get_getting_started",
+    "get_debt_overview",
 ]
 
 
@@ -67,6 +68,7 @@ def test_budget_tools_follow_the_budgets_module():
         ("get_month_close", {"month": "2026-11-01"}),
         ("get_category_statement", {"month": "2026-11"}),
         ("get_getting_started", {}),
+        ("get_debt_overview", {}),
     ],
 )
 async def test_planning_tools_answer_in_an_empty_workspace(session, ctx, name, kwargs):
@@ -251,7 +253,7 @@ async def test_budget_tools_tell_the_spending_types_and_take_a_cut(session, ctx,
 async def test_income_consumption_tool_counts_the_loan_principal_as_saved(
     session, ctx, test_user, test_workspace, test_account
 ):
-    """ADR 0126: the principal of a split loan payment is set aside, the payment stays consumption."""
+    """ADR 0128: the principal of a split loan payment is set aside, the payment stays consumption."""
     from datetime import datetime, timezone
     from decimal import Decimal
 

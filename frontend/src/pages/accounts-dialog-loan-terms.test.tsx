@@ -60,3 +60,14 @@ it('starts with the contract terms closed for a loan without them', () => {
 
   expect(termsSection().open).toBe(false)
 })
+
+it('sends the correction index with the contract terms', () => {
+  const onSave = vi.fn()
+  renderWithProviders(<AccountDialog open onClose={vi.fn()} account={loan} onSave={onSave} loading={false} />)
+
+  const index = within(termsSection()).getByDisplayValue(t('accounts.loanIndexes.none'))
+  fireEvent.change(index, { target: { value: 'tr' } })
+  fireEvent.submit(termsSection().closest('form') as HTMLFormElement)
+
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ loan_index: 'tr' }))
+})

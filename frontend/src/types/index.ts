@@ -447,6 +447,7 @@ export interface Account {
   loan_term_months?: number | null
   loan_first_payment_date?: string | null
   loan_amortization?: LoanAmortization | null
+  loan_index?: LoanIndex | null
   balance: number
   // Provider balance as reported; reserves are a separate display-only breakdown.
   current_balance: number
@@ -3251,6 +3252,8 @@ export interface ReconciliationHistoryEvent {
 export type LoanKind = 'mortgage' | 'auto' | 'personal' | 'student' | 'other'
 export type LoanRatePeriod = 'monthly' | 'yearly_effective' | 'yearly_nominal'
 export type LoanAmortization = 'price' | 'sac'
+/** The index a lender corrects the balance by (ADR 0127). */
+export type LoanIndex = 'tr' | 'ipca' | 'incc' | 'igpm' | 'other'
 
 export interface LoanInstallment {
   number: number
@@ -3294,6 +3297,9 @@ export interface LoanSchedule {
   payoff_date: string | null
   projected_payoff_date: string | null
   paid_off: boolean
+  /** The contract's correction index and the part of the debt above the schedule it accounts for. */
+  index?: LoanIndex | null
+  index_correction?: number | null
   installments: LoanInstallment[]
 }
 
@@ -3584,6 +3590,55 @@ export interface CashPlanDoneLine {
 }
 
 /** What is free to spend until the end of the month, on a cash basis (ADR 0085). */
+export type DebtKind = 'loan' | 'revolving' | 'overdraft' | 'card_bill' | 'installments'
+
+/** One debt or commitment on the Debts screen (ADR 0126); amounts in the workspace currency. */
+export interface DebtItem {
+  kind: DebtKind
+  name: string
+  account_id: string | null
+  loan_kind: string | null
+  currency: string
+  balance: string
+  monthly_payment: string | null
+  interest_rate: string | null
+  rate_period: string | null
+  index?: LoanIndex | null
+  interest_paid_12m: string
+  interest_paid_estimated: boolean
+  interest_remaining: string | null
+  interest_next_12m: string | null
+  payoff_date: string | null
+  progress: string | null
+  missing_terms: string[]
+  open_since: string | null
+  remaining_installments: number | null
+  total_installments: number | null
+}
+
+export interface DebtOverview {
+  workspace_id: string
+  currency: string
+  today: string
+  summary: {
+    total_debt: string
+    total_commitments: string
+    grand_total: string
+    monthly_cost: string
+    average_income: string | null
+    income_months: number
+    income_share: string | null
+    interest_paid_12m: string
+    interest_next_12m: string
+    interest_next_12m_estimated: boolean
+    debt_free_on: string | null
+    debt_free_on_partial: boolean
+  }
+  with_interest: DebtItem[]
+  without_interest: DebtItem[]
+  unconverted_currencies: string[]
+}
+
 export interface FreeToSpend {
   workspace_id: string
   currency: string

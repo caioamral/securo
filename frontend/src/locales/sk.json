@@ -161,7 +161,8 @@
     "documentation": "Dokumentácia",
     "mySubscription": "Moje predplatné",
     "collapseSidebar": "Zbaliť bočný panel",
-    "expandSidebar": "Rozbaliť bočný panel"
+    "expandSidebar": "Rozbaliť bočný panel",
+    "debts": "Dlhy"
   },
   "invoices": {
     "title": "Faktúry",
@@ -1434,6 +1435,16 @@
       "price": "Rovnaká splátka (anuita)",
       "sac": "Rovnaká istina"
     },
+    "loanIndex": "Index valorizácie",
+    "loanIndexHint": "Ak veriteľ upravuje zostatok podľa indexu, zostatok nad splátkovým kalendárom sa zobrazí ako valorizácia, nie ako omeškanie.",
+    "loanIndexes": {
+      "none": "Žiadny",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Iný index"
+    },
     "balanceLoan": "Zostatok dlhu",
     "creditLimit": "Kreditný limit",
     "statementCloseDay": "Deň uzávierky výpisu",
@@ -1621,6 +1632,7 @@
     "projectedPayoff": "Splatenie súčasným tempom",
     "ahead": "{{amount}} vpred oproti zmluve",
     "behind": "{{amount}} pozadu oproti zmluve",
+    "indexCorrection": "{{amount}} valorizácie ({{index}})",
     "onSchedule": "Podľa plánu",
     "paidOff": "Splatené",
     "progress": "{{paid}} z {{total}} splátok uhradených",
@@ -6581,5 +6593,57 @@
     "fromParts": "Z kategórie každej časti",
     "transactionHint": "Preberá sa z kategórie. Iný zvoľte len vtedy, keď je táto transakcia výnimkou, napríklad oprava v pevnej kategórii.",
     "ownBadge": "Vlastný typ: {{type}}"
+  },
+  "debts": {
+    "title": "Dlhy",
+    "intro": "Všetko, čo dlhujete, na jednom mieste. Dlhy s úrokom sú oddelené od vyúčtovaní a splátok bez úroku, aby vyúčtovanie karty zaplatené včas nevyzeralo ako dlh.",
+    "error": "Vaše dlhy sa nepodarilo načítať.",
+    "empty": "Nič na zaplatenie: žiadny úver, kontokorent, vyúčtovanie ani splátka.",
+    "totalDebt": "Celkový dlh",
+    "totalDebtNote": "Len to, čo stojí úrok",
+    "monthlyCost": "Mesačné náklady",
+    "monthlyCostNote": "Splátky úverov a splátky budúceho mesiaca",
+    "incomeShare": "Podiel na príjme",
+    "incomeShareNote": "Pri priemernom príjme {{income}} mesačne",
+    "noIncome": "Za posledné mesiace nie je zaznamenaný žiadny príjem",
+    "interestNext12m": "Úroky za ďalších 12 mesiacov",
+    "interestPaid12m": "Zaplatené za posledných 12 mesiacov: {{amount}}",
+    "estimated": "odhad",
+    "debtFreeOn": "Bez dlhov k {{date}}",
+    "debtFreeOnPartial": "Posledný známy koniec je {{date}}; niektoré dlhy nemajú dátum konca",
+    "withInterest": "S úrokom",
+    "withInterestHint": "Úvery, revolvingový úver karty a kontokorent",
+    "withoutInterest": "Bez úroku",
+    "withoutInterestHint": "Vyúčtovania kariet, zatiaľ nezaúčtované splátky a bezúročné pôžičky",
+    "noInterestDebt": "Žiadny dlh s úrokom.",
+    "noCommitments": "Žiadne vyúčtovanie ani splátka na zaplatenie.",
+    "grandTotal": "Spolu",
+    "unconverted": "Sumy v {{currencies}} sa nepodarilo prepočítať a nie sú započítané.",
+    "monthly": "{{amount}}/mesiac",
+    "rate": "{{rate}} % {{period}}",
+    "interestPaid": "Zaplatené úroky za 12 mesiacov: {{amount}}",
+    "interestPaidEstimated": "Zaplatené úroky za 12 mesiacov: asi {{amount}}",
+    "interestRemaining": "Úroky ešte na zaplatenie: {{amount}}",
+    "indexNote": "bez budúcej valorizácie {{index}}",
+    "installmentsLeft": "Zostáva {{left}} z {{total}} splátok",
+    "dueOn": "Splatné {{date}}",
+    "endsOn": "Končí {{date}}",
+    "openSince": "Otvorené od {{date}}",
+    "progress": "Splatené",
+    "missingTerms": "Podmienky zmluvy nie sú úplné, preto splátka, úroky a dátum konca nie sú známe.",
+    "fillTerms": "Doplniť podmienky",
+    "kind": {
+      "loan": "Úver",
+      "revolving": "Revolvingový úver",
+      "overdraft": "Kontokorent",
+      "card_bill": "Vyúčtovanie karty",
+      "installments": "Splátky",
+      "informal": "Súkromná pôžička"
+    },
+    "ratePeriod": {
+      "monthly": "mesačne",
+      "yearly_effective": "ročne",
+      "yearly_nominal": "ročne (nominálne)"
+    }
   }
 }
