@@ -14,6 +14,8 @@ PLANNING_TOOLS = [
     "get_income_consumption",
     "get_free_to_spend",
     "get_cash_plan",
+    "get_cash_plan_history",
+    "get_cash_plan_daily",
     "get_installments",
     "get_card_bills",
     "get_card_recurring",
@@ -59,6 +61,9 @@ def test_budget_tools_follow_the_budgets_module():
         ("get_income_consumption", {}),
         ("get_free_to_spend", {}),
         ("get_cash_plan", {"months": 3}),
+        ("get_cash_plan_history", {"months": 3}),
+        ("get_cash_plan_daily", {}),
+        ("get_cash_plan_daily", {"date_from": "2020-01-01", "date_to": "2020-02-01"}),
         ("get_installments", {}),
         ("get_card_bills", {}),
         ("get_card_recurring", {}),
@@ -298,3 +303,15 @@ async def test_income_consumption_tool_counts_the_loan_principal_as_saved(
     assert Decimal(str(month["by_spending_type"]["fixed"])) == Decimal("2000.00")
     assert Decimal(str(result["saved"]["into_loans"])) == Decimal("700.00")
     assert "into_loans" in REGISTRY["get_income_consumption"].description
+
+
+@pytest.mark.asyncio
+async def test_cash_plan_daily_gives_rows_and_refuses_a_bad_range(session, ctx):
+    handler = REGISTRY["get_cash_plan_daily"].handler
+    result = await handler(session=session, ctx=ctx)
+    assert result["columns"] == ["date", "balance", "inflow", "outflow"]
+    assert result["rows"], "the next 90 days"
+    with pytest.raises(ToolInputError):
+        await handler(session=session, ctx=ctx, date_from="2026-05-02", date_to="2026-05-01")
+    with pytest.raises(ToolInputError):
+        await handler(session=session, ctx=ctx, date_from="2026-01-01", date_to="2028-01-01")

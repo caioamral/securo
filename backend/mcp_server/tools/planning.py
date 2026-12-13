@@ -7,18 +7,22 @@ what the screen shows (ADR 0081, 0082, 0085, 0086, 0102, 0105, 0107).
 """
 from __future__ import annotations
 
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.app_clock import app_today
 from app.models.user import User
+from app.schemas.forecast import CashPlanDaily
 from app.services import (
     budget_report_service,
     budget_service,
     card_bill_report_service,
     card_recurring_service,
+    cash_plan_history_service,
     cash_plan_service,
     category_statement_service,
     debt_overview_service,
@@ -197,7 +201,7 @@ async def get_free_to_spend(*, session: AsyncSession, ctx: CallContext) -> dict[
     ),
     parameters={
         "type": "object",
-        "properties": {"months": {"type": "integer", "minimum": 1, "maximum": 12, "default": 6}},
+        "properties": {"months": {"type": "integer", "minimum": 1, "maximum": 36, "default": 6}},
         "additionalProperties": False,
     },
     tags=["read", "forecast", "reports"],
@@ -205,6 +209,91 @@ async def get_free_to_spend(*, session: AsyncSession, ctx: CallContext) -> dict[
 async def get_cash_plan(*, session: AsyncSession, ctx: CallContext, months: int = 6) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
     return _out(await cash_plan_service.build_cash_plan(session, ws_id, months=int(months)))
+
+
+@tool(
+    name="get_cash_plan_history",
+    description=(
+        "The Cash screen looking back: for each of the months before this one, the money in the accounts at the "
+        "start and at the end, what came in and what went out (moves between one's own accounts are neither), and "
+        "the part that was spending. Months back, up to 36, the current month not counted."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {"months": {"type": "integer", "minimum": 1, "maximum": 36, "default": 6}},
+        "additionalProperties": False,
+    },
+    tags=["read", "forecast", "reports"],
+)
+async def get_cash_plan_history(*, session: AsyncSession, ctx: CallContext, months: int = 6) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    history = await cash_plan_history_service.build_cash_plan_history(session, ws_id, months=int(months))
+    out = _out(history)
+    for row in out.get("months", []):
+        row.pop("lines", None)  # the month's categories stay on the screen; the tool keeps the payload small
+    return out
+
+
+@tool(
+    name="get_cash_plan_daily",
+    description=(
+        "The money in the accounts day by day, from date_from to date_to (YYYY-MM-DD, at most 400 days; default "
+        "today to 90 days ahead). Days before today are what the accounts held (inflow and outflow are the day's "
+        "net movement); days after are the Cash screen's projection, with the day's expected in and out. Each row "
+        "is [date, balance, inflow, outflow]. get_cash_plan has the months, the bills and the agenda."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "date_from": {"type": "string", "description": "First day, YYYY-MM-DD. Default today."},
+            "date_to": {"type": "string", "description": "Last day, YYYY-MM-DD. Default 90 days after date_from."},
+        },
+        "additionalProperties": False,
+    },
+    tags=["read", "forecast", "reports"],
+)
+async def get_cash_plan_daily(
+    *, session: AsyncSession, ctx: CallContext, date_from: str | None = None, date_to: str | None = None
+) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    today = app_today()
+    start = parse_date(date_from) or today
+    end = parse_date(date_to) or start + timedelta(days=90)
+    if end < start:
+        raise ToolInputError("date_to is before date_from")
+    if (end - start).days > 400:
+        raise ToolInputError("The range is at most 400 days")
+    rows: list[CashPlanDaily] = []
+    currency = ""
+    month_start = today.replace(day=1)
+    if start < month_start:
+        back = (today.year - start.year) * 12 + today.month - start.month
+        history = await cash_plan_history_service.build_cash_plan_history(
+            session, ws_id, months=max(1, min(back, 36)), with_daily=True
+        )
+        currency = history.currency
+        rows += [d for d in history.daily if start <= d.date <= end]
+    if start < today and end >= month_start:
+        # The month under way, up to yesterday, from the accounts' own history.
+        so_far = await cash_plan_service.build_cash_plan(session, ws_id, months=1)
+        currency = so_far.currency
+        rows += [
+            CashPlanDaily(date=d.date, balance=d.balance, inflow=Decimal("0"), outflow=Decimal("0"))
+            for d in so_far.days
+            if d.actual and month_start <= d.date < today and start <= d.date <= end
+        ]
+    if end >= today:
+        ahead = (end.year - today.year) * 12 + end.month - today.month + 1
+        plan = await cash_plan_service.build_cash_plan(session, ws_id, months=max(1, min(ahead, 36)), with_daily=True)
+        currency = plan.currency
+        rows += [d for d in plan.daily if start <= d.date <= end]
+    rows.sort(key=lambda d: d.date)
+    return {
+        "currency": currency,
+        "today": today.isoformat(),
+        "columns": ["date", "balance", "inflow", "outflow"],
+        "rows": [[d.date.isoformat(), str(d.balance), str(d.inflow), str(d.outflow)] for d in rows],
+    }
 
 
 @tool(

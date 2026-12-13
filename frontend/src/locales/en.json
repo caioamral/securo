@@ -6094,7 +6094,11 @@
     "lowestThisMonth": "Lowest balance this month",
     "onDay": "on {{date}}",
     "leftAtMonthEnd": "Left at the end of the month",
-    "today": "today"
+    "today": "today",
+    "past": "Past",
+    "ahead": "Ahead",
+    "none": "None",
+    "doneMonth": "Done"
   },
   "splits": {
     "tabPeople": "With people",

@@ -5,7 +5,7 @@ import { CashPlanView } from '@/components/reports/cash-plan'
 import { renderWithProviders, t } from '@/test/utils'
 import type { CashPlan, CashPlanBill, CashPlanSheetLine } from '@/types'
 
-const api = vi.hoisted(() => ({ recurring: { cashPlan: vi.fn() } }))
+const api = vi.hoisted(() => ({ recurring: { cashPlan: vi.fn(), cashPlanHistory: vi.fn() } }))
 vi.mock('@/lib/api', () => api)
 vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
 vi.mock('@/hooks/use-privacy-mode', () => ({
@@ -295,9 +295,36 @@ describe('CashPlanView', () => {
     await screen.findByTestId('cash-plan')
 
     await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
-    await user.click(screen.getByRole('button', { name: t('cashPlan.monthsShort', { count: 12 }) }))
-
+    // The second group is the months ahead (the first is the months back).
+    await user.click(screen.getAllByRole('button', { name: t('cashPlan.monthsShort', { count: 12 }) }).at(-1)!)
     expect(api.recurring.cashPlan).toHaveBeenLastCalledWith(12)
+
+    await user.click(screen.getByRole('button', { name: t('cashPlan.monthsShort', { count: 36 }) }))
+    expect(api.recurring.cashPlan).toHaveBeenLastCalledWith(36)
+    expect(api.recurring.cashPlanHistory).not.toHaveBeenCalled()
+  })
+
+  it('looks back at the months already over, asking for them only when chosen', async () => {
+    api.recurring.cashPlanHistory.mockResolvedValue({
+      currency: 'BRL',
+      today: '2026-12-13',
+      months: [
+        { month: '2026-10-01', start: '1000.00', balance: '1500.00', inflow: '5000.00', outflow: '4500.00', spending: '4000.00', committed: '0.00', lines: [] },
+        { month: '2026-11-01', start: '1500.00', balance: '900.00', inflow: '4000.00', outflow: '4600.00', spending: '4600.00', committed: '0.00', lines: [] },
+      ],
+    })
+    const { user } = renderWithProviders(<CashPlanView />)
+    await screen.findByTestId('cash-plan')
+    await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
+    expect(api.recurring.cashPlanHistory).not.toHaveBeenCalled()
+
+    await user.click(screen.getAllByRole('button', { name: t('cashPlan.monthsShort', { count: 6 }) })[0])
+
+    expect(api.recurring.cashPlanHistory).toHaveBeenCalledWith(6)
+    const rows = await screen.findAllByTestId('cash-plan-past-month')
+    expect(rows).toHaveLength(2)
+    expect(rows[1]).toHaveTextContent('R$900.00')
+    expect(rows[0]).toHaveTextContent(t('cashPlan.doneMonth'))
   })
 
   it('names the cards whose bills sit on an assumed cycle', async () => {

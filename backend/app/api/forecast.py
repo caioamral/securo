@@ -13,6 +13,7 @@ from app.schemas.forecast import (
     BudgetReportResponse,
     CardRecurringResponse,
     CashflowForecastResponse,
+    CashPlanHistoryResponse,
     CashPlanResponse,
     FlowDirectionEnum,
     RecurringDetectionResponse,
@@ -25,6 +26,7 @@ from app.schemas.installments import InstallmentOverviewResponse
 from app.services import (
     budget_report_service,
     card_bill_report_service,
+    cash_plan_history_service,
     cash_plan_service,
     card_recurring_service,
     cashflow_forecast_service,
@@ -116,12 +118,25 @@ async def move_card_purchases_to_next_bill(
 @router.get("/cash-plan", response_model=CashPlanResponse)
 @cached_view
 async def get_cash_plan(
-    months: int = Query(6, ge=1, le=12, description="Months ahead, the current one included"),
+    months: int = Query(6, ge=1, le=36, description="Months ahead, the current one included"),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
     """The money in the accounts day by day and month by month, card bills on their due dates."""
     return await cash_plan_service.build_cash_plan(session=session, workspace_id=ctx.workspace.id, months=months)
+
+
+@router.get("/cash-plan/history", response_model=CashPlanHistoryResponse)
+@cached_view
+async def get_cash_plan_history(
+    months: int = Query(6, ge=1, le=36, description="Months back, not counting the current one"),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """The months before this one: the money at the end of each and what came in and went out."""
+    return await cash_plan_history_service.build_cash_plan_history(
+        session=session, workspace_id=ctx.workspace.id, months=months
+    )
 
 
 @router.get("/debts", response_model=DebtOverviewResponse)
