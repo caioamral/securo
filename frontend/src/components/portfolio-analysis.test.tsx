@@ -147,4 +147,34 @@ describe('PortfolioAnalysis', () => {
     fireEvent.click(within(ranges).getByRole('tab', { name: '24 months' }))
     expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(24)
   })
+
+  it('compares the same months with the IPCA', async () => {
+    api.assets.analysisAllocation.mockResolvedValue(allocation)
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => ({
+      ...monthly(m),
+      items: monthly(m).items.map(item =>
+        item.month === '2026-02-01' ? { ...item, ipca: 0.5, ipca_excess: -1.0 } : { ...item, ipca: null, ipca_excess: null },
+      ),
+      ipca_available: true,
+      ipca_return: 0.5,
+      real_return: -1.0,
+      months_above_ipca: 0,
+      months_compared_ipca: 1,
+      excluded_count: 1,
+    }))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
+    renderWithProviders(<PortfolioAnalysis />)
+
+    await screen.findByRole('table')
+    expect(screen.getByText(/Left out of the comparison, valued at what was paid into them/)).toBeInTheDocument()
+    fireEvent.click(within(screen.getByRole('tablist', { name: 'Compare with' })).getByRole('tab', { name: 'IPCA' }))
+    expect(screen.getByText('Above inflation')).toBeInTheDocument()
+    expect(screen.getByText('0 / 1')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'IPCA' })).toBeInTheDocument()
+    const rows = within(screen.getByRole('table')).getAllByRole('row')
+    expect(within(rows[2]).getByText('-1.00 p.p.')).toBeInTheDocument()
+    expect(screen.getByText(/published by the IBGE in the following month/)).toBeInTheDocument()
+  })
 })

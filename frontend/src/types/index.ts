@@ -4201,6 +4201,9 @@ export interface MonthlyReturn {
   portfolio: number | null
   cdi: number | null
   excess: number | null
+  /** The IPCA's change in the month; null until published. */
+  ipca?: number | null
+  ipca_excess?: number | null
   partial: boolean
   incomes: string
 }
@@ -4306,6 +4309,14 @@ export interface PortfolioMonthlyReturns {
   pct_of_cdi: number | null
   months_above_cdi: number
   months_compared: number
+  ipca_available?: boolean
+  ipca_return?: number | null
+  /** The return above inflation over the months the IPCA was published. */
+  real_return?: number | null
+  months_above_ipca?: number
+  months_compared_ipca?: number
   holdings_count: number
+  /** Holdings valued at what was paid into them, left out of the comparison. */
+  excluded_count?: number
   incomes_total: string
 }

@@ -11,7 +11,7 @@ import uuid
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Optional
+from typing import Awaitable, Callable, Optional
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.app_clock import app_today
 from app.core.config import get_settings
 from app.models.asset import Asset
-from app.providers.benchmark import DI_B3_SYMBOL, BenchmarkHistoryRouter
+from app.providers.benchmark import DI_B3_SYMBOL, BenchmarkHistoryRouter, BenchmarkProviderError, ipca_monthly
 from app.schemas.asset import AssetRead, PortfolioPerformancePoint
 from app.schemas.portfolio_analysis import (
     AllocationSlice,
@@ -270,21 +270,29 @@ async def build_monthly_returns(
     *,
     today: Optional[date] = None,
     provider: Optional[BenchmarkHistoryRouter] = None,
+    ipca: Optional[Callable[[date, date], Awaitable[dict[date, Decimal]]]] = None,
 ) -> PortfolioMonthlyReturnsRead:
     """The portfolio's return in each of the last ``months`` calendar months,
-    the current one up to today, next to the CDI's.
+    the current one up to today, next to the CDI's and the IPCA's (ADR 0142).
 
     The return is the performance screen's time-weighted one over the
-    portfolio's holdings (no property, vehicle or thing being paid off), so
-    money put in or taken out does not count as gain or loss.
+    portfolio's holdings (no property, vehicle or thing being paid off, and no
+    holding valued at what was paid into it), so money put in or taken out
+    does not count as gain or loss.
     """
     if months not in MONTH_RANGES:
         raise ValueError(f"months must be one of {MONTH_RANGES}")
     today = today or app_today()
     starts = _month_starts(today, months)
     reads = await asset_service.get_assets(session, workspace_id)
-    holding_ids = [read.id for read in reads if read.classification is not None and _in_portfolio(read)]
-    empty = PortfolioMonthlyReturnsRead(months=months, start_date=starts[0], end_date=today, currency=currency)
+    in_portfolio = [read for read in reads if read.classification is not None and _in_portfolio(read)]
+    # A holding valued at what was paid into it has no market return: it
+    # would read as 0% every month and pull the comparison down (ADR 0142).
+    holding_ids = [read.id for read in in_portfolio if read.valuation_method != "contributions"]
+    excluded = len(in_portfolio) - len(holding_ids)
+    empty = PortfolioMonthlyReturnsRead(
+        months=months, start_date=starts[0], end_date=today, currency=currency, excluded_count=excluded
+    )
     if not holding_ids:
         return empty
 
@@ -302,18 +310,27 @@ async def build_monthly_returns(
     )
     portfolio = _series(performance.points, None)
     cdi = _series(performance.points, CDI_KEY) if with_cdi else []
+    inflation: Optional[dict[date, Decimal]] = None
+    if with_cdi:
+        try:
+            inflation = await (ipca or ipca_monthly)(starts[0], today)
+        except BenchmarkProviderError:
+            inflation = None
 
     items: list[MonthlyReturn] = []
     for start in starts:
         end = min(_next_month(start) - timedelta(days=1), today)
         mine = _month_return(portfolio, start, end)
         index = _month_return(cdi, start, end)
+        prices = float(inflation[start]) if inflation and start in inflation else None
         items.append(
             MonthlyReturn(
                 month=start,
                 portfolio=mine,
                 cdi=index,
                 excess=round(mine - index, 4) if mine is not None and index is not None else None,
+                ipca=prices,
+                ipca_excess=round(mine - prices, 4) if mine is not None and prices is not None else None,
                 partial=end == today and _next_month(start) - timedelta(days=1) != today,
             )
         )
@@ -334,12 +351,28 @@ async def build_monthly_returns(
         if portfolio_on_compared is not None and cdi_return and cdi_return > 0
         else None
     )
+    against_ipca = [item for item in items if item.portfolio is not None and item.ipca is not None]
+    ipca_return = _compound([item.ipca for item in against_ipca if item.ipca is not None]) if against_ipca else None
+    portfolio_on_ipca = (
+        _compound([item.portfolio for item in against_ipca if item.portfolio is not None]) if against_ipca else None
+    )
+    real_return = (
+        round(((1 + portfolio_on_ipca / 100.0) / (1 + ipca_return / 100.0) - 1) * 100.0, 4)
+        if portfolio_on_ipca is not None and ipca_return is not None and ipca_return > -100
+        else None
+    )
     return PortfolioMonthlyReturnsRead(
         months=months,
         start_date=starts[0],
         end_date=today,
         currency=currency,
         cdi_available=bool(cdi),
+        ipca_available=bool(inflation),
+        ipca_return=ipca_return,
+        real_return=real_return,
+        months_above_ipca=sum(1 for item in against_ipca if item.ipca_excess is not None and item.ipca_excess > 0),
+        months_compared_ipca=len(against_ipca),
+        excluded_count=excluded,
         items=items,
         portfolio_return=portfolio_return,
         cdi_return=cdi_return,

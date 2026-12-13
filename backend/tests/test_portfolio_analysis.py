@@ -167,6 +167,63 @@ async def test_monthly_returns_against_the_cdi(session: AsyncSession, test_user:
     assert result.months_above_cdi >= 2
     assert result.portfolio_return == pytest.approx(3.02, abs=0.02)
     assert result.pct_of_cdi is not None and result.pct_of_cdi > 100
+    # The stubbed IPCA is empty: nothing to compare with inflation.
+    assert not result.ipca_available and all(item.ipca is None for item in result.items)
+
+
+async def test_monthly_returns_against_the_ipca(session: AsyncSession, test_user: User, test_workspace):
+    """The IPCA of each published month, the difference, and the return above
+    inflation over the months both were measured (ADR 0142)."""
+    fund = Asset(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Fundo X", type="fund",
+        currency="BRL", valuation_method="manual", position=0,
+        purchase_date=date(2026, 1, 1), purchase_price=Decimal("1000"),
+    )
+    session.add(fund)
+    await session.flush()
+    for when, value in ((date(2026, 1, 1), "1000"), (date(2026, 1, 31), "1010"), (date(2026, 2, 28), "1030.20")):
+        session.add(AssetValue(asset_id=fund.id, workspace_id=test_workspace.id, amount=Decimal(value), date=when, source="manual"))
+    await session.commit()
+    asked: list[tuple[date, date]] = []
+
+    async def ipca(start: date, end: date) -> dict[date, Decimal]:
+        asked.append((start, end))
+        # March is not published yet.
+        return {date(2026, 1, 1): Decimal("0.5"), date(2026, 2, 1): Decimal("1.0")}
+
+    result = await build_monthly_returns(
+        session, test_workspace.id, test_user.id, "BRL", 12, today=TODAY, provider=FakeCdi([]), ipca=ipca
+    )
+    assert asked == [(date(2025, 4, 1), TODAY)]
+    by_month = {item.month: item for item in result.items}
+    jan, feb, mar = by_month[date(2026, 1, 1)], by_month[date(2026, 2, 1)], by_month[date(2026, 3, 1)]
+    assert jan.ipca == 0.5 and jan.ipca_excess == pytest.approx(0.5, abs=0.01)
+    assert feb.ipca == 1.0 and feb.ipca_excess == pytest.approx(1.0, abs=0.01)
+    assert mar.ipca is None and mar.ipca_excess is None
+    assert result.ipca_available
+    assert result.months_compared_ipca == 2 and result.months_above_ipca == 2
+    assert result.ipca_return == pytest.approx(1.505, abs=0.001)
+    # (1.0302 / 1.01505) − 1
+    assert result.real_return == pytest.approx(1.4925, abs=0.01)
+
+
+async def test_a_holding_valued_at_what_was_paid_is_not_compared(
+    session: AsyncSession, test_user: User, test_workspace
+):
+    """A fund paid in by capital calls is worth what was paid: no market return,
+    so it stays out of the comparison with the CDI and the IPCA (ADR 0142)."""
+    venture = Asset(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Fundo de startups",
+        type="fund", currency="BRL", valuation_method="contributions", position=0,
+        purchase_date=date(2026, 1, 1), purchase_price=Decimal("40000"),
+    )
+    session.add(venture)
+    await session.commit()
+    result = await build_monthly_returns(
+        session, test_workspace.id, test_user.id, "BRL", 12, today=TODAY, provider=FakeCdi([])
+    )
+    assert result.holdings_count == 0 and result.excluded_count == 1
+    assert result.items == []
 
 
 async def test_monthly_returns_without_holdings_or_benchmarks(session: AsyncSession, test_user: User, test_workspace, monkeypatch):

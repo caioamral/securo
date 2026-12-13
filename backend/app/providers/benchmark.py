@@ -757,3 +757,84 @@ def get_benchmark_provider() -> CompositeBenchmarkProvider:
     if _provider is None:
         _provider = CompositeBenchmarkProvider()
     return _provider
+
+
+# --- IPCA, month by month (ADR 0142) -------------------------------------------
+
+#: The Central Bank's series of the IPCA's monthly change, in percent (SGS 433).
+IPCA_SERIES = 433
+IPCA_SOURCES: tuple[DailyRateSource, ...] = (
+    SGSSoapRateSource(
+        name="BCB SGS SOAP (IPCA)",
+        url=BCB_SGS_SOAP_URL,
+        series=IPCA_SERIES,
+        date_field="DATA",
+        rate_field="VALOR",
+        date_format="%d/%m/%Y",
+    ),
+    DailyRateSource(
+        name="BCB SGS (IPCA)",
+        url=BCB_SGS_URL.format(series=IPCA_SERIES),
+        date_field="data",
+        rate_field="valor",
+        date_format="%d/%m/%Y",
+        params={"formato": "json"},
+        start_param="dataInicial",
+        end_param="dataFinal",
+    ),
+)
+_ipca_cache = _BoundedTTLCache[dict[date, Decimal]](ttl_seconds=6 * 60 * 60)
+
+
+def _ipca_rows(rows: object, source: DailyRateSource, start_date: date, end_date: date) -> dict[date, Decimal]:
+    if not isinstance(rows, list):
+        raise BenchmarkProviderError(f"Unexpected history response from {source.name}")
+    months: dict[date, Decimal] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            raise BenchmarkProviderError(f"Invalid observation from {source.name}")
+        try:
+            month = datetime.strptime(str(row.get(source.date_field, "")), "%d/%m/%Y").date().replace(day=1)
+            rate = Decimal(str(row.get(source.rate_field)).replace(",", "."))
+        except (ValueError, InvalidOperation) as exc:
+            raise BenchmarkProviderError(f"Invalid IPCA observation from {source.name}") from exc
+        if not rate.is_finite() or rate <= -100:
+            raise BenchmarkProviderError(f"Invalid IPCA rate from {source.name}")
+        if start_date <= month <= end_date:
+            months[month] = rate
+    return months
+
+
+async def ipca_monthly(
+    start_date: date, end_date: date, *, client: Optional[httpx.AsyncClient] = None
+) -> dict[date, Decimal]:
+    """The IPCA's change in each month from ``start_date`` to ``end_date``, keyed by
+    the month's first day, in percent. A month the IBGE has not published yet
+    is absent. Raises BenchmarkProviderError when no source answers."""
+    start_date, end_date = start_date.replace(day=1), end_date.replace(day=1)
+    key = (start_date, end_date)
+    cached = _ipca_cache.get(key)
+    if cached is not None:
+        return dict(cached)
+    owns_client = client is None
+    client = client or httpx.AsyncClient(timeout=20, follow_redirects=True)
+    last_error: Optional[BenchmarkProviderError] = None
+    try:
+        for source in IPCA_SOURCES:
+            try:
+                rows = await source.rows(client, start_date, end_date)
+                months = _ipca_rows(rows, source, start_date, end_date)
+            except BenchmarkProviderError as exc:
+                last_error = exc
+                logger.warning("IPCA source %s failed: %s", source.name, exc)
+                continue
+            except (httpx.HTTPError, ValueError, ET.ParseError) as exc:
+                last_error = BenchmarkProviderError(f"Could not load the IPCA from {source.name}")
+                logger.warning("IPCA source %s failed: %s", source.name, exc)
+                continue
+            _ipca_cache.set(key, months)
+            return dict(months)
+    finally:
+        if owns_client:
+            await client.aclose()
+    raise last_error or BenchmarkProviderError("No IPCA source answered")

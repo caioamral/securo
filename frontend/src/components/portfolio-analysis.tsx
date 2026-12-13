@@ -24,6 +24,7 @@ import type { AllocationSlice, AllocationView, MonthlyReturn } from '@/types'
 // The performance screen's own colors: the portfolio green, the first index indigo.
 const PORTFOLIO_COLOR = '#10B981'
 const CDI_COLOR = '#6366F1'
+const IPCA_COLOR = '#F59E0B'
 const RETURNS_AXIS_WIDTH = 44
 const RETURNS_MARGIN = { top: 4, right: 0, bottom: 0, left: 0 }
 
@@ -150,16 +151,23 @@ function MonthlyReturnsCard() {
   const locale = useDisplayLocale()
   const { mask } = usePrivacyMode()
   const [months, setMonths] = useState<12 | 24>(12)
+  const [index, setIndex] = useState<'cdi' | 'ipca'>('cdi')
   const { data, isLoading, isError } = useQuery({
     queryKey: ['assets', 'analysis', 'monthly-returns', months],
     queryFn: () => assets.analysisMonthlyReturns(months),
   })
   const measured = (data?.items ?? []).filter(item => item.portfolio != null)
+  const ipca = index === 'ipca'
+  const indexName = ipca ? 'IPCA' : 'CDI'
+  const indexColor = ipca ? IPCA_COLOR : CDI_COLOR
+  const indexAvailable = data ? (ipca ? data.ipca_available : data.cdi_available) : false
+  const indexOf = (item: MonthlyReturn) => (ipca ? item.ipca ?? null : item.cdi)
+  const excessOf = (item: MonthlyReturn) => (ipca ? item.ipca_excess ?? null : item.excess)
   const chartData = measured.map((item: MonthlyReturn) => ({
     month: monthLabel(item.month, locale),
     axis: axisMonthLabel(item.month, locale),
     portfolio: item.portfolio,
-    cdi: item.cdi,
+    bench: indexOf(item),
   }))
   const portfolioName = t('assets.analysis.portfolio')
   const returnsYAxis = {
@@ -179,15 +187,26 @@ function MonthlyReturnsCard() {
           <h2 className="text-base font-semibold text-foreground">{t('assets.analysis.monthlyTitle')}</h2>
           <p className="text-sm text-muted-foreground">{t('assets.analysis.monthlyHint')}</p>
         </div>
-        <Segmented
-          label={t('assets.analysis.monthlyTitle')}
-          value={months}
-          onChange={setMonths}
-          options={[
-            { value: 12, label: t('assets.analysis.months', { count: 12 }) },
-            { value: 24, label: t('assets.analysis.months', { count: 24 }) },
-          ]}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented
+            label={t('assets.analysis.compareWith')}
+            value={index}
+            onChange={setIndex}
+            options={[
+              { value: 'cdi', label: 'CDI' },
+              { value: 'ipca', label: 'IPCA' },
+            ]}
+          />
+          <Segmented
+            label={t('assets.analysis.monthlyTitle')}
+            value={months}
+            onChange={setMonths}
+            options={[
+              { value: 12, label: t('assets.analysis.months', { count: 12 }) },
+              { value: 24, label: t('assets.analysis.months', { count: 24 }) },
+            ]}
+          />
+        </div>
       </div>
       {isLoading && <Skeleton className="h-56 w-full" />}
       {isError && <p className="text-sm text-destructive">{t('assets.analysis.failed')}</p>}
@@ -202,19 +221,36 @@ function MonthlyReturnsCard() {
               <dd className="text-lg font-semibold tabular-nums text-foreground">{pct(data.portfolio_return, locale, true)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">CDI</dt>
-              <dd className="text-lg font-semibold tabular-nums text-foreground">{pct(data.cdi_return, locale, true)}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">{t('assets.analysis.pctOfCdi')}</dt>
+              <dt className="text-xs text-muted-foreground">{indexName}</dt>
               <dd className="text-lg font-semibold tabular-nums text-foreground">
-                {data.pct_of_cdi != null ? `${data.pct_of_cdi.toLocaleString(locale, { maximumFractionDigits: 1 })}%` : '—'}
+                {pct(ipca ? data.ipca_return : data.cdi_return, locale, true)}
               </dd>
             </div>
+            {ipca ? (
+              <div>
+                <dt className="text-xs text-muted-foreground">{t('assets.analysis.realReturn')}</dt>
+                <dd className="text-lg font-semibold tabular-nums text-foreground">{pct(data.real_return, locale, true)}</dd>
+              </div>
+            ) : (
+              <div>
+                <dt className="text-xs text-muted-foreground">{t('assets.analysis.pctOfCdi')}</dt>
+                <dd className="text-lg font-semibold tabular-nums text-foreground">
+                  {data.pct_of_cdi != null ? `${data.pct_of_cdi.toLocaleString(locale, { maximumFractionDigits: 1 })}%` : '—'}
+                </dd>
+              </div>
+            )}
             <div>
-              <dt className="text-xs text-muted-foreground">{t('assets.analysis.monthsAbove')}</dt>
+              <dt className="text-xs text-muted-foreground">
+                {ipca ? t('assets.analysis.monthsAboveIpca') : t('assets.analysis.monthsAbove')}
+              </dt>
               <dd className="text-lg font-semibold tabular-nums text-foreground">
-                {data.months_compared > 0 ? `${data.months_above_cdi} / ${data.months_compared}` : '—'}
+                {ipca
+                  ? (data.months_compared_ipca ?? 0) > 0
+                    ? `${data.months_above_ipca ?? 0} / ${data.months_compared_ipca}`
+                    : '—'
+                  : data.months_compared > 0
+                    ? `${data.months_above_cdi} / ${data.months_compared}`
+                    : '—'}
               </dd>
             </div>
           </dl>
@@ -223,7 +259,19 @@ function MonthlyReturnsCard() {
               {t('assets.analysis.incomesIncluded', { total: paid(data.incomes_total) })}
             </p>
           )}
-          {!data.cdi_available && <p className="text-xs text-muted-foreground">{t('assets.analysis.cdiUnavailable')}</p>}
+          {(data.excluded_count ?? 0) > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {t('assets.analysis.excludedFromReturns', { count: data.excluded_count })}
+            </p>
+          )}
+          {ipca && data.ipca_available && (
+            <p className="text-xs text-muted-foreground">{t('assets.analysis.ipcaLag')}</p>
+          )}
+          {!indexAvailable && (
+            <p className="text-xs text-muted-foreground">
+              {ipca ? t('assets.analysis.ipcaUnavailable') : t('assets.analysis.cdiUnavailable')}
+            </p>
+          )}
           <ScrollableChart
             points={chartData.length}
             axisWidth={RETURNS_AXIS_WIDTH}
@@ -233,7 +281,7 @@ function MonthlyReturnsCard() {
                   <XAxis dataKey="axis" tick={{ fontSize: 11, fill: 'transparent' }} tickLine={false} axisLine={false} />
                   <YAxis {...returnsYAxis} />
                   <Bar dataKey="portfolio" fill="transparent" isAnimationActive={false} />
-                  {data.cdi_available && <Bar dataKey="cdi" fill="transparent" isAnimationActive={false} />}
+                  {indexAvailable && <Bar dataKey="bench" fill="transparent" isAnimationActive={false} />}
                 </BarChart>
               </ResponsiveContainer>
             }
@@ -257,8 +305,8 @@ function MonthlyReturnsCard() {
                   contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }}
                 />
                 <Bar dataKey="portfolio" name={portfolioName} fill={PORTFOLIO_COLOR} radius={[4, 4, 0, 0]} maxBarSize={18} />
-                {data.cdi_available && (
-                  <Bar dataKey="cdi" name="CDI" fill={CDI_COLOR} radius={[4, 4, 0, 0]} maxBarSize={18} />
+                {indexAvailable && (
+                  <Bar dataKey="bench" name={indexName} fill={indexColor} radius={[4, 4, 0, 0]} maxBarSize={18} />
                 )}
               </BarChart>
             </ResponsiveContainer>
@@ -268,10 +316,10 @@ function MonthlyReturnsCard() {
               <span className="size-2.5 rounded-sm" style={{ background: PORTFOLIO_COLOR }} />
               {portfolioName}
             </li>
-            {data.cdi_available && (
+            {indexAvailable && (
               <li className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-sm" style={{ background: CDI_COLOR }} />
-                CDI
+                <span className="size-2.5 rounded-sm" style={{ background: indexColor }} />
+                {indexName}
               </li>
             )}
           </ul>
@@ -281,7 +329,7 @@ function MonthlyReturnsCard() {
                 <tr className="border-b border-border text-xs text-muted-foreground">
                   <th scope="col" className="py-2 text-left font-medium">{t('assets.analysis.month')}</th>
                   <th scope="col" className="py-2 text-right font-medium">{portfolioName}</th>
-                  <th scope="col" className="py-2 text-right font-medium">CDI</th>
+                  <th scope="col" className="py-2 text-right font-medium">{indexName}</th>
                   <th scope="col" className="py-2 text-right font-medium">{t('assets.analysis.difference')}</th>
                   <th scope="col" className="py-2 text-right font-medium">{t('assets.incomes.title')}</th>
                 </tr>
@@ -294,9 +342,9 @@ function MonthlyReturnsCard() {
                       {item.partial && <span className="ml-1 text-xs text-muted-foreground">({t('assets.analysis.partial')})</span>}
                     </td>
                     <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-foreground">{pct(item.portfolio, locale)}</td>
-                    <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground">{pct(item.cdi, locale)}</td>
-                    <td className={`whitespace-nowrap py-1.5 pl-3 text-right tabular-nums ${item.excess == null ? 'text-muted-foreground' : item.excess >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                      {item.excess == null ? '—' : `${pct(item.excess, locale, true).replace('%', '')} p.p.`}
+                    <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground">{pct(indexOf(item), locale)}</td>
+                    <td className={`whitespace-nowrap py-1.5 pl-3 text-right tabular-nums ${excessOf(item) == null ? 'text-muted-foreground' : (excessOf(item) ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      {excessOf(item) == null ? '—' : `${pct(excessOf(item), locale, true).replace('%', '')} p.p.`}
                     </td>
                     <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground">{paid(item.incomes)}</td>
                   </tr>
