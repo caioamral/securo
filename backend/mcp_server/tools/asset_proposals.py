@@ -161,6 +161,7 @@ async def _asset_snapshot(session: AsyncSession, asset: Asset) -> dict[str, Any]
         "group_name": group_name,
         "is_archived": bool(asset.is_archived),
         "committed_amount": num(asset.committed_amount),
+        "group_quotas": asset.group_quotas,
         "contributed_amount": num(asset.contributed_amount),
         "maturity_date": asset.maturity_date.isoformat() if asset.maturity_date else None,
     }
@@ -182,6 +183,8 @@ async def _asset_snapshot(session: AsyncSession, asset: Asset) -> dict[str, Any]
         "any payment that will be linked, or it counts twice. committed_amount is "
         "what the contract commits to in all (a consortium's letter, a property's "
         "price, a fund's committed capital); the app shows what is left against it. "
+        "group_quotas is how many quotas a consortium group has in all (the person may "
+        "hold only a share of them), shown as 'drawn: 3 of 24'. "
         "maturity_date is when the asset ends (a fund's term, a bond's maturity). "
         "Market-priced ticker holdings are outside this tool's scope. "
         "Warns on case-insensitive name collisions without blocking."
@@ -206,6 +209,7 @@ async def _asset_snapshot(session: AsyncSession, asset: Asset) -> dict[str, Any]
             "growth_frequency": {"type": "string", "enum": list(_GROWTH_FREQUENCIES)},
             "growth_start_date": {"type": "string", "format": "date"},
             "committed_amount": {"type": "number", "exclusiveMinimum": 0},
+            "group_quotas": {"type": "integer", "minimum": 1, "maximum": 10000},
             "maturity_date": {"type": "string", "format": "date"},
             "group_id": {"type": "string", "format": "uuid"},
             "apply": _APPLY_FIELD,
@@ -233,6 +237,7 @@ async def propose_create_asset(
     growth_frequency: str | None = None,
     growth_start_date: str | None = None,
     committed_amount: float | None = None,
+    group_quotas: int | None = None,
     maturity_date: str | None = None,
     group_id: str | None = None,
     apply: bool = False,
@@ -398,6 +403,10 @@ async def propose_create_asset(
         proposed["growth_start_date"] = parsed_growth_start.isoformat()
     if dec_committed is not None:
         proposed["committed_amount"] = float(dec_committed)
+    if group_quotas is not None:
+        if isinstance(group_quotas, bool) or not 1 <= group_quotas <= 10000:
+            return {"error": "group_quotas must be a whole number from 1 to 10000"}
+        proposed["group_quotas"] = group_quotas
     if parsed_maturity is not None:
         proposed["maturity_date"] = parsed_maturity.isoformat()
     if group_uuid is not None:
@@ -434,6 +443,7 @@ async def propose_create_asset(
                 growth_frequency=growth_frequency,
                 growth_start_date=parsed_growth_start,
                 committed_amount=dec_committed,
+                group_quotas=group_quotas,
                 maturity_date=parsed_maturity,
                 group_id=group_uuid,
             ),
@@ -474,6 +484,7 @@ async def propose_create_asset(
             "growth_frequency": {"type": "string", "enum": list(_GROWTH_FREQUENCIES)},
             "growth_start_date": {"type": "string", "format": "date"},
             "committed_amount": {"type": "number", "minimum": 0},
+            "group_quotas": {"type": "integer", "minimum": 0, "maximum": 10000},
             "group_id": {
                 "type": "string",
                 "description": "Asset group UUID, or empty string '' to ungroup",
@@ -505,6 +516,7 @@ async def propose_update_asset(
     growth_frequency: str | None = None,
     growth_start_date: str | None = None,
     committed_amount: float | None = None,
+    group_quotas: int | None = None,
     group_id: str | None = None,
     regenerate_growth: bool = False,
     apply: bool = False,
@@ -606,6 +618,13 @@ async def propose_update_asset(
             if new_ca != asset.committed_amount:
                 update_kwargs["committed_amount"] = new_ca
                 changes["committed_amount"] = float(new_ca) if new_ca is not None else None
+        if group_quotas is not None:
+            if isinstance(group_quotas, bool) or not 0 <= group_quotas <= 10000:
+                return {"error": "group_quotas must be a whole number from 1 to 10000, 0 to clear it"}
+            new_gq = group_quotas or None
+            if new_gq != asset.group_quotas:
+                update_kwargs["group_quotas"] = new_gq
+                changes["group_quotas"] = new_gq
     except (ValueError, ArithmeticError) as exc:
         return {"error": str(exc)}
 

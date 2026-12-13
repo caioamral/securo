@@ -35,6 +35,7 @@ from app.core.app_clock import app_today
 from app.core.config import get_settings
 from app.models.asset import Asset
 from app.models.asset_income import AssetIncome
+from app.services.asset_income_service import KIND_DISTRIBUTION
 from app.models.asset_value import AssetValue
 from app.providers.benchmark import (
     DI_B3_SYMBOL,
@@ -162,9 +163,10 @@ def compare(flows: list[Flow], end: date, index) -> Optional[IndexComparison]:
 # --- the money of one asset ------------------------------------------------------
 
 
-async def _flows(session: AsyncSession, asset: Asset, end: date) -> tuple[list[Flow], int]:
+async def _flows(session: AsyncSession, asset: Asset, end: date) -> tuple[list[Flow], int, int]:
     """(every amount put in and taken out before the end, the number of
-    payouts). A sale is not one of them: it is the end value."""
+    payouts, how many of them are distributions the person marked, ADR 0146).
+    A sale is not one of them: it is the end value."""
     by_day: dict[date, float] = defaultdict(float)
     items = await asset_contribution_service.contributions(session, asset)
     opening_day = asset.purchase_date or (items[0].transaction.date if items else None)
@@ -174,21 +176,24 @@ async def _flows(session: AsyncSession, asset: Asset, end: date) -> tuple[list[F
         by_day[item.transaction.date] += float(item.amount)
     payouts = (
         await session.execute(
-            select(AssetIncome.date, AssetIncome.amount, AssetIncome.currency).where(
+            select(AssetIncome.date, AssetIncome.amount, AssetIncome.currency, AssetIncome.kind).where(
                 AssetIncome.asset_id == asset.id,
                 AssetIncome.workspace_id == asset.workspace_id,
             )
         )
     ).all()
     count = 0
-    for day, amount, currency in payouts:
+    distributions = 0
+    for day, amount, currency, kind in payouts:
         if (currency or "").upper() != asset.currency.upper() or day > end:
             continue
         by_day[day] -= float(amount)
         count += 1 if amount > 0 else 0
+        distributions += 1 if kind == KIND_DISTRIBUTION and amount > 0 else 0
     # A payment dated after the end (an installment scheduled ahead) is not in
     # the value yet, so it is not in the money either.
-    return sorted((day, amount) for day, amount in by_day.items() if abs(amount) > 1e-9 and day <= end), count
+    flows = sorted((day, amount) for day, amount in by_day.items() if abs(amount) > 1e-9 and day <= end)
+    return flows, count, distributions
 
 
 async def _last_valuation(session: AsyncSession, asset: Asset) -> Optional[date]:
@@ -239,7 +244,7 @@ async def build_illiquid_returns(
             continue
         sold = asset_service.is_sold(asset, today)
         end = asset.sell_date if sold and asset.sell_date else today
-        flows, payouts = await _flows(session, asset, end)
+        flows, payouts, distributions = await _flows(session, asset, end)
         prepared.append((read, asset, flows, payouts))
 
     cdi = CdiIndex([])
@@ -288,6 +293,8 @@ async def build_illiquid_returns(
                 ),
                 committed_amount=asset.committed_amount,
                 payouts=payouts,
+                distributions=distributions,
+                group_quotas=asset.group_quotas,
                 cdi=compare(flows, end, cdi) if in_reais else None,
                 ipca=compare(flows, end, inflation) if in_reais else None,
             )

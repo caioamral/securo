@@ -1,7 +1,7 @@
 import json
 import logging
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
@@ -82,7 +82,12 @@ from app.services import (
     portfolio_invested_service,
     portfolio_performance_service,
 )
-from app.schemas.illiquid_returns import IlliquidReturnsRead
+from app.schemas.illiquid_returns import (
+    AssetReceivedItem,
+    AssetReceivedLink,
+    AssetReceivedRead,
+    IlliquidReturnsRead,
+)
 from app.schemas.portfolio_analysis import (
     AllocationTargetsRead,
     AllocationTargetsWrite,
@@ -1024,6 +1029,77 @@ async def _contribution_asset(session: AsyncSession, ctx: WorkspaceContext, asse
     if asset is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Asset not found")
     return asset
+
+
+@router.get("/{asset_id}/received", response_model=AssetReceivedRead)
+async def get_asset_received(
+    asset_id: uuid.UUID,
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """The credits marked as money back from the asset (ADR 0146)."""
+    asset = await _contribution_asset(session, ctx, asset_id)
+    return await asset_income_service.received_read(session, asset)
+
+
+@router.get("/{asset_id}/received/candidates", response_model=list[AssetReceivedItem])
+async def asset_received_candidates(
+    asset_id: uuid.UUID,
+    search: Optional[str] = Query(default=None, max_length=100),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Credits of the last two years that could be marked as received."""
+    asset = await _contribution_asset(session, ctx, asset_id)
+    since = app_today() - timedelta(days=730)
+    rows = await asset_income_service.candidates(
+        session, ctx.workspace.id, since=max(since, asset.purchase_date or since), search=search
+    )
+    return [
+        AssetReceivedItem(
+            transaction_id=tx.id, date=tx.date, description=tx.description,
+            amount=abs(tx.amount), currency=tx.currency,
+        )
+        for tx in rows
+    ]
+
+
+@router.post("/{asset_id}/received", response_model=AssetReceivedRead)
+async def mark_asset_received(
+    asset_id: uuid.UUID,
+    data: AssetReceivedLink,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Mark credits as money the asset paid back, such as a consortium group's
+    distribution when a quota is drawn (ADR 0146)."""
+    asset = await _contribution_asset(session, ctx, asset_id)
+    try:
+        await asset_income_service.mark_received(session, ctx.workspace.id, asset, data.transaction_ids)
+    except asset_income_service.IncomeError as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e))
+    except LookupError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    result = await asset_income_service.received_read(session, asset)
+    await session.commit()
+    return result
+
+
+@router.delete("/{asset_id}/received/{transaction_id}", response_model=AssetReceivedRead)
+async def unmark_asset_received(
+    asset_id: uuid.UUID,
+    transaction_id: uuid.UUID,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    asset = await _contribution_asset(session, ctx, asset_id)
+    try:
+        await asset_income_service.unmark_received(session, ctx.workspace.id, asset, transaction_id)
+    except LookupError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    result = await asset_income_service.received_read(session, asset)
+    await session.commit()
+    return result
 
 
 @router.get("/{asset_id}/contributions", response_model=AssetContributionsRead)

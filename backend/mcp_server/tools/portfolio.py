@@ -162,7 +162,10 @@ async def get_investment_commitments(
         "money on the same days and sold for what came back: `value` is what that would be worth at the end, "
         "next to the asset's `value`, with its own `return_annual`; null when the index could not be read or "
         "the asset is not in BRL. A property's return is the property's, its loan not counted. Vehicles and "
-        "pension plans are not here. Facts, not advice."
+        "pension plans are not here. `distributions` counts the payouts the person marked as money back "
+        "from the asset (a consortium group paying out when a quota is drawn, ADR 0146; see "
+        "get_asset_received) and `group_quotas` is how many quotas the group has in all, when given. "
+        "Facts, not advice."
     ),
     parameters={"type": "object", "properties": {}, "additionalProperties": False},
     tags=["read", "assets"],

@@ -2101,6 +2101,22 @@ export const assets = {
     const { data } = await api.get<AssetIncomes>('/assets/incomes', { params })
     return data
   },
+  received: async (id: string): Promise<AssetReceived> => {
+    const { data } = await api.get<AssetReceived>(`/assets/${id}/received`)
+    return data
+  },
+  receivedCandidates: async (id: string, search?: string): Promise<AssetReceivedItem[]> => {
+    const { data } = await api.get<AssetReceivedItem[]>(`/assets/${id}/received/candidates`, { params: search ? { search } : {} })
+    return data
+  },
+  markReceived: async (id: string, transactionIds: string[]): Promise<AssetReceived> => {
+    const { data } = await api.post<AssetReceived>(`/assets/${id}/received`, { transaction_ids: transactionIds })
+    return data
+  },
+  unmarkReceived: async (id: string, transactionId: string): Promise<AssetReceived> => {
+    const { data } = await api.delete<AssetReceived>(`/assets/${id}/received/${transactionId}`)
+    return data
+  },
   analysisIlliquidReturns: async (): Promise<IlliquidReturns> => {
     const { data } = await api.get<IlliquidReturns>('/assets/analysis/illiquid-returns')
     return data
