@@ -34,6 +34,7 @@ from app.services.cash_plan_service import (
     _in,
     _month_end,
     _month_so_far,
+    month_inputs,
     _payee_names,
 )
 from app.services.cashflow_forecast_service import _LIQUID_ACCOUNT_TYPES, liquid_and_card_balances
@@ -114,6 +115,11 @@ async def build_cash_plan_history(
     }
     payee_names = await _payee_names(session, workspace_id)
 
+    # Read once for the whole window, then cut by month: the queries do not
+    # grow with the months asked for.
+    inputs = await month_inputs(
+        session, workspace_id, liquid_ids, set(cards), first, _month_end(add_months(first, months - 1))
+    )
     rows: list[CashPlanHistoryMonth] = []
     for n in range(months):
         m = add_months(first, n)
@@ -130,6 +136,7 @@ async def build_cash_plan_history(
             unconverted,
             lambda *_: [],
             payee_names,
+            inputs=inputs,
         )
         rows.append(
             CashPlanHistoryMonth(
