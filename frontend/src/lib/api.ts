@@ -132,6 +132,8 @@ import type {
   HoldingTradeImport,
   PerformanceMethod,
   PortfolioPerformance,
+  PortfolioAllocation,
+  PortfolioMonthlyReturns,
   PortfolioPerformancePeriod,
   Attachment,
   Goal,
@@ -2068,6 +2070,14 @@ export const assets = {
   },
   deleteCustomBenchmark: async (id: string, workspaceId?: string | null): Promise<void> => {
     await api.delete(`/assets/benchmarks/custom/${id}`, workspaceHeader(workspaceId))
+  },
+  analysisAllocation: async (): Promise<PortfolioAllocation> => {
+    const { data } = await api.get<PortfolioAllocation>('/assets/analysis/allocation')
+    return data
+  },
+  analysisMonthlyReturns: async (months: 12 | 24): Promise<PortfolioMonthlyReturns> => {
+    const { data } = await api.get<PortfolioMonthlyReturns>('/assets/analysis/monthly-returns', { params: { months } })
+    return data
   },
   performance: async (
     benchmarks: BenchmarkMatch[],

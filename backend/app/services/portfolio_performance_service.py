@@ -74,7 +74,7 @@ def _risk_read(
     )
 
 
-_PERIOD_MONTHS = {"3m": 3, "6m": 6, "1y": 12, "3y": 36, "5y": 60}
+_PERIOD_MONTHS = {"3m": 3, "6m": 6, "1y": 12, "2y": 24, "3y": 36, "5y": 60}
 _SYNCED_FIXED_INCOME_TYPES = {
     "COE",
     "FIXEDINCOME",

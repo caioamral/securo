@@ -2833,6 +2833,40 @@
       "in_payment": "Törlesztés alatt",
       "vehicle": "Járművek",
       "other": "Egyéb"
+    },
+    "analysis": {
+      "tab": "Elemzés",
+      "allocationTitle": "Megoszlás",
+      "total": "Összesen",
+      "scopePortfolio": "Portfólió",
+      "scopeWealth": "Teljes vagyon",
+      "scopePortfolioHint": "Csak pénzügyi befektetések: ingatlan, jármű és törlesztés alatti dolgok nélkül.",
+      "scopeWealthHint": "Minden, ami az öné, a számlákon lévő pénzzel.",
+      "byClass": "Osztály szerint",
+      "byLiquidity": "Likviditás szerint",
+      "cash": "Pénz a számlákon",
+      "noHoldings": "Még nincs értékkel bíró eszköz.",
+      "failed": "Nem sikerült betölteni.",
+      "unclassified_one": "{{count}} eszköz az Egyéb között van: sorolja be az űrlapon.",
+      "unclassified_other": "{{count}} eszköz az Egyéb között van: sorolja be őket az űrlapon.",
+      "unpriced": "Árfolyam hiányában kihagyva: {{names}}.",
+      "monthlyTitle": "Hozam hónapról hónapra",
+      "monthlyHint": "Időarányos: a befizetés és kivét nem számít nyereségnek.",
+      "months_one": "{{count}} hónap",
+      "months_other": "{{count}} hónap",
+      "noReturns": "Ebben az időszakban még nincs mért hozam.",
+      "portfolio": "Portfólió",
+      "pctOfCdi": "A CDI %-a",
+      "monthsAbove": "CDI feletti hónapok",
+      "cdiUnavailable": "A CDI nem olvasható, így nincs összevetés.",
+      "month": "Hónap",
+      "difference": "Különbség",
+      "partial": "eddig",
+      "liquidity": {
+        "liquid": "Likvid",
+        "until_maturity": "Lejáratig",
+        "illiquid": "Nem likvid"
+      }
     }
   },
   "reports": {

@@ -2856,6 +2856,40 @@
       "in_payment": "בתשלום",
       "vehicle": "רכבים",
       "other": "אחר"
+    },
+    "analysis": {
+      "tab": "ניתוח",
+      "allocationTitle": "הקצאה",
+      "total": "סה\"כ",
+      "scopePortfolio": "תיק",
+      "scopeWealth": "כל הרכוש",
+      "scopePortfolioHint": "השקעות פיננסיות בלבד: ללא נדל\"ן, רכבים או מה שעדיין בתשלום.",
+      "scopeWealthHint": "כל מה שבבעלותך, כולל הכסף בחשבונות.",
+      "byClass": "לפי סוג",
+      "byLiquidity": "לפי נזילות",
+      "cash": "כסף בחשבונות",
+      "noHoldings": "עדיין אין נכסים עם ערך.",
+      "failed": "לא ניתן לטעון.",
+      "unclassified_one": "{{count}} נכס מסווג כאחר: סווג אותו בטופס.",
+      "unclassified_other": "{{count}} נכסים מסווגים כאחר: סווג אותם בטופס.",
+      "unpriced": "הושמטו בהיעדר שער חליפין: {{names}}.",
+      "monthlyTitle": "תשואה חודש אחר חודש",
+      "monthlyHint": "משוקללת זמן: הפקדות ומשיכות אינן נחשבות לרווח.",
+      "months_one": "{{count}} חודש",
+      "months_other": "{{count}} חודשים",
+      "noReturns": "עדיין לא נמדדה תשואה בתקופה זו.",
+      "portfolio": "תיק",
+      "pctOfCdi": "% מה-CDI",
+      "monthsAbove": "חודשים מעל ה-CDI",
+      "cdiUnavailable": "לא ניתן לקרוא את ה-CDI, לכן אין השוואה.",
+      "month": "חודש",
+      "difference": "הפרש",
+      "partial": "עד היום",
+      "liquidity": {
+        "liquid": "נזיל",
+        "until_maturity": "עד הפדיון",
+        "illiquid": "לא נזיל"
+      }
     }
   },
   "reports": {

@@ -2833,6 +2833,40 @@
       "in_payment": "भुगतान में",
       "vehicle": "वाहन",
       "other": "अन्य"
+    },
+    "analysis": {
+      "tab": "विश्लेषण",
+      "allocationTitle": "आवंटन",
+      "total": "कुल",
+      "scopePortfolio": "पोर्टफोलियो",
+      "scopeWealth": "पूरी संपत्ति",
+      "scopePortfolioHint": "केवल वित्तीय निवेश: अचल संपत्ति, वाहन या किस्तों वाली चीज़ें नहीं।",
+      "scopeWealthHint": "आपकी सारी संपत्ति, खातों के पैसे सहित।",
+      "byClass": "वर्ग के अनुसार",
+      "byLiquidity": "तरलता के अनुसार",
+      "cash": "खातों में पैसा",
+      "noHoldings": "अभी कोई मूल्य वाली संपत्ति नहीं।",
+      "failed": "लोड नहीं हो सका।",
+      "unclassified_one": "{{count}} संपत्ति अन्य में है: फ़ॉर्म में उसका वर्ग चुनें।",
+      "unclassified_other": "{{count}} संपत्तियाँ अन्य में हैं: फ़ॉर्म में उनका वर्ग चुनें।",
+      "unpriced": "विनिमय दर न होने से छोड़ा गया: {{names}}।",
+      "monthlyTitle": "महीने-दर-महीने रिटर्न",
+      "monthlyHint": "समय-भारित: जमा और निकासी लाभ नहीं गिने जाते।",
+      "months_one": "{{count}} महीना",
+      "months_other": "{{count}} महीने",
+      "noReturns": "इस अवधि में अभी कोई रिटर्न नहीं मापा गया।",
+      "portfolio": "पोर्टफोलियो",
+      "pctOfCdi": "CDI का %",
+      "monthsAbove": "CDI से ऊपर के महीने",
+      "cdiUnavailable": "CDI पढ़ा नहीं जा सका, इसलिए तुलना नहीं।",
+      "month": "महीना",
+      "difference": "अंतर",
+      "partial": "अब तक",
+      "liquidity": {
+        "liquid": "तरल",
+        "until_maturity": "परिपक्वता तक",
+        "illiquid": "अतरल"
+      }
     }
   },
   "reports": {

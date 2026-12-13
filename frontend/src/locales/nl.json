@@ -2835,6 +2835,40 @@
       "in_payment": "In afbetaling",
       "vehicle": "Voertuigen",
       "other": "Overig"
+    },
+    "analysis": {
+      "tab": "Analyse",
+      "allocationTitle": "Verdeling",
+      "total": "Totaal",
+      "scopePortfolio": "Portefeuille",
+      "scopeWealth": "Totaal vermogen",
+      "scopePortfolioHint": "Alleen financiële beleggingen: geen vastgoed, voertuigen of iets in afbetaling.",
+      "scopeWealthHint": "Alles wat u bezit, met het geld op de rekeningen.",
+      "byClass": "Per categorie",
+      "byLiquidity": "Per liquiditeit",
+      "cash": "Geld op rekeningen",
+      "noHoldings": "Nog geen beleggingen met een waarde.",
+      "failed": "Kon niet worden geladen.",
+      "unclassified_one": "{{count}} belegging staat op Overig: deel hem in via het formulier.",
+      "unclassified_other": "{{count}} beleggingen staan op Overig: deel ze in via het formulier.",
+      "unpriced": "Weggelaten bij gebrek aan wisselkoers: {{names}}.",
+      "monthlyTitle": "Rendement per maand",
+      "monthlyHint": "Tijdgewogen: stortingen en opnames tellen niet als winst.",
+      "months_one": "{{count}} maand",
+      "months_other": "{{count}} maanden",
+      "noReturns": "Nog geen rendement gemeten in deze periode.",
+      "portfolio": "Portefeuille",
+      "pctOfCdi": "% van de CDI",
+      "monthsAbove": "Maanden boven de CDI",
+      "cdiUnavailable": "De CDI kon niet worden gelezen, dus geen vergelijking.",
+      "month": "Maand",
+      "difference": "Verschil",
+      "partial": "tot nu",
+      "liquidity": {
+        "liquid": "Liquide",
+        "until_maturity": "Tot de vervaldatum",
+        "illiquid": "Illiquide"
+      }
     }
   },
   "reports": {

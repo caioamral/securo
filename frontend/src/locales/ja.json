@@ -2833,6 +2833,40 @@
       "in_payment": "支払い中",
       "vehicle": "車両",
       "other": "その他"
+    },
+    "analysis": {
+      "tab": "分析",
+      "allocationTitle": "配分",
+      "total": "合計",
+      "scopePortfolio": "ポートフォリオ",
+      "scopeWealth": "資産全体",
+      "scopePortfolioHint": "金融資産のみ:不動産、車両、支払い中のものは含みません。",
+      "scopeWealthHint": "口座のお金を含む、所有するすべて。",
+      "byClass": "クラス別",
+      "byLiquidity": "流動性別",
+      "cash": "口座のお金",
+      "noHoldings": "評価額のある資産はまだありません。",
+      "failed": "読み込めませんでした。",
+      "unclassified_one": "{{count}}件の資産が「その他」です:フォームで分類してください。",
+      "unclassified_other": "{{count}}件の資産が「その他」です:フォームで分類してください。",
+      "unpriced": "為替レートがないため除外:{{names}}。",
+      "monthlyTitle": "月次リターン",
+      "monthlyHint": "時間加重:入金・出金は利益に数えません。",
+      "months_one": "{{count}}か月",
+      "months_other": "{{count}}か月",
+      "noReturns": "この期間のリターンはまだありません。",
+      "portfolio": "ポートフォリオ",
+      "pctOfCdi": "CDI比",
+      "monthsAbove": "CDIを上回った月",
+      "cdiUnavailable": "CDIを取得できないため比較できません。",
+      "month": "月",
+      "difference": "差",
+      "partial": "途中",
+      "liquidity": {
+        "liquid": "流動的",
+        "until_maturity": "満期まで",
+        "illiquid": "非流動的"
+      }
     }
   },
   "reports": {

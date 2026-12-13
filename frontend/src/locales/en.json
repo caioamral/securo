@@ -2833,6 +2833,40 @@
       "in_payment": "Being paid off",
       "vehicle": "Vehicle",
       "other": "Other"
+    },
+    "analysis": {
+      "tab": "Analysis",
+      "allocationTitle": "Allocation",
+      "total": "Total",
+      "scopePortfolio": "Portfolio",
+      "scopeWealth": "All wealth",
+      "scopePortfolioHint": "Financial holdings only: no property, vehicles or things still being paid off.",
+      "scopeWealthHint": "Everything owned, with the money in the accounts.",
+      "byClass": "By class",
+      "byLiquidity": "By liquidity",
+      "cash": "Money in accounts",
+      "noHoldings": "No holdings with a value yet.",
+      "failed": "Could not load this.",
+      "unclassified_one": "{{count}} holding reads as Other: classify it in its edit form for a clearer picture.",
+      "unclassified_other": "{{count}} holdings read as Other: classify them in their edit form for a clearer picture.",
+      "unpriced": "Left out for want of an exchange rate: {{names}}.",
+      "monthlyTitle": "Return month by month",
+      "monthlyHint": "Time-weighted, so money put in or taken out is not counted as gain.",
+      "months_one": "{{count}} month",
+      "months_other": "{{count}} months",
+      "noReturns": "No return measured in this range yet.",
+      "portfolio": "Portfolio",
+      "pctOfCdi": "% of the CDI",
+      "monthsAbove": "Months above the CDI",
+      "cdiUnavailable": "The CDI could not be read, so there is no comparison.",
+      "month": "Month",
+      "difference": "Difference",
+      "partial": "so far",
+      "liquidity": {
+        "liquid": "Liquid",
+        "until_maturity": "Until maturity",
+        "illiquid": "Illiquid"
+      }
     }
   },
   "reports": {

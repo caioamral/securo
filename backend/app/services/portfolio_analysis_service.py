@@ -1,0 +1,281 @@
+"""The portfolio read as a whole (ADR 0133): what it is made of, by class and
+by liquidity, and how it did month by month against the CDI.
+
+Both reads reuse what already exists: the classification of each holding
+(`asset_classification`, ADR 0132), the money in the accounts as the cash
+plan counts it, and the time-weighted return of the performance screen.
+"""
+from __future__ import annotations
+
+import uuid
+from collections import defaultdict
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Optional
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.app_clock import app_today
+from app.core.config import get_settings
+from app.providers.benchmark import DI_B3_SYMBOL, BenchmarkHistoryRouter
+from app.schemas.asset import AssetRead, PortfolioPerformancePoint
+from app.schemas.portfolio_analysis import (
+    AllocationSlice,
+    AllocationView,
+    MonthlyReturn,
+    PortfolioAllocationRead,
+    PortfolioMonthlyReturnsRead,
+    UnpricedHolding,
+)
+from app.services import account_service, asset_service, portfolio_performance_service
+from app.services.cashflow_forecast_service import liquid_and_card_balances
+
+#: Classes that are wealth but not a portfolio: what they are worth is not
+#: invested money one can reallocate. Everything else counts in the portfolio,
+#: `other` included, since a holding the bank did not describe is usually an
+#: investment.
+NOT_PORTFOLIO = frozenset({"real_estate", "vehicle", "in_payment"})
+
+MONTH_RANGES = (12, 24)
+_PERIOD_FOR = {12: "1y", 24: "2y"}
+CDI_PROVIDER = "b3"
+CDI_KEY = f"{CDI_PROVIDER}:{DI_B3_SYMBOL}"
+_CENT = Decimal("0.01")
+
+
+def _in_portfolio(read: AssetRead) -> bool:
+    asset_class = read.classification.asset_class if read.classification else "other"
+    return asset_class not in NOT_PORTFOLIO
+
+
+def _share(value: Decimal, total: Decimal) -> float:
+    return round(float(value / total * 100), 2) if total > 0 else 0.0
+
+
+def _view(rows: list[tuple[str, str, Decimal]], extra_liquid: Decimal = Decimal("0")) -> AllocationView:
+    """rows: (class, liquidity, value) of each holding."""
+    by_class: dict[str, Decimal] = defaultdict(Decimal)
+    class_count: dict[str, int] = defaultdict(int)
+    by_liquidity: dict[str, Decimal] = defaultdict(Decimal)
+    liquidity_count: dict[str, int] = defaultdict(int)
+    for asset_class, liquidity, value in rows:
+        by_class[asset_class] += value
+        class_count[asset_class] += 1
+        by_liquidity[liquidity] += value
+        liquidity_count[liquidity] += 1
+    if extra_liquid:
+        by_class["cash"] += extra_liquid
+        by_liquidity["liquid"] += extra_liquid
+    total = sum(by_class.values(), Decimal("0"))
+
+    def slices(values: dict[str, Decimal], counts: dict[str, int]) -> list[AllocationSlice]:
+        return [
+            AllocationSlice(key=key, value=value.quantize(_CENT), share=_share(value, total), count=counts.get(key, 0))
+            for key, value in sorted(values.items(), key=lambda item: (-item[1], item[0]))
+            if value != 0
+        ]
+
+    return AllocationView(
+        total=total.quantize(_CENT),
+        by_class=slices(by_class, class_count),
+        by_liquidity=slices(by_liquidity, liquidity_count),
+    )
+
+
+async def build_allocation(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    primary_currency: str,
+    *,
+    today: Optional[date] = None,
+) -> PortfolioAllocationRead:
+    """What the holdings are made of today, in the primary currency.
+
+    Sold holdings are out (they are worth nothing now). A holding whose
+    currency has no rate is listed apart instead of counted 1:1 (#574).
+    """
+    today = today or app_today()
+    reads = await asset_service.get_assets(session, workspace_id)
+    rates: dict = {}
+    portfolio_rows: list[tuple[str, str, Decimal]] = []
+    wealth_rows: list[tuple[str, str, Decimal]] = []
+    unpriced: list[UnpricedHolding] = []
+    unclassified = 0
+    for read in reads:
+        if read.is_sold or read.classification is None:
+            continue
+        if read.currency != primary_currency:
+            await asset_service.stamp_primary_values(session, read, primary_currency, rates)
+        else:
+            read.current_value_primary = read.current_value
+        if read.current_value_primary is None:
+            if read.current_value:
+                unpriced.append(UnpricedHolding(asset_id=read.id, name=read.name, currency=read.currency))
+            continue
+        value = Decimal(str(read.current_value_primary))
+        if value <= 0:
+            continue
+        row = (read.classification.asset_class, read.classification.liquidity, value)
+        wealth_rows.append(row)
+        if _in_portfolio(read):
+            portfolio_rows.append(row)
+            if read.classification.asset_class == "other":
+                unclassified += 1
+
+    accounts = await account_service.get_accounts(session, workspace_id)
+    cash, _card_debt, _unconverted = await liquid_and_card_balances(session, accounts, primary_currency, today)
+    cash = max(cash, Decimal("0"))
+    return PortfolioAllocationRead(
+        currency=primary_currency,
+        portfolio=_view(portfolio_rows),
+        wealth=_view(wealth_rows, extra_liquid=cash),
+        cash=cash.quantize(_CENT),
+        unpriced=unpriced,
+        unclassified_count=unclassified,
+    )
+
+
+# --- month by month ----------------------------------------------------------
+
+
+def _month_starts(end: date, months: int) -> list[date]:
+    first = end.replace(day=1)
+    starts = []
+    for back in range(months - 1, -1, -1):
+        year, month = first.year, first.month - back
+        while month <= 0:
+            month += 12
+            year -= 1
+        starts.append(date(year, month, 1))
+    return starts
+
+
+def _next_month(start: date) -> date:
+    return date(start.year + (start.month == 12), start.month % 12 + 1, 1)
+
+
+def _series(points: list[PortfolioPerformancePoint], key: Optional[str]) -> list[tuple[date, float]]:
+    if key is None:
+        return [(p.date, p.portfolio) for p in points]
+    return [(p.date, p.benchmarks[key]) for p in points if key in p.benchmarks]
+
+
+def _at(series: list[tuple[date, float]], when: date) -> Optional[float]:
+    """The cumulative return (percent) on a day: the last value on or before it."""
+    found = None
+    for point_date, value in series:
+        if point_date > when:
+            break
+        found = value
+    return found
+
+
+def _month_return(series: list[tuple[date, float]], start: date, end: date) -> Optional[float]:
+    """Return between the close before ``start`` and ``end``, in percent.
+
+    A series that starts inside the month counts from its start (where it is
+    rebased to 0); one that has not started by ``end`` has no return.
+    """
+    if not series or series[0][0] > end:
+        return None
+    closing = _at(series, end)
+    opening = _at(series, start - timedelta(days=1))
+    if closing is None:
+        return None
+    base = 1.0 + (opening if opening is not None else 0.0) / 100.0
+    if base <= 0:
+        return None
+    return round(((1.0 + closing / 100.0) / base - 1.0) * 100.0, 4)
+
+
+def _compound(values: list[float]) -> Optional[float]:
+    if not values:
+        return None
+    growth = 1.0
+    for value in values:
+        growth *= 1.0 + value / 100.0
+    return round((growth - 1.0) * 100.0, 4)
+
+
+async def build_monthly_returns(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    user_id: uuid.UUID,
+    currency: str,
+    months: int = 12,
+    *,
+    today: Optional[date] = None,
+    provider: Optional[BenchmarkHistoryRouter] = None,
+) -> PortfolioMonthlyReturnsRead:
+    """The portfolio's return in each of the last ``months`` calendar months,
+    the current one up to today, next to the CDI's.
+
+    The return is the performance screen's time-weighted one over the
+    portfolio's holdings (no property, vehicle or thing being paid off), so
+    money put in or taken out does not count as gain or loss.
+    """
+    if months not in MONTH_RANGES:
+        raise ValueError(f"months must be one of {MONTH_RANGES}")
+    today = today or app_today()
+    starts = _month_starts(today, months)
+    reads = await asset_service.get_assets(session, workspace_id)
+    holding_ids = [read.id for read in reads if read.classification is not None and _in_portfolio(read)]
+    empty = PortfolioMonthlyReturnsRead(months=months, start_date=starts[0], end_date=today)
+    if not holding_ids:
+        return empty
+
+    with_cdi = get_settings().performance_benchmarks_enabled
+    performance = await portfolio_performance_service.get_portfolio_performance_multi(
+        session,
+        workspace_id,
+        user_id,
+        currency,
+        [(CDI_PROVIDER, DI_B3_SYMBOL)] if with_cdi else [],
+        _PERIOD_FOR[months],
+        asset_ids=holding_ids,
+        end_date=today,
+        provider=provider,
+    )
+    portfolio = _series(performance.points, None)
+    cdi = _series(performance.points, CDI_KEY) if with_cdi else []
+
+    items: list[MonthlyReturn] = []
+    for start in starts:
+        end = min(_next_month(start) - timedelta(days=1), today)
+        mine = _month_return(portfolio, start, end)
+        index = _month_return(cdi, start, end)
+        items.append(
+            MonthlyReturn(
+                month=start,
+                portfolio=mine,
+                cdi=index,
+                excess=round(mine - index, 4) if mine is not None and index is not None else None,
+                partial=end == today and _next_month(start) - timedelta(days=1) != today,
+            )
+        )
+
+    compared = [item for item in items if item.portfolio is not None and item.cdi is not None]
+    portfolio_return = _compound([item.portfolio for item in items if item.portfolio is not None])
+    # The CDI over the same months the portfolio was measured, so the two compare.
+    cdi_return = _compound([item.cdi for item in compared if item.cdi is not None]) if compared else None
+    portfolio_on_compared = (
+        _compound([item.portfolio for item in compared if item.portfolio is not None]) if compared else None
+    )
+    pct_of_cdi = (
+        round(portfolio_on_compared / cdi_return * 100.0, 1)
+        if portfolio_on_compared is not None and cdi_return and cdi_return > 0
+        else None
+    )
+    return PortfolioMonthlyReturnsRead(
+        months=months,
+        start_date=starts[0],
+        end_date=today,
+        cdi_available=bool(cdi),
+        items=items,
+        portfolio_return=portfolio_return,
+        cdi_return=cdi_return,
+        pct_of_cdi=pct_of_cdi,
+        months_above_cdi=sum(1 for item in compared if item.excess is not None and item.excess > 0),
+        months_compared=len(compared),
+        holdings_count=len(holding_ids),
+    )

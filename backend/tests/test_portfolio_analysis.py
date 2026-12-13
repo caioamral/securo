@@ -1,0 +1,200 @@
+"""The portfolio's Analysis tab: allocation by class and liquidity, and the
+return month by month against the CDI (ADR 0133)."""
+from __future__ import annotations
+
+import uuid
+from datetime import date
+from decimal import Decimal
+
+import pytest
+from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.account import Account
+from app.models.asset import Asset
+from app.models.asset_value import AssetValue
+from app.models.transaction import Transaction
+from app.models.user import User
+from app.providers.benchmark import DI_B3_SYMBOL, BenchmarkHistoryPoint
+from app.services import portfolio_analysis_service
+from app.services.portfolio_analysis_service import (
+    _compound,
+    _month_return,
+    _month_starts,
+    build_allocation,
+    build_monthly_returns,
+)
+
+pytestmark = pytest.mark.asyncio
+
+TODAY = date(2026, 3, 15)
+
+
+class FakeCdi:
+    def __init__(self, points: list[BenchmarkHistoryPoint]) -> None:
+        self.points = points
+        self.symbols: list[str] = []
+
+    async def history(self, provider_name, symbol, start_date, end_date):
+        self.symbols.append(symbol)
+        return self.points
+
+
+def _asset(user: User, workspace, name: str, value: str, *, type: str = "investment", **fields) -> Asset:
+    asset = Asset(
+        id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name=name, type=type,
+        currency=fields.pop("currency", "BRL"), valuation_method="manual", position=0, **fields,
+    )
+    asset.values = [
+        AssetValue(asset_id=asset.id, workspace_id=workspace.id, amount=Decimal(value), date=date(2026, 1, 1), source="manual")
+    ]
+    return asset
+
+
+async def _world(session: AsyncSession, user: User, workspace) -> None:
+    account_id = uuid.uuid4()
+    session.add_all(
+        [
+            _asset(user, workspace, "Tesouro IPCA+ 2029 (NTNB Princ)", "3000"),
+            _asset(user, workspace, "CDB X", "2000", indexer="cdi", indexer_pct=Decimal("110"),
+                   maturity_date=date(2028, 1, 1)),
+            _asset(user, workspace, "BBAS3", "1000"),
+            _asset(user, workspace, "CDB - MERCADO CREDITO", "500"),
+            _asset(user, workspace, "Apartamento", "400000", type="real_estate"),
+            _asset(user, workspace, "Lote na planta", "60000", type="pre_construction"),
+            _asset(user, workspace, "US fund", "100", currency="XYZ"),
+            Account(
+                id=account_id, user_id=user.id, workspace_id=workspace.id, name="Conta",
+                type="checking", balance=Decimal("0"), currency="BRL",
+            ),
+            Transaction(
+                id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, account_id=account_id,
+                description="Opening balance", amount=Decimal("3500"), amount_primary=Decimal("3500"),
+                currency="BRL", date=date(2026, 1, 2), effective_date=date(2026, 1, 2),
+                type="credit", source="manual", status="posted",
+            ),
+        ]
+    )
+    await session.commit()
+
+
+async def test_allocation_by_class_and_liquidity(session: AsyncSession, test_user: User, test_workspace):
+    await _world(session, test_user, test_workspace)
+    result = await build_allocation(session, test_workspace.id, "BRL", today=TODAY)
+
+    portfolio = {s.key: s for s in result.portfolio.by_class}
+    assert result.portfolio.total == Decimal("6500.00")
+    assert portfolio["rf_inflation"].value == Decimal("3000.00")
+    assert portfolio["rf_inflation"].share == pytest.approx(46.15)
+    assert portfolio["rf_pos"].value == Decimal("2000.00")
+    assert portfolio["stocks_br"].value == Decimal("1000.00")
+    assert portfolio["other"].value == Decimal("500.00")
+    assert "real_estate" not in portfolio and "in_payment" not in portfolio
+    liquidity = {s.key: s.value for s in result.portfolio.by_liquidity}
+    assert liquidity == {"liquid": Decimal("4500.00"), "until_maturity": Decimal("2000.00")}
+    assert result.unclassified_count == 1
+
+    wealth = {s.key: s.value for s in result.wealth.by_class}
+    assert result.cash == Decimal("3500.00")
+    assert wealth["cash"] == Decimal("3500.00")
+    assert wealth["real_estate"] == Decimal("400000.00")
+    assert wealth["in_payment"] == Decimal("60000.00")
+    assert result.wealth.total == Decimal("470000.00")
+    wealth_liquidity = {s.key: s.value for s in result.wealth.by_liquidity}
+    assert wealth_liquidity["illiquid"] == Decimal("460000.00")
+    assert wealth_liquidity["liquid"] == Decimal("8000.00")
+    assert sum(s.share for s in result.wealth.by_class) == pytest.approx(100, abs=0.05)
+
+    # A currency with no rate is listed apart, never counted 1:1.
+    assert [h.name for h in result.unpriced] == ["US fund"]
+
+
+async def test_month_helpers():
+    assert _month_starts(date(2026, 3, 15), 3) == [date(2026, 1, 1), date(2026, 2, 1), date(2026, 3, 1)]
+    assert _month_starts(date(2026, 1, 10), 2) == [date(2025, 12, 1), date(2026, 1, 1)]
+    series = [(date(2026, 1, 10), 0.0), (date(2026, 1, 31), 1.0), (date(2026, 2, 28), 3.02)]
+    assert _month_return(series, date(2026, 1, 1), date(2026, 1, 31)) == pytest.approx(1.0)
+    assert _month_return(series, date(2026, 2, 1), date(2026, 2, 28)) == pytest.approx(2.0)
+    assert _month_return(series, date(2025, 12, 1), date(2025, 12, 31)) is None
+    assert _compound([1.0, 2.0]) == pytest.approx(3.02)
+    assert _compound([]) is None
+
+
+async def test_monthly_returns_against_the_cdi(session: AsyncSession, test_user: User, test_workspace):
+    fund = Asset(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Fundo X", type="fund",
+        currency="BRL", valuation_method="manual", position=0,
+        purchase_date=date(2026, 1, 1), purchase_price=Decimal("1000"),
+    )
+    house = Asset(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Casa", type="real_estate",
+        currency="BRL", valuation_method="manual", position=0,
+    )
+    session.add_all([fund, house])
+    await session.flush()
+    for when, amount in [(date(2026, 1, 1), "1000"), (date(2026, 1, 31), "1010"), (date(2026, 2, 28), "1030.20")]:
+        session.add(AssetValue(asset_id=fund.id, workspace_id=test_workspace.id, amount=Decimal(amount), date=when, source="manual"))
+    # The house doubling must not reach the portfolio's return.
+    for when, amount in [(date(2026, 1, 1), "100000"), (date(2026, 2, 28), "200000")]:
+        session.add(AssetValue(asset_id=house.id, workspace_id=test_workspace.id, amount=Decimal(amount), date=when, source="manual"))
+    await session.commit()
+    cdi = FakeCdi(
+        [
+            BenchmarkHistoryPoint(date(2025, 12, 31), 100.0),
+            BenchmarkHistoryPoint(date(2026, 1, 31), 100.8),
+            BenchmarkHistoryPoint(date(2026, 2, 28), 101.6064),
+            BenchmarkHistoryPoint(date(2026, 3, 15), 101.6064),
+        ]
+    )
+
+    result = await build_monthly_returns(
+        session, test_workspace.id, test_user.id, "BRL", 12, today=TODAY, provider=cdi
+    )
+
+    assert cdi.symbols and cdi.symbols[0] == DI_B3_SYMBOL
+    assert result.holdings_count == 1
+    assert len(result.items) == 12
+    assert result.items[0].month == date(2025, 4, 1)
+    by_month = {item.month: item for item in result.items}
+    assert by_month[date(2025, 12, 1)].portfolio is None
+    jan, feb, mar = by_month[date(2026, 1, 1)], by_month[date(2026, 2, 1)], by_month[date(2026, 3, 1)]
+    assert jan.portfolio == pytest.approx(1.0, abs=0.01)
+    assert feb.portfolio == pytest.approx(2.0, abs=0.01)
+    assert feb.cdi == pytest.approx(0.8, abs=0.01)
+    assert feb.excess == pytest.approx(1.2, abs=0.02)
+    assert mar.partial and not feb.partial
+    assert result.cdi_available
+    assert result.months_above_cdi >= 2
+    assert result.portfolio_return == pytest.approx(3.02, abs=0.02)
+    assert result.pct_of_cdi is not None and result.pct_of_cdi > 100
+
+
+async def test_monthly_returns_without_holdings_or_benchmarks(session: AsyncSession, test_user: User, test_workspace, monkeypatch):
+    empty = await build_monthly_returns(session, test_workspace.id, test_user.id, "BRL", 24, today=TODAY)
+    assert empty.items == [] and empty.months == 24 and empty.start_date == date(2024, 4, 1)
+    with pytest.raises(ValueError):
+        await build_monthly_returns(session, test_workspace.id, test_user.id, "BRL", 6, today=TODAY)
+
+    fund = _asset(test_user, test_workspace, "Fundo", "1000", type="fund")
+    session.add(fund)
+    await session.commit()
+    monkeypatch.setattr(
+        portfolio_analysis_service, "get_settings",
+        lambda: type("S", (), {"performance_benchmarks_enabled": False})(),
+    )
+    cdi = FakeCdi([])
+    result = await build_monthly_returns(session, test_workspace.id, test_user.id, "BRL", 12, today=TODAY, provider=cdi)
+    assert not result.cdi_available
+    assert all(item.cdi is None for item in result.items)
+    assert cdi.symbols == []
+
+
+async def test_routes(client: AsyncClient, auth_headers: dict):
+    allocation = await client.get("/api/assets/analysis/allocation", headers=auth_headers)
+    assert allocation.status_code == 200
+    assert allocation.json()["portfolio"]["by_class"] == []
+    monthly = await client.get("/api/assets/analysis/monthly-returns?months=24", headers=auth_headers)
+    assert monthly.status_code == 200
+    assert monthly.json()["months"] == 24
+    refused = await client.get("/api/assets/analysis/monthly-returns?months=6", headers=auth_headers)
+    assert refused.status_code == 422

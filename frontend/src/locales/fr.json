@@ -2842,6 +2842,40 @@
       "in_payment": "En cours de paiement",
       "vehicle": "Véhicules",
       "other": "Autres"
+    },
+    "analysis": {
+      "tab": "Analyse",
+      "allocationTitle": "Répartition",
+      "total": "Total",
+      "scopePortfolio": "Portefeuille",
+      "scopeWealth": "Patrimoine total",
+      "scopePortfolioHint": "Placements financiers seulement : ni immobilier, ni véhicules, ni ce qui est en cours de paiement.",
+      "scopeWealthHint": "Tout ce que vous possédez, avec l'argent des comptes.",
+      "byClass": "Par classe",
+      "byLiquidity": "Par liquidité",
+      "cash": "Argent sur les comptes",
+      "noHoldings": "Aucun actif avec une valeur pour l'instant.",
+      "failed": "Chargement impossible.",
+      "unclassified_one": "{{count}} actif est classé Autres : classez-le dans son formulaire pour plus de clarté.",
+      "unclassified_other": "{{count}} actifs sont classés Autres : classez-les dans leur formulaire pour plus de clarté.",
+      "unpriced": "Exclus faute de taux de change : {{names}}.",
+      "monthlyTitle": "Rendement mois par mois",
+      "monthlyHint": "Pondéré dans le temps : les apports et retraits ne comptent pas comme gain.",
+      "months_one": "{{count}} mois",
+      "months_other": "{{count}} mois",
+      "noReturns": "Aucun rendement mesuré sur cette période.",
+      "portfolio": "Portefeuille",
+      "pctOfCdi": "% du CDI",
+      "monthsAbove": "Mois au-dessus du CDI",
+      "cdiUnavailable": "Le CDI n'a pas pu être lu, pas de comparaison.",
+      "month": "Mois",
+      "difference": "Écart",
+      "partial": "à ce jour",
+      "liquidity": {
+        "liquid": "Liquide",
+        "until_maturity": "À l'échéance",
+        "illiquid": "Illiquide"
+      }
     }
   },
   "reports": {

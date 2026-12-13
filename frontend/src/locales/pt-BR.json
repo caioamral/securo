@@ -2842,6 +2842,40 @@
       "in_payment": "Em pagamento",
       "vehicle": "Veículos",
       "other": "Outros"
+    },
+    "analysis": {
+      "tab": "Análise",
+      "allocationTitle": "Alocação",
+      "total": "Total",
+      "scopePortfolio": "Carteira",
+      "scopeWealth": "Patrimônio todo",
+      "scopePortfolioHint": "Só os investimentos financeiros: sem imóveis, veículos nem o que está em pagamento.",
+      "scopeWealthHint": "Tudo o que você tem, com o dinheiro nas contas.",
+      "byClass": "Por classe",
+      "byLiquidity": "Por liquidez",
+      "cash": "Dinheiro em conta",
+      "noHoldings": "Nenhum ativo com valor ainda.",
+      "failed": "Não foi possível carregar.",
+      "unclassified_one": "{{count}} ativo está como Outros: classifique-o no formulário para uma leitura mais clara.",
+      "unclassified_other": "{{count}} ativos estão como Outros: classifique-os no formulário para uma leitura mais clara.",
+      "unpriced": "Fora da conta por falta de cotação da moeda: {{names}}.",
+      "monthlyTitle": "Rentabilidade mês a mês",
+      "monthlyHint": "Ponderada no tempo: aportes e resgates não contam como ganho.",
+      "months_one": "{{count}} mês",
+      "months_other": "{{count}} meses",
+      "noReturns": "Nenhuma rentabilidade medida neste período ainda.",
+      "portfolio": "Carteira",
+      "pctOfCdi": "% do CDI",
+      "monthsAbove": "Meses acima do CDI",
+      "cdiUnavailable": "Não foi possível ler o CDI, então não há comparação.",
+      "month": "Mês",
+      "difference": "Diferença",
+      "partial": "até hoje",
+      "liquidity": {
+        "liquid": "Líquido",
+        "until_maturity": "No vencimento",
+        "illiquid": "Ilíquido"
+      }
     }
   },
   "reports": {

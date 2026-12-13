@@ -25,6 +25,7 @@ from mcp_server.tools import (  # noqa: F401
     transfers,
     routines,
     planning,
+    portfolio,
     category_suggestions,
     proposals_planning,
     reimbursements,

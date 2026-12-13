@@ -1,0 +1,91 @@
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, within } from '@testing-library/react'
+import { renderWithProviders } from '@/test/utils'
+import type { PortfolioAllocation, PortfolioMonthlyReturns } from '@/types'
+
+const api = vi.hoisted(() => ({
+  assets: {
+    analysisAllocation: vi.fn(),
+    analysisMonthlyReturns: vi.fn(),
+  },
+}))
+vi.mock('@/lib/api', () => api)
+vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
+vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (v: string) => v, privacyMode: false }) }))
+
+import { PortfolioAnalysis } from './portfolio-analysis'
+
+const allocation: PortfolioAllocation = {
+  currency: 'BRL',
+  portfolio: {
+    total: '6500.00',
+    by_class: [
+      { key: 'rf_inflation', value: '3000.00', share: 46.15, count: 1 },
+      { key: 'other', value: '500.00', share: 7.69, count: 1 },
+    ],
+    by_liquidity: [{ key: 'until_maturity', value: '2000.00', share: 30.77, count: 1 }],
+  },
+  wealth: {
+    total: '470000.00',
+    by_class: [
+      { key: 'real_estate', value: '400000.00', share: 85.11, count: 1 },
+      { key: 'cash', value: '3500.00', share: 0.74, count: 0 },
+    ],
+    by_liquidity: [{ key: 'illiquid', value: '460000.00', share: 97.87, count: 2 }],
+  },
+  cash: '3500.00',
+  unpriced: [{ asset_id: 'a', name: 'US fund', currency: 'XYZ' }],
+  unclassified_count: 1,
+}
+
+const monthly = (months: number): PortfolioMonthlyReturns => ({
+  months,
+  start_date: '2025-04-01',
+  end_date: '2026-03-15',
+  cdi_available: true,
+  items: [
+    { month: '2026-01-01', portfolio: 1.0, cdi: 0.8, excess: 0.2, partial: false },
+    { month: '2026-02-01', portfolio: -0.5, cdi: 0.8, excess: -1.3, partial: false },
+    { month: '2026-03-01', portfolio: 0.3, cdi: 0.4, excess: -0.1, partial: true },
+  ],
+  portfolio_return: 0.8,
+  cdi_return: 2.0,
+  pct_of_cdi: 40,
+  months_above_cdi: 1,
+  months_compared: 3,
+  holdings_count: 2,
+})
+
+describe('PortfolioAnalysis', () => {
+  it('shows the allocation of the portfolio and of all wealth', async () => {
+    api.assets.analysisAllocation.mockResolvedValue(allocation)
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
+    renderWithProviders(<PortfolioAnalysis />)
+
+    expect(await screen.findByText('Fixed income · inflation')).toBeInTheDocument()
+    expect(screen.getByText('Until maturity')).toBeInTheDocument()
+    expect(screen.getByText(/1 holding reads as Other/)).toBeInTheDocument()
+    expect(screen.getByText(/US fund/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'All wealth' }))
+    expect(screen.getByText('Real estate')).toBeInTheDocument()
+    expect(screen.getByText('Money in accounts')).toBeInTheDocument()
+  })
+
+  it('lists each month against the CDI and switches to 24 months', async () => {
+    api.assets.analysisAllocation.mockResolvedValue(allocation)
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
+    renderWithProviders(<PortfolioAnalysis />)
+
+    const table = await screen.findByRole('table')
+    const rows = within(table).getAllByRole('row')
+    expect(rows).toHaveLength(4)
+    expect(within(rows[1]).getByText('(so far)')).toBeInTheDocument()
+    expect(within(rows[2]).getByText('-1.30 p.p.')).toBeInTheDocument()
+    expect(screen.getByText('40%')).toBeInTheDocument()
+    expect(screen.getByText('1 / 3')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: '24 months' }))
+    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(24)
+  })
+})

@@ -2834,6 +2834,40 @@
       "in_payment": "In Abzahlung",
       "vehicle": "Fahrzeuge",
       "other": "Sonstige"
+    },
+    "analysis": {
+      "tab": "Analyse",
+      "allocationTitle": "Aufteilung",
+      "total": "Gesamt",
+      "scopePortfolio": "Portfolio",
+      "scopeWealth": "Gesamtvermögen",
+      "scopePortfolioHint": "Nur Finanzanlagen: keine Immobilien, Fahrzeuge oder Dinge in Abzahlung.",
+      "scopeWealthHint": "Alles, was Sie besitzen, mit dem Geld auf den Konten.",
+      "byClass": "Nach Klasse",
+      "byLiquidity": "Nach Liquidität",
+      "cash": "Geld auf Konten",
+      "noHoldings": "Noch keine Anlagen mit Wert.",
+      "failed": "Konnte nicht geladen werden.",
+      "unclassified_one": "{{count}} Anlage ist als Sonstige eingestuft: ordnen Sie sie im Formular zu.",
+      "unclassified_other": "{{count}} Anlagen sind als Sonstige eingestuft: ordnen Sie sie im Formular zu.",
+      "unpriced": "Ohne Wechselkurs ausgelassen: {{names}}.",
+      "monthlyTitle": "Rendite Monat für Monat",
+      "monthlyHint": "Zeitgewichtet: Ein- und Auszahlungen zählen nicht als Gewinn.",
+      "months_one": "{{count}} Monat",
+      "months_other": "{{count}} Monate",
+      "noReturns": "In diesem Zeitraum noch keine Rendite gemessen.",
+      "portfolio": "Portfolio",
+      "pctOfCdi": "% des CDI",
+      "monthsAbove": "Monate über dem CDI",
+      "cdiUnavailable": "Der CDI konnte nicht gelesen werden, daher kein Vergleich.",
+      "month": "Monat",
+      "difference": "Differenz",
+      "partial": "bisher",
+      "liquidity": {
+        "liquid": "Liquide",
+        "until_maturity": "Bis Fälligkeit",
+        "illiquid": "Illiquide"
+      }
     }
   },
   "reports": {

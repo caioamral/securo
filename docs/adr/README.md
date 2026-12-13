@@ -146,3 +146,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0130](0130-saved-share-counts-the-loan-principal-on-both-sides.md) | The share of what was left counts the loan principal on both sides |
 | [0131](0131-a-card-purchase-already-made-counts-while-pending.md) | A card purchase already made counts as done while the bank still reports it pending |
 | [0132](0132-what-a-holding-is-derived-and-overridden.md) | What a holding is: derived from what is known, set by the person over it |
+| [0133](0133-the-portfolio-read-as-a-whole.md) | The portfolio read as a whole: allocation and the return month by month |

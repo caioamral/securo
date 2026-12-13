@@ -2833,6 +2833,40 @@
       "in_payment": "付款中",
       "vehicle": "车辆",
       "other": "其他"
+    },
+    "analysis": {
+      "tab": "分析",
+      "allocationTitle": "配置",
+      "total": "合计",
+      "scopePortfolio": "投资组合",
+      "scopeWealth": "全部资产",
+      "scopePortfolioHint": "仅金融投资:不含房产、车辆和仍在付款的资产。",
+      "scopeWealthHint": "您拥有的一切,包括账户中的钱。",
+      "byClass": "按类别",
+      "byLiquidity": "按流动性",
+      "cash": "账户资金",
+      "noHoldings": "还没有有价值的资产。",
+      "failed": "无法加载。",
+      "unclassified_one": "{{count}} 项资产归为其他:请在表单中分类。",
+      "unclassified_other": "{{count}} 项资产归为其他:请在表单中分类。",
+      "unpriced": "因缺少汇率而未计入:{{names}}。",
+      "monthlyTitle": "逐月收益",
+      "monthlyHint": "时间加权:存入和取出不算作收益。",
+      "months_one": "{{count}} 个月",
+      "months_other": "{{count}} 个月",
+      "noReturns": "此期间尚未测得收益。",
+      "portfolio": "投资组合",
+      "pctOfCdi": "CDI 百分比",
+      "monthsAbove": "高于 CDI 的月份",
+      "cdiUnavailable": "无法读取 CDI,因此无法比较。",
+      "month": "月份",
+      "difference": "差额",
+      "partial": "至今",
+      "liquidity": {
+        "liquid": "流动",
+        "until_maturity": "至到期",
+        "illiquid": "非流动"
+      }
     }
   },
   "reports": {
