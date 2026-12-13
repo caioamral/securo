@@ -89,6 +89,20 @@ describe('FreeToSpendWidget', () => {
     expect(await screen.findByText(/Not counted: \$3,720\.00 still to come by 11\/30 \(Rent received, 11\/15\)\. With it: \$2,220\.00/)).toBeInTheDocument()
   })
 
+  it('shows what was paid into assets apart from what was spent', async () => {
+    api.recurring.freeToSpend.mockResolvedValue({ ...base, committed_so_far: '6584.91' })
+    renderWithProviders(<FreeToSpendWidget />)
+    expect(await screen.findByText(/Spent this month/)).toBeInTheDocument()
+    expect(screen.getByText('Plus $6,584.91 paid into assets (consortiums, property)')).toBeInTheDocument()
+  })
+
+  it('has no assets line when nothing was paid into one', async () => {
+    api.recurring.freeToSpend.mockResolvedValue({ ...base, committed_so_far: '0.00' })
+    renderWithProviders(<FreeToSpendWidget />)
+    await screen.findByText(/Spent this month/)
+    expect(screen.queryByText(/paid into assets/)).not.toBeInTheDocument()
+  })
+
   it('offers a retry when the load fails', async () => {
     api.recurring.freeToSpend.mockRejectedValue(new Error('boom'))
     renderWithProviders(<FreeToSpendWidget />)

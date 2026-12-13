@@ -141,7 +141,10 @@ async def get_income_consumption(
         "What is free to spend until the end of the month: the money in the accounts less the card bills due, "
         "the commitments still to come and the goals' monthly reserve (cash basis). Income still to come "
         "by the month's end is not added: it is listed in `incoming` with `free_with_incoming` (free plus "
-        "it), so a negative `free` can be read next to what is expected to arrive."
+        "it), so a negative `free` can be read next to what is expected to arrive. `spent_so_far` is the "
+        "month's spending up to today (card bills paid and spending categories); money moved to investments "
+        "or between one's own accounts is not in it, and what was paid into an asset (a consortium, a "
+        "property's installments) is `committed_so_far`, apart."
     ),
     parameters={"type": "object", "properties": {}, "additionalProperties": False},
     tags=["read", "forecast", "reports"],

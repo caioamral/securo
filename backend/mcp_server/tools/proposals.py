@@ -2857,6 +2857,9 @@ async def _transaction_snapshot(
     return {
         "id": str(tx.id),
         "date": tx.date.isoformat() if tx.date else None,
+        "reporting_date": (
+            tx.reporting_date_override.isoformat() if tx.reporting_date_override else None
+        ),
         "description": tx.description,
         "amount": num(tx.amount),
         "currency": tx.currency,
@@ -2916,7 +2919,7 @@ _UPDATE_CATEGORY_LINES_FIELD: dict[str, Any] = {
     + (
         "Build a preview for editing one transaction (description, amount, "
         "date, type, currency, account, category, payee, notes, ignored, "
-        "excluded from P&L, status). Pass only the fields to change; every "
+        "excluded from P&L, status, reporting date). Pass only the fields to change; every "
         "other field stays as it is, except the FX conversion: changing "
         "`amount`, `currency` or `date` restamps the row from the market "
         "rate for its date, which replaces a manual rate, and the preview "
@@ -2935,7 +2938,10 @@ _UPDATE_CATEGORY_LINES_FIELD: dict[str, Any] = {
         "groceries + 80 household), to change the parts of a split, or "
         "with an empty `lines` list to undo it. On a row that is already "
         "split, changing `amount` needs `category_lines` too. Splits among "
-        "people are not edited here."
+        "people are not edited here. `reporting_date` moves the row to another "
+        "period in every report (the transaction's competence date, 'data de "
+        "competência') without touching the bank date or the card bill; an "
+        "empty string clears it back to the bank date."
     ),
     parameters={
         "type": "object",
@@ -2945,6 +2951,14 @@ _UPDATE_CATEGORY_LINES_FIELD: dict[str, Any] = {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": _DESCRIPTION_MAX_LENGTH,
+            },
+            "reporting_date": {
+                "type": "string",
+                "description": (
+                    "The period the row counts in (YYYY-MM-DD), e.g. a salary "
+                    "paid on the 3rd that belongs to the month before. The "
+                    "bank date stays. Empty string clears it."
+                ),
             },
             "amount": {
                 "type": "number",
@@ -3045,6 +3059,7 @@ async def propose_update_transaction(
     category_lines: dict[str, Any] | None = None,
     apply_to_transfer_pair: bool = False,
     clear_fx: bool = False,
+    reporting_date: str | None = None,
     apply: bool = False,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
@@ -3187,6 +3202,19 @@ async def propose_update_transaction(
         if status not in ("posted", "pending"):
             return {"error": "status must be 'posted' or 'pending'"}
         changes["status"] = status
+    if reporting_date is not None:
+        if not reporting_date.strip():
+            if tx.reporting_date_override is None:
+                return {"error": "this transaction has no reporting date to clear"}
+            changes["reporting_date_override"] = None
+        else:
+            try:
+                parsed_reporting = parse_date(reporting_date.strip())
+            except (TypeError, ValueError):
+                return {"error": "invalid reporting_date"}
+            if parsed_reporting is None:
+                return {"error": "invalid reporting_date"}
+            changes["reporting_date_override"] = parsed_reporting
     if apply_to_transfer_pair:
         changes["apply_to_transfer_pair"] = True
     if clear_fx:

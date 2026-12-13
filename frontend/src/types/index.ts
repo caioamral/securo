@@ -3527,6 +3527,8 @@ export interface CashPlanMonth {
   partial: boolean
   done_inflow?: string
   done_outflow?: string
+  done_spending?: string
+  done_committed?: string
   done_lines?: CashPlanDoneLine[]
   start?: string
   sheet?: CashPlanSheetLine[]
@@ -3584,6 +3586,7 @@ export interface FreeToSpend {
   free_with_incoming: string | null
   per_day: string | null
   spent_so_far: string
+  committed_so_far?: string
   next_cycle_card: string
   next_month: string
   unconverted_currencies: string[]

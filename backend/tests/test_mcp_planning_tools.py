@@ -195,3 +195,10 @@ async def test_income_consumption_tells_the_spending_types_and_what_was_saved(
     assert Decimal(str(result["saved"]["amount"])) == Decimal("1000.00")
     description = REGISTRY["get_income_consumption"].description
     assert "by_spending_type" in description and "emergency_months" in description
+
+
+@pytest.mark.asyncio
+async def test_free_to_spend_tells_spending_from_what_went_into_assets(session, ctx):
+    result = await REGISTRY["get_free_to_spend"].handler(session=session, ctx=ctx)
+    assert "spent_so_far" in result and "committed_so_far" in result
+    assert "committed_so_far" in REGISTRY["get_free_to_spend"].description

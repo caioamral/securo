@@ -28,4 +28,5 @@ from mcp_server.tools import (  # noqa: F401
     reimbursements,
     loans,
     category_proposals,
+    reconciliation,
 )
