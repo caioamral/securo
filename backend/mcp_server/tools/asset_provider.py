@@ -7,11 +7,14 @@ it to columns. `get_holding_trade_import_status` and
 `propose_enable_holding_trade_import` read and switch on the import of the
 trades behind those holdings (the same as the Import trades button on the
 assets screen, `POST /api/assets/performance/trade-import`), which gives
-them an average price and a realized gain.
+them an average price and a realized gain. `propose_set_holding_cost` gives a
+holding the bank reports without a cost the one the person knows (ADR 0145).
 """
 from __future__ import annotations
 
 import uuid
+from datetime import date as _date
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import exists, select
@@ -19,10 +22,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.asset import PROVIDER_VALUE_DATE_METADATA_KEY, Asset
 from app.models.bank_connection import BankConnection
-from app.services import connection_service
+from app.services import asset_service, connection_service, holding_cost_service
 from mcp_server.auth import CallContext
 from mcp_server.registry import tool
-from mcp_server.tools._helpers import parse_uuid, resolve_workspace_id
+from mcp_server.tools._helpers import num, parse_date, parse_uuid, resolve_workspace_id
 from mcp_server.tools.proposals import _APPLY_FIELD, _PROPOSAL_PREFACE, _can_apply
 
 _MAX_ASSETS = 100
@@ -245,4 +248,137 @@ async def propose_enable_holding_trade_import(
     if _can_apply(ctx, apply):
         await connection_service.enable_holding_trades(session, ws_id)
         return {**preview, "applied": True, **await _trade_import_state(session, ws_id)}
+    return preview
+
+
+_MAX_COSTS = 50
+
+
+@tool(
+    name="propose_set_holding_cost",
+    description=_PROPOSAL_PREFACE
+    + (
+        "Give synced holdings the bank reports without a cost (no purchase price or "
+        "date, often stocks moved from another broker) their cost, so their gain shows "
+        "up: for each, `purchase_price`, the TOTAL paid for the position (units times "
+        "the average price, not the price per unit), and `purchase_date`, the day that "
+        "cost refers to (e.g. the date of the broker's average price). The same as "
+        "editing the purchase price on the asset form. Refused for a manual asset (use "
+        "propose_update_asset), a market-priced holding or one with trades (its trades "
+        "set the cost) and one whose bank reports a cost. A cost the bank starts "
+        "reporting later replaces this one. It sets no value before the first one the "
+        "bank reported, so the monthly return still starts there. The preview gives "
+        "each holding's average price per unit and gain with the new cost."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "holdings": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": _MAX_COSTS,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "asset_id": {"type": "string", "format": "uuid"},
+                        "purchase_price": {"type": "number", "exclusiveMinimum": 0},
+                        "purchase_date": {"type": "string", "format": "date"},
+                    },
+                    "required": ["asset_id", "purchase_price", "purchase_date"],
+                    "additionalProperties": False,
+                },
+            },
+            "apply": _APPLY_FIELD,
+        },
+        "required": ["holdings"],
+        "additionalProperties": False,
+    },
+    is_proposal=True,
+    tags=["propose", "assets"],
+)
+async def propose_set_holding_cost(
+    *,
+    session: AsyncSession,
+    ctx: CallContext,
+    holdings: list[dict[str, Any]],
+    apply: bool = False,
+) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    if not holdings or len(holdings) > _MAX_COSTS:
+        return {"error": f"give between 1 and {_MAX_COSTS} holdings"}
+    items: list[dict[str, Any]] = []
+    parsed: list[tuple[uuid.UUID, Decimal, _date]] = []
+    seen: set[uuid.UUID] = set()
+    for entry in holdings:
+        raw_id = entry.get("asset_id")
+        try:
+            aid = parse_uuid(raw_id)
+        except ValueError:
+            aid = None
+        if aid is None:
+            return {"error": f"asset not found: {raw_id}"}
+        if aid in seen:
+            return {"error": f"asset listed twice: {raw_id}"}
+        seen.add(aid)
+        asset = (
+            await session.execute(
+                select(Asset).where(Asset.id == aid, Asset.workspace_id == ws_id)
+            )
+        ).scalar_one_or_none()
+        if asset is None:
+            return {"error": f"asset not found: {raw_id}"}
+        reason = await holding_cost_service.refusal(session, asset)
+        if reason:
+            return {"error": f"{asset.name}: {reason}"}
+        raw_price = entry.get("purchase_price")
+        if isinstance(raw_price, bool) or not isinstance(raw_price, (int, float)):
+            return {"error": f"{asset.name}: purchase_price must be a number"}
+        try:
+            price = Decimal(str(raw_price)).quantize(Decimal("0.01"))
+            when = parse_date(entry.get("purchase_date"))
+            if when is None:
+                raise ValueError("purchase_date is required")
+            holding_cost_service.check(price, when, asset)
+        except (ValueError, ArithmeticError) as exc:
+            return {"error": f"{asset.name}: {exc}"}
+        read = await asset_service.get_asset(session, asset.id, ws_id)
+        current = read.current_value if read else None
+        units = asset.units
+        items.append(
+            {
+                "asset_id": str(asset.id),
+                "name": asset.name,
+                "ticker": asset.ticker,
+                "units": num(units),
+                "current_value": num(current),
+                "purchase_price": float(price),
+                "purchase_date": when.isoformat(),
+                "average_price": (
+                    float((price / units).quantize(Decimal("0.01")))
+                    if units else None
+                ),
+                "gain": float(Decimal(str(current)) - price) if current is not None else None,
+                "previous_purchase_price": num(asset.purchase_price),
+                "previous_purchase_date": (
+                    asset.purchase_date.isoformat() if asset.purchase_date else None
+                ),
+            }
+        )
+        parsed.append((asset.id, price, when))
+    preview: dict[str, Any] = {
+        "kind": "set_holding_cost",
+        "holdings": items,
+        "apply_endpoint": "PATCH /api/assets/{id}",
+    }
+    if _can_apply(ctx, apply):
+        for aid, price, when in parsed:
+            try:
+                await holding_cost_service.set_cost(
+                    session, aid, ws_id, ctx.user_id,
+                    purchase_price=price, purchase_date=when,
+                )
+            except (ValueError, LookupError) as exc:
+                await session.rollback()
+                return {**preview, "error": str(exc)}
+        return {**preview, "applied": True}
     return preview
