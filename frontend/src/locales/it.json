@@ -2896,6 +2896,28 @@
         "openEnded": "Senza data di fine",
         "until": "fino a {{date}}",
         "unconverted": "Escluso per mancanza di cambio: {{currencies}}."
+      },
+      "targets": {
+        "title": "Allocazione obiettivo",
+        "hint": "Il tuo piano per il portafoglio rispetto a oggi. Una classe a più di {{tolerance}} punti percentuali dall'obiettivo è fuori piano.",
+        "empty": "Imposta quanto del portafoglio vuoi in ogni classe per vedere la distanza di oggi dal piano.",
+        "set": "Imposta obiettivi",
+        "edit": "Modifica obiettivi",
+        "save": "Salva",
+        "cancel": "Annulla",
+        "clear": "Rimuovi obiettivi",
+        "saved": "Obiettivi salvati",
+        "saveError": "Impossibile salvare gli obiettivi",
+        "sum": "Totale: {{sum}}% (deve fare 100%)",
+        "outOfPlan": "Classi fuori piano: {{n}}",
+        "onPlan": "Tutte le classi sono nel piano",
+        "class": "Classe",
+        "current": "Oggi",
+        "target": "Obiettivo",
+        "deviation": "Scostamento",
+        "inMoney": "In denaro",
+        "offBadge": "Fuori piano",
+        "factsOnly": "Distanza dal tuo piano, non una raccomandazione."
       }
     }
   },

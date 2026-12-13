@@ -3041,6 +3041,28 @@
         "openEnded": "Bez data ukončení",
         "until": "do {{date}}",
         "unconverted": "Vynecháno pro chybějící kurz: {{currencies}}."
+      },
+      "targets": {
+        "title": "Cílová alokace",
+        "hint": "Váš plán portfolia ve srovnání s dneškem. Třída vzdálená od cíle o více než {{tolerance}} procentních bodů je mimo plán.",
+        "empty": "Nastavte, jaký podíl portfolia chcete v každé třídě, a uvidíte, jak daleko je dnešek od plánu.",
+        "set": "Nastavit cíle",
+        "edit": "Upravit cíle",
+        "save": "Uložit",
+        "cancel": "Zrušit",
+        "clear": "Odebrat cíle",
+        "saved": "Cíle uloženy",
+        "saveError": "Cíle se nepodařilo uložit",
+        "sum": "Celkem: {{sum}} % (musí být 100 %)",
+        "outOfPlan": "Třídy mimo plán: {{n}}",
+        "onPlan": "Všechny třídy jsou v plánu",
+        "class": "Třída",
+        "current": "Dnes",
+        "target": "Cíl",
+        "deviation": "Odchylka",
+        "inMoney": "V penězích",
+        "offBadge": "Mimo plán",
+        "factsOnly": "Vzdálenost od vašeho vlastního plánu, ne doporučení."
       }
     }
   },

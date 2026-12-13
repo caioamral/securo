@@ -3025,6 +3025,28 @@
         "openEnded": "Bez dátumu ukončenia",
         "until": "do {{date}}",
         "unconverted": "Vynechané pre chýbajúci kurz: {{currencies}}."
+      },
+      "targets": {
+        "title": "Cieľová alokácia",
+        "hint": "Váš plán portfólia v porovnaní s dneškom. Trieda vzdialená od cieľa o viac než {{tolerance}} percentuálnych bodov je mimo plánu.",
+        "empty": "Nastavte, aký podiel portfólia chcete v každej triede, a uvidíte, ako ďaleko je dnešok od plánu.",
+        "set": "Nastaviť ciele",
+        "edit": "Upraviť ciele",
+        "save": "Uložiť",
+        "cancel": "Zrušiť",
+        "clear": "Odstrániť ciele",
+        "saved": "Ciele uložené",
+        "saveError": "Ciele sa nepodarilo uložiť",
+        "sum": "Spolu: {{sum}} % (musí byť 100 %)",
+        "outOfPlan": "Triedy mimo plánu: {{n}}",
+        "onPlan": "Všetky triedy sú v pláne",
+        "class": "Trieda",
+        "current": "Dnes",
+        "target": "Cieľ",
+        "deviation": "Odchýlka",
+        "inMoney": "V peniazoch",
+        "offBadge": "Mimo plánu",
+        "factsOnly": "Vzdialenosť od vášho vlastného plánu, nie odporúčanie."
       }
     }
   },

@@ -2887,6 +2887,28 @@
         "openEnded": "无结束日期",
         "until": "至 {{date}}",
         "unconverted": "因缺少汇率而排除：{{currencies}}。"
+      },
+      "targets": {
+        "title": "目标配置",
+        "hint": "您的投资组合计划与今天的对比。偏离目标超过 {{tolerance}} 个百分点的类别即为偏离计划。",
+        "empty": "设置每个类别在组合中的目标占比，即可看到今天与计划的差距。",
+        "set": "设置目标",
+        "edit": "编辑目标",
+        "save": "保存",
+        "cancel": "取消",
+        "clear": "移除目标",
+        "saved": "目标已保存",
+        "saveError": "无法保存目标",
+        "sum": "合计：{{sum}}%（须为 100%）",
+        "outOfPlan": "偏离计划的类别：{{n}}",
+        "onPlan": "所有类别均在计划内",
+        "class": "类别",
+        "current": "今天",
+        "target": "目标",
+        "deviation": "偏差",
+        "inMoney": "金额",
+        "offBadge": "偏离计划",
+        "factsOnly": "与您自己计划的差距，并非建议。"
       }
     }
   },

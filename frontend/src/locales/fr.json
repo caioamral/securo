@@ -2896,6 +2896,28 @@
         "openEnded": "Sans date de fin",
         "until": "jusqu'à {{date}}",
         "unconverted": "Exclu faute de taux de change : {{currencies}}."
+      },
+      "targets": {
+        "title": "Allocation cible",
+        "hint": "Votre plan pour le portefeuille face à aujourd'hui. Une classe à plus de {{tolerance}} points de pourcentage de sa cible est hors plan.",
+        "empty": "Définissez la part du portefeuille voulue pour chaque classe pour voir l'écart d'aujourd'hui.",
+        "set": "Définir des cibles",
+        "edit": "Modifier les cibles",
+        "save": "Enregistrer",
+        "cancel": "Annuler",
+        "clear": "Supprimer les cibles",
+        "saved": "Cibles enregistrées",
+        "saveError": "Impossible d'enregistrer les cibles",
+        "sum": "Total : {{sum}} % (doit faire 100 %)",
+        "outOfPlan": "Classes hors plan : {{n}}",
+        "onPlan": "Toutes les classes sont dans le plan",
+        "class": "Classe",
+        "current": "Aujourd'hui",
+        "target": "Cible",
+        "deviation": "Écart",
+        "inMoney": "En argent",
+        "offBadge": "Hors plan",
+        "factsOnly": "Écart à votre propre plan, pas une recommandation."
       }
     }
   },

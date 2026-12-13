@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
 from app.models.workspace import Workspace
-from app.services import investment_commitment_service, portfolio_analysis_service
+from app.services import allocation_target_service, investment_commitment_service, portfolio_analysis_service
 from mcp_server.auth import CallContext
 from mcp_server.registry import tool
 from mcp_server.tools._helpers import resolve_workspace_id
@@ -26,7 +26,10 @@ from mcp_server.tools._helpers import resolve_workspace_id
         "holdings only; `wealth` adds property, vehicles, things being paid off (in_payment) and the money in "
         "the accounts (`cash`). Values are in `currency`; `unpriced` lists holdings left out for want of an "
         "exchange rate and `unclassified_count` the holdings read as `other` (classify them with "
-        "propose_classify_assets). Facts, not advice: do not recommend products."
+        "propose_classify_assets). `plan` is the person's target allocation (ADR 0135), when set: each "
+        "class's share today against its target, the deviation in percentage points and in money "
+        "(positive is above the target) and `out_of_plan` past the tolerance; set it with "
+        "propose_set_allocation_targets. Facts, not advice: do not recommend products."
     ),
     parameters={"type": "object", "properties": {}, "additionalProperties": False},
     tags=["read", "assets"],
@@ -37,7 +40,17 @@ async def get_portfolio_allocation(*, session: AsyncSession, ctx: CallContext) -
     workspace = await session.get(Workspace, ws_id)
     currency = (user.primary_currency if user else None) or (workspace.default_currency if workspace else "BRL")
     result = await portfolio_analysis_service.build_allocation(session, ws_id, currency)
-    return jsonable_encoder(result)
+    payload = jsonable_encoder(result)
+    targets = await allocation_target_service.get_targets(session, ws_id)
+    plan = allocation_target_service.deviation(result, targets)
+    payload["plan"] = jsonable_encoder(
+        {
+            "tolerance_pp": plan.tolerance_pp,
+            "rows": plan.rows,
+            "out_of_plan_count": plan.out_of_plan_count,
+        }
+    ) if targets else None
+    return payload
 
 
 @tool(

@@ -40,6 +40,7 @@ READS: list[tuple[str, str, dict]] = [
     # outside, so it stays out of the frozen world.
     ("assets.allocation", "/api/assets/analysis/allocation", {}),
     ("assets.commitments", "/api/assets/analysis/commitments", {"months": 36}),
+    ("assets.targets", "/api/assets/analysis/targets", {}),
     ("recurring", "/api/recurring-transactions", {}),
     ("recurring.summary", "/api/recurring-transactions/summary", {"month": MONTH}),
     ("dashboard.summary", "/api/dashboard/summary", {"month": MONTH}),

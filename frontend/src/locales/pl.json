@@ -2998,6 +2998,28 @@
         "openEnded": "Bez daty końcowej",
         "until": "do {{date}}",
         "unconverted": "Pominięto z braku kursu: {{currencies}}."
+      },
+      "targets": {
+        "title": "Docelowa alokacja",
+        "hint": "Twój plan portfela w porównaniu z dniem dzisiejszym. Klasa oddalona od celu o więcej niż {{tolerance}} punktów procentowych jest poza planem.",
+        "empty": "Ustal, jaką część portfela chcesz trzymać w każdej klasie, aby zobaczyć odległość od planu.",
+        "set": "Ustaw cele",
+        "edit": "Edytuj cele",
+        "save": "Zapisz",
+        "cancel": "Anuluj",
+        "clear": "Usuń cele",
+        "saved": "Cele zapisane",
+        "saveError": "Nie udało się zapisać celów",
+        "sum": "Suma: {{sum}}% (musi wynosić 100%)",
+        "outOfPlan": "Klasy poza planem: {{n}}",
+        "onPlan": "Wszystkie klasy mieszczą się w planie",
+        "class": "Klasa",
+        "current": "Dziś",
+        "target": "Cel",
+        "deviation": "Odchylenie",
+        "inMoney": "W pieniądzach",
+        "offBadge": "Poza planem",
+        "factsOnly": "Odległość od Twojego planu, nie rekomendacja."
       }
     }
   },

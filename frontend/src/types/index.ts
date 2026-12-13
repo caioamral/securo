@@ -4174,6 +4174,30 @@ export interface MonthlyReturn {
   partial: boolean
 }
 
+export interface AllocationTargetItem {
+  asset_class: string
+  target_pct: string
+}
+
+export interface AllocationDeviation {
+  asset_class: string
+  value: string
+  current_pct: number
+  target_pct: string | null
+  deviation_pp: number
+  deviation_value: string
+  out_of_plan: boolean
+}
+
+export interface AllocationTargets {
+  currency: string
+  total: string
+  tolerance_pp: number
+  targets: AllocationTargetItem[]
+  rows: AllocationDeviation[]
+  out_of_plan_count: number
+}
+
 export interface CommitmentMonth {
   month: string
   amount: string

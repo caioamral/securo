@@ -2887,6 +2887,28 @@
         "openEnded": "Nincs záró dátum",
         "until": "eddig: {{date}}",
         "unconverted": "Árfolyam hiányában kihagyva: {{currencies}}."
+      },
+      "targets": {
+        "title": "Célallokáció",
+        "hint": "A portfólióra vonatkozó terved a maival összevetve. Az a kategória, amely több mint {{tolerance}} százalékponttal tér el a céltól, terven kívül van.",
+        "empty": "Add meg, a portfólió mekkora részét szánod egyes kategóriákra, hogy lásd az eltérést.",
+        "set": "Célok megadása",
+        "edit": "Célok szerkesztése",
+        "save": "Mentés",
+        "cancel": "Mégse",
+        "clear": "Célok törlése",
+        "saved": "Célok mentve",
+        "saveError": "A célokat nem sikerült menteni",
+        "sum": "Összesen: {{sum}}% (100% kell legyen)",
+        "outOfPlan": "Terven kívüli kategóriák: {{n}}",
+        "onPlan": "Minden kategória a terven belül van",
+        "class": "Kategória",
+        "current": "Ma",
+        "target": "Cél",
+        "deviation": "Eltérés",
+        "inMoney": "Pénzben",
+        "offBadge": "Terven kívül",
+        "factsOnly": "Eltérés a saját tervedtől, nem ajánlás."
       }
     }
   },
