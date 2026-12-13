@@ -465,7 +465,7 @@ class _Seeder:
         self.asset()
         self.consortium(checking)
         await self.debts(checking)
-        # The fund's payouts reach it as a sync would link them (ADR 0138).
+        # The fund's payouts reach it as a sync would link them (ADR 0139).
         await self.session.flush()
         await asset_income_service.match(self.session, self.workspace.id)
 
@@ -707,7 +707,7 @@ class _Seeder:
     def fund(self, checking: Account) -> None:
         """A real estate fund that pays its income into the checking account
         every month, the ticker in the description as a broker writes it, so
-        the holding has payouts and the Analysis tab a total return (ADR 0138)."""
+        the holding has payouts and the Analysis tab a total return (ADR 0139)."""
         price = self.money(6000)
         asset = Asset(
             id=uuid.uuid4(), user_id=self.user.id, workspace_id=self.workspace.id,

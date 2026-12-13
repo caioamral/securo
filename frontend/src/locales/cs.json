@@ -6352,7 +6352,11 @@
     "lowestThisMonth": "Nejnižší zůstatek v měsíci",
     "onDay": "{{date}}",
     "leftAtMonthEnd": "Zbude na konci měsíce",
-    "today": "dnes"
+    "today": "dnes",
+    "past": "Past",
+    "ahead": "Ahead",
+    "none": "None",
+    "doneMonth": "Done"
   },
   "splits": {
     "tabPeople": "S lidmi",

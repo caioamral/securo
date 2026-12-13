@@ -301,7 +301,7 @@ async def _incomes_by_month(
     start: date,
     end: date,
 ) -> dict[date, Decimal]:
-    """What the holdings paid out each month (ADR 0138), in ``currency``; a
+    """What the holdings paid out each month (ADR 0139), in ``currency``; a
     payout in a currency with no rate on its day is left out."""
     totals: dict[date, Decimal] = defaultdict(Decimal)
     for row in await asset_income_service.list_incomes(

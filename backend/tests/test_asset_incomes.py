@@ -1,5 +1,5 @@
 """What each holding paid out, read from the credits on the account it paid
-into (ADR 0138)."""
+into (ADR 0139)."""
 from __future__ import annotations
 
 import uuid

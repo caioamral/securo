@@ -444,7 +444,7 @@ async def asset_incomes(
     session: AsyncSession = Depends(get_async_session),
 ) -> AssetIncomesRead:
     """What the holdings paid out, read from the accounts they paid into
-    (ADR 0138): the last 12 months unless a range is given."""
+    (ADR 0139): the last 12 months unless a range is given."""
     if start_date and end_date and start_date > end_date:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

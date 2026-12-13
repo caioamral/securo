@@ -6142,7 +6142,11 @@
     "lowestThisMonth": "Solde le plus bas du mois",
     "onDay": "le {{date}}",
     "leftAtMonthEnd": "Reste en fin de mois",
-    "today": "aujourd'hui"
+    "today": "aujourd'hui",
+    "past": "Passé",
+    "ahead": "À venir",
+    "none": "Aucun",
+    "doneMonth": "Réalisé"
   },
   "splits": {
     "tabPeople": "Avec des personnes",

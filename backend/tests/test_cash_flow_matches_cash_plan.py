@@ -3,7 +3,7 @@
 Day by day, the report's balance from tomorrow on is the cash plan's, with the
 same starting cash, registered rows, recurring transactions and typical flows.
 """
-from datetime import date, timedelta
+from datetime import timedelta
 
 from app.core.app_clock import app_today
 from app.models.recurring_transaction import RecurringTransaction

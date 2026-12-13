@@ -66,7 +66,7 @@ async def test_the_demo_has_a_debt_of_each_kind(session, demo):
 
 @pytest.mark.asyncio
 async def test_the_demo_fund_has_its_payouts_linked(session, demo):
-    """The fund's monthly income reaches it as a sync would link it (ADR 0138)."""
+    """The fund's monthly income reaches it as a sync would link it (ADR 0139)."""
     from app.services.asset_income_service import build_incomes
 
     result = await build_incomes(session, demo.workspace.id, "BRL", start=demo_service.app_today().replace(year=2000))

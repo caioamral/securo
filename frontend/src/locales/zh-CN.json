@@ -6116,7 +6116,11 @@
     "lowestThisMonth": "本月最低余额",
     "onDay": "{{date}}",
     "leftAtMonthEnd": "月底结余",
-    "today": "今天"
+    "today": "今天",
+    "past": "Past",
+    "ahead": "Ahead",
+    "none": "None",
+    "doneMonth": "Done"
   },
   "splits": {
     "tabPeople": "与个人",

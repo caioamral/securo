@@ -13,6 +13,7 @@ import type {
   BudgetReportCategoryDetail,
   IncomeConsumption,
   CashPlan,
+  CashPlanHistory,
   DebtOverview,
   FreeToSpend,
   MonthClose,
@@ -1693,6 +1694,11 @@ export const recurring = {
   },
   cashPlan: async (months = 6): Promise<CashPlan> => {
     const { data } = await api.get('/forecast/cash-plan', { params: { months } })
+    return data
+  },
+  /** The months before this one: where each ended and what came in and went out. */
+  cashPlanHistory: async (months = 6): Promise<CashPlanHistory> => {
+    const { data } = await api.get('/forecast/cash-plan/history', { params: { months } })
     return data
   },
   cashflow: async (horizonDays = 90): Promise<CashflowForecast> => {

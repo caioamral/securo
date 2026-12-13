@@ -1,4 +1,4 @@
-"""What each holding paid out, read from the account it paid into (ADR 0138).
+"""What each holding paid out, read from the account it paid into (ADR 0139).
 
 A broker credits a dividend, interest on equity (JCP), a fund's income or a
 bond's coupon to the investment account, with the holding's ticker in the

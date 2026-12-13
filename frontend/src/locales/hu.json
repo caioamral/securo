@@ -6116,7 +6116,11 @@
     "lowestThisMonth": "A hónap legalacsonyabb egyenlege",
     "onDay": "{{date}}",
     "leftAtMonthEnd": "Marad a hónap végén",
-    "today": "ma"
+    "today": "ma",
+    "past": "Past",
+    "ahead": "Ahead",
+    "none": "None",
+    "doneMonth": "Done"
   },
   "splits": {
     "tabPeople": "Személyekkel",

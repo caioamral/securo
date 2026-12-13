@@ -56,7 +56,7 @@ class MonthlyReturn(BaseModel):
     #: The month is still running: its return is up to the last day measured.
     partial: bool = False
     #: What the holdings paid out in the month (dividends, interest on equity,
-    #: coupons, net of the tax withheld; ADR 0138), in the viewer's currency.
+    #: coupons, net of the tax withheld; ADR 0139), in the viewer's currency.
     incomes: Decimal = Decimal("0")
 
 
@@ -78,7 +78,7 @@ class PortfolioMonthlyReturnsRead(BaseModel):
     months_above_cdi: int = 0
     months_compared: int = 0
     holdings_count: int = 0
-    #: What the holdings paid out over the whole range (ADR 0138).
+    #: What the holdings paid out over the whole range (ADR 0139).
     incomes_total: Decimal = Decimal("0")
 
 
@@ -174,7 +174,7 @@ class AllocationTargetsRead(BaseModel):
 
 
 class AssetIncomeItem(BaseModel):
-    """One payout a holding made into an account (ADR 0138)."""
+    """One payout a holding made into an account (ADR 0139)."""
 
     id: uuid.UUID
     asset_id: uuid.UUID

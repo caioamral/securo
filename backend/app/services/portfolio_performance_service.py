@@ -1031,7 +1031,7 @@ async def _cash_flows(
     """Money moved into and out of the holdings, per date.
 
     With ``include_incomes`` what the holdings paid out (dividends, interest
-    on equity, coupons, net of the tax withheld; ADR 0138) leaves them on the
+    on equity, coupons, net of the tax withheld; ADR 0139) leaves them on the
     day it was paid, so the return is the total one: a payout is gain taken
     out, not a fall in value.
 
@@ -1410,7 +1410,7 @@ async def _cash_flows(
 
 
 async def _record_incomes(session, asset_ids, start_date: date, end_date: date, in_primary, record) -> None:
-    """Payouts leave the holdings on the day they were paid (ADR 0138),
+    """Payouts leave the holdings on the day they were paid (ADR 0139),
     netted per day across holdings so a coupon and its withheld tax are one
     amount."""
     from app.services import asset_income_service

@@ -112,7 +112,7 @@ describe('PortfolioAnalysis', () => {
     expect(within(rows[2]).getByText('-1.30 p.p.')).toBeInTheDocument()
     expect(screen.getByText('40%')).toBeInTheDocument()
     expect(screen.getByText('1 / 3')).toBeInTheDocument()
-    // What the holdings paid out, counted in the return (ADR 0138).
+    // What the holdings paid out, counted in the return (ADR 0139).
     expect(within(rows[2]).getByText(/R\$\s?22\.25/)).toBeInTheDocument()
     expect(screen.getByText(/counts the payouts as gain/)).toBeInTheDocument()
 

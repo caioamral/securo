@@ -397,6 +397,33 @@ class CashPlanResponse(BaseModel):
     unconverted_currencies: list[str] = Field(default_factory=list)
 
 
+class CashPlanHistoryMonth(BaseModel):
+    """A month already over, read from the accounts' own movements."""
+
+    month: date
+    # The money the month started with and ended with: start + in - out is
+    # ``balance`` (moves between one's own accounts are neither in nor out).
+    start: Decimal
+    balance: Decimal
+    inflow: Decimal
+    outflow: Decimal
+    spending: Decimal = Decimal("0")
+    committed: Decimal = Decimal("0")
+    lines: list[CashPlanDoneLine] = Field(default_factory=list)
+
+
+class CashPlanHistoryResponse(BaseModel):
+    """The cash plan looking back: the months before this one."""
+
+    workspace_id: uuid.UUID
+    currency: str
+    today: date
+    months: list[CashPlanHistoryMonth]
+    # The balance of every day, only when asked for (``with_daily``).
+    daily: list[CashPlanDaily] = Field(default_factory=list)
+    unconverted_currencies: list[str] = Field(default_factory=list)
+
+
 class BudgetReportLine(BaseModel):
     """One category in a month of the budget report (ADR 0081): what the
     budget planned, from the accounts and on a card, against what was done,

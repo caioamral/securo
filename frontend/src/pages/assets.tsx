@@ -1531,7 +1531,7 @@ function HoldingsView() {
               )}
             </>
           )}
-          {/* What the holding paid out, read from the account (ADR 0138). */}
+          {/* What the holding paid out, read from the account (ADR 0139). */}
           <AssetIncomesSection assetId={asset.id} />
           </div>
         )}

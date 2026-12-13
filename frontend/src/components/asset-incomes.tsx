@@ -1,4 +1,4 @@
-// What the holdings paid out (ADR 0138): dividends, interest on equity, fund
+// What the holdings paid out (ADR 0139): dividends, interest on equity, fund
 // income and coupons, read from the credits on the account they were paid
 // into. Nothing here is typed by hand: a credit with the holding's ticker in
 // its description is linked when the bank syncs.

@@ -6116,7 +6116,11 @@
     "lowestThisMonth": "Χαμηλότερο υπόλοιπο του μήνα",
     "onDay": "στις {{date}}",
     "leftAtMonthEnd": "Μένουν στο τέλος του μήνα",
-    "today": "σήμερα"
+    "today": "σήμερα",
+    "past": "Past",
+    "ahead": "Ahead",
+    "none": "None",
+    "doneMonth": "Done"
   },
   "splits": {
     "tabPeople": "Με άτομα",

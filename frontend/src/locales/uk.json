@@ -6213,7 +6213,11 @@
     "lowestThisMonth": "Найменший залишок за місяць",
     "onDay": "{{date}}",
     "leftAtMonthEnd": "Залишиться в кінці місяця",
-    "today": "сьогодні"
+    "today": "сьогодні",
+    "past": "Past",
+    "ahead": "Ahead",
+    "none": "None",
+    "doneMonth": "Done"
   },
   "splits": {
     "tabPeople": "З людьми",

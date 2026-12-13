@@ -3574,6 +3574,23 @@ export interface CashPlanMonth {
   sheet?: CashPlanSheetLine[]
 }
 
+export interface CashPlanHistoryMonth {
+  month: string
+  start: string
+  balance: string
+  inflow: string
+  outflow: string
+  spending: string
+  committed: string
+  lines: CashPlanDoneLine[]
+}
+
+export interface CashPlanHistory {
+  currency: string
+  today: string
+  months: CashPlanHistoryMonth[]
+}
+
 export interface CashPlanSheetItem {
   date: string
   name: string

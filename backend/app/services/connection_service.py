@@ -3021,7 +3021,7 @@ async def _run_first_import(
     # Detect transfer pairs among newly synced transactions
     await detect_transfer_pairs(session, workspace_id, candidate_ids=new_tx_ids)
 
-    # Link the payouts the first import brought to their holdings (ADR 0138).
+    # Link the payouts the first import brought to their holdings (ADR 0139).
     await asset_income_service.safe_match(session, workspace_id)
 
     # Re-evaluate unpublished zero-balance cards now that card mirrors are
@@ -7017,7 +7017,7 @@ async def _sync_connection(
             session, connection, new_tx_ids, complete_feed_account_ids
         )
         # Every run too: a payout an earlier run saw before its holding had a
-        # ticker is linked once it has one (ADR 0138).
+        # ticker is linked once it has one (ADR 0139).
         await asset_income_service.safe_match(session, workspace_id)
 
         # Detect transfer pairs among newly synced transactions

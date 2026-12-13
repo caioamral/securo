@@ -14,7 +14,7 @@ from app.core.database import Base
 class AssetIncome(Base):
     """What a holding paid out: a dividend, interest on equity, a fund's
     income, a bond's coupon or amortization, and the tax withheld on it
-    (ADR 0138).
+    (ADR 0139).
 
     Each row comes from a credit (or, for the tax, a debit) on an account,
     found by the holding's ticker in its description: the transaction stays

@@ -6116,7 +6116,11 @@
     "lowestThisMonth": "महीने का न्यूनतम शेष",
     "onDay": "{{date}} को",
     "leftAtMonthEnd": "महीने के अंत में बचेगा",
-    "today": "आज"
+    "today": "आज",
+    "past": "Past",
+    "ahead": "Ahead",
+    "none": "None",
+    "doneMonth": "Done"
   },
   "splits": {
     "tabPeople": "लोगों के साथ",

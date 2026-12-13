@@ -1,4 +1,4 @@
-"""asset incomes: the payout credits each holding paid into an account (ADR 0138)
+"""asset incomes: the payout credits each holding paid into an account (ADR 0139)
 
 Revision ID: 181
 Revises: 180

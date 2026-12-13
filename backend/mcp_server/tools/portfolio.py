@@ -1,7 +1,7 @@
 """Read tools for the portfolio's Analysis tab (ADR 0133, ADR 0134): what it is
 made of, how it did month by month against the CDI, what the assets being
 paid off ask for against the liquid reserve, and what the holdings paid out
-(ADR 0138). Each calls the service its
+(ADR 0139). Each calls the service its
 route calls, so the assistant sees what the screen shows."""
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ async def get_portfolio_allocation(*, session: AsyncSession, ctx: CallContext) -
         "calendar months (the current one up to today, `partial`), next to the CDI's and the difference in "
         "percentage points, over the financial holdings only (no property, vehicle or thing being paid "
         "off), so money put in or taken out is not counted as gain. It is the total return: what the "
-        "holdings paid out (dividends, interest on equity, coupons, net of tax; ADR 0138) counts as gain, "
+        "holdings paid out (dividends, interest on equity, coupons, net of tax; ADR 0139) counts as gain, "
         "and each month's payouts are in `incomes`, the range's in `incomes_total` (money, in the "
         "workspace's currency; list_asset_incomes has each payment). Also the return over the range, the "
         "CDI's over the same months, the portfolio as a share of the CDI (`pct_of_cdi`, 110 is 110% do CDI) "
@@ -139,7 +139,7 @@ async def get_investment_commitments(
 @tool(
     name="list_asset_incomes",
     description=(
-        "What the holdings paid out (ADR 0138): dividends (`dividend`), interest on equity (`jcp`), a "
+        "What the holdings paid out (ADR 0139): dividends (`dividend`), interest on equity (`jcp`), a "
         "fund's income (`income`), a bond's coupon (`coupon`) or amortization (`amortization`), and the tax "
         "withheld on them (`tax`, negative). Each was read from the credit on the account it was paid into, "
         "found by the holding's ticker in the description, so it is the money that arrived; the account "

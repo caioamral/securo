@@ -6167,7 +6167,11 @@
     "lowestThisMonth": "היתרה הנמוכה בחודש",
     "onDay": "ב-{{date}}",
     "leftAtMonthEnd": "נשאר בסוף החודש",
-    "today": "היום"
+    "today": "היום",
+    "past": "Past",
+    "ahead": "Ahead",
+    "none": "None",
+    "doneMonth": "Done"
   },
   "splits": {
     "tabPeople": "עם אנשים",

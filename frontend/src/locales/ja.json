@@ -6116,7 +6116,11 @@
     "lowestThisMonth": "今月の最低残高",
     "onDay": "{{date}}",
     "leftAtMonthEnd": "月末の残り",
-    "today": "今日"
+    "today": "今日",
+    "past": "Past",
+    "ahead": "Ahead",
+    "none": "None",
+    "doneMonth": "Done"
   },
   "splits": {
     "tabPeople": "個人と",

@@ -6336,7 +6336,11 @@
     "lowestThisMonth": "Najnižší zostatok v mesiaci",
     "onDay": "{{date}}",
     "leftAtMonthEnd": "Zostane na konci mesiaca",
-    "today": "dnes"
+    "today": "dnes",
+    "past": "Past",
+    "ahead": "Ahead",
+    "none": "None",
+    "doneMonth": "Done"
   },
   "splits": {
     "tabPeople": "S ľuďmi",
