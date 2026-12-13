@@ -21,6 +21,17 @@ and `backend/app/core/access_token_scopes.py` (access tokens).
 - A script or tool that calls the REST API: an access token, with the narrowest scopes it needs.
 - Sending an MCP token to `/api/...`, or an `sct_` token to `/mcp`, answers 401. That is expected.
 
+## What an access token reaches
+
+An access token carries scopes named `<resource>:read` or `<resource>:write` (write includes read). The route map is deny by default (ADR 0012, ADR 0120):
+
+- **Read and write**: `accounts`, `connections`, `transactions`, `categories`, `payees`, `rules`, `budgets`, `goals`, `recurring`, `assets`, `invoices`.
+- **Read only**: `reports`, `forecast` (the cash plan, free to spend, the budget against what happened, card bills, installments), `groups`, `collections`, `products`, `notifications`, `onboarding`, `search`, `category_fallback`, `documents`.
+- **Any token, no scope**: currencies, time zones, FX rates, the fiscal packs, `GET /api/users/me` and `GET /api/workspaces/current`.
+- **Session only**: administration, the operator, tokens, sign-in, users and workspaces' members, invitations, backups and exports, plugins, and the assistant (`/api/agents`).
+
+`GET /api/access-tokens/scopes` lists the scopes a token can be given.
+
 ## Using the MCP token from a Claude Code cloud session
 
 The repository's `.mcp.json` points the `securo` server at `/mcp`. It holds no

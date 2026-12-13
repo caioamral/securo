@@ -1160,6 +1160,9 @@ async def test_a_kind_turned_off_is_not_shown_and_back_on_shows_at_once(
     assert "invoice_overdue" in await preferences(owner)
 
 
-async def test_access_tokens_cannot_reach_notifications():
-    assert required_scope("GET", "/api/notifications") is None
+async def test_access_tokens_read_notifications_and_never_change_them():
+    # Read-only since ADR 0120: marking as read and the preferences stay with the session.
+    assert required_scope("GET", "/api/notifications") == "notifications:read"
     assert required_scope("POST", "/api/notifications/read-all") is None
+    assert required_scope("POST", "/api/notifications/abc/read") is None
+    assert required_scope("PUT", "/api/notifications/preferences/bills_due/in_app") is None
