@@ -2878,7 +2878,7 @@
       "next": "następna {{amount}} dnia {{date}}",
       "last": "ostatnia {{date}}",
       "unscheduled": "{{amount}} umowy nie ma jeszcze zaplanowanej raty",
-      "overCommitted": "Zapłacone i zaplanowane przekraczają umowę o {{amount}}",
+      "overCommitted": "Zapłacone i zaplanowane raty przekraczają wartość umowy o {{amount}}. Zwykle to korekta indeksu (np. CUB) przeliczona wg dzisiejszych wartości; zaktualizuj wartość umowy, jeśli została zmieniona.",
       "linkTitle": "Powiąż transakcje cykliczne z {{name}}",
       "linkDescription": "Wybierz zaplanowane raty, które opłacają ten składnik. To, co już zapłaciły, przechodzi razem z nimi, a każda nowa płatność wiąże się sama.",
       "noCandidates": "Brak aktywnych transakcji cyklicznych.",
