@@ -94,17 +94,21 @@ def free_to_spend_starts_from_cash(reads: dict) -> tuple[bool, str]:
 
 
 def debts_add_up(reads: dict) -> tuple[bool, str]:
-    """The Debts screen's totals are its rows (ADR 0126), and an installment
+    """The Debts screen's totals are its rows (ADR 0126, ADR 0140), and an installment
     counted there is never more than what the installment overview has left."""
     body = _body(reads, "forecast.debts")
     if body is None:
         return True, "not checked (unavailable)"
     summary = body["summary"]
-    debt = sum((num(i["balance"]) for i in body["with_interest"]), Decimal("0"))
+    # The contracts being paid off are debt too (ADR 0140).
+    contracts = sum((num(i["balance"]) for i in body.get("contracts", [])), Decimal("0"))
+    debt = sum((num(i["balance"]) for i in body["with_interest"]), Decimal("0")) + contracts
     commitments = sum((num(i["balance"]) for i in body["without_interest"]), Decimal("0"))
     problems = []
     if abs(debt - num(summary["total_debt"])) > CENT:
-        problems.append(f"with interest {debt} != total_debt {summary['total_debt']}")
+        problems.append(f"with interest and contracts {debt} != total_debt {summary['total_debt']}")
+    if abs(contracts - num(summary.get("total_contracts", 0))) > CENT:
+        problems.append(f"contracts {contracts} != total_contracts {summary.get('total_contracts')}")
     if abs(commitments - num(summary["total_commitments"])) > CENT:
         problems.append(f"without interest {commitments} != total_commitments {summary['total_commitments']}")
     if abs(num(summary["total_debt"]) + num(summary["total_commitments"]) - num(summary["grand_total"])) > CENT:

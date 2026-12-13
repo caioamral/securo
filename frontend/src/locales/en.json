@@ -6516,9 +6516,9 @@
     "error": "Could not load your debts.",
     "empty": "Nothing owed: no loan, overdraft, card bill or installment left to pay.",
     "totalDebt": "Total debt",
-    "totalDebtNote": "With interest only",
+    "totalDebtNote": "With interest and contracts being paid off",
     "monthlyCost": "Monthly cost",
-    "monthlyCostNote": "Loan payments and next month's installments",
+    "monthlyCostNote": "Loan payments, what the contracts pay in the next 30 days and next month's card installments",
     "incomeShare": "Share of income",
     "incomeShareNote": "Of an average income of {{income}} a month",
     "noIncome": "No income recorded in the last months",
@@ -6554,12 +6554,19 @@
       "overdraft": "Overdraft",
       "card_bill": "Card bill",
       "installments": "Installments",
-      "informal": "Informal loan"
+      "informal": "Informal loan",
+      "contract": "Contract"
     },
     "ratePeriod": {
       "monthly": "a month",
       "yearly_effective": "a year",
       "yearly_nominal": "a year (nominal)"
-    }
+    },
+    "unscheduled": "{{amount}} of the contract with no installment scheduled",
+    "noEnd": "No end date",
+    "balanceUnknown": "Balance unknown",
+    "contracts": "Contracts being paid off",
+    "contractsHint": "Property off-plan, consortium quotas and capital committed to funds: debt, though no interest is charged",
+    "nextPayment": "Next: {{amount}} on {{date}}"
   }
 }

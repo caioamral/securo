@@ -6542,9 +6542,9 @@
     "error": "Impossible de charger vos dettes.",
     "empty": "Rien à payer : aucun prêt, découvert, relevé ou mensualité en cours.",
     "totalDebt": "Dette totale",
-    "totalDebtNote": "Uniquement ce qui coûte des intérêts",
+    "totalDebtNote": "Avec intérêts et contrats à payer",
     "monthlyCost": "Coût mensuel",
-    "monthlyCostNote": "Échéances des prêts et mensualités du mois prochain",
+    "monthlyCostNote": "Mensualités des prêts, ce que les contrats paient dans les 30 prochains jours et échéances de carte du mois prochain",
     "incomeShare": "Part des revenus",
     "incomeShareNote": "Sur un revenu moyen de {{income}} par mois",
     "noIncome": "Aucun revenu enregistré ces derniers mois",
@@ -6580,12 +6580,19 @@
       "overdraft": "Découvert",
       "card_bill": "Relevé de carte",
       "installments": "Paiement échelonné",
-      "informal": "Prêt informel"
+      "informal": "Prêt informel",
+      "contract": "Contrat"
     },
     "ratePeriod": {
       "monthly": "par mois",
       "yearly_effective": "par an",
       "yearly_nominal": "par an (nominal)"
-    }
+    },
+    "unscheduled": "{{amount}} du contrat sans échéance prévue",
+    "noEnd": "Sans date de fin",
+    "balanceUnknown": "Solde inconnu",
+    "contracts": "Contrats à payer",
+    "contractsHint": "Bien sur plan, parts de consortium et capital engagé dans des fonds : une dette, même sans intérêts",
+    "nextPayment": "Prochaine : {{amount}} le {{date}}"
   }
 }

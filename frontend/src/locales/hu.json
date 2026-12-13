@@ -6516,9 +6516,9 @@
     "error": "Nem sikerült betölteni a tartozásaidat.",
     "empty": "Nincs mit fizetni: nincs hitel, folyószámlahitel, számla vagy részlet.",
     "totalDebt": "Teljes tartozás",
-    "totalDebtNote": "Csak ami kamatot költ",
+    "totalDebtNote": "Kamatos és fizetendő szerződések",
     "monthlyCost": "Havi költség",
-    "monthlyCostNote": "Hiteltörlesztések és a jövő havi részletek",
+    "monthlyCostNote": "Hiteltörlesztések, amit a szerződések a következő 30 napban fizetnek, és a jövő havi kártyarészletek",
     "incomeShare": "A jövedelem aránya",
     "incomeShareNote": "Havi {{income}} átlagos jövedelemből",
     "noIncome": "Az elmúlt hónapokban nem volt rögzített jövedelem",
@@ -6554,12 +6554,19 @@
       "overdraft": "Folyószámlahitel",
       "card_bill": "Kártyaszámla",
       "installments": "Részletek",
-      "informal": "Magánkölcsön"
+      "informal": "Magánkölcsön",
+      "contract": "Szerződés"
     },
     "ratePeriod": {
       "monthly": "havonta",
       "yearly_effective": "évente",
       "yearly_nominal": "évente (névleges)"
-    }
+    },
+    "unscheduled": "A szerződés {{amount}} összege ütemezett részlet nélkül",
+    "noEnd": "Nincs záró dátum",
+    "balanceUnknown": "Ismeretlen egyenleg",
+    "contracts": "Fizetendő szerződések",
+    "contractsHint": "Épülő ingatlan, konzorciumi részesedés és alapokba vállalt tőke: adósság, kamat nélkül is",
+    "nextPayment": "Következő: {{amount}}, {{date}}"
   }
 }

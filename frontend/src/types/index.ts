@@ -3624,7 +3624,7 @@ export interface CashPlanDoneLine {
 }
 
 /** What is free to spend until the end of the month, on a cash basis (ADR 0085). */
-export type DebtKind = 'loan' | 'revolving' | 'overdraft' | 'card_bill' | 'installments'
+export type DebtKind = 'loan' | 'revolving' | 'overdraft' | 'card_bill' | 'installments' | 'contract'
 
 /** One debt or commitment on the Debts screen (ADR 0126); amounts in the workspace currency. */
 export interface DebtItem {
@@ -3648,6 +3648,13 @@ export interface DebtItem {
   open_since: string | null
   remaining_installments: number | null
   total_installments: number | null
+  asset_id?: string | null
+  next_payment?: string | null
+  next_payment_date?: string | null
+  due_next_30_days?: string | null
+  unscheduled?: string | null
+  open_ended?: boolean
+  balance_unknown?: boolean
 }
 
 export interface DebtOverview {
@@ -3656,6 +3663,7 @@ export interface DebtOverview {
   today: string
   summary: {
     total_debt: string
+    total_contracts?: string
     total_commitments: string
     grand_total: string
     monthly_cost: string
@@ -3670,6 +3678,7 @@ export interface DebtOverview {
   }
   with_interest: DebtItem[]
   without_interest: DebtItem[]
+  contracts?: DebtItem[]
   unconverted_currencies: string[]
 }
 

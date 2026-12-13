@@ -6517,9 +6517,9 @@
     "error": "Ihre Schulden konnten nicht geladen werden.",
     "empty": "Nichts offen: kein Kredit, Dispo, keine Kartenabrechnung oder Rate.",
     "totalDebt": "Gesamtschulden",
-    "totalDebtNote": "Nur verzinste Schulden",
+    "totalDebtNote": "Mit Zinsen und Verträge in Abzahlung",
     "monthlyCost": "Monatliche Kosten",
-    "monthlyCostNote": "Kreditraten und die Raten des nächsten Monats",
+    "monthlyCostNote": "Kreditraten, was die Verträge in den nächsten 30 Tagen zahlen, und die Kartenraten des nächsten Monats",
     "incomeShare": "Anteil am Einkommen",
     "incomeShareNote": "Bei einem durchschnittlichen Einkommen von {{income}} im Monat",
     "noIncome": "Kein Einkommen in den letzten Monaten erfasst",
@@ -6555,12 +6555,19 @@
       "overdraft": "Dispo",
       "card_bill": "Kartenabrechnung",
       "installments": "Ratenkauf",
-      "informal": "Privates Darlehen"
+      "informal": "Privates Darlehen",
+      "contract": "Vertrag"
     },
     "ratePeriod": {
       "monthly": "pro Monat",
       "yearly_effective": "pro Jahr",
       "yearly_nominal": "pro Jahr (nominal)"
-    }
+    },
+    "unscheduled": "{{amount}} des Vertrags ohne geplante Rate",
+    "noEnd": "Ohne Enddatum",
+    "balanceUnknown": "Saldo unbekannt",
+    "contracts": "Verträge in Abzahlung",
+    "contractsHint": "Immobilie im Bau, Konsortialanteile und zugesagtes Kapital in Fonds: Schulden, auch ohne Zinsen",
+    "nextPayment": "Nächste: {{amount}} am {{date}}"
   }
 }

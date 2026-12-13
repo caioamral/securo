@@ -6541,9 +6541,9 @@
     "error": "Não foi possível carregar as suas dívidas.",
     "empty": "Nada a pagar: nenhum empréstimo, descoberto, fatura ou prestação em aberto.",
     "totalDebt": "Total em dívida",
-    "totalDebtNote": "Só o que cobra juros",
+    "totalDebtNote": "Com juros e contratos a pagar",
     "monthlyCost": "Custo mensal",
-    "monthlyCostNote": "Prestações dos empréstimos e as do próximo mês",
+    "monthlyCostNote": "Prestações dos empréstimos, o que os contratos pagam nos próximos 30 dias e as do cartão do próximo mês",
     "incomeShare": "Parte do rendimento",
     "incomeShareNote": "De um rendimento médio de {{income}} por mês",
     "noIncome": "Nenhum rendimento registado nos últimos meses",
@@ -6579,12 +6579,19 @@
       "overdraft": "Descoberto",
       "card_bill": "Fatura",
       "installments": "Prestações",
-      "informal": "Empréstimo informal"
+      "informal": "Empréstimo informal",
+      "contract": "Contrato"
     },
     "ratePeriod": {
       "monthly": "ao mês",
       "yearly_effective": "ao ano",
       "yearly_nominal": "ao ano (nominal)"
-    }
+    },
+    "unscheduled": "{{amount}} do contrato sem prestação agendada",
+    "noEnd": "Sem data para terminar",
+    "balanceUnknown": "Saldo desconhecido",
+    "contracts": "Contratos a pagar",
+    "contractsHint": "Imóvel em planta, quotas de consórcio e entradas contratadas em fundos: dívida, mesmo sem juros",
+    "nextPayment": "Próxima: {{amount}} a {{date}}"
   }
 }

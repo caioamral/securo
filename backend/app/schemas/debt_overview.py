@@ -9,10 +9,10 @@ from pydantic import BaseModel, Field
 # loan: a loan or financing account. revolving: a card whose recent bill
 # charged interest. overdraft: a checking account below zero. card_bill: what
 # a card holds today, to pay on its bills. installments: a purchase's
-# installments not yet charged to the card. purchase: an asset bought in
-# parts and still being paid off, a property off-plan or a consortium quota
-# (ADR 0140).
-DebtKind = Literal["loan", "revolving", "overdraft", "card_bill", "installments", "purchase"]
+# installments not yet charged to the card. contract: an asset still being
+# paid off under a contract, a property off-plan, a consortium quota or a
+# fund's committed capital (ADR 0140).
+DebtKind = Literal["loan", "revolving", "overdraft", "card_bill", "installments", "contract"]
 
 
 class DebtItem(BaseModel):
@@ -49,23 +49,29 @@ class DebtItem(BaseModel):
     # Installments: how many are left of how many.
     remaining_installments: Optional[int] = None
     total_installments: Optional[int] = None
-    # A purchase: the asset it pays for, the part of its contract no
+    # A contract: the asset it pays into, the part of its contract no
     # installment schedules yet (in `balance` too), and whether a bill has no
     # end date, so the balance is only what the contract says or unknown.
     asset_id: Optional[uuid.UUID] = None
+    # A contract's next payment (a monthly installment, a yearly call) and
+    # what its bills pay in the next 30 days, its share of monthly_cost.
+    # monthly_payment is then only its monthly bills.
+    next_payment: Optional[Decimal] = None
+    next_payment_date: Optional[date] = None
+    due_next_30_days: Optional[Decimal] = None
     unscheduled: Optional[Decimal] = None
     open_ended: bool = False
     balance_unknown: bool = False
 
 
 class DebtSummary(BaseModel):
-    # What costs interest plus the purchases being paid off (ADR 0140).
+    # What costs interest plus the contracts being paid off (ADR 0140).
     total_debt: Decimal
-    total_purchases: Decimal = Decimal("0")
+    total_contracts: Decimal = Decimal("0")
     total_commitments: Decimal
     grand_total: Decimal
-    # Loan payments, the purchases' next installments and the installments
-    # due next month.
+    # Loan payments, what the contracts pay in the next 30 days and the
+    # installments due next month.
     monthly_cost: Decimal
     # The average income of the closed months read, and how many there were.
     average_income: Optional[Decimal] = None
@@ -91,7 +97,8 @@ class DebtOverviewResponse(BaseModel):
     with_interest: list[DebtItem] = Field(default_factory=list)
     # Costs no interest: bills to pay, installments, interest-free loans.
     without_interest: list[DebtItem] = Field(default_factory=list)
-    # Assets bought in parts, still being paid off: a property off-plan, a
-    # consortium quota. Debt, though the contract charges no interest.
-    purchases: list[DebtItem] = Field(default_factory=list)
+    # Assets still being paid off under a contract: a property off-plan, a
+    # consortium quota, a fund's committed capital. Debt, though no interest
+    # is charged.
+    contracts: list[DebtItem] = Field(default_factory=list)
     unconverted_currencies: list[str] = Field(default_factory=list)

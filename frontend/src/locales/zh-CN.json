@@ -6516,9 +6516,9 @@
     "error": "无法加载你的债务。",
     "empty": "没有需要偿还的：没有贷款、透支、账单或分期。",
     "totalDebt": "债务总额",
-    "totalDebtNote": "仅计产生利息的部分",
+    "totalDebtNote": "计息债务和待付合同",
     "monthlyCost": "每月负担",
-    "monthlyCostNote": "贷款还款和下个月的分期",
+    "monthlyCostNote": "贷款还款、合同在未来 30 天内的付款和下月的信用卡分期",
     "incomeShare": "占收入比例",
     "incomeShareNote": "按每月平均收入 {{income}} 计算",
     "noIncome": "最近几个月没有记录收入",
@@ -6554,12 +6554,19 @@
       "overdraft": "透支",
       "card_bill": "信用卡账单",
       "installments": "分期",
-      "informal": "私人借款"
+      "informal": "私人借款",
+      "contract": "合同"
     },
     "ratePeriod": {
       "monthly": "月利率",
       "yearly_effective": "年利率",
       "yearly_nominal": "年利率（名义）"
-    }
+    },
+    "unscheduled": "合同中有 {{amount}} 尚无计划付款",
+    "noEnd": "无结束日期",
+    "balanceUnknown": "余额未知",
+    "contracts": "待付合同",
+    "contractsHint": "期房、联合购买份额和对基金的出资承诺：即使不计息也是负债",
+    "nextPayment": "下一期：{{date}} {{amount}}"
   }
 }

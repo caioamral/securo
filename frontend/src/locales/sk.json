@@ -6736,9 +6736,9 @@
     "error": "Vaše dlhy sa nepodarilo načítať.",
     "empty": "Nič na zaplatenie: žiadny úver, kontokorent, vyúčtovanie ani splátka.",
     "totalDebt": "Celkový dlh",
-    "totalDebtNote": "Len to, čo stojí úrok",
+    "totalDebtNote": "S úrokmi a zmluvy na splatenie",
     "monthlyCost": "Mesačné náklady",
-    "monthlyCostNote": "Splátky úverov a splátky budúceho mesiaca",
+    "monthlyCostNote": "Splátky úverov, čo zmluvy zaplatia v najbližších 30 dňoch, a kartové splátky budúceho mesiaca",
     "incomeShare": "Podiel na príjme",
     "incomeShareNote": "Pri priemernom príjme {{income}} mesačne",
     "noIncome": "Za posledné mesiace nie je zaznamenaný žiadny príjem",
@@ -6774,12 +6774,19 @@
       "overdraft": "Kontokorent",
       "card_bill": "Vyúčtovanie karty",
       "installments": "Splátky",
-      "informal": "Súkromná pôžička"
+      "informal": "Súkromná pôžička",
+      "contract": "Zmluva"
     },
     "ratePeriod": {
       "monthly": "mesačne",
       "yearly_effective": "ročne",
       "yearly_nominal": "ročne (nominálne)"
-    }
+    },
+    "unscheduled": "{{amount}} zmluvy bez naplánovanej splátky",
+    "noEnd": "Bez dátumu konca",
+    "balanceUnknown": "Zostatok neznámy",
+    "contracts": "Zmluvy na splatenie",
+    "contractsHint": "Nehnuteľnosť vo výstavbe, podiely v konzorciu a kapitál prisľúbený fondom: dlh, aj bez úrokov",
+    "nextPayment": "Ďalšia: {{amount}} dňa {{date}}"
   }
 }

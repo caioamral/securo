@@ -50,8 +50,10 @@ function DebtsView({ data }: { data: DebtOverview }) {
   const percent = (v: string) =>
     new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(Number(v))
   const s = data.summary
+  const contracts = data.contracts ?? []
+  const interestTotal = (Number(s.total_debt) - Number(s.total_contracts ?? 0)).toFixed(2)
 
-  if (data.with_interest.length === 0 && data.without_interest.length === 0) {
+  if (data.with_interest.length === 0 && data.without_interest.length === 0 && contracts.length === 0) {
     return (
       <p className="rounded-xl border border-border bg-card py-10 text-center text-sm text-muted-foreground" data-testid="debts-empty">
         {t('debts.empty')}
@@ -94,7 +96,7 @@ function DebtsView({ data }: { data: DebtOverview }) {
       <Block
         title={t('debts.withInterest')}
         hint={t('debts.withInterestHint')}
-        total={money(s.total_debt)}
+        total={money(interestTotal)}
         items={data.with_interest}
         empty={t('debts.noInterestDebt')}
         money={money}
@@ -102,6 +104,19 @@ function DebtsView({ data }: { data: DebtOverview }) {
         percent={percent}
         testId="debts-with-interest"
       />
+      {contracts.length > 0 && (
+        <Block
+          title={t('debts.contracts')}
+          hint={t('debts.contractsHint')}
+          total={money(s.total_contracts)}
+          items={contracts}
+          empty=""
+          money={money}
+          day={day}
+          percent={percent}
+          testId="debts-contracts"
+        />
+      )}
       <Block
         title={t('debts.withoutInterest')}
         hint={t('debts.withoutInterestHint')}
@@ -207,6 +222,15 @@ function Row({
     details.push(t('debts.interestRemaining', { amount: money(item.interest_remaining) }))
     if (item.index) details.push(t('debts.indexNote', { index: t(`accounts.loanIndexes.${item.index}`) }))
   }
+  if (
+    item.kind === 'contract' && item.next_payment && item.next_payment_date &&
+    Number(item.next_payment) !== Number(item.monthly_payment ?? 0)
+  ) {
+    details.push(t('debts.nextPayment', { amount: money(item.next_payment), date: day(item.next_payment_date) }))
+  }
+  if (item.unscheduled && Number(item.unscheduled) > 0) {
+    details.push(t('debts.unscheduled', { amount: money(item.unscheduled) }))
+  }
   if (item.remaining_installments != null && item.total_installments != null) {
     details.push(t('debts.installmentsLeft', { left: item.remaining_installments, total: item.total_installments }))
   }
@@ -215,6 +239,7 @@ function Row({
   if (item.kind === 'card_bill' && item.payoff_date) when = t('debts.dueOn', { date: day(item.payoff_date) })
   else if (item.payoff_date) when = t('debts.endsOn', { date: day(item.payoff_date) })
   else if (item.open_since) when = t('debts.openSince', { date: day(item.open_since) })
+  else if (item.open_ended) when = t('debts.noEnd')
 
   const name = item.account_id && item.kind !== 'installments' ? (
     <Link to={`/accounts/${item.account_id}`} className="font-medium hover:underline">
@@ -231,7 +256,11 @@ function Row({
           {name}
           <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{kindLabel}</span>
         </div>
-        <span className="font-semibold tabular-nums">{money(item.balance)}</span>
+        {item.balance_unknown ? (
+          <span className="text-sm text-muted-foreground">{t('debts.balanceUnknown')}</span>
+        ) : (
+          <span className="font-semibold tabular-nums">{money(item.balance)}</span>
+        )}
       </div>
       {(details.length > 0 || when) && (
         <p className="text-xs text-muted-foreground">{[...details, when].filter(Boolean).join(' · ')}</p>

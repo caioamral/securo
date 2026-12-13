@@ -14,10 +14,11 @@ Two blocks, so a bill paid on time does not read as debt:
   installments not yet charged to a card, and loans at a zero rate (an
   informal loan from a person, kept as a manual loan account).
 
-A third block, purchases (ADR 0140): an asset bought in parts and still being
-paid off, a property off-plan or a consortium quota, owes what its linked
-bills still pay plus the part of its contract no bill schedules yet. It is
-debt, in the total owed and the monthly cost, though no interest is charged.
+A third block, contracts (ADR 0140): an asset still being paid off under a
+contract, a property off-plan, a consortium quota or a fund's committed
+capital, owes what its linked bills still pay plus the part of its contract
+no bill schedules yet. It is debt, in the total owed and the monthly cost,
+though no interest is charged.
 """
 from __future__ import annotations
 
@@ -35,6 +36,7 @@ from app.models.account import Account
 from app.models.asset import Asset
 from app.models.category import Category
 from app.models.mortgage_payment_allocation import MortgagePaymentAllocation
+from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
 from app.schemas.debt_overview import DebtItem, DebtOverviewResponse, DebtSummary
@@ -55,6 +57,8 @@ REVOLVING_LOOKBACK_DAYS = 45
 # Recent card or overdraft charges projected over the next year.
 PROJECTION_LOOKBACK_DAYS = 90
 INCOME_MONTHS = 3
+# A contract's share of the monthly cost: what its bills pay in the next 30 days.
+MONTH_DAYS = 30
 
 # Words of a charge that is the cost of a debt. On a card IOF alone is the tax
 # on a purchase abroad, so it does not count; on a checking account it comes
@@ -62,7 +66,7 @@ INCOME_MONTHS = 3
 _CARD_INTEREST_WORDS = frozenset({"juros", "rotativo", "encargo", "encargos", "mora", "interest"})
 _CHECKING_INTEREST_WORDS = _CARD_INTEREST_WORDS | {"iof", "overdraft"}
 
-_KIND_ORDER = {"loan": 0, "revolving": 1, "overdraft": 2, "card_bill": 3, "installments": 4, "purchase": 5}
+_KIND_ORDER = {"loan": 0, "revolving": 1, "overdraft": 2, "card_bill": 3, "installments": 4, "contract": 5}
 # The asset class of what is bought in parts (asset_classification).
 _PURCHASE_CLASS = "in_payment"
 
@@ -242,10 +246,10 @@ async def _loan_item(
     return item
 
 
-async def _purchase_items(
+async def _contract_items(
     session: AsyncSession, workspace_id: uuid.UUID, today: date, to_ws: "_Converter"
 ) -> list[DebtItem]:
-    """The assets still being paid off (ADR 0140): what their linked bills
+    """The assets still being paid off under a contract (ADR 0140): what their linked bills
     still pay plus the part of the contract no bill schedules yet."""
     assets = (
         await session.execute(
@@ -258,7 +262,9 @@ async def _purchase_items(
     ).scalars()
     items: list[DebtItem] = []
     for asset in assets:
-        if asset_classification.classify(asset, today).asset_class != _PURCHASE_CLASS:
+        # A property off-plan or a consortium quota, or any asset with a
+        # contract to pay into it (a fund's committed capital).
+        if asset.committed_amount is None and asset_classification.classify(asset, today).asset_class != _PURCHASE_CLASS:
             continue
         plan = await asset_contribution_service.summary(session, asset)
         committed = _dec(plan["committed_amount"]) if plan["committed_amount"] is not None else None
@@ -282,7 +288,29 @@ async def _purchase_items(
         balance = await to_ws(owed, asset.currency)
         if balance is None:
             continue
-        monthly = (
+        # The monthly installment, if a bill is monthly, the next payment, and
+        # what falls in the next 30 days (a yearly call is not a month's cost).
+        monthly_native = ZERO
+        soon_native = ZERO
+        for bill in (
+            await session.execute(
+                select(RecurringTransaction).where(
+                    RecurringTransaction.workspace_id == workspace_id,
+                    RecurringTransaction.asset_id == asset.id,
+                )
+            )
+        ).scalars():
+            if asset_contribution_service.bill_ended(bill):
+                continue
+            amount = abs(_dec(bill.amount)) * (1 if bill.type == "debit" else -1)
+            if bill.frequency == "monthly":
+                monthly_native += amount
+            soon_native += amount * len(
+                asset_contribution_service.bill_dates(bill, until=today + timedelta(days=MONTH_DAYS))
+            )
+        monthly = await to_ws(monthly_native, asset.currency) if monthly_native else None
+        soon = await to_ws(soon_native, asset.currency) or ZERO
+        next_payment = (
             await to_ws(_dec(plan["next_amount"]), asset.currency) if plan["next_amount"] is not None else None
         )
         progress = None
@@ -291,12 +319,15 @@ async def _purchase_items(
             progress = min(Decimal("1"), max(ZERO, paid / whole)).quantize(Decimal("0.0001"))
         items.append(
             DebtItem(
-                kind="purchase",
+                kind="contract",
                 name=asset.name,
                 asset_id=asset.id,
                 currency=asset.currency,
                 balance=balance,
                 monthly_payment=monthly,
+                next_payment=next_payment,
+                next_payment_date=plan["next_date"],
+                due_next_30_days=soon,
                 interest_rate=None,
                 payoff_date=plan["last_date"],
                 progress=progress,
@@ -459,23 +490,26 @@ async def build_debt_overview(
         )
     next_month_installments = overview.committed_by_month[0].amount if overview.committed_by_month else ZERO
 
-    purchases = await _purchase_items(session, workspace_id, today, to_ws)
+    contracts = await _contract_items(session, workspace_id, today, to_ws)
 
-    for item in with_interest + without_interest + purchases:
-        for field in ("balance", "monthly_payment", "interest_paid_12m", "interest_remaining", "interest_next_12m"):
+    for item in with_interest + without_interest + contracts:
+        for field in (
+            "balance", "monthly_payment", "interest_paid_12m", "interest_remaining", "interest_next_12m",
+            "next_payment", "due_next_30_days",
+        ):
             setattr(item, field, _cents(getattr(item, field)))
     with_interest.sort(key=lambda i: (-i.balance, i.name))
     without_interest.sort(key=lambda i: (_KIND_ORDER[i.kind], -i.balance, i.name))
-    purchases.sort(key=lambda i: (-i.balance, i.name))
+    contracts.sort(key=lambda i: (-i.balance, i.name))
 
-    total_purchases = sum((i.balance for i in purchases), ZERO)
-    total_debt = sum((i.balance for i in with_interest), ZERO) + total_purchases
+    total_contracts = sum((i.balance for i in contracts), ZERO)
+    total_debt = sum((i.balance for i in with_interest), ZERO) + total_contracts
     total_commitments = sum((i.balance for i in without_interest), ZERO)
     loan_payments = sum(
         (i.monthly_payment or ZERO for i in with_interest + without_interest if i.kind == "loan"), ZERO
     )
-    purchase_payments = sum((i.monthly_payment or ZERO for i in purchases), ZERO)
-    monthly_cost = (loan_payments + purchase_payments + next_month_installments).quantize(CENT)
+    contract_payments = sum((i.due_next_30_days or ZERO for i in contracts), ZERO)
+    monthly_cost = (loan_payments + contract_payments + next_month_installments).quantize(CENT)
 
     income = await build_income_consumption(session, workspace_id, reference_date=today)
     current_month = today.replace(day=1)
@@ -493,7 +527,7 @@ async def build_debt_overview(
         else None
     )
 
-    everything = with_interest + without_interest + purchases
+    everything = with_interest + without_interest + contracts
     ends = [i.payoff_date for i in everything if i.payoff_date]
     return DebtOverviewResponse(
         workspace_id=workspace_id,
@@ -501,7 +535,7 @@ async def build_debt_overview(
         today=today,
         summary=DebtSummary(
             total_debt=total_debt,
-            total_purchases=total_purchases,
+            total_contracts=total_contracts,
             total_commitments=total_commitments,
             grand_total=total_debt + total_commitments,
             monthly_cost=monthly_cost,
@@ -516,6 +550,6 @@ async def build_debt_overview(
         ),
         with_interest=with_interest,
         without_interest=without_interest,
-        purchases=purchases,
+        contracts=contracts,
         unconverted_currencies=sorted(to_ws.unconverted),
     )
