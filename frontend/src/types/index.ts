@@ -2109,6 +2109,23 @@ export interface Asset {
   average_sell_price?: number | null
   sold_cost?: number | null
   sale_proceeds?: number | null
+  /** What the person said the holding is (ADR 0132); null when left to be derived. */
+  asset_class?: string | null
+  indexer?: string | null
+  indexer_pct?: number | null
+  fixed_rate?: number | null
+  /** What the holding resolves to: what was set, else the bank's report, its type or its name. */
+  classification?: AssetClassification | null
+}
+
+/** What a holding is, and where that came from (ADR 0132). */
+export interface AssetClassification {
+  asset_class: string
+  source: 'manual' | 'provider' | 'type' | 'name' | 'default'
+  indexer: string | null
+  indexer_pct: number | null
+  fixed_rate: number | null
+  liquidity: 'liquid' | 'until_maturity' | 'illiquid'
 }
 
 /** One order read from a broker CSV, before it reaches a holding. */

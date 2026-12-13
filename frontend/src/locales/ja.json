@@ -2808,6 +2808,31 @@
       "candidateOpen": "次回 {{date}}・終了日なし",
       "linkedElsewhere": "別の資産にリンク済み",
       "linkSelected": "リンク（{{n}}）"
+    },
+    "classification": {
+      "class": "資産クラス",
+      "indexer": "指標",
+      "indexerPct": "指標の%",
+      "fixedRate": "固定金利(年%)",
+      "spread": "上乗せ金利(年%)",
+      "automatic": "自動",
+      "automaticAs": "自動: {{value}}",
+      "hint": "自動の場合、銀行の情報、種類、名前に従います。"
+    },
+    "classes": {
+      "rf_pos": "変動金利債",
+      "rf_pre": "固定金利債",
+      "rf_inflation": "インフレ連動債",
+      "stocks_br": "ブラジル株",
+      "reits_br": "不動産ファンド",
+      "stocks_intl": "外国株",
+      "funds": "ファンド",
+      "pension": "年金",
+      "crypto": "暗号資産",
+      "real_estate": "不動産",
+      "in_payment": "支払い中",
+      "vehicle": "車両",
+      "other": "その他"
     }
   },
   "reports": {

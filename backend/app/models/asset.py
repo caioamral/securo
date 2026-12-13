@@ -128,6 +128,16 @@ class Asset(Base):
     committed_amount: Mapped[Optional[Decimal]] = mapped_column(
         Numeric(precision=15, scale=2), nullable=True
     )
+    # What the holding is, when the person says so (ADR 0132). Null means
+    # derived by `asset_classification` from the provider's report, the type
+    # and the name. `asset_class` is one of ASSET_CLASSES; `indexer` one of
+    # cdi, selic, ipca, igpm, pre; `indexer_pct` the % of the indexer ("110%
+    # do CDI" is 110) and `fixed_rate` the fixed rate or spread a year ("IPCA
+    # + 6%" is 6, "pré 12%" is 12).
+    asset_class: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    indexer: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    indexer_pct: Mapped[Optional[Decimal]] = mapped_column(Numeric(precision=9, scale=4), nullable=True)
+    fixed_rate: Mapped[Optional[Decimal]] = mapped_column(Numeric(precision=9, scale=4), nullable=True)
 
     values: Mapped[list["AssetValue"]] = relationship(back_populates="asset", cascade="all, delete-orphan")
     transactions: Mapped[list["AssetTransaction"]] = relationship(

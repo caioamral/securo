@@ -2809,6 +2809,31 @@
       "candidateOpen": "Nächste am {{date}} · ohne Enddatum",
       "linkedElsewhere": "mit einem anderen Vermögenswert verknüpft",
       "linkSelected": "Verknüpfen ({{n}})"
+    },
+    "classification": {
+      "class": "Anlageklasse",
+      "indexer": "Index",
+      "indexerPct": "% des Index",
+      "fixedRate": "Festzins (% p. a.)",
+      "spread": "Aufschlag (% p. a.)",
+      "automatic": "Automatisch",
+      "automaticAs": "Automatisch: {{value}}",
+      "hint": "Automatisch folgt es den Angaben der Bank, dem Typ und dem Namen."
+    },
+    "classes": {
+      "rf_pos": "Anleihen variabel",
+      "rf_pre": "Anleihen festverzinslich",
+      "rf_inflation": "Inflationsanleihen",
+      "stocks_br": "Aktien Brasilien",
+      "reits_br": "Immobilienfonds",
+      "stocks_intl": "Aktien Ausland",
+      "funds": "Fonds",
+      "pension": "Altersvorsorge",
+      "crypto": "Krypto",
+      "real_estate": "Immobilien",
+      "in_payment": "In Abzahlung",
+      "vehicle": "Fahrzeuge",
+      "other": "Sonstige"
     }
   },
   "reports": {

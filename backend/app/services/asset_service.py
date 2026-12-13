@@ -33,6 +33,7 @@ from app.providers.market_price import (
 )
 from app.schemas.asset import (
     ArchivedAssetCountsRead,
+    AssetClassificationRead,
     AssetCreate,
     AssetUpdate,
     AssetValueCreate,
@@ -40,6 +41,7 @@ from app.schemas.asset import (
     AssetValueRead,
     MarketSymbolMatch,
 )
+from app.services import asset_classification
 from app.services.ordering import place_in_order
 from app.services.asset_group_service import ensure_group_in_workspace
 from app.services.fx_rate_service import (
@@ -260,6 +262,24 @@ def _asset_to_read(
         committed_amount=(
             float(asset.committed_amount) if asset.committed_amount is not None else None
         ),
+        asset_class=asset.asset_class,
+        indexer=asset.indexer,
+        indexer_pct=float(asset.indexer_pct) if asset.indexer_pct is not None else None,
+        fixed_rate=float(asset.fixed_rate) if asset.fixed_rate is not None else None,
+        classification=classification_read(asset),
+    )
+
+
+def classification_read(asset: Asset) -> AssetClassificationRead:
+    """What the holding is (ADR 0132), as the API and the MCP show it."""
+    found = asset_classification.classify(asset, app_today())
+    return AssetClassificationRead(
+        asset_class=found.asset_class,
+        source=found.source,
+        indexer=found.indexer,
+        indexer_pct=float(found.indexer_pct) if found.indexer_pct is not None else None,
+        fixed_rate=float(found.fixed_rate) if found.fixed_rate is not None else None,
+        liquidity=found.liquidity,
     )
 
 
@@ -1063,6 +1083,10 @@ async def create_asset(
         growth_start_date=data.growth_start_date,
         maturity_date=data.maturity_date,
         committed_amount=data.committed_amount,
+        asset_class=data.asset_class,
+        indexer=data.indexer,
+        indexer_pct=data.indexer_pct,
+        fixed_rate=data.fixed_rate,
         is_archived=data.is_archived,
         position=data.position,
         group_id=data.group_id,

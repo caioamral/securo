@@ -14,6 +14,7 @@ from mcp_server.tools import (  # noqa: F401
     asset_proposals,
     asset_link_proposals,
     asset_provider,
+    asset_classification,
     loan_proposals,
     loan_payment_proposals,
     knowledge,

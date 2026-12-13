@@ -90,6 +90,14 @@ import { ExchangeRateSetupAction, ExchangeRateSetupIcon } from '@/components/exc
 import { needsConversion, useExchangeRatesNeedSetup } from '@/hooks/use-exchange-rates-need-setup'
 import { PropertyEquitySummary } from '@/components/property-equity-summary'
 import { AssetContributionsSection } from '@/components/asset-contributions'
+import { AssetClassificationFields } from '@/components/asset-classification-fields'
+import {
+  EMPTY_CLASSIFICATION_FORM,
+  classificationFormOf,
+  classificationPayload,
+  rateLabel,
+  type ClassificationForm,
+} from '@/lib/asset-classes'
 import { takesContributions } from '@/lib/asset-contributions'
 import { LOAN_COLLATERAL_TYPES } from '@/lib/property-equity'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -489,6 +497,7 @@ function HoldingsView() {
   const [formPurchaseDate, setFormPurchaseDate] = useState<string>('')
   const [formPurchasePrice, setFormPurchasePrice] = useState('')
   const [formCommitted, setFormCommitted] = useState('')
+  const [formClassification, setFormClassification] = useState<ClassificationForm>(EMPTY_CLASSIFICATION_FORM)
   const [formSellDate, setFormSellDate] = useState<string>('')
   const [formSellPrice, setFormSellPrice] = useState('')
   const [formCurrentValue, setFormCurrentValue] = useState('')
@@ -1047,6 +1056,7 @@ function HoldingsView() {
     setFormGrowthRate('')
     setFormGrowthFrequency('monthly')
     setFormGrowthStartDate('')
+    setFormClassification(EMPTY_CLASSIFICATION_FORM)
     resetMarketPriceForm()
     setDialogOpen(true)
   }
@@ -1068,6 +1078,7 @@ function HoldingsView() {
     setFormGrowthRate(asset.growth_rate?.toString() ?? '')
     setFormGrowthFrequency(asset.growth_frequency ?? 'monthly')
     setFormGrowthStartDate(asset.growth_start_date ?? '')
+    setFormClassification(classificationFormOf(asset))
     resetMarketPriceForm()
     if (asset.valuation_method === 'market_price' && asset.ticker) {
       setFormTickerQuery(asset.ticker)
@@ -1107,6 +1118,7 @@ function HoldingsView() {
       // the stored value back would only let a row outside the accepted set
       // fail every later edit with a 422.
       ...(editingAsset ? {} : { valuation_method: formMethod }),
+      ...classificationPayload(formClassification),
     }
 
     // A ledger-backed holding derives its buy date, quantity and cost basis
@@ -1358,6 +1370,17 @@ function HoldingsView() {
                 )}
                 {isSynced && !isMarketPriced && (
                   <Badge variant="outline" className="text-[9px] px-1 py-0 text-sky-600 border-sky-200">{t('assets.synced')}</Badge>
+                )}
+                {asset.classification && asset.classification.asset_class !== 'other' && (
+                  <Badge
+                    variant="outline"
+                    className="text-[9px] px-1 py-0 text-muted-foreground shrink-0"
+                    data-testid="asset-class-badge"
+                  >
+                    {[t(`assets.classes.${asset.classification.asset_class}`), rateLabel(asset.classification, locale)]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Badge>
                 )}
               </div>
               <span className="text-[11px] text-muted-foreground truncate block">{asset.ticker && !asset.ticker.startsWith('TD:') ? asset.name : (asset.ticker?.startsWith('TD:') ? 'Tesouro Direto' : t(`assets.type${asset.type.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()).replace(/^./, c => c.toUpperCase())}`))}</span>
@@ -2165,6 +2188,13 @@ function HoldingsView() {
                 </select>
               </div>
             </div>
+
+            {/* What the holding is (ADR 0132): class, indexer and rate */}
+            <AssetClassificationFields
+              value={formClassification}
+              onChange={setFormClassification}
+              derived={editingAsset?.classification}
+            />
 
             {/* Valuation Method — locked on edit */}
             <div className="space-y-2">

@@ -2810,6 +2810,31 @@
       "candidateOpen": "Volgende op {{date}} · geen einddatum",
       "linkedElsewhere": "gekoppeld aan een ander bezit",
       "linkSelected": "Koppelen ({{n}})"
+    },
+    "classification": {
+      "class": "Beleggingscategorie",
+      "indexer": "Index",
+      "indexerPct": "% van de index",
+      "fixedRate": "Vaste rente (% per jaar)",
+      "spread": "Opslag (% per jaar)",
+      "automatic": "Automatisch",
+      "automaticAs": "Automatisch: {{value}}",
+      "hint": "Op automatisch volgt het wat de bank meldt, het type en de naam."
+    },
+    "classes": {
+      "rf_pos": "Vastrentend variabel",
+      "rf_pre": "Vastrentend vast",
+      "rf_inflation": "Vastrentend inflatie",
+      "stocks_br": "Aandelen Brazilië",
+      "reits_br": "Vastgoedfondsen",
+      "stocks_intl": "Aandelen buitenland",
+      "funds": "Fondsen",
+      "pension": "Pensioen",
+      "crypto": "Crypto",
+      "real_estate": "Vastgoed",
+      "in_payment": "In afbetaling",
+      "vehicle": "Voertuigen",
+      "other": "Overig"
     }
   },
   "reports": {

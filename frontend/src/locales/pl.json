@@ -2915,6 +2915,31 @@
       "candidateOpen": "Następna {{date}} · bez daty końca",
       "linkedElsewhere": "powiązana z innym składnikiem",
       "linkSelected": "Powiąż ({{n}})"
+    },
+    "classification": {
+      "class": "Klasa aktywów",
+      "indexer": "Wskaźnik",
+      "indexerPct": "% wskaźnika",
+      "fixedRate": "Stała stopa (% rocznie)",
+      "spread": "Marża (% rocznie)",
+      "automatic": "Automatycznie",
+      "automaticAs": "Automatycznie: {{value}}",
+      "hint": "Automatycznie zgodnie z danymi banku, typem i nazwą."
+    },
+    "classes": {
+      "rf_pos": "Dłużne zmienne",
+      "rf_pre": "Dłużne stałe",
+      "rf_inflation": "Dłużne inflacyjne",
+      "stocks_br": "Akcje Brazylia",
+      "reits_br": "Fundusze nieruchomości",
+      "stocks_intl": "Akcje zagraniczne",
+      "funds": "Fundusze",
+      "pension": "Emerytura",
+      "crypto": "Krypto",
+      "real_estate": "Nieruchomości",
+      "in_payment": "W spłacie",
+      "vehicle": "Pojazdy",
+      "other": "Inne"
     }
   },
   "reports": {

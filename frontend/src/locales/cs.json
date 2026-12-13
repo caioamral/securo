@@ -2958,6 +2958,31 @@
       "candidateOpen": "Další {{date}} · bez data konce",
       "linkedElsewhere": "propojeno s jiným aktivem",
       "linkSelected": "Propojit ({{n}})"
+    },
+    "classification": {
+      "class": "Třída aktiv",
+      "indexer": "Index",
+      "indexerPct": "% indexu",
+      "fixedRate": "Pevná sazba (% ročně)",
+      "spread": "Přirážka (% ročně)",
+      "automatic": "Automaticky",
+      "automaticAs": "Automaticky: {{value}}",
+      "hint": "Automaticky se řídí údaji banky, typem a názvem."
+    },
+    "classes": {
+      "rf_pos": "Dluhopisy pohyblivé",
+      "rf_pre": "Dluhopisy pevné",
+      "rf_inflation": "Dluhopisy inflační",
+      "stocks_br": "Akcie Brazílie",
+      "reits_br": "Realitní fondy",
+      "stocks_intl": "Zahraniční akcie",
+      "funds": "Fondy",
+      "pension": "Penze",
+      "crypto": "Krypto",
+      "real_estate": "Nemovitosti",
+      "in_payment": "Ve splácení",
+      "vehicle": "Vozidla",
+      "other": "Ostatní"
     }
   },
   "reports": {
