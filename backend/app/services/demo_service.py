@@ -117,6 +117,7 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "goal_emergency": "Reserva de emergência",
         "goal_trip": "Viagem de férias",
         "asset": "Tesouro Selic (exemplo)",
+        "car_asset": "Carro (exemplo)",
         "car_loan": "Financiamento do carro",
         "car_loan_opening": "Contrato do financiamento",
         "car_loan_payment": "Prestação do financiamento do carro",
@@ -160,6 +161,7 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "goal_emergency": "Emergency fund",
         "goal_trip": "Vacation trip",
         "asset": "Treasury bond (example)",
+        "car_asset": "Car (example)",
         "car_loan": "Car loan",
         "car_loan_opening": "Loan contract",
         "car_loan_payment": "Car loan installment",
@@ -692,6 +694,18 @@ class _Seeder:
             loan_first_payment_date=first,
             loan_amortization="price",
         )
+        # The financed car is an asset too: without it the loan alone would halve the demo's net worth.
+        price = self.money(36000)
+        vehicle = Asset(
+            id=uuid.uuid4(), user_id=self.user.id, workspace_id=self.workspace.id, name=t["car_asset"],
+            type="vehicle", currency=self.currency, valuation_method="manual", purchase_date=opened,
+            purchase_price=price, purchase_price_primary=price, source="manual",
+        )
+        self.session.add(vehicle)
+        worth = Decimal(price)
+        for month in [m for m in self.months() if m >= _month_start(opened, 0)] or [self.today]:
+            self.session.add(AssetValue(asset_id=vehicle.id, workspace_id=self.workspace.id, amount=worth, date=month, source="manual"))
+            worth = (worth * Decimal("0.995")).quantize(_CENTS, rounding=ROUND_HALF_UP)
         family = self.account(t["family_loan"], "loan", 0, loan_kind="other", loan_interest_rate=Decimal("0"))
         rows: list[Any] = [
             self._opening(car, opened, t["car_loan_opening"], original),

@@ -30,6 +30,9 @@ _ROUTE_RESOURCES: dict[str, tuple[str, ...]] = {
         "/api/mortgage-payments",
         "/api/import-logs",
         "/api/reconciliation",
+        # Moves card purchases to the next bill: it changes transactions, so it takes
+        # their scope and not the forecast's (the longer prefix wins).
+        "/api/forecast/card-bills/move-to-next",
     ),
     "categories": ("/api/categories", "/api/category-groups"),
     "payees": ("/api/payees",),
