@@ -1712,7 +1712,19 @@
     "sideInflow": "por cobrar",
     "sideOutflow": "por pagar",
     "receiveFor": "{{category}}: previsto que entre",
-    "receiveShort": "Entra"
+    "receiveShort": "Entra",
+    "partCut": "{{amount}} de recorte",
+    "cut": {
+      "label": "Gastar menos al mes",
+      "placeholder": "p. ej. 500",
+      "apply": "Aplicar",
+      "clear": "Borrar",
+      "hint": "Sale primero de las categorías recortables, hasta cero, y después de las reducibles, hasta la mitad. Los gastos fijos y esenciales y lo ya programado no se recortan.",
+      "reached": "Recorte de {{reached}} de los {{asked}} pedidos.",
+      "from": "{{cuttable}} de lo recortable, {{reducible}} de lo reducible.",
+      "short": "Faltan {{short}}: el gasto flexible no tiene más margen.",
+      "shortCommitments": "Faltan {{short}}. Solo cancelando cargos programados se llegaría: {{list}}."
+    }
   },
   "goals": {
     "title": "Objetivos",
@@ -6088,7 +6100,11 @@
     "colToReceive": "Por recibir",
     "aboveExpected": "por encima de lo previsto",
     "investedTitle": "Inversiones: aportes",
-    "redeemedTitle": "Inversiones: rescates"
+    "redeemedTitle": "Inversiones: rescates",
+    "types": {
+      "title": "Por tipo de gasto",
+      "group": "Agrupar gastos por tipo"
+    }
   },
   "incomeConsumption": {
     "intro": "¿Estás viviendo dentro de lo que ganas, y eso mejora o empeora? Aquí una compra con tarjeta cuenta el día en que se hizo, y una compra a plazos cuenta entera ese día.",

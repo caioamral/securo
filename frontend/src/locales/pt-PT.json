@@ -1711,7 +1711,19 @@
     "sideInflow": "a receber",
     "sideOutflow": "a pagar",
     "receiveFor": "{{category}}: previsto entrar",
-    "receiveShort": "Entra"
+    "receiveShort": "Entra",
+    "partCut": "{{amount}} de corte",
+    "cut": {
+      "label": "Gastar menos por mês",
+      "placeholder": "ex.: 500",
+      "apply": "Aplicar",
+      "clear": "Limpar",
+      "hint": "Sai primeiro das categorias cortáveis, até zero, depois das reduzíveis, até metade. Despesas fixas e essenciais e o que já está agendado não são cortados.",
+      "reached": "Corte de {{reached}} dos {{asked}} pedidos.",
+      "from": "{{cuttable}} do cortável, {{reducible}} do reduzível.",
+      "short": "Faltam {{short}}: as despesas flexíveis não têm mais por onde cortar.",
+      "shortCommitments": "Faltam {{short}}. Só cancelando cobranças agendadas se chegaria lá: {{list}}."
+    }
   },
   "goals": {
     "title": "Objetivos",
@@ -6087,7 +6099,11 @@
     "colToReceive": "A receber",
     "aboveExpected": "acima do previsto",
     "investedTitle": "Investimentos: aplicações",
-    "redeemedTitle": "Investimentos: resgates"
+    "redeemedTitle": "Investimentos: resgates",
+    "types": {
+      "title": "Por tipo de despesa",
+      "group": "Agrupar despesas por tipo"
+    }
   },
   "incomeConsumption": {
     "intro": "Está a viver dentro do que ganha, e isso está a melhorar ou a piorar? Aqui a compra com cartão conta no dia em que foi feita, e a compra a prestações conta inteira nesse dia.",

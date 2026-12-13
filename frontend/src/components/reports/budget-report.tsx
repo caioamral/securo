@@ -9,7 +9,8 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { recurring as recurringApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
 import { cn, upperFirst } from '@/lib/utils'
-import type { BudgetReportLine, BudgetReportMonth } from '@/types'
+import { SPENDING_TYPES, SPENDING_TYPE_COLOR, spendingTypeLabelKey } from '@/lib/spending-types'
+import type { BudgetReportLine, BudgetReportMonth, BudgetTypeSubtotal } from '@/types'
 import { LoadingRegion, SkeletonReport } from '@/components/loading-skeleton'
 
 type View = 'month' | 'months'
@@ -171,6 +172,10 @@ function MonthView({
   const invested = month.lines.filter((line) => line.investment && line.direction === 'outflow')
   const redeemed = month.lines.filter((line) => line.investment && line.direction === 'inflow')
   const openLine = (line: BudgetReportLine) => onOpen(line.category_id, month.month, line.separate_directions ? line.direction : undefined)
+  // The spending table, whole or one per spending type (ADR 0123).
+  const [byType, setByType] = useState(false)
+  const types = month.by_spending_type ?? []
+  const typed = types.some((sub) => sub.spending_type !== 'untyped')
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -190,11 +195,79 @@ function MonthView({
       ) : (
         <>
           {income.length > 0 && <Table kind="income" lines={income} money={money} onOpen={openLine} />}
-          {expense.length > 0 && <Table kind="expense" lines={expense} money={money} onOpen={openLine} />}
+          {typed && <TypeSubtotals subtotals={types} money={money} byType={byType} onByType={setByType} />}
+          {expense.length > 0 &&
+            (byType && typed ? (
+              [...SPENDING_TYPES, 'untyped' as const].map((type) => {
+                const of = expense.filter((line) => (line.spending_type ?? 'untyped') === type)
+                return of.length > 0 ? (
+                  <Table key={type} kind="expense" title={t(spendingTypeLabelKey(type))} lines={of} money={money} onOpen={openLine} />
+                ) : null
+              })
+            ) : (
+              <Table kind="expense" lines={expense} money={money} onOpen={openLine} />
+            ))}
           {invested.length > 0 && <Table kind="invested" lines={invested} money={money} onOpen={openLine} />}
           {redeemed.length > 0 && <Table kind="redeemed" lines={redeemed} money={money} onOpen={openLine} />}
         </>
       )}
+    </div>
+  )
+}
+
+/** The month's spending added up by how flexible it is (ADR 0123): what the
+ *  budgets of each type planned, what was done in them, and what was spent
+ *  with no budget. */
+function TypeSubtotals({
+  subtotals,
+  money,
+  byType,
+  onByType,
+}: {
+  subtotals: BudgetTypeSubtotal[]
+  money: Money
+  byType: boolean
+  onByType: (on: boolean) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="rounded-xl border border-border bg-card p-4 text-sm" data-testid="budget-report-types">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <h3 className="text-[15px] font-semibold">{t('budgetReport.types.title')}</h3>
+        <label className="ms-auto flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+          <input type="checkbox" checked={byType} onChange={(event) => onByType(event.target.checked)} className="rounded border-border" />
+          {t('budgetReport.types.group')}
+        </label>
+      </div>
+      <div className="grid grid-cols-[1fr_6.5rem_6.5rem_7rem_4rem] gap-2 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+        <span>{t('spendingType.label')}</span>
+        <span className="text-end">{t('budgetReport.colPlanned')}</span>
+        <span className="text-end">{t('budgetReport.colActual')}</span>
+        <span className="text-end">{t('budgetReport.unbudgeted')}</span>
+        <span className="text-end">%</span>
+      </div>
+      <ul className="divide-y divide-dashed divide-border">
+        {subtotals.map((sub) => {
+          const planned = Number(sub.planned)
+          const actual = Number(sub.actual)
+          const percent = planned > 0 ? Math.round((actual / planned) * 100) : null
+          const over = percent !== null && percent > 100
+          return (
+            <li key={sub.spending_type} className="grid grid-cols-[1fr_6.5rem_6.5rem_7rem_4rem] items-center gap-2 py-1.5" data-testid="budget-report-type">
+              <span className="flex min-w-0 items-center gap-2 font-medium">
+                <i className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: SPENDING_TYPE_COLOR[sub.spending_type] }} aria-hidden="true" />
+                <span className="truncate">{t(spendingTypeLabelKey(sub.spending_type))}</span>
+              </span>
+              <span className="text-end tabular-nums">{planned > 0 ? money(planned) : '—'}</span>
+              <span className={cn('text-end font-semibold tabular-nums', over && 'text-rose-600 dark:text-rose-400')}>{planned > 0 ? money(actual) : '—'}</span>
+              <span className="text-end tabular-nums text-muted-foreground">{Number(sub.unbudgeted) > 0 ? money(sub.unbudgeted) : '—'}</span>
+              <span className={cn('text-end tabular-nums', over ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-muted-foreground')}>
+                {percent === null ? '—' : `${percent}%`}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }
@@ -207,10 +280,13 @@ const COLS = 'grid grid-cols-[1fr_6.5rem_6.5rem_8rem_4rem] gap-2'
  *  share, with the bar showing that share. Spending with no budget is over it. */
 function Table({
   kind,
+  title: heading,
   lines,
   money,
   onOpen,
 }: {
+  /** A title of its own, for the spending of one type. */
+  title?: string
   /** `invested` and `redeemed`: money into and back from investments, neither spending nor income (ADR 0107). */
   kind: 'income' | 'expense' | 'invested' | 'redeemed'
   lines: BudgetReportLine[]
@@ -231,7 +307,7 @@ function Table({
     >
       <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <i className={cn('inline-block h-2.5 w-2.5 rounded-full', investing ? 'bg-violet-500' : income ? 'bg-blue-500' : 'bg-rose-500')} aria-hidden="true" />
-        <h3 className="text-[15px] font-semibold">{t(title)}</h3>
+        <h3 className="text-[15px] font-semibold">{heading ?? t(title)}</h3>
         <p className="ms-auto text-xs text-muted-foreground tabular-nums">
           {t(receives ? 'budgetReport.colExpected' : 'budgetReport.colPlanned')} <b className="text-foreground">{money(sum((l) => l.planned))}</b>
           {' · '}

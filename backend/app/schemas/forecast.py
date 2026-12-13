@@ -410,6 +410,20 @@ class BudgetReportLine(BaseModel):
     # Money invested or back from investments: a transfer-like category with
     # separate directions, shown apart from income and spending (ADR 0107).
     investment: bool = False
+    # How flexible the category's spending is (ADR 0119); only on spending lines.
+    spending_type: Optional[str] = None
+
+
+class BudgetTypeSubtotal(BaseModel):
+    """The month's spending lines of one spending type (ADR 0123):
+    what their budgets planned, what was done in the budgeted ones, and what
+    was spent in the ones with no budget. ``untyped`` gathers the categories
+    with no type."""
+
+    spending_type: str
+    planned: Decimal = Decimal("0")
+    actual: Decimal = Decimal("0")
+    unbudgeted: Decimal = Decimal("0")
 
 
 class BudgetReportMonth(BaseModel):
@@ -423,6 +437,9 @@ class BudgetReportMonth(BaseModel):
     # Spending in categories with no budget that month.
     unbudgeted_outflow: Decimal = Decimal("0")
     lines: list[BudgetReportLine] = []
+    # The spending lines by spending type, rigid to free, then untyped; they
+    # add up to planned_outflow, actual_outflow and unbudgeted_outflow.
+    by_spending_type: list[BudgetTypeSubtotal] = []
 
 
 class BudgetPaymentMix(BaseModel):

@@ -23,3 +23,18 @@ export const SPENDING_TYPE_KEY: Record<SpendingType, string> = {
 export function takesSpendingType(category: Pick<Category, 'treat_as_transfer' | 'is_ignored'>): boolean {
   return !category.treat_as_transfer && !category.is_ignored
 }
+
+/** The scale is ordered, rigid to free: one hue, darkest for fixed, mixed
+ *  toward the card so it reads in light and dark; untyped in gray. */
+export const SPENDING_TYPE_COLOR: Record<SpendingType | 'untyped', string> = {
+  fixed: 'var(--chart-1)',
+  essential_variable: 'color-mix(in srgb, var(--chart-1) 72%, var(--card))',
+  reducible: 'color-mix(in srgb, var(--chart-1) 48%, var(--card))',
+  cuttable: 'color-mix(in srgb, var(--chart-1) 28%, var(--card))',
+  untyped: 'var(--chart-muted)',
+}
+
+/** The i18n key of a type's name, `untyped` included. */
+export function spendingTypeLabelKey(type: SpendingType | 'untyped'): string {
+  return type === 'untyped' ? 'spendingType.none' : `spendingType.${SPENDING_TYPE_KEY[type]}`
+}

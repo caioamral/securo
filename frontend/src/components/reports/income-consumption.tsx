@@ -10,7 +10,7 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { recurring as recurringApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
 import { cn, upperFirst } from '@/lib/utils'
-import { SPENDING_TYPES, SPENDING_TYPE_KEY } from '@/lib/spending-types'
+import { SPENDING_TYPES, SPENDING_TYPE_COLOR, SPENDING_TYPE_KEY } from '@/lib/spending-types'
 import type { IncomeConsumption, IncomeConsumptionDriver, IncomeConsumptionMonth, SpendingType } from '@/types'
 import { LoadingRegion, SkeletonReport } from '@/components/loading-skeleton'
 
@@ -330,15 +330,7 @@ function SavingsCard({ data, money, monthOf }: { data: IncomeConsumption; money:
   )
 }
 
-// The scale is ordered, rigid to free (ADR 0119): one hue, darkest for fixed,
-// mixed toward the card so it reads in light and dark; untyped in gray.
-const TYPE_COLOR: Record<SpendingType | 'untyped', string> = {
-  fixed: 'var(--chart-1)',
-  essential_variable: 'color-mix(in srgb, var(--chart-1) 72%, var(--card))',
-  reducible: 'color-mix(in srgb, var(--chart-1) 48%, var(--card))',
-  cuttable: 'color-mix(in srgb, var(--chart-1) 28%, var(--card))',
-  untyped: 'var(--chart-muted)',
-}
+const TYPE_COLOR = SPENDING_TYPE_COLOR
 const STACK: (SpendingType | 'untyped')[] = [...SPENDING_TYPES, 'untyped']
 // From this share of the consumption without a type, the card asks to classify.
 const UNTYPED_WARNING = 0.1

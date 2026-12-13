@@ -1708,7 +1708,19 @@
     "sideInflow": "te ontvangen",
     "sideOutflow": "te betalen",
     "receiveFor": "{{category}}: verwachte inkomst",
-    "receiveShort": "In"
+    "receiveShort": "In",
+    "partCut": "{{amount}} bezuinigd",
+    "cut": {
+      "label": "Per maand minder uitgeven",
+      "placeholder": "bijv. 500",
+      "apply": "Toepassen",
+      "clear": "Wissen",
+      "hint": "Eerst uit schrapbare categorieën, tot nul, dan uit beperkbare, tot de helft. Vaste en noodzakelijke uitgaven en wat al gepland is worden niet verlaagd.",
+      "reached": "Bezuiniging van {{reached}} van de gevraagde {{asked}}.",
+      "from": "{{cuttable}} uit schrapbaar, {{reducible}} uit beperkbaar.",
+      "short": "Er ontbreekt {{short}}: de flexibele uitgaven hebben geen ruimte meer.",
+      "shortCommitments": "Er ontbreekt {{short}}. Alleen geplande afschrijvingen opzeggen zou volstaan: {{list}}."
+    }
   },
   "goals": {
     "title": "Doelen",
@@ -6064,7 +6076,11 @@
     "colToReceive": "Nog te ontvangen",
     "aboveExpected": "boven verwacht",
     "investedTitle": "Beleggingen: ingelegd",
-    "redeemedTitle": "Beleggingen: terug"
+    "redeemedTitle": "Beleggingen: terug",
+    "types": {
+      "title": "Per uitgaventype",
+      "group": "Uitgaven per type groeperen"
+    }
   },
   "incomeConsumption": {
     "intro": "Leef je binnen wat je verdient, en wordt het beter of slechter? Hier telt een kaartaankoop op de dag van aankoop, en een aankoop in termijnen telt die dag in zijn geheel.",

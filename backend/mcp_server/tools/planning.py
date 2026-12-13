@@ -7,6 +7,7 @@ what the screen shows (ADR 0081, 0082, 0085, 0086, 0102, 0105, 0107).
 """
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from fastapi.encoders import jsonable_encoder
@@ -42,7 +43,10 @@ def _out(value: Any) -> dict[str, Any]:
     name="get_budget_report",
     description=(
         "The Budget vs. actual screen: for each category its budget, what was done (accounts and card apart), "
-        "the usual amount from earlier closed months and how it was paid lately. Use `months` for a longer "
+        "the usual amount from earlier closed months and how it was paid lately. Each spending line carries its "
+        "category's `spending_type` (fixed, essential_variable, reducible, cuttable) and each month "
+        "`by_spending_type`: budget, actual in the budgeted categories and unbudgeted spending per type, which "
+        "add up to the month's outflow totals. Use `months` for a longer "
         "window ending in `month`. For one category's detail use get_budget_category_detail."
     ),
     parameters={
@@ -231,20 +235,33 @@ async def get_card_recurring(*, session: AsyncSession, ctx: CallContext) -> dict
     description=(
         "Suggested budget amounts per category: the average of recent months plus the installments due in the "
         "month, the registered recurring transactions and the card subscriptions found by the detection. Each "
-        "suggestion says how much of it is installments, recurring and subscriptions, and what stays as average."
+        "suggestion says how much of it is installments, recurring and subscriptions, and what stays as average, "
+        "and carries its category's `spending_type`. For a tighter budget pass `cut`, the amount to spend less a "
+        "month: it comes out of the averages of the cuttable categories first (down to zero), then of the "
+        "reducible ones (down to half); fixed, essential variable and untyped categories and the charges already "
+        "scheduled are never cut, and categories that already have a budget are left as they are. Each suggestion "
+        "then shows its `cut_amount`, and `cut` says what was reached, from which level, what is `short`, and the "
+        "flexible categories whose scheduled charges (`commitments`) only cancelling would save."
     ),
     parameters={
         "type": "object",
-        "properties": {"month": _MONTH, "months": {"type": "integer", "minimum": 1, "maximum": 24, "default": 3}},
+        "properties": {
+            "month": _MONTH,
+            "months": {"type": "integer", "minimum": 1, "maximum": 24, "default": 3},
+            "cut": {"type": "number", "exclusiveMinimum": 0, "description": "Spend this much less a month, in the workspace's currency"},
+        },
         "additionalProperties": False,
     },
     tags=["read", "budgets"],
 )
 async def get_budget_suggestions(
-    *, session: AsyncSession, ctx: CallContext, month: str | None = None, months: int = 3
+    *, session: AsyncSession, ctx: CallContext, month: str | None = None, months: int = 3, cut: float | None = None
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
-    rep = await budget_service.get_budget_suggestions(session, ws_id, ctx.user_id, parse_date(month), int(months))
+    rep = await budget_service.get_budget_suggestions(
+        session, ws_id, ctx.user_id, parse_date(month), int(months),
+        Decimal(str(cut)).quantize(Decimal("0.01")) if cut else None,
+    )
     return _out(rep)
 
 

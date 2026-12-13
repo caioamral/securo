@@ -136,3 +136,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0120](0120-access-tokens-read-every-screen-that-is-not-administration.md) | Access tokens read every screen that is not administration |
 | [0121](0121-access-tokens-write-the-screens-that-keep-what-the-person-typed.md) | Access tokens write the screens that keep what the person typed |
 | [0122](0122-essential-cost-and-money-set-aside-in-income-consumption.md) | Essential cost and money set aside in Income × Consumption |
+| [0123](0123-budgets-by-spending-type-and-a-tighter-suggestion.md) | Budgets by spending type and a tighter suggestion |

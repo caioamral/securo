@@ -1712,7 +1712,19 @@
     "sideInflow": "da ricevere",
     "sideOutflow": "da pagare",
     "receiveFor": "{{category}}: entrata prevista",
-    "receiveShort": "Entra"
+    "receiveShort": "Entra",
+    "partCut": "{{amount}} di taglio",
+    "cut": {
+      "label": "Spendere meno al mese",
+      "placeholder": "es. 500",
+      "apply": "Applica",
+      "clear": "Cancella",
+      "hint": "Si parte dalle categorie eliminabili, fino a zero, poi dalle riducibili, fino a metà. Spese fisse ed essenziali e ciò che è già programmato non vengono tagliati.",
+      "reached": "Taglio di {{reached}} sui {{asked}} richiesti.",
+      "from": "{{cuttable}} dall'eliminabile, {{reducible}} dal riducibile.",
+      "short": "Mancano {{short}}: la spesa flessibile non ha più margine.",
+      "shortCommitments": "Mancano {{short}}. Solo disdicendo addebiti programmati ci si arriverebbe: {{list}}."
+    }
   },
   "goals": {
     "title": "Obiettivi",
@@ -6088,7 +6100,11 @@
     "colToReceive": "Da ricevere",
     "aboveExpected": "sopra il previsto",
     "investedTitle": "Investimenti: versamenti",
-    "redeemedTitle": "Investimenti: riscatti"
+    "redeemedTitle": "Investimenti: riscatti",
+    "types": {
+      "title": "Per tipo di spesa",
+      "group": "Raggruppa le spese per tipo"
+    }
   },
   "incomeConsumption": {
     "intro": "Stai vivendo entro quello che guadagni, e la situazione migliora o peggiora? Qui un acquisto con carta conta il giorno in cui è stato fatto, e un acquisto a rate conta per intero quel giorno.",

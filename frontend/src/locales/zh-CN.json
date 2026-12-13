@@ -1706,7 +1706,19 @@
     "sideInflow": "待收",
     "sideOutflow": "待付",
     "receiveFor": "{{category}}：预计收入",
-    "receiveShort": "收入"
+    "receiveShort": "收入",
+    "partCut": "削减 {{amount}}",
+    "cut": {
+      "label": "每月少花",
+      "placeholder": "例如 500",
+      "apply": "应用",
+      "clear": "清除",
+      "hint": "先从可取消的类别削减，直到为零，再从可减少的类别削减，最多一半。固定和必要支出以及已安排的款项不会削减。",
+      "reached": "已削减 {{reached}}，目标 {{asked}}。",
+      "from": "可取消支出 {{cuttable}}，可减少支出 {{reducible}}。",
+      "short": "还差 {{short}}：灵活支出已没有余地。",
+      "shortCommitments": "还差 {{short}}。只有取消已安排的扣款才能达到：{{list}}。"
+    }
   },
   "goals": {
     "title": "目标",
@@ -6062,7 +6074,11 @@
     "colToReceive": "待收",
     "aboveExpected": "高于预期",
     "investedTitle": "投资：投入",
-    "redeemedTitle": "投资：赎回"
+    "redeemedTitle": "投资：赎回",
+    "types": {
+      "title": "按支出类型",
+      "group": "按类型分组支出"
+    }
   },
   "incomeConsumption": {
     "intro": "你是否量入为出？情况在变好还是变差？这里刷卡消费按消费当天计算，分期消费在当天按全额计算。",

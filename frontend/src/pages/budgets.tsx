@@ -30,8 +30,8 @@ import { cn } from '@/lib/utils'
 import { useEffectiveTimezone } from '@/hooks/use-timezone'
 import { budgetDisplayAmount, budgetDisplayCard, parseBudgetDraft, planBudgetChange, type BudgetOperation } from '@/lib/budget-settings-utils'
 import { todayInTimezone } from '@/lib/date-utils'
-import { formatAmountInput, formatCurrency } from '@/lib/format'
-import type { BudgetDirection, BudgetSuggestion, Category } from '@/types'
+import { formatAmountInput, formatCurrency, parseAmountInput } from '@/lib/format'
+import type { BudgetCut, BudgetDirection, BudgetSuggestion, Category } from '@/types'
 
 /**
  * One editable line: a category, or one side of a category that shows what
@@ -87,6 +87,34 @@ function SpendHistory({ values, labels }: { values: number[]; labels: string[] }
   )
 }
 
+/** What a tighter suggestion took and from where (ADR 0123), and, when the
+ *  flexible averages did not reach it, the scheduled charges only cancelling
+ *  would save. */
+function CutSummary({ cut, fmt }: { cut: BudgetCut; fmt: (value: number) => string }) {
+  const { t } = useTranslation()
+  const short = Number(cut.short)
+  return (
+    <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs space-y-1" data-testid="budget-cut-summary" role="status">
+      <p className="font-medium text-foreground">
+        {t('budgets.cut.reached', { reached: fmt(Number(cut.reached)), asked: fmt(Number(cut.asked)) })}
+      </p>
+      <p className="text-muted-foreground">
+        {t('budgets.cut.from', { cuttable: fmt(Number(cut.from_cuttable)), reducible: fmt(Number(cut.from_reducible)) })}
+      </p>
+      {short > 0 && (
+        <p className="text-amber-700 dark:text-amber-400">
+          {cut.commitments.length > 0
+            ? t('budgets.cut.shortCommitments', {
+                short: fmt(short),
+                list: cut.commitments.map((c) => `${c.category_name} (${fmt(Number(c.amount))})`).join(', '),
+              })
+            : t('budgets.cut.short', { short: fmt(short) })}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function parseMonthsParam(value: string | null): string[] {
   const months = (value ?? '').split(',').filter((month) => /^\d{4}-(0[1-9]|1[0-2])$/.test(month))
   const unique = [...new Set(months)].sort().slice(0, MAX_MONTHS)
@@ -122,6 +150,10 @@ export default function BudgetsPage() {
   const [suggestOpen, setSuggestOpen] = useState(false)
   const [copyOpen, setCopyOpen] = useState(false)
   const [suggestMonths, setSuggestMonths] = useState(3)
+  // A tighter suggestion: spend this much less a month (ADR 0123). The field
+  // is what is typed; `suggestCut` is what was applied.
+  const [cutInput, setCutInput] = useState('')
+  const [suggestCut, setSuggestCut] = useState<number | null>(null)
   const [suggestRecurring, setSuggestRecurring] = useState(false)
   const [suggestEdits, setSuggestEdits] = useState<Record<string, { checked: boolean; amount: string }>>({})
   const uiLocale = i18n.resolvedLanguage ?? i18n.language
@@ -184,8 +216,8 @@ export default function BudgetsPage() {
     queryFn: groupsApi.listIncludingHidden,
   })
   const { data: suggestionData, isPending: suggestionsPending, isError: suggestionsError } = useQuery({
-    queryKey: ['budgets', 'suggestions', monthParam, suggestMonths],
-    queryFn: () => budgetsApi.suggestions(monthParam, suggestMonths),
+    queryKey: ['budgets', 'suggestions', monthParam, suggestMonths, suggestCut],
+    queryFn: () => budgetsApi.suggestions(monthParam, suggestMonths, suggestCut),
   })
   const historyMonthKeys = useMemo(
     () => Array.from({ length: HISTORY_MONTHS }, (_, index) => shiftMonth(selectedMonth, -(index + 1))),
@@ -299,14 +331,16 @@ export default function BudgetsPage() {
     const installments = Number(suggestion.installments_amount) || 0
     const recurring = Number(suggestion.recurring_amount) || 0
     const subscriptions = Number(suggestion.subscriptions_amount) || 0
-    if (installments <= 0 && recurring <= 0 && subscriptions <= 0) return null
+    const cut = Number(suggestion.cut_amount) || 0
+    if (installments <= 0 && recurring <= 0 && subscriptions <= 0 && cut <= 0) return null
     const parts = [
       installments > 0 ? t('budgets.partInstallments', { amount: fmt(installments) }) : null,
       recurring > 0 ? t('budgets.partRecurring', { amount: fmt(recurring) }) : null,
       subscriptions > 0 ? t('budgets.partSubscriptions', { amount: fmt(subscriptions) }) : null,
       t('budgets.partAverage', { amount: fmt(Number(suggestion.variable_amount) || 0) }),
     ].filter(Boolean).join(' + ')
-    return t('budgets.composition', { total: fmt(Number(suggestion.suggested_amount)), parts })
+    const composition = t('budgets.composition', { total: fmt(Number(suggestion.suggested_amount)), parts })
+    return cut > 0 ? `${composition} − ${t('budgets.partCut', { amount: fmt(cut) })}` : composition
   }
   // What is scheduled on a card goes to the card's part; the rest follows how
   // the category is usually paid, unless it has scheduled payments, whose habit
@@ -589,6 +623,41 @@ export default function BudgetsPage() {
             </div>
             <p className="text-sm text-muted-foreground">{t('budgets.suggestDescription', { months: suggestMonths })}</p>
             <p className="text-sm text-muted-foreground">{t('budgets.suggestInstallmentsNote')}</p>
+            <form
+              className="space-y-1"
+              onSubmit={(event) => {
+                event.preventDefault()
+                const value = parseAmountInput(cutInput, locale)
+                setSuggestCut(value !== null && value > 0 ? value : null)
+                setSuggestEdits({})
+              }}
+            >
+              <Label htmlFor={`${id}-suggest-cut`}>{t('budgets.cut.label')}</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id={`${id}-suggest-cut`}
+                  inputMode="decimal"
+                  value={cutInput}
+                  onChange={(event) => setCutInput(event.target.value)}
+                  placeholder={t('budgets.cut.placeholder')}
+                  className="h-8 w-36"
+                />
+                <Button type="submit" variant="outline" size="sm" className="h-8">{t('budgets.cut.apply')}</Button>
+                {suggestCut !== null && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8"
+                    onClick={() => { setCutInput(''); setSuggestCut(null); setSuggestEdits({}) }}
+                  >
+                    {t('budgets.cut.clear')}
+                  </Button>
+                )}
+              </div>
+              <p className="text-[11px] text-muted-foreground">{t('budgets.cut.hint')}</p>
+            </form>
+            {suggestionData?.cut && <CutSummary cut={suggestionData.cut} fmt={fmt} />}
             {suggestionsPending ? (
               <p className="text-sm text-muted-foreground text-center py-8">{t('common.loading')}</p>
             ) : suggestionsError ? (
