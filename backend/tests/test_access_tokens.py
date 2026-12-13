@@ -778,7 +778,9 @@ def test_a_read_only_screen_is_read_by_scope_and_never_written():
 
 def test_the_screens_that_change_what_the_person_keeps_take_a_write_scope():
     assert required_scope("PUT", "/api/forecast/display-names") == "forecast:write"
-    assert required_scope("POST", "/api/forecast/card-bills/move-to-next") == "forecast:write"
+    # It changes transactions, so it needs their scope, not the forecast's (ADR 0121).
+    assert required_scope("POST", "/api/forecast/card-bills/move-to-next") == "transactions:write"
+    assert required_scope("POST", "/api/forecast/card-bills/move-to-next") != "forecast:write"
     assert required_scope("POST", "/api/notifications/read-all") == "notifications:write"
     assert required_scope("PUT", "/api/notifications/preferences/bills/in_app") == "notifications:write"
     assert required_scope("POST", "/api/groups") == "groups:write"

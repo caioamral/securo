@@ -102,6 +102,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-13 · [#159](https://github.com/caioamral/securo/pull/159) · Access tokens and the demo: moving a purchase needs the transactions scope, and the demo owns its car.** Moving a card purchase to the next bill changes transactions, so a token now needs `transactions:write` for it (`forecast:write` no longer opens it). The public demo's financed car is now an asset too, so its net worth no longer drops by more than half because of the loan alone.
+
 **2026-12-13 · [#158](https://github.com/caioamral/securo/pull/158) · Backend test suite: no more warnings.** The backend suite stops printing 14 warnings: six test files drop a redundant `asyncio` mark (the project already runs pytest-asyncio in auto mode) and three API routes use Starlette's new name for the 422 status constant. Nothing changes for the app; the status code is still 422.
 
 **2026-12-13 · [#157](https://github.com/caioamral/securo/pull/157) · Income × Consumption: the "Saved this month" share says it adds the loan principal.** When the month has a loan principal paid down, the card now reads "of what was left plus the loan amortization" instead of just "of what was left", so the percentage can be checked against the numbers on the screen. The calculation does not change.

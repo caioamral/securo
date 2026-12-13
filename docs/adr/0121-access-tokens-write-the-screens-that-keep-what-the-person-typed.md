@@ -11,7 +11,7 @@ ADR 0120 opened every screen that is not administration to an access token, read
 
 ## Decision
 
-- `forecast`, `groups`, `collections`, `products` and `notifications` also take a `:write` scope (write includes read), and leave `_READ_ONLY_RESOURCES`. The writes they open: the display names of detected installments and card subscriptions and moving a purchase to the next bill (`forecast`); groups, members and settlements (`groups`); collections; products and their prices (`products`, behind the invoices module); marking as read and the notification preferences (`notifications`).
+- `forecast`, `groups`, `collections`, `products` and `notifications` also take a `:write` scope (write includes read), and leave `_READ_ONLY_RESOURCES`. The writes they open: the display names of detected installments and card subscriptions (`forecast`; moving a purchase to the next bill is the exception: it changes transactions, so it takes `transactions:write`); groups, members and settlements (`groups`); collections; products and their prices (`products`, behind the invoices module); marking as read and the notification preferences (`notifications`).
 - Still read only, on purpose: `reports` (nothing to write), `search` (nothing to write), `onboarding` (the first-run conversation belongs to the person), `category_fallback` (setting it up and running it costs model calls; accepting its suggestions goes through the assistant's proposals) and `documents` (an upload runs the workspace's model on a file, and its settings are keys).
 - Nothing else changes: a token only narrows what the member who made it can do, a viewer still mints read tokens only, writes still pass the write gate of the workspace (ADR 0003), and a token that exists keeps the reach it has.
 
