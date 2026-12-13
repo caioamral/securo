@@ -346,6 +346,11 @@ class CashPlanMonth(BaseModel):
     # In the month already started, what came in and went out up to today.
     done_inflow: Decimal = Decimal("0")
     done_outflow: Decimal = Decimal("0")
+    # Of done_outflow: what was spending (bills paid, categories that spend)
+    # and what was committed to an asset (a consortium, a property). Money
+    # moved to investments or between one's own accounts is neither.
+    done_spending: Decimal = Decimal("0")
+    done_committed: Decimal = Decimal("0")
     done_lines: list[CashPlanDoneLine] = []
     # The money the month starts from (today's in the month under way, the
     # end of the month before after it) and its sheet: start + in − out is

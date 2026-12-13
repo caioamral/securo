@@ -635,6 +635,10 @@ async def test_the_month_so_far_reads_unlinked_bills_and_own_transfers(session):
     assert [(line.category_name, line.amount) for line in card_bill.lines] == [("Food", Decimal("900.00"))]
     assert month.done_inflow == Decimal("0")
     assert month.done_outflow == Decimal("2200.00")
+    # Of it, spending is the bills: the investment is neither spending nor
+    # committed to an asset.
+    assert month.done_spending == Decimal("1200.00")
+    assert month.done_committed == Decimal("0")
 
 
 @pytest.mark.asyncio

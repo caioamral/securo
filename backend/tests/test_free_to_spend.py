@@ -167,3 +167,54 @@ async def test_income_outside_the_month_or_already_past_is_left_out(session):
     assert result.incoming == []
     assert result.incoming_total == Decimal("0.00")
     assert result.free_with_incoming is None
+
+
+@pytest.mark.asyncio
+async def test_spent_so_far_leaves_out_investments_own_moves_and_asset_payments(session):
+    from app.models.asset import Asset
+    from app.models.category import Category
+
+    user_id, ws, checking, savings, _ = await _workspace(session)
+    today = date(2026, 11, 20)
+
+    def category(name, transfer=False, two_sided=False):
+        return Category(
+            id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name=name,
+            treat_as_transfer=transfer, separate_directions=two_sided,
+        )
+
+    food = category("Food")
+    investing = category("Aplicação", transfer=True, two_sided=True)
+    assets = category("Investimentos não financeiros", transfer=True, two_sided=True)
+    own = category("PIX entre contas próprias", transfer=True)
+    consortium = Asset(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Consórcio", type="consortium",
+        currency="BRL", valuation_method="contributions", purchase_price=Decimal("10000.00"),
+        purchase_date=date(2026, 1, 1), position=0,
+    )
+    session.add_all([food, investing, assets, own, consortium])
+    session.add(_tx(user_id, ws, checking, "Salário", "20000.00", date(2026, 11, 1), type="credit"))
+    # Spending: a purchase from the account and a bill paid.
+    session.add(_tx(user_id, ws, checking, "MERCADO", "300.00", date(2026, 11, 3), category_id=food.id))
+    session.add(_tx(user_id, ws, checking, "PAGAMENTO FATURA OUTRO BANCO", "900.00", date(2026, 11, 9)))
+    # Money set aside in a savings box and moved between one's own accounts.
+    session.add(_tx(user_id, ws, checking, "Dinheiro reservado", "5000.00", date(2026, 11, 10), category_id=investing.id))
+    session.add(_tx(user_id, ws, checking, "PIX MESMA TITULARIDADE", "400.00", date(2026, 11, 12), category_id=own.id))
+    session.add(_tx(user_id, ws, savings, "PIX MESMA TITULARIDADE", "400.00", date(2026, 11, 12), type="credit", category_id=own.id))
+    # Paid into an asset: a consortium's installment, filed as an investment,
+    # and a property's installment left in a spending category.
+    session.add(_tx(user_id, ws, checking, "CONSORCIO", "615.00", date(2026, 11, 7), category_id=assets.id, asset_id=consortium.id))
+    session.add(_tx(user_id, ws, checking, "CONSTRUTORA", "1776.48", date(2026, 11, 7), category_id=food.id, asset_id=consortium.id))
+    await session.commit()
+
+    result = await build_free_to_spend(session, ws.id, user_id, reference_date=today)
+
+    assert result.spent_so_far == Decimal("1200.00")
+    assert result.committed_so_far == Decimal("2391.48")
+    # The cash plan still shows every real that left the accounts.
+    from app.services.cash_plan_service import build_cash_plan
+
+    month = (await build_cash_plan(session, ws.id, reference_date=today)).months[0]
+    assert month.done_spending == Decimal("1200.00")
+    assert month.done_committed == Decimal("2391.48")
+    assert month.done_outflow == Decimal("8591.48")
