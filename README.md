@@ -101,6 +101,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-13 · [#142](https://github.com/caioamral/securo/pull/142) · Planning screens: purchases abroad on a card.** A purchase in another currency on a card in reais now counts by what the bank charged in reais, even with no exchange rate stored. Before, the cash plan, free to spend, budget vs. actual, income × consumption and the month close left such purchases out, so a card bill there came out smaller than the bank's.
+
 **2026-12-12 · [#141](https://github.com/caioamral/securo/pull/141) · Categories: spending type.** Each category can now say how flexible its spending is: fixed, essential variable, reducible or cuttable. The default categories come with a suggested type, filled in only where none was chosen, and it can be changed in the category dialog, on the new "Classify spending" screen of the categories page, or by the assistant. Transfers, investments and ignored categories take no type. No number in the app changes yet: this is the base for the essential cost of living and the cut potential in Income × Consumption.
 
 **2026-12-12 · [#140](https://github.com/caioamral/securo/pull/140) · Docs: the screen cache's code version in the map.** AGENTS.md now says that the kept answers are filed under a hash of the backend's code and data files, and what to do if the code starts reading another kind of file; no change in the app.
