@@ -2918,7 +2918,33 @@
         "offBadge": "Out of plan",
         "factsOnly": "Distance from your own plan, not a recommendation."
       },
-      "incomesIncluded": "The return counts the payouts as gain: {{total}} in the range."
+      "incomesIncluded": "The return counts the payouts as gain: {{total}} in the range.",
+      "illiquid": {
+        "title": "Illiquid assets' return",
+        "hint": "What the money put into each property, contract or fund returned over the time it was held.",
+        "none": "No property, asset being paid off or fund valued at what was paid into it.",
+        "status": {
+          "unrealized": "Not realized",
+          "partial": "Partly returned",
+          "realized": "Realized"
+        },
+        "since": "since {{date}}",
+        "paidIn": "Paid in",
+        "received": "Received",
+        "value": "Worth today",
+        "soldFor": "Sold for",
+        "result": "Result",
+        "perYear": "Return a year",
+        "sameMoney": "Same money in the {{index}}",
+        "wouldBe": "would be {{amount}} today",
+        "wouldHaveBeen": "would have been {{amount}}",
+        "gap": "Against the {{index}}:",
+        "valuedAtPaid": "Valued at what was paid: its return stays at 0% until money comes back (a sale, a contemplation, a payout).",
+        "valuedOn": "Value from the appraisal of {{date}}.",
+        "loanApart": "The property's own return: its loan is not counted.",
+        "indexUnavailable": "The {{index}} could not be read, so there is no comparison.",
+        "howItCompares": "Each payment buys the index on the day it was made, and what came back is taken out of it on its day, so each amount counts for the time it was invested."
+      }
     },
     "incomes": {
       "title": "Payouts",

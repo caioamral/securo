@@ -893,3 +893,13 @@ def _no_ipca_from_the_network(monkeypatch):
         return {}
 
     monkeypatch.setattr(portfolio_analysis_service, "ipca_monthly", _none)
+
+    # The illiquid assets' returns read the same indices (ADR 0143).
+    from app.services import illiquid_return_service
+
+    class _NoCdi:
+        async def history(self, *_args):
+            return []
+
+    monkeypatch.setattr(illiquid_return_service, "ipca_monthly", _none)
+    monkeypatch.setattr(illiquid_return_service, "get_benchmark_provider", lambda: _NoCdi())

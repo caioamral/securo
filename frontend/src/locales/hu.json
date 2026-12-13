@@ -2918,7 +2918,33 @@
         "offBadge": "Terven kívül",
         "factsOnly": "Eltérés a saját tervedtől, nem ajánlás."
       },
-      "incomesIncluded": "A hozam nyereségként számolja a kifizetéseket: {{total}} az időszakban."
+      "incomesIncluded": "A hozam nyereségként számolja a kifizetéseket: {{total}} az időszakban.",
+      "illiquid": {
+        "title": "Nem likvid eszközök hozama",
+        "hint": "Mennyit hozott az egyes ingatlanokba, szerződésekbe vagy alapokba tett pénz a tartás ideje alatt.",
+        "none": "Nincs ingatlan, törlesztés alatti eszköz vagy befizetés szerint értékelt alap.",
+        "status": {
+          "unrealized": "Nem realizált",
+          "partial": "Részben visszakapott",
+          "realized": "Realizált"
+        },
+        "since": "{{date}} óta",
+        "paidIn": "Befizetve",
+        "received": "Visszakapva",
+        "value": "Mai érték",
+        "soldFor": "Eladva",
+        "result": "Eredmény",
+        "perYear": "Éves hozam",
+        "sameMoney": "Ugyanaz a pénz a {{index}}-ben",
+        "wouldBe": "ma {{amount}} lenne",
+        "wouldHaveBeen": "{{amount}} lett volna",
+        "gap": "A {{index}}-hez képest:",
+        "valuedAtPaid": "Befizetés szerint értékelve: a hozam 0% marad, amíg pénz nem jön vissza (eladás, kisorsolás, kifizetés).",
+        "valuedOn": "Érték a {{date}}-i értékbecslésből.",
+        "loanApart": "Magának az ingatlannak a hozama: a hitel nem számít bele.",
+        "indexUnavailable": "A {{index}} nem olvasható, így nincs összevetés.",
+        "howItCompares": "Minden befizetés a befizetés napján veszi meg az indexet, és ami visszajött, aznap kikerül belőle: így minden összeg annyi ideig számít, ameddig be volt fektetve."
+      }
     },
     "incomes": {
       "title": "Kifizetések",

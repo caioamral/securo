@@ -3056,7 +3056,33 @@
         "offBadge": "Mimo plánu",
         "factsOnly": "Vzdialenosť od vášho vlastného plánu, nie odporúčanie."
       },
-      "incomesIncluded": "Výnos započítava výplaty ako zisk: {{total}} za obdobie."
+      "incomesIncluded": "Výnos započítava výplaty ako zisk: {{total}} za obdobie.",
+      "illiquid": {
+        "title": "Výnos nelikvidných aktív",
+        "hint": "Čo vyniesli peniaze vložené do každej nehnuteľnosti, zmluvy či fondu za dobu držania.",
+        "none": "Žiadna nehnuteľnosť, splácané aktívum ani fond ocenený podľa vložených peňazí.",
+        "status": {
+          "unrealized": "Nerealizované",
+          "partial": "Čiastočne vrátené",
+          "realized": "Realizované"
+        },
+        "since": "od {{date}}",
+        "paidIn": "Vložené",
+        "received": "Prijaté",
+        "value": "Dnes má hodnotu",
+        "soldFor": "Predané za",
+        "result": "Výsledok",
+        "perYear": "Výnos za rok",
+        "sameMoney": "Rovnaké peniaze v {{index}}",
+        "wouldBe": "dnes by bolo {{amount}}",
+        "wouldHaveBeen": "bolo by {{amount}}",
+        "gap": "Oproti {{index}}:",
+        "valuedAtPaid": "Ocenené podľa vložených peňazí: výnos zostáva 0 %, kým sa peniaze nevrátia (predaj, pridelenie, výplata).",
+        "valuedOn": "Hodnota z ocenenia zo dňa {{date}}.",
+        "loanApart": "Výnos samotnej nehnuteľnosti: úver sa nezapočítava.",
+        "indexUnavailable": "{{index}} sa nepodarilo načítať, porovnanie chýba.",
+        "howItCompares": "Každá platba nakúpi index v deň, keď prebehla, a čo sa vrátilo, z neho v ten deň odíde: každá suma sa počíta za čas, keď bola investovaná."
+      }
     },
     "incomes": {
       "title": "Výplaty",

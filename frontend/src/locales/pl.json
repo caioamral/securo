@@ -3029,7 +3029,33 @@
         "offBadge": "Poza planem",
         "factsOnly": "Odległość od Twojego planu, nie rekomendacja."
       },
-      "incomesIncluded": "Stopa zwrotu liczy wypłaty jako zysk: {{total}} w okresie."
+      "incomesIncluded": "Stopa zwrotu liczy wypłaty jako zysk: {{total}} w okresie.",
+      "illiquid": {
+        "title": "Zwrot z aktywów niepłynnych",
+        "hint": "Ile przyniosły pieniądze włożone w każdą nieruchomość, umowę lub fundusz w czasie ich posiadania.",
+        "none": "Brak nieruchomości, aktywów w spłacie i funduszy wycenianych według wpłat.",
+        "status": {
+          "unrealized": "Niezrealizowane",
+          "partial": "Częściowo odzyskane",
+          "realized": "Zrealizowane"
+        },
+        "since": "od {{date}}",
+        "paidIn": "Wpłacono",
+        "received": "Otrzymano",
+        "value": "Warte dziś",
+        "soldFor": "Sprzedano za",
+        "result": "Wynik",
+        "perYear": "Zwrot rocznie",
+        "sameMoney": "Te same pieniądze w {{index}}",
+        "wouldBe": "dziś byłoby {{amount}}",
+        "wouldHaveBeen": "byłoby {{amount}}",
+        "gap": "W porównaniu z {{index}}:",
+        "valuedAtPaid": "Wyceniane według wpłat: zwrot zostaje na 0%, dopóki pieniądze nie wrócą (sprzedaż, przydział, wypłata).",
+        "valuedOn": "Wartość z wyceny z dnia {{date}}.",
+        "loanApart": "Zwrot z samej nieruchomości: kredyt nie jest liczony.",
+        "indexUnavailable": "Nie udało się odczytać {{index}}, więc brak porównania.",
+        "howItCompares": "Każda wpłata kupuje indeks w dniu, w którym ją zrobiono, a to, co wróciło, wychodzi z niego tego samego dnia: każda kwota liczy się za czas, w którym była zainwestowana."
+      }
     },
     "incomes": {
       "title": "Wypłaty",

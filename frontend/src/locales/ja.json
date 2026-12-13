@@ -2918,7 +2918,33 @@
         "offBadge": "計画外",
         "factsOnly": "ご自身の計画との差であり、推奨ではありません。"
       },
-      "incomesIncluded": "リターンは分配金を利益として計上しています:期間内 {{total}}。"
+      "incomesIncluded": "リターンは分配金を利益として計上しています:期間内 {{total}}。",
+      "illiquid": {
+        "title": "非流動資産のリターン",
+        "hint": "各不動産・契約・ファンドに投じたお金が保有期間中にどれだけ増えたか。",
+        "none": "不動産、支払い中の資産、払込額で評価するファンドはありません。",
+        "status": {
+          "unrealized": "未実現",
+          "partial": "一部回収",
+          "realized": "実現済み"
+        },
+        "since": "{{date}}から",
+        "paidIn": "払込",
+        "received": "受取",
+        "value": "現在の価値",
+        "soldFor": "売却額",
+        "result": "損益",
+        "perYear": "年率リターン",
+        "sameMoney": "同じお金を{{index}}に",
+        "wouldBe": "今なら{{amount}}",
+        "wouldHaveBeen": "{{amount}}だったはず",
+        "gap": "{{index}}との差:",
+        "valuedAtPaid": "払込額で評価:お金が戻るまで(売却、当選、分配)リターンは0%のままです。",
+        "valuedOn": "{{date}}の査定額。",
+        "loanApart": "不動産そのもののリターン:ローンは含みません。",
+        "indexUnavailable": "{{index}}を取得できないため比較できません。",
+        "howItCompares": "各支払いはその日に指数を買い、戻ったお金はその日に指数から出します。各金額は投資していた期間だけ数えます。"
+      }
     },
     "incomes": {
       "title": "分配金",

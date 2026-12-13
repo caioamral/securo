@@ -156,3 +156,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0140](0140-contracts-being-paid-off-are-debt.md) | Contracts being paid off are debt |
 | [0141](0141-exposure-values-what-is-being-paid-off-in-full.md) | Exposure values what is being paid off in full |
 | [0142](0142-the-monthly-return-against-the-ipca-and-only-what-has-a-price.md) | The monthly return against the IPCA, and only what has a price |
+| [0143](0143-the-return-of-each-illiquid-asset.md) | The return of each illiquid asset, against the same money in an index |

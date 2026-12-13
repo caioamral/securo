@@ -2918,7 +2918,33 @@
         "offBadge": "偏离计划",
         "factsOnly": "与您自己计划的差距，并非建议。"
       },
-      "incomesIncluded": "收益率已将派息计为收益:区间内 {{total}}。"
+      "incomesIncluded": "收益率已将派息计为收益:区间内 {{total}}。",
+      "illiquid": {
+        "title": "非流动资产收益",
+        "hint": "投入每处房产、合同或基金的钱在持有期间的收益。",
+        "none": "没有房产、付款中的资产或按已付金额估值的基金。",
+        "status": {
+          "unrealized": "未实现",
+          "partial": "部分收回",
+          "realized": "已实现"
+        },
+        "since": "自 {{date}}",
+        "paidIn": "已投入",
+        "received": "已收回",
+        "value": "当前价值",
+        "soldFor": "售出价格",
+        "result": "结果",
+        "perYear": "年化收益",
+        "sameMoney": "同样的钱投入 {{index}}",
+        "wouldBe": "今天将是 {{amount}}",
+        "wouldHaveBeen": "将是 {{amount}}",
+        "gap": "与 {{index}} 相比:",
+        "valuedAtPaid": "按已付金额估值:在资金回流(出售、中签、分配)之前收益保持 0%。",
+        "valuedOn": "{{date}} 评估的价值。",
+        "loanApart": "房产本身的收益:不计贷款。",
+        "indexUnavailable": "无法读取 {{index}},因此无法比较。",
+        "howItCompares": "每笔付款在当天买入指数,收回的钱在当天从指数中取出:每笔金额只按其投资的时间计算。"
+      }
     },
     "incomes": {
       "title": "分红派息",

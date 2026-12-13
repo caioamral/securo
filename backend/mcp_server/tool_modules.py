@@ -61,6 +61,7 @@ TOOL_MODULES: dict[str, ModuleId] = {
     "get_portfolio_allocation": ModuleId.ASSETS,
     "get_portfolio_monthly_returns": ModuleId.ASSETS,
     "get_investment_commitments": ModuleId.ASSETS,
+    "get_illiquid_returns": ModuleId.ASSETS,
     "list_asset_incomes": ModuleId.ASSETS,
     "propose_set_allocation_targets": ModuleId.ASSETS,
     "propose_link_asset_transactions": ModuleId.ASSETS,

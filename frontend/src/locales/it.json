@@ -2927,7 +2927,33 @@
         "offBadge": "Fuori piano",
         "factsOnly": "Distanza dal tuo piano, non una raccomandazione."
       },
-      "incomesIncluded": "Il rendimento conta i proventi come guadagno: {{total}} nel periodo."
+      "incomesIncluded": "Il rendimento conta i proventi come guadagno: {{total}} nel periodo.",
+      "illiquid": {
+        "title": "Rendimento degli illiquidi",
+        "hint": "Quanto ha reso il denaro messo in ogni immobile, contratto o fondo nel tempo in cui l'hai tenuto.",
+        "none": "Nessun immobile, bene in pagamento o fondo valutato a quanto versato.",
+        "status": {
+          "unrealized": "Non realizzato",
+          "partial": "Parzialmente incassato",
+          "realized": "Realizzato"
+        },
+        "since": "dal {{date}}",
+        "paidIn": "Versato",
+        "received": "Incassato",
+        "value": "Vale oggi",
+        "soldFor": "Venduto a",
+        "result": "Risultato",
+        "perYear": "Rendimento annuo",
+        "sameMoney": "Stesso denaro nel {{index}}",
+        "wouldBe": "varrebbe {{amount}} oggi",
+        "wouldHaveBeen": "avrebbe valso {{amount}}",
+        "gap": "Rispetto al {{index}}:",
+        "valuedAtPaid": "Valutato a quanto versato: il rendimento resta allo 0% finché il denaro non torna (vendita, assegnazione, distribuzione).",
+        "valuedOn": "Valore della perizia del {{date}}.",
+        "loanApart": "Rendimento dell'immobile in sé: il mutuo non è considerato.",
+        "indexUnavailable": "Impossibile leggere il {{index}}, quindi nessun confronto.",
+        "howItCompares": "Ogni pagamento compra l'indice il giorno in cui è stato fatto, e ciò che è tornato ne esce nello stesso giorno: ogni importo conta per il tempo in cui è stato investito."
+      }
     },
     "incomes": {
       "title": "Proventi",

@@ -2927,7 +2927,33 @@
         "offBadge": "Fora do plano",
         "factsOnly": "Distância do seu próprio plano, não uma recomendação."
       },
-      "incomesIncluded": "A rentabilidade conta os proventos como ganho: {{total}} no período."
+      "incomesIncluded": "A rentabilidade conta os proventos como ganho: {{total}} no período.",
+      "illiquid": {
+        "title": "Retorno dos ilíquidos",
+        "hint": "Quanto rendeu o dinheiro posto em cada imóvel, contrato ou fundo, no tempo em que ficou com ele.",
+        "none": "Nenhum imóvel, ativo em pagamento ou fundo valorizado pelo que foi pago.",
+        "status": {
+          "unrealized": "Não realizado",
+          "partial": "Parcialmente recebido",
+          "realized": "Realizado"
+        },
+        "since": "desde {{date}}",
+        "paidIn": "Pago",
+        "received": "Recebido",
+        "value": "Vale hoje",
+        "soldFor": "Vendido por",
+        "result": "Resultado",
+        "perYear": "Retorno ao ano",
+        "sameMoney": "Mesmo dinheiro no {{index}}",
+        "wouldBe": "valeria {{amount}} hoje",
+        "wouldHaveBeen": "teria valido {{amount}}",
+        "gap": "Contra o {{index}}:",
+        "valuedAtPaid": "Valorizado pelo que foi pago: o retorno fica em 0% até o dinheiro voltar (venda, contemplação, distribuição).",
+        "valuedOn": "Valor da avaliação de {{date}}.",
+        "loanApart": "Retorno do imóvel em si: o financiamento não entra.",
+        "indexUnavailable": "Não foi possível ler o {{index}}, então não há comparação.",
+        "howItCompares": "Cada pagamento compra o índice no dia em que foi feito, e o que voltou sai dele no seu dia; assim, cada valor conta pelo tempo em que ficou investido."
+      }
     },
     "incomes": {
       "title": "Proventos",

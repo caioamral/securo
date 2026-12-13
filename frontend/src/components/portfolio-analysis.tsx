@@ -18,6 +18,7 @@ import { Segmented } from '@/components/segmented'
 import { InvestmentCommitmentsCard } from '@/components/investment-commitments'
 import { AllocationTargetsCard } from '@/components/allocation-targets'
 import { AssetIncomesCard } from '@/components/asset-incomes'
+import { IlliquidReturnsCard } from '@/components/illiquid-returns'
 import { ScrollableChart } from '@/components/scrollable-chart'
 import type { AllocationSlice, AllocationView, MonthlyReturn } from '@/types'
 
@@ -364,6 +365,7 @@ export function PortfolioAnalysis() {
       <AllocationCard />
       <AllocationTargetsCard />
       <MonthlyReturnsCard />
+      <IlliquidReturnsCard />
       <AssetIncomesCard />
       <InvestmentCommitmentsCard />
     </div>
