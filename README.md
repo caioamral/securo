@@ -101,6 +101,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-13 · [#145](https://github.com/caioamral/securo/pull/145) · Free to spend: what was spent so far.** The free-to-spend card's "spent this month" now counts only spending (card bills paid and spending categories). Money put into investments or moved between one's own accounts no longer inflates it, and what was paid into an asset (a consortium, a property's installments) is shown on a line of its own.
+
 **2026-12-13 · [#143](https://github.com/caioamral/securo/pull/143) · MCP: reporting date and reconciliation rules.** The assistant can now set or clear the period a transaction counts in (its reporting date), keeping the bank's date, and read and change the reconciliation rules: an amount margin in percent, the date window and the description similarity for linking charges to their recurring bills. An approximate amount on a rule that links by itself requires a single candidate, as on the Rules page.
 
 **2026-12-13 · [#142](https://github.com/caioamral/securo/pull/142) · Planning screens: purchases abroad on a card.** A purchase in another currency on a card in reais now counts by what the bank charged in reais, even with no exchange rate stored. Before, the cash plan, free to spend, budget vs. actual, income × consumption and the month close left such purchases out, so a card bill there came out smaller than the bank's.
