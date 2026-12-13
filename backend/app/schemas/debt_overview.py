@@ -9,8 +9,10 @@ from pydantic import BaseModel, Field
 # loan: a loan or financing account. revolving: a card whose recent bill
 # charged interest. overdraft: a checking account below zero. card_bill: what
 # a card holds today, to pay on its bills. installments: a purchase's
-# installments not yet charged to the card.
-DebtKind = Literal["loan", "revolving", "overdraft", "card_bill", "installments"]
+# installments not yet charged to the card. purchase: an asset bought in
+# parts and still being paid off, a property off-plan or a consortium quota
+# (ADR 0140).
+DebtKind = Literal["loan", "revolving", "overdraft", "card_bill", "installments", "purchase"]
 
 
 class DebtItem(BaseModel):
@@ -47,13 +49,23 @@ class DebtItem(BaseModel):
     # Installments: how many are left of how many.
     remaining_installments: Optional[int] = None
     total_installments: Optional[int] = None
+    # A purchase: the asset it pays for, the part of its contract no
+    # installment schedules yet (in `balance` too), and whether a bill has no
+    # end date, so the balance is only what the contract says or unknown.
+    asset_id: Optional[uuid.UUID] = None
+    unscheduled: Optional[Decimal] = None
+    open_ended: bool = False
+    balance_unknown: bool = False
 
 
 class DebtSummary(BaseModel):
+    # What costs interest plus the purchases being paid off (ADR 0140).
     total_debt: Decimal
+    total_purchases: Decimal = Decimal("0")
     total_commitments: Decimal
     grand_total: Decimal
-    # Loan payments plus the installments due next month.
+    # Loan payments, the purchases' next installments and the installments
+    # due next month.
     monthly_cost: Decimal
     # The average income of the closed months read, and how many there were.
     average_income: Optional[Decimal] = None
@@ -79,4 +91,7 @@ class DebtOverviewResponse(BaseModel):
     with_interest: list[DebtItem] = Field(default_factory=list)
     # Costs no interest: bills to pay, installments, interest-free loans.
     without_interest: list[DebtItem] = Field(default_factory=list)
+    # Assets bought in parts, still being paid off: a property off-plan, a
+    # consortium quota. Debt, though the contract charges no interest.
+    purchases: list[DebtItem] = Field(default_factory=list)
     unconverted_currencies: list[str] = Field(default_factory=list)
