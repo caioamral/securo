@@ -1705,7 +1705,11 @@ async def get_cash_flow_report(
     retain their manually selected bill date for forecast timing. Posted balance
     reconstruction keeps the mode's original movement date, not the override.
     """
-    from app.services.dashboard_service import _balance_at, _get_recurring_projections
+    from app.services.dashboard_service import (
+        _CASH_ACCOUNT_TYPES,
+        _balance_at,
+        _get_recurring_projections,
+    )
     from app.services.fx_rate_service import get_rate
 
     acct_filter = [Transaction.account_id.in_(account_ids)] if account_ids is not None else []
@@ -1726,9 +1730,13 @@ async def get_cash_flow_report(
     # "Saldo Atual" shown in the hero card. The walk is anchored at this
     # value (not at balance-at-chart_start) so opening-balance transactions
     # inside the past-history window can't introduce drift.
+    # The money that can pay a bill, less what the cards already owe. A loan's
+    # balance is a debt paid over years, not cash already committed: summed in,
+    # it put the whole line at -R$ 373 mil in a workspace with a mortgage.
     current_balance = await _balance_at(
         session, workspace_id, today, primary_currency_hint=primary_currency,
         account_ids=account_ids,
+        account_types=_CASH_ACCOUNT_TYPES | {"credit_card"},
     )
 
     rate_cache: dict[str, Decimal] = {primary_currency: Decimal("1")}

@@ -2156,15 +2156,20 @@ async def _balance_at(
     account_ids: Optional[list[uuid.UUID]] = None,
     include_pending: bool = False,
     rates: Optional[RateBook] = None,
+    account_types: Optional[frozenset[str]] = None,
 ) -> float:
     """Get total balance across all open accounts at a specific date, converted to primary currency.
+
+    ``account_types`` narrows the sum to those account types (``_CASH_ACCOUNT_TYPES``
+    for the money that can pay a bill, without loans or card debt).
 
     `primary_currency_hint` lets callers avoid an extra User lookup when they
     already know the workspace's primary currency. `rates` shares the resolved
     rates with the other snapshots of the same read (issue #582).
     """
     totals = await _total_balance_by_currency(
-        session, workspace_id, cutoff, account_ids, include_pending=include_pending
+        session, workspace_id, cutoff, account_ids, include_pending=include_pending,
+        account_types=account_types,
     )
     if not totals:
         return 0.0
