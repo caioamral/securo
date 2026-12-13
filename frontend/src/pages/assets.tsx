@@ -86,6 +86,7 @@ import {
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/page-header'
 import { PortfolioPerformance } from '@/components/portfolio-performance'
+import { PortfolioAnalysis } from '@/components/portfolio-analysis'
 import { ExchangeRateSetupAction, ExchangeRateSetupIcon } from '@/components/exchange-rate-setup-notice'
 import { needsConversion, useExchangeRatesNeedSetup } from '@/hooks/use-exchange-rates-need-setup'
 import { PropertyEquitySummary } from '@/components/property-equity-summary'
@@ -373,23 +374,25 @@ function readInitialAssetsTab(): AssetsTab {
 // Net worth over time, the report that used to sit among the reports, shown as
 // the page's second view. Loaded only when opened.
 const ReportsPage = lazy(() => import('@/pages/reports'))
-type AssetsView = 'assets' | 'net_worth'
+type AssetsView = 'assets' | 'net_worth' | 'analysis'
 
-/** Patrimônio: the holdings, and net worth over time (`?view=net_worth`). */
+/** Patrimônio: the holdings, net worth over time (`?view=net_worth`) and the
+ * portfolio's analysis (`?view=analysis`, ADR 0133). */
 export default function AssetsPage() {
   const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
-  const view: AssetsView = searchParams.get('view') === 'net_worth' ? 'net_worth' : 'assets'
+  const requested = searchParams.get('view')
+  const view: AssetsView = requested === 'net_worth' || requested === 'analysis' ? requested : 'assets'
   const select = (next: AssetsView) => {
     const params = new URLSearchParams(searchParams)
-    if (next === 'net_worth') params.set('view', 'net_worth')
-    else params.delete('view')
+    if (next === 'assets') params.delete('view')
+    else params.set('view', next)
     setSearchParams(params)
   }
   return (
     <div className="space-y-4">
       <div role="tablist" aria-label={t('assets.title')} className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
-        {(['assets', 'net_worth'] as const).map((key) => (
+        {(['assets', 'net_worth', 'analysis'] as const).map((key) => (
           <button
             key={key}
             type="button"
@@ -398,7 +401,7 @@ export default function AssetsPage() {
             onClick={() => select(key)}
             className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${view === key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
           >
-            {key === 'assets' ? t('assets.viewHoldings') : t('reports.netWorth')}
+            {key === 'assets' ? t('assets.viewHoldings') : key === 'net_worth' ? t('reports.netWorth') : t('assets.analysis.tab')}
           </button>
         ))}
       </div>
@@ -406,6 +409,8 @@ export default function AssetsPage() {
         <Suspense fallback={<div className="h-64 animate-pulse rounded-xl border border-border bg-card" />}>
           <ReportsPage only="net_worth" />
         </Suspense>
+      ) : view === 'analysis' ? (
+        <PortfolioAnalysis />
       ) : (
         <HoldingsView />
       )}

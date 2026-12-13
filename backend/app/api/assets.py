@@ -73,9 +73,11 @@ from app.services import (
     asset_transaction_service,
     connection_service,
     custom_benchmark_service,
+    portfolio_analysis_service,
     portfolio_invested_service,
     portfolio_performance_service,
 )
+from app.schemas.portfolio_analysis import PortfolioAllocationRead, PortfolioMonthlyReturnsRead
 
 logger = logging.getLogger(__name__)
 
@@ -361,6 +363,34 @@ async def portfolio_performance(
         selected_asset_group_ids=selected_asset_group_ids,
         asset_ids=asset_ids,
         method=method,
+    )
+
+
+@router.get("/analysis/allocation", response_model=PortfolioAllocationRead)
+async def portfolio_allocation(
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+) -> PortfolioAllocationRead:
+    """What the holdings are made of, by class and by liquidity (ADR 0133)."""
+    return await portfolio_analysis_service.build_allocation(
+        session, ctx.workspace.id, ctx.user.primary_currency
+    )
+
+
+@router.get("/analysis/monthly-returns", response_model=PortfolioMonthlyReturnsRead)
+async def portfolio_monthly_returns(
+    months: int = Query(12),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+) -> PortfolioMonthlyReturnsRead:
+    """The portfolio's return month by month against the CDI (ADR 0133)."""
+    if months not in portfolio_analysis_service.MONTH_RANGES:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="months must be 12 or 24",
+        )
+    return await portfolio_analysis_service.build_monthly_returns(
+        session, ctx.workspace.id, ctx.user_id, ctx.workspace.default_currency, months
     )
 
 

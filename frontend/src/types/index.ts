@@ -4141,3 +4141,49 @@ export interface AssetRecurring {
   remaining: number | null
   is_active: boolean
 }
+
+/** The portfolio's Analysis tab (ADR 0133). Money comes as decimal strings. */
+export interface AllocationSlice {
+  key: string
+  value: string
+  /** Percent of its view's total, 0 to 100. */
+  share: number
+  count: number
+}
+
+export interface AllocationView {
+  total: string
+  by_class: AllocationSlice[]
+  by_liquidity: AllocationSlice[]
+}
+
+export interface PortfolioAllocation {
+  currency: string
+  portfolio: AllocationView
+  wealth: AllocationView
+  cash: string
+  unpriced: { asset_id: string; name: string; currency: string }[]
+  unclassified_count: number
+}
+
+export interface MonthlyReturn {
+  month: string
+  portfolio: number | null
+  cdi: number | null
+  excess: number | null
+  partial: boolean
+}
+
+export interface PortfolioMonthlyReturns {
+  months: number
+  start_date: string
+  end_date: string
+  cdi_available: boolean
+  items: MonthlyReturn[]
+  portfolio_return: number | null
+  cdi_return: number | null
+  pct_of_cdi: number | null
+  months_above_cdi: number
+  months_compared: number
+  holdings_count: number
+}

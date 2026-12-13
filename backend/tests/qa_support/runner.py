@@ -36,6 +36,9 @@ READS: list[tuple[str, str, dict]] = [
     ("budgets.suggestions.cut", "/api/budgets/suggestions", {"month": MONTH, "cut": "300"}),
     ("goals", "/api/goals", {}),
     ("assets", "/api/assets", {}),
+    # The portfolio's Analysis tab (ADR 0133). Its month-by-month return reads the CDI from
+    # outside, so it stays out of the frozen world.
+    ("assets.allocation", "/api/assets/analysis/allocation", {}),
     ("recurring", "/api/recurring-transactions", {}),
     ("recurring.summary", "/api/recurring-transactions/summary", {"month": MONTH}),
     ("dashboard.summary", "/api/dashboard/summary", {"month": MONTH}),

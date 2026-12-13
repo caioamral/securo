@@ -1,0 +1,285 @@
+// The portfolio's Analysis tab (ADR 0133): what it is made of, by class and
+// by liquidity, and its return month by month against the CDI.
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+
+import { assets } from '@/lib/api'
+import { formatCurrency } from '@/lib/format'
+import { useDisplayLocale } from '@/hooks/use-display-locale'
+import { usePrivacyMode } from '@/hooks/use-privacy-mode'
+import { Skeleton } from '@/components/ui/skeleton'
+import type { AllocationSlice, AllocationView, MonthlyReturn } from '@/types'
+
+// The performance screen's own colors: the portfolio green, the first index indigo.
+const PORTFOLIO_COLOR = '#10B981'
+const CDI_COLOR = '#6366F1'
+
+type Scope = 'portfolio' | 'wealth'
+
+function Segmented<T extends string | number>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T
+  options: { value: T; label: string }[]
+  onChange: (next: T) => void
+  label: string
+}) {
+  return (
+    <div role="tablist" aria-label={label} className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
+      {options.map(option => (
+        <button
+          key={String(option.value)}
+          type="button"
+          role="tab"
+          aria-selected={value === option.value}
+          onClick={() => onChange(option.value)}
+          className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${value === option.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function SliceList({
+  title,
+  slices,
+  labelOf,
+  money,
+  locale,
+}: {
+  locale: string
+  title: string
+  slices: AllocationSlice[]
+  labelOf: (key: string) => string
+  money: (value: string) => string
+}) {
+  return (
+    <div className="space-y-2">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>
+      <ul className="space-y-2">
+        {slices.map(slice => (
+          <li key={slice.key} className="space-y-1">
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="truncate text-foreground">{labelOf(slice.key)}</span>
+              <span className="shrink-0 tabular-nums text-muted-foreground">
+                <span className="text-foreground">{money(slice.value)}</span> ·{' '}
+                {slice.share.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
+              </span>
+            </div>
+            <div className="h-1.5 rounded-full bg-muted" aria-hidden="true">
+              <div className="h-1.5 rounded-full bg-primary" style={{ width: `${Math.max(slice.share, 0.5)}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function AllocationCard() {
+  const { t } = useTranslation()
+  const locale = useDisplayLocale()
+  const { mask } = usePrivacyMode()
+  const [scope, setScope] = useState<Scope>('portfolio')
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['assets', 'analysis', 'allocation'],
+    queryFn: assets.analysisAllocation,
+  })
+  const money = (value: string) => mask(formatCurrency(Number(value), data?.currency ?? 'BRL', locale))
+  const view: AllocationView | undefined = data ? data[scope] : undefined
+  const classLabel = (key: string) => (key === 'cash' ? t('assets.analysis.cash') : t(`assets.classes.${key}`))
+  const liquidityLabel = (key: string) => t(`assets.analysis.liquidity.${key}`)
+
+  return (
+    <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-foreground">{t('assets.analysis.allocationTitle')}</h2>
+          {view && (
+            <p className="text-sm text-muted-foreground">
+              {t('assets.analysis.total')}: <span className="tabular-nums text-foreground">{money(view.total)}</span>
+            </p>
+          )}
+        </div>
+        <Segmented
+          label={t('assets.analysis.allocationTitle')}
+          value={scope}
+          onChange={setScope}
+          options={[
+            { value: 'portfolio', label: t('assets.analysis.scopePortfolio') },
+            { value: 'wealth', label: t('assets.analysis.scopeWealth') },
+          ]}
+        />
+      </div>
+      {isLoading && <Skeleton className="h-40 w-full" />}
+      {isError && <p className="text-sm text-destructive">{t('assets.analysis.failed')}</p>}
+      {view && view.by_class.length === 0 && (
+        <p className="text-sm text-muted-foreground">{t('assets.analysis.noHoldings')}</p>
+      )}
+      {view && view.by_class.length > 0 && (
+        <div className="grid gap-6 md:grid-cols-2">
+          <SliceList title={t('assets.analysis.byClass')} slices={view.by_class} labelOf={classLabel} money={money} locale={locale} />
+          <SliceList title={t('assets.analysis.byLiquidity')} slices={view.by_liquidity} labelOf={liquidityLabel} money={money} locale={locale} />
+        </div>
+      )}
+      {data && (
+        <div className="space-y-1 text-xs text-muted-foreground">
+          <p>{scope === 'portfolio' ? t('assets.analysis.scopePortfolioHint') : t('assets.analysis.scopeWealthHint')}</p>
+          {data.unclassified_count > 0 && (
+            <p>{t('assets.analysis.unclassified', { count: data.unclassified_count })}</p>
+          )}
+          {data.unpriced.length > 0 && (
+            <p>{t('assets.analysis.unpriced', { names: data.unpriced.map(h => h.name).join(', ') })}</p>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function pct(value: number | null | undefined, locale: string, signed = false): string {
+  if (value == null) return '—'
+  const text = value.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return `${signed && value > 0 ? '+' : ''}${text}%`
+}
+
+function monthLabel(iso: string, locale: string): string {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(locale, { month: 'short', year: '2-digit' })
+}
+
+function MonthlyReturnsCard() {
+  const { t } = useTranslation()
+  const locale = useDisplayLocale()
+  const [months, setMonths] = useState<12 | 24>(12)
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['assets', 'analysis', 'monthly-returns', months],
+    queryFn: () => assets.analysisMonthlyReturns(months),
+  })
+  const measured = (data?.items ?? []).filter(item => item.portfolio != null)
+  const chartData = measured.map((item: MonthlyReturn) => ({
+    month: monthLabel(item.month, locale),
+    portfolio: item.portfolio,
+    cdi: item.cdi,
+  }))
+  const portfolioName = t('assets.analysis.portfolio')
+
+  return (
+    <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-foreground">{t('assets.analysis.monthlyTitle')}</h2>
+          <p className="text-sm text-muted-foreground">{t('assets.analysis.monthlyHint')}</p>
+        </div>
+        <Segmented
+          label={t('assets.analysis.monthlyTitle')}
+          value={months}
+          onChange={setMonths}
+          options={[
+            { value: 12, label: t('assets.analysis.months', { count: 12 }) },
+            { value: 24, label: t('assets.analysis.months', { count: 24 }) },
+          ]}
+        />
+      </div>
+      {isLoading && <Skeleton className="h-56 w-full" />}
+      {isError && <p className="text-sm text-destructive">{t('assets.analysis.failed')}</p>}
+      {data && measured.length === 0 && (
+        <p className="text-sm text-muted-foreground">{t('assets.analysis.noReturns')}</p>
+      )}
+      {data && measured.length > 0 && (
+        <>
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div>
+              <dt className="text-xs text-muted-foreground">{portfolioName}</dt>
+              <dd className="text-lg font-semibold tabular-nums text-foreground">{pct(data.portfolio_return, locale, true)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">CDI</dt>
+              <dd className="text-lg font-semibold tabular-nums text-foreground">{pct(data.cdi_return, locale, true)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">{t('assets.analysis.pctOfCdi')}</dt>
+              <dd className="text-lg font-semibold tabular-nums text-foreground">
+                {data.pct_of_cdi != null ? `${data.pct_of_cdi.toLocaleString(locale, { maximumFractionDigits: 1 })}%` : '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">{t('assets.analysis.monthsAbove')}</dt>
+              <dd className="text-lg font-semibold tabular-nums text-foreground">
+                {data.months_compared > 0 ? `${data.months_above_cdi} / ${data.months_compared}` : '—'}
+              </dd>
+            </div>
+          </dl>
+          {!data.cdi_available && <p className="text-xs text-muted-foreground">{t('assets.analysis.cdiUnavailable')}</p>}
+          <div className="h-56" aria-hidden="true">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData} barGap={2} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+                <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} tickLine={false} axisLine={false} />
+                <YAxis
+                  tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                  tickLine={false}
+                  axisLine={false}
+                  width={44}
+                  tickFormatter={(value: number) => `${value.toLocaleString(locale, { maximumFractionDigits: 1 })}%`}
+                />
+                <Tooltip
+                  cursor={{ fill: 'var(--muted)', opacity: 0.4 }}
+                  formatter={(value) => pct(typeof value === 'number' ? value : null, locale)}
+                  contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }}
+                />
+                <Legend wrapperStyle={{ fontSize: 12 }} itemSorter={null} />
+                <Bar dataKey="portfolio" name={portfolioName} fill={PORTFOLIO_COLOR} radius={[4, 4, 0, 0]} maxBarSize={18} />
+                {data.cdi_available && (
+                  <Bar dataKey="cdi" name="CDI" fill={CDI_COLOR} radius={[4, 4, 0, 0]} maxBarSize={18} />
+                )}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-xs text-muted-foreground">
+                  <th scope="col" className="py-2 text-left font-medium">{t('assets.analysis.month')}</th>
+                  <th scope="col" className="py-2 text-right font-medium">{portfolioName}</th>
+                  <th scope="col" className="py-2 text-right font-medium">CDI</th>
+                  <th scope="col" className="py-2 text-right font-medium">{t('assets.analysis.difference')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...measured].reverse().map(item => (
+                  <tr key={item.month} className="border-b border-border/60 last:border-0">
+                    <td className="py-1.5 text-foreground">
+                      {monthLabel(item.month, locale)}
+                      {item.partial && <span className="ml-1 text-xs text-muted-foreground">({t('assets.analysis.partial')})</span>}
+                    </td>
+                    <td className="py-1.5 text-right tabular-nums text-foreground">{pct(item.portfolio, locale)}</td>
+                    <td className="py-1.5 text-right tabular-nums text-muted-foreground">{pct(item.cdi, locale)}</td>
+                    <td className={`py-1.5 text-right tabular-nums ${item.excess == null ? 'text-muted-foreground' : item.excess >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      {item.excess == null ? '—' : `${pct(item.excess, locale, true).replace('%', '')} p.p.`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+export function PortfolioAnalysis() {
+  return (
+    <div className="space-y-4">
+      <AllocationCard />
+      <MonthlyReturnsCard />
+    </div>
+  )
+}
