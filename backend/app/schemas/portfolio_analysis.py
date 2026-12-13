@@ -59,6 +59,11 @@ class MonthlyReturn(BaseModel):
     cdi: Optional[float] = None
     #: portfolio − cdi, in percentage points.
     excess: Optional[float] = None
+    #: The IPCA's change in the month, in percent (ADR 0142); None until the IBGE
+    #: publishes it (the running month) or when the index is not available.
+    ipca: Optional[float] = None
+    #: portfolio − ipca, in percentage points.
+    ipca_excess: Optional[float] = None
     #: The month is still running: its return is up to the last day measured.
     partial: bool = False
     #: What the holdings paid out in the month (dividends, interest on equity,
@@ -83,7 +88,19 @@ class PortfolioMonthlyReturnsRead(BaseModel):
     #: Months the portfolio beat the CDI, out of the months both were measured.
     months_above_cdi: int = 0
     months_compared: int = 0
+    #: Whether the IPCA could be read (ADR 0142).
+    ipca_available: bool = False
+    #: The IPCA over the months it was published and the portfolio measured, compounded.
+    ipca_return: Optional[float] = None
+    #: The portfolio's return above inflation over those months, in percent:
+    #: (1 + portfolio) / (1 + ipca) − 1.
+    real_return: Optional[float] = None
+    months_above_ipca: int = 0
+    months_compared_ipca: int = 0
     holdings_count: int = 0
+    #: Holdings left out of the comparison because their value is only what was
+    #: paid into them (a fund paid in by capital calls): they have no market return.
+    excluded_count: int = 0
     #: What the holdings paid out over the whole range (ADR 0139).
     incomes_total: Decimal = Decimal("0")
 

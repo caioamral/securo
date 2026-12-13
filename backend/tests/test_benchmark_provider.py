@@ -799,3 +799,45 @@ async def test_di_history_is_quoted_in_reais(monkeypatch):
     monkeypatch.setattr(provider._history_loader, "history", history)
     points = await provider.history(DI_B3_SYMBOL, date(2026, 1, 2), date(2026, 1, 5))
     assert {point.currency for point in points} == {"BRL"}
+
+
+@pytest.mark.asyncio
+async def test_ipca_month_by_month_falls_back_to_the_json_series(monkeypatch):
+    """The IPCA's monthly change, keyed by the month's first day (ADR 0142): the
+    SOAP source failing, the JSON one answers; a later call is served from cache."""
+    from app.providers import benchmark
+
+    monkeypatch.setattr(benchmark, "_ipca_cache", benchmark._BoundedTTLCache(ttl_seconds=60))
+    requests: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        if request.method == "POST":
+            return httpx.Response(503)
+        assert "bcdata.sgs.433" in str(request.url)
+        assert request.url.params["dataInicial"] == "01/01/2026"
+        return httpx.Response(
+            200,
+            json=[
+                {"data": "01/12/2025", "valor": "0.33"},
+                {"data": "01/01/2026", "valor": "0,16"},
+                {"data": "01/02/2026", "valor": "1.31"},
+            ],
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        months = await benchmark.ipca_monthly(date(2026, 1, 15), date(2026, 3, 10), client=client)
+        again = await benchmark.ipca_monthly(date(2026, 1, 1), date(2026, 3, 1), client=client)
+    assert months == {date(2026, 1, 1): Decimal("0.16"), date(2026, 2, 1): Decimal("1.31")}
+    assert again == months
+    assert [r.method for r in requests] == ["POST", "GET"]
+
+
+@pytest.mark.asyncio
+async def test_ipca_with_every_source_down_raises(monkeypatch):
+    from app.providers import benchmark
+
+    monkeypatch.setattr(benchmark, "_ipca_cache", benchmark._BoundedTTLCache(ttl_seconds=60))
+    async with httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(503))) as client:
+        with pytest.raises(benchmark.BenchmarkProviderError):
+            await benchmark.ipca_monthly(date(2026, 1, 1), date(2026, 2, 1), client=client)
