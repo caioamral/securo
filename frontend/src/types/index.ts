@@ -4284,6 +4284,41 @@ export interface CommitmentAsset {
   uncovered: string | null
 }
 
+export interface IlliquidIndexComparison {
+  value: string
+  return_total: number | null
+  return_annual: number | null
+}
+
+export interface IlliquidReturn {
+  asset_id: string
+  name: string
+  asset_class: string
+  valuation_method: string
+  currency: string
+  status: 'unrealized' | 'partial' | 'realized'
+  start_date: string | null
+  end_date: string
+  paid_in: string
+  received: string
+  value: string
+  result: string
+  return_total: number | null
+  return_annual: number | null
+  valued_on: string | null
+  committed_amount: string | null
+  payouts: number
+  cdi: IlliquidIndexComparison | null
+  ipca: IlliquidIndexComparison | null
+}
+
+export interface IlliquidReturns {
+  currency: string
+  cdi_available: boolean
+  ipca_available: boolean
+  items: IlliquidReturn[]
+}
+
 export interface InvestmentCommitments {
   currency: string
   months: number

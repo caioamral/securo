@@ -2927,7 +2927,33 @@
         "offBadge": "Hors plan",
         "factsOnly": "Écart à votre propre plan, pas une recommandation."
       },
-      "incomesIncluded": "Le rendement compte les revenus versés comme gain : {{total}} sur la période."
+      "incomesIncluded": "Le rendement compte les revenus versés comme gain : {{total}} sur la période.",
+      "illiquid": {
+        "title": "Rendement des actifs illiquides",
+        "hint": "Ce qu'a rapporté l'argent mis dans chaque bien, contrat ou fonds, sur la durée de détention.",
+        "none": "Aucun bien, actif en cours de paiement ni fonds valorisé à ce qui a été versé.",
+        "status": {
+          "unrealized": "Non réalisé",
+          "partial": "Partiellement perçu",
+          "realized": "Réalisé"
+        },
+        "since": "depuis le {{date}}",
+        "paidIn": "Versé",
+        "received": "Perçu",
+        "value": "Vaut aujourd'hui",
+        "soldFor": "Vendu pour",
+        "result": "Résultat",
+        "perYear": "Rendement annuel",
+        "sameMoney": "Même argent dans le {{index}}",
+        "wouldBe": "vaudrait {{amount}} aujourd'hui",
+        "wouldHaveBeen": "aurait valu {{amount}}",
+        "gap": "Face au {{index}} :",
+        "valuedAtPaid": "Valorisé à ce qui a été versé : son rendement reste à 0 % jusqu'au retour de l'argent (vente, attribution, distribution).",
+        "valuedOn": "Valeur de l'estimation du {{date}}.",
+        "loanApart": "Rendement du bien lui-même : son crédit n'est pas compté.",
+        "indexUnavailable": "Le {{index}} n'a pas pu être lu, pas de comparaison.",
+        "howItCompares": "Chaque versement achète l'indice le jour où il a été fait, et ce qui est revenu en sort le jour même : chaque montant compte pour la durée où il a été investi."
+      }
     },
     "incomes": {
       "title": "Revenus versés",

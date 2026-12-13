@@ -135,6 +135,7 @@ import type {
   PortfolioPerformance,
   PortfolioAllocation,
   PortfolioMonthlyReturns,
+  IlliquidReturns,
   InvestmentCommitments,
   AssetIncomes,
   AllocationTargets,
@@ -2098,6 +2099,10 @@ export const assets = {
   },
   incomes: async (params: { start_date?: string; end_date?: string; asset_id?: string } = {}): Promise<AssetIncomes> => {
     const { data } = await api.get<AssetIncomes>('/assets/incomes', { params })
+    return data
+  },
+  analysisIlliquidReturns: async (): Promise<IlliquidReturns> => {
+    const { data } = await api.get<IlliquidReturns>('/assets/analysis/illiquid-returns')
     return data
   },
   analysisCommitments: async (months: 12 | 24 | 36 | 60): Promise<InvestmentCommitments> => {

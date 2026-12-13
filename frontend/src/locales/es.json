@@ -2927,7 +2927,33 @@
         "offBadge": "Fuera del plan",
         "factsOnly": "Distancia de tu propio plan, no una recomendación."
       },
-      "incomesIncluded": "La rentabilidad cuenta los pagos como ganancia: {{total}} en el periodo."
+      "incomesIncluded": "La rentabilidad cuenta los pagos como ganancia: {{total}} en el periodo.",
+      "illiquid": {
+        "title": "Rentabilidad de los ilíquidos",
+        "hint": "Lo que rindió el dinero puesto en cada inmueble, contrato o fondo durante el tiempo que lo tuviste.",
+        "none": "Ningún inmueble, activo en pago ni fondo valorado por lo pagado.",
+        "status": {
+          "unrealized": "No realizado",
+          "partial": "Parcialmente cobrado",
+          "realized": "Realizado"
+        },
+        "since": "desde {{date}}",
+        "paidIn": "Pagado",
+        "received": "Cobrado",
+        "value": "Vale hoy",
+        "soldFor": "Vendido por",
+        "result": "Resultado",
+        "perYear": "Rentabilidad anual",
+        "sameMoney": "Mismo dinero en el {{index}}",
+        "wouldBe": "valdría {{amount}} hoy",
+        "wouldHaveBeen": "habría valido {{amount}}",
+        "gap": "Frente al {{index}}:",
+        "valuedAtPaid": "Valorado por lo pagado: su rentabilidad queda en 0% hasta que vuelva dinero (venta, adjudicación, distribución).",
+        "valuedOn": "Valor de la tasación del {{date}}.",
+        "loanApart": "Rentabilidad del inmueble en sí: la hipoteca no cuenta.",
+        "indexUnavailable": "No se pudo leer el {{index}}, así que no hay comparación.",
+        "howItCompares": "Cada pago compra el índice el día en que se hizo y lo que volvió sale de él en su día, así cada importe cuenta por el tiempo que estuvo invertido."
+      }
     },
     "incomes": {
       "title": "Pagos recibidos",

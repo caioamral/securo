@@ -76,11 +76,13 @@ from app.services import (
     asset_transaction_service,
     connection_service,
     custom_benchmark_service,
+    illiquid_return_service,
     investment_commitment_service,
     portfolio_analysis_service,
     portfolio_invested_service,
     portfolio_performance_service,
 )
+from app.schemas.illiquid_returns import IlliquidReturnsRead
 from app.schemas.portfolio_analysis import (
     AllocationTargetsRead,
     AllocationTargetsWrite,
@@ -402,6 +404,18 @@ async def portfolio_monthly_returns(
         )
     return await portfolio_analysis_service.build_monthly_returns(
         session, ctx.workspace.id, ctx.user_id, ctx.workspace.default_currency, months
+    )
+
+
+@router.get("/analysis/illiquid-returns", response_model=IlliquidReturnsRead)
+async def illiquid_returns(
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+) -> IlliquidReturnsRead:
+    """Each illiquid asset's return over the time it was held, against the
+    CDI and the IPCA bought with the same money (ADR 0143)."""
+    return await illiquid_return_service.build_illiquid_returns(
+        session, ctx.workspace.id, ctx.workspace.default_currency
     )
 
 

@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
     analysisAllocation: vi.fn(),
     analysisMonthlyReturns: vi.fn(),
     analysisCommitments: vi.fn(),
+    analysisIlliquidReturns: vi.fn().mockResolvedValue({ currency: 'BRL', cdi_available: false, ipca_available: false, items: [] }),
     analysisTargets: vi.fn(),
     setAnalysisTargets: vi.fn(),
     incomes: vi.fn(),

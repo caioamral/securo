@@ -24,7 +24,9 @@ def _ctx(test_user, test_workspace) -> CallContext:
 
 
 async def test_registered_as_assets_reads():
-    for name in ("get_portfolio_allocation", "get_portfolio_monthly_returns", "get_investment_commitments"):
+    for name in (
+        "get_portfolio_allocation", "get_portfolio_monthly_returns", "get_investment_commitments", "get_illiquid_returns",
+    ):
         assert not REGISTRY[name].is_proposal
         assert TOOL_MODULES[name] == ModuleId.ASSETS
 
@@ -108,3 +110,25 @@ async def test_commitments_lists_only_months_with_a_payment(session, test_user, 
     assert float(result["total_in_horizon"]) == 800.0
     refused = await handler(session=session, ctx=_ctx(test_user, test_workspace), months=7)
     assert "error" in refused
+
+
+async def test_illiquid_returns_match_the_service(session, test_user, test_workspace):
+    """Each illiquid asset's own return (ADR 0143), the indices left out offline."""
+    asset = Asset(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Geminado",
+        type="real_estate", currency=test_workspace.default_currency, valuation_method="manual", position=0,
+        purchase_date=date(2024, 1, 1), purchase_price=Decimal("100000"),
+    )
+    asset.values = [
+        AssetValue(asset_id=asset.id, workspace_id=test_workspace.id, amount=Decimal("121000"),
+                   date=date(2025, 6, 1), source="manual")
+    ]
+    session.add(asset)
+    await session.commit()
+    result = await REGISTRY["get_illiquid_returns"].handler(session=session, ctx=_ctx(test_user, test_workspace))
+    (item,) = result["items"]
+    assert item["name"] == "Geminado"
+    assert item["status"] == "unrealized"
+    assert float(item["paid_in"]) == 100000.0 and float(item["value"]) == 121000.0
+    assert item["valued_on"] == "2025-06-01"
+    assert item["return_annual"] > 0

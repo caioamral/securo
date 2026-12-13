@@ -1,7 +1,7 @@
 """Read tools for the portfolio's Analysis tab (ADR 0133, ADR 0134): what it is
 made of, how it did month by month against the CDI, what the assets being
-paid off ask for against the liquid reserve, and what the holdings paid out
-(ADR 0139). Each calls the service its
+paid off ask for against the liquid reserve, what the holdings paid out
+(ADR 0139), and each illiquid asset's own return (ADR 0143). Each calls the service its
 route calls, so the assistant sees what the screen shows."""
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from app.models.workspace import Workspace
 from app.services import (
     allocation_target_service,
     asset_income_service,
+    illiquid_return_service,
     investment_commitment_service,
     portfolio_analysis_service,
 )
@@ -141,6 +142,34 @@ async def get_investment_commitments(
     )
     result["items"] = [item for item in result["items"] if float(item["amount"]) != 0]
     return result
+
+
+@tool(
+    name="get_illiquid_returns",
+    description=(
+        "The Assets > Analysis tab, Illiquid assets' return (ADR 0143): for each property, asset being paid "
+        "off (off-plan property, consortium quota) and holding valued at what was paid into it (a fund paid "
+        "by capital calls), the return of the money over the time it was held. `paid_in` is everything put "
+        "in (the price paid before any linked payment, then each linked payment), `received` what came back "
+        "before the end (linked credits, payouts), `value` what it is worth today (`valued_on`: the date of "
+        "the last appraisal typed; null when it is valued at what was paid, which makes its own return 0 "
+        "until something comes back) or what it was sold for, `result` = value + received - paid_in, and "
+        "`return_annual` the money-weighted return a year. `status`: unrealized (nothing came back), partial "
+        "(part came back, still held), realized (sold). `cdi` and `ipca` are the index bought with the same "
+        "money on the same days and sold for what came back: `value` is what that would be worth at the end, "
+        "next to the asset's `value`, with its own `return_annual`; null when the index could not be read or "
+        "the asset is not in BRL. A property's return is the property's, its loan not counted. Vehicles and "
+        "pension plans are not here. Facts, not advice."
+    ),
+    parameters={"type": "object", "properties": {}, "additionalProperties": False},
+    tags=["read", "assets"],
+)
+async def get_illiquid_returns(*, session: AsyncSession, ctx: CallContext) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    user = await session.get(User, ctx.user_id)
+    workspace = await session.get(Workspace, ws_id)
+    currency = (user.primary_currency if user else None) or (workspace.default_currency if workspace else "BRL")
+    return jsonable_encoder(await illiquid_return_service.build_illiquid_returns(session, ws_id, currency))
 
 
 @tool(

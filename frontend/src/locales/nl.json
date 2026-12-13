@@ -2920,7 +2920,33 @@
         "offBadge": "Buiten plan",
         "factsOnly": "Afstand tot je eigen plan, geen advies."
       },
-      "incomesIncluded": "Het rendement telt de uitkeringen als winst: {{total}} in de periode."
+      "incomesIncluded": "Het rendement telt de uitkeringen als winst: {{total}} in de periode.",
+      "illiquid": {
+        "title": "Rendement van illiquide bezittingen",
+        "hint": "Wat het geld in elk pand, contract of fonds opbracht over de tijd dat u het had.",
+        "none": "Geen pand, bezit in afbetaling of fonds gewaardeerd op wat is ingelegd.",
+        "status": {
+          "unrealized": "Niet gerealiseerd",
+          "partial": "Deels terugontvangen",
+          "realized": "Gerealiseerd"
+        },
+        "since": "sinds {{date}}",
+        "paidIn": "Ingelegd",
+        "received": "Ontvangen",
+        "value": "Nu waard",
+        "soldFor": "Verkocht voor",
+        "result": "Resultaat",
+        "perYear": "Rendement per jaar",
+        "sameMoney": "Hetzelfde geld in de {{index}}",
+        "wouldBe": "zou nu {{amount}} zijn",
+        "wouldHaveBeen": "zou {{amount}} zijn geweest",
+        "gap": "Tegenover de {{index}}:",
+        "valuedAtPaid": "Gewaardeerd op wat is ingelegd: het rendement blijft 0% tot er geld terugkomt (verkoop, toewijzing, uitkering).",
+        "valuedOn": "Waarde uit de taxatie van {{date}}.",
+        "loanApart": "Rendement van het pand zelf: de hypotheek telt niet mee.",
+        "indexUnavailable": "De {{index}} kon niet worden gelezen, dus geen vergelijking.",
+        "howItCompares": "Elke betaling koopt de index op de dag zelf, en wat terugkwam gaat er op die dag uit: zo telt elk bedrag voor de tijd dat het belegd was."
+      }
     },
     "incomes": {
       "title": "Uitkeringen",

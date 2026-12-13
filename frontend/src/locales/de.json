@@ -2919,7 +2919,33 @@
         "offBadge": "Außerhalb des Plans",
         "factsOnly": "Abstand zu deinem eigenen Plan, keine Empfehlung."
       },
-      "incomesIncluded": "Die Rendite zählt die Ausschüttungen als Gewinn: {{total}} im Zeitraum."
+      "incomesIncluded": "Die Rendite zählt die Ausschüttungen als Gewinn: {{total}} im Zeitraum.",
+      "illiquid": {
+        "title": "Rendite der illiquiden Anlagen",
+        "hint": "Was das in jede Immobilie, jeden Vertrag oder Fonds gesteckte Geld über die Haltedauer erbracht hat.",
+        "none": "Keine Immobilie, keine Anlage in Abzahlung und kein Fonds, der zum Eingezahlten bewertet wird.",
+        "status": {
+          "unrealized": "Nicht realisiert",
+          "partial": "Teilweise zurückerhalten",
+          "realized": "Realisiert"
+        },
+        "since": "seit {{date}}",
+        "paidIn": "Eingezahlt",
+        "received": "Erhalten",
+        "value": "Heute wert",
+        "soldFor": "Verkauft für",
+        "result": "Ergebnis",
+        "perYear": "Rendite pro Jahr",
+        "sameMoney": "Dasselbe Geld im {{index}}",
+        "wouldBe": "wäre heute {{amount}}",
+        "wouldHaveBeen": "wäre {{amount}} gewesen",
+        "gap": "Gegenüber dem {{index}}:",
+        "valuedAtPaid": "Zum Eingezahlten bewertet: Die Rendite bleibt bei 0 %, bis Geld zurückfließt (Verkauf, Zuteilung, Ausschüttung).",
+        "valuedOn": "Wert aus der Bewertung vom {{date}}.",
+        "loanApart": "Rendite der Immobilie selbst: Der Kredit wird nicht berücksichtigt.",
+        "indexUnavailable": "Der {{index}} konnte nicht gelesen werden, daher kein Vergleich.",
+        "howItCompares": "Jede Zahlung kauft den Index am Tag der Zahlung, und was zurückkam, wird am selben Tag entnommen: So zählt jeder Betrag für die Zeit, in der er angelegt war."
+      }
     },
     "incomes": {
       "title": "Ausschüttungen",
