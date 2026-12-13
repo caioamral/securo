@@ -3022,8 +3022,8 @@
         "illiquid": "Nelikvidní"
       },
       "commitments": {
-        "title": "Závazky",
-        "hint": "Kolik si měsíc po měsíci žádají splátky splácených aktiv, ve srovnání s penězi, které můžete použít dnes.",
+        "title": "Plánované vklady vs. rezerva",
+        "hint": "Kolik si měsíc po měsíci žádají splátky splácených aktiv, ve srovnání s penězi, které můžete použít dnes. Dlužný zůstatek těchto smluv je na stránce Dluhy.",
         "none": "Žádné aktivum nemá propojenou opakovanou transakci. Propojte splátky nemovitosti ve výstavbě nebo konsorcia s aktivem a uvidíte je zde.",
         "inRange": "Příštích {{months}} měsíců",
         "reserve": "Likvidní rezerva",

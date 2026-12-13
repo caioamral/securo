@@ -2877,8 +2877,8 @@
         "illiquid": "Illiquide"
       },
       "commitments": {
-        "title": "Engagements",
-        "hint": "Ce que demandent les échéances des actifs en cours de paiement, mois par mois, face à l'argent disponible aujourd'hui.",
+        "title": "Versements programmés vs réserve",
+        "hint": "Ce que demandent les échéances des actifs en cours de paiement, mois par mois, face à l'argent disponible aujourd'hui. Le solde restant dû sur ces contrats est sur la page Dettes.",
         "none": "Aucun actif n'a de transaction récurrente liée. Liez les échéances d'un bien sur plan ou d'un consortium à son actif pour les voir ici.",
         "inRange": "{{months}} prochains mois",
         "reserve": "Réserve liquide",

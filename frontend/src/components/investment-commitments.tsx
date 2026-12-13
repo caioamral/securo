@@ -5,6 +5,8 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { ScrollableChart } from '@/components/scrollable-chart'
+import { axisMonthLabel } from '@/lib/date-utils'
 
 import { assets } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
@@ -15,6 +17,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Segmented } from '@/components/segmented'
 
 const COMMITTED_COLOR = '#0EA5E9'
+const AXIS_WIDTH = 64
+const MARGIN = { top: 16, right: 0, bottom: 0, left: 0 }
 
 type Range = 12 | 24 | 36 | 60
 
@@ -40,8 +44,16 @@ export function InvestmentCommitmentsCard() {
   const money = (value: string | number | null | undefined) =>
     value == null ? '—' : mask(formatCurrency(Number(value), currency, locale))
   const reserve = data ? Number(data.reserve.total) : 0
+  const yAxis = {
+    tick: { fontSize: 11, fill: 'var(--muted-foreground)' },
+    tickLine: false,
+    axisLine: false,
+    width: AXIS_WIDTH,
+    tickFormatter: (value: number) => mask(value.toLocaleString(locale, { notation: 'compact', maximumFractionDigits: 1 })),
+  }
   const chartData = (data?.items ?? []).map(item => ({
     month: monthLabel(item.month, locale),
+    axis: axisMonthLabel(item.month, locale),
     amount: Number(item.amount),
     cumulative: Number(item.cumulative),
   }))
@@ -94,20 +106,29 @@ export function InvestmentCommitmentsCard() {
               </dd>
             </div>
           </dl>
-          <div className="h-56" aria-hidden="true">
+          <ScrollableChart
+            points={chartData.length}
+            axisWidth={AXIS_WIDTH}
+            start="start"
+            axis={
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={MARGIN}>
+                  <XAxis dataKey="axis" tick={{ fontSize: 11, fill: 'transparent' }} tickLine={false} axisLine={false} />
+                  <YAxis {...yAxis} />
+                  <ReferenceLine y={reserve} ifOverflow="extendDomain" stroke="transparent" />
+                  <Area dataKey="cumulative" stroke="none" fill="none" isAnimationActive={false} />
+                </AreaChart>
+              </ResponsiveContainer>
+            }
+          >
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 16, right: 8, bottom: 0, left: 0 }}>
+              <AreaChart data={chartData} margin={{ ...MARGIN, right: 16 }}>
                 <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} tickLine={false} axisLine={false} minTickGap={16} />
-                <YAxis
-                  tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-                  tickLine={false}
-                  axisLine={false}
-                  width={64}
-                  tickFormatter={(value: number) => mask(value.toLocaleString(locale, { notation: 'compact', maximumFractionDigits: 1 }))}
-                />
+                <XAxis dataKey="axis" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} tickLine={false} axisLine={false} minTickGap={16} />
+                <YAxis {...yAxis} hide />
                 <Tooltip
                   cursor={{ stroke: 'var(--muted-foreground)', strokeDasharray: '3 3' }}
+                  labelFormatter={(label, payload) => payload?.[0]?.payload?.month ?? label}
                   formatter={(value, name) => [money(typeof value === 'number' ? value : null), name]}
                   contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }}
                 />
@@ -130,7 +151,7 @@ export function InvestmentCommitmentsCard() {
                 <Area type="monotone" dataKey="amount" name={t('assets.analysis.commitments.month')} stroke="none" fill="none" activeDot={false} />
               </AreaChart>
             </ResponsiveContainer>
-          </div>
+          </ScrollableChart>
           <p className="text-xs text-muted-foreground">
             {t('assets.analysis.commitments.noIncome')}{' '}
             {hasModule('reports') && (

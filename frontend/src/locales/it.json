@@ -2877,8 +2877,8 @@
         "illiquid": "Illiquido"
       },
       "commitments": {
-        "title": "Impegni",
-        "hint": "Quanto chiedono le rate dei beni in pagamento, mese per mese, rispetto al denaro disponibile oggi.",
+        "title": "Versamenti programmati vs riserva",
+        "hint": "Quanto chiedono le rate dei beni in pagamento, mese per mese, rispetto al denaro disponibile oggi. Il saldo ancora dovuto su questi contratti è nella pagina Debiti.",
         "none": "Nessun bene ha una transazione ricorrente collegata. Collega le rate di un immobile in costruzione o di un consorzio al bene per vederle qui.",
         "inRange": "Prossimi {{months}} mesi",
         "reserve": "Riserva liquida",

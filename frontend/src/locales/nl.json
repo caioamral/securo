@@ -2870,8 +2870,8 @@
         "illiquid": "Illiquide"
       },
       "commitments": {
-        "title": "Verplichtingen",
-        "hint": "Wat de termijnen van bezittingen in afbetaling per maand vragen, tegenover het geld dat je vandaag kunt gebruiken.",
+        "title": "Geplande stortingen vs. reserve",
+        "hint": "Wat de termijnen van bezittingen in afbetaling per maand vragen, tegenover het geld dat je vandaag kunt gebruiken. Het openstaande saldo van deze contracten staat op de pagina Schulden.",
         "none": "Geen bezitting heeft een gekoppelde terugkerende transactie. Koppel de termijnen van een woning in aanbouw of een consortium aan de bezitting om ze hier te zien.",
         "inRange": "Komende {{months}} maanden",
         "reserve": "Liquide reserve",

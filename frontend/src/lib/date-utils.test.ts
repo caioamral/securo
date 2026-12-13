@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { dateTickFormatter, localDateString, todayInTimezone, weekdayShortLabels } from './date-utils'
+import { axisMonthLabel, dateTickFormatter, localDateString, todayInTimezone, weekdayShortLabels } from './date-utils'
 
 describe('todayInTimezone', () => {
   // 01:00 UTC on May 19 is still May 18 in Sao Paulo and already May 19 in Tokyo.
@@ -68,5 +68,13 @@ describe('dateTickFormatter', () => {
   it('keeps the year on day labels when the points cross one', () => {
     const dates = ['2025-12-30', '2026-01-02', '2026-01-05']
     expect(dates.map(dateTickFormatter(dates, 'en-US'))).toEqual(['Dec 30, 25', 'Jan 2, 26', 'Jan 5, 26'])
+  })
+})
+
+describe('axisMonthLabel', () => {
+  it('writes a month short enough for a chart axis', () => {
+    expect(axisMonthLabel('2026-12-01', 'pt-BR')).toBe('dez/26')
+    expect(axisMonthLabel('2026-12-01', 'en-US')).toBe('Dec/26')
+    expect(axisMonthLabel('2027-01-01', 'pt-BR')).toBe('jan/27')
   })
 })

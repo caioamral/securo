@@ -57,3 +57,12 @@ export function weekdayShortLabels(locale: string) {
     return date.toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' })
   })
 }
+
+// A month for a chart's axis, "dez/26" or "Dec/26": short enough that the last
+// month is not cut at the chart's right edge. Tooltips and tables keep the
+// locale's own form.
+export function axisMonthLabel(iso: string, locale: string): string {
+  const date = new Date(`${iso.slice(0, 10)}T00:00:00`)
+  const month = date.toLocaleDateString(locale, { month: 'short' }).replace(/\.$/, '')
+  return `${month}/${String(date.getFullYear() % 100).padStart(2, '0')}`
+}

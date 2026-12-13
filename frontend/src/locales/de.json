@@ -2869,8 +2869,8 @@
         "illiquid": "Illiquide"
       },
       "commitments": {
-        "title": "Verpflichtungen",
-        "hint": "Was die Raten der Vermögenswerte in Abzahlung Monat für Monat verlangen, verglichen mit dem Geld, das heute verfügbar ist.",
+        "title": "Geplante Einzahlungen vs. Reserve",
+        "hint": "Was die Raten der Vermögenswerte in Abzahlung Monat für Monat verlangen, verglichen mit dem Geld, das heute verfügbar ist. Der offene Betrag dieser Verträge steht auf der Seite Schulden.",
         "none": "Kein Vermögenswert hat eine verknüpfte wiederkehrende Buchung. Verknüpfe die Raten einer Immobilie im Bau oder eines Konsortiums mit dem Vermögenswert, um sie hier zu sehen.",
         "inRange": "Nächste {{months}} Monate",
         "reserve": "Liquide Reserve",

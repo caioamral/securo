@@ -2868,8 +2868,8 @@
         "illiquid": "Nem likvid"
       },
       "commitments": {
-        "title": "Kötelezettségek",
-        "hint": "Mennyit kérnek havonta a törlesztés alatt álló eszközök részletei, összevetve a ma felhasználható pénzzel.",
+        "title": "Ütemezett befizetések vs. tartalék",
+        "hint": "Mennyit kérnek havonta a törlesztés alatt álló eszközök részletei, összevetve a ma felhasználható pénzzel. Ezeknek a szerződéseknek a fennálló egyenlege az Adósságok oldalon van.",
         "none": "Egyik eszközhöz sincs kapcsolt ismétlődő tranzakció. Kapcsold egy épülő ingatlan vagy egy konzorcium részleteit az eszközhöz, hogy itt lásd őket.",
         "inRange": "Következő {{months}} hónap",
         "reserve": "Likvid tartalék",

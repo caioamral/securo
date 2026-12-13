@@ -6,10 +6,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { assets } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
+import { axisMonthLabel } from '@/lib/date-utils'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -17,11 +18,14 @@ import { Segmented } from '@/components/segmented'
 import { InvestmentCommitmentsCard } from '@/components/investment-commitments'
 import { AllocationTargetsCard } from '@/components/allocation-targets'
 import { AssetIncomesCard } from '@/components/asset-incomes'
+import { ScrollableChart } from '@/components/scrollable-chart'
 import type { AllocationSlice, AllocationView, MonthlyReturn } from '@/types'
 
 // The performance screen's own colors: the portfolio green, the first index indigo.
 const PORTFOLIO_COLOR = '#10B981'
 const CDI_COLOR = '#6366F1'
+const RETURNS_AXIS_WIDTH = 44
+const RETURNS_MARGIN = { top: 4, right: 0, bottom: 0, left: 0 }
 
 type Scope = 'portfolio' | 'wealth'
 
@@ -144,10 +148,18 @@ function MonthlyReturnsCard() {
   const measured = (data?.items ?? []).filter(item => item.portfolio != null)
   const chartData = measured.map((item: MonthlyReturn) => ({
     month: monthLabel(item.month, locale),
+    axis: axisMonthLabel(item.month, locale),
     portfolio: item.portfolio,
     cdi: item.cdi,
   }))
   const portfolioName = t('assets.analysis.portfolio')
+  const returnsYAxis = {
+    tick: { fontSize: 11, fill: 'var(--muted-foreground)' },
+    tickLine: false,
+    axisLine: false,
+    width: RETURNS_AXIS_WIDTH,
+    tickFormatter: (value: number) => `${value.toLocaleString(locale, { maximumFractionDigits: 1 })}%`,
+  }
   const paid = (value: string) =>
     Number(value) === 0 ? '—' : mask(formatCurrency(Number(value), data?.currency ?? 'BRL', locale))
 
@@ -203,31 +215,57 @@ function MonthlyReturnsCard() {
             </p>
           )}
           {!data.cdi_available && <p className="text-xs text-muted-foreground">{t('assets.analysis.cdiUnavailable')}</p>}
-          <div className="h-56" aria-hidden="true">
+          <ScrollableChart
+            points={chartData.length}
+            axisWidth={RETURNS_AXIS_WIDTH}
+            axis={
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} margin={RETURNS_MARGIN}>
+                  <XAxis dataKey="axis" tick={{ fontSize: 11, fill: 'transparent' }} tickLine={false} axisLine={false} />
+                  <YAxis {...returnsYAxis} />
+                  <Bar dataKey="portfolio" fill="transparent" isAnimationActive={false} />
+                  {data.cdi_available && <Bar dataKey="cdi" fill="transparent" isAnimationActive={false} />}
+                </BarChart>
+              </ResponsiveContainer>
+            }
+          >
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} barGap={2} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+              <BarChart data={chartData} barGap={2} margin={{ ...RETURNS_MARGIN, right: 16 }}>
                 <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} tickLine={false} axisLine={false} />
-                <YAxis
+                <XAxis
+                  dataKey="axis"
                   tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
                   tickLine={false}
                   axisLine={false}
-                  width={44}
-                  tickFormatter={(value: number) => `${value.toLocaleString(locale, { maximumFractionDigits: 1 })}%`}
+                  interval="preserveStartEnd"
+                  minTickGap={8}
                 />
+                <YAxis {...returnsYAxis} hide />
                 <Tooltip
                   cursor={{ fill: 'var(--muted)', opacity: 0.4 }}
+                  labelFormatter={(_label, payload) => payload?.[0]?.payload?.month ?? _label}
                   formatter={(value) => pct(typeof value === 'number' ? value : null, locale)}
                   contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }}
                 />
-                <Legend wrapperStyle={{ fontSize: 12 }} itemSorter={null} />
                 <Bar dataKey="portfolio" name={portfolioName} fill={PORTFOLIO_COLOR} radius={[4, 4, 0, 0]} maxBarSize={18} />
                 {data.cdi_available && (
                   <Bar dataKey="cdi" name="CDI" fill={CDI_COLOR} radius={[4, 4, 0, 0]} maxBarSize={18} />
                 )}
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </ScrollableChart>
+          <ul className="flex flex-wrap justify-center gap-4 text-xs text-muted-foreground" aria-hidden="true">
+            <li className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-sm" style={{ background: PORTFOLIO_COLOR }} />
+              {portfolioName}
+            </li>
+            {data.cdi_available && (
+              <li className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-sm" style={{ background: CDI_COLOR }} />
+                CDI
+              </li>
+            )}
+          </ul>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -242,16 +280,16 @@ function MonthlyReturnsCard() {
               <tbody>
                 {[...measured].reverse().map(item => (
                   <tr key={item.month} className="border-b border-border/60 last:border-0">
-                    <td className="py-1.5 text-foreground">
+                    <td className="whitespace-nowrap py-1.5 pr-3 text-foreground">
                       {monthLabel(item.month, locale)}
                       {item.partial && <span className="ml-1 text-xs text-muted-foreground">({t('assets.analysis.partial')})</span>}
                     </td>
-                    <td className="py-1.5 text-right tabular-nums text-foreground">{pct(item.portfolio, locale)}</td>
-                    <td className="py-1.5 text-right tabular-nums text-muted-foreground">{pct(item.cdi, locale)}</td>
-                    <td className={`py-1.5 text-right tabular-nums ${item.excess == null ? 'text-muted-foreground' : item.excess >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-foreground">{pct(item.portfolio, locale)}</td>
+                    <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground">{pct(item.cdi, locale)}</td>
+                    <td className={`whitespace-nowrap py-1.5 pl-3 text-right tabular-nums ${item.excess == null ? 'text-muted-foreground' : item.excess >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
                       {item.excess == null ? '—' : `${pct(item.excess, locale, true).replace('%', '')} p.p.`}
                     </td>
-                    <td className="py-1.5 text-right tabular-nums text-muted-foreground">{paid(item.incomes)}</td>
+                    <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground">{paid(item.incomes)}</td>
                   </tr>
                 ))}
               </tbody>

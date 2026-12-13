@@ -2979,8 +2979,8 @@
         "illiquid": "Niepłynne"
       },
       "commitments": {
-        "title": "Zobowiązania",
-        "hint": "Ile miesiąc po miesiącu wymagają raty spłacanych aktywów, w porównaniu z pieniędzmi dostępnymi dziś.",
+        "title": "Zaplanowane wpłaty a rezerwa",
+        "hint": "Ile miesiąc po miesiącu wymagają raty spłacanych aktywów, w porównaniu z pieniędzmi dostępnymi dziś. Saldo do spłaty tych umów jest na stronie Długi.",
         "none": "Żadne aktywo nie ma powiązanej transakcji cyklicznej. Powiąż raty nieruchomości w budowie lub konsorcjum z aktywem, aby zobaczyć je tutaj.",
         "inRange": "Następne {{months}} miesięcy",
         "reserve": "Rezerwa płynna",

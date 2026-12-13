@@ -2876,8 +2876,8 @@
         "illiquid": "Ilíquido"
       },
       "commitments": {
-        "title": "Compromissos",
-        "hint": "O que as prestações dos ativos em pagamento pedem, mês a mês, face ao dinheiro que pode usar hoje.",
+        "title": "Entregas programadas × reserva",
+        "hint": "O que as prestações dos ativos em pagamento pedem, mês a mês, face ao dinheiro que pode usar hoje. O saldo em dívida destes contratos está na página Dívidas.",
         "none": "Nenhum ativo tem uma recorrente associada. Associe as prestações de um imóvel em planta ou de um consórcio ao ativo para as ver aqui.",
         "inRange": "Próximos {{months}} meses",
         "reserve": "Reserva líquida",

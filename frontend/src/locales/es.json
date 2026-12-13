@@ -2877,8 +2877,8 @@
         "illiquid": "Ilíquido"
       },
       "commitments": {
-        "title": "Compromisos",
-        "hint": "Lo que piden las cuotas de los activos en pago, mes a mes, frente al dinero que puedes usar hoy.",
+        "title": "Aportes programados vs. reserva",
+        "hint": "Lo que piden las cuotas de los activos en pago, mes a mes, frente al dinero que puedes usar hoy. El saldo pendiente de estos contratos está en la página Deudas.",
         "none": "Ningún activo tiene una transacción recurrente vinculada. Vincula las cuotas de un inmueble en construcción o de un consorcio a su activo para verlas aquí.",
         "inRange": "Próximos {{months}} meses",
         "reserve": "Reserva líquida",

@@ -2868,8 +2868,8 @@
         "illiquid": "Illiquid"
       },
       "commitments": {
-        "title": "Commitments",
-        "hint": "What the installments of assets being paid off ask for, month by month, against the money you can use today.",
+        "title": "Scheduled contributions vs. reserve",
+        "hint": "What the installments of assets being paid off ask for, month by month, against the money you can use today. The balance owed on these contracts is on the Debts page.",
         "none": "No asset has a recurring transaction linked to it. Link the installments of a property bought off-plan or a consortium to its asset to see them here.",
         "inRange": "Next {{months}} months",
         "reserve": "Liquid reserve",
