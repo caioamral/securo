@@ -134,3 +134,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0118](0118-the-month-close-plans-each-side-of-a-category.md) | The month close plans each side of a category with money in and out apart |
 | [0119](0119-spending-type-is-a-category-flexibility-scale.md) | A category's spending type is one scale of flexibility |
 | [0120](0120-access-tokens-read-every-screen-that-is-not-administration.md) | Access tokens read every screen that is not administration |
+| [0121](0121-access-tokens-write-the-screens-that-keep-what-the-person-typed.md) | Access tokens write the screens that keep what the person typed |
