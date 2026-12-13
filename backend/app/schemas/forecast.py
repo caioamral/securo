@@ -346,6 +346,11 @@ class CashPlanMonth(BaseModel):
     # In the month already started, what came in and went out up to today.
     done_inflow: Decimal = Decimal("0")
     done_outflow: Decimal = Decimal("0")
+    # Of done_outflow: what was spending (bills paid, categories that spend)
+    # and what was committed to an asset (a consortium, a property). Money
+    # moved to investments or between one's own accounts is neither.
+    done_spending: Decimal = Decimal("0")
+    done_committed: Decimal = Decimal("0")
     done_lines: list[CashPlanDoneLine] = []
     # The money the month starts from (today's in the month under way, the
     # end of the month before after it) and its sheet: start + in − out is
@@ -405,6 +410,20 @@ class BudgetReportLine(BaseModel):
     # Money invested or back from investments: a transfer-like category with
     # separate directions, shown apart from income and spending (ADR 0107).
     investment: bool = False
+    # How flexible the category's spending is (ADR 0119); only on spending lines.
+    spending_type: Optional[str] = None
+
+
+class BudgetTypeSubtotal(BaseModel):
+    """The month's spending lines of one spending type (ADR 0123):
+    what their budgets planned, what was done in the budgeted ones, and what
+    was spent in the ones with no budget. ``untyped`` gathers the categories
+    with no type."""
+
+    spending_type: str
+    planned: Decimal = Decimal("0")
+    actual: Decimal = Decimal("0")
+    unbudgeted: Decimal = Decimal("0")
 
 
 class BudgetReportMonth(BaseModel):
@@ -418,6 +437,12 @@ class BudgetReportMonth(BaseModel):
     # Spending in categories with no budget that month.
     unbudgeted_outflow: Decimal = Decimal("0")
     lines: list[BudgetReportLine] = []
+    # The spending lines by spending type, rigid to free, then untyped; they
+    # add up to planned_outflow, actual_outflow and unbudgeted_outflow.
+    by_spending_type: list[BudgetTypeSubtotal] = []
+    # Spending this month with a type of its own (ADR 0124), which the
+    # subtotals above do not read: they follow the category, as the budget.
+    own_spending_types: int = 0
 
 
 class BudgetPaymentMix(BaseModel):

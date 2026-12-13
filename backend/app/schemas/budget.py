@@ -165,6 +165,34 @@ class BudgetSuggestion(BaseModel):
     subscriptions_amount: Decimal = Decimal("0")
     subscriptions_count: int = 0
     has_subscription_history: bool = False
+    # How flexible the category's spending is (ADR 0119), and how much of the
+    # average a tighter suggestion took out of it (ADR 0123); already off
+    # `suggested_amount`.
+    spending_type: Optional[str] = None
+    cut_amount: Decimal = Decimal("0")
+
+
+class BudgetCutCommitment(BaseModel):
+    """A flexible category with charges already scheduled in the month,
+    which only cancelling them would save (ADR 0123)."""
+
+    category_id: uuid.UUID
+    category_name: str
+    spending_type: str
+    amount: Decimal
+
+
+class BudgetCut(BaseModel):
+    """A tighter suggestion (ADR 0123): what was asked to spend less a month,
+    what the flexible categories' averages gave, from which level, and what
+    is still short, with the scheduled charges that could cover it."""
+
+    asked: Decimal
+    reached: Decimal
+    from_cuttable: Decimal = Decimal("0")
+    from_reducible: Decimal = Decimal("0")
+    short: Decimal = Decimal("0")
+    commitments: list[BudgetCutCommitment] = []
 
 
 class BudgetSuggestionResponse(BaseModel):
@@ -172,6 +200,8 @@ class BudgetSuggestionResponse(BaseModel):
     months_requested: int
     months_analyzed: int
     suggestions: list[BudgetSuggestion]
+    # Present when a cut was asked.
+    cut: Optional[BudgetCut] = None
 
 
 class BudgetBatchItem(_WithCardPart):

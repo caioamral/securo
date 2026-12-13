@@ -94,7 +94,7 @@ def free_to_spend_starts_from_cash(reads: dict) -> tuple[bool, str]:
 
 
 def debts_add_up(reads: dict) -> tuple[bool, str]:
-    """The Debts screen's totals are its rows (ADR 0120), and an installment
+    """The Debts screen's totals are its rows (ADR 0126), and an installment
     counted there is never more than what the installment overview has left."""
     body = _body(reads, "forecast.debts")
     if body is None:
@@ -117,6 +117,41 @@ def debts_add_up(reads: dict) -> tuple[bool, str]:
     return not problems, "; ".join(problems) or f"debt {debt}, commitments {commitments}"
 
 
+def spending_types_add_up_to_consumption(reads: dict) -> tuple[bool, str]:
+    body = _body(reads, "forecast.income-consumption")
+    months = [m for m in (body or {}).get("months", []) if m.get("by_spending_type")]
+    if not months:
+        return True, "not on this version"
+    off = [
+        m["month"] for m in months
+        if abs(sum(num(v) for v in m["by_spending_type"].values()) - num(m.get("consumption"))) > CENT
+    ]
+    return not off, f"{len(months)} months add up" if not off else f"months off: {off}"
+
+
+def budget_types_add_up_to_the_month(reads: dict) -> tuple[bool, str]:
+    body = _body(reads, "forecast.budget-report")
+    months = [m for m in (body or {}).get("months", []) if "by_spending_type" in m]
+    if not months:
+        return True, "not on this version"
+    off = []
+    for m in months:
+        for field, total in (("planned", "planned_outflow"), ("actual", "actual_outflow"), ("unbudgeted", "unbudgeted_outflow")):
+            if abs(sum(num(s[field]) for s in m["by_spending_type"]) - num(m[total])) > CENT:
+                off.append(f"{m['month']} {field}")
+    return not off, f"{len(months)} months add up" if not off else f"off: {off}"
+
+
+def cut_adds_up(reads: dict) -> tuple[bool, str]:
+    body = _body(reads, "budgets.suggestions.cut")
+    cut = (body or {}).get("cut")
+    if not cut:
+        return True, "not on this version"
+    taken = sum(num(s.get("cut_amount")) for s in body["suggestions"])
+    ok = abs(taken - num(cut["reached"])) <= CENT and abs(num(cut["reached"]) + num(cut["short"]) - num(cut["asked"])) <= CENT
+    return ok, f"categories gave {taken}, reached {cut['reached']}, short {cut['short']} of {cut['asked']}"
+
+
 CHECKS: list[tuple[str, Callable[[dict], tuple[bool, str]]]] = [
     ("every read answers 200", reads_succeed),
     ("transactions: net = income - expense", summary_net_is_income_minus_expense),
@@ -127,6 +162,9 @@ CHECKS: list[tuple[str, Callable[[dict], tuple[bool, str]]]] = [
     ("spending by category adds up to 100%", category_percentages_sum_to_100),
     ("free to spend starts from the dashboard's cash", free_to_spend_starts_from_cash),
     ("debts: totals are the rows, installments within what is left", debts_add_up),
+    ("income × consumption: spending types add up to the consumption", spending_types_add_up_to_consumption),
+    ("budget vs. actual: spending types add up to the month", budget_types_add_up_to_the_month),
+    ("tighter suggestion: the categories' cuts add up to the cut", cut_adds_up),
 ]
 
 

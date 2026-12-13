@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
 from app.core.config import get_settings
+from app.models.account import Account
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
 from app.schemas.forecast import (
@@ -348,7 +349,25 @@ async def amount_in_currency(
     owner's primary currency, which need not be the workspace's, and is NULL
     when no rate was available. Only stored rates are read: history can hold
     many dates, and a provider call for each would stall the request.
+
+    A row in another currency than its account (a USD purchase on a BRL card)
+    keeps what the account was charged in ``amount_account`` (ADR 0027). When
+    ``currency`` is the account's, that charge is the answer: it is what the
+    bill and the balance hold, and it needs no rate. Without it a foreign
+    purchase on a card left every view that converts here when the instance
+    had no rate for its currency, and the card's bill came out short.
+    ``amount`` (a part of the row) takes its share of that charge.
     """
+    charged = getattr(tx, "amount_account", None)
+    account_id = getattr(tx, "account_id", None)
+    if charged is not None and account_id is not None and tx.currency != currency:
+        account = await session.get(Account, account_id)
+        if account is not None and account.currency == currency:
+            charged = abs(Decimal(str(charged)))
+            native = abs(Decimal(str(tx.amount)))
+            if amount is None or not native:
+                return charged
+            return (charged * abs(amount) / native).quantize(Decimal("0.01"))
     converted, _ = await convert_or_none(
         session,
         abs(Decimal(str(tx.amount))) if amount is None else abs(amount),

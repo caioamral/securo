@@ -163,3 +163,32 @@ async def test_a_category_of_another_workspace_is_not_reached(
     session.expire_all()
     stored = (await session.execute(select(Category).where(Category.id == foreign_id))).scalar_one()
     assert stored.spending_type is None
+
+
+# What counts as saved (ADR 0119): the default Investments category, and a switch per category.
+
+
+def test_only_investments_counts_as_saved_by_default():
+    assert {k for k, d in DEFAULT_CATEGORIES.items() if d.get("counts_as_saved")} == {"investments"}
+    assert DEFAULT_CATEGORIES["investments"]["treat_as_transfer"] is True
+
+
+async def test_new_workspace_investments_counts_as_saved(
+    session: AsyncSession, test_user: User, test_workspace: Workspace
+):
+    cats = await category_service.create_default_categories(
+        session, test_user.id, "pt-BR", workspace_id=test_workspace.id
+    )
+    assert {c.source_key for c in cats if c.counts_as_saved} == {"investments"}
+
+
+async def test_counts_as_saved_through_the_api(client: AsyncClient, auth_headers, test_categories):
+    created = await client.post(
+        "/api/categories",
+        headers=auth_headers,
+        json={"name": "Caixinha", "treat_as_transfer": True, "counts_as_saved": True},
+    )
+    assert created.status_code == 201 and created.json()["counts_as_saved"] is True
+    cat_id = created.json()["id"]
+    response = await client.patch(f"/api/categories/{cat_id}", headers=auth_headers, json={"counts_as_saved": False})
+    assert response.status_code == 200 and response.json()["counts_as_saved"] is False

@@ -25,6 +25,7 @@ from app.schemas.budget import (
     BudgetUpdate,
     BudgetVsActual,
 )
+from app.services.budget_cut_service import apply_cut
 from app.services.budget_recurring_service import budget_recurring
 from app.services.budget_card_subscription_service import budget_card_subscriptions
 from app.services.installment_overview_service import budget_installments
@@ -859,8 +860,13 @@ async def get_budget_suggestions(
     user_id: uuid.UUID,
     month: Optional[date] = None,
     months: int = 3,
+    cut: Optional[Decimal] = None,
 ) -> BudgetSuggestionResponse:
     """Suggest budget amounts from average spending over recent months.
+
+    With ``cut``, the suggestions spend that much less a month, taken from the
+    cuttable categories first and then the reducible ones (ADR 0123,
+    ``budget_cut_service.apply_cut``).
 
     The window covers the ``months`` calendar months immediately before
     ``month`` (the target month, default: current). Any month that is not
@@ -1116,17 +1122,21 @@ async def get_budget_suggestions(
             subscriptions_amount=billed,
             subscriptions_count=due_sub.count if due_sub else 0,
             has_subscription_history=paid_sub > 0,
+            # Money under a transfer-like or ignored category is not consumption (ADR 0119).
+            spending_type=None if category.treat_as_transfer or category.is_ignored else category.spending_type,
         ))
 
-    suggestions.sort(key=lambda s: s.suggested_amount, reverse=True)
     for s in suggestions:
         s.existing_budget = str(s.category_id) in budget_map
+    tighter = apply_cut(suggestions, cut)
+    suggestions.sort(key=lambda s: s.suggested_amount, reverse=True)
 
     return BudgetSuggestionResponse(
         month=target,
         months_requested=months,
         months_analyzed=len(analyzed),
         suggestions=suggestions,
+        cut=tighter,
     )
 
 

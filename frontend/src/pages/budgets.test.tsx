@@ -125,7 +125,7 @@ describe('Budget settings page', () => {
 
     await user.click(screen.getByRole('button', { name: t('budgets.suggest') }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
-    expect(api.budgets.suggestions).toHaveBeenCalledWith('2026-10-01', 3)
+    expect(api.budgets.suggestions).toHaveBeenCalledWith('2026-10-01', 3, null)
     await user.click(screen.getByRole('button', { name: t('budgets.suggestCreate') }))
 
     await waitFor(() => {
@@ -658,5 +658,36 @@ describe('A category with money in and out apart (ADR 0107)', () => {
       })
     })
     expect(api.budgets.update).not.toHaveBeenCalled()
+  })
+
+  it('asks for a tighter suggestion and says what was cut and what is short', async () => {
+    api.budgets.suggestions.mockImplementation(async (_month: string, _months: number, cut?: number | null) => ({
+      month: '2026-10-01', months_requested: 3, months_analyzed: 3,
+      suggestions: [{
+        category_id: 'food', category_name: 'Groceries', category_icon: 'x', category_color: '#000', group_id: 'g', group_name: 'Housing',
+        suggested_amount: cut ? '780' : '880', total_spent: '2640', months_with_data: 3, existing_budget: false,
+        variable_amount: '880', spending_type: 'reducible', cut_amount: cut ? '100' : '0',
+      }],
+      cut: cut ? {
+        asked: '500.00', reached: '100.00', from_cuttable: '0', from_reducible: '100.00', short: '400.00',
+        commitments: [{ category_id: 'gym', category_name: 'Gym', spending_type: 'cuttable', amount: '120.00' }],
+      } : null,
+    }))
+    const { user } = renderWithProviders(<BudgetsPage />)
+    await user.click(await screen.findByRole('button', { name: t('budgets.suggest') }))
+    const dialog = await screen.findByRole('dialog')
+
+    await user.type(within(dialog).getByLabelText(t('budgets.cut.label')), '500')
+    await user.click(within(dialog).getByRole('button', { name: t('budgets.cut.apply') }))
+
+    await waitFor(() => expect(api.budgets.suggestions).toHaveBeenCalledWith('2026-10-01', 3, 500))
+    const summary = await within(dialog).findByTestId('budget-cut-summary')
+    expect(summary).toHaveTextContent(t('budgets.cut.reached', { reached: '$100.00', asked: '$500.00' }))
+    expect(summary).toHaveTextContent(t('budgets.cut.shortCommitments', { short: '$400.00', list: 'Gym ($120.00)' }))
+    expect(within(dialog).getByRole('spinbutton', { name: `Groceries ${t('budgets.amount')}` })).toHaveValue(780)
+    expect(dialog).toHaveTextContent(t('budgets.partCut', { amount: '$100.00' }))
+
+    await user.click(within(dialog).getByRole('button', { name: t('budgets.cut.clear') }))
+    await waitFor(() => expect(within(dialog).queryByTestId('budget-cut-summary')).not.toBeInTheDocument())
   })
 })

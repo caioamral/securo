@@ -16,7 +16,7 @@ function asDate(iso: string): Date {
   return new Date(y, m - 1, d)
 }
 
-/** Everything owed (ADR 0120): debts that cost interest apart from bills and installments. */
+/** Everything owed (ADR 0126): debts that cost interest apart from bills and installments. */
 export default function DebtsPage() {
   const { t } = useTranslation()
   const current = useContext(WorkspaceContext)?.current

@@ -1,4 +1,4 @@
-# 0120. Everything owed in one view, with interest apart from bills
+# 0126. Everything owed in one view, with interest apart from bills
 
 - Status: Accepted
 - Date: 2026-12-12

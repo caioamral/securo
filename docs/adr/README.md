@@ -133,4 +133,10 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0117](0117-detected-card-subscriptions-count-in-the-month-close-and-the-opened-category.md) | Detected card subscriptions count in the month close and the opened category |
 | [0118](0118-the-month-close-plans-each-side-of-a-category.md) | The month close plans each side of a category with money in and out apart |
 | [0119](0119-spending-type-is-a-category-flexibility-scale.md) | A category's spending type is one scale of flexibility |
-| [0120](0120-debts-in-one-view.md) | Everything owed in one view, with interest apart from bills |
+| [0120](0120-access-tokens-read-every-screen-that-is-not-administration.md) | Access tokens read every screen that is not administration |
+| [0121](0121-access-tokens-write-the-screens-that-keep-what-the-person-typed.md) | Access tokens write the screens that keep what the person typed |
+| [0122](0122-essential-cost-and-money-set-aside-in-income-consumption.md) | Essential cost and money set aside in Income × Consumption |
+| [0123](0123-budgets-by-spending-type-and-a-tighter-suggestion.md) | Budgets by spending type and a tighter suggestion |
+| [0124](0124-spending-type-override-per-transaction.md) | A transaction's own spending type over its category's |
+| [0125](0125-income-consumption-counts-installments-month-by-month.md) | Income × Consumption counts installments month by month |
+| [0126](0126-debts-in-one-view.md) | Everything owed in one view, with interest apart from bills |

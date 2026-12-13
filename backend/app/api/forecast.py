@@ -130,7 +130,7 @@ async def get_debt_overview(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
-    """Everything owed (ADR 0120): loans, revolving card credit and overdraft,
+    """Everything owed (ADR 0126): loans, revolving card credit and overdraft,
     which cost interest, apart from the card bills and installments still to
     pay, which do not; the monthly cost against the income, and the interest."""
     return await debt_overview_service.build_debt_overview(session, ctx.workspace.id)

@@ -1713,7 +1713,19 @@
     "sideInflow": "da ricevere",
     "sideOutflow": "da pagare",
     "receiveFor": "{{category}}: entrata prevista",
-    "receiveShort": "Entra"
+    "receiveShort": "Entra",
+    "partCut": "{{amount}} di taglio",
+    "cut": {
+      "label": "Spendere meno al mese",
+      "placeholder": "es. 500",
+      "apply": "Applica",
+      "clear": "Cancella",
+      "hint": "Si parte dalle categorie eliminabili, fino a zero, poi dalle riducibili, fino a metà. Spese fisse ed essenziali e ciò che è già programmato non vengono tagliati.",
+      "reached": "Taglio di {{reached}} sui {{asked}} richiesti.",
+      "from": "{{cuttable}} dall'eliminabile, {{reducible}} dal riducibile.",
+      "short": "Mancano {{short}}: la spesa flessibile non ha più margine.",
+      "shortCommitments": "Mancano {{short}}. Solo disdicendo addebiti programmati ci si arriverebbe: {{list}}."
+    }
   },
   "goals": {
     "title": "Obiettivi",
@@ -2114,7 +2126,9 @@
     "existingBudgetsInflow": "da ricevere",
     "existingBudgetsOutflow": "da pagare",
     "existingBudgetsSideHint": "Mantengono gli importi e passano a quel lato.",
-    "separateDirectionsTransferDesc": "Porta questa categoria di trasferimento nel budget, nella sezione Investimenti: ciò che investi e ciò che riscatti hanno ciascuno il proprio budget, senza contare come entrata né come spesa."
+    "separateDirectionsTransferDesc": "Porta questa categoria di trasferimento nel budget, nella sezione Investimenti: ciò che investi e ciò che riscatti hanno ciascuno il proprio budget, senza contare come entrata né come spesa.",
+    "countsAsSaved": "Conta come risparmiato",
+    "countsAsSavedDesc": "Il denaro spostato qui conta in «Risparmiato nel mese» in Entrate × Consumi (es. investimenti, salvadanaio). I prelievi di ritorno sottraggono."
   },
   "categoryIcons": {
     "house": "Casa / Abitazione",
@@ -2781,7 +2795,7 @@
       "next": "prossima di {{amount}} il {{date}}",
       "last": "ultima a {{date}}",
       "unscheduled": "{{amount}} del contratto non hanno ancora una rata programmata",
-      "overCommitted": "Pagato e programmato superano il contratto di {{amount}}",
+      "overCommitted": "Le rate pagate e programmate superano di {{amount}} il valore del contratto. Di solito è la correzione dell'indice (es. CUB) proiettata ai valori di oggi; aggiorna il valore del contratto se è stato rivalutato.",
       "linkTitle": "Collega ricorrenti a {{name}}",
       "linkDescription": "Scegli le rate programmate che pagano questo bene. Quanto hanno già pagato viene con loro, e ogni nuovo pagamento si collega da solo.",
       "noCandidates": "Nessuna ricorrente attiva.",
@@ -5380,7 +5394,8 @@
       "perDay": "≈ {{amount}} al giorno · {{days}} giorni a fine mese, oggi incluso",
       "short": "mancano {{amount}}",
       "shortHint": "Ciò che scade prima di fine mese supera il denaro nei tuoi conti.",
-      "spent": "Uscito dai conti questo mese",
+      "spent": "Speso questo mese",
+      "committed": "In più {{amount}} versati in beni (consorzi, immobili)",
       "free": "Libero",
       "nextCycle": "{{amount}} sulla carta questo mese → riduce il libero di {{month}}.",
       "how": "Come siamo arrivati a questo numero",
@@ -5402,6 +5417,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Costo della vita essenziale",
+      "hint": "Quanto costano al mese le spese fisse ed essenziali e quanti mesi copre il saldo dei conti.",
+      "open": "Apri il report",
+      "empty": "Classifica le categorie per tipo di spesa per vedere quanto costa la vita essenziale.",
+      "average": "media degli ultimi {{n}} mesi chiusi",
+      "thisMonth": "questo mese finora",
+      "untyped": "Parte delle spese non ha ancora un tipo."
     }
   },
   "offline": {
@@ -6077,10 +6101,15 @@
     "colToReceive": "Da ricevere",
     "aboveExpected": "sopra il previsto",
     "investedTitle": "Investimenti: versamenti",
-    "redeemedTitle": "Investimenti: riscatti"
+    "redeemedTitle": "Investimenti: riscatti",
+    "types": {
+      "title": "Per tipo di spesa",
+      "group": "Raggruppa le spese per tipo",
+      "ownNote": "Transazioni con un tipo proprio questo mese: {{count}}. Qui contano secondo il tipo della loro categoria, come il budget."
+    }
   },
   "incomeConsumption": {
-    "intro": "Stai vivendo entro quello che guadagni, e la situazione migliora o peggiora? Qui un acquisto con carta conta il giorno in cui è stato fatto, e un acquisto a rate conta per intero quel giorno.",
+    "intro": "Stai vivendo entro quello che guadagni, e sta migliorando o peggiorando? Qui un acquisto con carta conta il giorno in cui è stato fatto, e un acquisto a rate conta una rata al mese.",
     "seeCashPlan": "Per il denaro sui conti quando scadono gli estratti, vedi Liquidità.",
     "empty": "Ancora niente da mostrare: entrate e consumi compaiono quando ci sono transazioni categorizzate.",
     "how": "Entrate e consumi vengono dalle transazioni categorizzate, nel loro periodo, come in Previsto vs. effettivo; i pagamenti della carta e i trasferimenti tra conti non contano.",
@@ -6106,7 +6135,7 @@
       "columns": "questo mese · media · differenza",
       "others": "Altre categorie",
       "top": "{{name}}, {{amount}}",
-      "topInstallments": "{{name}}, {{amount}} in {{n}} rate",
+      "topInstallments": "{{name}}, rata {{number}} di {{n}}: {{amount}}",
       "moreItems": "{{n}} acquisti in più del solito",
       "fewerItems": "{{n}} acquisti in meno del solito",
       "higher": "un po' sopra il solito",
@@ -6153,8 +6182,30 @@
       "billOpen": "già acquistato, su ~{{amount}} in Liquidità",
       "billClosed": "estratto chiuso",
       "later": "Rate negli estratti successivi",
-      "laterUntil": "già acquistate, fino a {{date}}",
+      "laterUntil": "non ancora contate: ognuna conta nel suo mese, fino a {{date}}",
       "open": "Vedi le date in Liquidità →"
+    },
+    "types": {
+      "title": "Dove va il consumo",
+      "subtitle": "secondo la flessibilità di ogni spesa",
+      "essential": "Costo della vita essenziale",
+      "cutPotential": "Potenziale di taglio",
+      "saved": "Risparmiato nel mese",
+      "average": "{{amount}} in media negli ultimi {{n}} mesi",
+      "share": "{{percent}} del consumo",
+      "savedShare": "{{percent}} di ciò che è avanzato",
+      "intoAssets": "include {{amount}} versati in beni",
+      "emergency": "Il saldo dei conti copre {{months}}× il costo essenziale",
+      "untyped": "{{percent}} del consumo è in categorie senza tipo di spesa."
+    },
+    "newInstallments": {
+      "title": "Nuovi acquisti a rate a {{month}}",
+      "subtitle": "ogni rata conta nel suo mese",
+      "total": "impegnati in totale",
+      "thisMonth": "contati questo mese",
+      "later": "restano per i mesi successivi",
+      "item": "{{n}} rate da {{amount}}",
+      "more": "e altri {{n}}"
     }
   },
   "cardBills": {
@@ -6334,7 +6385,12 @@
     "forCategory": "Tipo di spesa di {{name}}",
     "unclassifiedCount": "Ancora da classificare: {{count}}",
     "allClassified": "Tutte le categorie sono classificate.",
-    "notConsumptionNote": "Trasferimenti, investimenti e categorie ignorate non sono spese, quindi non hanno un tipo."
+    "notConsumptionNote": "Trasferimenti, investimenti e categorie ignorate non sono spese, quindi non hanno un tipo.",
+    "fromCategory": "Dalla categoria: {{type}}",
+    "fromCategoryNone": "Dalla categoria: non impostato",
+    "fromParts": "Dalla categoria di ogni parte",
+    "transactionHint": "Viene dalla categoria. Scegline un altro solo se questa transazione è un'eccezione, come una riparazione in una categoria fissa.",
+    "ownBadge": "Tipo proprio: {{type}}"
   },
   "debts": {
     "title": "Debiti",

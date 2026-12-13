@@ -1793,7 +1793,19 @@
     "sideInflow": "k přijetí",
     "sideOutflow": "k zaplacení",
     "receiveFor": "{{category}}: očekávaný příjem",
-    "receiveShort": "Příjem"
+    "receiveShort": "Příjem",
+    "partCut": "škrt {{amount}}",
+    "cut": {
+      "label": "Utrácet méně měsíčně",
+      "placeholder": "např. 500",
+      "apply": "Použít",
+      "clear": "Vymazat",
+      "hint": "Nejprve z kategorií, které lze zrušit, až na nulu, pak ze snížitelných, až na polovinu. Pevné a nezbytné výdaje a to, co je už naplánované, se nekrátí.",
+      "reached": "Škrt {{reached}} z požadovaných {{asked}}.",
+      "from": "{{cuttable}} ze zrušitelných, {{reducible}} ze snížitelných.",
+      "short": "Chybí {{short}}: pružné výdaje už nemají rezervu.",
+      "shortCommitments": "Chybí {{short}}. Pomohlo by jen zrušení naplánovaných plateb: {{list}}."
+    }
   },
   "goals": {
     "title": "Cíle",
@@ -2228,7 +2240,9 @@
     "existingBudgetsInflow": "k přijetí",
     "existingBudgetsOutflow": "k zaplacení",
     "existingBudgetsSideHint": "Zachovají si částky a přejdou na tuto stranu.",
-    "separateDirectionsTransferDesc": "Zařadí tuto kategorii převodů do rozpočtu, do sekce Investice: co investujete a co se vrací, má každé vlastní rozpočet a nepočítá se jako příjem ani výdaj."
+    "separateDirectionsTransferDesc": "Zařadí tuto kategorii převodů do rozpočtu, do sekce Investice: co investujete a co se vrací, má každé vlastní rozpočet a nepočítá se jako příjem ani výdaj.",
+    "countsAsSaved": "Počítá se jako uspořené",
+    "countsAsSavedDesc": "Peníze přesunuté sem se počítají do „Uspořeno za měsíc“ v přehledu Příjmy × Spotřeba (např. investice, spořicí kasička). Výběry zpět se odečítají."
   },
   "categoryIcons": {
     "house": "Domov / Bydlení",
@@ -2922,7 +2936,7 @@
       "next": "další {{amount}} dne {{date}}",
       "last": "poslední {{date}}",
       "unscheduled": "{{amount}} smlouvy zatím nemá naplánovanou splátku",
-      "overCommitted": "Zaplacené a plánované převyšují smlouvu o {{amount}}",
+      "overCommitted": "Zaplacené a plánované splátky převyšují hodnotu smlouvy o {{amount}}. Obvykle jde o indexační korekci (např. CUB) promítnutou při dnešních hodnotách; pokud byla smlouva upravena, aktualizujte její hodnotu.",
       "linkTitle": "Propojit opakované transakce s {{name}}",
       "linkDescription": "Vyberte plánované splátky, které platí do tohoto aktiva. Co už zaplatily, přejde s nimi, a každá nová platba se propojí sama.",
       "noCandidates": "Žádné aktivní opakované transakce.",
@@ -5573,7 +5587,8 @@
       "perDay": "≈ {{amount}} denně · {{days}} dní do konce měsíce včetně dneška",
       "short": "chybí {{amount}}",
       "shortHint": "To, co je splatné do konce měsíce, převyšuje peníze na účtech.",
-      "spent": "Tento měsíc odešlo z účtů",
+      "spent": "Utraceno tento měsíc",
+      "committed": "K tomu {{amount}} vloženo do majetku (konsorcia, nemovitosti)",
       "free": "Volné",
       "nextCycle": "{{amount}} na kartách tento měsíc → snižuje volné v měsíci {{month}}.",
       "how": "Jak jsme k číslu došli",
@@ -5595,6 +5610,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Základní životní náklady",
+      "hint": "Kolik měsíčně stojí pevné a nezbytné výdaje a kolik měsíců pokryje zůstatek na účtech.",
+      "open": "Otevřít přehled",
+      "empty": "Zařaďte kategorie podle typu výdaje, abyste viděli základní životní náklady.",
+      "average": "průměr uzavřených měsíců: {{n}}",
+      "thisMonth": "tento měsíc zatím",
+      "untyped": "Část výdajů ještě nemá typ."
     }
   },
   "offline": {
@@ -6283,10 +6307,15 @@
     "colToReceive": "K přijetí",
     "aboveExpected": "nad očekávání",
     "investedTitle": "Investice: vklady",
-    "redeemedTitle": "Investice: výběry"
+    "redeemedTitle": "Investice: výběry",
+    "types": {
+      "title": "Podle typu výdaje",
+      "group": "Seskupit výdaje podle typu",
+      "ownNote": "Transakce s vlastním typem v tomto měsíci: {{count}}. Zde se počítají podle typu své kategorie, stejně jako rozpočet."
+    }
   },
   "incomeConsumption": {
-    "intro": "Žijete v rámci toho, co vyděláte, a zlepšuje se to, nebo zhoršuje? Tady se nákup kartou počítá v den nákupu a nákup na splátky se v ten den počítá celý.",
+    "intro": "Žijete v rámci toho, co vyděláte, a zlepšuje se to, nebo zhoršuje? Zde se nákup kartou počítá v den nákupu a nákup na splátky se počítá jednou splátkou měsíčně.",
     "seeCashPlan": "Peníze na účtech ve dnech splatnosti karet ukazuje Cash.",
     "empty": "Zatím není co ukázat: příjmy a spotřeba se objeví, jakmile budou kategorizované transakce.",
     "how": "Příjmy a spotřeba vycházejí z kategorizovaných transakcí v jejich období, jako u Rozpočet vs. skutečnost; splátky karet a převody mezi účty se nepočítají.",
@@ -6312,7 +6341,7 @@
       "columns": "tento měsíc · průměr · rozdíl",
       "others": "Ostatní kategorie",
       "top": "{{name}}, {{amount}}",
-      "topInstallments": "{{name}}, {{amount}} ve splátkách: {{n}}",
+      "topInstallments": "{{name}}, splátka {{number}} z {{n}}: {{amount}}",
       "moreItems": "nákupů víc než obvykle: {{n}}",
       "fewerItems": "nákupů méně než obvykle: {{n}}",
       "higher": "trochu nad obvyklým",
@@ -6358,9 +6387,31 @@
       "bill": "Výpis {{card}} · splatnost {{date}}",
       "billOpen": "už nakoupeno, z ~{{amount}} v Cash",
       "billClosed": "uzavřený výpis",
-      "later": "Splátky v dalších výpisech",
-      "laterUntil": "už nakoupeno, do {{date}}",
+      "later": "Splátky na dalších výpisech",
+      "laterUntil": "zatím nezapočtené: každá se počítá ve svém měsíci, do {{date}}",
       "open": "Zobrazit data v Cash →"
+    },
+    "types": {
+      "title": "Kam jde spotřeba",
+      "subtitle": "podle pružnosti každého výdaje",
+      "essential": "Základní životní náklady",
+      "cutPotential": "Potenciál úspor",
+      "saved": "Uspořeno za měsíc",
+      "average": "průměrně {{amount}} (poslední měsíce: {{n}})",
+      "share": "{{percent}} spotřeby",
+      "savedShare": "{{percent}} z toho, co zbylo",
+      "intoAssets": "z toho {{amount}} vloženo do majetku",
+      "emergency": "Zůstatek na účtech pokryje {{months}}× základní náklady",
+      "untyped": "{{percent}} spotřeby je v kategoriích bez typu výdaje."
+    },
+    "newInstallments": {
+      "title": "Nové nákupy na splátky v {{month}}",
+      "subtitle": "každá splátka se počítá ve svém měsíci",
+      "total": "celkem zavázáno",
+      "thisMonth": "započteno tento měsíc",
+      "later": "na další měsíce",
+      "item": "Splátky: {{n}} × {{amount}}",
+      "more": "a dalších {{n}}"
     }
   },
   "cardBills": {
@@ -6540,7 +6591,12 @@
     "forCategory": "Typ výdaje: {{name}}",
     "unclassifiedCount": "Zatím bez typu: {{count}}",
     "allClassified": "Všechny kategorie jsou roztříděné.",
-    "notConsumptionNote": "Převody, investice a ignorované kategorie nejsou výdaje, proto typ nemají."
+    "notConsumptionNote": "Převody, investice a ignorované kategorie nejsou výdaje, proto typ nemají.",
+    "fromCategory": "Z kategorie: {{type}}",
+    "fromCategoryNone": "Z kategorie: nenastaveno",
+    "fromParts": "Z kategorie každé části",
+    "transactionHint": "Přebírá se z kategorie. Jiný zvolte jen tehdy, když je tato transakce výjimkou, třeba oprava v pevné kategorii.",
+    "ownBadge": "Vlastní typ: {{type}}"
   },
   "debts": {
     "title": "Dluhy",

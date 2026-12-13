@@ -28,7 +28,7 @@ class InstallmentPurchase(BaseModel):
     monthly_amount: Optional[Decimal] = None
     # The part of remaining_amount not yet charged to the account (its
     # installments dated after today), in the workspace currency: what sits
-    # on a card's later bills rather than in its balance (ADR 0120).
+    # on a card's later bills rather than in its balance (ADR 0126).
     uncharged_amount: Optional[Decimal] = None
 
 

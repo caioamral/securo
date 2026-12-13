@@ -1,4 +1,4 @@
-"""Everything owed, in one view (ADR 0120).
+"""Everything owed, in one view (ADR 0126).
 
 Nothing new is stored: the view reads what the other screens already know.
 Loans come from their contract schedule (`account_service.get_loan_schedule`,

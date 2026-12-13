@@ -1707,7 +1707,19 @@
     "sideInflow": "beérkező",
     "sideOutflow": "fizetendő",
     "receiveFor": "{{category}}: várható bevétel",
-    "receiveShort": "Be"
+    "receiveShort": "Be",
+    "partCut": "{{amount}} csökkentés",
+    "cut": {
+      "label": "Havonta kevesebbet költeni",
+      "placeholder": "pl. 500",
+      "apply": "Alkalmaz",
+      "clear": "Törlés",
+      "hint": "Először az elhagyható kategóriákból, nulláig, majd a csökkenthetőkből, feléig. A fix és szükséges kiadások és a már ütemezettek nem csökkennek.",
+      "reached": "{{reached}} csökkentés a kért {{asked}}-ból.",
+      "from": "{{cuttable}} az elhagyhatóból, {{reducible}} a csökkenthetőből.",
+      "short": "Még {{short}} hiányzik: a rugalmas kiadásokban nincs több tartalék.",
+      "shortCommitments": "Még {{short}} hiányzik. Csak ütemezett terhelések lemondásával lehetne elérni: {{list}}."
+    }
   },
   "goals": {
     "title": "Célok",
@@ -2108,7 +2120,9 @@
     "existingBudgetsInflow": "beérkezik",
     "existingBudgetsOutflow": "kifizetendő",
     "existingBudgetsSideHint": "Az összegek megmaradnak, és erre az oldalra kerülnek.",
-    "separateDirectionsTransferDesc": "Ezt az átutalási kategóriát a költségkeret Befektetések részébe teszi: a befektetett és a visszakapott pénznek külön kerete van, és nem számít bevételnek vagy kiadásnak."
+    "separateDirectionsTransferDesc": "Ezt az átutalási kategóriát a költségkeret Befektetések részébe teszi: a befektetett és a visszakapott pénznek külön kerete van, és nem számít bevételnek vagy kiadásnak.",
+    "countsAsSaved": "Megtakarításnak számít",
+    "countsAsSavedDesc": "Az ide áthelyezett pénz a Bevétel × Fogyasztás „Havi megtakarítás” sorába számít (pl. befektetések, megtakarítási zseb). A visszavétel levonódik."
   },
   "categoryIcons": {
     "house": "Otthon / Lakás",
@@ -2772,7 +2786,7 @@
       "next": "következő {{amount}}, {{date}}",
       "last": "utolsó: {{date}}",
       "unscheduled": "A szerződésből {{amount}} összegre még nincs ütemezett részlet",
-      "overCommitted": "A kifizetett és az ütemezett {{amount}} összeggel meghaladja a szerződést",
+      "overCommitted": "A kifizetett és az ütemezett részletek {{amount}} összeggel meghaladják a szerződés értékét. Ez általában az index szerinti korrekció (pl. CUB) mai értéken vetítve; frissítsd a szerződés értékét, ha módosították.",
       "linkTitle": "Ismétlődők összekapcsolása ezzel: {{name}}",
       "linkDescription": "Válaszd ki az eszközbe fizető ütemezett részleteket. Amit már kifizettek, az is jön velük, és minden új fizetés magától kapcsolódik.",
       "noCandidates": "Nincs aktív ismétlődő tranzakció.",
@@ -5365,7 +5379,8 @@
       "perDay": "≈ {{amount}} naponta · {{days}} nap a hónap végéig, a mai nappal együtt",
       "short": "hiányzik {{amount}}",
       "shortHint": "A hónap vége előtt esedékes összeg meghaladja a számláin lévő pénzt.",
-      "spent": "Ebben a hónapban kiment a számlákról",
+      "spent": "Ebben a hónapban elköltve",
+      "committed": "Ezen felül {{amount}} befizetve eszközökbe (konzorciumok, ingatlan)",
       "free": "Szabad",
       "nextCycle": "{{amount}} a kártyákon ebben a hónapban → csökkenti a(z) {{month}} szabad összegét.",
       "how": "Hogyan jutottunk erre a számra",
@@ -5387,6 +5402,15 @@
       "expenses": "Expenses",
       "netWorth": "Net worth went from {{from}} to {{to}}.",
       "topSpend": "Where this month's money went"
+    },
+    "essentialCost": {
+      "title": "Alapvető megélhetési költség",
+      "hint": "Mennyibe kerülnek havonta a fix és szükséges kiadások, és hány hónapot fedez a számlaegyenleg.",
+      "open": "Jelentés megnyitása",
+      "empty": "Sorold be a kategóriákat kiadástípus szerint, hogy lásd az alapvető megélhetési költséget.",
+      "average": "a lezárt hónapok átlaga: {{n}}",
+      "thisMonth": "ez a hónap eddig",
+      "untyped": "A kiadások egy részének még nincs típusa."
     }
   },
   "offline": {
@@ -6051,10 +6075,15 @@
     "colToReceive": "Még várható",
     "aboveExpected": "a vártnál több",
     "investedTitle": "Befektetések: befizetés",
-    "redeemedTitle": "Befektetések: visszavétel"
+    "redeemedTitle": "Befektetések: visszavétel",
+    "types": {
+      "title": "Kiadástípus szerint",
+      "group": "Kiadások csoportosítása típus szerint",
+      "ownNote": "Saját típusú tranzakciók ebben a hónapban: {{count}}. Itt a kategóriájuk típusa szerint számítanak, ahogy a költségvetés."
+    }
   },
   "incomeConsumption": {
-    "intro": "A bevételeiden belül élsz, és ez javul vagy romlik? Itt a kártyás vásárlás a vásárlás napján számít, a részletre vásárlás pedig egészében azon a napon.",
+    "intro": "A keresetén belül él, és javul vagy romlik a helyzet? Itt a kártyás vásárlás a vásárlás napján számít, a részletre vásárlás pedig havonta egy részlettel.",
     "seeCashPlan": "A számlákon lévő pénzt a kártyák esedékességekor a Cash mutatja.",
     "empty": "Még nincs mit mutatni: a bevétel és a fogyasztás akkor jelenik meg, ha vannak kategorizált tranzakciók.",
     "how": "A bevétel és a fogyasztás a kategorizált tranzakciókból jön, a saját időszakukban, mint a Tervezett és tényleges nézetben; a kártyatörlesztések és a számlák közötti átvezetések nem számítanak.",
@@ -6080,7 +6109,7 @@
       "columns": "ez a hónap · átlag · különbség",
       "others": "Egyéb kategóriák",
       "top": "{{name}}, {{amount}}",
-      "topInstallments": "{{name}}, {{amount}}, {{n}} részletben",
+      "topInstallments": "{{name}}, {{number}}. részlet / {{n}}: {{amount}}",
       "moreItems": "{{n}} vásárlással több a szokásosnál",
       "fewerItems": "{{n}} vásárlással kevesebb a szokásosnál",
       "higher": "kicsit a szokásos felett",
@@ -6127,8 +6156,30 @@
       "billOpen": "már megvásárolva, a Cash ~{{amount}} összegéből",
       "billClosed": "lezárt kivonat",
       "later": "Részletek a későbbi kivonatokon",
-      "laterUntil": "már megvásárolva, {{date}}-ig",
+      "laterUntil": "még nincs beszámítva: mindegyik a saját hónapjában számít, eddig: {{date}}",
       "open": "Dátumok a Cash nézetben →"
+    },
+    "types": {
+      "title": "Hová megy a fogyasztás",
+      "subtitle": "az egyes kiadások rugalmassága szerint",
+      "essential": "Alapvető megélhetési költség",
+      "cutPotential": "Megtakarítási lehetőség",
+      "saved": "Havi megtakarítás",
+      "average": "átlagosan {{amount}} (utolsó hónapok: {{n}})",
+      "share": "a fogyasztás {{percent}}-a",
+      "savedShare": "a maradék {{percent}}-a",
+      "intoAssets": "ebből {{amount}} eszközökbe befizetve",
+      "emergency": "A számlák egyenlege az alapköltség {{months}}-szorosát fedezi",
+      "untyped": "A fogyasztás {{percent}}-a kiadástípus nélküli kategóriákban van."
+    },
+    "newInstallments": {
+      "title": "Új részletre vásárlások – {{month}}",
+      "subtitle": "minden részlet a saját hónapjában számít",
+      "total": "összesen lekötve",
+      "thisMonth": "ebben a hónapban beszámítva",
+      "later": "a következő hónapokra marad",
+      "item": "{{n}} részlet, egyenként {{amount}}",
+      "more": "és még {{n}}"
     }
   },
   "cardBills": {
@@ -6308,7 +6359,12 @@
     "forCategory": "{{name}} kiadástípusa",
     "unclassifiedCount": "Még besorolatlan: {{count}}",
     "allClassified": "Minden kategória be van sorolva.",
-    "notConsumptionNote": "Az átvezetések, befektetések és figyelmen kívül hagyott kategóriák nem kiadások, ezért nincs típusuk."
+    "notConsumptionNote": "Az átvezetések, befektetések és figyelmen kívül hagyott kategóriák nem kiadások, ezért nincs típusuk.",
+    "fromCategory": "A kategóriából: {{type}}",
+    "fromCategoryNone": "A kategóriából: nincs megadva",
+    "fromParts": "Az egyes részek kategóriájából",
+    "transactionHint": "A kategóriából jön. Csak akkor válassz mást, ha ez a tranzakció kivétel, például egy javítás egy fix kategóriában.",
+    "ownBadge": "Saját típus: {{type}}"
   },
   "debts": {
     "title": "Tartozások",

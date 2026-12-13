@@ -566,6 +566,9 @@ class _Seeder:
                 payee=t["electronics"],
                 installment_number=number,
                 total_installments=10,
+                # Shopping is reducible; this one purchase could have been
+                # skipped: a type of its own (ADR 0124).
+                spending_type_override="cuttable",
                 installment_total_amount=parcel * 10,
                 installment_purchase_date=bought,
                 installment_series_id=series,
@@ -664,7 +667,7 @@ class _Seeder:
 
     def debts(self) -> None:
         """A car loan that just started and a short loan from family, so the
-        Debts screen (ADR 0120) has one of each block. Opening balances only:
+        Debts screen (ADR 0126) has one of each block. Opening balances only:
         no payment leaves the checking account, so the other screens keep
         their numbers."""
         t = self.texts
