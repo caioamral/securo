@@ -399,7 +399,7 @@ function SpendingTypesCard({ data, money, monthOf }: { data: IncomeConsumption; 
       <div className="space-y-1.5">
         <div className="relative mt-2 flex gap-1.5" style={{ height }}>
           <div className="absolute inset-x-0 bottom-0 border-t border-border" />
-          {months.map((m) => {
+          {months.map((m, i) => {
             const sum = total(m)
             const tip = [
               upperFirst(monthOf(m.month)),
@@ -423,8 +423,16 @@ function SpendingTypesCard({ data, money, monthOf }: { data: IncomeConsumption; 
                 >
                   {sum > 0 ? compact(sum) : ''}
                 </span>
-                <div className="pointer-events-none absolute bottom-full left-1/2 z-30 hidden -translate-x-1/2 whitespace-pre rounded-md border border-border bg-popover px-2 py-1.5 text-xs text-popover-foreground shadow-md group-hover:block">
-                  {tip}
+                <div
+                  className={cn(
+                    'pointer-events-none absolute bottom-full z-30 hidden whitespace-pre group-hover:block',
+                    // The tooltips at the ends stay inside the card.
+                    i === 0 ? 'left-0' : i >= months.length - 2 ? 'right-0' : 'left-1/2 -translate-x-1/2',
+                  )}
+                >
+                  <div className="rounded-md border border-border bg-popover px-2 py-1.5 text-xs text-popover-foreground shadow-md">
+                    {tip}
+                  </div>
                 </div>
               </div>
             )
