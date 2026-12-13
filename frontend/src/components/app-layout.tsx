@@ -250,7 +250,7 @@ export function AppLayout() {
     const link = (
       <Link
         key={item.key}
-        to={item.path}
+        to={item.key === 'transactions' && pendingCount > 0 ? `${item.path}?uncategorized=1` : item.path}
         data-tour={`nav-${item.key}`}
         onClick={() => setSidebarOpen(false)}
         title={t(`nav.${item.key}`)}
