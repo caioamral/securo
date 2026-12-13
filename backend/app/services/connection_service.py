@@ -458,6 +458,11 @@ async def holding_trade_import_status(
     return True, enabled, issues
 
 
+def imports_holding_trades(connection: BankConnection) -> bool:
+    """Whether the connection's syncs already import its holdings' trades."""
+    return _HOLDING_TRADES in (connection.settings or {})
+
+
 async def enable_holding_trades(session: AsyncSession, workspace_id: uuid.UUID) -> None:
     """Start importing provider trades for the workspace's connections.
 
