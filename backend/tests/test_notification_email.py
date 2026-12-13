@@ -20,7 +20,6 @@ from app.services import email_service, notification_service
 from app.services import notification_channels as channels
 from app.services.notification_email import EMAIL, EmailChannel, compose
 
-pytestmark = pytest.mark.asyncio
 
 
 @pytest.fixture

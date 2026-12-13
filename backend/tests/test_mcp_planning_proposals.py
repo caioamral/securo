@@ -3,7 +3,6 @@ import uuid
 from datetime import date, timedelta
 from decimal import Decimal
 
-import pytest
 import pytest_asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,7 +19,6 @@ from app.services.credit_card_service import compute_effective_date
 from mcp_server.auth import CallContext
 from mcp_server.registry import REGISTRY
 
-pytestmark = pytest.mark.asyncio
 
 NAMES = [
     "propose_link_recurring_transaction",

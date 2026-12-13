@@ -22,7 +22,6 @@ from app.services.rule_service import (
 from mcp_server.auth import CallContext
 from mcp_server.registry import REGISTRY
 
-pytestmark = pytest.mark.asyncio
 
 ACTION = [{"op": "set_spending_type", "value": "reducible"}]
 CONDITION = [{"field": "description", "op": "contains", "value": "CONSERTO"}]
