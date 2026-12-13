@@ -6095,7 +6095,11 @@
     "lowestThisMonth": "Niedrigster Stand im Monat",
     "onDay": "am {{date}}",
     "leftAtMonthEnd": "Übrig am Monatsende",
-    "today": "heute"
+    "today": "heute",
+    "past": "Vergangenheit",
+    "ahead": "Voraus",
+    "none": "Keine",
+    "doneMonth": "Erledigt"
   },
   "splits": {
     "tabPeople": "Mit Personen",

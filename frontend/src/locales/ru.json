@@ -6191,7 +6191,11 @@
     "lowestThisMonth": "Минимальный остаток за месяц",
     "onDay": "{{date}}",
     "leftAtMonthEnd": "Останется в конце месяца",
-    "today": "сегодня"
+    "today": "сегодня",
+    "past": "Past",
+    "ahead": "Ahead",
+    "none": "None",
+    "doneMonth": "Done"
   },
   "splits": {
     "tabPeople": "С людьми",

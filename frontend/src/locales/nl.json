@@ -6096,7 +6096,11 @@
     "lowestThisMonth": "Laagste saldo van de maand",
     "onDay": "op {{date}}",
     "leftAtMonthEnd": "Over aan het eind van de maand",
-    "today": "vandaag"
+    "today": "vandaag",
+    "past": "Past",
+    "ahead": "Ahead",
+    "none": "None",
+    "doneMonth": "Done"
   },
   "splits": {
     "tabPeople": "Met personen",

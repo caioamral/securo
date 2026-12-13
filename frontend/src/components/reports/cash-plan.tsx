@@ -1,5 +1,5 @@
 import { Fragment, useContext, useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { Bar, BarChart, Cell, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -13,9 +13,12 @@ import { cn } from '@/lib/utils'
 import { CashPlanDays } from '@/components/reports/cash-plan-days'
 import { CashPlanSheet, DoneList } from '@/components/reports/cash-plan-sheet'
 import { LoadingRegion, SkeletonReport } from '@/components/loading-skeleton'
+import type { CashPlanMonth } from '@/types'
 
 type View = 'daily' | 'monthly'
-const MONTH_OPTIONS = [3, 6, 12] as const
+// How far the monthly view looks: ahead (6 is the one the screen opens on) and back (none, to start).
+const AHEAD_OPTIONS = [6, 12, 24, 36] as const
+const PAST_OPTIONS = [0, 6, 12, 24] as const
 
 const asDate = (iso: string) => new Date(iso.slice(0, 10) + 'T00:00:00')
 
@@ -30,12 +33,23 @@ export function CashPlanView() {
   const current = useContext(WorkspaceContext)?.current
   const [view, setView] = useState<View>('daily')
   const [months, setMonths] = useState<number>(6)
+  const [past, setPast] = useState<number>(0)
   const [openMonth, setOpenMonth] = useState<string | null>(null)
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['cash-plan', current?.id, months],
-    queryFn: () => recurringApi.cashPlan(months),
+  // The day view reads only this month, so it keeps the default read; a longer horizon is asked for in the monthly view.
+  const ahead = view === 'monthly' ? months : 6
+  const { data, isLoading, isError, isFetching } = useQuery({
+    queryKey: ['cash-plan', current?.id, ahead],
+    queryFn: () => recurringApi.cashPlan(ahead),
+    placeholderData: keepPreviousData,
   })
+  const history = useQuery({
+    queryKey: ['cash-plan-history', current?.id, past],
+    queryFn: () => recurringApi.cashPlanHistory(past),
+    enabled: view === 'monthly' && past > 0,
+    placeholderData: keepPreviousData,
+  })
+  const pastRows = past > 0 && view === 'monthly' ? (history.data?.months ?? []) : []
 
   const currency = data?.currency ?? 'BRL'
   const money = (v: string | number | null | undefined) => mask(formatCurrency(Number(v ?? 0), currency, locale))
@@ -126,7 +140,7 @@ export function CashPlanView() {
           )}
           data-testid="cash-plan-verdict"
         >
-          {negative ? t('cashPlan.goesNegative', { date: dayOf(negative) }) : t('cashPlan.staysPositive', { count: months })}
+          {negative ? t('cashPlan.goesNegative', { date: dayOf(negative) }) : t('cashPlan.staysPositive', { count: ahead })}
         </span>
         {Number(data.card_debt) !== 0 && (
           <span className="text-muted-foreground">{t('cashPlan.cardDebt', { amount: money(Math.abs(Number(data.card_debt))) })}</span>
@@ -154,11 +168,20 @@ export function CashPlanView() {
           onChange={(v) => setView(v as View)}
         />
         {view === 'monthly' && (
-          <Segmented
-            options={MONTH_OPTIONS.map((m) => ({ key: String(m), label: t('cashPlan.monthsShort', { count: m }) }))}
-            value={String(months)}
-            onChange={(v) => setMonths(Number(v))}
-          />
+          <>
+            <span className="text-xs text-muted-foreground">{t('cashPlan.past')}</span>
+            <Segmented
+              options={PAST_OPTIONS.map((m) => ({ key: String(m), label: m === 0 ? t('cashPlan.none') : t('cashPlan.monthsShort', { count: m }) }))}
+              value={String(past)}
+              onChange={(v) => setPast(Number(v))}
+            />
+            <span className="text-xs text-muted-foreground">{t('cashPlan.ahead')}</span>
+            <Segmented
+              options={AHEAD_OPTIONS.map((m) => ({ key: String(m), label: t('cashPlan.monthsShort', { count: m }) }))}
+              value={String(months)}
+              onChange={(v) => setMonths(Number(v))}
+            />
+          </>
         )}
       </div>
 
@@ -225,16 +248,21 @@ export function CashPlanView() {
           )}
         </div>
       ) : (
-        <div className="rounded-xl border border-border bg-card p-5">
+        <div className="rounded-xl border border-border bg-card p-5" aria-busy={isFetching || history.isFetching}>
+          {history.isLoading && (
+            <LoadingRegion testId="cash-plan-history-skeleton">
+              <SkeletonReport figures={0} rows={3} />
+            </LoadingRegion>
+          )}
           <div className="h-48" data-testid="cash-plan-monthly-chart">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.months.map((m) => ({ month: monthOf(m.month), balance: Number(m.balance) }))}>
+              <BarChart data={[...pastRows, ...data.months].map((m) => ({ month: monthOf(m.month, { month: 'short', year: '2-digit' }), balance: Number(m.balance) }))}>
                 <XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={11} />
                 <YAxis hide />
                 <ReferenceLine y={0} stroke="var(--border)" />
                 <Tooltip formatter={(value) => money(Number(value))} />
                 <Bar dataKey="balance" name={t('cashPlan.stays')} radius={4}>
-                  {data.months.map((m) => (
+                  {[...pastRows, ...data.months].map((m) => (
                     <Cell key={m.month} fill={Number(m.balance) < 0 ? 'var(--chart-expense)' : 'var(--chart-income)'} />
                   ))}
                 </Bar>
@@ -251,6 +279,39 @@ export function CashPlanView() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
+              {pastRows.map((m) => {
+                const open = openMonth === m.month
+                return (
+                  <Fragment key={m.month}>
+                    <tr data-testid="cash-plan-past-month" className="text-muted-foreground">
+                      <td className="py-2">
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-1 font-medium"
+                          aria-expanded={open}
+                          onClick={() => setOpenMonth(open ? null : m.month)}
+                        >
+                          {monthOf(m.month, { month: 'short', year: '2-digit' })}
+                          {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                        </button>
+                        <span className="ms-2 text-[11px]">{t('cashPlan.doneMonth')}</span>
+                      </td>
+                      <td className="py-2 text-end tabular-nums text-emerald-700 dark:text-emerald-400">{money(m.inflow)}</td>
+                      <td className="py-2 text-end tabular-nums">{money(m.outflow)}</td>
+                      <td className={cn('py-2 text-end font-semibold tabular-nums', Number(m.balance) < 0 && 'text-rose-600 dark:text-rose-400')}>
+                        {money(m.balance)}
+                      </td>
+                    </tr>
+                    {open && (
+                      <tr>
+                        <td colSpan={4} className="bg-muted/40 px-3 py-3">
+                          <DoneList month={{ done_lines: m.lines } as CashPlanMonth} money={money} dayOf={dayOf} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                )
+              })}
               {data.months.map((m) => {
                 const open = openMonth === m.month
                 return (

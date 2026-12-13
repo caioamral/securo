@@ -20,6 +20,7 @@ of its average, what already has a date in it counting toward it (ADR 0080).
 """
 
 import calendar
+from dataclasses import dataclass
 import re
 import uuid
 from collections.abc import Callable
@@ -447,6 +448,66 @@ def _card_paid_by(tx: Transaction, card_credits: list[tuple[uuid.UUID, date, Dec
     return min(near)[1] if near else None
 
 
+@dataclass
+class MonthInputs:
+    """What ``_month_so_far`` reads for a span of days, loaded once so a run
+    of months (the history) does not read it again for each."""
+
+    rows: list[Transaction]
+    other_side: dict[uuid.UUID, set[uuid.UUID]]
+    transfer_categories: set[uuid.UUID]
+    card_credits: list[tuple[uuid.UUID, date, Decimal]]
+
+
+async def month_inputs(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    liquid_ids: set[uuid.UUID],
+    card_ids: set[uuid.UUID],
+    start: date,
+    end: date,
+) -> MonthInputs:
+    if not liquid_ids:
+        return MonthInputs([], {}, set(), [])
+    rows = list(
+        (
+            await session.execute(
+                select(Transaction).options(without_payload()).where(
+                    Transaction.workspace_id == workspace_id,
+                    Transaction.account_id.in_(liquid_ids),
+                    Transaction.source != "opening_balance",
+                    Transaction.status == "posted",
+                    Transaction.is_ignored.is_(False),
+                    Transaction.date >= start,
+                    Transaction.date <= end,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    pair_ids = {t.transfer_pair_id for t in rows if t.transfer_pair_id is not None}
+    other_side: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+    if pair_ids:
+        for pair_id, account_id in (
+            await session.execute(
+                select(Transaction.transfer_pair_id, Transaction.account_id).where(
+                    Transaction.workspace_id == workspace_id, Transaction.transfer_pair_id.in_(pair_ids)
+                )
+            )
+        ).all():
+            if pair_id is not None:
+                other_side[pair_id].add(account_id)
+    transfer_categories = set(
+        (
+            await session.execute(
+                select(Category.id).where(Category.workspace_id == workspace_id, Category.treat_as_transfer.is_(True))
+            )
+        ).scalars().all()
+    )
+    return MonthInputs(rows, other_side, transfer_categories, await _card_credits(session, workspace_id, card_ids, start, end))
+
+
 async def _month_so_far(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -460,6 +521,7 @@ async def _month_so_far(
     bill_held: Callable[[uuid.UUID, date], list[CashPlanCategoryAmount]],
     payee_names: Optional[dict[uuid.UUID, str]] = None,
     bill_of_amount: Optional[Callable[[Decimal, date], Optional[uuid.UUID]]] = None,
+    inputs: Optional["MonthInputs"] = None,
 ) -> tuple[Decimal, Decimal, list[CashPlanDoneLine], Decimal, Decimal]:
     """What already came into and went out of the accounts this month, up to
     today: the money itself, so a card's spending shows when its bill is paid.
@@ -486,39 +548,16 @@ async def _month_so_far(
     if not liquid_ids:
         return ZERO, ZERO, [], ZERO, ZERO
     payee_names = payee_names or {}
-    rows = (
-        await session.execute(
-            select(Transaction).options(without_payload()).where(
-                Transaction.workspace_id == workspace_id,
-                Transaction.account_id.in_(liquid_ids),
-                Transaction.source != "opening_balance",
-                Transaction.status == "posted",
-                Transaction.is_ignored.is_(False),
-                Transaction.date >= month_start,
-                Transaction.date <= today,
-            )
-        )
-    ).scalars().all()
-    pair_ids = {t.transfer_pair_id for t in rows if t.transfer_pair_id is not None}
-    other_side: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
-    if pair_ids:
-        for pair_id, account_id in (
-            await session.execute(
-                select(Transaction.transfer_pair_id, Transaction.account_id).where(
-                    Transaction.workspace_id == workspace_id, Transaction.transfer_pair_id.in_(pair_ids)
-                )
-            )
-        ).all():
-            if pair_id is not None:
-                other_side[pair_id].add(account_id)
-    transfer_categories = set(
-        (
-            await session.execute(
-                select(Category.id).where(Category.workspace_id == workspace_id, Category.treat_as_transfer.is_(True))
-            )
-        ).scalars().all()
-    )
-    card_credits = await _card_credits(session, workspace_id, set(cards), month_start, today)
+    if inputs is None:
+        inputs = await month_inputs(session, workspace_id, liquid_ids, set(cards), month_start, today)
+    rows = [t for t in inputs.rows if month_start <= t.date <= today]
+    other_side = inputs.other_side
+    transfer_categories = inputs.transfer_categories
+    card_credits = [
+        c
+        for c in inputs.card_credits
+        if month_start - timedelta(days=BILL_MATCH_DAYS) <= c[1] <= today + timedelta(days=BILL_MATCH_DAYS)
+    ]
     # (kind, card name, category, direction)
     totals: dict[tuple[str, Optional[str], Optional[uuid.UUID], FlowDirectionEnum], Decimal] = defaultdict(Decimal)
     paid_bills: dict[str, list[tuple[uuid.UUID, date]]] = defaultdict(list)
