@@ -1377,6 +1377,16 @@
       "price": "समान किस्त (EMI)",
       "sac": "समान मूलधन"
     },
+    "loanIndex": "सुधार सूचकांक",
+    "loanIndexHint": "अगर ऋणदाता बकाया को किसी सूचकांक से सुधारता है, तो अनुसूची से ऊपर का बकाया सुधार के रूप में दिखता है, देरी के रूप में नहीं।",
+    "loanIndexes": {
+      "none": "कोई नहीं",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "अन्य सूचकांक"
+    },
     "balanceLoan": "बकाया ऋण",
     "creditLimit": "क्रेडिट सीमा",
     "statementCloseDay": "स्टेटमेंट बंद होने का दिन",
@@ -1552,6 +1562,7 @@
     "projectedPayoff": "मौजूदा गति से चुकौती",
     "ahead": "अनुबंध से {{amount}} आगे",
     "behind": "अनुबंध से {{amount}} पीछे",
+    "indexCorrection": "{{amount}} सुधार ({{index}})",
     "onSchedule": "समय पर",
     "paidOff": "चुकता",
     "progress": "{{total}} में से {{paid}} भुगतान किए गए",
@@ -6396,6 +6407,7 @@
     "interestPaid": "12 महीनों में चुकाया ब्याज: {{amount}}",
     "interestPaidEstimated": "12 महीनों में चुकाया ब्याज: लगभग {{amount}}",
     "interestRemaining": "बाकी ब्याज: {{amount}}",
+    "indexNote": "आने वाले {{index}} के बिना",
     "installmentsLeft": "{{total}} में से {{left}} किस्तें बाकी",
     "dueOn": "देय तिथि {{date}}",
     "endsOn": "{{date}} को समाप्त",

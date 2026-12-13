@@ -1383,6 +1383,16 @@
       "price": "Rata costante (francese)",
       "sac": "Quota capitale costante (italiano)"
     },
+    "loanIndex": "Indice di rivalutazione",
+    "loanIndexHint": "Se il finanziatore rivaluta il saldo con un indice, un saldo sopra il piano appare come rivalutazione, non come ritardo.",
+    "loanIndexes": {
+      "none": "Nessuno",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Altro indice"
+    },
     "balanceLoan": "Debito residuo",
     "creditLimit": "Limite di credito",
     "statementCloseDay": "Giorno di chiusura estratto",
@@ -1558,6 +1568,7 @@
     "projectedPayoff": "Estinzione al ritmo attuale",
     "ahead": "{{amount}} in anticipo sul contratto",
     "behind": "{{amount}} in ritardo sul contratto",
+    "indexCorrection": "{{amount}} di rivalutazione ({{index}})",
     "onSchedule": "In regola",
     "paidOff": "Estinto",
     "progress": "{{paid}} di {{total}} rate pagate",
@@ -6422,6 +6433,7 @@
     "interestPaid": "Interessi pagati in 12 mesi: {{amount}}",
     "interestPaidEstimated": "Interessi pagati in 12 mesi: circa {{amount}}",
     "interestRemaining": "Interessi ancora da pagare: {{amount}}",
+    "indexNote": "senza l'{{index}} ancora da venire",
     "installmentsLeft": "Restano {{left}} rate su {{total}}",
     "dueOn": "Scade il {{date}}",
     "endsOn": "Termina il {{date}}",

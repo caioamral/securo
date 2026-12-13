@@ -1400,6 +1400,16 @@
       "price": "Ануїтетний платіж",
       "sac": "Диференційований платіж"
     },
+    "loanIndex": "Індекс коригування",
+    "loanIndexHint": "Якщо кредитор коригує залишок за індексом, залишок понад графік показується як коригування, а не як прострочення.",
+    "loanIndexes": {
+      "none": "Немає",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Інший індекс"
+    },
     "balanceLoan": "Залишок боргу",
     "creditLimit": "Кредитний ліміт",
     "statementCloseDay": "Дата закриття виписки",
@@ -1575,6 +1585,7 @@
     "projectedPayoff": "Погашення в поточному темпі",
     "ahead": "{{amount}} з випередженням договору",
     "behind": "{{amount}} з відставанням від договору",
+    "indexCorrection": "{{amount}} коригування ({{index}})",
     "onSchedule": "За графіком",
     "paidOff": "Погашено",
     "progress": "{{paid}} з {{total}} платежів сплачено",
@@ -6489,6 +6500,7 @@
     "interestPaid": "Сплачені відсотки за 12 міс.: {{amount}}",
     "interestPaidEstimated": "Сплачені відсотки за 12 міс.: близько {{amount}}",
     "interestRemaining": "Залишилось сплатити відсотків: {{amount}}",
+    "indexNote": "без майбутнього коригування {{index}}",
     "installmentsLeft": "Залишилось платежів: {{left}} з {{total}}",
     "dueOn": "Сплатити до {{date}}",
     "endsOn": "Завершується {{date}}",

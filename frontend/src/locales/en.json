@@ -1377,6 +1377,16 @@
       "price": "Fixed payment (Price)",
       "sac": "Fixed principal (SAC)"
     },
+    "loanIndex": "Correction index",
+    "loanIndexHint": "If the lender corrects the balance by an index, a balance above the schedule is shown as the correction, not as a late payment.",
+    "loanIndexes": {
+      "none": "None",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Other index"
+    },
     "balanceLoan": "Outstanding debt",
     "creditLimit": "Credit limit",
     "statementCloseDay": "Statement close day",
@@ -1552,6 +1562,7 @@
     "projectedPayoff": "Payoff at this pace",
     "ahead": "{{amount}} ahead of the contract",
     "behind": "{{amount}} behind the contract",
+    "indexCorrection": "{{amount}} of {{index}} correction",
     "onSchedule": "On schedule",
     "paidOff": "Paid off",
     "progress": "{{paid}} of {{total}} payments made",
@@ -6396,6 +6407,7 @@
     "interestPaid": "Interest paid in 12 months: {{amount}}",
     "interestPaidEstimated": "Interest paid in 12 months: about {{amount}}",
     "interestRemaining": "Interest still to pay: {{amount}}",
+    "indexNote": "without the {{index}} still to come",
     "installmentsLeft": "{{left}} of {{total}} installments left",
     "dueOn": "Due on {{date}}",
     "endsOn": "Ends on {{date}}",

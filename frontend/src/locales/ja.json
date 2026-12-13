@@ -1377,6 +1377,16 @@
       "price": "元利均等",
       "sac": "元金均等"
     },
+    "loanIndex": "補正指数",
+    "loanIndexHint": "貸し手が指数で残高を補正する場合、返済予定を上回る残高は延滞ではなく補正として表示されます。",
+    "loanIndexes": {
+      "none": "なし",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "その他の指数"
+    },
     "balanceLoan": "残債",
     "creditLimit": "利用枠",
     "statementCloseDay": "締め日",
@@ -1552,6 +1562,7 @@
     "projectedPayoff": "現在のペースでの完済日",
     "ahead": "契約より {{amount}} 先行",
     "behind": "契約より {{amount}} 遅れ",
+    "indexCorrection": "{{index}}による補正 {{amount}}",
     "onSchedule": "予定どおり",
     "paidOff": "完済",
     "progress": "{{total}}回中{{paid}}回支払い済み",
@@ -6396,6 +6407,7 @@
     "interestPaid": "12か月に支払った利息：{{amount}}",
     "interestPaidEstimated": "12か月に支払った利息：約 {{amount}}",
     "interestRemaining": "残りの利息：{{amount}}",
+    "indexNote": "今後の{{index}}は含みません",
     "installmentsLeft": "残り {{left}} / {{total}} 回",
     "dueOn": "支払期日 {{date}}",
     "endsOn": "{{date}} に終了",

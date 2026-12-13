@@ -1392,6 +1392,16 @@
       "price": "תשלום קבוע (שפיצר)",
       "sac": "קרן שווה"
     },
+    "loanIndex": "מדד הצמדה",
+    "loanIndexHint": "אם המלווה מצמיד את היתרה למדד, יתרה מעל לוח הסילוקין מוצגת כהצמדה ולא כפיגור.",
+    "loanIndexes": {
+      "none": "ללא",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "מדד אחר"
+    },
     "balanceLoan": "יתרת חוב",
     "creditLimit": "מסגרת אשראי",
     "statementCloseDay": "יום סגירת חשבון",
@@ -1567,6 +1577,7 @@
     "projectedPayoff": "סילוק בקצב הנוכחי",
     "ahead": "{{amount}} לפני החוזה",
     "behind": "{{amount}} אחרי החוזה",
+    "indexCorrection": "{{amount}} הצמדה ({{index}})",
     "onSchedule": "לפי הלוח",
     "paidOff": "סולקה",
     "progress": "שולמו {{paid}} מתוך {{total}} תשלומים",
@@ -6447,6 +6458,7 @@
     "interestPaid": "ריבית ששולמה ב-12 חודשים: {{amount}}",
     "interestPaidEstimated": "ריבית ששולמה ב-12 חודשים: כ-{{amount}}",
     "interestRemaining": "ריבית שנותרה לשלם: {{amount}}",
+    "indexNote": "בלי ה-{{index}} שעוד יבוא",
     "installmentsLeft": "נותרו {{left}} מתוך {{total}} תשלומים",
     "dueOn": "לתשלום עד {{date}}",
     "endsOn": "מסתיים ב-{{date}}",

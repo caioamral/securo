@@ -1457,6 +1457,16 @@
       "price": "Stejná splátka (anuita)",
       "sac": "Stejná jistina"
     },
+    "loanIndex": "Index valorizace",
+    "loanIndexHint": "Pokud věřitel upravuje zůstatek podle indexu, zůstatek nad splátkovým kalendářem se zobrazí jako valorizace, ne jako zpoždění.",
+    "loanIndexes": {
+      "none": "Žádný",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Jiný index"
+    },
     "balanceLoan": "Nesplacený dluh",
     "creditLimit": "Úvěrový limit",
     "statementCloseDay": "Den uzávěrky výpisu",
@@ -1638,6 +1648,7 @@
     "projectedPayoff": "Splacení současným tempem",
     "ahead": "{{amount}} napřed oproti smlouvě",
     "behind": "{{amount}} pozadu oproti smlouvě",
+    "indexCorrection": "{{amount}} valorizace ({{index}})",
     "onSchedule": "Podle plánu",
     "paidOff": "Splaceno",
     "progress": "{{paid}} z {{total}} splátek uhrazeno",
@@ -6628,6 +6639,7 @@
     "interestPaid": "Zaplacené úroky za 12 měsíců: {{amount}}",
     "interestPaidEstimated": "Zaplacené úroky za 12 měsíců: asi {{amount}}",
     "interestRemaining": "Úroky ještě k zaplacení: {{amount}}",
+    "indexNote": "bez budoucí valorizace {{index}}",
     "installmentsLeft": "Zbývá {{left}} z {{total}} splátek",
     "dueOn": "Splatné {{date}}",
     "endsOn": "Končí {{date}}",

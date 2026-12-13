@@ -1377,6 +1377,16 @@
       "price": "等额本息（Price）",
       "sac": "等额本金（SAC）"
     },
+    "loanIndex": "修正指数",
+    "loanIndexHint": "如果贷款方按指数修正余额，高于还款计划的余额将显示为修正，而不是逾期。",
+    "loanIndexes": {
+      "none": "无",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "其他指数"
+    },
     "balanceLoan": "未还本金余额",
     "creditLimit": "信用额度",
     "statementCloseDay": "账单日",
@@ -1552,6 +1562,7 @@
     "projectedPayoff": "按当前进度结清",
     "ahead": "领先合同进度 {{amount}}",
     "behind": "落后合同进度 {{amount}}",
+    "indexCorrection": "{{index}} 修正 {{amount}}",
     "onSchedule": "按计划进行",
     "paidOff": "已还清",
     "progress": "已还 {{paid}} / 共 {{total}} 期",
@@ -6396,6 +6407,7 @@
     "interestPaid": "12个月已付利息：{{amount}}",
     "interestPaidEstimated": "12个月已付利息：约 {{amount}}",
     "interestRemaining": "剩余利息：{{amount}}",
+    "indexNote": "不含未来的 {{index}}",
     "installmentsLeft": "剩余 {{left}}/{{total}} 期",
     "dueOn": "{{date}} 到期",
     "endsOn": "{{date}} 结束",

@@ -1383,6 +1383,16 @@
       "price": "Cuota fija (francés)",
       "sac": "Amortización constante (SAC)"
     },
+    "loanIndex": "Índice de corrección",
+    "loanIndexHint": "Si el banco corrige el saldo por un índice, el saldo por encima del cronograma se muestra como corrección, no como atraso.",
+    "loanIndexes": {
+      "none": "Ninguno",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Otro índice"
+    },
     "balanceLoan": "Deuda pendiente",
     "creditLimit": "Límite de crédito",
     "statementCloseDay": "Día de cierre de estado",
@@ -1558,6 +1568,7 @@
     "projectedPayoff": "Liquidación al ritmo actual",
     "ahead": "{{amount}} por delante del contrato",
     "behind": "{{amount}} por detrás del contrato",
+    "indexCorrection": "{{amount}} de corrección por {{index}}",
     "onSchedule": "Al día",
     "paidOff": "Liquidado",
     "progress": "{{paid}} de {{total}} cuotas pagadas",
@@ -6422,6 +6433,7 @@
     "interestPaid": "Intereses pagados en 12 meses: {{amount}}",
     "interestPaidEstimated": "Intereses pagados en 12 meses: unos {{amount}}",
     "interestRemaining": "Intereses por pagar: {{amount}}",
+    "indexNote": "sin el {{index}} que aún falta",
     "installmentsLeft": "Quedan {{left}} de {{total}} cuotas",
     "dueOn": "Vence el {{date}}",
     "endsOn": "Termina el {{date}}",

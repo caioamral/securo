@@ -76,6 +76,7 @@ LOAN_TERM_FIELDS = (
     "loan_term_months",
     "loan_first_payment_date",
     "loan_amortization",
+    "loan_index",
 )
 
 
@@ -574,6 +575,7 @@ def serialize_account(
         "loan_term_months": acc.loan_term_months,
         "loan_first_payment_date": acc.loan_first_payment_date,
         "loan_amortization": acc.loan_amortization,
+        "loan_index": acc.loan_index,
         "shared_balance_group": acc.shared_balance_group,
         # The card's own open bill, when it sits on a shared credit line.
         # Null for every other account and for shared cards without one.
@@ -2108,6 +2110,7 @@ async def get_loan_schedule(
         "currency": account["currency"],
         "current_debt": float(current_debt),
         "configured": False,
+        "index": account.get("loan_index"),
     }
     required = (
         "loan_original_amount",
@@ -2159,6 +2162,9 @@ async def get_loan_schedule(
         next_payment=installment(summary.next_payment) if summary.next_payment else None,
         scheduled_balance=float(summary.scheduled_balance),
         ahead_by=float(summary.ahead_by),
+        index_correction=(
+            float(max(Decimal("0"), -summary.ahead_by)) if account.get("loan_index") else None
+        ),
         total_interest=float(summary.total_interest),
         total_paid=float(summary.total_paid),
         payoff_date=summary.payoff_date,

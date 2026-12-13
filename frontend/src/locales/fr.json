@@ -1383,6 +1383,16 @@
       "price": "Échéance constante",
       "sac": "Amortissement constant"
     },
+    "loanIndex": "Indice de révision",
+    "loanIndexHint": "Si le prêteur révise le solde selon un indice, un solde au-dessus de l'échéancier est montré comme la révision, pas comme un retard.",
+    "loanIndexes": {
+      "none": "Aucun",
+      "tr": "TR",
+      "ipca": "IPCA",
+      "incc": "INCC",
+      "igpm": "IGP-M",
+      "other": "Autre indice"
+    },
     "balanceLoan": "Dette restante",
     "creditLimit": "Limite de crédit",
     "statementCloseDay": "Jour de clôture du relevé",
@@ -1558,6 +1568,7 @@
     "projectedPayoff": "Fin au rythme actuel",
     "ahead": "{{amount}} d'avance sur le contrat",
     "behind": "{{amount}} de retard sur le contrat",
+    "indexCorrection": "{{amount}} de révision ({{index}})",
     "onSchedule": "À jour",
     "paidOff": "Remboursé",
     "progress": "{{paid}} sur {{total}} paiements effectués",
@@ -6422,6 +6433,7 @@
     "interestPaid": "Intérêts payés sur 12 mois : {{amount}}",
     "interestPaidEstimated": "Intérêts payés sur 12 mois : environ {{amount}}",
     "interestRemaining": "Intérêts restant à payer : {{amount}}",
+    "indexNote": "sans l'{{index}} à venir",
     "installmentsLeft": "Il reste {{left}} mensualités sur {{total}}",
     "dueOn": "Échéance le {{date}}",
     "endsOn": "Se termine le {{date}}",

@@ -26,6 +26,10 @@ class DebtItem(BaseModel):
     # The contract's rate as entered, and the period it is quoted in.
     interest_rate: Optional[Decimal] = None
     rate_period: Optional[str] = None
+    # The contract's correction index (ADR 0127): interest_remaining and
+    # payoff_date start from the balance with the index so far, never the
+    # index still to come.
+    index: Optional[str] = None
     interest_paid_12m: Decimal = Decimal("0")
     # Read from the contract schedule rather than from split payments, or
     # from the recent charges on a card or checking account.
