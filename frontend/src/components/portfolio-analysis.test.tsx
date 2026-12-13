@@ -178,4 +178,23 @@ describe('PortfolioAnalysis', () => {
     expect(within(rows[2]).getByText('-1.00 p.p.')).toBeInTheDocument()
     expect(screen.getByText(/published by the IBGE in the following month/)).toBeInTheDocument()
   })
+
+  it('says from when it measures when the bank reported values only lately', async () => {
+    api.assets.analysisAllocation.mockResolvedValue(allocation)
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => ({
+      ...monthly(m),
+      items: [{ month: '2026-03-01', portfolio: 0.3, cdi: 0.2, excess: 0.1, partial: true, incomes: '0', measured_from: '2026-03-05' }],
+      observed_from: '2026-03-05',
+    }))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
+    renderWithProviders(<PortfolioAnalysis />)
+
+    await screen.findByRole('table')
+    expect(screen.getByText(/Measured from .*only purchase prices were known/)).toBeInTheDocument()
+    const rows = within(screen.getByRole('table')).getAllByRole('row')
+    expect(rows).toHaveLength(2)
+    expect(within(rows[1]).getByText(/\(from /)).toBeInTheDocument()
+  })
 })

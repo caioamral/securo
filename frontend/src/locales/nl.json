@@ -2869,6 +2869,8 @@
       "ipcaUnavailable": "De IPCA kon niet worden gelezen, dus er is geen vergelijking.",
       "ipcaLag": "De IPCA van een maand wordt de maand erna door het IBGE gepubliceerd; de lopende maand heeft er nog geen.",
       "excludedFromReturns": "Buiten de vergelijking, gewaardeerd tegen wat is ingelegd (geen marktprijs): {{count}}",
+      "observedFrom": "Gemeten vanaf {{date}}, toen de bank voor het eerst een waarde voor elke belegging gaf: daarvoor was alleen de aankoopprijs bekend, dus die maanden vallen weg.",
+      "measuredFrom": "vanaf {{date}}",
       "month": "Maand",
       "difference": "Verschil",
       "partial": "tot nu",

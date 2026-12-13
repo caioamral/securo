@@ -2978,6 +2978,8 @@
       "ipcaUnavailable": "Nie udało się odczytać IPCA, więc nie ma porównania.",
       "ipcaLag": "IPCA za dany miesiąc IBGE publikuje w następnym miesiącu; bieżący miesiąc jeszcze go nie ma.",
       "excludedFromReturns": "Poza porównaniem, wyceniane według wpłat (bez ceny rynkowej): {{count}}",
+      "observedFrom": "Mierzone od {{date}}, gdy bank po raz pierwszy podał wartość każdej inwestycji: wcześniej znana była tylko cena zakupu, więc te miesiące są pominięte.",
+      "measuredFrom": "od {{date}}",
       "month": "Miesiąc",
       "difference": "Różnica",
       "partial": "do dziś",

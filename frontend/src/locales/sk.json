@@ -3005,6 +3005,8 @@
       "ipcaUnavailable": "IPCA sa nepodarilo načítať, preto chýba porovnanie.",
       "ipcaLag": "IPCA za mesiac zverejňuje IBGE v nasledujúcom mesiaci; bežiaci mesiac ho ešte nemá.",
       "excludedFromReturns": "Mimo porovnania, ocenené tým, čo bolo vložené (bez trhovej ceny): {{count}}",
+      "observedFrom": "Merané od {{date}}, keď banka prvýkrát uviedla hodnotu všetkých investícií: predtým bola známa len nákupná cena, preto tieto mesiace chýbajú.",
+      "measuredFrom": "od {{date}}",
       "month": "Mesiac",
       "difference": "Rozdiel",
       "partial": "zatiaľ",

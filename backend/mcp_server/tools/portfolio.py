@@ -81,7 +81,10 @@ async def get_portfolio_allocation(*, session: AsyncSession, ctx: CallContext) -
         "workspace's currency; list_asset_incomes has each payment). Also the return over the range, the "
         "CDI's over the same months, the portfolio as a share of the CDI (`pct_of_cdi`, 110 is 110% do CDI) "
         "and how many months beat it. Percentages, not money. `cdi_available` false means the index could "
-        "not be read; say so rather than compare."
+        "not be read; say so rather than compare. `observed_from`, when set, is the first day the bank "
+        "reported a value for every holding: before it only purchase prices were known, so the months "
+        "before have no return (null, not 0%) and that month is measured from that day (`measured_from`), "
+        "against the CDI of the same days and not the month's IPCA (ADR 0144)."
     ),
     parameters={
         "type": "object",

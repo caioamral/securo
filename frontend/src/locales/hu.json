@@ -2867,6 +2867,8 @@
       "ipcaUnavailable": "Az IPCA nem olvasható, így nincs összevetés.",
       "ipcaLag": "Egy hónap IPCA-ját az IBGE a következő hónapban teszi közzé; a folyó hónapnak még nincs.",
       "excludedFromReturns": "Kimaradt az összevetésből, a befizetett összegen értékelve (nincs piaci ár): {{count}}",
+      "observedFrom": "{{date}} óta mérve, amikor a bank először adott értéket minden befektetésre: előtte csak a vételár volt ismert, ezért ezek a hónapok kimaradnak.",
+      "measuredFrom": "{{date}} óta",
       "month": "Hónap",
       "difference": "Különbség",
       "partial": "eddig",

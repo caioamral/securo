@@ -207,6 +207,56 @@ async def test_monthly_returns_against_the_ipca(session: AsyncSession, test_user
     assert result.real_return == pytest.approx(1.4925, abs=0.01)
 
 
+async def test_months_before_the_first_reported_value_are_not_measured(
+    session: AsyncSession, test_user: User, test_workspace
+):
+    """A bond bought years ago whose bank connection only started reporting it
+    this month: before that the app knows only the purchase price, so those
+    months would read 0% and the years of gain would land on the first sync
+    (ADR 0144). The months before are not measured; the first is measured from
+    that day, against the CDI of the same days and not the month's IPCA."""
+    bond = Asset(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id,
+        name="Tesouro Prefixado 2027 (LTN)", type="investment", currency="BRL",
+        valuation_method="manual", position=0, source="pluggy",
+        external_metadata={"type": "FIXED_INCOME", "subtype": "TREASURY"},
+        purchase_date=date(2024, 11, 28), purchase_price=Decimal("1000"),
+    )
+    session.add(bond)
+    await session.flush()
+    for when, value in ((date(2024, 11, 28), "1000"), (date(2026, 3, 5), "1300"), (date(2026, 3, 13), "1306.50")):
+        session.add(AssetValue(asset_id=bond.id, workspace_id=test_workspace.id, amount=Decimal(value), date=when, source="sync"))
+    await session.commit()
+    cdi = FakeCdi(
+        [
+            BenchmarkHistoryPoint(date(2026, 2, 28), 100.0),
+            BenchmarkHistoryPoint(date(2026, 3, 4), 100.2),
+            BenchmarkHistoryPoint(date(2026, 3, 13), 100.6008),
+        ]
+    )
+
+    async def ipca(start: date, end: date) -> dict[date, Decimal]:
+        return {date(2026, 2, 1): Decimal("0.5"), date(2026, 3, 1): Decimal("0.4")}
+
+    result = await build_monthly_returns(
+        session, test_workspace.id, test_user.id, "BRL", 12, today=TODAY, provider=cdi, ipca=ipca
+    )
+
+    assert result.observed_from == date(2026, 3, 5)
+    by_month = {item.month: item for item in result.items}
+    assert all(item.portfolio is None for month, item in by_month.items() if month < date(2026, 3, 1))
+    mar = by_month[date(2026, 3, 1)]
+    # 1300 → 1306.50, not 1000 → 1306.50.
+    assert mar.portfolio == pytest.approx(0.5, abs=0.01)
+    assert mar.measured_from == date(2026, 3, 5) and mar.partial
+    # The CDI from the 4th's close (the day before) to the 13th.
+    assert mar.cdi == pytest.approx(0.4, abs=0.01)
+    assert mar.ipca == 0.4 and mar.ipca_excess is None
+    assert result.months_compared_ipca == 0 and result.real_return is None
+    assert result.portfolio_return == pytest.approx(0.5, abs=0.01)
+    assert result.months_compared == 1
+
+
 async def test_a_holding_valued_at_what_was_paid_is_not_compared(
     session: AsyncSession, test_user: User, test_workspace
 ):

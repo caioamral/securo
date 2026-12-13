@@ -246,7 +246,10 @@ def _month_return(series: list[tuple[date, float]], start: date, end: date) -> O
     opening = _at(series, start - timedelta(days=1))
     if closing is None:
         return None
-    base = 1.0 + (opening if opening is not None else 0.0) / 100.0
+    if opening is None:
+        # Counted from where the series starts, whatever it reads there.
+        opening = series[0][1]
+    base = 1.0 + opening / 100.0
     if base <= 0:
         return None
     return round(((1.0 + closing / 100.0) / base - 1.0) * 100.0, 4)
@@ -308,7 +311,15 @@ async def build_monthly_returns(
         end_date=today,
         provider=provider,
     )
+    # Before every holding had a value the bank or the market reported, the
+    # series carries purchase prices flat: those months read 0% and the years
+    # of gain land on the day of the first sync. They are not measured (ADR 0144).
+    observed_from = performance.observed_from
+    if observed_from is not None and observed_from <= performance.start_date:
+        observed_from = None
     portfolio = _series(performance.points, None)
+    if observed_from is not None:
+        portfolio = [point for point in portfolio if point[0] >= observed_from]
     cdi = _series(performance.points, CDI_KEY) if with_cdi else []
     inflation: Optional[dict[date, Decimal]] = None
     if with_cdi:
@@ -320,9 +331,14 @@ async def build_monthly_returns(
     items: list[MonthlyReturn] = []
     for start in starts:
         end = min(_next_month(start) - timedelta(days=1), today)
+        # The month the measurement starts in is measured from that day, the
+        # CDI over the same days; a month's IPCA cannot be cut, so that month
+        # is not compared with it.
+        cut = observed_from if observed_from is not None and start < observed_from <= end else None
         mine = _month_return(portfolio, start, end)
-        index = _month_return(cdi, start, end)
+        index = _month_return(cdi, cut or start, end)
         prices = float(inflation[start]) if inflation and start in inflation else None
+        measured = prices if cut is None else None
         items.append(
             MonthlyReturn(
                 month=start,
@@ -330,8 +346,9 @@ async def build_monthly_returns(
                 cdi=index,
                 excess=round(mine - index, 4) if mine is not None and index is not None else None,
                 ipca=prices,
-                ipca_excess=round(mine - prices, 4) if mine is not None and prices is not None else None,
-                partial=end == today and _next_month(start) - timedelta(days=1) != today,
+                ipca_excess=round(mine - measured, 4) if mine is not None and measured is not None else None,
+                partial=(end == today and _next_month(start) - timedelta(days=1) != today) or cut is not None,
+                measured_from=cut,
             )
         )
 
@@ -351,7 +368,10 @@ async def build_monthly_returns(
         if portfolio_on_compared is not None and cdi_return and cdi_return > 0
         else None
     )
-    against_ipca = [item for item in items if item.portfolio is not None and item.ipca is not None]
+    against_ipca = [
+        item for item in items
+        if item.portfolio is not None and item.ipca is not None and item.measured_from is None
+    ]
     ipca_return = _compound([item.ipca for item in against_ipca if item.ipca is not None]) if against_ipca else None
     portfolio_on_ipca = (
         _compound([item.portfolio for item in against_ipca if item.portfolio is not None]) if against_ipca else None
@@ -373,6 +393,7 @@ async def build_monthly_returns(
         months_above_ipca=sum(1 for item in against_ipca if item.ipca_excess is not None and item.ipca_excess > 0),
         months_compared_ipca=len(against_ipca),
         excluded_count=excluded,
+        observed_from=observed_from,
         items=items,
         portfolio_return=portfolio_return,
         cdi_return=cdi_return,
@@ -380,7 +401,8 @@ async def build_monthly_returns(
         months_above_cdi=sum(1 for item in compared if item.excess is not None and item.excess > 0),
         months_compared=len(compared),
         holdings_count=len(holding_ids),
-        incomes_total=sum((item.incomes for item in items), Decimal("0")),
+        # The payouts of the months measured: the return counts those alone.
+        incomes_total=sum((item.incomes for item in items if item.portfolio is not None), Decimal("0")),
     )
 
 

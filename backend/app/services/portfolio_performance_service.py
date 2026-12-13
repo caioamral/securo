@@ -1958,6 +1958,7 @@ async def get_portfolio_performance_multi(
         points=points,
         money_weighted=money_weighted,
         risk=portfolio_risk,
+        observed_from=observation_boundary,
     )
 
 

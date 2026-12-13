@@ -69,6 +69,10 @@ class MonthlyReturn(BaseModel):
     #: What the holdings paid out in the month (dividends, interest on equity,
     #: coupons, net of the tax withheld; ADR 0139), in the viewer's currency.
     incomes: Decimal = Decimal("0")
+    #: The month's measurement starts on this day, not on the 1st: the first
+    #: day every holding had a reported value (ADR 0144). The CDI is taken over
+    #: the same days and the month is not compared with the IPCA.
+    measured_from: Optional[date] = None
 
 
 class PortfolioMonthlyReturnsRead(BaseModel):
@@ -98,6 +102,10 @@ class PortfolioMonthlyReturnsRead(BaseModel):
     months_above_ipca: int = 0
     months_compared_ipca: int = 0
     holdings_count: int = 0
+    #: When the range starts before every holding had a value the bank or the
+    #: market reported (only a purchase price), the day it did; the months
+    #: before it are not measured (ADR 0144). None when the whole range is.
+    observed_from: Optional[date] = None
     #: Holdings left out of the comparison because their value is only what was
     #: paid into them (a fund paid in by capital calls): they have no market return.
     excluded_count: int = 0

@@ -456,6 +456,11 @@ class PortfolioPerformanceRead(BaseModel):
     # Only for the money-weighted method, so the client can measure a range.
     money_weighted: Optional[MoneyWeightedSeriesRead] = None
     risk: Optional[PortfolioRiskRead] = None
+    #: The first day every holding in the period had a valuation the market or
+    #: the bank reported, not only the price it was bought for. Before it the
+    #: series carries purchase prices flat, so a return read there is not a
+    #: measure of those days (the analysis tab's months start here, ADR 0144).
+    observed_from: Optional[_date] = None
 
 
 class AssetValueCreate(BaseModel):

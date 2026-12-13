@@ -4206,6 +4206,8 @@ export interface MonthlyReturn {
   ipca_excess?: number | null
   partial: boolean
   incomes: string
+  /** The month is measured from this day: the first with a value the bank or the market reported. */
+  measured_from?: string | null
 }
 
 export type AssetIncomeKind = 'dividend' | 'jcp' | 'income' | 'coupon' | 'amortization' | 'tax'
@@ -4353,5 +4355,7 @@ export interface PortfolioMonthlyReturns {
   holdings_count: number
   /** Holdings valued at what was paid into them, left out of the comparison. */
   excluded_count?: number
+  /** The months before this day are not measured: only purchase prices were known. */
+  observed_from?: string | null
   incomes_total: string
 }
