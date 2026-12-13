@@ -88,13 +88,14 @@ class SavingsSummary(BaseModel):
 
 
 class DriverTransaction(BaseModel):
-    """The largest item behind a category's month: a transaction, or an
-    installment purchase counted whole."""
+    """The largest item behind a category's month: a transaction, or one
+    installment of a purchase (``installment_number`` of ``installments``)."""
 
     name: str
     amount: Decimal
     date: date
     installments: Optional[int] = None
+    installment_number: Optional[int] = None
     on_card: bool = False
 
 
@@ -195,13 +196,40 @@ class BridgeBill(BaseModel):
 
 class ConsumptionBridge(BaseModel):
     """What was consumed on the cards and has not left the accounts yet: the
-    next bill of each card, and the installments already bought that fall on
-    the bills after those (until ``later_until``)."""
+    next bill of each card (``total``). The installments already bought that
+    fall on the bills after those (until ``later_until``) are not consumed yet,
+    each counts in its own month (ADR 0125); they are reported apart, outside
+    ``total``."""
 
     total: Decimal
     bills: list[BridgeBill] = []
     later_installments: Decimal = Decimal("0")
     later_until: Optional[date] = None
+
+
+class NewInstallmentPurchase(BaseModel):
+    """A purchase in installments made in the month shown."""
+
+    name: str
+    date: date
+    installments: int
+    installment_amount: Decimal
+    total: Decimal  # what the purchase commits whole
+    this_month: Decimal  # the part counted in the month shown
+    later: Decimal  # the part left for the months after
+    on_card: bool = False
+
+
+class NewInstallments(BaseModel):
+    """The purchases in installments made in the month shown: only their
+    installments count in consumption, month by month (ADR 0125); this says
+    what they commit for the months after."""
+
+    count: int
+    total: Decimal
+    this_month: Decimal
+    later: Decimal
+    purchases: list[NewInstallmentPurchase] = []
 
 
 class IncomeConsumptionResponse(BaseModel):
@@ -216,6 +244,7 @@ class IncomeConsumptionResponse(BaseModel):
     trend: Optional[NetTrend] = None
     seasonality: Seasonality
     bridge: Optional[ConsumptionBridge] = None
+    new_installments: Optional[NewInstallments] = None
     spending_types: Optional[SpendingTypeSummary] = None
     saved: Optional[SavedSummary] = None
     unconverted_currencies: list[str] = []

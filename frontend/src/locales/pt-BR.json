@@ -6108,7 +6108,7 @@
     }
   },
   "incomeConsumption": {
-    "intro": "Você está vivendo dentro do que ganha, e isso está melhorando ou piorando? Aqui a compra no cartão conta no dia em que foi feita, e a compra parcelada conta inteira nesse dia.",
+    "intro": "Você está vivendo dentro do que ganha, e isso está melhorando ou piorando? Aqui uma compra no cartão conta no dia em que foi feita, e uma compra parcelada conta uma parcela por mês.",
     "seeCashPlan": "Para o dinheiro na conta quando as faturas vencem, veja o Caixa.",
     "empty": "Nada para mostrar ainda: renda e consumo aparecem quando houver transações categorizadas.",
     "how": "Renda e consumo vêm das transações categorizadas, na competência, como no Orçado × Realizado; pagamentos de fatura e transferências entre contas não contam.",
@@ -6134,7 +6134,7 @@
       "columns": "este mês · média · diferença",
       "others": "Outras categorias",
       "top": "{{name}}, {{amount}}",
-      "topInstallments": "{{name}}, {{amount}} parcelado em {{n}}x",
+      "topInstallments": "{{name}}, parcela {{number}} de {{n}}: {{amount}}",
       "moreItems": "{{n}} compras a mais que o normal",
       "fewerItems": "{{n}} compras a menos que o normal",
       "higher": "um pouco acima do costume",
@@ -6181,7 +6181,7 @@
       "billOpen": "já comprado, de ~{{amount}} previstos no Caixa",
       "billClosed": "fatura fechada",
       "later": "Parcelas nas faturas seguintes",
-      "laterUntil": "já compradas, até {{date}}",
+      "laterUntil": "ainda não contadas: cada uma conta no seu mês, até {{date}}",
       "open": "Ver as datas no Caixa →"
     },
     "types": {
@@ -6196,6 +6196,15 @@
       "intoAssets": "inclui {{amount}} de aportes em ativos",
       "emergency": "O saldo em conta cobre {{months}}× o custo essencial",
       "untyped": "{{percent}} do consumo está em categorias sem tipo de gasto."
+    },
+    "newInstallments": {
+      "title": "Novas compras parceladas em {{month}}",
+      "subtitle": "cada parcela conta no seu mês",
+      "total": "comprometidos no total",
+      "thisMonth": "contados neste mês",
+      "later": "ficam para os meses seguintes",
+      "item": "{{n}} parcelas de {{amount}}",
+      "more": "e mais {{n}}"
     }
   },
   "cardBills": {

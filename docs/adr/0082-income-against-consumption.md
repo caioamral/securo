@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-09
 - Extends: [0081](0081-budget-against-actual-by-accounts-and-cards.md)
+- Superseded in part by: [0125](0125-income-consumption-counts-installments-month-by-month.md) (installments counted month by month)
 
 ## Context
 

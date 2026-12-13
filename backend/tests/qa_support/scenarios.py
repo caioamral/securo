@@ -136,6 +136,10 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     abroad = tx(card, "2026-04-18", "Compra no exterior", "20.00", "debit", "shopping", rate="5.52",
                 source="sync", amount_account=Decimal("110.40"), amount_account_source="bank")
     abroad.currency = "USD"
+    # A purchase in six installments made in April (ADR 0125): one installment counts
+    # in April, the rest in the months after, listed apart as the month's new purchase.
+    tx(card, "2026-04-08", "Geladeira 01/06", "300.00", "debit", "shopping",
+       installment_number=1, total_installments=6, installment_purchase_date=date(2026, 4, 8))
     # A subscription on the card, never registered as recurring, dearer from March.
     for when, price in (("2025-10-17", "39.90"), ("2025-11-17", "39.90"), ("2025-12-17", "39.90"),
                         ("2026-01-17", "39.90"), ("2026-02-17", "39.90"), ("2026-03-17", "44.90"),

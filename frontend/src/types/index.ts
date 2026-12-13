@@ -3812,8 +3812,21 @@ export interface IncomeConsumptionDriver {
     amount: string
     date: string
     installments: number | null
+    installment_number: number | null
     on_card: boolean
   } | null
+}
+
+/** A purchase in installments made in the month shown (ADR 0125). */
+export interface IncomeConsumptionNewPurchase {
+  name: string
+  date: string
+  installments: number
+  installment_amount: string
+  total: string
+  this_month: string
+  later: string
+  on_card: boolean
 }
 
 export interface IncomeConsumptionSeasonalMonth {
@@ -3873,6 +3886,13 @@ export interface IncomeConsumption {
     bills: { account_id: string; account_name: string; due_date: string; bought: string; amount: string; estimated: boolean }[]
     later_installments: string
     later_until: string | null
+  } | null
+  new_installments: {
+    count: number
+    total: string
+    this_month: string
+    later: string
+    purchases: IncomeConsumptionNewPurchase[]
   } | null
   unconverted_currencies: string[]
   /** Essential cost and what could be cut (ADR 0119); null with no history. */

@@ -4,10 +4,14 @@ getting better or worse? (ADR 0082)
 The cash plan looks ahead at the money in the accounts, a card purchase
 weighing when its bill is due. This report looks back at consumption: a card
 purchase counts on the day it was made, and a purchase in installments counts
-whole on that day; the installments still to come are what the bridge to the
-cash plan shows. Transactions are read as in the budget report
-(``budget_report_service._done``): posted, categorized, on their reporting
-period, without card bill payments or moves between accounts.
+each installment in its own month (ADR 0125, which replaces ADR 0082's
+purchase counted whole). The month's new installment purchases are listed
+apart, with what they commit for the months after. Transactions are read as
+in the budget report (``budget_report_service._done``): posted, categorized,
+on their reporting period, without card bill payments or moves between
+accounts. A category that keeps money in and out apart (ADR 0107) counts what
+came in as income and what went out as consumption, never one against the
+other.
 """
 import statistics
 import uuid
@@ -36,6 +40,8 @@ from app.schemas.income_consumption import (
     IncomeConsumptionMonth,
     IncomeConsumptionResponse,
     NetTrend,
+    NewInstallmentPurchase,
+    NewInstallments,
     SavedSummary,
     SavingsSummary,
     SeasonalMonth,
@@ -76,7 +82,7 @@ BRIDGE_MONTHS = 12
 
 @dataclass
 class _Item:
-    """One thing consumed or earned: a transaction, or an installment purchase whole."""
+    """One thing consumed or earned: a transaction, or one installment of a purchase."""
 
     on: date
     category_id: uuid.UUID
@@ -84,8 +90,23 @@ class _Item:
     name: str
     on_card: bool
     installments: Optional[int] = None
+    installment_number: Optional[int] = None
     # The transaction's own spending type over its category's (ADR 0124).
     spending_type: Optional[str] = None
+
+
+@dataclass
+class _Purchase:
+    """A purchase in installments: the day it was made and what it commits whole."""
+
+    made_on: date
+    category_id: uuid.UUID
+    name: str
+    on_card: bool
+    installments: int
+    each: Decimal  # one installment, out as a positive amount
+    whole: Decimal
+    item_ids: set[int]  # the ids of its installments among the items
 
 
 def _ratio(part: Decimal, whole: Decimal) -> Optional[Decimal]:
@@ -109,7 +130,9 @@ async def _items(
     start: date,
     today: date,
     unconverted: set[str],
-) -> list[_Item]:
+) -> tuple[list[_Item], list[_Purchase]]:
+    """What was consumed or earned, each installment in its own month, and the
+    purchases in installments the installments belong to."""
     accounts = await account_service.get_accounts(session, workspace_id)
     liquid_ids = {a["id"] for a in accounts if a["type"] in _LIQUID_ACCOUNT_TYPES}
     card_ids = {a["id"] for a in accounts if a["type"] == "credit_card"}
@@ -117,31 +140,43 @@ async def _items(
 
     items: list[_Item] = []
     installment_rows: list[Transaction] = []
-    signed_of: dict[uuid.UUID, tuple[Decimal, bool]] = {}
-    category_of: dict[uuid.UUID, uuid.UUID] = {}
+    items_of: dict[uuid.UUID, list[int]] = defaultdict(list)
     for tx, signed, on_card, category_id in await _done(
         session, workspace_id, currency, liquid_ids, card_ids, start, today, unconverted
     ):
-        if _is_installment(tx, on_card):
-            if tx.id not in signed_of:
+        name = _shown_name(tx, payee_names)
+        marker = _installment(tx) if _is_installment(tx, on_card) else None
+        if marker is not None:
+            if tx.id not in items_of:
                 installment_rows.append(tx)
-                category_of[tx.id] = category_id
-            # A purchase split across categories counts whole, in its first one.
-            previous, _ = signed_of.get(tx.id, (Decimal("0"), on_card))
-            signed_of[tx.id] = (previous + signed, on_card)
+            items_of[tx.id].append(len(items))
+            number, total = marker
+            items.append(
+                _Item(
+                    _period(tx),
+                    category_id,
+                    signed,
+                    _clean_description(name),
+                    on_card,
+                    total,
+                    number,
+                    # Each installment counts in its month, in its own type (ADR 0124).
+                    spending_type=tx.spending_type_override,
+                )
+            )
             continue
         items.append(
             _Item(
                 _period(tx),
                 category_id,
                 signed,
-                _shown_name(tx, payee_names),
+                name,
                 on_card,
                 spending_type=tx.spending_type_override,
             )
         )
 
-    # An installment purchase counts once, whole, on the day it was made.
+    purchases: list[_Purchase] = []
     for group in _group_purchases(installment_rows):
         first = min(group, key=lambda t: (t.date, t.created_at))
         total = max((_installment(t) or (1, 1))[1] for t in group)
@@ -149,23 +184,25 @@ async def _items(
             (t.installment_purchase_date for t in group if t.installment_purchase_date),
             default=_first_charge(first),
         )
-        if made_on < start or made_on > today:
+        ids = {i for t in group for i in items_of[t.id]}
+        # One installment, from the first one read (a purchase split across
+        # categories adds up its parts).
+        each = -sum((items[i].signed for i in items_of[first.id]), ZERO)
+        if each <= 0:
             continue
-        signed, on_card = signed_of[first.id]
-        name = _clean_description(_shown_name(first, payee_names))
-        # Counted whole, it takes the first installment's own type, if any.
-        items.append(
-            _Item(
-                made_on,
-                category_of[first.id],
-                signed * total,
-                name,
-                on_card,
-                total,
-                spending_type=first.spending_type_override,
+        purchases.append(
+            _Purchase(
+                made_on=made_on,
+                category_id=items[items_of[first.id][0]].category_id,
+                name=items[items_of[first.id][0]].name,
+                on_card=items[items_of[first.id][0]].on_card,
+                installments=total,
+                each=each,
+                whole=each * total,
+                item_ids=ids,
             )
         )
-    return items
+    return items, purchases
 
 
 # Where spending money sits: what leaves these to a savings account, to a
@@ -289,19 +326,37 @@ async def build_income_consumption(
     unconverted: set[str] = set()
 
     start = add_months(min(shown, last_closed), -(SEASON_YEARS_FROM - 1))
-    items = await _items(session, workspace_id, currency, start, today, unconverted)
+    items, purchases = await _items(session, workspace_id, currency, start, today, unconverted)
 
-    # Income is a category that brought in more than went out over the months read.
+    # A category that keeps money in and out apart (ADR 0107): what came in is
+    # income and what went out is consumption, never netted.
+    two_sided = set(
+        (
+            await session.execute(
+                select(Category.id).where(
+                    Category.workspace_id == workspace_id, Category.separate_directions.is_(True)
+                )
+            )
+        ).scalars()
+    )
+    # Any other category is income when it brought in more than went out over
+    # the months read; its refunds net against it.
     net_by_category: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
     for item in items:
-        net_by_category[item.category_id] += item.signed
+        if item.category_id not in two_sided:
+            net_by_category[item.category_id] += item.signed
     income_categories = {c for c, v in net_by_category.items() if v > 0}
+
+    def is_income(item: _Item) -> bool:
+        if item.category_id in two_sided:
+            return item.signed > 0
+        return item.category_id in income_categories
 
     type_of = {
         c.id: c.spending_type
         for c in (
             await session.execute(
-                select(Category).where(Category.id.in_(set(net_by_category) or {uuid.uuid4()}))
+                select(Category).where(Category.id.in_({i.category_id for i in items} or {uuid.uuid4()}))
             )
         ).scalars()
     }
@@ -313,7 +368,7 @@ async def build_income_consumption(
     shown_items: dict[uuid.UUID, list[_Item]] = defaultdict(list)
     for item in items:
         m = item.on.replace(day=1)
-        if item.category_id in income_categories:
+        if is_income(item):
             income[m] += item.signed
             continue
         consumed[m] += -item.signed
@@ -420,6 +475,7 @@ async def build_income_consumption(
                         amount=(-top.signed).quantize(CENT),
                         date=top.on,
                         installments=top.installments,
+                        installment_number=top.installment_number,
                         on_card=top.on_card,
                     )
                     if top
@@ -499,6 +555,9 @@ async def build_income_consumption(
     # 6. What was consumed on the cards and has not left the accounts yet.
     bridge = await _bridge(session, workspace_id, today)
 
+    # 7. The purchases in installments made in the month, and what they commit.
+    new_installments = _new_installments(purchases, items, shown, income_categories, two_sided)
+
     return IncomeConsumptionResponse(
         workspace_id=workspace_id,
         currency=currency,
@@ -511,12 +570,54 @@ async def build_income_consumption(
         trend=trend,
         seasonality=seasonality,
         bridge=bridge,
+        new_installments=new_installments,
         spending_types=spending_types,
         saved=saved_summary,
         unconverted_currencies=sorted(unconverted),
     )
 
 
+def _new_installments(
+    purchases: list[_Purchase],
+    items: list[_Item],
+    month: date,
+    income_categories: set[uuid.UUID],
+    two_sided: set[uuid.UUID],
+) -> Optional[NewInstallments]:
+    """The purchases in installments made in ``month``: what they commit whole,
+    the part counted in the month and the part left for the months after."""
+    made = [
+        p
+        for p in purchases
+        if p.made_on.replace(day=1) == month
+        and (p.category_id in two_sided or p.category_id not in income_categories)
+    ]
+    if not made:
+        return None
+    end = add_months(month, 1)
+    out: list[NewInstallmentPurchase] = []
+    for p in made:
+        counted = -sum((items[i].signed for i in p.item_ids if items[i].on < end), ZERO)
+        out.append(
+            NewInstallmentPurchase(
+                name=p.name,
+                date=p.made_on,
+                installments=p.installments,
+                installment_amount=p.each.quantize(CENT),
+                total=p.whole.quantize(CENT),
+                this_month=counted.quantize(CENT),
+                later=max(p.whole - counted, ZERO).quantize(CENT),
+                on_card=p.on_card,
+            )
+        )
+    out.sort(key=lambda p: (-p.total, p.name))
+    return NewInstallments(
+        count=len(out),
+        total=sum((p.total for p in out), ZERO),
+        this_month=sum((p.this_month for p in out), ZERO),
+        later=sum((p.later for p in out), ZERO),
+        purchases=out,
+    )
 async def _spending_and_saved(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -681,8 +782,10 @@ async def _bridge(session: AsyncSession, workspace_id: uuid.UUID, today: date) -
             later += bill.installments
             later_until = bill.due_date
     bills = [b for b in next_bill.values() if b.bought > 0]
-    total = sum((b.bought for b in bills), ZERO) + later
-    if total <= 0:
+    # The installments on the later bills are not consumed yet: each counts in
+    # its own month (ADR 0125). They are listed apart, outside the total.
+    total = sum((b.bought for b in bills), ZERO)
+    if total <= 0 and later <= 0:
         return None
     return ConsumptionBridge(
         total=total.quantize(CENT),

@@ -121,7 +121,12 @@ async def get_budget_category_detail(
     name="get_income_consumption",
     description=(
         "Income against consumption: the savings rate, the month against the average, the net's trend, the "
-        "months that weigh most, and the card bills still to pay from what was consumed. Each month splits "
+        "months that weigh most, and the card bills still to pay from what was consumed. A purchase in "
+        "installments counts one installment in each month, in that installment's spending type; "
+        "`new_installments` lists the month's new installment purchases with what they commit whole and what "
+        "is left for the months after. A category that keeps money in and out apart counts its inflows as "
+        "income and its outflows as consumption. `bridge.total` is the next bills only; "
+        "`bridge.later_installments` (not consumed yet) is apart. Each month splits "
         "its consumption by spending type, a transaction's own type over its category's "
         "(`by_spending_type`: fixed, essential_variable, "
         "reducible, cuttable, untyped; they add up to the consumption) and says what was set aside "

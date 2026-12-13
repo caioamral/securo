@@ -6108,7 +6108,7 @@
     }
   },
   "incomeConsumption": {
-    "intro": "¿Estás viviendo dentro de lo que ganas, y eso mejora o empeora? Aquí una compra con tarjeta cuenta el día en que se hizo, y una compra a plazos cuenta entera ese día.",
+    "intro": "¿Vives dentro de lo que ganas, y va a mejor o a peor? Aquí una compra con tarjeta cuenta el día en que se hizo, y una compra a plazos cuenta una cuota al mes.",
     "seeCashPlan": "Para el dinero en las cuentas cuando vencen las facturas, mira Caja.",
     "empty": "Nada que mostrar aún: ingresos y consumo aparecen cuando haya transacciones categorizadas.",
     "how": "Ingresos y consumo vienen de las transacciones categorizadas, en su periodo, como en Presupuestado vs. real; los pagos de tarjeta y las transferencias entre cuentas no cuentan.",
@@ -6134,7 +6134,7 @@
       "columns": "este mes · media · diferencia",
       "others": "Otras categorías",
       "top": "{{name}}, {{amount}}",
-      "topInstallments": "{{name}}, {{amount}} en {{n}} plazos",
+      "topInstallments": "{{name}}, cuota {{number}} de {{n}}: {{amount}}",
       "moreItems": "{{n}} compras más de lo normal",
       "fewerItems": "{{n}} compras menos de lo normal",
       "higher": "un poco por encima de lo habitual",
@@ -6180,8 +6180,8 @@
       "bill": "Factura {{card}} · vence {{date}}",
       "billOpen": "ya comprado, de ~{{amount}} en Caja",
       "billClosed": "factura cerrada",
-      "later": "Plazos en las facturas siguientes",
-      "laterUntil": "ya comprados, hasta {{date}}",
+      "later": "Cuotas en los extractos siguientes",
+      "laterUntil": "aún no contadas: cada una cuenta en su mes, hasta {{date}}",
       "open": "Ver las fechas en Caja →"
     },
     "types": {
@@ -6196,6 +6196,15 @@
       "intoAssets": "incluye {{amount}} aportados a activos",
       "emergency": "El saldo en cuentas cubre {{months}}× el coste esencial",
       "untyped": "{{percent}} del consumo está en categorías sin tipo de gasto."
+    },
+    "newInstallments": {
+      "title": "Nuevas compras a plazos en {{month}}",
+      "subtitle": "cada cuota cuenta en su mes",
+      "total": "comprometido en total",
+      "thisMonth": "contado este mes",
+      "later": "queda para los meses siguientes",
+      "item": "{{n}} cuotas de {{amount}}",
+      "more": "y {{n}} más"
     }
   },
   "cardBills": {

@@ -6082,7 +6082,7 @@
     }
   },
   "incomeConsumption": {
-    "intro": "A bevételeiden belül élsz, és ez javul vagy romlik? Itt a kártyás vásárlás a vásárlás napján számít, a részletre vásárlás pedig egészében azon a napon.",
+    "intro": "A keresetén belül él, és javul vagy romlik a helyzet? Itt a kártyás vásárlás a vásárlás napján számít, a részletre vásárlás pedig havonta egy részlettel.",
     "seeCashPlan": "A számlákon lévő pénzt a kártyák esedékességekor a Cash mutatja.",
     "empty": "Még nincs mit mutatni: a bevétel és a fogyasztás akkor jelenik meg, ha vannak kategorizált tranzakciók.",
     "how": "A bevétel és a fogyasztás a kategorizált tranzakciókból jön, a saját időszakukban, mint a Tervezett és tényleges nézetben; a kártyatörlesztések és a számlák közötti átvezetések nem számítanak.",
@@ -6108,7 +6108,7 @@
       "columns": "ez a hónap · átlag · különbség",
       "others": "Egyéb kategóriák",
       "top": "{{name}}, {{amount}}",
-      "topInstallments": "{{name}}, {{amount}}, {{n}} részletben",
+      "topInstallments": "{{name}}, {{number}}. részlet / {{n}}: {{amount}}",
       "moreItems": "{{n}} vásárlással több a szokásosnál",
       "fewerItems": "{{n}} vásárlással kevesebb a szokásosnál",
       "higher": "kicsit a szokásos felett",
@@ -6155,7 +6155,7 @@
       "billOpen": "már megvásárolva, a Cash ~{{amount}} összegéből",
       "billClosed": "lezárt kivonat",
       "later": "Részletek a későbbi kivonatokon",
-      "laterUntil": "már megvásárolva, {{date}}-ig",
+      "laterUntil": "még nincs beszámítva: mindegyik a saját hónapjában számít, eddig: {{date}}",
       "open": "Dátumok a Cash nézetben →"
     },
     "types": {
@@ -6170,6 +6170,15 @@
       "intoAssets": "ebből {{amount}} eszközökbe befizetve",
       "emergency": "A számlák egyenlege az alapköltség {{months}}-szorosát fedezi",
       "untyped": "A fogyasztás {{percent}}-a kiadástípus nélküli kategóriákban van."
+    },
+    "newInstallments": {
+      "title": "Új részletre vásárlások – {{month}}",
+      "subtitle": "minden részlet a saját hónapjában számít",
+      "total": "összesen lekötve",
+      "thisMonth": "ebben a hónapban beszámítva",
+      "later": "a következő hónapokra marad",
+      "item": "{{n}} részlet, egyenként {{amount}}",
+      "more": "és még {{n}}"
     }
   },
   "cardBills": {

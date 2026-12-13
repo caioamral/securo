@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-13
+- Amended by: [0125](0125-income-consumption-counts-installments-month-by-month.md) (each installment counts in its own month, in its own type)
 
 ## Context
 

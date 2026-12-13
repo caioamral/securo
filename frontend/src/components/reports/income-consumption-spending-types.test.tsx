@@ -40,6 +40,7 @@ const data: IncomeConsumption = {
   trend: null,
   seasonality: { state: 'waiting', history_months: 3, required_months: 12, shown_from: null, typical: null, months: [] },
   bridge: null,
+  new_installments: null,
   unconverted_currencies: [],
   spending_types: {
     essential: '4000.00', essential_average: '4000.00', essential_share: '0.6667',

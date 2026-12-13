@@ -6083,7 +6083,7 @@
     }
   },
   "incomeConsumption": {
-    "intro": "Leben Sie im Rahmen Ihres Einkommens, und wird es besser oder schlechter? Hier zählt ein Kartenkauf am Tag des Kaufs, und ein Ratenkauf zählt an diesem Tag ganz.",
+    "intro": "Leben Sie im Rahmen Ihres Einkommens, und wird es besser oder schlechter? Hier zählt ein Kartenkauf am Tag des Kaufs, und ein Ratenkauf zählt eine Rate pro Monat.",
     "seeCashPlan": "Für das Geld auf den Konten, wenn Abrechnungen fällig werden, siehe „Liquidität“.",
     "empty": "Noch nichts zu zeigen: Einnahmen und Konsum erscheinen, sobald es kategorisierte Buchungen gibt.",
     "how": "Einnahmen und Konsum stammen aus kategorisierten Buchungen in ihrem Zeitraum, wie bei Budget vs. Ist; Kartenzahlungen und Umbuchungen zwischen Konten zählen nicht.",
@@ -6109,7 +6109,7 @@
       "columns": "dieser Monat · Durchschnitt · Differenz",
       "others": "Andere Kategorien",
       "top": "{{name}}, {{amount}}",
-      "topInstallments": "{{name}}, {{amount}} in {{n}} Raten",
+      "topInstallments": "{{name}}, Rate {{number}} von {{n}}: {{amount}}",
       "moreItems": "{{n}} Käufe mehr als üblich",
       "fewerItems": "{{n}} Käufe weniger als üblich",
       "higher": "etwas über dem Üblichen",
@@ -6155,8 +6155,8 @@
       "bill": "Abrechnung {{card}} · fällig {{date}}",
       "billOpen": "bereits gekauft, von ~{{amount}} unter „Liquidität“",
       "billClosed": "abgeschlossene Abrechnung",
-      "later": "Raten auf den folgenden Abrechnungen",
-      "laterUntil": "bereits gekauft, bis {{date}}",
+      "later": "Raten auf den späteren Abrechnungen",
+      "laterUntil": "noch nicht gezählt: jede zählt in ihrem Monat, bis {{date}}",
       "open": "Daten unter „Liquidität“ ansehen →"
     },
     "types": {
@@ -6171,6 +6171,15 @@
       "intoAssets": "davon {{amount}} in Vermögenswerte eingezahlt",
       "emergency": "Das Kontoguthaben deckt das {{months}}-Fache der Grundkosten",
       "untyped": "{{percent}} des Konsums liegt in Kategorien ohne Ausgabentyp."
+    },
+    "newInstallments": {
+      "title": "Neue Ratenkäufe im {{month}}",
+      "subtitle": "jede Rate zählt in ihrem Monat",
+      "total": "insgesamt gebunden",
+      "thisMonth": "in diesem Monat gezählt",
+      "later": "für die folgenden Monate",
+      "item": "{{n}} Raten zu {{amount}}",
+      "more": "und {{n}} weitere"
     }
   },
   "cardBills": {

@@ -69,7 +69,7 @@ async def test_a_split_row_with_an_own_type_counts_every_part_in_it(session):
     assert b.cuttable == Decimal("450.00")  # 50 streaming + 400 split
 
 
-async def test_an_installment_purchase_takes_its_first_installments_type(session):
+async def test_each_installment_counts_in_its_own_type(session):
     user_id, ws, checking, savings, card, cats = await _world(session)
     for n, day in ((1, date(2026, 11, 3)), (2, date(2026, 12, 3))):
         session.add(
@@ -79,10 +79,15 @@ async def test_an_installment_purchase_takes_its_first_installments_type(session
         )
     await session.commit()
 
-    nov = _month(await build_income_consumption(session, ws.id, reference_date=TODAY), NOV)
-    # Counted whole on the day it was made, in the first installment's type.
-    assert nov.by_spending_type.cuttable == Decimal("1050.00")
+    report = await build_income_consumption(session, ws.id, reference_date=TODAY)
+    # Each installment in its own month (ADR 0125), in its own type: November's
+    # is cuttable; December's counts in December.
+    nov = _month(report, NOV)
+    assert nov.by_spending_type.cuttable == Decimal("550.00")
+    assert nov.by_spending_type.reducible == Decimal("600.00")
     assert _sum(nov.by_spending_type) == nov.consumption
+    # December's installment, in the month under way, does not move November.
+    assert nov.consumption == Decimal("6000.00")  # 5500 + one installment
 
 
 async def test_an_own_type_is_not_read_on_income(session):

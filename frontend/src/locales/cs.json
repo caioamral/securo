@@ -6314,7 +6314,7 @@
     }
   },
   "incomeConsumption": {
-    "intro": "Žijete v rámci toho, co vyděláte, a zlepšuje se to, nebo zhoršuje? Tady se nákup kartou počítá v den nákupu a nákup na splátky se v ten den počítá celý.",
+    "intro": "Žijete v rámci toho, co vyděláte, a zlepšuje se to, nebo zhoršuje? Zde se nákup kartou počítá v den nákupu a nákup na splátky se počítá jednou splátkou měsíčně.",
     "seeCashPlan": "Peníze na účtech ve dnech splatnosti karet ukazuje Cash.",
     "empty": "Zatím není co ukázat: příjmy a spotřeba se objeví, jakmile budou kategorizované transakce.",
     "how": "Příjmy a spotřeba vycházejí z kategorizovaných transakcí v jejich období, jako u Rozpočet vs. skutečnost; splátky karet a převody mezi účty se nepočítají.",
@@ -6340,7 +6340,7 @@
       "columns": "tento měsíc · průměr · rozdíl",
       "others": "Ostatní kategorie",
       "top": "{{name}}, {{amount}}",
-      "topInstallments": "{{name}}, {{amount}} ve splátkách: {{n}}",
+      "topInstallments": "{{name}}, splátka {{number}} z {{n}}: {{amount}}",
       "moreItems": "nákupů víc než obvykle: {{n}}",
       "fewerItems": "nákupů méně než obvykle: {{n}}",
       "higher": "trochu nad obvyklým",
@@ -6386,8 +6386,8 @@
       "bill": "Výpis {{card}} · splatnost {{date}}",
       "billOpen": "už nakoupeno, z ~{{amount}} v Cash",
       "billClosed": "uzavřený výpis",
-      "later": "Splátky v dalších výpisech",
-      "laterUntil": "už nakoupeno, do {{date}}",
+      "later": "Splátky na dalších výpisech",
+      "laterUntil": "zatím nezapočtené: každá se počítá ve svém měsíci, do {{date}}",
       "open": "Zobrazit data v Cash →"
     },
     "types": {
@@ -6402,6 +6402,15 @@
       "intoAssets": "z toho {{amount}} vloženo do majetku",
       "emergency": "Zůstatek na účtech pokryje {{months}}× základní náklady",
       "untyped": "{{percent}} spotřeby je v kategoriích bez typu výdaje."
+    },
+    "newInstallments": {
+      "title": "Nové nákupy na splátky v {{month}}",
+      "subtitle": "každá splátka se počítá ve svém měsíci",
+      "total": "celkem zavázáno",
+      "thisMonth": "započteno tento měsíc",
+      "later": "na další měsíce",
+      "item": "Splátky: {{n}} × {{amount}}",
+      "more": "a dalších {{n}}"
     }
   },
   "cardBills": {

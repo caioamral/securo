@@ -205,6 +205,15 @@ async def test_free_to_spend_tells_spending_from_what_went_into_assets(session, 
 
 
 @pytest.mark.asyncio
+async def test_income_consumption_tool_lists_the_months_new_installment_purchases(session, ctx):
+    """ADR 0125: installments month by month, the month's new purchases apart."""
+    result = await REGISTRY["get_income_consumption"].handler(session=session, ctx=ctx)
+    assert "new_installments" in result
+    description = REGISTRY["get_income_consumption"].description
+    assert "new_installments" in description and "one installment in each month" in description
+
+
+@pytest.mark.asyncio
 async def test_budget_tools_tell_the_spending_types_and_take_a_cut(session, ctx, test_user, test_workspace, test_account):
     """ADR 0123: the report carries subtotals by type and the suggestions take `cut`."""
     from datetime import datetime, timezone
