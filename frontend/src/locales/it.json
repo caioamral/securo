@@ -6080,7 +6080,7 @@
     "redeemedTitle": "Investimenti: riscatti"
   },
   "incomeConsumption": {
-    "intro": "Stai vivendo entro quello che guadagni, e la situazione migliora o peggiora? Qui un acquisto con carta conta il giorno in cui è stato fatto, e un acquisto a rate conta per intero quel giorno.",
+    "intro": "Stai vivendo entro quello che guadagni, e sta migliorando o peggiorando? Qui un acquisto con carta conta il giorno in cui è stato fatto, e un acquisto a rate conta una rata al mese.",
     "seeCashPlan": "Per il denaro sui conti quando scadono gli estratti, vedi Liquidità.",
     "empty": "Ancora niente da mostrare: entrate e consumi compaiono quando ci sono transazioni categorizzate.",
     "how": "Entrate e consumi vengono dalle transazioni categorizzate, nel loro periodo, come in Previsto vs. effettivo; i pagamenti della carta e i trasferimenti tra conti non contano.",
@@ -6106,7 +6106,7 @@
       "columns": "questo mese · media · differenza",
       "others": "Altre categorie",
       "top": "{{name}}, {{amount}}",
-      "topInstallments": "{{name}}, {{amount}} in {{n}} rate",
+      "topInstallments": "{{name}}, rata {{number}} di {{n}}: {{amount}}",
       "moreItems": "{{n}} acquisti in più del solito",
       "fewerItems": "{{n}} acquisti in meno del solito",
       "higher": "un po' sopra il solito",
@@ -6153,8 +6153,17 @@
       "billOpen": "già acquistato, su ~{{amount}} in Liquidità",
       "billClosed": "estratto chiuso",
       "later": "Rate negli estratti successivi",
-      "laterUntil": "già acquistate, fino a {{date}}",
+      "laterUntil": "non ancora contate: ognuna conta nel suo mese, fino a {{date}}",
       "open": "Vedi le date in Liquidità →"
+    },
+    "newInstallments": {
+      "title": "Nuovi acquisti a rate a {{month}}",
+      "subtitle": "ogni rata conta nel suo mese",
+      "total": "impegnati in totale",
+      "thisMonth": "contati questo mese",
+      "later": "restano per i mesi successivi",
+      "item": "{{n}} rate da {{amount}}",
+      "more": "e altri {{n}}"
     }
   },
   "cardBills": {

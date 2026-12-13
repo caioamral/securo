@@ -110,6 +110,9 @@ export function IncomeConsumptionView() {
             <SavingsCard data={data} money={money} monthOf={monthOf} />
             <ComparisonCard data={data} money={money} monthOf={monthOf} onOpen={setOpened} />
           </div>
+          {data.new_installments && (
+            <NewInstallmentsCard data={data} money={money} monthOf={monthOf} />
+          )}
           <TrendCard data={data} money={money} monthOf={monthOf} />
           <div className="grid gap-5 lg:grid-cols-[7fr_4fr]">
             <SeasonCard data={data} money={money} monthOf={monthOf} />
@@ -332,7 +335,12 @@ function driverNote(t: ReturnType<typeof useTranslation>['t'], d: IncomeConsumpt
   const diff = Number(d.difference)
   if (d.top && diff > 0 && Number(d.top.amount) >= diff / 2) {
     return d.top.installments
-      ? t('incomeConsumption.comparison.topInstallments', { name: d.top.name, amount: money(d.top.amount), n: d.top.installments })
+      ? t('incomeConsumption.comparison.topInstallments', {
+          name: d.top.name,
+          amount: money(d.top.amount),
+          number: d.top.installment_number ?? 1,
+          n: d.top.installments,
+        })
       : t('incomeConsumption.comparison.top', { name: d.top.name, amount: money(d.top.amount) })
   }
   const more = Math.round(d.count - Number(d.average_count))
@@ -660,6 +668,52 @@ function SeasonCard({ data, money, monthOf }: { data: IncomeConsumption; money: 
         </div>
       )}
       {s.state === 'one_year' && <p className="text-xs text-muted-foreground">{t('incomeConsumption.season.oneYearNote')}</p>}
+    </Card>
+  )
+}
+
+function NewInstallmentsCard({ data, money, monthOf }: { data: IncomeConsumption; money: Money; monthOf: MonthOf }) {
+  const { t } = useTranslation()
+  const n = data.new_installments!
+  const shown = n.purchases.slice(0, 5)
+  return (
+    <Card
+      title={t('incomeConsumption.newInstallments.title', { month: monthOf(data.month, NAME) })}
+      aside={t('incomeConsumption.newInstallments.subtitle')}
+      testId="income-consumption-new-installments"
+    >
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div>
+          <p className="text-3xl font-bold tabular-nums tracking-tight">{money(n.total)}</p>
+          <p className="text-sm text-muted-foreground">{t('incomeConsumption.newInstallments.total')}</p>
+        </div>
+        <div>
+          <p className="text-xl font-semibold tabular-nums">{money(n.this_month)}</p>
+          <p className="text-sm text-muted-foreground">{t('incomeConsumption.newInstallments.thisMonth')}</p>
+        </div>
+        <div>
+          <p className="text-xl font-semibold tabular-nums">{money(n.later)}</p>
+          <p className="text-sm text-muted-foreground">{t('incomeConsumption.newInstallments.later')}</p>
+        </div>
+      </div>
+      <ul className="divide-y divide-border border-t border-border">
+        {shown.map((p, i) => (
+          <li key={`${p.name}-${p.date}-${i}`} className="flex items-center justify-between gap-3 py-2.5">
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium">{p.name}</span>
+              <span className="block text-xs text-muted-foreground">
+                {t('incomeConsumption.newInstallments.item', { n: p.installments, amount: money(p.installment_amount) })}
+              </span>
+            </span>
+            <span className="text-sm font-semibold tabular-nums">{money(p.total)}</span>
+          </li>
+        ))}
+      </ul>
+      {n.purchases.length > shown.length && (
+        <p className="text-xs text-muted-foreground">
+          {t('incomeConsumption.newInstallments.more', { n: n.purchases.length - shown.length })}
+        </p>
+      )}
     </Card>
   )
 }

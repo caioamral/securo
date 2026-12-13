@@ -6056,7 +6056,7 @@
     "redeemedTitle": "Beleggingen: terug"
   },
   "incomeConsumption": {
-    "intro": "Leef je binnen wat je verdient, en wordt het beter of slechter? Hier telt een kaartaankoop op de dag van aankoop, en een aankoop in termijnen telt die dag in zijn geheel.",
+    "intro": "Leef je binnen wat je verdient, en wordt het beter of slechter? Hier telt een kaartaankoop op de dag dat hij is gedaan, en een aankoop in termijnen telt één termijn per maand.",
     "seeCashPlan": "Voor het geld op de rekeningen wanneer afschriften vervallen, zie Cash.",
     "empty": "Nog niets te tonen: inkomen en consumptie verschijnen zodra er gecategoriseerde transacties zijn.",
     "how": "Inkomen en consumptie komen uit gecategoriseerde transacties in hun periode, zoals bij Budget vs. werkelijk; kaartbetalingen en overboekingen tussen rekeningen tellen niet.",
@@ -6082,7 +6082,7 @@
       "columns": "deze maand · gemiddelde · verschil",
       "others": "Andere categorieën",
       "top": "{{name}}, {{amount}}",
-      "topInstallments": "{{name}}, {{amount}} in {{n}} termijnen",
+      "topInstallments": "{{name}}, termijn {{number}} van {{n}}: {{amount}}",
       "moreItems": "{{n}} aankopen meer dan normaal",
       "fewerItems": "{{n}} aankopen minder dan normaal",
       "higher": "iets boven normaal",
@@ -6128,9 +6128,18 @@
       "bill": "Afschrift {{card}} · vervalt {{date}}",
       "billOpen": "al gekocht, van ~{{amount}} in Cash",
       "billClosed": "afgesloten afschrift",
-      "later": "Termijnen op de volgende afschriften",
-      "laterUntil": "al gekocht, tot {{date}}",
+      "later": "Termijnen op de latere afschriften",
+      "laterUntil": "nog niet geteld: elke telt in zijn eigen maand, tot {{date}}",
       "open": "Bekijk de datums in Cash →"
+    },
+    "newInstallments": {
+      "title": "Nieuwe aankopen in termijnen in {{month}}",
+      "subtitle": "elke termijn telt in zijn eigen maand",
+      "total": "in totaal vastgelegd",
+      "thisMonth": "deze maand geteld",
+      "later": "voor de maanden erna",
+      "item": "{{n}} termijnen van {{amount}}",
+      "more": "en nog {{n}}"
     }
   },
   "cardBills": {

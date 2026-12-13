@@ -6054,7 +6054,7 @@
     "redeemedTitle": "投资：赎回"
   },
   "incomeConsumption": {
-    "intro": "你是否量入为出？情况在变好还是变差？这里刷卡消费按消费当天计算，分期消费在当天按全额计算。",
+    "intro": "你是否量入为出？情况在变好还是变坏？这里信用卡消费按消费当天计入，分期购买每月计入一期。",
     "seeCashPlan": "信用卡还款日账户里的钱，请看 Cash。",
     "empty": "暂无内容：有已分类的交易后，收入和消费会显示在这里。",
     "how": "收入和消费取自已分类的交易，按其归属期计算，与“预算与实际”相同；信用卡还款和账户间转账不计入。",
@@ -6080,7 +6080,7 @@
       "columns": "本月 · 平均 · 差额",
       "others": "其他分类",
       "top": "{{name}}，{{amount}}",
-      "topInstallments": "{{name}}，{{amount}}，分 {{n}} 期",
+      "topInstallments": "{{name}}，第 {{number}}/{{n}} 期：{{amount}}",
       "moreItems": "比平时多 {{n}} 笔消费",
       "fewerItems": "比平时少 {{n}} 笔消费",
       "higher": "略高于平时",
@@ -6127,8 +6127,17 @@
       "billOpen": "已购买，Cash 预计约 {{amount}}",
       "billClosed": "已出账单",
       "later": "后续账单中的分期",
-      "laterUntil": "已购买，至{{date}}",
+      "laterUntil": "尚未计入：每期计入其所在月份，直至 {{date}}",
       "open": "在 Cash 中查看日期 →"
+    },
+    "newInstallments": {
+      "title": "{{month}}新增的分期购买",
+      "subtitle": "每期计入其所在月份",
+      "total": "承诺总额",
+      "thisMonth": "本月已计入",
+      "later": "留待之后的月份",
+      "item": "{{n}} 期，每期 {{amount}}",
+      "more": "还有 {{n}} 笔"
     }
   },
   "cardBills": {

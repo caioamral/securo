@@ -115,8 +115,12 @@ async def get_budget_category_detail(
     name="get_income_consumption",
     description=(
         "Income against consumption: the savings rate, the month against the average, the net's trend, the "
-        "months that weigh most, and the card bills still to pay from what was consumed. Default month is "
-        "the last closed one."
+        "months that weigh most, and the card bills still to pay from what was consumed. A purchase in "
+        "installments counts one installment in each month; `new_installments` lists the month's new "
+        "installment purchases with what they commit whole and what is left for the months after. A category "
+        "that keeps money in and out apart counts its inflows as income and its outflows as consumption. "
+        "`bridge.total` is the next bills only; `bridge.later_installments` (not consumed yet) is apart. "
+        "Default month is the last closed one."
     ),
     parameters={"type": "object", "properties": {"month": _MONTH}, "additionalProperties": False},
     tags=["read", "reports"],

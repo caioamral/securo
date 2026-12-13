@@ -42,7 +42,7 @@ const base: IncomeConsumption = {
       {
         category_id: 'shop', category_name: 'Shopping', actual: '2180.00', average: '900.00', difference: '1280.00',
         count: 3, average_count: '2.0',
-        top: { name: 'Notebook', amount: '2000.00', date: '2026-11-27', installments: 10, on_card: true },
+        top: { name: 'Notebook', amount: '2000.00', date: '2026-11-27', installments: 10, installment_number: 1, on_card: true },
       },
       {
         category_id: 'fun', category_name: 'Leisure', actual: '480.00', average: '600.00', difference: '-120.00',
@@ -61,10 +61,22 @@ const base: IncomeConsumption = {
     })),
   },
   bridge: {
-    total: '9740.00',
+    total: '4120.00',
     bills: [{ account_id: 'c1', account_name: 'Visa', due_date: '2026-12-15', bought: '4120.00', amount: '5300.00', estimated: true }],
     later_installments: '5620.00',
     later_until: '2027-06-10',
+  },
+  new_installments: {
+    count: 1,
+    total: '20000.00',
+    this_month: '2000.00',
+    later: '18000.00',
+    purchases: [
+      {
+        name: 'Notebook', date: '2026-11-27', installments: 10, installment_amount: '2000.00',
+        total: '20000.00', this_month: '2000.00', later: '18000.00', on_card: true,
+      },
+    ],
   },
   unconverted_currencies: [],
 }
@@ -83,12 +95,17 @@ describe('IncomeConsumptionView', () => {
       screen.getByText(t('incomeConsumption.comparison.above', { month: 'November', percent: 18, n: 6 })),
     ).toBeInTheDocument()
     expect(
-      screen.getByText(t('incomeConsumption.comparison.topInstallments', { name: 'Notebook', amount: '$2,000.00', n: 10 })),
+      screen.getByText(t('incomeConsumption.comparison.topInstallments', { name: 'Notebook', amount: '$2,000.00', number: 1, n: 10 })),
     ).toBeInTheDocument()
     expect(screen.getByTestId('trend-headline')).toHaveTextContent(
       t('incomeConsumption.trend.falling', { n: 3, from: '$4,300.00', start: 'August', now: '$1,500.00', month: 'November' }),
     )
-    expect(screen.getByText('$9,740.00')).toBeInTheDocument()
+    // The bridge's total leaves out the installments on the later bills (ADR 0122).
+    expect(screen.getAllByText('$4,120.00').length).toBeGreaterThan(0)
+    const fresh = screen.getByTestId('income-consumption-new-installments')
+    expect(fresh).toHaveTextContent('$20,000.00')
+    expect(fresh).toHaveTextContent('$18,000.00')
+    expect(fresh).toHaveTextContent(t('incomeConsumption.newInstallments.item', { n: 10, amount: '$2,000.00' }))
     expect(screen.getByTestId('season-waiting')).toHaveTextContent(
       t('incomeConsumption.season.waiting', { n: 4, date: 'April 2027' }),
     )
@@ -100,6 +117,7 @@ describe('IncomeConsumptionView', () => {
       comparison: { ...base.comparison!, share: '-0.1000', difference: '-1475.00', actual: '13275.00', drivers: [] },
       trend: { ...base.trend!, direction: 'rising', streak: 2, streak_start: '2026-09-01', streak_from: '3900.00' },
       bridge: null,
+      new_installments: null,
       seasonality: {
         state: 'one_year', history_months: 12, required_months: 12, shown_from: null, typical: '15100.00',
         months: Array.from({ length: 12 }, (_, i) => ({
@@ -120,5 +138,6 @@ describe('IncomeConsumptionView', () => {
     // December is under way and weighed nothing; January is coming and did.
     expect(screen.getByText(t('incomeConsumption.season.coming', { month: 'January' }))).toBeInTheDocument()
     expect(screen.queryByTestId('income-consumption-bridge')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('income-consumption-new-installments')).not.toBeInTheDocument()
   })
 })

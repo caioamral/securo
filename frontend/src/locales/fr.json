@@ -6080,7 +6080,7 @@
     "redeemedTitle": "Investissements : rachats"
   },
   "incomeConsumption": {
-    "intro": "Vivez-vous selon vos moyens, et cela s'améliore-t-il ou se dégrade-t-il ? Ici, un achat par carte compte le jour où il a été fait, et un achat en plusieurs fois compte en entier ce jour-là.",
+    "intro": "Vivez-vous selon vos revenus, et est-ce que ça s'améliore ou se dégrade ? Ici, un achat par carte compte le jour où il a été fait, et un achat en plusieurs fois compte une échéance par mois.",
     "seeCashPlan": "Pour l'argent sur les comptes quand les relevés arrivent à échéance, voir Trésorerie.",
     "empty": "Rien à afficher pour l'instant : revenus et consommation apparaissent dès qu'il y a des transactions catégorisées.",
     "how": "Revenus et consommation viennent des transactions catégorisées, sur leur période, comme dans Budget vs réel ; les paiements de carte et les virements entre comptes ne comptent pas.",
@@ -6106,7 +6106,7 @@
       "columns": "ce mois · moyenne · différence",
       "others": "Autres catégories",
       "top": "{{name}}, {{amount}}",
-      "topInstallments": "{{name}}, {{amount}} en {{n}} fois",
+      "topInstallments": "{{name}}, échéance {{number}} sur {{n}} : {{amount}}",
       "moreItems": "{{n}} achats de plus que d'habitude",
       "fewerItems": "{{n}} achats de moins que d'habitude",
       "higher": "un peu au-dessus de l'habitude",
@@ -6153,8 +6153,17 @@
       "billOpen": "déjà acheté, sur ~{{amount}} dans Trésorerie",
       "billClosed": "relevé clôturé",
       "later": "Échéances sur les relevés suivants",
-      "laterUntil": "déjà achetées, jusqu'en {{date}}",
+      "laterUntil": "pas encore comptées : chacune compte dans son mois, jusqu'à {{date}}",
       "open": "Voir les dates dans Trésorerie →"
+    },
+    "newInstallments": {
+      "title": "Nouveaux achats en plusieurs fois en {{month}}",
+      "subtitle": "chaque échéance compte dans son mois",
+      "total": "engagés au total",
+      "thisMonth": "comptés ce mois-ci",
+      "later": "restent pour les mois suivants",
+      "item": "{{n}} échéances de {{amount}}",
+      "more": "et {{n}} de plus"
     }
   },
   "cardBills": {

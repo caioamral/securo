@@ -6079,7 +6079,7 @@
     "redeemedTitle": "Investimentos: resgates"
   },
   "incomeConsumption": {
-    "intro": "Está a viver dentro do que ganha, e isso está a melhorar ou a piorar? Aqui a compra com cartão conta no dia em que foi feita, e a compra a prestações conta inteira nesse dia.",
+    "intro": "Está a viver dentro do que ganha, e isso está a melhorar ou a piorar? Aqui uma compra no cartão conta no dia em que foi feita, e uma compra a prestações conta uma prestação por mês.",
     "seeCashPlan": "Para o dinheiro nas contas quando os extratos vencem, veja o Caixa.",
     "empty": "Nada para mostrar ainda: rendimento e consumo aparecem quando houver transações categorizadas.",
     "how": "Rendimento e consumo vêm das transações categorizadas, no seu período, como no Orçamentado × Realizado; pagamentos do cartão e transferências entre contas não contam.",
@@ -6105,7 +6105,7 @@
       "columns": "este mês · média · diferença",
       "others": "Outras categorias",
       "top": "{{name}}, {{amount}}",
-      "topInstallments": "{{name}}, {{amount}} em {{n}} prestações",
+      "topInstallments": "{{name}}, prestação {{number}} de {{n}}: {{amount}}",
       "moreItems": "{{n}} compras a mais do que o normal",
       "fewerItems": "{{n}} compras a menos do que o normal",
       "higher": "um pouco acima do habitual",
@@ -6151,9 +6151,18 @@
       "bill": "Extrato {{card}} · vence {{date}}",
       "billOpen": "já comprado, de ~{{amount}} previstos no Caixa",
       "billClosed": "extrato fechado",
-      "later": "Prestações nos extratos seguintes",
-      "laterUntil": "já compradas, até {{date}}",
+      "later": "Prestações nas faturas seguintes",
+      "laterUntil": "ainda não contadas: cada uma conta no seu mês, até {{date}}",
       "open": "Ver as datas no Caixa →"
+    },
+    "newInstallments": {
+      "title": "Novas compras a prestações em {{month}}",
+      "subtitle": "cada prestação conta no seu mês",
+      "total": "comprometidos no total",
+      "thisMonth": "contados neste mês",
+      "later": "ficam para os meses seguintes",
+      "item": "{{n}} prestações de {{amount}}",
+      "more": "e mais {{n}}"
     }
   },
   "cardBills": {
