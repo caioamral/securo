@@ -1389,7 +1389,9 @@ async def test_the_category_statement_section_follows_the_viewers_net(
 async def test_the_cash_flow_posted_rows_are_read_in_the_viewers_currency(client, couple):
     for who, expenses in (("bruno", 300.0), ("ana", 1400.0)):
         body = await _cash_flow(client, couple[who])
-        outflow = sum(p["breakdowns"]["outflow"] for p in body["trend"])
+        today = app_today().isoformat()
+        # The rows already posted; what comes after is the plan's estimate.
+        outflow = sum(p["breakdowns"]["outflow"] for p in body["trend"] if p["date"] <= today)
         assert outflow == pytest.approx(expenses)
 
 
@@ -1413,8 +1415,11 @@ async def test_the_cash_flow_pending_rows_are_read_in_the_viewers_currency(
     await session.commit()
     for who, expected in (("bruno", 25.0), ("ana", 100.0)):
         body = await _cash_flow(client, couple[who])
-        (point,) = [p for p in body["trend"] if p["date"] == due.isoformat()]
-        assert point["breakdowns"]["outflow"] == pytest.approx(expected)
+        by_day = {p["date"]: p["breakdowns"]["outflow"] for p in body["trend"]}
+        # The day after carries only the plan's typical spending, so the
+        # difference is the pending row alone.
+        after = (due + timedelta(days=1)).isoformat()
+        assert by_day[due.isoformat()] - by_day[after] == pytest.approx(expected)
 
 
 @pytest.mark.asyncio

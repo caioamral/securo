@@ -2452,9 +2452,9 @@ async def _set_accounting_mode(session: AsyncSession, mode: str) -> None:
 async def test_cash_flow_cash_mode_uses_transaction_date(
     session: AsyncSession, test_user, test_workspace: User
 ):
-    """In cash mode: a CC purchase made today (effective_date in future) is
-    already counted in starting balance via the CC liability — and is NOT
-    re-projected on its effective_date."""
+    """A card purchase made today is not taken out of the starting cash: the
+    chart starts from the money in the accounts, as the Cash plan does, and
+    the purchase leaves it with the card's bill, on the bill's due date."""
     await _set_accounting_mode(session, "cash")
 
     bank = await _make_manual_account(session, test_user.id, "CF CashMode Bank")
@@ -2482,10 +2482,9 @@ async def test_cash_flow_cash_mode_uses_transaction_date(
     proj_exp = next(b for b in report.summary.breakdowns if b.key == "projectedExpenses")
     ending = next(b for b in report.summary.breakdowns if b.key == "endingBalance")
 
-    # Cash mode: total balance = bank ($1000) - CC debt ($100) = $900
-    assert starting.value == 900.0
-    # No future flows queued — Transaction.date == today (not > today)
-    assert proj_exp.value == 0.0
+    assert starting.value == 1000.0
+    # The bill carries the purchase: one outflow of $100, once.
+    assert proj_exp.value == 100.0
     assert ending.value == 900.0
 
 
@@ -2493,9 +2492,8 @@ async def test_cash_flow_cash_mode_uses_transaction_date(
 async def test_cash_flow_accrual_mode_projects_cc_on_effective_date(
     session: AsyncSession, test_user, test_workspace: User
 ):
-    """In accrual mode: a CC purchase with effective_date > today is added
-    back to starting balance (so it represents 'cash on hand right now') and
-    re-projected as an outflow on the bill due date."""
+    """The chart starts from the cash on hand and the card purchase leaves it
+    as an outflow on the card's bill due date (the Cash plan's estimate)."""
     await _set_accounting_mode(session, "accrual")
 
     bank = await _make_manual_account(session, test_user.id, "CF AccrualMode Bank")
@@ -2521,22 +2519,19 @@ async def test_cash_flow_accrual_mode_projects_cc_on_effective_date(
     proj_exp = next(b for b in report.summary.breakdowns if b.key == "projectedExpenses")
     ending = next(b for b in report.summary.breakdowns if b.key == "endingBalance")
 
-    # Accrual: pending CC ($100 debt) is added back → $900 + $100 = $1000.
     assert starting.value == 1000.0
-    # Future outflow on day +20: $100.
     assert proj_exp.value == 100.0
-    # Ending: $1000 - $100 = $900 (same wealth as cash mode, just timed differently).
     assert ending.value == 900.0
 
-    # The dip happens on the bill due date.
-    bill_label = (today + timedelta(days=20)).isoformat()
-    bill_point = next(p for p in report.trend if p.date == bill_label)
-    assert bill_point.breakdowns["outflow"] == 100.0
+    # The dip happens on the bill due date, once; the day before it the
+    # balance is still the full cash.
+    bill_point = next(
+        p for p in report.trend
+        if p.date > today.isoformat() and p.breakdowns["outflow"] == 100.0
+    )
     assert bill_point.value == 900.0
-    # The day before the bill, balance is still 1000.
-    pre_bill_label = (today + timedelta(days=19)).isoformat()
-    pre_bill_point = next(p for p in report.trend if p.date == pre_bill_label)
-    assert pre_bill_point.value == 1000.0
+    before = date.fromisoformat(bill_point.date) - timedelta(days=1)
+    assert next(p for p in report.trend if p.date == before.isoformat()).value == 1000.0
 
 
 @pytest.mark.asyncio
@@ -2578,42 +2573,6 @@ async def test_cash_flow_accrual_mode_no_double_count(
     assert proj_exp.value == 200.0
     # ending matches cash mode's "what you'd have if you paid all CC bills"
     assert ending.value == 4800.0
-
-
-@pytest.mark.asyncio
-async def test_cash_flow_accrual_mode_cc_purchase_outside_window_ignored(
-    session: AsyncSession, test_user, test_workspace: User
-):
-    """A CC purchase whose effective_date falls past the projection window is
-    not added back nor projected — its impact remains in starting balance."""
-    await _set_accounting_mode(session, "accrual")
-
-    bank = await _make_manual_account(session, test_user.id, "CF Outside Bank")
-    cc = await _make_cc_account(session, test_user.id, "CF Outside CC")
-    await _add_txn(
-        session, test_user.id, bank.id, 1000, "credit",
-        date.today(), source="opening_balance",
-    )
-    today = date.today()
-    # Bill due 6 months out; we project only 2 months
-    session.add(Transaction(
-        id=uuid.uuid4(), user_id=test_user.id, account_id=cc.id,
-        description="CC Purchase Far", amount=Decimal("75"),
-        date=today, effective_date=today + timedelta(days=180),
-        type="debit", source="manual", currency="BRL",
-        created_at=datetime.now(timezone.utc),
-    ))
-    await session.commit()
-
-    report = await get_cash_flow_report(session, test_workspace.id, test_user.id, months=2, interval="daily")
-
-    starting = next(b for b in report.summary.breakdowns if b.key == "startingBalance")
-    proj_exp = next(b for b in report.summary.breakdowns if b.key == "projectedExpenses")
-
-    # CC debt is reflected in starting balance ($1000 - $75 = $925), no add-back
-    # because the bill is outside the projection window.
-    assert starting.value == 925.0
-    assert proj_exp.value == 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -2717,7 +2676,8 @@ async def test_cash_flow_currency_conversion_uses_amount_primary_when_present(
     session: AsyncSession, test_user, test_workspace: User
 ):
     """A future-dated transaction with amount_primary set uses that value,
-    skipping FX conversion."""
+    skipping FX conversion, on a chart narrowed to an account (the Cash plan
+    converts the native amount with the stored rates instead)."""
     account = await _make_manual_account(session, test_user.id, "CF AmtPrimary")
     await _add_txn(
         session, test_user.id, account.id, 0, "credit",
@@ -2737,7 +2697,7 @@ async def test_cash_flow_currency_conversion_uses_amount_primary_when_present(
     session.add(txn)
     await session.commit()
 
-    report = await get_cash_flow_report(session, test_workspace.id, test_user.id, months=1, interval="daily")
+    report = await get_cash_flow_report(session, test_workspace.id, test_user.id, months=1, interval="daily", account_ids=[account.id])
     proj_income = next(b for b in report.summary.breakdowns if b.key == "projectedIncome")
     assert proj_income.value == 777.77
 
@@ -3220,7 +3180,8 @@ async def test_cash_flow_running_balance_arithmetic(
 async def test_cash_flow_baseline_off_uses_recurring(
     session: AsyncSession, test_user, test_workspace: User
 ):
-    """baseline=False is the legacy behavior: only recurring rules project."""
+    """baseline=False reads the Cash plan: the recurring rule projects, and the
+    past spending enters as the plan's typical daily spending, as on that screen."""
     account = await _make_manual_account(session, test_user.id, "CF Baseline Off")
     await _add_txn(
         session, test_user.id, account.id, 5000, "credit",
@@ -3248,9 +3209,9 @@ async def test_cash_flow_baseline_off_uses_recurring(
     assert report.meta.baseline_lookback_days is None
     proj_income = next(b for b in report.summary.breakdowns if b.key == "projectedIncome")
     proj_exp = next(b for b in report.summary.breakdowns if b.key == "projectedExpenses")
-    # Recurring credit fires; past debits do NOT project forward.
     assert proj_income.value >= 1500.0
-    assert proj_exp.value == 0.0
+    # 30 past debits of $100 make a habit of about $100 a day.
+    assert proj_exp.value > 0.0
 
 
 def _cash_flow_forecast_days(months: int) -> int:

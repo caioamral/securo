@@ -1947,6 +1947,32 @@ async def get_cash_flow_report(
             cat_totals[key] = {"label": info["label"], "color": info["color"], "value": 0.0}
         cat_totals[key]["value"] += amount_primary
 
+    # 3a. The cash plan is the one projection of the money ahead: the same
+    #     starting cash, budgets, card bills, installments, recurring
+    #     transactions and registered rows as the Cash plan screen, so the two
+    #     never disagree. The chart's own recurring-only projection above
+    #     stays for the historical-mean baseline and for a chart narrowed to
+    #     some accounts, which the plan does not take.
+    if not baseline and account_ids is None:
+        from app.services import cash_plan_service
+
+        plan = await cash_plan_service.build_cash_plan(
+            session, workspace_id, months=months + 1, reference_date=today, with_daily=True,
+        )
+        if plan.currency == primary_currency:
+            for d in [d for d in flows if d > today]:
+                del flows[d]
+            for d in [d for d in balance_flows if d > today]:
+                del balance_flows[d]
+            current_balance = float(plan.available_now)
+            pending_current_delta = 0.0
+            for row in plan.daily:
+                if today < row.date <= end:
+                    _add_flow(row.date, float(row.inflow), True)
+                    _add_flow(row.date, float(row.outflow), False)
+                    _add_balance_flow(row.date, float(row.inflow), True)
+                    _add_balance_flow(row.date, float(row.outflow), False)
+
     # 3b. Invoices still owed, on the day they were promised for. An
     #     invoice is a claim rather than a movement, which is why it never
     #     reached this chart before: until matching could say that an open

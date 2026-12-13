@@ -1,9 +1,9 @@
-"""The cash flow report starts from cash less the cards, not from the loans.
+"""The cash flow report starts from the cash in the accounts, as the cash plan does.
 
-A loan's balance is a debt paid over years, not cash already committed: summed
-into the starting balance it put the whole line at a few hundred thousand reais
-below zero in a workspace with a mortgage. A card's open debt stays in, as the
-bill is paid from that cash.
+A loan's balance is a debt paid over years, and a card's debt reaches the
+accounts as its bill on the due date (a flow of the projection, not a lower
+starting point). Summed into the starting balance, both put the whole line at a
+few hundred thousand reais below zero in a workspace with a mortgage.
 """
 
 from datetime import date
@@ -19,7 +19,7 @@ async def _hero_balance(report) -> float:
     return points[today_label]
 
 
-async def test_cash_flow_start_leaves_out_loans_and_keeps_cards(session, test_user, test_workspace):
+async def test_cash_flow_starts_from_cash_not_from_loans_or_cards(session, test_user, test_workspace):
     checking = await _make_account(session, test_user.id, "Conta", balance="5800.00")
     loan = await _make_account(session, test_user.id, "Financiamento", acc_type="loan", balance="-333000.00")
     card = await _make_account(session, test_user.id, "Cartão", acc_type="credit_card", balance="-20000.00")
@@ -32,4 +32,4 @@ async def test_cash_flow_start_leaves_out_loans_and_keeps_cards(session, test_us
         session, test_workspace.id, test_user.id, months=1, interval="daily", currency="BRL"
     )
 
-    assert await _hero_balance(report) == 5800.0 - 20000.0
+    assert await _hero_balance(report) == 5800.0

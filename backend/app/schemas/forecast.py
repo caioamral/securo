@@ -325,6 +325,15 @@ class CashPlanDay(BaseModel):
     actual: bool
 
 
+class CashPlanDaily(BaseModel):
+    """One projected day of the whole horizon, for the Cash flow report."""
+
+    date: date
+    balance: Decimal
+    inflow: Decimal
+    outflow: Decimal
+
+
 class CashPlanMonth(BaseModel):
     month: date
     inflow: Decimal
@@ -374,6 +383,8 @@ class CashPlanResponse(BaseModel):
     # Income outside what has a date, a day, on average.
     daily_typical_income: Decimal = Decimal("0")
     days: list[CashPlanDay]
+    # Every projected day of the horizon, only when asked for (``with_daily``).
+    daily: list[CashPlanDaily] = Field(default_factory=list)
     months: list[CashPlanMonth]
     agenda: list[CashPlanEvent]
     bills: list[CashPlanBill]
