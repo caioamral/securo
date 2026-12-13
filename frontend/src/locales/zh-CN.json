@@ -2867,6 +2867,8 @@
       "ipcaUnavailable": "无法读取 IPCA，因此没有对比。",
       "ipcaLag": "每月的 IPCA 由 IBGE 在次月公布；当月尚无数据。",
       "excludedFromReturns": "未纳入对比（按已付金额估值，无市场价格）：{{count}}",
+      "observedFrom": "自 {{date}} 起计算,即银行首次报告所有投资价值的日期:此前只知道买入价格,因此这些月份不计入。",
+      "measuredFrom": "自 {{date}}",
       "month": "月份",
       "difference": "差额",
       "partial": "至今",

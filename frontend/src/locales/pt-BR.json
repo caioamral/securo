@@ -2876,6 +2876,8 @@
       "ipcaUnavailable": "Não foi possível ler o IPCA, então não há comparação.",
       "ipcaLag": "O IPCA de um mês sai pelo IBGE no mês seguinte; o mês corrente ainda não tem.",
       "excludedFromReturns": "Fora da comparação, valorizados pelo que foi pago (sem preço de mercado): {{count}}",
+      "observedFrom": "Medido a partir de {{date}}, quando o banco informou pela primeira vez o valor de todos os investimentos: antes disso só se sabia o preço de compra, então esses meses ficam de fora.",
+      "measuredFrom": "desde {{date}}",
       "month": "Mês",
       "difference": "Diferença",
       "partial": "até hoje",

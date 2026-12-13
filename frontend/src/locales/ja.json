@@ -2867,6 +2867,8 @@
       "ipcaUnavailable": "IPCAを取得できなかったため比較はありません。",
       "ipcaLag": "各月のIPCAは翌月にIBGEが公表します。当月分はまだありません。",
       "excludedFromReturns": "比較対象外（払込額で評価、市場価格なし）：{{count}}",
+      "observedFrom": "{{date}}から計測:銀行がすべての投資の評価額を初めて報告した日です。それ以前は購入価格しか分からないため、その月は含みません。",
+      "measuredFrom": "{{date}}から",
       "month": "月",
       "difference": "差",
       "partial": "途中",

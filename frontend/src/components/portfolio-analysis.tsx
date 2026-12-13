@@ -147,6 +147,10 @@ function monthLabel(iso: string, locale: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString(locale, { month: 'short', year: '2-digit' })
 }
 
+function dayLabel(iso: string, locale: string): string {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
 function MonthlyReturnsCard() {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
@@ -260,6 +264,11 @@ function MonthlyReturnsCard() {
               {t('assets.analysis.incomesIncluded', { total: paid(data.incomes_total) })}
             </p>
           )}
+          {data.observed_from && (
+            <p className="text-xs text-muted-foreground">
+              {t('assets.analysis.observedFrom', { date: dayLabel(data.observed_from, locale) })}
+            </p>
+          )}
           {(data.excluded_count ?? 0) > 0 && (
             <p className="text-xs text-muted-foreground">
               {t('assets.analysis.excludedFromReturns', { count: data.excluded_count })}
@@ -340,7 +349,13 @@ function MonthlyReturnsCard() {
                   <tr key={item.month} className="border-b border-border/60 last:border-0">
                     <td className="whitespace-nowrap py-1.5 pr-3 text-foreground">
                       {monthLabel(item.month, locale)}
-                      {item.partial && <span className="ml-1 text-xs text-muted-foreground">({t('assets.analysis.partial')})</span>}
+                      {item.measured_from ? (
+                        <span className="ml-1 text-xs text-muted-foreground">
+                          ({t('assets.analysis.measuredFrom', { date: dayLabel(item.measured_from, locale) })})
+                        </span>
+                      ) : (
+                        item.partial && <span className="ml-1 text-xs text-muted-foreground">({t('assets.analysis.partial')})</span>
+                      )}
                     </td>
                     <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-foreground">{pct(item.portfolio, locale)}</td>
                     <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground">{pct(indexOf(item), locale)}</td>

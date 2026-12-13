@@ -2868,6 +2868,8 @@
       "ipcaUnavailable": "Der IPCA konnte nicht gelesen werden, daher gibt es keinen Vergleich.",
       "ipcaLag": "Der IPCA eines Monats wird vom IBGE im Folgemonat veröffentlicht; der laufende Monat hat noch keinen.",
       "excludedFromReturns": "Nicht im Vergleich, bewertet zum Eingezahlten (kein Marktpreis): {{count}}",
+      "observedFrom": "Gemessen ab {{date}}, als die Bank erstmals einen Wert für jede Anlage meldete: Davor war nur der Kaufpreis bekannt, daher bleiben diese Monate außen vor.",
+      "measuredFrom": "ab {{date}}",
       "month": "Monat",
       "difference": "Differenz",
       "partial": "bisher",
