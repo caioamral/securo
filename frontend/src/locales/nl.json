@@ -2911,6 +2911,28 @@
         "inMoney": "In geld",
         "offBadge": "Buiten plan",
         "factsOnly": "Afstand tot je eigen plan, geen advies."
+      },
+      "incomesIncluded": "Het rendement telt de uitkeringen als winst: {{total}} in de periode."
+    },
+    "incomes": {
+      "title": "Uitkeringen",
+      "hint": "Dividenden, rente op eigen vermogen, fondsuitkeringen en coupons van de laatste 12 maanden, gelezen uit de bijschrijvingen op de rekening waarop ze binnenkwamen, na ingehouden belasting. Een bijschrijving wordt gekoppeld als de omschrijving de ticker van de positie bevat.",
+      "none": "Geen uitkeringen in de laatste 12 maanden. Ze verschijnen hier als een bijschrijving op een gekoppelde rekening de ticker van de positie bevat.",
+      "total": "Ontvangen in 12 maanden",
+      "totalShort": "12 maanden:",
+      "byAsset": "Per positie",
+      "recent": "Laatste",
+      "payments": "{{n}} betaling(en)",
+      "showAll": "Alle {{n}} tonen",
+      "showLess": "Minder tonen",
+      "unconverted": "Uitkeringen in {{currencies}} vallen buiten de totalen: geen wisselkoers voor hun dag.",
+      "kinds": {
+        "dividend": "Dividend",
+        "jcp": "Rente op eigen vermogen",
+        "income": "Uitkering",
+        "coupon": "Coupon",
+        "amortization": "Aflossing",
+        "tax": "Ingehouden belasting"
       }
     }
   },

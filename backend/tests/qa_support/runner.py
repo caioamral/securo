@@ -41,6 +41,8 @@ READS: list[tuple[str, str, dict]] = [
     ("assets.allocation", "/api/assets/analysis/allocation", {}),
     ("assets.commitments", "/api/assets/analysis/commitments", {"months": 36}),
     ("assets.targets", "/api/assets/analysis/targets", {}),
+    # What the holdings paid out, read from the accounts (ADR 0138).
+    ("assets.incomes", "/api/assets/incomes", {"start_date": "2025-01-01", "end_date": "2026-12-31"}),
     ("recurring", "/api/recurring-transactions", {}),
     ("recurring.summary", "/api/recurring-transactions/summary", {"month": MONTH}),
     ("dashboard.summary", "/api/dashboard/summary", {"month": MONTH}),

@@ -2917,6 +2917,28 @@
         "inMoney": "Em dinheiro",
         "offBadge": "Fora do plano",
         "factsOnly": "Distância do seu próprio plano, não uma recomendação."
+      },
+      "incomesIncluded": "A rentabilidade conta os rendimentos distribuídos como ganho: {{total}} no período."
+    },
+    "incomes": {
+      "title": "Rendimentos distribuídos",
+      "hint": "Dividendos, juros sobre capital, rendimentos de fundos e cupões dos últimos 12 meses, lidos dos créditos na conta onde caíram, já sem o imposto retido. Um crédito é ligado quando a descrição traz o ticker do ativo.",
+      "none": "Nenhum rendimento distribuído nos últimos 12 meses. Aparecem aqui quando um crédito de uma conta ligada traz o ticker do ativo na descrição.",
+      "total": "Recebido em 12 meses",
+      "totalShort": "12 meses:",
+      "byAsset": "Por ativo",
+      "recent": "Últimos",
+      "payments": "{{n}} pagamento(s)",
+      "showAll": "Ver todos os {{n}}",
+      "showLess": "Ver menos",
+      "unconverted": "Rendimentos em {{currencies}} ficam fora dos totais: sem câmbio para o dia.",
+      "kinds": {
+        "dividend": "Dividendo",
+        "jcp": "Juros sobre capital",
+        "income": "Rendimento",
+        "coupon": "Cupão",
+        "amortization": "Amortização",
+        "tax": "Imposto retido"
       }
     }
   },

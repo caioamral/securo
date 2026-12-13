@@ -2918,6 +2918,28 @@
         "inMoney": "En argent",
         "offBadge": "Hors plan",
         "factsOnly": "Écart à votre propre plan, pas une recommandation."
+      },
+      "incomesIncluded": "Le rendement compte les revenus versés comme gain : {{total}} sur la période."
+    },
+    "incomes": {
+      "title": "Revenus versés",
+      "hint": "Dividendes, intérêts sur fonds propres, revenus de fonds et coupons des 12 derniers mois, lus sur les crédits du compte où ils ont été versés, nets de la retenue. Un crédit est rattaché quand sa description porte le ticker de la ligne.",
+      "none": "Aucun revenu versé sur les 12 derniers mois. Ils apparaissent ici quand un crédit d'un compte connecté porte le ticker de la ligne.",
+      "total": "Reçu sur 12 mois",
+      "totalShort": "12 mois :",
+      "byAsset": "Par ligne",
+      "recent": "Derniers",
+      "payments": "{{n}} versement(s)",
+      "showAll": "Voir les {{n}}",
+      "showLess": "Voir moins",
+      "unconverted": "Les revenus en {{currencies}} sont exclus des totaux : pas de taux de change pour leur jour.",
+      "kinds": {
+        "dividend": "Dividende",
+        "jcp": "Intérêts sur fonds propres",
+        "income": "Revenu",
+        "coupon": "Coupon",
+        "amortization": "Amortissement",
+        "tax": "Retenue à la source"
       }
     }
   },

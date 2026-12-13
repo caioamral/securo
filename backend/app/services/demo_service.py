@@ -43,7 +43,7 @@ from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.models.workspace import Workspace
-from app.services import loan_schedule, mortgage_service, onboarding_service, user_removal_service
+from app.services import asset_income_service, loan_schedule, mortgage_service, onboarding_service, user_removal_service
 from app.services.category_defaults import default_category_key_for_name
 from app.services.category_service import create_default_categories
 from app.services.credit_card_service import apply_effective_date
@@ -120,6 +120,8 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "car_asset": "Carro (exemplo)",
         "consortium": "Consórcio de imóvel (exemplo)",
         "consortium_payment": "Parcela do consórcio",
+        "fund": "Fundo imobiliário EXPL11 (exemplo)",
+        "fund_payout": "RENDIMENTO - FII EXEMPLO - EXPL11",
         "car_loan": "Financiamento do carro",
         "car_loan_opening": "Contrato do financiamento",
         "car_loan_payment": "Prestação do financiamento do carro",
@@ -166,6 +168,8 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "car_asset": "Car (example)",
         "consortium": "Property consortium (example)",
         "consortium_payment": "Consortium installment",
+        "fund": "Real estate fund EXPL11 (example)",
+        "fund_payout": "DIVIDEND - EXAMPLE FUND - EXPL11",
         "car_loan": "Car loan",
         "car_loan_opening": "Loan contract",
         "car_loan_payment": "Car loan installment",
@@ -454,12 +458,16 @@ class _Seeder:
         self.installments(card)
         self.card_payments(checking, card)
         self.unsorted(checking, card)
+        self.fund(checking)
         self.session.add_all(self.rows)
         self.budgets()
         self.goals()
         self.asset()
         self.consortium(checking)
         await self.debts(checking)
+        # The fund's payouts reach it as a sync would link them (ADR 0138).
+        await self.session.flush()
+        await asset_income_service.match(self.session, self.workspace.id)
 
     def account(self, name: str, kind: str, balance: float, **card) -> Account:
         account = Account(
@@ -695,6 +703,30 @@ class _Seeder:
         # The six paid are before the demo's history: the bill starts with the next.
         bill.start_date = bill.next_occurrence
         bill.end_date = _on_day(_month_start(bill.next_occurrence, -29), 20)
+
+    def fund(self, checking: Account) -> None:
+        """A real estate fund that pays its income into the checking account
+        every month, the ticker in the description as a broker writes it, so
+        the holding has payouts and the Analysis tab a total return (ADR 0138)."""
+        price = self.money(6000)
+        asset = Asset(
+            id=uuid.uuid4(), user_id=self.user.id, workspace_id=self.workspace.id,
+            name=self.texts["fund"], type="stock", ticker="EXPL11", currency=self.currency,
+            valuation_method="manual", purchase_date=self.start, purchase_price=price,
+            purchase_price_primary=price, asset_class="reits_br", source="manual",
+        )
+        self.session.add(asset)
+        value = Decimal(price)
+        for index, month in enumerate(self.months()):
+            self.session.add(
+                AssetValue(asset_id=asset.id, workspace_id=self.workspace.id, amount=value, date=month, source="manual")
+            )
+            value = (value * Decimal("1.002")).quantize(_CENTS, rounding=ROUND_HALF_UP)
+            when = _on_day(month, 14)
+            if self.start < when <= self.today:
+                # Fixed amounts: the random draws the rest of the demo makes stay as they were.
+                payout = self.money(48 + index % 3)
+                self.add(checking, when, self.texts["fund_payout"], payout, "credit", "investments")
 
     async def debts(self, checking: Account) -> None:
         """A car loan paid for two months and a short loan from family, so the

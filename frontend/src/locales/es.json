@@ -2918,6 +2918,28 @@
         "inMoney": "En dinero",
         "offBadge": "Fuera del plan",
         "factsOnly": "Distancia de tu propio plan, no una recomendación."
+      },
+      "incomesIncluded": "La rentabilidad cuenta los pagos como ganancia: {{total}} en el periodo."
+    },
+    "incomes": {
+      "title": "Pagos recibidos",
+      "hint": "Dividendos, intereses sobre capital, rentas de fondos y cupones de los últimos 12 meses, leídos de los abonos en la cuenta donde se cobraron, sin la retención. Un abono se vincula cuando su descripción lleva el ticker del activo.",
+      "none": "Ningún pago en los últimos 12 meses. Aparecen aquí cuando un abono de una cuenta conectada lleva el ticker del activo en la descripción.",
+      "total": "Recibido en 12 meses",
+      "totalShort": "12 meses:",
+      "byAsset": "Por activo",
+      "recent": "Últimos",
+      "payments": "{{n}} pago(s)",
+      "showAll": "Ver los {{n}}",
+      "showLess": "Ver menos",
+      "unconverted": "Los pagos en {{currencies}} quedan fuera de los totales: sin tipo de cambio para su día.",
+      "kinds": {
+        "dividend": "Dividendo",
+        "jcp": "Interés sobre capital",
+        "income": "Renta",
+        "coupon": "Cupón",
+        "amortization": "Amortización",
+        "tax": "Retención"
       }
     }
   },

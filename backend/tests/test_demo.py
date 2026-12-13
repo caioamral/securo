@@ -65,6 +65,18 @@ async def test_the_demo_has_a_debt_of_each_kind(session, demo):
 
 
 @pytest.mark.asyncio
+async def test_the_demo_fund_has_its_payouts_linked(session, demo):
+    """The fund's monthly income reaches it as a sync would link it (ADR 0138)."""
+    from app.services.asset_income_service import build_incomes
+
+    result = await build_incomes(session, demo.workspace.id, "BRL", start=demo_service.app_today().replace(year=2000))
+    [fund] = result.by_asset
+    assert fund.ticker == "EXPL11"
+    assert fund.count >= 3 and fund.total > 0
+    assert {item.kind for item in result.items} == {"income"}
+
+
+@pytest.mark.asyncio
 async def test_start_seeds_a_demo_workspace(session, demo):
     user, workspace = demo.user, demo.workspace
     assert user.is_demo and not user.is_superuser

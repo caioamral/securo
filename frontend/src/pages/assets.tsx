@@ -91,6 +91,7 @@ import { ExchangeRateSetupAction, ExchangeRateSetupIcon } from '@/components/exc
 import { needsConversion, useExchangeRatesNeedSetup } from '@/hooks/use-exchange-rates-need-setup'
 import { PropertyEquitySummary } from '@/components/property-equity-summary'
 import { AssetContributionsSection } from '@/components/asset-contributions'
+import { AssetIncomesSection } from '@/components/asset-incomes'
 import { AssetClassificationFields } from '@/components/asset-classification-fields'
 import {
   EMPTY_CLASSIFICATION_FORM,
@@ -1530,6 +1531,8 @@ function HoldingsView() {
               )}
             </>
           )}
+          {/* What the holding paid out, read from the account (ADR 0138). */}
+          <AssetIncomesSection assetId={asset.id} />
           </div>
         )}
       </>

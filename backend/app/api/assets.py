@@ -1,6 +1,7 @@
 import json
 import logging
 import uuid
+from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
@@ -69,6 +70,7 @@ from app.schemas.asset import (
 from app.services import (
     asset_contribution_service,
     asset_import_service,
+    asset_income_service,
     asset_service,
     allocation_target_service,
     asset_transaction_service,
@@ -82,6 +84,7 @@ from app.services import (
 from app.schemas.portfolio_analysis import (
     AllocationTargetsRead,
     AllocationTargetsWrite,
+    AssetIncomesRead,
     InvestmentCommitmentsRead,
     PortfolioAllocationRead,
     PortfolioMonthlyReturnsRead,
@@ -429,6 +432,31 @@ async def allocation_targets(
     it (ADR 0135)."""
     return await allocation_target_service.build_targets(
         session, ctx.workspace.id, ctx.user.primary_currency
+    )
+
+
+@router.get("/incomes", response_model=AssetIncomesRead)
+async def asset_incomes(
+    start_date: Optional[date] = Query(None),
+    end_date: Optional[date] = Query(None),
+    asset_id: Optional[uuid.UUID] = Query(None),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+) -> AssetIncomesRead:
+    """What the holdings paid out, read from the accounts they paid into
+    (ADR 0138): the last 12 months unless a range is given."""
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="start_date must not be after end_date",
+        )
+    return await asset_income_service.build_incomes(
+        session,
+        ctx.workspace.id,
+        ctx.user.primary_currency,
+        start=start_date,
+        end=end_date,
+        asset_id=asset_id,
     )
 
 

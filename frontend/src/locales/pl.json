@@ -3020,6 +3020,28 @@
         "inMoney": "W pieniądzach",
         "offBadge": "Poza planem",
         "factsOnly": "Odległość od Twojego planu, nie rekomendacja."
+      },
+      "incomesIncluded": "Stopa zwrotu liczy wypłaty jako zysk: {{total}} w okresie."
+    },
+    "incomes": {
+      "title": "Wypłaty",
+      "hint": "Dywidendy, odsetki od kapitału, dochody funduszy i kupony z ostatnich 12 miesięcy, odczytane z uznań na koncie, na które wpłynęły, po potrąceniu podatku. Uznanie jest przypisywane, gdy opis zawiera ticker pozycji.",
+      "none": "Brak wypłat w ostatnich 12 miesiącach. Pojawią się tu, gdy uznanie na połączonym koncie zawiera ticker pozycji.",
+      "total": "Otrzymano w 12 miesięcy",
+      "totalShort": "12 miesięcy:",
+      "byAsset": "Według pozycji",
+      "recent": "Ostatnie",
+      "payments": "Wypłaty: {{n}}",
+      "showAll": "Pokaż wszystkie ({{n}})",
+      "showLess": "Pokaż mniej",
+      "unconverted": "Wypłaty w {{currencies}} nie wchodzą do sum: brak kursu na ich dzień.",
+      "kinds": {
+        "dividend": "Dywidenda",
+        "jcp": "Odsetki od kapitału",
+        "income": "Dochód",
+        "coupon": "Kupon",
+        "amortization": "Amortyzacja",
+        "tax": "Podatek potrącony"
       }
     }
   },

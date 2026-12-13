@@ -1,7 +1,8 @@
 // The portfolio's Analysis tab (ADR 0133): what it is made of, by class and
 // by liquidity, its return month by month against the CDI, and what the
 // assets being paid off ask for against the liquid reserve (ADR 0134), and the
-// distance from the person's target allocation (ADR 0135).
+// distance from the person's target allocation (ADR 0135), and what the holdings
+// paid out (ADR 0138), counted in the return.
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -15,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Segmented } from '@/components/segmented'
 import { InvestmentCommitmentsCard } from '@/components/investment-commitments'
 import { AllocationTargetsCard } from '@/components/allocation-targets'
+import { AssetIncomesCard } from '@/components/asset-incomes'
 import type { AllocationSlice, AllocationView, MonthlyReturn } from '@/types'
 
 // The performance screen's own colors: the portfolio green, the first index indigo.
@@ -133,6 +135,7 @@ function monthLabel(iso: string, locale: string): string {
 function MonthlyReturnsCard() {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
+  const { mask } = usePrivacyMode()
   const [months, setMonths] = useState<12 | 24>(12)
   const { data, isLoading, isError } = useQuery({
     queryKey: ['assets', 'analysis', 'monthly-returns', months],
@@ -145,6 +148,8 @@ function MonthlyReturnsCard() {
     cdi: item.cdi,
   }))
   const portfolioName = t('assets.analysis.portfolio')
+  const paid = (value: string) =>
+    Number(value) === 0 ? '—' : mask(formatCurrency(Number(value), data?.currency ?? 'BRL', locale))
 
   return (
     <section className="space-y-4 rounded-xl border border-border bg-card p-5">
@@ -192,6 +197,11 @@ function MonthlyReturnsCard() {
               </dd>
             </div>
           </dl>
+          {Number(data.incomes_total) > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {t('assets.analysis.incomesIncluded', { total: paid(data.incomes_total) })}
+            </p>
+          )}
           {!data.cdi_available && <p className="text-xs text-muted-foreground">{t('assets.analysis.cdiUnavailable')}</p>}
           <div className="h-56" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
@@ -226,6 +236,7 @@ function MonthlyReturnsCard() {
                   <th scope="col" className="py-2 text-right font-medium">{portfolioName}</th>
                   <th scope="col" className="py-2 text-right font-medium">CDI</th>
                   <th scope="col" className="py-2 text-right font-medium">{t('assets.analysis.difference')}</th>
+                  <th scope="col" className="py-2 text-right font-medium">{t('assets.incomes.title')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -240,6 +251,7 @@ function MonthlyReturnsCard() {
                     <td className={`py-1.5 text-right tabular-nums ${item.excess == null ? 'text-muted-foreground' : item.excess >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
                       {item.excess == null ? '—' : `${pct(item.excess, locale, true).replace('%', '')} p.p.`}
                     </td>
+                    <td className="py-1.5 text-right tabular-nums text-muted-foreground">{paid(item.incomes)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -257,6 +269,7 @@ export function PortfolioAnalysis() {
       <AllocationCard />
       <AllocationTargetsCard />
       <MonthlyReturnsCard />
+      <AssetIncomesCard />
       <InvestmentCommitmentsCard />
     </div>
   )

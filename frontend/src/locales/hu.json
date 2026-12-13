@@ -2909,6 +2909,28 @@
         "inMoney": "Pénzben",
         "offBadge": "Terven kívül",
         "factsOnly": "Eltérés a saját tervedtől, nem ajánlás."
+      },
+      "incomesIncluded": "A hozam nyereségként számolja a kifizetéseket: {{total}} az időszakban."
+    },
+    "incomes": {
+      "title": "Kifizetések",
+      "hint": "Osztalékok, tőke utáni kamat, alaphozamok és kamatszelvények az elmúlt 12 hónapból, a számlán jóváírt összegekből olvasva, a levont adó után. Egy jóváírás akkor kapcsolódik, ha a leírása tartalmazza a pozíció tickerét.",
+      "none": "Nincs kifizetés az elmúlt 12 hónapban. Itt jelennek meg, ha egy kapcsolt számla jóváírása tartalmazza a pozíció tickerét.",
+      "total": "12 hónap alatt kapott",
+      "totalShort": "12 hónap:",
+      "byAsset": "Pozíciónként",
+      "recent": "Legutóbbiak",
+      "payments": "{{n}} kifizetés",
+      "showAll": "Mind a {{n}} mutatása",
+      "showLess": "Kevesebb",
+      "unconverted": "A(z) {{currencies}} pénznemű kifizetések kimaradnak az összesítésből: nincs árfolyam a napjukra.",
+      "kinds": {
+        "dividend": "Osztalék",
+        "jcp": "Tőke utáni kamat",
+        "income": "Hozam",
+        "coupon": "Kamatszelvény",
+        "amortization": "Törlesztés",
+        "tax": "Levont adó"
       }
     }
   },
