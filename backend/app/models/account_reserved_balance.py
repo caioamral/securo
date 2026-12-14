@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Numeric, String, UniqueConstraint, false
+from sqlalchemy import DateTime, ForeignKey, Numeric, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -54,12 +54,6 @@ class AccountReservedBalance(Base):
     currency: Mapped[str] = mapped_column(String(3))
     amount: Mapped[Decimal] = mapped_column(
         Numeric(precision=15, scale=2), default=Decimal("0.00")
-    )
-    # The person's choice, never the provider's: this reserve is theirs and
-    # counts in net worth (not in the available balance). The sync leaves it
-    # alone (ADR 0146).
-    counts_in_net_worth: Mapped[bool] = mapped_column(
-        Boolean, default=False, server_default=false()
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

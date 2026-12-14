@@ -12794,3 +12794,87 @@ async def test_sync_keeps_a_checking_reversal_apart_from_the_credit_it_reverses(
         feed=[("Pix", "credit", 10)],
     )
     assert ids == ["feed-0", "fit-0"]
+
+
+# ---------------------------------------------------------------------------
+# reserves are assets (ADR 0151)
+# ---------------------------------------------------------------------------
+
+
+async def _reserve_assets(session, workspace_id):
+    from app.models.asset import Asset
+
+    return (
+        await session.execute(
+            select(Asset)
+            .where(Asset.workspace_id == workspace_id, Asset.external_id.like("reserve:%"))
+            .order_by(Asset.name)
+        )
+    ).scalars().all()
+
+
+async def _sync_mp_with_holdings(session, conn, test_user, test_workspace, acc_data):
+    mock_provider = AsyncMock()
+    mock_provider.refresh_credentials = AsyncMock(return_value={"token": "refreshed"})
+    mock_provider.get_accounts = AsyncMock(return_value=[acc_data])
+    mock_provider.get_transactions = AsyncMock(return_value=[])
+    mock_provider.get_holdings = AsyncMock(return_value=[])
+    with patch("app.services.connection_service.get_provider", return_value=mock_provider), \
+         patch("app.services.connection_service.detect_transfer_pairs", new_callable=AsyncMock), \
+         patch("app.services.connection_service.stamp_primary_amount", new_callable=AsyncMock), \
+         patch("app.services.connection_service.apply_rules_to_transaction", new_callable=AsyncMock):
+        return await sync_connection(session, conn.id, test_workspace.id, test_user.id)
+
+
+@pytest.mark.asyncio
+async def test_each_reserve_becomes_an_asset_valued_at_its_amount(
+    session: AsyncSession, test_user, test_workspace
+):
+    from app.models.asset import Asset
+    from app.models.asset_value import AssetValue
+
+    conn = await _import_mp(session, test_user, test_workspace, _mp_account(MP_POCKETS))
+    await _sync_mp_with_holdings(session, conn, test_user, test_workspace, _mp_account(MP_POCKETS))
+
+    assets = await _reserve_assets(session, test_workspace.id)
+    # The empty one is not an asset.
+    assert [a.name for a in assets] == ["Marketplace savings", "Round-up savings"]
+    assert {a.currency for a in assets} == {"BRL"}
+    assert all(not a.is_archived and a.connection_id == conn.id for a in assets)
+    values = (
+        await session.execute(
+            select(AssetValue.amount).where(AssetValue.asset_id.in_([a.id for a in assets]))
+        )
+    ).scalars().all()
+    assert sorted(values) == [Decimal("2000.00"), Decimal("2000.00")]
+    # Still outside the account's own balance.
+    assert (await _mp_account_row(session, conn)).balance == Decimal("1000.00")
+    assert isinstance(assets[0], Asset)
+
+
+@pytest.mark.asyncio
+async def test_a_reserve_follows_the_provider_and_is_archived_when_it_empties(
+    session: AsyncSession, test_user, test_workspace
+):
+    from app.models.asset_value import AssetValue
+
+    conn = await _import_mp(session, test_user, test_workspace, _mp_account(MP_POCKETS))
+    await _sync_mp_with_holdings(session, conn, test_user, test_workspace, _mp_account(MP_POCKETS))
+    first = {a.name: a.id for a in await _reserve_assets(session, test_workspace.id)}
+
+    changed = [
+        _reserved("round-up", "Round-up savings", "BRL", "2500"),
+        _reserved("marketplace", "Marketplace savings", "BRL", "0"),
+    ]
+    await _sync_mp_with_holdings(session, conn, test_user, test_workspace, _mp_account(changed))
+
+    by_name = {a.name: a for a in await _reserve_assets(session, test_workspace.id)}
+    assert {n: a.id for n, a in by_name.items()} == first  # same assets, no duplicates
+    assert by_name["Marketplace savings"].is_archived is True
+    assert by_name["Round-up savings"].is_archived is False
+    latest = (
+        await session.execute(
+            select(AssetValue.amount).where(AssetValue.asset_id == first["Round-up savings"])
+        )
+    ).scalars().all()
+    assert latest == [Decimal("2500.00")]  # same-day re-sync replaces the value

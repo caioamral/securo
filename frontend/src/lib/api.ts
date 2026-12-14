@@ -708,16 +708,6 @@ export const accounts = {
     const { data } = await api.post('/accounts', account)
     return data
   },
-  setReservedCountsInNetWorth: async (
-    accountId: string,
-    reservedId: string,
-    countsInNetWorth: boolean,
-  ): Promise<{ id: string; counts_in_net_worth: boolean }> => {
-    const { data } = await api.patch(`/accounts/${accountId}/reserved-balances/${reservedId}`, {
-      counts_in_net_worth: countsInNetWorth,
-    })
-    return data
-  },
   update: async (id: string, account: Partial<Account>): Promise<Account> => {
     const { data } = await api.patch(`/accounts/${id}`, account)
     return data

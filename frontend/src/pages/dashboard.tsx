@@ -691,8 +691,6 @@ export default function DashboardPage() {
         ?? Object.values(summary.investment_accounts ?? {}).reduce((a, b) => a + Number(b), 0))
       : (selectedMonth === currentMonth() ? investmentAccountsFromList : 0)
 
-  // Provider reserves (cofrinhos) the person counts in net worth, never in cash (ADR 0146).
-  const reservedCountedValue = noAccounts ? 0 : Number(summary?.reserved_counted_primary ?? 0)
   // Contracts being paid off (off-plan, consortium): the assets are worth what was
   // paid, so this balance is not in net worth. Shown beside it, never added (ADR 0149).
   const contractsOwedValue = noAccounts ? 0 : Number(summary?.contracts_owed_primary ?? 0)
@@ -1141,12 +1139,6 @@ export default function DashboardPage() {
                       <div className="flex justify-between gap-3">
                         <span>{t('dashboard.investmentAccounts')}</span>
                         <span className="whitespace-nowrap">{mask(formatCurrency(investmentAccountsValue, primaryCurrency, locale))}</span>
-                      </div>
-                    )}
-                    {reservedCountedValue > 0 && (
-                      <div className="flex justify-between gap-3">
-                        <span>{t('dashboard.reservedCounted')}</span>
-                        <span className="whitespace-nowrap">{mask(formatCurrency(reservedCountedValue, primaryCurrency, locale))}</span>
                       </div>
                     )}
                     {assetsValue > 0 && (

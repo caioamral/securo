@@ -115,7 +115,7 @@ async def test_list_accounts_shows_reserved_balances(session, ctx, test_workspac
     (reserve,) = item["reserved_balances"]
     assert reserve.pop("id")
     assert reserve == {
-        "name": "Cofrinho", "currency": "BRL", "amount": 2000.0, "counts_in_net_worth": False,
+        "name": "Cofrinho", "currency": "BRL", "amount": 2000.0,
     }
 
 

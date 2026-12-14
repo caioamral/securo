@@ -83,21 +83,16 @@ class AccountUpdate(BaseModel):
 
 class AccountReservedBalanceRead(BaseModel):
     """Provider-held reserved funds inside an account (cofrinhos). The sync
-    owns these rows, so they are absent from Create/Update; the one thing the
-    person sets is whether a reserve counts in net worth (ADR 0146)."""
+    owns these rows, so they are absent from Create/Update. Each one is also an
+    asset (ADR 0151)."""
 
     id: uuid.UUID
     external_id: str
     name: Optional[str] = None
     currency: str
     amount: float
-    counts_in_net_worth: bool = False
 
     model_config = ConfigDict(from_attributes=True)
-
-
-class AccountReservedBalanceCountsUpdate(BaseModel):
-    counts_in_net_worth: bool
 
 
 class AccountRead(AccountBase):

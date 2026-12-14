@@ -41,7 +41,6 @@ from app.services._query_filters import (
 from app.services.admin_service import get_credit_card_accounting_mode
 from app.services.category_defaults import DEFAULT_CATEGORIES, name_variants
 from app.services.reimbursement_netting import reimbursement_offset_parts
-from app.services import reserved_balance_service
 from app.services.account_service import get_account_name
 from app.services.asset_service import (
     _fill_forward_at,
@@ -239,29 +238,6 @@ async def _net_worth_at(
                     color=_ACCOUNT_TYPE_COLORS.get(account.type, "#6B7280"),
                     group="accounts",
                 ))
-
-    # The reserves the person marked as theirs (cofrinhos, ADR 0146) count with
-    # the accounts. Only today's amount is stored, so a net worth read for an
-    # earlier date does not carry them.
-    if cutoff >= app_today():
-        for reserve, reserve_account in await reserved_balance_service.counted_rows(
-            session, workspace_id, [account.id for account in accounts]
-        ):
-            reserve_amount = Decimal(str(reserve.amount or 0))
-            if reserve_amount <= 0:
-                continue
-            reserve_converted, _ = await convert(
-                session, reserve_amount, reserve.currency, primary_currency, cutoff
-            )
-            reserve_value = float(reserve_converted)
-            accounts_total += reserve_value
-            composition.append(ReportCompositionItem(
-                key=str(reserve.id),
-                label=f"{get_account_name(reserve_account)} · {reserve.name or ''}".strip(" ·"),
-                value=round(reserve_value, 2),
-                color=_ACCOUNT_TYPE_COLORS.get("savings", "#6B7280"),
-                group="accounts",
-            ))
 
     # Per-asset composition at the cutoff date, from the same series as the
     # Assets page and dashboard (ledger replay for market-priced holdings). An

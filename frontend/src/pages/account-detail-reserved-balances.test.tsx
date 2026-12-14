@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 
 import AccountDetailPage from '@/pages/account-detail'
 import { i18n, renderWithProviders } from '@/test/utils'
 
 const api = vi.hoisted(() => ({
-  accounts: { get: vi.fn(), bills: vi.fn(), summary: vi.fn(), list: vi.fn(), update: vi.fn(), setReservedCountsInNetWorth: vi.fn() },
+  accounts: { get: vi.fn(), bills: vi.fn(), summary: vi.fn(), list: vi.fn(), update: vi.fn() },
   transactions: { list: vi.fn(), update: vi.fn(), delete: vi.fn(), create: vi.fn() },
   dashboard: { projectedTransactions: vi.fn() },
   categories: { list: vi.fn() },
@@ -48,7 +48,6 @@ interface ReservedAccountFixture {
     name: string | null
     currency: string
     amount: number
-    counts_in_net_worth?: boolean
   }[]
   reserved_total?: number
 }
@@ -139,20 +138,5 @@ describe('account-detail reserved balances (ADR 0022)', () => {
 
     await screen.findByRole('heading', { name: 'Mercado Pago' })
     expect(screen.queryByText(i18n.t('accounts.reservedBalances'))).not.toBeInTheDocument()
-  })
-
-  it('turns a cofrinho on for net worth with its own switch (ADR 0146)', async () => {
-    api.accounts.setReservedCountsInNetWorth.mockResolvedValue({ id: 'r2', counts_in_net_worth: true })
-    renderPage(reservedAccount)
-
-    const toggle = await screen.findByRole('switch', {
-      name: i18n.t('accounts.reservedCountsInNetWorth', { name: 'Round-up savings' }),
-    })
-    expect(toggle).toHaveAttribute('aria-checked', 'false')
-    fireEvent.click(toggle)
-
-    await waitFor(() =>
-      expect(api.accounts.setReservedCountsInNetWorth).toHaveBeenCalledWith('acc-mp', 'r2', true),
-    )
   })
 })
