@@ -582,3 +582,26 @@ async def test_update_category_can_clear_the_group(
 
     assert cleared.status_code == 200
     assert cleared.json()["group_id"] is None
+
+
+async def test_third_party_category_round_trip(client, auth_headers):
+    created = await client.post(
+        "/api/categories", json={"name": "Shay", "third_party": True}, headers=auth_headers
+    )
+    assert created.status_code == 201 and created.json()["third_party"] is True
+
+    refused = await client.patch(
+        f"/api/categories/{created.json()['id']}", json={"treat_as_transfer": True}, headers=auth_headers
+    )
+    assert refused.status_code == 400
+
+    cleared = await client.patch(
+        f"/api/categories/{created.json()['id']}", json={"third_party": False}, headers=auth_headers
+    )
+    assert cleared.status_code == 200 and cleared.json()["third_party"] is False
+
+    assert (
+        await client.post(
+            "/api/categories", json={"name": "X", "third_party": True, "is_ignored": True}, headers=auth_headers
+        )
+    ).status_code == 400

@@ -18,10 +18,10 @@ export const SPENDING_TYPE_KEY: Record<SpendingType, string> = {
 
 /**
  * Whether a category's spending can be classified: money under a transfer-like
- * or ignored category is not consumption, so it takes no type.
+ * ignored or third-party category is not consumption, so it takes no type.
  */
-export function takesSpendingType(category: Pick<Category, 'treat_as_transfer' | 'is_ignored'>): boolean {
-  return !category.treat_as_transfer && !category.is_ignored
+export function takesSpendingType(category: Pick<Category, 'treat_as_transfer' | 'is_ignored' | 'third_party'>): boolean {
+  return !category.treat_as_transfer && !category.is_ignored && !category.third_party
 }
 
 /** The scale is ordered, rigid to free: one hue, darkest for fixed, mixed

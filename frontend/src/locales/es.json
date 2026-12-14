@@ -2213,7 +2213,9 @@
     "existingBudgetsSideHint": "Conservan sus importes y pasan a ese lado.",
     "separateDirectionsTransferDesc": "Lleva esta categoría de transferencia al presupuesto, en la sección de Inversiones: lo que inviertes y lo que rescatas tienen cada uno su presupuesto, sin contar como ingreso ni gasto.",
     "countsAsSaved": "Cuenta como ahorrado",
-    "countsAsSavedDesc": "El dinero movido aquí cuenta en \"Ahorrado en el mes\" en Ingresos × Consumo (p. ej., inversiones, una hucha). Los retiros de vuelta restan."
+    "countsAsSavedDesc": "El dinero movido aquí cuenta en \"Ahorrado en el mes\" en Ingresos × Consumo (p. ej., inversiones, una hucha). Los retiros de vuelta restan.",
+    "thirdParty": "Dinero de terceros",
+    "thirdPartyDesc": "Gastos que adelantaste por otra persona o empresa y que te devuelven. Las filas siguen visibles en todas partes; las pantallas de planificación las mostrarán aparte de tu consumo e ingresos."
   },
   "categoryIcons": {
     "house": "Casa / Vivienda",

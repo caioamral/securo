@@ -2209,7 +2209,9 @@
     "existingBudgetsSideHint": "Ze houden hun bedragen en gaan naar die kant.",
     "separateDirectionsTransferDesc": "Neemt deze overboekingscategorie op in het budget, in de sectie Beleggingen: wat je inlegt en wat terugkomt krijgen elk een eigen budget, zonder als inkomen of uitgave te tellen.",
     "countsAsSaved": "Telt als gespaard",
-    "countsAsSavedDesc": "Geld dat hierheen gaat telt mee in 'Gespaard deze maand' bij Inkomen × Consumptie (bijv. beleggingen, spaarpot). Opnames terug worden afgetrokken."
+    "countsAsSavedDesc": "Geld dat hierheen gaat telt mee in 'Gespaard deze maand' bij Inkomen × Consumptie (bijv. beleggingen, spaarpot). Opnames terug worden afgetrokken.",
+    "thirdParty": "Geld van anderen",
+    "thirdPartyDesc": "Uitgaven die u voorschoot voor iemand anders of een bedrijf en die worden terugbetaald. De regels blijven overal zichtbaar; de planningsschermen tonen ze apart van uw consumptie en inkomen."
   },
   "categoryIcons": {
     "house": "Woning / Huisvesting",

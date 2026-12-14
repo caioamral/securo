@@ -188,6 +188,17 @@ async def _ensure_group_in_workspace(
         raise CategoryGroupNotFoundError("Category group not found")
 
 
+_THIRD_PARTY_CONFLICT = (
+    "A category for someone else's money cannot also be a transfer or ignored: "
+    "it has to stay visible to be shown as money to receive."
+)
+
+
+def _check_third_party(third_party: bool, treat_as_transfer: bool, is_ignored: bool) -> None:
+    if third_party and (treat_as_transfer or is_ignored):
+        raise CategoryVisibilityError(_THIRD_PARTY_CONFLICT)
+
+
 async def create_category(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -195,6 +206,7 @@ async def create_category(
     data: CategoryCreate,
 ) -> Category:
     await _ensure_group_in_workspace(session, workspace_id, data.group_id)
+    _check_third_party(data.third_party, data.treat_as_transfer, data.is_ignored)
     category = Category(user_id=user_id, workspace_id=workspace_id, **data.model_dump())
     session.add(category)
     await session.commit()
@@ -286,6 +298,13 @@ async def update_category(
         and await _used_in_card_credit_lines(session, workspace_id, category_id)
     ):
         raise CategoryVisibilityError(_CARD_CREDIT_TRANSFER)
+
+    if "third_party" in changes or "treat_as_transfer" in changes or "is_ignored" in changes:
+        _check_third_party(
+            changes.get("third_party", category.third_party),
+            changes.get("treat_as_transfer", category.treat_as_transfer),
+            changes.get("is_ignored", category.is_ignored),
+        )
 
     existing_direction = changes.pop("existing_budgets_direction", None)
     if "separate_directions" in changes and changes["separate_directions"] != category.separate_directions:

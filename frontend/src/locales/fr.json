@@ -2213,7 +2213,9 @@
     "existingBudgetsSideHint": "Ils gardent leurs montants et passent de ce côté.",
     "separateDirectionsTransferDesc": "Met cette catégorie de transfert dans le budget, section Investissements : ce que vous placez et ce que vous récupérez ont chacun leur budget, sans compter comme revenu ni dépense.",
     "countsAsSaved": "Compte comme épargné",
-    "countsAsSavedDesc": "L'argent déplacé ici compte dans « Épargné ce mois-ci » dans Revenus × Consommation (ex. : placements, cagnotte). Les retraits viennent en déduction."
+    "countsAsSavedDesc": "L'argent déplacé ici compte dans « Épargné ce mois-ci » dans Revenus × Consommation (ex. : placements, cagnotte). Les retraits viennent en déduction.",
+    "thirdParty": "Argent de tiers",
+    "thirdPartyDesc": "Dépenses avancées pour une autre personne ou une entreprise et remboursées. Les lignes restent visibles partout ; les écrans de planification les montreront à part de votre consommation et de vos revenus."
   },
   "categoryIcons": {
     "house": "Maison / Logement",

@@ -2327,7 +2327,9 @@
     "existingBudgetsSideHint": "Zachovají si částky a přejdou na tuto stranu.",
     "separateDirectionsTransferDesc": "Zařadí tuto kategorii převodů do rozpočtu, do sekce Investice: co investujete a co se vrací, má každé vlastní rozpočet a nepočítá se jako příjem ani výdaj.",
     "countsAsSaved": "Počítá se jako uspořené",
-    "countsAsSavedDesc": "Peníze přesunuté sem se počítají do „Uspořeno za měsíc“ v přehledu Příjmy × Spotřeba (např. investice, spořicí kasička). Výběry zpět se odečítají."
+    "countsAsSavedDesc": "Peníze přesunuté sem se počítají do „Uspořeno za měsíc“ v přehledu Příjmy × Spotřeba (např. investice, spořicí kasička). Výběry zpět se odečítají.",
+    "thirdParty": "Peníze třetích osob",
+    "thirdPartyDesc": "Výdaje, které jste předfinancovali za jinou osobu nebo firmu a které se vrací. Řádky zůstávají všude vidět; plánovací přehledy je ukážou zvlášť od spotřeby a příjmů."
   },
   "categoryIcons": {
     "house": "Domov / Bydlení",

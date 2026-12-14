@@ -2207,7 +2207,9 @@
     "existingBudgetsSideHint": "Az összegek megmaradnak, és erre az oldalra kerülnek.",
     "separateDirectionsTransferDesc": "Ezt az átutalási kategóriát a költségkeret Befektetések részébe teszi: a befektetett és a visszakapott pénznek külön kerete van, és nem számít bevételnek vagy kiadásnak.",
     "countsAsSaved": "Megtakarításnak számít",
-    "countsAsSavedDesc": "Az ide áthelyezett pénz a Bevétel × Fogyasztás „Havi megtakarítás” sorába számít (pl. befektetések, megtakarítási zseb). A visszavétel levonódik."
+    "countsAsSavedDesc": "Az ide áthelyezett pénz a Bevétel × Fogyasztás „Havi megtakarítás” sorába számít (pl. befektetések, megtakarítási zseb). A visszavétel levonódik.",
+    "thirdParty": "Harmadik fél pénze",
+    "thirdPartyDesc": "Olyan kiadások, amelyeket más személy vagy cég helyett előlegeztél, és visszakapsz. A sorok mindenhol látszanak; a tervezési nézetek a fogyasztástól és a bevételtől külön mutatják őket."
   },
   "categoryIcons": {
     "house": "Otthon / Lakás",

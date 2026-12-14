@@ -2213,7 +2213,9 @@
     "existingBudgetsSideHint": "Elas mantêm os valores e passam para esse lado.",
     "separateDirectionsTransferDesc": "Coloca esta categoria de transferência no orçamento, na seção de Investimentos: o que você aplica e o que resgata têm cada um sua previsão, sem contar como renda nem como gasto.",
     "countsAsSaved": "Conta como guardado",
-    "countsAsSavedDesc": "O dinheiro movido para cá entra em \"Guardado no mês\" no Renda × Consumo (ex.: investimentos, caixinha). Resgates de volta subtraem."
+    "countsAsSavedDesc": "O dinheiro movido para cá entra em \"Guardado no mês\" no Renda × Consumo (ex.: investimentos, caixinha). Resgates de volta subtraem.",
+    "thirdParty": "Dinheiro de terceiros",
+    "thirdPartyDesc": "Gastos que você adiantou para outra pessoa ou empresa e que são devolvidos. As linhas continuam visíveis em todo lugar; as telas de planejamento vão mostrá-las à parte do seu consumo e da sua renda."
   },
   "categoryIcons": {
     "house": "Casa / Moradia",

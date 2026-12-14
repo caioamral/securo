@@ -235,3 +235,35 @@ async def test_counts_as_saved_is_read_and_proposed(session: AsyncSession, ctx, 
         session=session, ctx=ext_ctx, name="Previdência", treat_as_transfer=True, counts_as_saved=True, apply=True
     )
     assert (await _fresh(session, Category, uuid.UUID(created["id"]))).counts_as_saved is True
+
+
+async def test_third_party_is_read_and_proposed(session: AsyncSession, ctx, ext_ctx, test_user, test_workspace):
+    cat = await _mk_category(session, test_user, test_workspace, name="Shay")
+    listed = await _call("list_categories")(session=session, ctx=ctx)
+    assert next(c for c in listed["items"] if c["id"] == str(cat.id))["third_party"] is False
+
+    done = await _call("propose_update_category")(
+        session=session, ctx=ext_ctx, category_id=str(cat.id), third_party=True, apply=True
+    )
+    assert done["changes"] == {"third_party": True} and done["applied"] is True
+    assert (await _fresh(session, Category, cat.id)).third_party is True
+
+    created = await _call("propose_create_category")(
+        session=session, ctx=ext_ctx, name="Avaaz", third_party=True, apply=True
+    )
+    assert (await _fresh(session, Category, uuid.UUID(created["id"]))).third_party is True
+
+
+async def test_third_party_refuses_transfer_and_ignored(session: AsyncSession, ext_ctx, test_user, test_workspace):
+    cat = await _mk_category(session, test_user, test_workspace, name="Caixinha", treat_as_transfer=True)
+    cat_id = cat.id
+    refused = await _call("propose_update_category")(
+        session=session, ctx=ext_ctx, category_id=str(cat_id), third_party=True, apply=True
+    )
+    assert "error" in refused
+    assert (await _fresh(session, Category, cat_id)).third_party is False
+
+    refused = await _call("propose_create_category")(
+        session=session, ctx=ext_ctx, name="Mix", third_party=True, is_ignored=True, apply=True
+    )
+    assert "error" in refused

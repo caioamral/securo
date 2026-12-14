@@ -2212,7 +2212,9 @@
     "existingBudgetsSideHint": "Mantêm os valores e passam para esse lado.",
     "separateDirectionsTransferDesc": "Coloca esta categoria de transferência no orçamento, na secção de Investimentos: o que aplica e o que resgata têm cada um o seu orçamento, sem contar como rendimento nem como despesa.",
     "countsAsSaved": "Conta como guardado",
-    "countsAsSavedDesc": "O dinheiro movido para aqui entra em \"Guardado no mês\" no Rendimento × Consumo (ex.: investimentos, mealheiro). Resgates de volta subtraem."
+    "countsAsSavedDesc": "O dinheiro movido para aqui entra em \"Guardado no mês\" no Rendimento × Consumo (ex.: investimentos, mealheiro). Resgates de volta subtraem.",
+    "thirdParty": "Dinheiro de terceiros",
+    "thirdPartyDesc": "Despesas que adiantou por outra pessoa ou empresa e que são devolvidas. As linhas continuam visíveis em todo o lado; os ecrãs de planeamento vão mostrá-las à parte do seu consumo e do seu rendimento."
   },
   "categoryIcons": {
     "house": "Casa / Habitação",

@@ -39,6 +39,7 @@ _CATEGORY_FIELDS = (
     "separate_directions",
     "spending_type",
     "counts_as_saved",
+    "third_party",
 )
 _GROUP_FIELDS = ("name", "icon", "color", "position", "is_hidden")
 
@@ -63,6 +64,7 @@ def _category_view(c: Category) -> dict[str, Any]:
         "separate_directions": bool(c.separate_directions),
         "spending_type": c.spending_type,
         "counts_as_saved": bool(c.counts_as_saved),
+        "third_party": bool(c.third_party),
     }
 
 
@@ -78,7 +80,8 @@ def _category_view(c: Category) -> dict[str, Any]:
         "categories only) and `separate_directions` (money in and out kept "
         "apart), and `spending_type` (how flexible its spending is; null "
         "clears it) and `counts_as_saved` (on a transfer-like category, money moved "
-        "out under it counts as set aside in Income × Consumption). Only the fields you pass change. Returns the current values "
+        "out under it counts as set aside in Income × Consumption) and `third_party` (the money under it is someone "
+        "else's, advanced and paid back; not allowed with `treat_as_transfer` or `is_ignored`). Only the fields you pass change. Returns the current values "
         "and the proposed ones. When turning `separate_directions` on for a "
         "category that has budgets, say which side they plan with "
         "`existing_budgets_direction`. `deactivate_rules` turns off the rules "
@@ -102,6 +105,7 @@ def _category_view(c: Category) -> dict[str, Any]:
                 "description": SPENDING_TYPE_HELP,
             },
             "counts_as_saved": {"type": "boolean"},
+            "third_party": {"type": "boolean"},
             "existing_budgets_direction": {"type": "string", "enum": ["inflow", "outflow"]},
             "deactivate_rules": {"type": "boolean", "default": False},
             "apply": _APPLY_FIELD,

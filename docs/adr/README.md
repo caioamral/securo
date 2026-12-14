@@ -177,3 +177,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0160](0160-a-synced-holding-keeps-its-plain-ticker-until-the-market-confirms-it.md) | A synced holding keeps its plain ticker until the market confirms it |
 | [0161](0161-a-proposal-card-can-apply-by-running-the-tool-again.md) | A proposal card can apply by running the tool again |
 | [0162](0162-money-an-asset-paid-back-that-no-ticker-names.md) | Money an asset paid back that no ticker names |
+| [0163](0163-a-category-can-hold-someone-elses-money.md) | A category can hold someone else's money |

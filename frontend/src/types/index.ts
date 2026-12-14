@@ -352,6 +352,8 @@ export interface Category {
   spending_type?: SpendingType | null
   /** Outflows here count as money set aside (only read with treat_as_transfer). */
   counts_as_saved?: boolean
+  /** The money under it is someone else's, advanced and paid back (ADR 0163). */
+  third_party?: boolean
 }
 
 /** From the most rigid to the freest (ADR 0119). */

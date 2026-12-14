@@ -463,6 +463,10 @@ async def propose_update_transaction_notes(
                 "type": "boolean",
                 "description": "With treat_as_transfer: money moved out under it counts as set aside (invested, saved).",
             },
+            "third_party": {
+                "type": "boolean",
+                "description": "The money under it is someone else's, advanced and paid back (not with treat_as_transfer or is_ignored).",
+            },
             "apply": _APPLY_FIELD,
         },
         "required": ["name"],
@@ -484,6 +488,7 @@ async def propose_create_category(
     separate_directions: bool = False,
     spending_type: str | None = None,
     counts_as_saved: bool = False,
+    third_party: bool = False,
     apply: bool = False,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
@@ -509,6 +514,7 @@ async def propose_create_category(
             "separate_directions": separate_directions,
             "spending_type": spending_type,
             "counts_as_saved": counts_as_saved,
+            "third_party": third_party,
         },
         "name_collision": {"id": str(existing.id), "name": existing.name} if existing else None,
         "apply_endpoint": "POST /api/categories",
@@ -517,6 +523,10 @@ async def propose_create_category(
     if _can_apply(ctx, apply):
         if existing:
             return {**preview, "error": f"category named {existing.name!r} already exists"}
+        try:
+            category_service._check_third_party(third_party, treat_as_transfer, is_ignored)
+        except category_service.CategoryVisibilityError as exc:
+            return {**preview, "error": str(exc)}
         created = await category_service.create_category(
             session,
             ws_id,
@@ -531,6 +541,7 @@ async def propose_create_category(
                 separate_directions=separate_directions,
                 spending_type=cast(Optional[SpendingType], spending_type),
                 counts_as_saved=counts_as_saved,
+                third_party=third_party,
             ),
         )
         return {**preview, "applied": True, "id": str(created.id)}

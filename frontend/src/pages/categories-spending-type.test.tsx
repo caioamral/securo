@@ -124,3 +124,26 @@ describe('Counts as saved', () => {
     })
   })
 })
+
+describe('Someone else\'s money on a category', () => {
+  const SHAY = { ...BASE, id: 'shay', name: 'Shay', spending_type: null, third_party: true }
+
+  it('shows a badge and takes no spending type', async () => {
+    api.categories.listIncludingHidden.mockResolvedValue([SHAY, RENT])
+    renderWithProviders(<CategoriesPage />)
+    await screen.findByText('Shay')
+    expect(screen.getAllByText(t('categories.thirdParty')).length).toBeGreaterThan(0)
+    openEdit('Shay')
+    expect(screen.queryByRole('group', { name: t('spendingType.label') })).not.toBeInTheDocument()
+  })
+
+  it('sends third_party from the dialog and hides it for transfers', async () => {
+    renderWithProviders(<CategoriesPage />)
+    await screen.findByText('Delivery')
+    openEdit('Delivery')
+    fireEvent.click(screen.getByLabelText(new RegExp(t('categories.thirdParty'))))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.categories.update).toHaveBeenCalled())
+    expect(api.categories.update.mock.calls[0][1]).toMatchObject({ third_party: true, treat_as_transfer: false })
+  })
+})
