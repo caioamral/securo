@@ -162,6 +162,7 @@ async def _asset_snapshot(session: AsyncSession, asset: Asset) -> dict[str, Any]
         "is_archived": bool(asset.is_archived),
         "committed_amount": num(asset.committed_amount),
         "group_quotas": asset.group_quotas,
+        "held_quotas": num(asset.held_quotas),
         "contributed_amount": num(asset.contributed_amount),
         "maturity_date": asset.maturity_date.isoformat() if asset.maturity_date else None,
     }
@@ -183,8 +184,9 @@ async def _asset_snapshot(session: AsyncSession, asset: Asset) -> dict[str, Any]
         "any payment that will be linked, or it counts twice. committed_amount is "
         "what the contract commits to in all (a consortium's letter, a property's "
         "price, a fund's committed capital); the app shows what is left against it. "
-        "group_quotas is how many quotas a consortium group has in all (the person may "
-        "hold only a share of them), shown as 'drawn: 3 of 24'. "
+        "group_quotas is how many quotas a consortium group has in all and held_quotas how "
+        "much of one quota the person answers for (0.5 is half a quota), shown as "
+        "'drawn: 3 of 24'. "
         "maturity_date is when the asset ends (a fund's term, a bond's maturity). "
         "Market-priced ticker holdings are outside this tool's scope. "
         "Warns on case-insensitive name collisions without blocking."
@@ -210,6 +212,7 @@ async def _asset_snapshot(session: AsyncSession, asset: Asset) -> dict[str, Any]
             "growth_start_date": {"type": "string", "format": "date"},
             "committed_amount": {"type": "number", "exclusiveMinimum": 0},
             "group_quotas": {"type": "integer", "minimum": 1, "maximum": 10000},
+            "held_quotas": {"type": "number", "exclusiveMinimum": 0, "maximum": 10000},
             "maturity_date": {"type": "string", "format": "date"},
             "group_id": {"type": "string", "format": "uuid"},
             "apply": _APPLY_FIELD,
@@ -238,6 +241,7 @@ async def propose_create_asset(
     growth_start_date: str | None = None,
     committed_amount: float | None = None,
     group_quotas: int | None = None,
+    held_quotas: float | None = None,
     maturity_date: str | None = None,
     group_id: str | None = None,
     apply: bool = False,
@@ -407,6 +411,14 @@ async def propose_create_asset(
         if isinstance(group_quotas, bool) or not 1 <= group_quotas <= 10000:
             return {"error": "group_quotas must be a whole number from 1 to 10000"}
         proposed["group_quotas"] = group_quotas
+    if held_quotas is not None:
+        try:
+            dec_held = _finite_decimal(held_quotas, "held_quotas", allow_zero=False).quantize(Decimal("0.01"))
+        except (ValueError, ArithmeticError) as exc:
+            return {"error": str(exc)}
+        if not 0 < dec_held <= 10000:
+            return {"error": "held_quotas must be above 0 and at most 10000"}
+        proposed["held_quotas"] = float(dec_held)
     if parsed_maturity is not None:
         proposed["maturity_date"] = parsed_maturity.isoformat()
     if group_uuid is not None:
@@ -444,6 +456,7 @@ async def propose_create_asset(
                 growth_start_date=parsed_growth_start,
                 committed_amount=dec_committed,
                 group_quotas=group_quotas,
+                held_quotas=Decimal(str(held_quotas)).quantize(Decimal("0.01")) if held_quotas is not None else None,
                 maturity_date=parsed_maturity,
                 group_id=group_uuid,
             ),
@@ -485,6 +498,7 @@ async def propose_create_asset(
             "growth_start_date": {"type": "string", "format": "date"},
             "committed_amount": {"type": "number", "minimum": 0},
             "group_quotas": {"type": "integer", "minimum": 0, "maximum": 10000},
+            "held_quotas": {"type": "number", "minimum": 0, "maximum": 10000},
             "group_id": {
                 "type": "string",
                 "description": "Asset group UUID, or empty string '' to ungroup",
@@ -517,6 +531,7 @@ async def propose_update_asset(
     growth_start_date: str | None = None,
     committed_amount: float | None = None,
     group_quotas: int | None = None,
+    held_quotas: float | None = None,
     group_id: str | None = None,
     regenerate_growth: bool = False,
     apply: bool = False,
@@ -625,6 +640,17 @@ async def propose_update_asset(
             if new_gq != asset.group_quotas:
                 update_kwargs["group_quotas"] = new_gq
                 changes["group_quotas"] = new_gq
+        if held_quotas is not None:
+            try:
+                dec_hq = _finite_decimal(held_quotas, "held_quotas", allow_zero=True).quantize(Decimal("0.01"))
+            except (ValueError, ArithmeticError) as exc:
+                return {"error": str(exc)}
+            if not 0 <= dec_hq <= 10000:
+                return {"error": "held_quotas must be from 0 to 10000, 0 to clear it"}
+            new_hq = dec_hq if dec_hq > 0 else None
+            if new_hq != asset.held_quotas:
+                update_kwargs["held_quotas"] = new_hq
+                changes["held_quotas"] = float(new_hq) if new_hq is not None else None
     except (ValueError, ArithmeticError) as exc:
         return {"error": str(exc)}
 

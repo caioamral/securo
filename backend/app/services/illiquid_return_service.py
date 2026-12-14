@@ -295,6 +295,7 @@ async def build_illiquid_returns(
                 payouts=payouts,
                 distributions=distributions,
                 group_quotas=asset.group_quotas,
+                held_quotas=asset.held_quotas,
                 cdi=compare(flows, end, cdi) if in_reais else None,
                 ipca=compare(flows, end, inflation) if in_reais else None,
             )

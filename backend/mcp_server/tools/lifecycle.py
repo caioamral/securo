@@ -222,6 +222,7 @@ async def list_assets(
             "contributed_amount": num(d.get("contributed_amount")),
             "committed_amount": num(d.get("committed_amount")),
             "group_quotas": d.get("group_quotas"),
+            "held_quotas": num(d.get("held_quotas")),
             "source": d.get("source"),
             "maturity_date": d.get("maturity_date"),
             "classification": d.get("classification"),

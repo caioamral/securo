@@ -2954,7 +2954,10 @@
         "valuedOn": "Valeur de l'estimation du {{date}}.",
         "loanApart": "Rendement du bien lui-même : son crédit n'est pas compté.",
         "indexUnavailable": "Le {{index}} n'a pas pu être lu, pas de comparaison.",
-        "howItCompares": "Chaque versement achète l'indice le jour où il a été fait, et ce qui est revenu en sort le jour même : chaque montant compte pour la durée où il a été investi."
+        "howItCompares": "Chaque versement achète l'indice le jour où il a été fait, et ce qui est revenu en sort le jour même : chaque montant compte pour la durée où il a été investi.",
+        "quotasDrawn": "{{drawn}} quotes-parts sur {{total}} attribuées",
+        "heldShare": "Votre part : {{held}} quote-part",
+        "markReceived": "Argent reçu"
       }
     },
     "incomes": {
@@ -2975,9 +2978,25 @@
         "income": "Revenu",
         "coupon": "Coupon",
         "amortization": "Amortissement",
-        "tax": "Retenue à la source"
+        "tax": "Retenue à la source",
+        "distribution": "Distribution"
       }
-    }
+    },
+    "received": {
+      "title": "Argent reçu du groupe",
+      "hint": "Marquez les crédits arrivés lorsqu'une quote-part a été attribuée. Ils comptent comme argent revenu dans le rendement ; les transactions restent des revenus.",
+      "search": "Rechercher par description",
+      "none": "Aucun crédit trouvé.",
+      "marked": "Marqués",
+      "total": "Total reçu : {{amount}}",
+      "mark": "Marquer",
+      "unmark": "Retirer la marque",
+      "failed": "Impossible de mettre à jour les crédits."
+    },
+    "groupQuotas": "Quotes-parts du groupe",
+    "groupQuotasHint": "Combien de quotes-parts compte tout le groupe, par exemple 24.",
+    "heldQuotas": "Votre part d'une quote-part",
+    "heldQuotasHint": "0,5 correspond à une demi-quote-part."
   },
   "reports": {
     "section": "Analyses",

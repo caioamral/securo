@@ -337,6 +337,7 @@ async def received_read(session: AsyncSession, asset: Asset):
         asset_id=asset.id,
         currency=asset.currency,
         group_quotas=asset.group_quotas,
+        held_quotas=asset.held_quotas,
         total=sum(
             (Decimal(row.amount) for row in rows if row.currency.upper() == asset.currency.upper()),
             Decimal("0"),

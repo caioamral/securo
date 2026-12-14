@@ -2945,7 +2945,10 @@
         "valuedOn": "Value from the appraisal of {{date}}.",
         "loanApart": "The property's own return: its loan is not counted.",
         "indexUnavailable": "The {{index}} could not be read, so there is no comparison.",
-        "howItCompares": "Each payment buys the index on the day it was made, and what came back is taken out of it on its day, so each amount counts for the time it was invested."
+        "howItCompares": "Each payment buys the index on the day it was made, and what came back is taken out of it on its day, so each amount counts for the time it was invested.",
+        "quotasDrawn": "{{drawn}} of {{total}} quotas drawn",
+        "heldShare": "Your share: {{held}} quota",
+        "markReceived": "Money received"
       }
     },
     "incomes": {
@@ -2966,9 +2969,25 @@
         "income": "Income",
         "coupon": "Coupon",
         "amortization": "Amortization",
-        "tax": "Tax withheld"
+        "tax": "Tax withheld",
+        "distribution": "Distribution"
       }
-    }
+    },
+    "received": {
+      "title": "Money received from the group",
+      "hint": "Mark the credits that came in when a quota was drawn. They count as money back in the return; the transactions stay as income.",
+      "search": "Search by description",
+      "none": "No credits found.",
+      "marked": "Marked",
+      "total": "Total received: {{amount}}",
+      "mark": "Mark",
+      "unmark": "Remove mark",
+      "failed": "Could not update the credits."
+    },
+    "groupQuotas": "Quotas in the group",
+    "groupQuotasHint": "How many quotas the whole group has, such as 24.",
+    "heldQuotas": "Your share of a quota",
+    "heldQuotasHint": "0.5 is half a quota."
   },
   "reports": {
     "section": "Analytics",

@@ -31,7 +31,7 @@ _MAX_RECEIVED = 100
         "The credits marked as money an asset paid back (a consortium group's distribution "
         "when one of its quotas is drawn): `items` with date, description and amount, their "
         "`total` in the asset's currency and `group_quotas`, how many quotas the group has "
-        "in all when given (so 'drawn: 3 of 24'). With `search`, also `candidates`: credits "
+        "in all, and `held_quotas`, how much of one quota the person answers for, when given (so 'drawn: 3 of 24, your share 0.5'). With `search`, also `candidates`: credits "
         "of the last two years whose description holds the text and that are not linked to "
         "an asset nor counted as a payout yet, to mark with propose_mark_asset_received. "
         "Asset ids come from list_assets."

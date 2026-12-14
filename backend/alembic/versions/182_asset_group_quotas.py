@@ -17,7 +17,9 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     op.add_column("assets", sa.Column("group_quotas", sa.Integer(), nullable=True))
+    op.add_column("assets", sa.Column("held_quotas", sa.Numeric(6, 2), nullable=True))
 
 
 def downgrade() -> None:
+    op.drop_column("assets", "held_quotas")
     op.drop_column("assets", "group_quotas")

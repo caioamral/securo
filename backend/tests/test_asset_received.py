@@ -169,11 +169,12 @@ async def test_group_quotas_on_the_asset(client: AsyncClient, auth_headers):
     created = await client.post(
         "/api/assets",
         json={"name": "Grupo", "type": "consortium", "currency": "BRL", "valuation_method": "contributions",
-              "purchase_price": 0, "group_quotas": 24},
+              "purchase_price": 0, "group_quotas": 24, "held_quotas": 0.5},
         headers=auth_headers,
     )
     assert created.status_code in (200, 201), created.text
     assert created.json()["group_quotas"] == 24
+    assert float(created.json()["held_quotas"]) == 0.5
     asset_id = created.json()["id"]
     updated = await client.patch(f"/api/assets/{asset_id}", json={"group_quotas": 30}, headers=auth_headers)
     assert updated.json()["group_quotas"] == 30

@@ -2106,6 +2106,8 @@ export interface Asset {
   committed_amount?: number | null
   /** How many quotas the consortium group has in all (ADR 0146). */
   group_quotas?: number | null
+  /** How much of one quota the person answers for, 0.5 is half (ADR 0146). */
+  held_quotas?: number | string | null
   /** Sold holdings only: average buy and sell price, cost of what was sold and what it brought in. */
   average_buy_price?: number | null
   average_sell_price?: number | null
@@ -4315,6 +4317,7 @@ export interface IlliquidReturn {
   /** Of the payouts, the credits marked as money back from the asset (ADR 0146). */
   distributions: number
   group_quotas: number | null
+  held_quotas: string | null
   cdi: IlliquidIndexComparison | null
   ipca: IlliquidIndexComparison | null
 }
@@ -4377,6 +4380,7 @@ export interface AssetReceived {
   asset_id: string
   currency: string
   group_quotas: number | null
+  held_quotas: string | null
   total: string
   items: AssetReceivedItem[]
 }

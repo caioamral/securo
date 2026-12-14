@@ -136,6 +136,8 @@ import type {
   PortfolioAllocation,
   PortfolioMonthlyReturns,
   IlliquidReturns,
+  AssetReceived,
+  AssetReceivedItem,
   InvestmentCommitments,
   AssetIncomes,
   AllocationTargets,

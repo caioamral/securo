@@ -111,6 +111,10 @@ async def test_group_quotas_through_the_asset_proposals(session, test_user, test
     assert result["applied"] is True
     await session.refresh(asset)
     assert asset.group_quotas == 30
+    half = await update(session=session, ctx=ctx, asset_id=str(asset.id), held_quotas=0.5, apply=True)
+    assert half["applied"] is True and half["changes"]["held_quotas"] == 0.5
+    await session.refresh(asset)
+    assert asset.held_quotas == Decimal("0.50")
     cleared = await update(session=session, ctx=ctx, asset_id=str(asset.id), group_quotas=0, apply=True)
     assert cleared["applied"] is True
     await session.refresh(asset)

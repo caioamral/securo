@@ -52,6 +52,7 @@ class IlliquidReturn(BaseModel):
     distributions: int = 0
     #: How many quotas the group has in all, when given: "3 of 24 drawn".
     group_quotas: Optional[int] = None
+    held_quotas: Optional[Decimal] = None
     cdi: Optional[IndexComparison] = None
     ipca: Optional[IndexComparison] = None
 
@@ -84,6 +85,7 @@ class AssetReceivedRead(BaseModel):
     asset_id: uuid.UUID
     currency: str
     group_quotas: Optional[int] = None
+    held_quotas: Optional[Decimal] = None
     #: In the asset's currency; a credit in another currency is listed but not summed.
     total: Decimal = Decimal("0")
     items: list[AssetReceivedItem] = Field(default_factory=list)

@@ -503,6 +503,8 @@ function HoldingsView() {
   const [formPurchaseDate, setFormPurchaseDate] = useState<string>('')
   const [formPurchasePrice, setFormPurchasePrice] = useState('')
   const [formCommitted, setFormCommitted] = useState('')
+  const [formGroupQuotas, setFormGroupQuotas] = useState('')
+  const [formHeldQuotas, setFormHeldQuotas] = useState('')
   const [formClassification, setFormClassification] = useState<ClassificationForm>(EMPTY_CLASSIFICATION_FORM)
   const [formSellDate, setFormSellDate] = useState<string>('')
   const [formSellPrice, setFormSellPrice] = useState('')
@@ -1055,6 +1057,8 @@ function HoldingsView() {
     setFormPurchaseDate('')
     setFormPurchasePrice('')
     setFormCommitted('')
+    setFormGroupQuotas('')
+    setFormHeldQuotas('')
     setFormSellDate('')
     setFormSellPrice('')
     setFormCurrentValue('')
@@ -1077,6 +1081,8 @@ function HoldingsView() {
     setFormPurchaseDate(asset.purchase_date ?? '')
     setFormPurchasePrice(asset.purchase_price?.toString() ?? '')
     setFormCommitted(asset.committed_amount?.toString() ?? '')
+    setFormGroupQuotas(asset.group_quotas?.toString() ?? '')
+    setFormHeldQuotas(asset.held_quotas != null ? String(Number(asset.held_quotas)) : '')
     setFormSellDate(asset.sell_date ?? '')
     setFormSellPrice(asset.sell_price?.toString() ?? '')
     setFormCurrentValue('')
@@ -1145,6 +1151,8 @@ function HoldingsView() {
       // by what was paid into it.
       if (formMethod === 'contributions') {
         payload.committed_amount = formCommitted ? parseFloat(formCommitted) : null
+        payload.group_quotas = formGroupQuotas ? parseInt(formGroupQuotas, 10) : null
+        payload.held_quotas = formHeldQuotas ? parseFloat(formHeldQuotas) : null
       }
     } else if (!editingAsset) {
       payload.purchase_price = null
@@ -2463,6 +2471,20 @@ function HoldingsView() {
                 <Label>{t('assets.committedAmount')}</Label>
                 <Input type="number" step="0.01" min="0" value={formCommitted} onChange={e => setFormCommitted(e.target.value)} />
                 <p className="text-xs text-muted-foreground">{t('assets.committedAmountHint')}</p>
+              </div>
+            )}
+            {formMethod === 'contributions' && formType === 'consortium' && (
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>{t('assets.groupQuotas')}</Label>
+                  <Input type="number" step="1" min="1" value={formGroupQuotas} onChange={e => setFormGroupQuotas(e.target.value)} />
+                  <p className="text-xs text-muted-foreground">{t('assets.groupQuotasHint')}</p>
+                </div>
+                <div className="space-y-2">
+                  <Label>{t('assets.heldQuotas')}</Label>
+                  <Input type="number" step="0.01" min="0" value={formHeldQuotas} onChange={e => setFormHeldQuotas(e.target.value)} />
+                  <p className="text-xs text-muted-foreground">{t('assets.heldQuotasHint')}</p>
+                </div>
               </div>
             )}
 

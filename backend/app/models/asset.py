@@ -132,6 +132,8 @@ class Asset(Base):
     # whether the person holds one or a share of them (ADR 0146). Each
     # contemplation pays a distribution back; the card counts them against it.
     group_quotas: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # How much of one quota the person answers for (0.5 is half a quota).
+    held_quotas: Mapped[Optional[Decimal]] = mapped_column(Numeric(6, 2), nullable=True)
     # What the holding is, when the person says so (ADR 0132). Null means
     # derived by `asset_classification` from the provider's report, the type
     # and the name. `asset_class` is one of ASSET_CLASSES; `indexer` one of

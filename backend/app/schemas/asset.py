@@ -73,6 +73,7 @@ class AssetCreate(BaseModel):
     committed_amount: Optional[Decimal] = None
     # How many quotas the consortium group has in all (ADR 0146).
     group_quotas: Optional[int] = Field(default=None, ge=1, le=10000)
+    held_quotas: Optional[Decimal] = Field(default=None, gt=0, le=10000, decimal_places=2)
     # What the holding is, when the person says so (ADR 0132); null leaves it
     # derived from the provider, the type and the name.
     asset_class: Optional[AssetClassName] = None
@@ -138,6 +139,7 @@ class AssetUpdate(BaseModel):
     ticker_exchange: Optional[str] = None
     committed_amount: Optional[Decimal] = None
     group_quotas: Optional[int] = Field(default=None, ge=1, le=10000)
+    held_quotas: Optional[Decimal] = Field(default=None, gt=0, le=10000, decimal_places=2)
     # What the holding is, when the person says so (ADR 0132); null leaves it
     # derived from the provider, the type and the name.
     asset_class: Optional[AssetClassName] = None
@@ -220,6 +222,7 @@ class AssetRead(BaseModel):
     committed_amount: Optional[float] = None
     # How many quotas the consortium group has in all (ADR 0146).
     group_quotas: Optional[int] = None
+    held_quotas: Optional[Decimal] = None
     # Closed holdings only (is_sold), on list and single reads: what the
     # sold units cost (`sold_cost`) and brought in after sell fees
     # (`sale_proceeds`), and the average buy and sell price per unit, in the
