@@ -2063,7 +2063,13 @@ class _QuotableTickerLinker:
         self._rate_limited = False
 
     async def link(self, session: AsyncSession, asset: Asset, holding: HoldingData) -> None:
-        if self._rate_limited or asset.ticker or not (holding.ticker_quotable and holding.ticker):
+        if self._rate_limited or not (holding.ticker_quotable and holding.quote_symbol):
+            return
+        # A ticker other than the plain label the sync stored is either an
+        # earlier confirmed link or the person's choice, and stays.
+        if asset.ticker and asset.ticker != holding.ticker:
+            return
+        if asset.valuation_method == "market_price":
             return
         # Read before the savepoint: a rollback expires the asset's attributes.
         external_id = asset.external_id
@@ -2074,7 +2080,8 @@ class _QuotableTickerLinker:
             # next sync never retries.
             async with session.begin_nested():
                 await asset_service.link_market_ticker(
-                    session, asset, holding.ticker, keep_existing=True
+                    session, asset, holding.quote_symbol,
+                    keep_existing=True, replacing=holding.ticker,
                 )
             return
         except asset_service.TickerLinkError as exc:
@@ -2161,10 +2168,10 @@ async def _upsert_asset_from_holding(
             purchase_price=holding.purchase_price,
             purchase_date=holding.purchase_date,
             isin=holding.isin,
-            # A quotable ticker is only stored once the market confirms it
-            # (see _QuotableTickerLinker); until then the holding stays
-            # valued by the provider.
-            ticker=None if holding.ticker_quotable else holding.ticker,
+            # The plain label; a quotable one becomes its market symbol once
+            # the market confirms it (see _QuotableTickerLinker), and until
+            # then the holding stays valued by the provider.
+            ticker=holding.ticker,
             maturity_date=holding.maturity_date,
             external_metadata=_holding_metadata(holding),
             valuation_method="manual",
@@ -2223,7 +2230,11 @@ async def _upsert_asset_from_holding(
     # A raw label never replaces the symbol a market-priced holding is quoted
     # under: that ticker was confirmed by a quote or linked by the user, and
     # its price and logo belong to it.
-    if holding.ticker and not holding.ticker_quotable and asset.valuation_method != "market_price":
+    if (
+        holding.ticker
+        and asset.valuation_method != "market_price"
+        and (not holding.ticker_quotable or not asset.ticker)
+    ):
         asset.ticker = holding.ticker
     if holding.maturity_date:
         asset.maturity_date = holding.maturity_date

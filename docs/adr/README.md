@@ -174,3 +174,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0157](0157-card-bill-settlement.md) | A card bill is settled by the payments made after it closes |
 | [0158](0158-plugin-pie-and-donut-drawn-as-bars.md) | A plugin's pie or donut is drawn as ranked bars; both stay in the contract |
 | [0159](0159-plugin-catalog-offers-the-newest-release-that-runs.md) | The plugin catalog offers the newest release this Securo can run |
+| [0160](0160-a-synced-holding-keeps-its-plain-ticker-until-the-market-confirms-it.md) | A synced holding keeps its plain ticker until the market confirms it |

@@ -108,6 +108,8 @@ def _b3_holding(
     unit_price: Optional[Decimal] = None,
     gross_value: Optional[Decimal] = None,
 ) -> HoldingData:
+    # The plain broker label is `ticker`; the market symbol travels apart.
+    plain = ticker[: -len(".SA")] if ticker and quotable and ticker.endswith(".SA") else ticker
     return HoldingData(
         external_id=external_id,
         name="PSSA3",
@@ -116,7 +118,8 @@ def _b3_holding(
         quantity=quantity,
         unit_price=unit_price,
         gross_value=gross_value,
-        ticker=ticker,
+        ticker=plain,
+        quote_symbol=ticker if quotable else None,
         ticker_quotable=quotable,
         metadata={"status": "ACTIVE", "code": "PSSA3", "type": "EQUITY"},
     )
@@ -179,14 +182,13 @@ def test_b3_market_ticker(inv: dict, expected: Optional[str]):
     assert _b3_market_ticker(inv) == expected
 
 
-def test_build_holding_data_keeps_the_b3_code_unquoted():
+def test_build_holding_data_marks_b3_symbol_quotable():
     holding = _build_holding_data(
         {"id": "inv-1", "type": "EQUITY", "code": "PSSA3", "balance": 312.62, "quantity": 7}
     )
-    # The fork keeps the broker's code, without the Yahoo suffix, and does not
-    # price it from the market on its own (ADR 0132).
     assert holding.ticker == "PSSA3"
-    assert holding.ticker_quotable is False
+    assert holding.quote_symbol == "PSSA3.SA"
+    assert holding.ticker_quotable is True
     # `code` stays available in the raw snapshot.
     assert holding.metadata is not None and holding.metadata["code"] == "PSSA3"
 
@@ -253,7 +255,7 @@ async def test_unknown_ticker_keeps_provider_valuation_and_retries_next_sync(
     await _sync(session, test_user, conn)
 
     asset = await _only_asset(session, test_user)
-    assert asset.ticker is None
+    assert asset.ticker == "PSSA3"  # the plain label stays
     assert asset.valuation_method == "manual"
     assert await _today_value(session, asset) == Decimal("300.00")
 
@@ -275,7 +277,7 @@ async def test_ticker_in_another_currency_is_not_linked(
     await _sync(session, test_user, conn)
 
     asset = await _only_asset(session, test_user)
-    assert asset.ticker is None
+    assert asset.ticker == "PSSA3"
     assert asset.valuation_method == "manual"
 
 
@@ -315,7 +317,7 @@ async def test_rate_limit_stops_lookups_for_the_rest_of_the_sync(
     rows = await session.execute(select(Asset).where(Asset.user_id == test_user.id))
     assets = list(rows.scalars().all())
     assert len(assets) == 2
-    assert all(a.valuation_method == "manual" and a.ticker is None for a in assets)
+    assert all(a.valuation_method == "manual" and a.ticker is not None and not a.ticker.endswith(".SA") for a in assets)
     assert len(market.calls) == 1
 
 
@@ -367,7 +369,7 @@ async def test_a_database_error_while_linking_stays_with_that_holding(
     by_ext = {a.external_id: a for a in rows.scalars().all()}
     failed, linked = by_ext["inv-1"], by_ext["inv-2"]
     # The failed link left nothing behind, so the next sync retries it.
-    assert failed.ticker is None
+    assert failed.ticker == "PSSA3"
     assert failed.valuation_method == "manual"
     assert failed.last_price is None
     assert await _today_value(session, failed) == Decimal("300.00")

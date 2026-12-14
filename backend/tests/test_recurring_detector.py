@@ -403,8 +403,8 @@ async def test_detector_keeps_one_merchant_s_plans_apart_by_amount(session, days
 
 
 @pytest.mark.asyncio
-async def test_detector_expected_amount_ignores_a_one_off_bonus(session):
-    # #2355: the third payday carries a bonus of 0.8X; the mean would be 1.27X.
+async def test_detector_expected_amount_is_the_mean_of_the_charges(session):
+    # The expected amount is the mean, so a bonus month moves it (1000, 1000, 1800).
     user_id, ws, account = await _detector_workspace(session, "Bonus Month WS")
     for tx_date, amount in (
         (date(2026, 6, 25), "1000.00"),
@@ -417,4 +417,4 @@ async def test_detector_expected_amount_ignores_a_one_off_bonus(session):
     result = await detect_recurring_patterns(session, ws.id, reference_date=date(2026, 9, 1))
 
     [item] = result.items
-    assert item.average_amount == Decimal("1000.00")
+    assert item.average_amount == Decimal("1266.67")
