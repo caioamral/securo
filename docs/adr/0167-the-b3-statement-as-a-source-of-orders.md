@@ -20,6 +20,7 @@ Stocks and funds a broker connection reports arrive as a position, with no trade
 - The destination is a wallet (asset group), chosen on the Import screen like for a CSV, not a bank account: orders belong to the holding of a ticker, whichever broker made them. `only_held` leaves out the tickers already sold in full.
 - The assistant gets `propose_import_b3_statement` (`mcp_server/tools/b3_statement_proposals.py`): the file in `content_base64`, the importer's own dry run as the preview, and a write only with `apply=true` from an external client.
 - The importer's holding lookup also takes a holding a bank connection reports with no price feed of its own (`manual` valuation, with a connection), so the trades land on the BTG or Mercado Pago position instead of opening a second one. That holding keeps the units the bank reports (`recompute_and_cache`).
+- A ticker the price provider no longer knows (a company taken over or delisted) is created from its own ledger when the file states its currency, has no split for it and sells exactly as many units as it buys (`_closed_out_quotes` in `app/services/asset_import_service.py`): it is worth nothing now and exists for its cost, proceeds and realised result. It takes its last traded price as the price on record. A ticker still held, or one whose currency the file does not say, keeps needing the provider. This applies to the importer's CSV, where the currency is a column; the statement's orders carry none.
 
 ## Consequences
 

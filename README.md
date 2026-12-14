@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-14 · [#206](https://github.com/caioamral/securo/pull/206) · Importar ordens de ações que saíram da bolsa.** Uma ação que o provedor de cotações não conhece mais (empresa comprada ou fechada) deixa de ser recusada quando o arquivo traz a moeda e vende tudo o que comprou: o ativo é criado só com o histórico, e o custo, o recebido e o resultado realizado entram na carteira. Quem ainda tem a ação, ou o arquivo sem moeda, continua precisando do provedor.
+
 **2026-12-14 · [#205](https://github.com/caioamral/securo/pull/205) · Extrato da B3: tickers com o sufixo .SA.** O extrato de movimentação da B3 passa a entregar os tickers como `ITUB4.SA`, e não `ITUB4`. Antes nenhuma linha casava com as posições do banco nem com o provedor de cotações, e o arquivo inteiro era recusado como "ativo não encontrado"; agora as ordens das posições que você já tem entram nelas.
 
 **2026-12-14 · [#198](https://github.com/caioamral/securo/pull/198) · Recorrências detectadas no dia certo.** Uma recorrência criada automaticamente passa a usar o dia em que as cobranças caem hoje (a mediana das últimas seis), e não o da primeira cobrança vista. Um aluguel que passou do dia 12 para o 15 deixa de ser empurrado para o mês seguinte e volta a aparecer em "Próximos dias" no Caixa. As já criadas não mudam: basta corrigir o dia do mês.
