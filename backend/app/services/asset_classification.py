@@ -39,6 +39,9 @@ class Asset(Protocol):
     indexer: Optional[str]
     indexer_pct: Optional[Decimal]
     fixed_rate: Optional[Decimal]
+    purchase_price: Optional[Decimal]
+    contributed_amount: Optional[Decimal]
+    committed_amount: Optional[Decimal]
 
 AssetClass = Literal[
     "rf_pos",  # fixed income tracking a floating rate (CDI, Selic)
@@ -235,8 +238,23 @@ def _name_fixed_income_class(asset: Asset) -> Optional[str]:
     return _INDEXER_CLASS[indexer] if indexer else None
 
 
+def contract_paid_off(asset: Asset) -> bool:
+    """A contract whose total is paid: what was put in (the purchase price plus
+    the linked payments, less what came back) reaches the contract total. Read
+    from the asset's own fields, so it needs no query (ADR 0149)."""
+    # getattr: a preview of new values may not carry the contract fields.
+    committed = getattr(asset, "committed_amount", None)
+    if committed is None or committed <= 0:
+        return False
+    paid = (getattr(asset, "purchase_price", None) or 0) + (getattr(asset, "contributed_amount", None) or 0)
+    return paid >= committed
+
+
 def _type_class(asset: Asset) -> Optional[str]:
     kind = (asset.type or "").lower()
+    # A property off-plan is the property once its contract is paid off.
+    if kind == "pre_construction" and contract_paid_off(asset):
+        return "real_estate"
     if kind in _TYPE_CLASS:
         return _TYPE_CLASS[kind]
     if kind in {"stock", "etf"}:

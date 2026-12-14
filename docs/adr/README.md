@@ -162,3 +162,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0146](0146-a-reserve-the-person-marks-counts-in-net-worth.md) | A provider reserve the person marks counts in net worth, and nowhere else |
 | [0147](0147-the-dashboard-cash-forecast-reads-the-cash-plan.md) | The dashboard's cash forecast reads the cash plan |
 | [0148](0148-an-imported-line-and-a-stepped-price-do-not-end-a-card-subscription.md) | An imported line and a stepped price do not end a card subscription |
+| [0149](0149-a-property-being-paid-off-shows-its-contract-beside-net-worth.md) | A property being paid off shows its contract beside net worth, and is a property once paid |

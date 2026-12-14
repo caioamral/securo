@@ -278,6 +278,44 @@ describe('Dashboard net worth breakdown', () => {
     expect(investmentRow).toHaveTextContent(formatCurrency(8500, 'USD', 'en-US'))
   })
 
+  it('shows the assets at the full contract beside net worth, never added to it (ADR 0149)', async () => {
+    api.dashboard.summary.mockResolvedValue({
+      ...summary,
+      assets_value_primary: 100,
+      contracts_owed_primary: 400,
+    })
+    const { user } = renderWithProviders(
+      <TooltipProvider delayDuration={0}>
+        <DashboardPage />
+      </TooltipProvider>,
+    )
+
+    // The headline stays the summary's total: the owed balance is not taken off.
+    await screen.findByText(formatCurrency(500, 'USD', 'en-US'))
+    await user.hover(screen.getByRole('button', { name: 'i' }))
+
+    const tooltip = await screen.findByRole('tooltip')
+    expect(within(tooltip).getByTestId('net-worth-contract-view')).toHaveTextContent(
+      t('dashboard.contractsFullView', {
+        assets: formatCurrency(500, 'USD', 'en-US'),
+        owed: formatCurrency(400, 'USD', 'en-US'),
+      }),
+    )
+  })
+
+  it('shows no contract line when no contract is open', async () => {
+    const { user } = renderWithProviders(
+      <TooltipProvider delayDuration={0}>
+        <DashboardPage />
+      </TooltipProvider>,
+    )
+
+    await screen.findByText(formatCurrency(500, 'USD', 'en-US'))
+    await user.hover(screen.getByRole('button', { name: 'i' }))
+    const tooltip = await screen.findByRole('tooltip')
+    expect(within(tooltip).queryByTestId('net-worth-contract-view')).not.toBeInTheDocument()
+  })
+
   it('keeps the headline on current balances while a past month reads the cutoff', async () => {
     // September ends at 1000 and the user spends 700 since: the headline and
     // the chips have to agree on today's 300, while the breakdown keeps the

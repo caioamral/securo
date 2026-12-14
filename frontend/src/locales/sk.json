@@ -954,7 +954,8 @@
     "ratesRefreshed": "Kurzy aktualizované",
     "ratesError": "Kurzy sa nepodarilo aktualizovať",
     "cashBalance": "Hotovosť",
-    "investmentAccounts": "Investičné účty"
+    "investmentAccounts": "Investičné účty",
+    "contractsFullView": "Podľa celej zmluvy: aktíva {{assets}}, zmluvy na zaplatenie {{owed}}. Rovnaké čisté imanie."
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -2945,7 +2946,9 @@
       "candidateUntil": "Ďalšia {{date}} · do {{last}}",
       "candidateOpen": "Ďalšia {{date}} · bez dátumu konca",
       "linkedElsewhere": "prepojené s iným aktívom",
-      "linkSelected": "Prepojiť ({{n}})"
+      "linkSelected": "Prepojiť ({{n}})",
+      "valuedByPayments": "Ocenené sumou, ktorá bola zaplatená ({{paid}}). Zo zmluvy zostáva zaplatiť {{owed}}: {{full}} za celú zmluvu.",
+      "valuedAtValue": "Počíta sa zadaná hodnota. Zostávajúcich {{owed}} zo zmluvy sa neodpočítava: ak je táto hodnota plná cena, je čisté imanie o {{owed}} nad skutočnosťou."
     },
     "classification": {
       "class": "Trieda aktív",

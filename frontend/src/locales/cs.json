@@ -970,7 +970,8 @@
     "fxRateUsed": "Kurz: {{rate}}",
     "refreshRates": "Obnovit kurzy",
     "ratesRefreshed": "Kurzy aktualizovány",
-    "ratesError": "Kurzy se nepodařilo aktualizovat"
+    "ratesError": "Kurzy se nepodařilo aktualizovat",
+    "contractsFullView": "Podle celé smlouvy: aktiva {{assets}}, smlouvy k zaplacení {{owed}}. Stejné čisté jmění."
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -2961,7 +2962,9 @@
       "candidateUntil": "Další {{date}} · do {{last}}",
       "candidateOpen": "Další {{date}} · bez data konce",
       "linkedElsewhere": "propojeno s jiným aktivem",
-      "linkSelected": "Propojit ({{n}})"
+      "linkSelected": "Propojit ({{n}})",
+      "valuedByPayments": "Oceněno částkou, která byla zaplacena ({{paid}}). Ze smlouvy zbývá zaplatit {{owed}}: {{full}} za celou smlouvu.",
+      "valuedAtValue": "Počítá se zadaná hodnota. Zbývajících {{owed}} ze smlouvy se neodečítá: pokud je tato hodnota plná cena, je čisté jmění o {{owed}} nad skutečností."
     },
     "classification": {
       "class": "Třída aktiv",

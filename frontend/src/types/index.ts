@@ -1926,6 +1926,9 @@ export interface DashboardSummary {
   investment_accounts_primary?: number
   // Reserves the person counts in net worth, in the primary currency (ADR 0146).
   reserved_counted_primary?: number
+  // What the contracts being paid off still owe, shown beside net worth, which
+  // leaves it out (ADR 0149).
+  contracts_owed_primary?: number
   primary_currency: string
   // At least one currency bucket had no real FX rate, so the *_primary
   // totals sum it at 1:1 and are an estimate, not a conversion (issue #1165).
@@ -4177,6 +4180,10 @@ export interface AssetContributions {
   next_date?: string | null
   next_amount?: number | null
   last_date?: string | null
+  /** What the contract still owes (the balance Debts lists); null with no contract (ADR 0149). */
+  contract_owed?: number | null
+  /** Worth what was paid in, so `contract_owed` is not in its value (ADR 0149). */
+  valued_by_payments?: boolean
 }
 
 /** A recurring transaction linked to the asset it pays into (ADR 0091). */

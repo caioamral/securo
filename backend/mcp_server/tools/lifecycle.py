@@ -159,6 +159,8 @@ async def list_recurring_transactions(
         "and the next installment. A property or vehicle also carries `loans` (the "
         "loan accounts secured on it), `outstanding_debt_primary` (what is still "
         "owed, in the primary currency) and `equity_primary` (value less debt). "
+        "A property under construction whose contract total is paid off is classed `real_estate` "
+        "from then on (ADR 0149). "
         "`classification` says what each holding is (ADR 0132): `asset_class` (rf_pos, "
         "rf_pre, rf_inflation, stocks_br, reits_br, stocks_intl, funds, pension, crypto, "
         "real_estate, in_payment, vehicle, other), a fixed income's `indexer` (cdi, selic, "
@@ -248,7 +250,10 @@ async def list_assets(
         "after what was paid and what the linked recurring bills still pay), the linked "
         "recurring bills with what each still has to pay (`remaining`), the next installment "
         "(`next_date`, `next_amount`) and the last (`last_date`). `open_ended` is true when "
-        "a linked bill has no end date, so `remaining` leaves it out. Ids come from list_assets."
+        "a linked bill has no end date, so `remaining` leaves it out. `contract_owed` is what the "
+        "contract still owes (the balance get_debt_overview lists) and `valued_by_payments` says "
+        "the asset is worth only what was paid, so that balance is not in its value (ADR 0149). "
+        "Ids come from list_assets."
     ),
     parameters={
         "type": "object",

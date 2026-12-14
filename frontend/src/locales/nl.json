@@ -940,7 +940,8 @@
     "ratesRefreshed": "FX-tarieven bijgewerkt",
     "ratesError": "Kan de valutakoersen niet updaten",
     "cashBalance": "Contant",
-    "investmentAccounts": "Beleggingsrekeningen"
+    "investmentAccounts": "Beleggingsrekeningen",
+    "contractsFullView": "Voor het hele contract: activa {{assets}}, te betalen contracten {{owed}}. Zelfde nettovermogen."
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -2813,7 +2814,9 @@
       "candidateUntil": "Volgende op {{date}} · tot {{last}}",
       "candidateOpen": "Volgende op {{date}} · geen einddatum",
       "linkedElsewhere": "gekoppeld aan een ander bezit",
-      "linkSelected": "Koppelen ({{n}})"
+      "linkSelected": "Koppelen ({{n}})",
+      "valuedByPayments": "Gewaardeerd op wat is betaald ({{paid}}). Nog {{owed}} te betalen op het contract: {{full}} voor het hele contract.",
+      "valuedAtValue": "Telt mee tegen de ingevoerde waarde. De {{owed}} die nog op het contract openstaat wordt niet afgetrokken: is die waarde de volledige prijs, dan ligt het nettovermogen {{owed}} te hoog."
     },
     "classification": {
       "class": "Beleggingscategorie",
