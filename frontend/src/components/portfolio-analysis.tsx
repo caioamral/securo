@@ -3,7 +3,7 @@
 // assets being paid off ask for against the liquid reserve (ADR 0134), and the
 // distance from the person's target allocation (ADR 0135), and what the holdings
 // paid out (ADR 0139), counted in the return.
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -17,6 +17,7 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
+import { Hint } from '@/components/ui/tooltip'
 import { Segmented } from '@/components/segmented'
 import { InvestmentCommitmentsCard } from '@/components/investment-commitments'
 import { AllocationTargetsCard } from '@/components/allocation-targets'
@@ -42,6 +43,39 @@ type Method = 'twr' | 'mwr'
 
 type Scope = 'portfolio' | 'wealth' | 'exposure'
 
+type HoldingLine = { key: string; holding: AllocationHolding; total: string; paid?: string; owed?: string }
+
+// One line per asset: an asset being paid off comes as two rows (what was paid
+// and what its contract still owes, ADR 0141) that are shown as one, its total
+// with the two parts under it.
+function linesOf(items: AllocationHolding[]): HoldingLine[] {
+  const lines: HoldingLine[] = []
+  const owing = new Map<string, HoldingLine>()
+  for (const [i, h] of items.entries()) {
+    const key = `${h.asset_id ?? h.kind}-${i}`
+    const merged = h.asset_id ? owing.get(h.asset_id) : undefined
+    if (h.kind === 'contract') {
+      if (merged) {
+        merged.owed = h.value
+        merged.total = (Number(merged.total) + Number(h.value)).toFixed(2)
+      } else {
+        const line: HoldingLine = { key, holding: h, total: h.value, owed: h.value }
+        lines.push(line)
+        if (h.asset_id) owing.set(h.asset_id, line)
+      }
+    } else if (merged) {
+      merged.paid = h.value
+      merged.holding = h
+      merged.total = (Number(merged.total) + Number(h.value)).toFixed(2)
+    } else {
+      const line: HoldingLine = { key, holding: h, total: h.value }
+      lines.push(line)
+      if (h.asset_id) owing.set(h.asset_id, line)
+    }
+  }
+  return lines.sort((a, b) => Number(b.total) - Number(a.total) || a.holding.name.localeCompare(b.holding.name))
+}
+
 function SliceList({
   title,
   slices,
@@ -57,14 +91,21 @@ function SliceList({
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState<string | null>(null)
-  const detailOf = (h: AllocationHolding) => {
-    const parts = [
-      t(`assets.classes.${h.asset_class}`),
-      t(`assets.analysis.liquidity.${h.liquidity}`),
-    ]
+  // The contracted rate, when there is one: the only part of a row that the
+  // group it sits in does not already say.
+  const rateOf = (h: AllocationHolding) => {
     if (h.indexer && h.indexer_pct != null)
-      parts.push(t('assets.analysis.rate', { pct: h.indexer_pct, indexer: h.indexer.toUpperCase() }))
-    else if (h.fixed_rate != null) parts.push(t('assets.analysis.fixedRate', { pct: h.fixed_rate }))
+      return t('assets.analysis.rate', { pct: h.indexer_pct, indexer: h.indexer.toUpperCase() })
+    if (h.fixed_rate != null) return t('assets.analysis.fixedRate', { pct: h.fixed_rate })
+    return null
+  }
+  // The full reading of a row (class, liquidity, rate and where it came from),
+  // kept in the hint so the list itself stays short.
+  const detailOf = (h: AllocationHolding) => {
+    if (h.kind === 'cash') return t('assets.analysis.cash')
+    const parts = [t(`assets.classes.${h.asset_class}`), t(`assets.analysis.liquidity.${h.liquidity}`)]
+    const rate = rateOf(h)
+    if (rate) parts.push(rate)
     if (h.source) parts.push(t(`assets.analysis.source.${h.source}`))
     return parts.join(' · ')
   }
@@ -99,21 +140,27 @@ function SliceList({
               </div>
               {isOpen && (
                 <ul className="space-y-1 pl-5 pt-1 text-xs">
-                  {items.map((h, i) => (
-                    <Fragment key={`${h.asset_id ?? h.kind}-${h.kind}-${i}`}>
-                      <li className="flex items-baseline justify-between gap-3">
-                        <span className="min-w-0 truncate text-foreground">
-                          {h.kind === 'cash' ? t('assets.analysis.cash') : h.name}
-                          {h.kind === 'contract' && (
-                            <span className="text-muted-foreground"> · {t('assets.analysis.contractOwed')}</span>
-                          )}
-                          {h.kind !== 'cash' && (
-                            <span className="text-muted-foreground"> · {detailOf(h)}</span>
-                          )}
-                        </span>
-                        <span className="shrink-0 tabular-nums text-foreground">{money(h.value)}</span>
-                      </li>
-                    </Fragment>
+                  {linesOf(items).map(line => (
+                    <li key={line.key} className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 flex-1">
+                        <Hint label={detailOf(line.holding)}>
+                          <span className="block truncate text-foreground">
+                            {line.holding.kind === 'cash' ? t('assets.analysis.cash') : line.holding.name}
+                            {rateOf(line.holding) && (
+                              <span className="text-muted-foreground"> · {rateOf(line.holding)}</span>
+                            )}
+                          </span>
+                        </Hint>
+                        {line.owed != null && (
+                          <span className="block truncate text-muted-foreground">
+                            {line.paid != null
+                              ? t('assets.analysis.paidAndOwed', { paid: money(line.paid), owed: money(line.owed) })
+                              : t('assets.analysis.owedOnly', { owed: money(line.owed) })}
+                          </span>
+                        )}
+                      </span>
+                      <span className="shrink-0 tabular-nums text-foreground">{money(line.total)}</span>
+                    </li>
                   ))}
                 </ul>
               )}
