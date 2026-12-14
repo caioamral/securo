@@ -3052,7 +3052,19 @@
         "quotasDrawn": "{{drawn}} de {{total}} cotas contempladas",
         "heldShare": "Sua parte: {{held}} cota",
         "markReceived": "Dinheiro recebido"
-      }
+      },
+      "holdingsToggle": "Ver o que há em {{name}}",
+      "holdingsHide": "Ocultar o que há em {{name}}",
+      "contractOwed": "ainda devido no contrato",
+      "source": {
+        "manual": "definido por você",
+        "provider": "do banco",
+        "type": "pelo tipo",
+        "name": "pelo nome",
+        "default": "não identificado"
+      },
+      "rate": "{{pct}}% do {{indexer}}",
+      "fixedRate": "{{pct}}% ao ano"
     },
     "incomes": {
       "title": "Proventos",

@@ -4285,12 +4285,28 @@ export interface AssetRecurring {
 }
 
 /** The portfolio's Analysis tab (ADR 0133). Money comes as decimal strings. */
+export interface AllocationHolding {
+  asset_id: string | null
+  name: string
+  asset_class: string
+  liquidity: string
+  /** What decided the class: manual, provider, type, name or default. */
+  source: string | null
+  indexer: string | null
+  indexer_pct: number | null
+  fixed_rate: number | null
+  value: string
+  /** `holding`, `contract` (still owed on a contract) or `cash`. */
+  kind: 'holding' | 'contract' | 'cash'
+}
+
 export interface AllocationSlice {
   key: string
   value: string
   /** Percent of its view's total, 0 to 100. */
   share: number
   count: number
+  holdings?: AllocationHolding[]
 }
 
 export interface AllocationView {

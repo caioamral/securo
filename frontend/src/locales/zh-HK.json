@@ -3043,7 +3043,19 @@
         "quotasDrawn": "{{total}} 份中已抽中 {{drawn}} 份",
         "heldShare": "您的份額:{{held}} 份",
         "markReceived": "已收到的錢"
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "分红派息",

@@ -3181,7 +3181,19 @@
         "quotasDrawn": "Pridelených {{drawn}} z {{total}} podielov",
         "heldShare": "Váš podiel: {{held}}",
         "markReceived": "Prijaté peniaze"
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Výplaty",

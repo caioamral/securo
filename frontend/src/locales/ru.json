@@ -3086,7 +3086,19 @@
         "quotasDrawn": "Разыграно {{drawn}} из {{total}} долей",
         "heldShare": "Ваша доля: {{held}}",
         "markReceived": "Полученные деньги"
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Выплаты",

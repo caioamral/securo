@@ -3045,7 +3045,19 @@
         "quotasDrawn": "{{drawn}} van {{total}} aandelen toegewezen",
         "heldShare": "Jouw deel: {{held}}",
         "markReceived": "Ontvangen geld"
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Uitkeringen",
