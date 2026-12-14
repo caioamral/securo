@@ -166,8 +166,8 @@ async def list_recurring_transactions(
         "real_estate, in_payment, vehicle, other), a fixed income's `indexer` (cdi, selic, "
         "ipca, igpm, pre) with `indexer_pct` (% of the indexer) and `fixed_rate` (fixed "
         "rate or spread a year), `liquidity` (liquid, until_maturity, illiquid; a fixed-rate "
-        "fixed income, one a year or more from its date and a debenture are "
-        "`until_maturity`, a short post-fixed one is `liquid`, ADR 0150) and "
+        "fixed income, a Treasury bond with a date, one a year or more from its date and a debenture are "
+        "`until_maturity`, a short post-fixed CDB is `liquid`, ADR 0150) and "
         "`source`, what decided the class (manual, provider, type, name, default). Correct "
         "it with propose_classify_assets."
     ),

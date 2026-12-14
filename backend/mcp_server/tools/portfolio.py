@@ -31,7 +31,7 @@ from mcp_server.tools._helpers import resolve_workspace_id
     description=(
         "The Assets > Analysis tab: what the holdings are worth today by asset class (rf_pos, rf_pre, "
         "rf_inflation, stocks_br, reits_br, stocks_intl, funds, pension, crypto, other) and by liquidity "
-        "(liquid, until_maturity, illiquid; fixed-rate fixed income and anything a year or more from its date is "
+        "(liquid, until_maturity, illiquid; fixed-rate fixed income, a Treasury bond with a date and anything a year or more from its date is "
         "`until_maturity`, ADR 0150), with each share in percent. `portfolio` is the financial "
         "holdings only; `wealth` adds property, vehicles, things being paid off (in_payment) and the money in "
         "the accounts (`cash`). `exposure` is `wealth` with the assets being paid off valued in full: what was "

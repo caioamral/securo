@@ -160,11 +160,11 @@ def test_a_treasury_a_year_or_more_from_its_date_is_held_to_it():
     assert selic.liquidity == "until_maturity"
 
 
-def test_a_post_fixed_or_inflation_treasury_under_a_year_away_stays_liquid():
+def test_a_treasury_with_a_date_is_held_to_it_even_under_a_year():
     day_before = classify(_asset("Tesouro IPCA+ 2027", maturity_date=date(2027, 12, 12)), TODAY)
-    assert day_before.liquidity == "liquid"
+    assert day_before.liquidity == "until_maturity"
     selic = classify(_asset("Tesouro Selic 2027", maturity_date=date(2027, 3, 1)), TODAY)
     assert selic.asset_class == "rf_pos"
-    assert selic.liquidity == "liquid"
+    assert selic.liquidity == "until_maturity"
     # No date: nothing to hold it to.
     assert classify(_asset("Tesouro IPCA+ sem data"), TODAY).liquidity == "liquid"
