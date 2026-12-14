@@ -10,6 +10,7 @@ every read is timed:
 * ``cold``: the first read after a change to the data (what a person waits for
   after saving), with the queries it ran;
 * ``warm``: the same read again (the kept answer);
+* ``journey``: several screens opened one after the other after one change;
 * ``switch``: the reads a person makes by clicking inside a screen, each one
   new to the view cache: every category opened in Budget vs. actual, every
   card and several of its bills in Card bills. ``first`` is the one after a
@@ -216,5 +217,21 @@ async def test_time_the_reads(cache_on, session, client, test_user, test_workspa
             "next_ms": round(sum(t[0] for t in rest) / len(rest), 1),
             "next_queries": round(sum(t[1] for t in rest) / len(rest), 1),
         }
+
+    # A visit that opens several screens that read the same data, one after
+    # the other, after a single change to it: what each one costs on its turn.
+    result["journey"] = {}
+    change_data()
+    for name, path, query in (
+        ("forecast.debts", "/api/forecast/debts", {}),
+        ("forecast.income-consumption", "/api/forecast/income-consumption", {"month": MONTH}),
+        ("budgets.close.current", "/api/budgets/close/2026-04-01", {}),
+        ("forecast.cash-plan", "/api/forecast/cash-plan", {"months": 6}),
+        ("forecast.free-to-spend", "/api/forecast/free-to-spend", {}),
+        ("forecast.card-bills", "/api/forecast/card-bills", {}),
+    ):
+        response, ms, count = await read(path, query)
+        if response.status_code == 200:
+            result["journey"][name] = {"ms": round(ms, 1), "queries": count}
 
     Path(os.environ["PERF_OUT"]).write_text(json.dumps(result, indent=1, sort_keys=True) + "\n")

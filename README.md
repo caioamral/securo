@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-14 · [#213](https://github.com/caioamral/securo/pull/213) · Desempenho: Renda × Consumo, Fechamento do mês e Faturas.** Depois de salvar algo, essas telas e o Plano de caixa e o Livre para gastar reaproveitam as assinaturas do cartão e os lançamentos do mês já calculados em vez de refazer tudo: numa visita em sequência, o conjunto abre cerca de 37% mais rápido (Fechamento do mês -65%, Renda × Consumo -49%). Os números não mudam.
+
 **2026-12-14 · [#212](https://github.com/caioamral/securo/pull/212) · Desempenho: telas pesadas reaproveitam o cálculo.** Abrir uma categoria no Orçado × realizado e trocar de cartão ou de fatura nas Faturas ficam bem mais rápidos (o cálculo de todos os cartões e do relatório é feito uma vez por mudança de dados e reaproveitado), Dívidas carrega em cerca de metade do tempo por ler só a renda dos meses fechados, e o recálculo em segundo plano passou a esperar em vez de competir com quem acabou de salvar. Os valores mostrados não mudam.
 
 **2026-12-14 · [#211](https://github.com/caioamral/securo/pull/211) · Exposição: um ativo em pagamento em uma linha só.** Na visão Exposição da Alocação, um consórcio ou outro ativo em pagamento deixa de aparecer em duas linhas com o mesmo nome (o que foi pago e o que o contrato ainda deve): agora é uma linha com o total e, embaixo, "pago · a pagar". As linhas perdem o "classe · liquidez · origem" repetido, que fica no hint ao passar o mouse. Nenhum valor muda.
