@@ -6544,7 +6544,6 @@
     "platform": "פלטפורמה",
     "meta": "רכישות: {{count}} · חודשים: {{months}} · קנייה ממוצעת: {{ticket}} · אחרונה: {{date}}",
     "soFar": "{{amount}} עד כה",
-    "alsoAs": "מופיע גם בשם: {{names}}",
     "filterAll": "הכול",
     "filterConfirmed": "מאושרים",
     "filterEmerging": "מתהווים",
@@ -6559,7 +6558,13 @@
     "trendFlat": "יציב",
     "sparkLabel": "הוצאה לחודש, 12 החודשים האחרונים",
     "growingTitle": "ההרגלים שגדלו הכי הרבה",
-    "growingNote": "3 החודשים המלאים האחרונים לעומת 3 לפניהם."
+    "growingNote": "3 החודשים המלאים האחרונים לעומת 3 לפניהם.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "רוצים להציץ קודם?",

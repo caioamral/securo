@@ -6493,7 +6493,6 @@
     "platform": "Platform",
     "meta": "Vásárlások: {{count}} · Hónapok: {{months}} · Átlagos vásárlás: {{ticket}} · Utolsó: {{date}}",
     "soFar": "{{amount}} eddig",
-    "alsoAs": "Így is megjelenik: {{names}}",
     "filterAll": "Mind",
     "filterConfirmed": "Megerősített",
     "filterEmerging": "Kialakuló",
@@ -6508,7 +6507,13 @@
     "trendFlat": "Stabil",
     "sparkLabel": "Havi kiadás, az elmúlt 12 hónap",
     "growingTitle": "Legjobban növekvő szokások",
-    "growingNote": "Az utolsó 3 lezárt hónap az előző 3-mal szemben."
+    "growingNote": "Az utolsó 3 lezárt hónap az előző 3-mal szemben.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Előbb körülnéznél?",

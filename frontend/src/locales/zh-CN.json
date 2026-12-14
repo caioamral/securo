@@ -6493,7 +6493,6 @@
     "platform": "平台",
     "meta": "购买：{{count}} 次 · 月数：{{months}} · 平均单笔：{{ticket}} · 最近：{{date}}",
     "soFar": "目前已花 {{amount}}",
-    "alsoAs": "也显示为：{{names}}",
     "filterAll": "全部",
     "filterConfirmed": "已确认",
     "filterEmerging": "形成中",
@@ -6508,7 +6507,13 @@
     "trendFlat": "平稳",
     "sparkLabel": "每月支出，近 12 个月",
     "growingTitle": "增长最多的习惯",
-    "growingNote": "最近 3 个完整月份与之前 3 个月相比。"
+    "growingNote": "最近 3 个完整月份与之前 3 个月相比。",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "想先看看吗？",

@@ -7,6 +7,7 @@ import { markDataChanged } from '@/lib/data-changed'
 import type { NumberFormat, DateFormat } from '@/lib/format'
 import type {
   AppNotificationKind,
+  CardRecurringChargesResponse,
   CardRecurringResponse,
   CashflowForecast,
   BudgetReport,
@@ -1644,6 +1645,11 @@ export const recurring = {
   /** Subscriptions and habits found on card charges over the last 12 months. */
   cardDetected: async (): Promise<CardRecurringResponse> => {
     const { data } = await api.get('/forecast/card-recurring')
+    return data
+  },
+  /** The purchases one habit or subscription of cardDetected was read from. */
+  cardCharges: async (key: string): Promise<CardRecurringChargesResponse> => {
+    const { data } = await api.get('/forecast/card-recurring/charges', { params: { key } })
     return data
   },
   /** Installment purchases still being paid, months ahead, and loans. */

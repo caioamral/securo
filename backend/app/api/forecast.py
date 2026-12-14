@@ -11,6 +11,8 @@ from app.core.workspace_context import WorkspaceContext, current_workspace, curr
 from app.schemas.forecast import (
     BudgetReportCategoryDetail,
     BudgetReportResponse,
+    CardRecurringCharge,
+    CardRecurringChargesResponse,
     CardRecurringResponse,
     CashflowForecastResponse,
     CashPlanHistoryResponse,
@@ -68,6 +70,30 @@ async def get_card_recurring(
 ):
     """Subscriptions and habits on credit cards over the last 12 months."""
     return await card_recurring_service.detect_card_recurring(session=session, workspace_id=ctx.workspace.id)
+
+
+@router.get("/card-recurring/charges", response_model=CardRecurringChargesResponse)
+@cached_view
+async def get_card_recurring_charges(
+    key: str = Query(..., min_length=1, max_length=255, description="The item's key, as card-recurring returns it"),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """The purchases one habit or subscription of ``card-recurring`` was read from."""
+    found = await card_recurring_service.item_charges(session, ctx.workspace.id, key)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Item not found")
+    currency, charges = found
+    return CardRecurringChargesResponse(
+        key=key,
+        currency=currency,
+        charges=[
+            CardRecurringCharge(
+                id=tx.id, date=tx.date, description=tx.description, amount=value, category_id=tx.category_id
+            )
+            for tx, value in charges
+        ],
+    )
 
 
 @router.get("/installments", response_model=InstallmentOverviewResponse)

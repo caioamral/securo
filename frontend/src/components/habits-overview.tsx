@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { EyeOff, RotateCcw, TrendingDown, TrendingUp } from 'lucide-react'
+import { ChevronDown, ChevronRight, EyeOff, RotateCcw, TrendingDown, TrendingUp } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { CategoryBreakdownCard } from '@/components/category-breakdown-card'
@@ -18,6 +18,9 @@ import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 
 type Filter = 'all' | 'confirmed' | 'emerging'
 type Sort = 'value' | 'name' | 'last'
+
+/** The value of the category filter that picks the purchases with no category. */
+const NO_CATEGORY = '__none__'
 
 /** A trend under this many percent, either way, reads as stable. */
 const STABLE_BELOW = 5
@@ -55,6 +58,51 @@ function Sparkline({ series, label }: { series: { total: string }[]; label: stri
 const dayMonth = (iso: string, locale: string) =>
   new Date(iso + 'T00:00:00').toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })
 
+/** The purchases behind one habit, read when its row is opened. */
+function HabitPurchases({
+  itemKey,
+  only,
+  categoryName,
+  money,
+  dateLocale,
+}: {
+  itemKey: string
+  /** Show only the purchases of this category (NO_CATEGORY: none). */
+  only: string
+  categoryName: (id: string | null | undefined) => string
+  money: (v: string | number | null | undefined, cur?: string) => string
+  dateLocale: string
+}) {
+  const { t } = useTranslation()
+  const { current } = useWorkspace()
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['card-recurring-charges', current?.id, itemKey],
+    queryFn: () => recurringApi.cardCharges(itemKey),
+  })
+  const rows = (data?.charges ?? []).filter(
+    (c) => !only || (only === NO_CATEGORY ? !c.category_id : c.category_id === only),
+  )
+  return (
+    <div className="mt-2 rounded-lg border border-border bg-muted/30" data-testid="habit-purchases">
+      {isLoading && <p className="px-3 py-2 text-xs text-muted-foreground">{t('common.loading')}</p>}
+      {isError && <p className="px-3 py-2 text-xs text-rose-500">{t('common.error')}</p>}
+      {data && rows.length === 0 && <p className="px-3 py-2 text-xs text-muted-foreground">{t('habits.noPurchases')}</p>}
+      {rows.length > 0 && (
+        <ul className="max-h-64 divide-y divide-border overflow-y-auto">
+          {rows.map((c) => (
+            <li key={c.id} className="flex items-center gap-3 px-3 py-1.5 text-xs">
+              <span className="w-12 shrink-0 tabular-nums text-muted-foreground">{dayMonth(c.date, dateLocale)}</span>
+              <span className="min-w-0 flex-1 truncate">{c.description}</span>
+              <span className="hidden shrink-0 text-muted-foreground sm:inline">{categoryName(c.category_id)}</span>
+              <span className="shrink-0 tabular-nums font-medium">{money(c.amount, data?.currency)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 /** Card habits at a glance: what they cost a month and in the last twelve,
  *  by category, and each one in a list. A habit shows from two months of
  *  purchases (emerging) and is confirmed from three. */
@@ -69,6 +117,8 @@ export function HabitsOverview() {
   const [onlyActive, setOnlyActive] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('value')
+  const [category, setCategory] = useState<string>('')
+  const [openKey, setOpenKey] = useState<string | null>(null)
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['card-recurring', current?.id],
@@ -118,13 +168,29 @@ export function HabitsOverview() {
     [counted],
   )
 
+  // The categories the habits' purchases fell in, for the filter.
+  const filterCategories = useMemo(() => {
+    const seen = new Map<string, string>()
+    for (const i of habits) {
+      for (const p of i.category_totals ?? []) {
+        const id = p.category_id ?? NO_CATEGORY
+        if (!seen.has(id)) seen.set(id, categoryName(p.category_id))
+      }
+    }
+    return [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [habits, categories, t])
+  const inCategory = (i: CardRecurringItem) =>
+    (i.category_totals ?? []).find((p) => (p.category_id ?? NO_CATEGORY) === category)
+
   const hiddenCount = habits.filter((i) => hidden.has(i.key)).length
   const visible = useMemo(() => {
     const rows = habits.filter(
       (i) =>
         (showHidden || !hidden.has(i.key)) &&
         (!onlyActive || i.is_active) &&
-        (filter === 'all' || i.maturity === filter),
+        (filter === 'all' || i.maturity === filter) &&
+        (!category || inCategory(i) != null),
     )
     const name = (i: CardRecurringItem) => (i.display_name || i.merchant_names[0] || i.brand).toLowerCase()
     return rows.sort((a, b) =>
@@ -134,7 +200,8 @@ export function HabitsOverview() {
           ? b.last_seen_date.localeCompare(a.last_seen_date)
           : Number(b.monthly_cost) - Number(a.monthly_cost),
     )
-  }, [habits, hidden, showHidden, onlyActive, filter, sort])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [habits, hidden, showHidden, onlyActive, filter, sort, category])
 
   const onToggle = (item: CardRecurringItem) => {
     toggle(item.key)
@@ -169,10 +236,9 @@ export function HabitsOverview() {
 
   const row = (item: CardRecurringItem) => {
     const printed = item.platform_name ?? item.merchant_names[0] ?? item.brand
-    // The lines the bank printed: all of a platform's, the others of any other.
-    const others = item.platform_name ? item.merchant_names : item.merchant_names.slice(1)
     const ticket = item.occurrence_count ? Number(item.annual_cost) / item.occurrence_count : 0
     const isHidden = hidden.has(item.key)
+    const open = openKey === item.key
     return (
       <li
         key={item.key}
@@ -225,12 +291,15 @@ export function HabitsOverview() {
               date: dayMonth(item.last_seen_date, dateLocale),
             })}
           </p>
-          {others.length > 0 && (
-            <p className="mt-0.5 text-[11px] text-muted-foreground/80">
-              {t('habits.alsoAs', { names: others.join(', ') })}
+          {category && inCategory(item) && (
+            <p className="mt-0.5 text-xs text-foreground" data-testid="habit-in-category">
+              {t('habits.inCategory', {
+                category: categoryName(inCategory(item)!.category_id),
+                amount: money(inCategory(item)!.amount, item.currency),
+              })}
             </p>
           )}
-          {item.is_platform && (item.category_totals?.length ?? 0) > 0 && (
+          {(item.category_totals?.length ?? 0) > 0 && (
             <ul className="mt-1.5 flex flex-wrap gap-1.5" data-testid="habit-categories">
               {item.category_totals!.map((c) => (
                 <li
@@ -267,6 +336,26 @@ export function HabitsOverview() {
           {isHidden ? <RotateCcw size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
           {isHidden ? t('cardRecurring.unhide') : t('habits.notThis')}
         </Button>
+        <button
+          type="button"
+          className="basis-full text-left text-xs font-medium text-muted-foreground hover:text-foreground"
+          aria-expanded={open}
+          onClick={() => setOpenKey(open ? null : item.key)}
+        >
+          {open ? <ChevronDown size={12} aria-hidden className="mr-1 inline" /> : <ChevronRight size={12} aria-hidden className="mr-1 inline" />}
+          {open ? t('habits.hidePurchases') : t('habits.showPurchases', { count: item.occurrence_count })}
+        </button>
+        {open && (
+          <div className="basis-full">
+            <HabitPurchases
+              itemKey={item.key}
+              only={category}
+              categoryName={categoryName}
+              money={money}
+              dateLocale={dateLocale}
+            />
+          </div>
+        )}
       </li>
     )
   }
@@ -362,6 +451,23 @@ export function HabitsOverview() {
                 </Button>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                {filterCategories.length > 0 && (
+                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                    {t('habits.filterCategory')}
+                    <select
+                      className="h-8 max-w-44 rounded-md border border-border bg-background px-2 text-sm text-foreground"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                    >
+                      <option value="">{t('habits.allCategories')}</option>
+                      {filterCategories.map(([id, name]) => (
+                        <option key={id} value={id}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
                   {t('habits.sortBy')}
                   <select

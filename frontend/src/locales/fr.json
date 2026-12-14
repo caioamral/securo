@@ -6519,7 +6519,6 @@
     "platform": "Plateforme",
     "meta": "Achats : {{count}} · Mois : {{months}} · Panier moyen : {{ticket}} · Dernier : {{date}}",
     "soFar": "{{amount}} jusqu'ici",
-    "alsoAs": "Apparaît aussi comme : {{names}}",
     "filterAll": "Toutes",
     "filterConfirmed": "Confirmées",
     "filterEmerging": "Émergentes",
@@ -6534,7 +6533,13 @@
     "trendFlat": "Stable",
     "sparkLabel": "Dépense par mois, 12 derniers mois",
     "growingTitle": "Habitudes en plus forte hausse",
-    "growingNote": "3 derniers mois complets contre les 3 précédents."
+    "growingNote": "3 derniers mois complets contre les 3 précédents.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Envie de jeter un œil d'abord ?",

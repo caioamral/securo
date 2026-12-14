@@ -102,6 +102,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-14 · [#183](https://github.com/caioamral/securo/pull/183) · Habits: purchases on click and a category filter.** The long "Also appears as" list is gone from each habit, every habit shows its categories, its purchases open only when you click "See purchases", and a Category filter lists the habits with purchases in that category, with what each spent there.
+
 **2026-12-14 · [#182](https://github.com/caioamral/securo/pull/182) · Subscriptions: a statement file's cut-short line and a stepped price no longer turn a plan into a habit.** Importing old card bills made one seller look like two ("AZOS SEGU" against "AZOS SEGU RECIFE BRA"), and a plan whose price stepped twice needed six months to show. Both are fixed: the life insurance, the digital subscription whose price went 29, 65, 38, and three pet-care plans return to Subscriptions.
 
 **2026-12-14 · [#181](https://github.com/caioamral/securo/pull/181) · Dashboard: the cash forecast card reads the same projection as the Cash screen.** The card showed a deep shortfall that the Cash screen did not, because it subtracted typical spending without adding typical income. It now reads the cash plan, so both show the same first negative day, lowest balance and ending balance. The "lasts N days" line is gone.

@@ -6729,7 +6729,6 @@
     "platform": "Platforma",
     "meta": "Nákupy: {{count}} · Měsíce: {{months}} · Průměrný nákup: {{ticket}} · Poslední: {{date}}",
     "soFar": "{{amount}} zatím",
-    "alsoAs": "Objevuje se také jako: {{names}}",
     "filterAll": "Vše",
     "filterConfirmed": "Potvrzené",
     "filterEmerging": "Vznikající",
@@ -6744,7 +6743,13 @@
     "trendFlat": "Stabilní",
     "sparkLabel": "Výdaje za měsíc, posledních 12 měsíců",
     "growingTitle": "Zvyky, které nejvíc vzrostly",
-    "growingNote": "Poslední 3 uzavřené měsíce proti 3 předchozím."
+    "growingNote": "Poslední 3 uzavřené měsíce proti 3 předchozím.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Chcete se nejdřív porozhlédnout?",
