@@ -2469,6 +2469,7 @@ async def link_market_ticker(
     ticker: str,
     *,
     keep_existing: bool = False,
+    replacing: Optional[str] = None,
     market_provider: Optional[MarketPriceProvider] = None,
 ) -> None:
     """Price a holding from the market under `ticker`.
@@ -2480,7 +2481,8 @@ async def link_market_ticker(
     asset untouched.
 
     `keep_existing` is for the sync: a ticker stored while the quote was being
-    looked up is the person's choice, and it stays.
+    looked up is the person's choice, and it stays, unless it is `replacing`,
+    the plain label the sync itself stored.
 
     Raises TickerLinkError when the symbol has no quote or trades in another
     currency, and lets MarketPriceRateLimitedError through so callers can
@@ -2494,7 +2496,7 @@ async def link_market_ticker(
     if quote is None or quote.price is None:
         raise TickerLinkError("not_found", f"No quote found for {symbol}")
     await _reload_locked(session, asset)
-    if keep_existing and asset.ticker:
+    if keep_existing and asset.ticker and asset.ticker != replacing:
         return
     if (quote.currency or "").upper() != (asset.currency or "").upper():
         raise TickerLinkError(

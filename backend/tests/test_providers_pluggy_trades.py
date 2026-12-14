@@ -333,11 +333,11 @@ async def test_a_non_string_investment_type_does_not_block_the_holdings_refresh(
 @pytest.mark.parametrize(
     ("currency", "expected_currency", "expected_ticker"),
     [
-        (123, "BRL", "PSSA3"),
-        ("REAIS", "BRL", "PSSA3"),
-        ([], "BRL", "PSSA3"),
-        (" brl ", "BRL", "PSSA3"),
-        ("USD", "USD", "PSSA3"),
+        (123, "BRL", None),
+        ("REAIS", "BRL", None),
+        ([], "BRL", None),
+        (" brl ", "BRL", "PSSA3.SA"),
+        ("USD", "USD", None),
     ],
 )
 @pytest.mark.asyncio
@@ -351,10 +351,12 @@ async def test_an_unreadable_currency_reads_as_brl_and_stays_provider_valued(
     )
 
     # Asset.currency holds three characters: only a readable ISO code gets
-    # through. The ticker is the broker's code (ADR 0132), whatever the
-    # currency, and is never quoted from the market automatically.
+    # through, and an unreadable one is not taken as B3-listed: it keeps the
+    # broker's code (ADR 0132) but gets no market symbol to be priced under.
     assert holdings[0].currency == expected_currency
-    assert holdings[0].ticker == expected_ticker
+    assert holdings[0].ticker == "PSSA3"
+    assert holdings[0].quote_symbol == expected_ticker
+    assert holdings[0].ticker_quotable is (expected_ticker is not None)
 
 
 @pytest.mark.parametrize(

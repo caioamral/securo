@@ -542,6 +542,8 @@ def _build_holding_data(inv: dict) -> HoldingData:
     position_has_value = current_value != 0 or (quantity is not None and quantity != 0)
     is_withdrawn = pluggy_status == "TOTAL_WITHDRAWAL" and not position_has_value
 
+    quote_symbol = _b3_market_ticker(inv)
+
     return HoldingData(
         external_id=str(inv["id"]),
         name=inv.get("name") or "Investment",
@@ -557,7 +559,12 @@ def _build_holding_data(inv: dict) -> HoldingData:
         value_date=_date_or_none(inv.get("date")),
         is_withdrawn=is_withdrawn,
         metadata=metadata or None,
+        # The broker's plain code stays the label (ADR 0132); a B3 position the
+        # payload clearly describes is also priced from the market, under its
+        # Yahoo symbol, once a live quote confirms it.
         ticker=_holding_ticker(inv, pluggy_type),
+        quote_symbol=quote_symbol,
+        ticker_quotable=quote_symbol is not None,
         asset_type=_PLUGGY_ASSET_TYPES.get(pluggy_type),
     )
 
