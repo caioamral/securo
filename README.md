@@ -102,6 +102,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-14 · [#185](https://github.com/caioamral/securo/pull/185) · Card subscriptions in the budget detail, test fixed: a test still expected a card charge that was already made but pending to count as not done. Since ADR 0131 it counts as done, and the code was right; the test now checks both that and a pending charge dated in the future. No change for the app.**
+
 **2026-12-14 · [#184](https://github.com/caioamral/securo/pull/184) · Debts, monthly cost opened: the "Monthly cost" card on the Debts screen now opens a side panel listing what makes it up, item by item (loan payments, contracts being paid off, installments due on the next bill) with a subtotal per group. The total is the same as before; the panel only breaks it down.**
 
 **2026-12-14 · [#183](https://github.com/caioamral/securo/pull/183) · Habits: purchases on click and a category filter.** The long "Also appears as" list is gone from each habit, every habit shows its categories, its purchases open only when you click "See purchases", and a Category filter lists the habits with purchases in that category, with what each spent there.
