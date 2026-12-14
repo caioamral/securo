@@ -360,6 +360,9 @@ async def test_detector_keeps_merchants_told_apart_by_an_emoji(session):
 
 
 @pytest.mark.asyncio
+
+
+@pytest.mark.asyncio
 async def test_detector_groups_a_merchant_printed_two_ways(session):
     user_id, ws, account = await _detector_workspace(session, "Spacing WS")
     spellings = ["EBN*SPOTIFY", "EBN         *SPOTIFY"]
@@ -397,3 +400,21 @@ async def test_detector_keeps_one_merchant_s_plans_apart_by_amount(session, days
     assert [item.average_amount for item in by_amount] == [Decimal(p) for p in sorted(prices, key=Decimal)]
     assert all(item.cadence == CadenceEnum.MONTHLY for item in by_amount)
     assert all(item.occurrence_count == 7 for item in by_amount)
+
+
+@pytest.mark.asyncio
+async def test_detector_expected_amount_ignores_a_one_off_bonus(session):
+    # #2355: the third payday carries a bonus of 0.8X; the mean would be 1.27X.
+    user_id, ws, account = await _detector_workspace(session, "Bonus Month WS")
+    for tx_date, amount in (
+        (date(2026, 6, 25), "1000.00"),
+        (date(2026, 7, 25), "1000.00"),
+        (date(2026, 8, 25), "1800.00"),
+    ):
+        session.add(_posted_tx(user_id, ws.id, account.id, "Acme Payroll", amount, tx_date, type="credit"))
+    await session.commit()
+
+    result = await detect_recurring_patterns(session, ws.id, reference_date=date(2026, 9, 1))
+
+    [item] = result.items
+    assert item.average_amount == Decimal("1000.00")

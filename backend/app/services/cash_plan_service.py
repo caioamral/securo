@@ -66,6 +66,7 @@ from app.services.cashflow_forecast_service import (
     _LIQUID_ACCOUNT_TYPES,
     _date_matches_cadence,
     _matches_manual_rule,
+    _sample_categories,
     _semimonthly_payroll_duplicates,
     liquid_and_card_balances,
 )
@@ -734,6 +735,9 @@ async def build_cash_plan(
         manual_rules.append(
             {
                 "name_key": name_key,
+                "merchant_key": (
+                    recurring_detector_service.merchant_key(rule.description) if rule.description else ""
+                ),
                 "direction": direction,
                 "amount": amount,
                 "cadence": _FREQUENCY_TO_CADENCE.get(rule.frequency),
@@ -886,10 +890,16 @@ async def build_cash_plan(
     detected_outflow_keys: set[str] = set()
     detected_events: set[int] = set()  # id() of the events guessed from a pattern
     detected_inflow_keys: set[str] = set()
+    sample_categories = await _sample_categories(session, workspace_id, detected.items)
     for item in detected.items:
         if item.direction == FlowDirectionEnum.INFLOW and item.normalized_key in duplicates:
             continue
-        if any(_matches_manual_rule(item, rule) for rule in manual_rules):
+        category_ids = {item.category_id} if item.category_id else {
+            category_id
+            for tx_id in item.sample_transaction_ids
+            for category_id in sample_categories.get(tx_id, ())
+        }
+        if any(_matches_manual_rule(item, rule, category_ids) for rule in manual_rules):
             continue
         if _is_bill_payment(item.merchant_name):
             # Paying a card: the bill below stands for it.

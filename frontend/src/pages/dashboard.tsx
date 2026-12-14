@@ -937,7 +937,7 @@ export default function DashboardPage() {
 
   const savingsRateDisplay = income === 0 && expenses > 0
     ? '---'
-    : `${savingsRate.toFixed(0)}%`
+    : mask(`${savingsRate.toFixed(0)}%`)
 
   // Widgets that load their own data see the same month and collection.
   const widgetScope: DashboardScope = {
@@ -1235,6 +1235,8 @@ export default function DashboardPage() {
               // expense from another workspace cannot be categorized from
               // here, so it would sit in the queue forever (#469).
               workspaceOnly: true,
+              // Nor does it count rows of closed accounts (#2172).
+              openAccountsOnly: true,
             })}
           >
             <div className="flex items-center gap-2.5 min-w-0">
@@ -1316,7 +1318,7 @@ export default function DashboardPage() {
                               {item.momPct !== null && (
                                 <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${item.momPct > 0 ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400' : item.momPct < 0 ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400' : 'bg-muted text-muted-foreground'
                                   }`}>
-                                  {item.momPct > 0 ? '\u2191' : item.momPct < 0 ? '\u2193' : '='}{Math.abs(item.momPct).toFixed(0)}%
+                                  {mask(`${item.momPct > 0 ? '\u2191' : item.momPct < 0 ? '\u2193' : '='}${Math.abs(item.momPct).toFixed(0)}%`)}
                                 </span>
                               )}
                             </div>

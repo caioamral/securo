@@ -1,4 +1,38 @@
 {
+  "accessTokens": {
+    "title": "Token di accesso",
+    "description": "I token di accesso personali consentono a script e altre app di chiamare l'API per tuo conto. Un token funziona solo sui dati dell'area di lavoro in cui è stato creato, con il tuo ruolo attuale in essa.",
+    "name": "Nome",
+    "namePlaceholder": "es. Sincronizzazione server di casa",
+    "expiry": "Scadenza",
+    "expiryDays": "Tra {{days}} giorni",
+    "expiryNever": "Mai",
+    "scopes": "Autorizzazioni",
+    "scopeRead": "Lettura",
+    "scopeWrite": "Scrittura",
+    "viewerNote": "Il tuo ruolo in quest'area di lavoro è di sola lettura, quindi il token può solo leggere.",
+    "workspaceNote": "Il token funzionerà solo in {{workspace}}.",
+    "create": "Crea token",
+    "createError": "Impossibile creare il token.",
+    "copyNow": "Copia questo token ora. Non verrà mostrato di nuovo.",
+    "newToken": "Nuovo token",
+    "copy": "Copia token",
+    "copyError": "Impossibile copiare negli appunti.",
+    "usage": "Invialo nell'intestazione Authorization: Bearer <token>.",
+    "done": "Fatto",
+    "loadError": "Impossibile caricare i tuoi token.",
+    "empty": "Ancora nessun token di accesso.",
+    "readOnlyBadge": "Sola lettura",
+    "revokedBadge": "Revocato",
+    "expiredBadge": "Scaduto",
+    "createdBy": "Creato da {{member}}",
+    "lastUsed": "Ultimo utilizzo",
+    "neverUsed": "Mai",
+    "expires": "Scade",
+    "revoke": "Revoca",
+    "revoked": "Token revocato.",
+    "revokeError": "Impossibile revocare il token."
+  },
   "workspace": {
     "settingsTitle": "Impostazioni area di lavoro",
     "settingsDescription": "Gestisci i dettagli dell'area di lavoro e chi vi ha accesso.",
@@ -1415,6 +1449,11 @@
     "dueIn": "Scade tra {{count}} giorni",
     "dueToday": "Scade oggi",
     "overdue": "Scaduto",
+    "billPaid": "Pagata",
+    "billPaidOn": "{{amount}} pagati il {{date}}",
+    "billProcessing": "Pagamento in elaborazione",
+    "billPartlyPaid": "{{paid}} pagati, restano {{remaining}}",
+    "billRemaining": "Restano {{amount}}",
     "cycleMissing": "Configura ciclo",
     "cycleMissingHint": "Compila i giorni di chiusura e scadenza dell'estratto per attivare il filtro per ciclo, gli avvisi di scadenza e la vista estratto conto.",
     "ccSettingsHint": "Questi campi sono facoltativi, ma compilandoli attivi il filtro per ciclo, gli avvisi di scadenza e l'assegnazione degli acquisti all'estratto conto corretto.",
@@ -1555,7 +1594,17 @@
     "disconnectAlsoDelete": "Elimina anche conti e transazioni",
     "disconnectedKept": "Banca scollegata. Conti e storico sono stati mantenuti.",
     "removeConnection": "Rimuovi connessione",
-    "connectionDisconnected": "Scollegata. Ricollega per sincronizzare di nuovo"
+    "connectionDisconnected": "Scollegata. Ricollega per sincronizzare di nuovo",
+    "connectionReconnected": "Questa connessione è stata ricollegata durante la sincronizzazione. Prova a sincronizzare di nuovo.",
+    "jointAccount": "Conto cointestato",
+    "jointSecondaryFeed": "Cointestato · feed secondario",
+    "pendingLinkCandidateTitle": "Possibile corrispondenza conto cointestato",
+    "pendingLinkCandidateDesc": "Questa connessione ha trovato un conto corrispondente a \"{{account}}\" (già sincronizzato tramite {{connection}}). Collegarli come conto cointestato o mantenerli separati?",
+    "pendingLinkCandidateDescNoConnection": "Questa connessione ha trovato un conto corrispondente a \"{{account}}\". Collegarli come conto cointestato o mantenerli separati?",
+    "confirmJointAccount": "Collega come conto cointestato",
+    "keepSeparateAccount": "Mantieni separato",
+    "jointAccountConfirmed": "Conti collegati come conto cointestato",
+    "jointAccountKeptSeparate": "Mantenuti come conti separati"
   },
   "loans": {
     "title": "Contratto del prestito",
@@ -1838,6 +1887,25 @@
     "weekendAdjustmentNone": "Nessuna regolazione",
     "weekendAdjustmentPreviousFriday": "Venerdì prima del fine settimana",
     "weekendAdjustmentNextMonday": "Lunedì dopo il fine settimana",
+    "dayRule": "Regola di scadenza",
+    "dayRuleCalendar": "Giorno del mese",
+    "dayRuleBusiness": "Giorno lavorativo del mese",
+    "businessDay": "Giorno lavorativo (es. 5 per il 5°)",
+    "countSaturdays": "Conta i sabati come giorni lavorativi",
+    "countSaturdaysHelp": "Come fa il diritto del lavoro brasiliano per gli stipendi. Se il giorno cade di sabato, usa la regolazione del fine settimana per pagare il venerdì precedente.",
+    "holidayCalendar": "Festività",
+    "holidayCalendarNone": "Non considerare le festività",
+    "holidayCalendarBRHelp": "In Brasile contano anche i giorni in cui la FEBRABAN chiude la compensazione (Carnevale, Corpus Domini), anche dove non sono festività ufficiali.",
+    "holidayCalendarsLoadError": "Non è stato possibile caricare i calendari delle festività.",
+    "holidayRegion": "Stato o regione",
+    "holidayRegionNational": "Solo festività nazionali",
+    "matching": "Riconciliazione con l'estratto conto",
+    "matchingHelp": "Come una transazione reale viene riconosciuta come questa ricorrenza, per non contarla due volte.",
+    "graceDays": "Giorni di ritardo tollerati",
+    "amountTolerance": "Tolleranza sull'importo (%)",
+    "matchKeywords": "Parole nell'estratto conto",
+    "matchKeywordsPlaceholder": "es. Transferência Recebida, nome del locatore",
+    "matchKeywordsHelp": "Separa con virgole. Una transazione la cui descrizione ne contiene una conta come questa ricorrenza, anche con un altro nome.",
     "startDate": "Data di inizio",
     "endDate": "Data di fine (facoltativa)",
     "category": "Categoria",
@@ -1869,6 +1937,8 @@
     "confirmDeleteDescription": "La definizione ricorrente \"{{description}}\" verrà eliminata definitivamente. Le transazioni esistenti rimarranno, ma perderanno il collegamento ricorrente. Questa azione non può essere annullata.",
     "priceHistory": "Cronologia prezzi",
     "viewPriceHistory": "Vedi cronologia prezzi",
+    "duplicateAction": "Duplica",
+    "closedAccountOption": "{{name}} (chiuso)",
     "priceChangesTitle": "Variazioni recenti dei prezzi (ultimi 30 giorni)",
     "priceChangesEmpty": "Nessuna variazione di prezzo stabile rilevata",
     "priceChangeBadge": "Prezzo cambiato",
@@ -2477,6 +2547,8 @@
     "colAvgPrice": "Prezzo medio",
     "colCurrentPrice": "Prezzo attuale",
     "colReturn": "Rendim.",
+    "colTotalReturn": "Rendimento totale",
+    "unrealized": "Non realizzato",
     "colBalance": "Saldo",
     "colPortfolioPct": "% portaf.",
     "colDates": "Periodo",
@@ -2605,6 +2677,16 @@
     "synced": "Sincronizzato",
     "syncedFrom": "Sincronizzato da {{source}}",
     "syncedReadOnly": "I beni sincronizzati sono gestiti dalla connessione",
+    "linkTicker": "Collega ticker",
+    "linkTickerTitle": "Collega un ticker di mercato",
+    "linkTickerHint": "La connessione continua a fornire la quantità. Il ticker aggiunge il prezzo di mercato, il logo e l'aggiornamento giornaliero del prezzo, e le sincronizzazioni successive lo mantengono.",
+    "linkTickerLabel": "Ticker",
+    "linkTickerPlaceholder": "es. PETR4.SA",
+    "linkTickerNoResults": "Nessun ticker trovato",
+    "linkTickerLinked": "{{ticker}} collegato",
+    "linkTickerAction": "Collega",
+    "linkTickerUnlink": "Usa il valore della banca",
+    "linkTickerUnlinked": "Tornato al valore indicato dalla banca",
     "maturesOn": "Scade il {{date}}",
     "wallet": "Portafoglio",
     "newWallet": "Nuovo portafoglio",
@@ -2668,6 +2750,13 @@
     "performanceRiskSharpe": "Sharpe",
     "performanceRiskSortino": "Sortino",
     "performanceRiskCalmar": "Calmar",
+    "performanceRiskHelpObservations": "Su quanti rendimenti periodici si basano i numeri di questa riga. Più rendimenti rendono gli indici più stabili.",
+    "performanceRiskHelpAnnualizedReturn": "Il rendimento espresso come tasso annuo. Mostra — finché non c'è un anno di storico.",
+    "performanceRiskHelpVolatility": "Quanto oscilla il valore, all'anno. Più è alta, più il percorso è movimentato.",
+    "performanceRiskHelpMaxDrawdown": "Il calo maggiore da un massimo a un minimo successivo in questo periodo. -20% significa che è sceso una volta di un quinto sotto il suo massimo.",
+    "performanceRiskHelpSharpe": "Rendimento per ogni unità di volatilità. Più è alto, meglio è, e sopra 1 si considera in genere buono. Mostra — finché non ci sono 60 rendimenti.",
+    "performanceRiskHelpSortino": "Come Sharpe, ma conta solo i giorni di ribasso. Mostra — finché non ci sono 60 rendimenti o se non ci sono stati giorni di ribasso.",
+    "performanceRiskHelpCalmar": "Rendimento annualizzato diviso per il calo massimo: quanto rendimento è arrivato con il calo peggiore. Più è alto, meglio è. Mostra — finché non c'è un anno di storico e 60 rendimenti o se non c'è stato alcun calo.",
     "performanceAddBenchmark": "Cerca per aggiungere un altro benchmark.",
     "performanceBenchmarkLimit": "È possibile confrontare fino a cinque benchmark alla volta.",
     "performanceNoSelection": "Seleziona almeno un portafoglio o un'attività per calcolare il rendimento.",
@@ -2677,6 +2766,7 @@
     "benchmarkNoResults": "Nessun benchmark corrispondente trovato.",
     "changeBenchmark": "Cambia indice",
     "portfolioReturn": "Rendimento lordo del portafoglio",
+    "performanceValuationCoverage": "Le valutazioni sono osservate dal {{date}}. I valori precedenti del portafoglio potrebbero essere incompleti.",
     "benchmarkReturn": "Rendimento dell’indice",
     "excessReturn": "Rendimento in eccesso",
     "performanceNoData": "Lo storico del portafoglio non è sufficiente per questo periodo.",
@@ -3018,6 +3108,7 @@
     "change": "Variazione",
     "inflowOutflow": "Entrate vs Uscite",
     "startingBalance": "Saldo iniziale",
+    "startingBalanceHeld": "Esclusi {{amount}} di rate della carta non ancora addebitate",
     "endingBalance": "Saldo previsto",
     "runwayNegativeOn": "Il saldo diventa negativo il {{date}}",
     "runwayAlreadyNegative": "Già in negativo",
@@ -3189,7 +3280,8 @@
     "deleteMultipleTitle": "Elimina beneficiari",
     "deleteMultipleConfirm": "Sei sicuro di voler eliminare i {{count}} beneficiari selezionati? Questo li rimuoverà anche da tutte le transazioni associate.",
     "typeUnset": "Non specificato",
-    "website": "Sito web"
+    "website": "Sito web",
+    "hasSchedules": "Questo beneficiario ha fatture ricorrenti. Terminale prima di unire."
   },
   "fiscal": {
     "kind": {
@@ -4323,7 +4415,8 @@
         "create_asset": "Aggiungi attività",
         "update_asset": "Aggiorna attività",
         "archive_assets": "Archivia attività",
-        "asset_purchase_backfill": "Completa cronologia acquisti attività"
+        "asset_purchase_backfill": "Completa cronologia acquisti attività",
+        "update_transaction": "Modifica transazione"
       },
       "summary": {
         "categorize": "{{count}} transazione/i → {{category}}",
@@ -4370,8 +4463,15 @@
         "instructions": "nuove istruzioni: {{instructions}}"
       },
       "stale": "obsoleta",
-      "staleTargets": "{{count}} asset di destinazione non esistono più — richiedi una nuova proposta",
-      "staleTargetsPartial": "{{updated}} asset aggiornati, ma {{missing}} asset di destinazione non esistono più — richiedi una nuova proposta"
+      "staleTargets": "{{count}} asset di destinazione non esistono più; richiedi una nuova proposta",
+      "staleTargetsPartial": "{{updated}} asset aggiornati, ma {{missing}} asset di destinazione non esistono più; richiedi una nuova proposta",
+      "yes": "Sì",
+      "no": "No",
+      "favorite": "Preferito",
+      "estimatedConversion": "La conversione è una stima con il tasso salvato più vicino. Può cambiare al salvataggio.",
+      "otherTransferSide": "Cambia anche l'altro lato del trasferimento: {{fields}}",
+      "transactionsMoved": "Transazioni riassegnate",
+      "documentsDeleted": "Documenti eliminati"
     },
     "conversation": {
       "rename": "Rinomina",
@@ -4958,6 +5058,23 @@
     }
   },
   "providerSettings": {
+    "workspaces": {
+      "pluggy": {
+        "title": "Client Pluggy per area di lavoro",
+        "description": "Un'area con un proprio client collega le banche a quell'account Pluggy. Le altre usano le credenziali dell'istanza.",
+        "own": "Client proprio",
+        "shared": "Client condiviso",
+        "invalid": "Non leggibile",
+        "connections": "Connessioni Pluggy: {{count}}",
+        "set": "Imposta client",
+        "replace": "Sostituisci",
+        "remove": "Rimuovi",
+        "removeTitle": "Rimuovere il client Pluggy di {{workspace}}?",
+        "removeDescription": "Quest'area tornerà a usare le credenziali condivise per le nuove operazioni.",
+        "dialogDescription": "Queste credenziali valgono solo per quest'area. Impostale prima che qualcuno colleghi una banca qui.",
+        "clientChanged": "Quest'area ha connessioni con un altro client Pluggy. Elimina prima quelle connessioni."
+      }
+    },
     "catalog": {
       "connectionsTitle": "Connessioni bancarie",
       "connectionsDescription": "Scegli come collegare i conti bancari a questa istanza.",
@@ -5017,7 +5134,12 @@
       "enable_banking_app_id": "ID applicazione",
       "enable_banking_private_key": "Chiave privata (PEM)",
       "simplefin_enabled": "Attiva SimpleFIN"
-    }
+    },
+    "instanceAccountChanged": "Alcune aree di lavoro che usano queste credenziali hanno connessioni in questo account. Prima assegna loro credenziali proprie o elimina le loro connessioni.",
+    "workspaceListError": "Impossibile caricare le aree di lavoro.",
+    "workspacesTab": "Aree di lavoro",
+    "workspaceCreatedBy": "Creato da {{email}}",
+    "workspaceSearch": "Cerca aree di lavoro"
   },
   "categoryLines": {
     "title": "Dividi per categoria",
@@ -5224,7 +5346,8 @@
       "connections": "Connessioni",
       "codeNote": "L'installazione mostra cosa può raggiungere e modificare prima che venga eseguito qualcosa.",
       "workspaces": "Aree di lavoro",
-      "anyWorkspace": "Personale e attività"
+      "anyWorkspace": "Personale e attività",
+      "newerNeedsSecuro": "La versione {{version}} richiede Securo {{securo}} o successivo."
     },
     "installedFailed": "Impossibile caricare i plugin installati.",
     "planRecordOnly": {
@@ -5326,7 +5449,7 @@
       "added": "{{name}} connessa",
       "removeTitle": "Rimuovere {{name}}?",
       "removeHint": "Le chiavi salvate e l'accesso a questo spazio di lavoro vengono eliminati. Ciò che ha già importato resta.",
-      "removeBankHint": "Si sincronizza come una banca collegata: rimuoverla scollega quella banca e rimuove i conti sincronizzati, con le loro transazioni.",
+      "removeBankHint": "{{name}} smetterà di sincronizzarsi. I conti e le transazioni restano nell'app come conti manuali, e i beni vengono archiviati. Ricollegandolo si aggiungono nuovi conti.",
       "removed": "{{name}} rimossa",
       "copyFailed": "Impossibile copiare. Seleziona l'indirizzo e copialo a mano.",
       "editTitle": "Ricollega {{name}}",
@@ -5460,7 +5583,8 @@
     "distribution": {
       "title": "Ripartizione delle spese",
       "hint": "Dove sono andati i soldi del mese, per categoria.",
-      "total": "Totale speso"
+      "total": "Totale speso",
+      "other": "Altro"
     },
     "monthResult": {
       "title": "Risultato del mese",

@@ -13,13 +13,17 @@
   <a href="https://www.gnu.org/licenses/agpl-3.0"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="License: AGPL-3.0" /></a>
   <a href="https://discord.gg/rUqTKtQ9S4"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white" alt="Join our Discord" /></a>
   <br />
-  <a href="https://usesecuro.com/">Website</a> · <a href="https://demo.usesecuro.com/">Demo</a> · <a href="https://www.usesecuro.com/roadmap">Roadmap</a> · <a href="https://docs.usesecuro.com/">Docs</a> · <a href="https://discord.gg/rUqTKtQ9S4">Discord</a> · <a href="https://cal.com/tassio/15min">Talk to the maintainer</a>
+  <a href="https://usesecuro.com/">Website</a> · <a href="https://demo.usesecuro.com/">Demo</a> · <a href="https://github.com/securo-finance/securo-android-app">Android</a> · <a href="https://www.usesecuro.com/roadmap">Roadmap</a> · <a href="https://docs.usesecuro.com/">Docs</a> · <a href="https://discord.gg/rUqTKtQ9S4">Discord</a> · <a href="https://cal.com/tassio/15min">Talk to the maintainer</a>
 </p>
 
-<h3 align="center">Finance apps want your data. This one doesn't.</h3>
+<h3 align="center">Your money in order, your mind at peace.</h3>
 
 <p align="center">
-We believe personal finance should actually be <em>personal</em>. No corporation should sit between you and your financial data. Securo is an open-source finance manager that runs on your own infrastructure, giving you full visibility into your accounts, spending, and habits, without surrendering a single byte to third parties. Take back control.
+Securo is an open-source finance manager for your personal life and your small business. It helps you reach your financial goals without losing sleep over money. Your banks, cards, investments and budgets come together in one place, your transactions are categorized and you see where your money is going. It runs on your own server, so your data stays yours.
+</p>
+
+<p align="center">
+📱 <strong>Android app (beta):</strong> a native client for your Securo server. Build it from <a href="https://github.com/securo-finance/securo-android-app">securo-android-app</a>. iOS is in the works.
 </p>
 
 ## Quick Start
@@ -101,6 +105,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 ### Changelog
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
+
+**2026-12-14 · [#192](https://github.com/caioamral/securo/pull/192) · Sincronização com o upstream: 57 commits em lote.** O fork passa a ter as novidades do Securo original (contas conjuntas entre conexões, dias úteis e feriados nas recorrências, crédito de cartão pela palavra do banco, liquidação de fatura, pacotes de regras que acompanham atualizações, agentes no idioma da conta, zh-HK), mantendo recorrências, parcelamentos, assinaturas, a aba Caixa e as credenciais Pluggy por workspace do fork. Os valores previstos de recorrências detectadas podem variar alguns centavos ou reais, porque o detector do upstream ignora um valor atípico ao estimar o valor esperado.
 
 **2026-12-14 · [#191](https://github.com/caioamral/securo/pull/191) · Menu: Dívidas fica em Análise.** O item Dívidas do menu lateral saiu da seção Contas e passou para a seção Análise, depois de Recorrentes.
 
