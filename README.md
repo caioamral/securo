@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-14 · [#210](https://github.com/caioamral/securo/pull/210) · Dívidas: parcelas restantes batem com o saldo.** Na tela de Dívidas, a contagem de parcelas restantes de uma compra parcelada no cartão deixa de incluir a parcela que já está na fatura aberta (ela fica na linha do cartão), então "restantes × parcela" passa a dar o saldo da linha. Nenhum valor em dinheiro muda.
+
 **2026-12-14 · [#209](https://github.com/caioamral/securo/pull/209) · Container único: a primeira janela do worker espera a API subir.** Com `SINGLE_WORKER_EVERY_HOURS` definido, depois de um deploy o worker só abre cinco minutos depois do início (`SINGLE_WORKER_START_DELAY_SECONDS`, 300 por padrão; 0 desliga), em vez de carregar junto com a API. Isso evita o pico de memória que derrubou a instância de 512 Mi logo após dois deploys, com o site fora do ar por alguns minutos. A sincronização automática depois do deploy sai uns cinco minutos mais tarde; sincronizar pela tela continua imediato.
 
 **2026-12-14 · [#208](https://github.com/caioamral/securo/pull/208) · Assistente (MCP): mesclar e excluir categorias.** O assistente passa a mesclar categorias duplicadas em uma só, levando transações, orçamentos, recorrências e regras para a que fica, e a excluir categorias sem uso, com as mesmas regras do botão de excluir da tela de Categorias. A prévia avisa quando origem e destino divergem em "transferência" ou "ignorada", e nada muda até a confirmação, pelo botão Aplicar do chat ou por um cliente MCP externo.

@@ -460,7 +460,7 @@ async def build_debt_overview(
                 balance=purchase.uncharged_amount,
                 monthly_payment=purchase.monthly_amount,
                 payoff_date=purchase.ends_on,
-                remaining_installments=purchase.total_installments - purchase.paid_installments,
+                remaining_installments=purchase.uncharged_count,
                 total_installments=purchase.total_installments,
                 interest_rate=ZERO,
             )

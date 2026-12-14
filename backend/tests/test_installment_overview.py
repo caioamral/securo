@@ -64,6 +64,9 @@ async def test_a_manual_series_uses_its_own_future_rows(session):
     assert (purchase.paid_installments, purchase.total_installments) == (1, 3)
     assert purchase.ends_on == date(2027, 1, 20)
     assert purchase.remaining_amount == Decimal("600.00")
+    # The charged one is not left to bill: the count matches the amount.
+    assert purchase.uncharged_amount == Decimal("600.00")
+    assert purchase.uncharged_count == 2
 
 
 @pytest.mark.asyncio
