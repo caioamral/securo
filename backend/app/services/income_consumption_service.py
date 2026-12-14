@@ -354,23 +354,8 @@ async def build_income_consumption(
     )
 
 
-async def _build_income_consumption(
-    session: AsyncSession,
-    workspace_id: uuid.UUID,
-    month: date,
-    reference_date: date,
-) -> IncomeConsumptionResponse:
-    today = reference_date
-    current = today.replace(day=1)
-    last_closed = add_months(current, -1)
-    shown = min((month or last_closed).replace(day=1), current)
-    workspace = await session.get(Workspace, workspace_id)
-    currency = workspace.default_currency if workspace else get_settings().default_currency
-    unconverted: set[str] = set()
-
-    start = add_months(min(shown, last_closed), -(SEASON_YEARS_FROM - 1))
-    items, purchases = await _items(session, workspace_id, currency, start, today, unconverted)
-
+async def _income_rule(session: AsyncSession, workspace_id: uuid.UUID, items: list[_Item]):
+    """What counts as income among the items read."""
     # A category that keeps money in and out apart (ADR 0107): what came in is
     # income and what went out is consumption, never netted.
     two_sided = set(
@@ -394,6 +379,63 @@ async def _build_income_consumption(
         if item.category_id in two_sided:
             return item.signed > 0
         return item.category_id in income_categories
+
+    return two_sided, income_categories, is_income
+
+
+async def closed_months_income(
+    session: AsyncSession, workspace_id: uuid.UUID, reference_date: Optional[date] = None, months: int = 3
+) -> tuple[list[Decimal], list[str]]:
+    """The income of the last ``months`` closed months that are inside the
+    history, oldest first, and the currencies left unconverted. The same
+    figures Income × Consumption shows for those months, without the rest of
+    its work (Debts reads only these, ADR 0169)."""
+    today = reference_date or app_today()
+    return await shared_result(
+        "closed_months_income", workspace_id, {"today": today, "months": months},
+        lambda: _closed_months_income(session, workspace_id, today, months),
+    )
+
+
+async def _closed_months_income(
+    session: AsyncSession, workspace_id: uuid.UUID, today: date, months: int
+) -> tuple[list[Decimal], list[str]]:
+    current = today.replace(day=1)
+    last_closed = add_months(current, -1)
+    workspace = await session.get(Workspace, workspace_id)
+    currency = workspace.default_currency if workspace else get_settings().default_currency
+    unconverted: set[str] = set()
+    start = add_months(last_closed, -(SEASON_YEARS_FROM - 1))
+    items, _ = await _items(session, workspace_id, currency, start, today, unconverted)
+    _, _, is_income = await _income_rule(session, workspace_id, items)
+    income: dict[date, Decimal] = defaultdict(Decimal)
+    for item in items:
+        if is_income(item):
+            income[item.on.replace(day=1)] += item.signed
+    first_month = min((item.on.replace(day=1) for item in items), default=None)
+    # The months on the chart: CHART_MONTHS up to the last closed one.
+    chart = [add_months(last_closed, -n) for n in range(CHART_MONTHS - 1, -1, -1)]
+    closed = [m for m in chart if first_month is not None and first_month <= m < current]
+    return [income.get(m, ZERO).quantize(CENT) for m in closed][-months:], sorted(unconverted)
+
+
+async def _build_income_consumption(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    month: date,
+    reference_date: date,
+) -> IncomeConsumptionResponse:
+    today = reference_date
+    current = today.replace(day=1)
+    last_closed = add_months(current, -1)
+    shown = min((month or last_closed).replace(day=1), current)
+    workspace = await session.get(Workspace, workspace_id)
+    currency = workspace.default_currency if workspace else get_settings().default_currency
+    unconverted: set[str] = set()
+
+    start = add_months(min(shown, last_closed), -(SEASON_YEARS_FROM - 1))
+    items, purchases = await _items(session, workspace_id, currency, start, today, unconverted)
+    two_sided, income_categories, is_income = await _income_rule(session, workspace_id, items)
 
     type_of = {
         c.id: c.spending_type

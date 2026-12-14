@@ -34,7 +34,7 @@ that after the data changes the API works them out again in the background
 from __future__ import annotations
 
 import asyncio
-import copy
+import pickle
 import functools
 import hashlib
 import inspect
@@ -340,7 +340,7 @@ async def _answer(view: str, func: Callable, ctx, question: dict, kwargs: dict, 
 # opening another card, bill or category finds it ready (ADR 0169).
 SHARED_TTL_SECONDS = 900
 SHARED_MAX_ENTRIES = 48
-_shared: OrderedDict[str, tuple[float, Any]] = OrderedDict()
+_shared: OrderedDict[str, tuple[float, bytes]] = OrderedDict()
 _shared_inflight: dict[str, asyncio.Future] = {}
 
 
@@ -381,10 +381,10 @@ async def shared_result(
     hit = _shared.get(key)
     if hit is not None and now - hit[0] < SHARED_TTL_SECONDS:
         _shared.move_to_end(key)
-        return copy.deepcopy(hit[1])
+        return pickle.loads(hit[1])
     running = _shared_inflight.get(key)
     if running is not None:
-        return copy.deepcopy(await asyncio.shield(running))
+        return pickle.loads(pickle.dumps(await asyncio.shield(running), pickle.HIGHEST_PROTOCOL))
     future = asyncio.get_running_loop().create_future()
     _shared_inflight[key] = future
     try:
@@ -396,7 +396,7 @@ async def shared_result(
         raise
     finally:
         _shared_inflight.pop(key, None)
-    _shared[key] = (time.monotonic(), copy.deepcopy(result))
+    _shared[key] = (time.monotonic(), pickle.dumps(result, pickle.HIGHEST_PROTOCOL))
     while len(_shared) > SHARED_MAX_ENTRIES:
         _shared.popitem(last=False)
     return result

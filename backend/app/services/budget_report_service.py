@@ -11,7 +11,7 @@ import uuid
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -84,6 +84,16 @@ def _period_col():
     return func.coalesce(Transaction.reporting_date_override, Transaction.date)
 
 
+class _RefundCandidate(NamedTuple):
+    """What ``refund_pairs`` reads of a transaction."""
+
+    id: uuid.UUID
+    account_id: uuid.UUID
+    amount: Decimal
+    type: str
+    date: date
+
+
 async def _refunded_on_cards(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -102,20 +112,27 @@ async def _refunded_on_cards(
     if not card_ids:
         return set()
     pad = timedelta(days=REFUND_PAD_DAYS)
-    rows = (
-        await session.execute(
-            select(Transaction).options(without_payload()).where(
-                Transaction.workspace_id == workspace_id,
-                Transaction.account_id.in_(card_ids),
-                Transaction.is_ignored.is_(False),
-                Transaction.source != "opening_balance",
-                counts_as_done(as_of),
-                _period_col() >= start - pad,
-                _period_col() <= end + pad,
+    # Matching a refund reads five columns of each row, so it reads only those
+    # instead of loading the whole transaction (ADR 0169).
+    rows = [
+        _RefundCandidate(*row)
+        for row in (
+            await session.execute(
+                select(
+                    Transaction.id, Transaction.account_id, Transaction.amount, Transaction.type, Transaction.date
+                ).where(
+                    Transaction.workspace_id == workspace_id,
+                    Transaction.account_id.in_(card_ids),
+                    Transaction.is_ignored.is_(False),
+                    Transaction.source != "opening_balance",
+                    counts_as_done(as_of),
+                    _period_col() >= start - pad,
+                    _period_col() <= end + pad,
+                )
             )
-        )
-    ).scalars().all()
-    pairs = refund_pairs(list(rows))
+        ).all()
+    ]
+    pairs = refund_pairs(rows)
     return set(pairs) | set(pairs.values())
 
 

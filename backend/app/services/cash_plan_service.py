@@ -33,6 +33,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
+from app.core.view_cache import shared_result
 from app.core.config import get_settings
 from app.models.account import Account
 from app.models.category import Category
@@ -663,7 +664,23 @@ async def build_cash_plan(
     reference_date: Optional[date] = None,
     with_daily: bool = False,
 ) -> CashPlanResponse:
+    """Kept per data version (ADR 0169): the plan, free to spend, Income ×
+    Consumption's bridge and the cash flow report read the same one."""
     today = reference_date or app_today()
+    return await shared_result(
+        "cash_plan", workspace_id, {"months": months, "today": today, "daily": with_daily},
+        lambda: _build_cash_plan(session, workspace_id, months, today, with_daily),
+    )
+
+
+async def _build_cash_plan(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    months: int,
+    reference_date: date,
+    with_daily: bool,
+) -> CashPlanResponse:
+    today = reference_date
     month_start = today.replace(day=1)
     horizon_end = _month_end(add_months(month_start, months - 1))
     workspace = await session.get(Workspace, workspace_id)
