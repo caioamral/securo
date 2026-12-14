@@ -583,6 +583,50 @@ async def _sync_reserved_balances(
     await session.flush()
 
 
+RESERVE_HOLDING_PREFIX = "reserve:"
+
+
+async def _reserve_holdings(
+    session: AsyncSession, connection: BankConnection
+) -> list[HoldingData]:
+    """The connection's reserves (cofrinhos) as holdings, so they sync as assets.
+
+    A reserve is money the person has, kept by the bank beside the account
+    balance (ADR 0151). It becomes an ordinary asset keyed by the account and
+    the provider's identification, valued at what the bank reports each sync,
+    in the same wallet as the bank's other holdings. One that empties or that
+    the provider stops reporting is not returned, so the holdings sync
+    archives it like a redeemed investment.
+    """
+    rows = (
+        await session.execute(
+            select(AccountReservedBalance, Account.external_id)
+            .join(Account, Account.id == AccountReservedBalance.account_id)
+            .where(
+                Account.connection_id == connection.id,
+                Account.is_closed.is_(False),
+                AccountReservedBalance.amount > 0,
+            )
+            .order_by(AccountReservedBalance.external_id)
+        )
+    ).all()
+    return [
+        HoldingData(
+            external_id=(
+                f"{RESERVE_HOLDING_PREFIX}{account_external_id}:"
+                f"{reserve.external_id}:{reserve.currency}"
+            ),
+            name=reserve.name or "Reserve",
+            currency=reserve.currency,
+            current_value=reserve.amount,
+            # Read as fixed income with no reported rate: the classification
+            # puts it in post-fixed fixed income, liquid.
+            metadata={"type": "FIXED_INCOME", "subtype": "RESERVE"},
+        )
+        for reserve, account_external_id in rows
+    ]
+
+
 async def _fetch_holdings(
     session: AsyncSession,
     connection: BankConnection,
@@ -1136,6 +1180,10 @@ async def _sync_holdings(
                 existing_by_external,
                 retry_unresolved=retry_unresolved_trades,
             )
+    # The bank's reserves are assets too (ADR 0151). They join the loop below
+    # after the trade lookups above, which only concern the provider's own
+    # holdings.
+    reserve_holdings = await _reserve_holdings(session, connection)
     archive_candidates: dict[str, Asset] = {
         asset.external_id: asset
         for asset in existing_assets
@@ -1146,7 +1194,7 @@ async def _sync_holdings(
     # Every asset this sync wrote, for the holdings' trades below.
     synced_assets: dict[str, Asset] = {}
 
-    for holding in holdings:
+    for holding in [*holdings, *reserve_holdings]:
         seen.add(holding.external_id)
         existing = existing_by_external.get(holding.external_id)
 
@@ -1281,7 +1329,7 @@ async def _sync_holdings(
     # so is anything a goal tracks or a collection contains: deleting those
     # would SET NULL the goal's target and CASCADE the membership away,
     # silently breaking things the user built on the wallet.
-    if holdings:
+    if holdings or reserve_holdings:
         await session.flush()
         used_ids = {g.id for g in groups_by_key.values()}
         for gid in sync_owned_group_ids - used_ids:

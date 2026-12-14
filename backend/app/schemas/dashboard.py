@@ -30,9 +30,6 @@ class DashboardSummary(BaseModel):
     # Brokerage / investment *accounts* (type=investment). Distinct from assets_value.
     investment_accounts: dict[str, float] = Field(default_factory=dict)
     investment_accounts_primary: float = 0.0
-    # Reserves (cofrinhos) the person marked as theirs: in `total_balance` and
-    # net worth, never in cash or the available balance (ADR 0146).
-    reserved_counted_primary: float = 0.0
     # What the contracts being paid off (a property off-plan, a consortium quota,
     # a fund's committed capital) still owe, for the assets worth what was paid
     # into them: that balance is not in their value, so not in net worth. Shown

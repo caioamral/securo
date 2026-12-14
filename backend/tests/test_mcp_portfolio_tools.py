@@ -132,18 +132,3 @@ async def test_illiquid_returns_match_the_service(session, test_user, test_works
     assert float(item["paid_in"]) == 100000.0 and float(item["value"]) == 121000.0
     assert item["valued_on"] == "2025-06-01"
     assert item["return_annual"] > 0
-
-
-async def test_allocation_counts_the_reserves_the_person_marked(session, test_user, test_workspace):
-    from tests.test_reserved_balance_net_worth import _account, _reserve
-
-    account = await _account(session, test_user, test_workspace)
-    row = await _reserve(session, test_workspace.id, account.id, "casamento", "Casamento", "5000.00", counts=True)
-    await _reserve(session, test_workspace.id, account.id, "outro", "Outro", "900.00")
-
-    result = await REGISTRY["get_portfolio_allocation"].handler(session=session, ctx=_ctx(test_user, test_workspace))
-
-    assert row.counts_in_net_worth
-    assert float(result["reserved_counted"]) == 5000.0
-    rf = next(s for s in result["portfolio"]["by_class"] if s["key"] == "rf_pos")
-    assert float(rf["value"]) == 5000.0

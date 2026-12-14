@@ -26,10 +26,8 @@ from app.schemas.account import (
     AccountSummary,
     AccountUpdate,
     CreditCardBillRead,
-    AccountReservedBalanceCountsUpdate,
-    AccountReservedBalanceRead,
 )
-from app.services import account_service, reserved_balance_service
+from app.services import account_service
 from app.services.fx_rate_service import _resolve_rate
 
 router = APIRouter(prefix="/api/accounts", tags=["accounts"])
@@ -309,26 +307,6 @@ async def update_account(
     if not account:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
     return account
-
-
-@router.patch(
-    "/{account_id}/reserved-balances/{reserved_id}", response_model=AccountReservedBalanceRead
-)
-async def set_reserved_balance_counts(
-    account_id: uuid.UUID,
-    reserved_id: uuid.UUID,
-    data: AccountReservedBalanceCountsUpdate,
-    ctx: WorkspaceContext = Depends(current_writable_workspace),
-    session: AsyncSession = Depends(get_async_session),
-):
-    """Mark a provider's reserve (a cofrinho) as the person's own money, so it
-    counts in net worth and nowhere else (ADR 0146)."""
-    row = await reserved_balance_service.set_counts_in_net_worth(
-        session, ctx.workspace.id, account_id, reserved_id, data.counts_in_net_worth
-    )
-    if row is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reserved balance not found")
-    return row
 
 
 @router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT)

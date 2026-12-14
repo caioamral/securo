@@ -551,7 +551,6 @@ def serialize_account(
                 "name": row.name,
                 "currency": row.currency,
                 "amount": float(row.amount),
-                "counts_in_net_worth": bool(row.counts_in_net_worth),
             }
             for row in acc.reserved_balances
         ],

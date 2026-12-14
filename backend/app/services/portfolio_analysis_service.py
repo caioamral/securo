@@ -35,7 +35,6 @@ from app.services import (
     asset_income_service,
     asset_service,
     portfolio_performance_service,
-    reserved_balance_service,
 )
 from app.services.cashflow_forecast_service import liquid_and_card_balances
 from app.services.fx_rate_service import convert_or_none
@@ -145,25 +144,6 @@ async def build_allocation(
             if read.classification.asset_class == "other":
                 unclassified += 1
 
-    reserved_total = Decimal("0")
-    for reserve, _account in await reserved_balance_service.counted_rows(session, workspace_id):
-        amount = Decimal(str(reserve.amount or 0))
-        if amount <= 0:
-            continue
-        if (reserve.currency or primary_currency).upper() != primary_currency.upper():
-            amount, _ = await convert_or_none(
-                session, amount, reserve.currency, primary_currency, today, allow_fetch=False
-            )
-            if amount is None:
-                continue
-        # A reserve the person marked is money in a post-fixed product they can
-        # take out any day (ADR 0146): it counts here, and stays out of the
-        # accounts' cash, which is the balance the bank reports.
-        row = ("rf_pos", "liquid", amount)
-        wealth_rows.append(row)
-        portfolio_rows.append(row)
-        reserved_total += amount
-
     accounts = await account_service.get_accounts(session, workspace_id)
     cash, _card_debt, _unconverted = await liquid_and_card_balances(session, accounts, primary_currency, today)
     cash = max(cash, Decimal("0"))
@@ -175,7 +155,6 @@ async def build_allocation(
         exposure=_view(wealth_rows, extra_liquid=cash, owed=owed_rows),
         contracts_owed=contracts_owed.quantize(_CENT),
         cash=cash.quantize(_CENT),
-        reserved_counted=reserved_total.quantize(_CENT),
         unpriced=unpriced,
         unclassified_count=unclassified,
     )
