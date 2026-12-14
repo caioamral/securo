@@ -457,6 +457,8 @@ async def build_card_bills(
     if bill is None:
         # A bill with nothing on it (a date the person picked): an empty one.
         account = await session.get(Account, selected)
+        if account is None:
+            raise CardNotFound
         bill = _detail(_Card(account), due, today, [], None)
     return CardBillsResponse(
         workspace_id=workspace_id,
