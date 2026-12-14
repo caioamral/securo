@@ -2476,6 +2476,7 @@
     "chooseHint": "נדרשים סימול, תאריך, כמות ומחיר. כמות שלילית נקראת כמכירה.",
     "downloadTemplate": "הורדת תבנית",
     "importTo": "ייבוא אל",
+    "onlyHeld": "רק פוזיציות שעדיין בידי (בלי מה שנמכר במלואו)",
     "nothingToImport": "לא נשאר מה לייבא מקובץ זה",
     "wallet": "ארנק",
     "noWallet": "ללא ארנק",
@@ -2536,7 +2537,8 @@
       "nothing_held_before_split": "אין יחידות לפני הפיצול",
       "too_large": "הנכס יהיה גדול מכדי לשמור אותו",
       "holding_moved": "הפוזיציה שונתה, הועברה לארנק אחר או הועברה לארכיון במהלך הייבוא",
-      "ambiguous_holding": "בארנק זה יש יותר מפוזיציה ידנית אחת של הנייר הזה; רשמו את הפקודה בפוזיציה הנכונה"
+      "ambiguous_holding": "בארנק זה יש יותר מפוזיציה ידנית אחת של הנייר הזה; רשמו את הפקודה בפוזיציה הנכונה",
+      "unsupported_movement": "תנועה ששינתה את הכמות ואי אפשר לקרוא אותה מהקובץ; הזינו אותה ידנית"
     },
     "splitRatio": "{{old}} → {{new}}"
   },
@@ -4510,6 +4512,9 @@
         "create_loan_account": "Create loan account",
         "enable_holding_trade_import": "Turn on trade import",
         "import_transactions": "Import transactions",
+        "import_b3_statement": "ייבוא דף תנועות B3",
+        "mark_asset_received": "סימון כהתקבל מנכס",
+        "unmark_asset_received": "ביטול סימון כהתקבל",
         "link_asset_recurring": "Link bills to an asset",
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
@@ -4587,6 +4592,9 @@
         "create_loan_account": "Loan “{{name}}”",
         "enable_holding_trade_import": "Import the trades of the holdings of {{count}} connection(s)",
         "import_transactions": "{{count}} transaction(s) from {{file}} into {{account}}",
+        "import_b3_statement": "{{count}} פקודות מתוך {{file}}",
+        "mark_asset_received": "ספירת תשלומים כהתקבלו מ-{{asset}}",
+        "unmark_asset_received": "הפסקת ספירת תשלומים כהתקבלו מ-{{asset}}",
         "link_asset_recurring": "{{count}} recurring bill(s) → {{asset}}",
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",

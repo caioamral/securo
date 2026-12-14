@@ -2489,6 +2489,7 @@
     "chooseHint": "Тикер, дата, количество и цена обязательны. Отрицательное количество читается как продажа.",
     "downloadTemplate": "Скачать шаблон",
     "importTo": "Импортировать в",
+    "onlyHeld": "Только позиции, которые у меня остались (без полностью проданных)",
     "nothingToImport": "Из этого файла нечего импортировать",
     "wallet": "Портфель",
     "noWallet": "Без портфеля",
@@ -2549,7 +2550,8 @@
       "nothing_held_before_split": "до сплита в позиции нет бумаг",
       "too_large": "позиция станет слишком большой для сохранения",
       "holding_moved": "позиция была переименована, перемещена в другой кошелёк или архивирована во время импорта",
-      "ambiguous_holding": "в этом кошельке несколько позиций по этому тикеру, ведущихся вручную; запишите сделку в нужную"
+      "ambiguous_holding": "в этом кошельке несколько позиций по этому тикеру, ведущихся вручную; запишите сделку в нужную",
+      "unsupported_movement": "операция, меняющая количество и не читаемая из файла; внесите её вручную"
     },
     "splitRatio": "{{old}} → {{new}}"
   },
@@ -4536,6 +4538,9 @@
         "create_loan_account": "Create loan account",
         "enable_holding_trade_import": "Turn on trade import",
         "import_transactions": "Import transactions",
+        "import_b3_statement": "Импорт выписки B3",
+        "mark_asset_received": "Отметить как полученное от актива",
+        "unmark_asset_received": "Снять отметку «получено»",
         "link_asset_recurring": "Link bills to an asset",
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
@@ -4613,6 +4618,9 @@
         "create_loan_account": "Loan “{{name}}”",
         "enable_holding_trade_import": "Import the trades of the holdings of {{count}} connection(s)",
         "import_transactions": "{{count}} transaction(s) from {{file}} into {{account}}",
+        "import_b3_statement": "{{count}} поручений из {{file}}",
+        "mark_asset_received": "Считать платежи полученными от {{asset}}",
+        "unmark_asset_received": "Больше не считать платежи полученными от {{asset}}",
         "link_asset_recurring": "{{count}} recurring bill(s) → {{asset}}",
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",

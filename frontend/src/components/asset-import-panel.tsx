@@ -99,6 +99,8 @@ export function AssetImportPanel() {
   // rest through one button.
   const [showAllRows, setShowAllRows] = useState(false)
   const [groupId, setGroupId] = useState<string>('')
+  // A B3 statement lists every ticker since 2019; this keeps only those still held.
+  const [onlyHeld, setOnlyHeld] = useState(false)
   const [loading, setLoading] = useState(false)
   const [importing, setImporting] = useState(false)
   const [dragOver, setDragOver] = useState(false)
@@ -113,12 +115,14 @@ export function AssetImportPanel() {
     nextMapping: Record<string, string>,
     nextGroup: string,
     options: { keepOpen?: boolean } = {},
+    nextOnlyHeld: boolean = onlyHeld,
   ) {
     setLoading(true)
     try {
       const result = await assetsApi.previewImport(selected, {
         column_mapping: nextMapping,
         group_id: nextGroup || null,
+        only_held: nextOnlyHeld || undefined,
       })
       setPreview(result)
       setShowAllRows(false)
@@ -233,7 +237,7 @@ export function AssetImportPanel() {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,text/csv,.xlsx"
             className="hidden"
             onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
           />
@@ -372,6 +376,20 @@ export function AssetImportPanel() {
                 ))}
               </select>
             </div>
+            {file?.name.toLowerCase().endsWith('.xlsx') && (
+              <label className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={onlyHeld}
+                  onChange={(e) => {
+                    setOnlyHeld(e.target.checked)
+                    if (file) runPreview(file, mapping, groupId, { keepOpen: true }, e.target.checked)
+                  }}
+                  className="h-4 w-4 rounded border-border accent-primary"
+                />
+                {t('assetImport.onlyHeld')}
+              </label>
+            )}
           </div>
 
           {walletWarnings.length > 0 && (

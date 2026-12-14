@@ -10,10 +10,12 @@ export const REPLAY_KINDS = [
   'close_month',
   'create_loan_account',
   'enable_holding_trade_import',
+  'import_b3_statement',
   'import_transactions',
   'link_asset_recurring',
   'link_asset_transactions',
   'link_recurring_transaction',
+  'mark_asset_received',
   'move_to_next_bill',
   'set_allocation_targets',
   'set_holding_cost',
@@ -21,6 +23,7 @@ export const REPLAY_KINDS = [
   'unlink_asset_recurring',
   'unlink_asset_transactions',
   'unlink_recurring_transaction',
+  'unmark_asset_received',
   'update_category',
   'update_category_group',
   'update_loan_account',
@@ -60,6 +63,8 @@ export function replaySummaryParams(kind: ReplayKind, d: ProposalData): Record<s
       return { name: text(obj(x.proposed).name) }
     case 'enable_holding_trade_import':
       return { count: list(x.connections).length }
+    case 'import_b3_statement':
+      return { count: Number(x.parsed_count ?? 0), file: text(x.filename, '') }
     case 'import_transactions':
       return {
         count: Number(x.parsed_count ?? 0),
@@ -68,6 +73,9 @@ export function replaySummaryParams(kind: ReplayKind, d: ProposalData): Record<s
       }
     case 'link_asset_recurring':
       return { asset: text(obj(x.asset).name), count: list(x.recurring).length }
+    case 'mark_asset_received':
+    case 'unmark_asset_received':
+      return { asset: text(obj(x.asset).name) }
     case 'unlink_asset_recurring':
       return { asset: text(obj(x.asset).name), bill: text(obj(x.recurring).description ?? obj(x.recurring).name) }
     case 'link_asset_transactions':
@@ -122,6 +130,7 @@ export function replayItems(kind: ReplayKind, d: ProposalData): string[] {
       return rows(x.budget_changes)
     case 'enable_holding_trade_import':
       return rows(x.connections)
+    case 'import_b3_statement':
     case 'import_transactions':
       return rows(x.sample)
     case 'link_asset_recurring':

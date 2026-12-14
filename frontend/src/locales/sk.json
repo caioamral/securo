@@ -2584,6 +2584,7 @@
     "chooseHint": "Ticker, dátum, množstvo a cena sú povinné. Záporné množstvo sa berie ako predaj.",
     "downloadTemplate": "Stiahnuť šablónu",
     "importTo": "Importovať do",
+    "onlyHeld": "Iba pozície, ktoré stále držím (bez úplne predaných)",
     "nothingToImport": "Z tohto súboru už nie je čo importovať",
     "wallet": "Peňaženka",
     "noWallet": "Bez peňaženky",
@@ -2644,7 +2645,8 @@
       "nothing_held_before_split": "pred splitom nie sú držané žiadne kusy",
       "too_large": "pozícia by bola príliš veľká na uloženie",
       "holding_moved": "pozícia bola počas importu premenovaná, presunutá do inej peňaženky alebo archivovaná",
-      "ambiguous_holding": "táto peňaženka má viac ručne vedených pozícií tohto tickera; zapíšte pokyn do tej správnej"
+      "ambiguous_holding": "táto peňaženka má viac ručne vedených pozícií tohto tickera; zapíšte pokyn do tej správnej",
+      "unsupported_movement": "pohyb, ktorý mení počet kusov a nedá sa prečítať zo súboru; zadajte ho ručne"
     },
     "splitRatio": "{{old}} → {{new}}"
   },
@@ -4655,6 +4657,9 @@
         "create_loan_account": "Create loan account",
         "enable_holding_trade_import": "Turn on trade import",
         "import_transactions": "Import transactions",
+        "import_b3_statement": "Importovať výpis B3",
+        "mark_asset_received": "Označiť ako prijaté z aktíva",
+        "unmark_asset_received": "Zrušiť označenie ako prijaté",
         "link_asset_recurring": "Link bills to an asset",
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
@@ -4736,6 +4741,9 @@
         "create_loan_account": "Loan “{{name}}”",
         "enable_holding_trade_import": "Import the trades of the holdings of {{count}} connection(s)",
         "import_transactions": "{{count}} transaction(s) from {{file}} into {{account}}",
+        "import_b3_statement": "{{count}} pokynov zo súboru {{file}}",
+        "mark_asset_received": "Počítať platby ako prijaté z {{asset}}",
+        "unmark_asset_received": "Prestať počítať platby ako prijaté z {{asset}}",
         "link_asset_recurring": "{{count}} recurring bill(s) → {{asset}}",
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",

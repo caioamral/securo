@@ -2456,6 +2456,7 @@
     "chooseHint": "टिकर, तिथि, मात्रा और मूल्य ज़रूरी हैं। ऋणात्मक मात्रा को बिक्री के रूप में पढ़ा जाता है।",
     "downloadTemplate": "टेम्पलेट डाउनलोड करें",
     "importTo": "यहाँ इंपोर्ट करें",
+    "onlyHeld": "केवल वे होल्डिंग जो अब भी मेरे पास हैं (पूरी तरह बिकी हुई छोड़ दें)",
     "nothingToImport": "इस फ़ाइल से इंपोर्ट करने के लिए कुछ नहीं बचा",
     "wallet": "वॉलेट",
     "noWallet": "कोई वॉलेट नहीं",
@@ -2516,7 +2517,8 @@
       "nothing_held_before_split": "स्प्लिट से पहले कोई इकाई नहीं है",
       "too_large": "होल्डिंग सहेजने के लिए बहुत बड़ी हो जाएगी",
       "holding_moved": "आयात के दौरान होल्डिंग का नाम बदला गया, उसे किसी अन्य वॉलेट में ले जाया गया या संग्रहीत किया गया",
-      "ambiguous_holding": "इस वॉलेट में इस टिकर की एक से अधिक मैन्युअल होल्डिंग हैं; ऑर्डर सही होल्डिंग पर दर्ज करें"
+      "ambiguous_holding": "इस वॉलेट में इस टिकर की एक से अधिक मैन्युअल होल्डिंग हैं; ऑर्डर सही होल्डिंग पर दर्ज करें",
+      "unsupported_movement": "ऐसा लेन-देन जो इकाइयाँ बदलता है और फ़ाइल से पढ़ा नहीं जा सकता; इसे हाथ से दर्ज करें"
     },
     "splitRatio": "{{old}} → {{new}}"
   },
@@ -4481,6 +4483,9 @@
         "create_loan_account": "Create loan account",
         "enable_holding_trade_import": "Turn on trade import",
         "import_transactions": "Import transactions",
+        "import_b3_statement": "B3 स्टेटमेंट आयात करें",
+        "mark_asset_received": "संपत्ति से प्राप्त के रूप में चिह्नित करें",
+        "unmark_asset_received": "प्राप्त का चिह्न हटाएँ",
         "link_asset_recurring": "Link bills to an asset",
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
@@ -4558,6 +4563,9 @@
         "create_loan_account": "Loan “{{name}}”",
         "enable_holding_trade_import": "Import the trades of the holdings of {{count}} connection(s)",
         "import_transactions": "{{count}} transaction(s) from {{file}} into {{account}}",
+        "import_b3_statement": "{{file}} से {{count}} ऑर्डर",
+        "mark_asset_received": "भुगतानों को {{asset}} से प्राप्त गिनें",
+        "unmark_asset_received": "भुगतानों को {{asset}} से प्राप्त गिनना बंद करें",
         "link_asset_recurring": "{{count}} recurring bill(s) → {{asset}}",
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",

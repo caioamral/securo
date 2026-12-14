@@ -2462,6 +2462,7 @@
     "chooseHint": "Ativo, data, quantidade e preço são obrigatórios. Quantidade negativa é lida como venda.",
     "downloadTemplate": "Baixar modelo",
     "importTo": "Importar para",
+    "onlyHeld": "Só os ativos que ainda tenho (deixa de fora o que foi vendido por inteiro)",
     "nothingToImport": "Nada para importar deste arquivo",
     "wallet": "Carteira",
     "noWallet": "Sem carteira",
@@ -2522,7 +2523,8 @@
       "nothing_held_before_split": "nenhuma unidade na carteira antes do desdobramento",
       "too_large": "deixaria o ativo grande demais para guardar",
       "holding_moved": "a posição foi renomeada, mudou de carteira ou foi arquivada enquanto a importação corria",
-      "ambiguous_holding": "esta carteira tem mais de uma posição manual deste ativo; registre a ordem na posição certa"
+      "ambiguous_holding": "esta carteira tem mais de uma posição manual deste ativo; registre a ordem na posição certa",
+      "unsupported_movement": "movimentação que muda a quantidade e não dá para ler do arquivo; lance à mão"
     },
     "splitRatio": "{{old}} → {{new}}"
   },
@@ -4470,6 +4472,9 @@
         "create_loan_account": "Criar conta de financiamento",
         "enable_holding_trade_import": "Ativar importação de negociações",
         "import_transactions": "Importar transações",
+        "import_b3_statement": "Importar extrato da B3",
+        "mark_asset_received": "Marcar como recebido de um ativo",
+        "unmark_asset_received": "Desmarcar como recebido",
         "link_asset_recurring": "Vincular recorrências a um ativo",
         "link_asset_transactions": "Vincular pagamentos a um ativo",
         "link_recurring_transaction": "Vincular transação a uma recorrência",
@@ -4547,6 +4552,9 @@
         "create_loan_account": "Financiamento “{{name}}”",
         "enable_holding_trade_import": "Importar as negociações dos ativos de {{count}} conexão(ões)",
         "import_transactions": "{{count}} transação(ões) de {{file}} em {{account}}",
+        "import_b3_statement": "{{count}} ordem(ns) de {{file}}",
+        "mark_asset_received": "Contar pagamentos como recebidos de {{asset}}",
+        "unmark_asset_received": "Deixar de contar pagamentos como recebidos de {{asset}}",
         "link_asset_recurring": "{{count}} recorrência(s) → {{asset}}",
         "link_asset_transactions": "{{count}} transação(ões) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” pagou a recorrência “{{bill}}”",

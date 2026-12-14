@@ -2303,12 +2303,13 @@ export const assets = {
   },
   previewImport: async (
     file: File,
-    options?: { column_mapping?: Record<string, string>; date_format?: string; group_id?: string | null },
+    options?: { column_mapping?: Record<string, string>; date_format?: string; group_id?: string | null; only_held?: boolean },
   ): Promise<AssetImportPreview> => {
     const formData = new FormData()
     formData.append('file', file)
     if (options?.date_format) formData.append('date_format', options.date_format)
     if (options?.group_id) formData.append('group_id', options.group_id)
+    if (options?.only_held) formData.append('only_held', 'true')
     if (options?.column_mapping && Object.keys(options.column_mapping).length > 0) {
       formData.append('column_mapping', JSON.stringify(options.column_mapping))
     }

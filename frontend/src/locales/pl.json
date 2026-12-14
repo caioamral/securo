@@ -2557,6 +2557,7 @@
     "chooseHint": "Ticker, data, ilość i cena są wymagane. Ujemna ilość oznacza sprzedaż.",
     "downloadTemplate": "Pobierz szablon",
     "importTo": "Importuj do",
+    "onlyHeld": "Tylko pozycje, które nadal posiadam (bez całkowicie sprzedanych)",
     "nothingToImport": "Nie ma czego zaimportować z tego pliku",
     "wallet": "Portfel",
     "noWallet": "Bez portfela",
@@ -2617,7 +2618,8 @@
       "nothing_held_before_split": "brak jednostek przed podziałem",
       "too_large": "pozycja byłaby zbyt duża, aby ją zapisać",
       "holding_moved": "pozycja została zmieniona, przeniesiona do innego portfela lub zarchiwizowana w trakcie importu",
-      "ambiguous_holding": "ten portfel ma więcej niż jedną ręcznie prowadzoną pozycję tego tickera; zapisz zlecenie we właściwej"
+      "ambiguous_holding": "ten portfel ma więcej niż jedną ręcznie prowadzoną pozycję tego tickera; zapisz zlecenie we właściwej",
+      "unsupported_movement": "operacja zmieniająca liczbę jednostek, której nie da się odczytać z pliku; wprowadź ją ręcznie"
     },
     "splitRatio": "{{old}} → {{new}}"
   },
@@ -4596,6 +4598,9 @@
         "create_loan_account": "Create loan account",
         "enable_holding_trade_import": "Turn on trade import",
         "import_transactions": "Import transactions",
+        "import_b3_statement": "Importuj zestawienie B3",
+        "mark_asset_received": "Oznacz jako otrzymane z aktywa",
+        "unmark_asset_received": "Usuń oznaczenie jako otrzymane",
         "link_asset_recurring": "Link bills to an asset",
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
@@ -4676,6 +4681,9 @@
         "create_loan_account": "Loan “{{name}}”",
         "enable_holding_trade_import": "Import the trades of the holdings of {{count}} connection(s)",
         "import_transactions": "{{count}} transaction(s) from {{file}} into {{account}}",
+        "import_b3_statement": "{{count}} zleceń z {{file}}",
+        "mark_asset_received": "Licz płatności jako otrzymane z {{asset}}",
+        "unmark_asset_received": "Przestań liczyć płatności jako otrzymane z {{asset}}",
         "link_asset_recurring": "{{count}} recurring bill(s) → {{asset}}",
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",

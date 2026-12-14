@@ -29,7 +29,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import desc, func, select
+from sqlalchemy import and_, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
@@ -569,7 +569,12 @@ async def _existing_holdings(
         select(Asset)
         .where(
             Asset.workspace_id == workspace_id,
-            Asset.valuation_method == 'market_price',
+            # A holding the bank reports, with no price feed of its own (a
+            # broker connection's stock), takes the rows too (ADR 0167).
+            or_(
+                Asset.valuation_method == 'market_price',
+                and_(Asset.valuation_method == 'manual', Asset.connection_id.is_not(None)),
+            ),
             Asset.group_id == group_id,
             Asset.ticker.in_(sorted({t.upper() for t in tickers})),
             Asset.is_archived.is_(False),
