@@ -1,6 +1,6 @@
 # 0150. Fixed-rate and long fixed income is held to its date
 
-- Status: Accepted
+- Status: Superseded by [0152](0152-any-fixed-income-with-a-date-is-held-to-it.md)
 - Date: 2026-12-14
 - Builds on: [0132](0132-what-a-holding-is-derived-and-overridden.md), [0134](0134-commitments-against-the-liquid-reserve.md)
 

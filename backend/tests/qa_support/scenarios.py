@@ -140,9 +140,8 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         committed_amount=Decimal("50000.00"), purchase_date=date(2026, 1, 1), position=2,
     )
     session.add_all([consortium, open_plan, paid_plan])
-    # Fixed income and when it can be sold (ADR 0150): a Treasury bond with a date is
-    # held to it, a fixed-rate one or an inflation one years away included; a
-    # post-fixed CDB under a year away (daily liquidity) stays liquid.
+    # Fixed income and when it can be sold (ADR 0152): any one with a date still
+    # ahead is held to it, a post-fixed CDB a few months away included.
     for position, (name, matures) in enumerate((
         ("Tesouro Prefixado 2026 (LTN)", date(2026, 7, 1)),
         ("Tesouro IPCA+ 2029 (NTNB Princ)", date(2029, 5, 15)),

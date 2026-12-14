@@ -129,12 +129,14 @@ def test_an_indexer_alone_sets_the_fixed_income_class():
     assert (found.asset_class, found.source, found.indexer_pct) == ("rf_pos", "manual", Decimal("105"))
 
 
-def test_a_short_post_fixed_cdb_stays_liquid_and_a_long_one_is_held_to_its_date():
+def test_a_fixed_income_with_a_date_is_held_to_it_however_near_it_is():
     cdb = classify(_asset("CDB X", indexer="cdi", maturity_date=date(2029, 5, 15)), TODAY)
     assert cdb.liquidity == "until_maturity"
-    # Daily liquidity (e.g. the Mercado Pago CDB at 120% of the CDI): redeemable any day.
+    # The Mercado Pago CDB at 120% of the CDI, a month from its date (ADR 0152).
     short = classify(_asset("CDB X", indexer="cdi", maturity_date=date(2027, 1, 18)), TODAY)
-    assert short.liquidity == "liquid"
+    assert short.liquidity == "until_maturity"
+    # No date, or a date already past: nothing to hold it to.
+    assert classify(_asset("CDB X", indexer="cdi"), TODAY).liquidity == "liquid"
 
 
 def test_a_debenture_is_held_to_its_date_however_near_it_is():

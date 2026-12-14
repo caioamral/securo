@@ -165,3 +165,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0149](0149-a-property-being-paid-off-shows-its-contract-beside-net-worth.md) | A property being paid off shows its contract beside net worth, and is a property once paid |
 | [0150](0150-fixed-rate-and-long-fixed-income-is-held-to-its-date.md) | Fixed-rate and long fixed income is held to its date |
 | [0151](0151-a-provider-reserve-is-an-asset.md) | A provider reserve is an asset, kept by the sync |
+| [0152](0152-any-fixed-income-with-a-date-is-held-to-it.md) | Any fixed income with a date is held to it |
