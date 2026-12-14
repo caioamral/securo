@@ -66,7 +66,7 @@ FILE = _file(
     _row("Credito", "01/06/2024", "Transferência - Liquidação", "PETR4 - PETROBRAS", 40, 38),
     _row("Credito", "02/06/2024", "Transferência - Liquidação", "VALE3 - VALE S.A.", 10, 70),
     _row("Debito", "03/07/2024", "Transferência - Liquidação", "VALE3 - VALE S.A.", 10, 72),
-    _row("Credito", "04/07/2025", "Direito de Subscrição", "OIBR1 - OI S.A", 2),
+    _row("Debito", "04/07/2025", "Direitos de Subscrição - Exercido", "OIBR1 - OI S.A", 2),
 )
 
 

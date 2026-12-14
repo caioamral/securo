@@ -106,9 +106,19 @@ def test_a_renamed_code_lands_on_the_one_in_use_today():
     assert errors == [] and {o.ticker for o in orders} == {'BHIA3'}
 
 
-def test_what_changes_units_and_cannot_be_read_is_reported_by_its_row():
+def test_subscription_rights_that_were_not_exercised_move_no_units():
     content = _xlsx(
         _row('Credito', '05/07/2025', 'Direito de Subscrição', 'OIBR1 - OI S.A', 2),
+        _row('Debito', '20/07/2025', 'Direitos de Subscrição - Não Exercido', 'OIBR1 - OI S.A', 2),
+        _row('Credito', '03/12/2025', 'Cessão de Direitos', 'VULC1 - VULCABRAS S.A.', 7),
+        _row('Debito', '21/03/2022', 'Transferência - Liquidação', 'OIBR1 - OI S.A', 2, 0.65),
+    )
+    assert b3_statement.parse_b3_movements(content)[:2] == ([], [])
+
+
+def test_an_exercised_right_changes_units_and_is_reported_by_its_row():
+    content = _xlsx(
+        _row('Debito', '20/07/2025', 'Direitos de Subscrição - Exercido', 'OIBR1 - OI S.A', 2),
     )
     orders, errors, _ = b3_statement.parse_b3_movements(content)
     assert orders == []

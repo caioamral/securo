@@ -12,8 +12,8 @@ fraction the statement credits, and accepted only when one usual ratio fits.
 Splits and reverse splits are not written as split orders (a holding a bank
 syncs refuses them): the trades before them are restated in today's units,
 which gives the same position and the same average price. A movement that
-changes units and cannot be read safely (a subscription right, an assignment of
-rights, a ratio that fits no usual one) is reported by its row instead of
+changes units and cannot be read safely (an exercised subscription right, a
+ratio that fits no usual one) is reported by its row instead of
 guessed.
 
 No spreadsheet library: an .xlsx is a zip of XML, and this one sheet is plain.
@@ -37,10 +37,13 @@ _HEADERS = ['Entrada/Saída', 'Data', 'Movimentação', 'Produto', 'Instituiçã
 _TICKER = re.compile(r'^([A-Z]{4}\d{1,2})\s*-\s*')
 
 #: Movements that change units and cannot be read safely from the file alone.
-_UNSUPPORTED = {
-    'direito de subscricao', 'direitos de subscricao - nao exercido',
-    'direitos de subscricao - exercido', 'cessao de direitos', 'cessao de direitos - solicitada',
-}
+_UNSUPPORTED: set[str] = set()
+
+#: A subscription right (OIBR1, VULC1: four letters and a 1 or 2) is an
+#: instrument of its own, not a holding: granted, left to expire, assigned or
+#: sold, it moves no units of the share. Only an exercised right would, and that
+#: one is reported.
+_RIGHT = re.compile(r'^[A-Z]{4}[12]$')
 
 
 #: Codes the exchange renamed or converted one for one, to the one in use today,
@@ -159,6 +162,10 @@ def parse_b3_movements(content: bytes, only_held: bool = False) -> tuple[list[As
         price = _number(raw_price)
         name = (product or '').split('-', 1)[1].strip() if '-' in (product or '') else None
 
+        if _RIGHT.match(ticker):
+            if kind_word == 'direitos de subscricao - exercido':
+                errors.append(AssetImportRowError(row=index, reason='unsupported_movement', ticker=ticker, detail=(movement or '').strip()))
+            continue
         if kind_word in _UNSUPPORTED:
             errors.append(AssetImportRowError(row=index, reason='unsupported_movement', ticker=ticker, detail=(movement or '').strip()))
             continue
