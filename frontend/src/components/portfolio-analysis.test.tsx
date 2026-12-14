@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'
 import type { PortfolioAllocation, PortfolioMonthlyReturns } from '@/types'
@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({
   assets: {
     analysisAllocation: vi.fn(),
     analysisMonthlyReturns: vi.fn(),
+    list: vi.fn(),
     analysisCommitments: vi.fn(),
     analysisIlliquidReturns: vi.fn().mockResolvedValue({ currency: 'BRL', cdi_available: false, ipca_available: false, items: [] }),
     analysisTargets: vi.fn(),
@@ -44,7 +45,6 @@ const allocation: PortfolioAllocation = {
   unclassified_count: 1,
 }
 
-const MONTHLY_TITLE = 'Return month by month'
 
 const noTargets = { currency: 'BRL', total: '0.00', tolerance_pp: 5, targets: [], rows: [], out_of_plan_count: 0 }
 
@@ -80,6 +80,13 @@ const monthly = (months: number): PortfolioMonthlyReturns => ({
 })
 
 describe('PortfolioAnalysis', () => {
+  beforeEach(() => {
+    api.assets.list.mockResolvedValue([
+      { id: 'a1', name: 'Fund A', valuation_method: 'manual', classification: { asset_class: 'funds' } },
+      { id: 'h1', name: 'House', valuation_method: 'manual', classification: { asset_class: 'real_estate' } },
+    ])
+  })
+
   it('shows the allocation of the portfolio and of all wealth', async () => {
     api.assets.analysisAllocation.mockResolvedValue(allocation)
     api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
@@ -144,9 +151,31 @@ describe('PortfolioAnalysis', () => {
     expect(within(rows[2]).getByText(/R\$\s?22\.25/)).toBeInTheDocument()
     expect(screen.getByText(/counts the payouts as gain/)).toBeInTheDocument()
 
-    const ranges = screen.getByRole('tablist', { name: MONTHLY_TITLE })
-    fireEvent.click(within(ranges).getByRole('tab', { name: '24 months' }))
-    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(24)
+    const ranges = screen.getByRole('tablist', { name: 'Period' })
+    fireEvent.click(within(ranges).getByRole('tab', { name: '24M' }))
+    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(24, { assetIds: [], method: 'twr' })
+    fireEvent.click(within(ranges).getByRole('tab', { name: '3Y' }))
+    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(36, { assetIds: [], method: 'twr' })
+  })
+
+  it('reads only the holdings picked and the money-weighted return', async () => {
+    api.assets.analysisAllocation.mockResolvedValue(allocation)
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
+    renderWithProviders(<PortfolioAnalysis />)
+
+    await screen.findByRole('table')
+    fireEvent.click(screen.getByRole('tab', { name: 'Money-weighted' }))
+    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(12, { assetIds: [], method: 'mwr' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'All holdings' }))
+    // A property is not part of the return, so it cannot be picked.
+    expect(screen.queryByLabelText('House')).not.toBeInTheDocument()
+    fireEvent.click(await screen.findByLabelText('Fund A'))
+    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(12, { assetIds: ['a1'], method: 'mwr' })
+    expect(screen.getByRole('button', { name: '1 of 1 holdings' })).toBeInTheDocument()
   })
 
   it('compares the same months with the IPCA', async () => {

@@ -67,12 +67,20 @@ async def test_allocation_has_the_exposure_view(session, test_user, test_workspa
     assert float(result["exposure"]["total"]) == float(result["wealth"]["total"]) + 4000.0
 
 
-async def test_monthly_returns_takes_12_or_24(session, test_user, test_workspace):
+async def test_monthly_returns_takes_the_periods_holdings_and_method(session, test_user, test_workspace):
     handler = REGISTRY["get_portfolio_monthly_returns"].handler
     result = await handler(session=session, ctx=_ctx(test_user, test_workspace), months=24)
     assert result["months"] == 24 and result["items"] == []
-    refused = await handler(session=session, ctx=_ctx(test_user, test_workspace), months=3)
-    assert "12 or 24" in refused["error"]
+    refused = await handler(session=session, ctx=_ctx(test_user, test_workspace), months=7)
+    assert "months must be one of" in refused["error"]
+    short = await handler(session=session, ctx=_ctx(test_user, test_workspace), months=3, method="mwr")
+    assert short["months"] == 3
+    bad = await handler(session=session, ctx=_ctx(test_user, test_workspace), method="xirr")
+    assert "twr or mwr" in bad["error"]
+    stranger = await handler(
+        session=session, ctx=_ctx(test_user, test_workspace), asset_ids=["00000000-0000-0000-0000-000000000001"]
+    )
+    assert stranger["items"] == []
 
 
 async def test_commitments_lists_only_months_with_a_payment(session, test_user, test_workspace):

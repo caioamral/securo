@@ -70,7 +70,7 @@ async def get_portfolio_allocation(*, session: AsyncSession, ctx: CallContext) -
 @tool(
     name="get_portfolio_monthly_returns",
     description=(
-        "The Assets > Analysis tab: the portfolio's time-weighted return in each of the last 12 or 24 "
+        "The Assets > Analysis tab: the portfolio's time-weighted return in each of the last 3, 6, 12, 24, 36 or 60 "
         "calendar months (the current one up to today, `partial`), next to the CDI's and the difference in "
         "percentage points, over the financial holdings only (no property, vehicle or thing being paid "
         "off, and no holding valued at what was paid into it, such as a fund paid in by capital calls: "
@@ -90,21 +90,48 @@ async def get_portfolio_allocation(*, session: AsyncSession, ctx: CallContext) -
     ),
     parameters={
         "type": "object",
-        "properties": {"months": {"type": "integer", "enum": list(portfolio_analysis_service.MONTH_RANGES), "default": 12}},
+        "properties": {
+            "months": {"type": "integer", "enum": list(portfolio_analysis_service.MONTH_RANGES), "default": 12},
+            "asset_ids": {
+                "type": "array",
+                "items": {"type": "string", "format": "uuid"},
+                "maxItems": 50,
+                "description": "Read only these holdings (ids from list_assets); omit for the whole portfolio.",
+            },
+            "method": {
+                "type": "string",
+                "enum": ["twr", "mwr"],
+                "default": "twr",
+                "description": "twr: time-weighted (money put in or taken out is not gain); mwr: money-weighted.",
+            },
+        },
         "additionalProperties": False,
     },
     tags=["read", "assets"],
 )
 async def get_portfolio_monthly_returns(
-    *, session: AsyncSession, ctx: CallContext, months: int = 12
+    *,
+    session: AsyncSession,
+    ctx: CallContext,
+    months: int = 12,
+    asset_ids: list[str] | None = None,
+    method: str = "twr",
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
     if int(months) not in portfolio_analysis_service.MONTH_RANGES:
-        return {"error": "months must be 12 or 24"}
+        return {"error": f"months must be one of {portfolio_analysis_service.MONTH_RANGES}"}
+    if method not in ("twr", "mwr"):
+        return {"error": "method must be twr or mwr"}
+    ids: list[uuid.UUID] = []
+    for raw in asset_ids or []:
+        try:
+            ids.append(uuid.UUID(str(raw)))
+        except ValueError:
+            return {"error": f"not an asset id: {raw}"}
     workspace = await session.get(Workspace, ws_id)
     currency = workspace.default_currency if workspace else "BRL"
     result = await portfolio_analysis_service.build_monthly_returns(
-        session, ws_id, ctx.user_id, currency, int(months)
+        session, ws_id, ctx.user_id, currency, int(months), asset_ids=ids or None, method=method  # type: ignore[arg-type]
     )
     return jsonable_encoder(result)
 

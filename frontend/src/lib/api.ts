@@ -2137,8 +2137,14 @@ export const assets = {
     const { data } = await api.get<PortfolioAllocation>('/assets/analysis/allocation')
     return data
   },
-  analysisMonthlyReturns: async (months: 12 | 24): Promise<PortfolioMonthlyReturns> => {
-    const { data } = await api.get<PortfolioMonthlyReturns>('/assets/analysis/monthly-returns', { params: { months } })
+  analysisMonthlyReturns: async (
+    months: number,
+    options: { assetIds?: string[]; method?: 'twr' | 'mwr' } = {},
+  ): Promise<PortfolioMonthlyReturns> => {
+    const { data } = await api.get<PortfolioMonthlyReturns>('/assets/analysis/monthly-returns', {
+      params: { months, method: options.method ?? 'twr', asset_ids: options.assetIds?.length ? options.assetIds : undefined },
+      paramsSerializer: { indexes: null },
+    })
     return data
   },
   analysisTargets: async (): Promise<AllocationTargets> => {

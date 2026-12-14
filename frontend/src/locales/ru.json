@@ -3098,7 +3098,18 @@
         "default": "not identified"
       },
       "rate": "{{pct}}% of {{indexer}}",
-      "fixedRate": "{{pct}}% a year"
+      "fixedRate": "{{pct}}% a year",
+      "periodLabel": "Период",
+      "periodMonths": "{{count}} мес.",
+      "periodYears": "{{count}} л.",
+      "methodLabel": "Метод",
+      "methodTwr": "Взвешенная по времени",
+      "methodMwr": "Взвешенная по деньгам",
+      "holdingsLabel": "Активы",
+      "holdingsAll": "Все активы",
+      "holdingsSome": "{{count}} из {{total}} активов",
+      "holdingsClear": "Сбросить",
+      "holdingsNone": "Пока нет активов для выбора."
     },
     "incomes": {
       "title": "Выплаты",

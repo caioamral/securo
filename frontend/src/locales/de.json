@@ -3056,7 +3056,18 @@
         "default": "not identified"
       },
       "rate": "{{pct}}% of {{indexer}}",
-      "fixedRate": "{{pct}}% a year"
+      "fixedRate": "{{pct}}% a year",
+      "periodLabel": "Zeitraum",
+      "periodMonths": "{{count}} M",
+      "periodYears": "{{count}} J",
+      "methodLabel": "Methode",
+      "methodTwr": "Zeitgewichtet",
+      "methodMwr": "Geldgewichtet",
+      "holdingsLabel": "Anlagen",
+      "holdingsAll": "Alle Anlagen",
+      "holdingsSome": "{{count}} von {{total}} Anlagen",
+      "holdingsClear": "Zurücksetzen",
+      "holdingsNone": "Noch keine Anlagen zur Auswahl."
     },
     "incomes": {
       "title": "Ausschüttungen",
