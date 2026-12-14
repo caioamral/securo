@@ -4220,6 +4220,8 @@ export interface PortfolioAllocation {
   exposure?: AllocationView | null
   /** What those contracts still owe (the Debts balance). */
   contracts_owed?: string
+  /** Reserves (cofrinhos) the person marked as theirs, counted as liquid rf_pos (ADR 0146). */
+  reserved_counted?: string
   cash: string
   unpriced: { asset_id: string; name: string; currency: string }[]
   unclassified_count: number
