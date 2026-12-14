@@ -3466,6 +3466,13 @@ export const agents = {
       await api.delete(`/agents/memory/${id}`)
     },
   },
+  proposals: {
+    /** Runs a proposal tool again with apply=true, as an external MCP client does. */
+    apply: async (tool: string, args: Record<string, unknown>): Promise<Record<string, unknown>> => {
+      const { data } = await api.post('/agents/proposals/apply', { tool, arguments: args })
+      return data.data as Record<string, unknown>
+    },
+  },
   routines: {
     list: async (agentId?: string): Promise<AgentRoutine[]> => {
       const { data } = await api.get('/agents/routines', { params: agentId ? { agent_id: agentId } : {} })

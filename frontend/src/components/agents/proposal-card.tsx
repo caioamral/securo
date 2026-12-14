@@ -31,10 +31,13 @@ import type { RoutineSchedule } from '@/lib/api'
 import type { BudgetDirection } from '@/types'
 import { describeSchedule } from '@/lib/routine-schedule'
 import { ProposalChanges } from './proposal-changes'
+import { isReplayKind, replayFailure, replayItems, replaySummaryParams, replayTool } from '@/lib/proposal-replay'
 
 interface Props {
   toolCallId: string
   data: ProposalData
+  /** What the assistant sent the tool; the kinds applied by running the tool again send it back. */
+  toolArgs?: unknown
   /** The raw payload behind a disclosure, for who builds agents; hidden
    *  where the chat is for people only (a managed instance). */
   showRaw?: boolean
@@ -67,7 +70,7 @@ class StaleArchiveProposalError extends Error {
   }
 }
 
-export function ProposalCard({ toolCallId, data, showRaw = true }: Props) {
+export function ProposalCard({ toolCallId, data, toolArgs, showRaw = true }: Props) {
   const { t } = useTranslation()
   const dateLocale = useDateLocale()
   const displayLocale = useDisplayLocale()
@@ -78,7 +81,7 @@ export function ProposalCard({ toolCallId, data, showRaw = true }: Props) {
   const [showJson, setShowJson] = useState(false)
 
   const apply = useMutation({
-    mutationFn: () => applyProposal(data),
+    mutationFn: () => applyProposal(data, toolArgs),
     onSuccess: (ref) => {
       setStaleMessage(null)
       persistApplied(toolCallId, typeof ref === 'string' ? ref : undefined)
@@ -102,6 +105,14 @@ export function ProposalCard({ toolCallId, data, showRaw = true }: Props) {
         'asset-values',
         'asset-trend',
         'agent-routines',
+        'forecast',
+        'month-close',
+        'card-bills',
+        'reconciliation',
+        'allocation-targets',
+        'portfolio-analysis',
+        'import-logs',
+        'category-suggestions',
       ].forEach((key) => qc.invalidateQueries({ queryKey: [key] }))
     },
     onError: (err: unknown) => {
@@ -199,6 +210,7 @@ export function ProposalCard({ toolCallId, data, showRaw = true }: Props) {
             <div className="mt-1 text-xs text-rose-700 dark:text-rose-300">{staleMessage}</div>
           )}
           <SplitPreview proposed={data.proposed} />
+          <ReplayItems kind={kind} data={data} />
           <ProposalChanges data={data} />
         </div>
         <div className="shrink-0 flex items-center gap-1.5">
@@ -387,6 +399,7 @@ function renderSummary(
 ): string {
   const p = (d.proposed || {}) as Record<string, unknown>
   const tgt = (d.target || {}) as Record<string, unknown>
+  if (isReplayKind(kind)) return t(`agents.proposal.replay.${kind}`, replaySummaryParams(kind, d))
   switch (kind) {
     case 'categorize':
       return t('agents.proposal.summary.categorize', {
@@ -697,6 +710,27 @@ function safeStringify(o: unknown): string {
   }
 }
 
+const REPLAY_ROWS_SHOWN = 6
+
+function ReplayItems({ kind, data }: { kind: ProposalKind; data: ProposalData }) {
+  const { t } = useTranslation()
+  if (!isReplayKind(kind)) return null
+  const rows = replayItems(kind, data)
+  if (rows.length === 0) return null
+  return (
+    <ul className="mt-1.5 space-y-0.5 text-[12px] border rounded px-2 py-1.5 bg-background/40">
+      {rows.slice(0, REPLAY_ROWS_SHOWN).map((row, i) => (
+        <li key={i} className="truncate">{row}</li>
+      ))}
+      {rows.length > REPLAY_ROWS_SHOWN && (
+        <li className="text-muted-foreground">
+          {t('agents.proposal.replayMore', { count: rows.length - REPLAY_ROWS_SHOWN })}
+        </li>
+      )}
+    </ul>
+  )
+}
+
 function SplitPreview({ proposed }: { proposed?: Record<string, unknown> }) {
   const p = proposed || {}
   const splits = p.splits as { share_type?: string; items?: Array<Record<string, unknown>> } | undefined
@@ -733,8 +767,16 @@ function rejectNameCollision(data: ProposalData): void {
 // Returns a string ref (id of the new entity) when available — used as a
 // breadcrumb in the localStorage record so a future "view created entity"
 // affordance can deep-link to it.
-async function applyProposal(data: ProposalData): Promise<string | void> {
+async function applyProposal(data: ProposalData, toolArgs?: unknown): Promise<string | void> {
   const p = (data.proposed || {}) as Record<string, unknown>
+  if (isReplayKind(data.kind)) {
+    // The tool runs again with apply=true, as an external MCP client would.
+    const args = typeof toolArgs === 'string' ? JSON.parse(toolArgs) : toolArgs
+    const result = await agents.proposals.apply(replayTool(data.kind), (args ?? {}) as Record<string, unknown>)
+    const failure = replayFailure(result)
+    if (failure) throw new Error(translateApiMessage(failure))
+    return
+  }
   switch (data.kind) {
     case 'categorize': {
       const ids = (data.affected || []).map((a) => a.id)

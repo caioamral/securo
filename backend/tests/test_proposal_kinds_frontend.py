@@ -20,32 +20,11 @@ KINDS_FILE = (
 )
 
 
-# Kinds with no card in the in-app chat yet: they are applied through an
-# external MCP client with `apply=true` (AGENTS.md, budgets and planning).
+# Kinds with no card in the in-app chat yet. Empty since the last 21 got theirs
+# (ADR 0161): they apply by running the tool again, see
+# `app/agents/api/proposals.py`.
 # Never add a new kind here: draw its card instead. Removing one is welcome.
-NO_CARD_YET = frozenset({
-    "accept_category_suggestions",
-    "classify_assets",
-    "clear_loan_payment_splits",
-    "close_month",
-    "create_loan_account",
-    "enable_holding_trade_import",
-    "import_transactions",
-    "link_asset_recurring",
-    "link_asset_transactions",
-    "link_recurring_transaction",
-    "move_to_next_bill",
-    "set_allocation_targets",
-    "set_holding_cost",
-    "split_loan_payments",
-    "unlink_asset_recurring",
-    "unlink_asset_transactions",
-    "unlink_recurring_transaction",
-    "update_category",
-    "update_category_group",
-    "update_loan_account",
-    "update_reconciliation_rule",
-})
+NO_CARD_YET: frozenset[str] = frozenset()
 
 
 def _backend_kinds() -> dict[str, set[str]]:

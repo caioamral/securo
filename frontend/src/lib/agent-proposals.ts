@@ -37,6 +37,28 @@ export const PROPOSAL_KINDS = [
   'update_routine',
   'delete_routine',
   'run_routine',
+  // Applied by running the tool again (lib/proposal-replay.ts).
+  'accept_category_suggestions',
+  'classify_assets',
+  'clear_loan_payment_splits',
+  'close_month',
+  'create_loan_account',
+  'enable_holding_trade_import',
+  'import_transactions',
+  'link_asset_recurring',
+  'link_asset_transactions',
+  'link_recurring_transaction',
+  'move_to_next_bill',
+  'set_allocation_targets',
+  'set_holding_cost',
+  'split_loan_payments',
+  'unlink_asset_recurring',
+  'unlink_asset_transactions',
+  'unlink_recurring_transaction',
+  'update_category',
+  'update_category_group',
+  'update_loan_account',
+  'update_reconciliation_rule',
 ] as const
 
 export type ProposalKind = (typeof PROPOSAL_KINDS)[number]
@@ -98,6 +120,8 @@ export interface ProposalData {
   transactions_to_reassign?: number
   documents_deleted?: PayeeTaxId[]
   error?: string
+  /** Everything else a preview carries is read by lib/proposal-replay.ts. */
+  [key: string]: unknown
 }
 
 /** Heuristic: a tool result is a proposal if its data has a known kind. */
