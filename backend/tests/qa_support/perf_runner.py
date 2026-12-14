@@ -33,7 +33,7 @@ from app.core import view_cache
 from app.core.config import get_settings
 from app.models.transaction import Transaction
 from app.services.credit_card_service import apply_effective_date
-from tests.conftest import TestSessionLocal, engine
+from tests.conftest import engine
 from tests.qa_support import scenarios
 from tests.qa_support.runner import MONTH, READS
 
