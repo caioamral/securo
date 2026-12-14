@@ -3057,7 +3057,8 @@
       },
       "holdingsToggle": "Ver o que há em {{name}}",
       "holdingsHide": "Ocultar o que há em {{name}}",
-      "contractOwed": "ainda devido no contrato",
+      "paidAndOwed": "{{paid}} pago · {{owed}} a pagar",
+      "owedOnly": "{{owed}} a pagar no contrato",
       "source": {
         "manual": "definido por você",
         "provider": "do banco",

@@ -3091,7 +3091,8 @@
       },
       "holdingsToggle": "Show what is in {{name}}",
       "holdingsHide": "Hide what is in {{name}}",
-      "contractOwed": "still owed on contract",
+      "paidAndOwed": "{{paid}} paid · {{owed}} still owed",
+      "owedOnly": "{{owed}} still owed on contract",
       "source": {
         "manual": "set by you",
         "provider": "from the bank",
