@@ -224,3 +224,14 @@ def test_a_window_that_is_not_a_whole_number_of_hours_stops_the_start(tmp_path, 
     )
     assert result.returncode == 1
     assert "whole number of hours" in result.stderr
+
+
+def test_the_first_worker_window_waits_for_the_api_to_start():
+    """The worker and the API loading together is the memory peak that ran a
+    512 MiB host out of memory after a deploy (ADR 0168): the first window waits
+    SINGLE_WORKER_START_DELAY_SECONDS (300 by default), later ones do not."""
+    code = _code(ENTRYPOINT)
+    loop = code[code.index("windowed_worker() {"):code.index("echo \"securo-single: applying migrations")]
+    assert "SINGLE_WORKER_START_DELAY_SECONDS:-300" in loop
+    assert loop.index('sleep "$delay"') < loop.index("while true; do")
+    assert loop.index('sleep "$delay"') < loop.index("start_worker")
