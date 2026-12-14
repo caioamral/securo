@@ -7,6 +7,12 @@ screens use (`category_service.update_category`,
 edits: a category used in a split cannot be ignored or hidden, a switch of
 `separate_directions` carries the budgets over, only system rows can be hidden.
 
+`propose_merge_categories` and `propose_delete_category` remove categories
+through `category_service.delete_category`, the call behind the screen's delete
+dialog: a merge moves the transactions, split lines, budgets, recurring bills
+and rules to the surviving category first, a plain delete only goes through
+when nothing points at the category.
+
 Like every `propose_*` tool they only preview, unless an external client
 confirms with `apply=true` (see `proposals.py`).
 """
@@ -22,9 +28,10 @@ from app.models.category import Category
 from app.schemas.category import SPENDING_TYPE_HELP, SPENDING_TYPES, CategoryUpdate
 from app.schemas.category_group import CategoryGroupUpdate
 from app.services import category_group_service, category_service
+from app.services.category_service import CategoryUsage
 from mcp_server.auth import CallContext
 from mcp_server.registry import tool
-from mcp_server.tools._helpers import like_literal, parse_uuid, resolve_workspace_id
+from mcp_server.tools._helpers import like_literal, parse_uuid, parse_uuid_list, resolve_workspace_id
 from mcp_server.tools.proposals import _APPLY_FIELD, _PROPOSAL_PREFACE, _can_apply
 
 
@@ -254,4 +261,169 @@ async def propose_update_category_group(
         if updated is None:
             return {**preview, "error": "category group not found"}
         return {**preview, "applied": True, "id": str(updated.id)}
+    return preview
+
+
+def _usage_view(usage: CategoryUsage) -> dict[str, Any]:
+    return {
+        "transactions": usage.transactions,
+        "budgets": usage.budgets,
+        "recurring_transactions": usage.recurring_transactions,
+        "rules": [{"id": str(r.id), "name": r.name} for r in usage.rules],
+    }
+
+
+@tool(
+    name="propose_merge_categories",
+    description=_PROPOSAL_PREFACE
+    + (
+        "Preview merging duplicate categories into one. Every source's "
+        "transactions, split lines, budgets, recurring bills and rules move "
+        "to the target and the sources are deleted, so nothing is lost; a "
+        "month where source and target both have a budget keeps the sum. "
+        "Use it for a duplicate, never for a rename (that is "
+        "propose_update_category). The preview lists what each source holds "
+        "and `warnings` when a source and the target disagree on "
+        "`treat_as_transfer` or `is_ignored`: moving rows across that line "
+        "changes what counts as income or expense in reports. Rows split "
+        "across categories cannot move into an ignored or hidden target. "
+        "Merges apply one source at a time; if one is refused the earlier "
+        "ones stay merged and `merged_ids` says which."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "source_ids": {
+                "type": "array",
+                "items": {"type": "string", "format": "uuid"},
+                "minItems": 1,
+                "maxItems": 20,
+            },
+            "target_id": {"type": "string", "format": "uuid"},
+            "apply": _APPLY_FIELD,
+        },
+        "required": ["source_ids", "target_id"],
+        "additionalProperties": False,
+    },
+    is_proposal=True,
+    tags=["propose", "categories"],
+)
+async def propose_merge_categories(
+    *,
+    session: AsyncSession,
+    ctx: CallContext,
+    source_ids: list[str],
+    target_id: str,
+    apply: bool = False,
+) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    tid = parse_uuid(target_id)
+    target = await category_service.get_category(session, tid, ws_id) if tid else None
+    if target is None:
+        return {"kind": "merge_categories", "error": "target category not found"}
+    parsed = list(dict.fromkeys(parse_uuid_list(source_ids) or []))
+    if not parsed:
+        return {"kind": "merge_categories", "error": "source_ids is required"}
+    if tid in parsed:
+        return {"kind": "merge_categories", "error": "target category cannot also be a source"}
+
+    sources: list[dict[str, Any]] = []
+    warnings: list[str] = []
+    for sid in parsed:
+        source = await category_service.get_category(session, sid, ws_id)
+        if source is None:
+            return {"kind": "merge_categories", "error": f"source category {sid} not found"}
+        usage = await category_service.get_category_usage(session, ws_id, sid)
+        sources.append({**_category_view(source), "usage": _usage_view(usage)})
+        if bool(source.treat_as_transfer) != bool(target.treat_as_transfer):
+            warnings.append(
+                f"{source.name!r} and {target.name!r} differ on treat_as_transfer: "
+                "the moved rows change from counted to not counted as income/expense, or back"
+            )
+        if bool(source.is_ignored) != bool(target.is_ignored):
+            warnings.append(
+                f"{source.name!r} and {target.name!r} differ on is_ignored: "
+                "the moved rows enter or leave reports and balances"
+            )
+
+    preview: dict[str, Any] = {
+        "kind": "merge_categories",
+        "target": {
+            **_category_view(target),
+            "usage": _usage_view(await category_service.get_category_usage(session, ws_id, target.id)),
+        },
+        "sources": sources,
+        "warnings": warnings,
+        "apply_endpoint": "DELETE /api/categories/{source_id}?transfer_to_category_id=<target_id>",
+    }
+    if not _can_apply(ctx, apply):
+        return preview
+
+    merged: list[str] = []
+    for sid in parsed:
+        try:
+            done = await category_service.delete_category(
+                session, sid, ws_id, transfer_to_id=target.id
+            )
+        except ValueError as exc:
+            await session.rollback()
+            return {**preview, "applied": False, "merged_ids": merged, "error": str(exc)}
+        if not done:
+            return {**preview, "applied": False, "merged_ids": merged, "error": f"source category {sid} not found"}
+        merged.append(str(sid))
+    return {**preview, "applied": True, "merged_ids": merged}
+
+
+@tool(
+    name="propose_delete_category",
+    description=_PROPOSAL_PREFACE
+    + (
+        "Preview deleting a category nothing points at: no transaction, split "
+        "line, budget, recurring bill or rule. A category still in use is "
+        "refused with what holds it; merge it into another with "
+        "propose_merge_categories instead."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "category_id": {"type": "string", "format": "uuid"},
+            "apply": _APPLY_FIELD,
+        },
+        "required": ["category_id"],
+        "additionalProperties": False,
+    },
+    is_proposal=True,
+    tags=["propose", "categories"],
+)
+async def propose_delete_category(
+    *,
+    session: AsyncSession,
+    ctx: CallContext,
+    category_id: str,
+    apply: bool = False,
+) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    cid = parse_uuid(category_id)
+    category = await category_service.get_category(session, cid, ws_id) if cid else None
+    if category is None:
+        return {"kind": "delete_category", "error": "category not found"}
+    usage = await category_service.get_category_usage(session, ws_id, category.id)
+    preview: dict[str, Any] = {
+        "kind": "delete_category",
+        "target": _category_view(category),
+        "usage": _usage_view(usage),
+        "apply_endpoint": f"DELETE /api/categories/{category.id}",
+    }
+    if not usage.is_empty:
+        return {
+            **preview,
+            "error": "category is still in use; merge it into another with propose_merge_categories",
+        }
+    if _can_apply(ctx, apply):
+        try:
+            await category_service.delete_category(session, category.id, ws_id)
+        except ValueError as exc:
+            await session.rollback()
+            return {**preview, "applied": False, "error": str(exc)}
+        return {**preview, "applied": True}
     return preview
