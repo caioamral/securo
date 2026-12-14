@@ -72,10 +72,10 @@ def test_a_wrong_page_or_filter_is_said_so_the_model_can_fix_it(page, filters, s
 
 
 def test_the_result_says_whether_to_open_it_now():
-    asked = app_map.call({"page": "assets", "filters": {"tab": "performance"}, "open": True, "label": "Performance vs CDI"})
+    asked = app_map.call({"page": "assets", "filters": {"view": "analysis"}, "open": True, "label": "Performance vs CDI"})
     assert asked["data"] == {
-        "kind": "navigate", "page": "assets", "title": "Assets", "url": "/assets?tab=performance",
-        "filters": {"tab": "performance"}, "label": "Performance vs CDI", "open": True,
+        "kind": "navigate", "page": "assets", "title": "Assets", "url": "/assets?view=analysis",
+        "filters": {"view": "analysis"}, "label": "Performance vs CDI", "open": True,
     }
     offered = app_map.call({"page": "budgets", "open": False})
     assert offered["data"]["open"] is False and offered["data"]["label"] == "Budgets"

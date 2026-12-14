@@ -180,3 +180,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0163](0163-the-analysis-return-by-period-holdings-and-method.md) | The Analysis return by period, by holdings and by method |
 | [0164](0164-the-return-over-time-in-the-analysis-tab.md) | The return over time in the Analysis tab |
 | [0165](0165-other-indices-on-the-analysis-return-chart.md) | Other indices on the Analysis return chart |
+| [0166](0166-the-performance-tab-folded-into-analysis.md) | The Performance tab folded into Analysis |

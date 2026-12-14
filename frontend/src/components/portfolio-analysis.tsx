@@ -24,6 +24,7 @@ import { AssetIncomesCard } from '@/components/asset-incomes'
 import { IlliquidReturnsCard } from '@/components/illiquid-returns'
 import { EvolutionCard } from '@/components/portfolio-evolution'
 import { BenchmarkPicker } from '@/components/benchmark-picker'
+import { SavedViews } from '@/components/portfolio-saved-views'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { readBenchmarkSelections, writeBenchmarkSelections } from '@/lib/portfolio-performance-utils'
 import { ScrollableChart } from '@/components/scrollable-chart'
@@ -299,6 +300,7 @@ function ReturnsControls({
                   </Button>
                 )}
               </div>
+              <SavedViews workspaceId={workspaceId} pickable={pickable} picked={picked} setPicked={setPicked} />
               {pickable.length === 0 && (
                 <p className="text-xs text-muted-foreground">{t('assets.analysis.holdingsNone')}</p>
               )}

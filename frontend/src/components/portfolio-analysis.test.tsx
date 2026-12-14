@@ -16,9 +16,16 @@ const api = vi.hoisted(() => ({
     analysisTargets: vi.fn(),
     setAnalysisTargets: vi.fn(),
     incomes: vi.fn(),
+    deleteCustomBenchmark: vi.fn(),
   },
+  auth: { me: vi.fn(), updateMe: vi.fn() },
 }))
+const updateUser = vi.hoisted(() => vi.fn())
+let preferences: Record<string, unknown> = {}
 vi.mock('@/lib/api', () => api)
+vi.mock('@/contexts/auth-context', () => ({
+  useAuth: () => ({ user: { preferences }, updateUser }),
+}))
 vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ hasModule: () => true, canWrite: true }) }))
 vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (v: string) => v, privacyMode: false }) }))
@@ -232,6 +239,30 @@ describe('PortfolioAnalysis', () => {
     fireEvent.click(await screen.findByLabelText('Fund A'))
     expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(12, { assetIds: ['a1'], method: 'mwr' })
     expect(screen.getByRole('button', { name: '1 of 1 holdings' })).toBeInTheDocument()
+  })
+
+  it('saves the picked holdings as a named view and opens it again', async () => {
+    preferences = {}
+    api.assets.analysisAllocation.mockResolvedValue(allocation)
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
+    api.auth.me.mockResolvedValue({ preferences: {} })
+    api.auth.updateMe.mockImplementation(async (body: { preferences: Record<string, unknown> }) => ({
+      preferences: body.preferences,
+    }))
+    renderWithProviders(<PortfolioAnalysis />)
+
+    await screen.findByRole('table')
+    fireEvent.click(screen.getByRole('button', { name: 'All holdings' }))
+    fireEvent.click(await screen.findByLabelText('Fund A'))
+    fireEvent.change(screen.getByLabelText('Name this selection (e.g. Retirement)'), { target: { value: 'Funds' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save view' }))
+
+    await vi.waitFor(() => expect(api.auth.updateMe).toHaveBeenCalled())
+    const saved = api.auth.updateMe.mock.calls[0][0].preferences.performance_views as Record<string, unknown[]>
+    expect(Object.values(saved)[0]).toMatchObject([{ name: 'Funds', asset_ids: ['a1'], wallet_ids: [] }])
   })
 
   it('compares the same months with the IPCA', async () => {

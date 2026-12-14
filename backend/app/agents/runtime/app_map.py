@@ -76,11 +76,11 @@ PAGES: tuple[Page, ...] = (
          (Param("q", "text", "search a payee by name"),)),
     Page("rules", "/rules", "Rules", "rules that categorize transactions automatically",
          (Param("tab", "choice", "the rules, the queue to review, or what they did", ("rules", "queue", "history")),)),
-    Page("assets", "/assets", "Assets", "investments and other assets: holdings, their transactions, and "
-         "performance over time compared with benchmarks; and net worth over time (view=net_worth)",
-         (Param("tab", "choice", "holdings, their transactions, or performance with benchmarks",
-                ("holdings", "transactions", "performance")),
-          Param("view", "choice", "net worth over time instead of the holdings", ("net_worth",)))),
+    Page("assets", "/assets", "Assets", "investments and other assets: holdings and their transactions; net worth over time "
+         "(view=net_worth); the portfolio's analysis, with its return against benchmarks (view=analysis)",
+         (Param("tab", "choice", "holdings or their transactions", ("holdings", "transactions")),
+          Param("view", "choice", "net worth over time, or the portfolio's analysis, instead of the holdings",
+                ("net_worth", "analysis")))),
     Page("reports", "/reports", "Reports", "income and expenses, cash flow forecast, "
          "money map of where money goes, statements (net worth is on the assets page)",
          (Param("tab", "choice", "which report",
