@@ -8,6 +8,7 @@ from tests.qa_support import invariants
 
 BACKEND = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("qa_diff", BACKEND / "scripts" / "qa_diff.py")
+assert _spec is not None and _spec.loader is not None
 qa_diff = importlib.util.module_from_spec(_spec)
 sys.modules["qa_diff"] = qa_diff  # dataclasses look the module up by name
 _spec.loader.exec_module(qa_diff)

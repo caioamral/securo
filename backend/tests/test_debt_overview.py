@@ -235,7 +235,8 @@ async def test_the_monthly_cost_is_listed_item_by_item_and_adds_up(session):
     result = await build_debt_overview(session, ws.id)
 
     groups = [p.group for p in result.monthly_cost_parts]
-    assert groups == sorted(groups, key={"loans": 0, "contracts": 1, "installments": 2}.get)
+    order = {"loans": 0, "contracts": 1, "installments": 2}
+    assert groups == sorted(groups, key=order.__getitem__)
     loans = [p for p in result.monthly_cost_parts if p.group == "loans"]
     parcels = [p for p in result.monthly_cost_parts if p.group == "installments"]
     assert len(loans) == 1 and loans[0].account_id == loan.id

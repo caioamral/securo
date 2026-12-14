@@ -3365,6 +3365,8 @@ async def propose_update_transaction(
             account = await session.get(
                 Account, changes.get("account_id", tx.account_id)
             )
+            if account is None:
+                return {"error": "account not found"}
             checked = await _check_category_lines(
                 session,
                 ws_id,

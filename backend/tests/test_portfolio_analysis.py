@@ -350,6 +350,7 @@ async def test_exposure_values_what_is_being_paid_off_in_full(
     await session.commit()
 
     result = await build_allocation(session, test_workspace.id, "BRL", today=TODAY)
+    assert result.exposure is not None
     # The lot with no contract owes nothing known; the other one owes 200 000.
     assert result.contracts_owed == Decimal("200000.00")
     wealth = {s.key: s.value for s in result.wealth.by_class}

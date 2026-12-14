@@ -22,7 +22,9 @@ async def test_an_item_lists_its_purchases_newest_first(session):
     found = await detect_card_recurring(session, ws.id, reference_date=TODAY)
     item = next(i for i in found.items if "PADARIA" in i.merchant_names[0])
 
-    currency, charges = await item_charges(session, ws.id, item.key)
+    loaded = await item_charges(session, ws.id, item.key)
+    assert loaded is not None
+    currency, charges = loaded
 
     assert currency == found.currency
     assert [tx.description for tx, _ in charges] == ["PADARIA CENTRAL"] * 4
