@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-14 · [#198](https://github.com/caioamral/securo/pull/198) · Recorrências detectadas no dia certo.** Uma recorrência criada automaticamente passa a usar o dia em que as cobranças caem hoje (a mediana das últimas seis), e não o da primeira cobrança vista. Um aluguel que passou do dia 12 para o 15 deixa de ser empurrado para o mês seguinte e volta a aparecer em "Próximos dias" no Caixa. As já criadas não mudam: basta corrigir o dia do mês.
+
 **2026-12-14 · [#195](https://github.com/caioamral/securo/pull/195) · Correção dos avisos de tipo do backend.** Sem mudança para quem usa o app: o `ty check` passa a rodar limpo, e um split de categoria com conta inexistente responde `account not found`.
 
 **2026-12-14 · [#194](https://github.com/caioamral/securo/pull/194) · Cartões do chat para as 21 propostas do assistente.** O assistente passa a mostrar o botão Aplicar para fechar o mês, dividir parcelas de financiamento, vincular recorrências e pagamentos a ativos, importar extratos, ajustar categorias e regras de conciliação, entre outras propostas que antes só um cliente MCP externo aplicava. O cartão roda a mesma ferramenta do MCP, então o resultado é idêntico.
