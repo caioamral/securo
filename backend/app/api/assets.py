@@ -399,6 +399,8 @@ async def portfolio_allocation(
 @router.get("/analysis/monthly-returns", response_model=PortfolioMonthlyReturnsRead)
 async def portfolio_monthly_returns(
     months: int = Query(12),
+    asset_ids: list[uuid.UUID] = Query(default=[]),
+    method: PerformanceMethod = Query("twr"),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ) -> PortfolioMonthlyReturnsRead:
@@ -406,10 +408,11 @@ async def portfolio_monthly_returns(
     if months not in portfolio_analysis_service.MONTH_RANGES:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="months must be 12 or 24",
+            detail="months must be one of 3, 6, 12, 24, 36 or 60",
         )
     return await portfolio_analysis_service.build_monthly_returns(
-        session, ctx.workspace.id, ctx.user_id, ctx.workspace.default_currency, months
+        session, ctx.workspace.id, ctx.user_id, ctx.workspace.default_currency, months,
+        asset_ids=asset_ids or None, method=method,
     )
 
 

@@ -15,6 +15,8 @@ import { axisMonthLabel } from '@/lib/date-utils'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Button } from '@/components/ui/button'
 import { Segmented } from '@/components/segmented'
 import { InvestmentCommitmentsCard } from '@/components/investment-commitments'
 import { AllocationTargetsCard } from '@/components/allocation-targets'
@@ -29,6 +31,8 @@ const CDI_COLOR = '#6366F1'
 const IPCA_COLOR = '#F59E0B'
 const RETURNS_AXIS_WIDTH = 44
 const RETURNS_MARGIN = { top: 4, right: 0, bottom: 0, left: 0 }
+
+const PERIODS = [3, 6, 12, 24, 36, 60]
 
 type Scope = 'portfolio' | 'wealth' | 'exposure'
 
@@ -203,12 +207,22 @@ function MonthlyReturnsCard() {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const { mask } = usePrivacyMode()
-  const [months, setMonths] = useState<12 | 24>(12)
+  const [months, setMonths] = useState<number>(12)
+  const [method, setMethod] = useState<'twr' | 'mwr'>('twr')
+  const [picked, setPicked] = useState<string[]>([])
   const [index, setIndex] = useState<'cdi' | 'ipca'>('cdi')
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['assets', 'analysis', 'monthly-returns', months],
-    queryFn: () => assets.analysisMonthlyReturns(months),
+    queryKey: ['assets', 'analysis', 'monthly-returns', months, method, [...picked].sort()],
+    queryFn: () => assets.analysisMonthlyReturns(months, { assetIds: picked, method }),
   })
+  // The holdings that can be picked: what the return reads (no property, vehicle,
+  // thing being paid off, nor a holding valued at what was paid into it).
+  const inventory = useQuery({ queryKey: ['assets', 'list'], queryFn: () => assets.list() })
+  const pickable = (inventory.data ?? []).filter(
+    asset =>
+      asset.valuation_method !== 'contributions' &&
+      !['real_estate', 'vehicle', 'in_payment', 'other'].includes(asset.classification?.asset_class ?? 'other'),
+  )
   const measured = (data?.items ?? []).filter(item => item.portfolio != null)
   const ipca = index === 'ipca'
   const indexName = ipca ? 'IPCA' : 'CDI'
@@ -251,14 +265,65 @@ function MonthlyReturnsCard() {
             ]}
           />
           <Segmented
-            label={t('assets.analysis.monthlyTitle')}
-            value={months}
-            onChange={setMonths}
+            label={t('assets.analysis.methodLabel')}
+            value={method}
+            onChange={setMethod}
             options={[
-              { value: 12, label: t('assets.analysis.months', { count: 12 }) },
-              { value: 24, label: t('assets.analysis.months', { count: 24 }) },
+              { value: 'twr', label: t('assets.analysis.methodTwr') },
+              { value: 'mwr', label: t('assets.analysis.methodMwr') },
             ]}
           />
+          <Segmented
+            label={t('assets.analysis.periodLabel')}
+            value={months}
+            onChange={setMonths}
+            options={PERIODS.map(value => ({
+              value,
+              label: value % 12 === 0 && value >= 36
+                ? t('assets.analysis.periodYears', { count: value / 12 })
+                : t('assets.analysis.periodMonths', { count: value }),
+            }))}
+          />
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="h-8 text-xs">
+                {picked.length === 0
+                  ? t('assets.analysis.holdingsAll')
+                  : t('assets.analysis.holdingsSome', { count: picked.length, total: pickable.length })}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 space-y-2 p-3" aria-label={t('assets.analysis.holdingsLabel')}>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-foreground">{t('assets.analysis.holdingsLabel')}</p>
+                {picked.length > 0 && (
+                  <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => setPicked([])}>
+                    {t('assets.analysis.holdingsClear')}
+                  </Button>
+                )}
+              </div>
+              {pickable.length === 0 && (
+                <p className="text-xs text-muted-foreground">{t('assets.analysis.holdingsNone')}</p>
+              )}
+              <ul className="max-h-64 space-y-1 overflow-y-auto">
+                {pickable.map(asset => (
+                  <li key={asset.id}>
+                    <label className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-muted/60">
+                      <input
+                        type="checkbox"
+                        checked={picked.includes(asset.id)}
+                        onChange={event =>
+                          setPicked(current =>
+                            event.target.checked ? [...current, asset.id] : current.filter(id => id !== asset.id),
+                          )
+                        }
+                      />
+                      <span className="truncate">{asset.name}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
       {isLoading && <Skeleton className="h-56 w-full" />}

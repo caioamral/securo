@@ -3055,7 +3055,18 @@
         "default": "not identified"
       },
       "rate": "{{pct}}% of {{indexer}}",
-      "fixedRate": "{{pct}}% a year"
+      "fixedRate": "{{pct}}% a year",
+      "periodLabel": "Időszak",
+      "periodMonths": "{{count}} hó",
+      "periodYears": "{{count}} év",
+      "methodLabel": "Módszer",
+      "methodTwr": "Idővel súlyozott",
+      "methodMwr": "Pénzzel súlyozott",
+      "holdingsLabel": "Eszközök",
+      "holdingsAll": "Minden eszköz",
+      "holdingsSome": "{{count}} / {{total}} eszköz",
+      "holdingsClear": "Törlés",
+      "holdingsNone": "Még nincs kiválasztható eszköz."
     },
     "incomes": {
       "title": "Kifizetések",

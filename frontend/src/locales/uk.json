@@ -3098,7 +3098,18 @@
         "default": "not identified"
       },
       "rate": "{{pct}}% of {{indexer}}",
-      "fixedRate": "{{pct}}% a year"
+      "fixedRate": "{{pct}}% a year",
+      "periodLabel": "Період",
+      "periodMonths": "{{count}} міс.",
+      "periodYears": "{{count}} р.",
+      "methodLabel": "Метод",
+      "methodTwr": "Зважена за часом",
+      "methodMwr": "Зважена за грошима",
+      "holdingsLabel": "Активи",
+      "holdingsAll": "Усі активи",
+      "holdingsSome": "{{count}} із {{total}} активів",
+      "holdingsClear": "Скинути",
+      "holdingsNone": "Поки немає активів для вибору."
     },
     "incomes": {
       "title": "Виплати",

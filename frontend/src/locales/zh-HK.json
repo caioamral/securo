@@ -3055,7 +3055,18 @@
         "default": "not identified"
       },
       "rate": "{{pct}}% of {{indexer}}",
-      "fixedRate": "{{pct}}% a year"
+      "fixedRate": "{{pct}}% a year",
+      "periodLabel": "期間",
+      "periodMonths": "{{count}} 個月",
+      "periodYears": "{{count}} 年",
+      "methodLabel": "方法",
+      "methodTwr": "時間加權",
+      "methodMwr": "金額加權",
+      "holdingsLabel": "資產",
+      "holdingsAll": "所有資產",
+      "holdingsSome": "{{total}} 項中的 {{count}} 項資產",
+      "holdingsClear": "清除",
+      "holdingsNone": "暫時沒有可選的資產。"
     },
     "incomes": {
       "title": "分红派息",

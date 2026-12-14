@@ -3166,7 +3166,18 @@
         "default": "not identified"
       },
       "rate": "{{pct}}% of {{indexer}}",
-      "fixedRate": "{{pct}}% a year"
+      "fixedRate": "{{pct}}% a year",
+      "periodLabel": "Okres",
+      "periodMonths": "{{count}} mies.",
+      "periodYears": "{{count}} l.",
+      "methodLabel": "Metoda",
+      "methodTwr": "Ważona czasem",
+      "methodMwr": "Ważona pieniędzmi",
+      "holdingsLabel": "Aktywa",
+      "holdingsAll": "Wszystkie aktywa",
+      "holdingsSome": "{{count}} z {{total}} aktywów",
+      "holdingsClear": "Wyczyść",
+      "holdingsNone": "Nie ma jeszcze aktywów do wyboru."
     },
     "incomes": {
       "title": "Wypłaty",

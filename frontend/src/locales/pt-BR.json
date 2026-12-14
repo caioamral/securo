@@ -3064,7 +3064,18 @@
         "default": "não identificado"
       },
       "rate": "{{pct}}% do {{indexer}}",
-      "fixedRate": "{{pct}}% ao ano"
+      "fixedRate": "{{pct}}% ao ano",
+      "periodLabel": "Período",
+      "periodMonths": "{{count}}M",
+      "periodYears": "{{count}}A",
+      "methodLabel": "Método",
+      "methodTwr": "Ponderado pelo tempo",
+      "methodMwr": "Ponderado pelo dinheiro",
+      "holdingsLabel": "Ativos",
+      "holdingsAll": "Todos os ativos",
+      "holdingsSome": "{{count}} de {{total}} ativos",
+      "holdingsClear": "Limpar",
+      "holdingsNone": "Ainda não há ativos para escolher."
     },
     "incomes": {
       "title": "Proventos",

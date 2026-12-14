@@ -3078,7 +3078,18 @@
         "default": "not identified"
       },
       "rate": "{{pct}}% of {{indexer}}",
-      "fixedRate": "{{pct}}% a year"
+      "fixedRate": "{{pct}}% a year",
+      "periodLabel": "תקופה",
+      "periodMonths": "{{count}} ח׳",
+      "periodYears": "{{count}} ש׳",
+      "methodLabel": "שיטה",
+      "methodTwr": "משוקלל זמן",
+      "methodMwr": "משוקלל כסף",
+      "holdingsLabel": "נכסים",
+      "holdingsAll": "כל הנכסים",
+      "holdingsSome": "{{count}} מתוך {{total}} נכסים",
+      "holdingsClear": "נקה",
+      "holdingsNone": "אין עדיין נכסים לבחירה."
     },
     "incomes": {
       "title": "חלוקות",

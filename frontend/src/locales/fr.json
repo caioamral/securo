@@ -3064,7 +3064,18 @@
         "default": "not identified"
       },
       "rate": "{{pct}}% of {{indexer}}",
-      "fixedRate": "{{pct}}% a year"
+      "fixedRate": "{{pct}}% a year",
+      "periodLabel": "Période",
+      "periodMonths": "{{count}}M",
+      "periodYears": "{{count}}A",
+      "methodLabel": "Méthode",
+      "methodTwr": "Pondéré par le temps",
+      "methodMwr": "Pondéré par l'argent",
+      "holdingsLabel": "Actifs",
+      "holdingsAll": "Tous les actifs",
+      "holdingsSome": "{{count}} sur {{total}} actifs",
+      "holdingsClear": "Effacer",
+      "holdingsNone": "Aucun actif à choisir pour l'instant."
     },
     "incomes": {
       "title": "Revenus versés",
