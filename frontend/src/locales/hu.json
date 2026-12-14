@@ -3039,8 +3039,23 @@
         "valuedOn": "Érték a {{date}}-i értékbecslésből.",
         "loanApart": "Magának az ingatlannak a hozama: a hitel nem számít bele.",
         "indexUnavailable": "A {{index}} nem olvasható, így nincs összevetés.",
-        "howItCompares": "Minden befizetés a befizetés napján veszi meg az indexet, és ami visszajött, aznap kikerül belőle: így minden összeg annyi ideig számít, ameddig be volt fektetve."
-      }
+        "howItCompares": "Minden befizetés a befizetés napján veszi meg az indexet, és ami visszajött, aznap kikerül belőle: így minden összeg annyi ideig számít, ameddig be volt fektetve.",
+        "quotasDrawn": "{{drawn}} / {{total}} részesedés kisorsolva",
+        "heldShare": "Az Ön része: {{held}}",
+        "markReceived": "Kapott pénz"
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Kifizetések",
@@ -3060,9 +3075,25 @@
         "income": "Hozam",
         "coupon": "Kamatszelvény",
         "amortization": "Törlesztés",
-        "tax": "Levont adó"
+        "tax": "Levont adó",
+        "distribution": "Kifizetés"
       }
-    }
+    },
+    "received": {
+      "title": "A csoporttól kapott pénz",
+      "hint": "Jelölje meg a jóváírásokat, amelyek egy részesedés kisorsolásakor érkeztek. A hozamban visszaérkezett pénzként számítanak; a tranzakciók bevételek maradnak.",
+      "search": "Keresés leírás szerint",
+      "none": "Nem található jóváírás.",
+      "marked": "Megjelölve",
+      "total": "Összesen kapott: {{amount}}",
+      "mark": "Megjelölés",
+      "unmark": "Jelölés eltávolítása",
+      "failed": "Nem sikerült frissíteni a jóváírásokat."
+    },
+    "groupQuotas": "Részesedések a csoportban",
+    "groupQuotasHint": "Hány részesedése van a teljes csoportnak, például 24.",
+    "heldQuotas": "Az Ön része egy részesedésből",
+    "heldQuotasHint": "A 0,5 fél részesedés."
   },
   "reports": {
     "section": "Elemzések",

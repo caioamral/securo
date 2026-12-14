@@ -3039,8 +3039,23 @@
         "valuedOn": "{{date}} 评估的价值。",
         "loanApart": "房产本身的收益:不计贷款。",
         "indexUnavailable": "无法读取 {{index}},因此无法比较。",
-        "howItCompares": "每笔付款在当天买入指数,收回的钱在当天从指数中取出:每笔金额只按其投资的时间计算。"
-      }
+        "howItCompares": "每笔付款在当天买入指数,收回的钱在当天从指数中取出:每笔金额只按其投资的时间计算。",
+        "quotasDrawn": "{{total}} 份中已抽中 {{drawn}} 份",
+        "heldShare": "您的份額:{{held}} 份",
+        "markReceived": "已收到的錢"
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "分红派息",
@@ -3060,9 +3075,25 @@
         "income": "收益",
         "coupon": "票息",
         "amortization": "摊还",
-        "tax": "代扣税"
+        "tax": "代扣税",
+        "distribution": "分配"
       }
-    }
+    },
+    "received": {
+      "title": "從小組收到的錢",
+      "hint": "標記份額被抽中時到賬的入賬。它們在回報中按收回的錢計算;交易仍是收入。",
+      "search": "按描述搜尋",
+      "none": "找不到入賬。",
+      "marked": "已標記",
+      "total": "累計收到:{{amount}}",
+      "mark": "標記",
+      "unmark": "取消標記",
+      "failed": "無法更新入賬。"
+    },
+    "groupQuotas": "小組份數",
+    "groupQuotasHint": "整個小組共有多少份,例如 24。",
+    "heldQuotas": "您在一份中的佔比",
+    "heldQuotasHint": "0.5 表示半份。"
   },
   "reports": {
     "section": "統計分析",

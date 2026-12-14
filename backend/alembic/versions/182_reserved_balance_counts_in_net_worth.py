@@ -1,4 +1,4 @@
-"""reserved balances: the person's choice to count one in net worth (ADR 0146)
+"""reserved balances: the person's choice to count one in net worth (ADR 0162)
 
 Revision ID: 182
 Revises: 181

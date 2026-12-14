@@ -11,6 +11,9 @@ import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Segmented } from '@/components/segmented'
+import { Button } from '@/components/ui/button'
+import { AssetReceivedDialog } from '@/components/asset-received-dialog'
+import { useWorkspace } from '@/contexts/workspace-context'
 import type { IlliquidReturn } from '@/types'
 
 type Index = 'cdi' | 'ipca'
@@ -42,6 +45,8 @@ function tone(value: number): string {
 
 function IlliquidCard({ item, index }: { item: IlliquidReturn; index: Index }) {
   const { t } = useTranslation()
+  const { canWrite } = useWorkspace()
+  const [marking, setMarking] = useState(false)
   const locale = useDisplayLocale()
   const { mask } = usePrivacyMode()
   const money = (value: string | number | null | undefined) =>
@@ -117,6 +122,20 @@ function IlliquidCard({ item, index }: { item: IlliquidReturn; index: Index }) {
           {t('assets.analysis.illiquid.gap', { index: indexName })}{' '}
           <span className={`font-medium tabular-nums ${tone(gap)}`}>{money(gap)}</span>
         </p>
+      )}
+      {item.valuation_method === 'contributions' && (item.group_quotas != null || item.distributions > 0 || canWrite) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <p>
+            {item.group_quotas != null && t('assets.analysis.illiquid.quotasDrawn', { drawn: item.distributions, total: item.group_quotas })}
+            {item.held_quotas != null && <> · {t('assets.analysis.illiquid.heldShare', { held: Number(item.held_quotas).toLocaleString(locale) })}</>}
+          </p>
+          {canWrite && (
+            <Button size="sm" variant="outline" onClick={() => setMarking(true)}>
+              {t('assets.analysis.illiquid.markReceived')}
+            </Button>
+          )}
+          <AssetReceivedDialog assetId={item.asset_id} name={item.name} open={marking} onOpenChange={setMarking} />
+        </div>
       )}
       <p className="text-xs text-muted-foreground">
         {item.valuation_method === 'contributions'

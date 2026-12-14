@@ -3,7 +3,8 @@
 // assets being paid off ask for against the liquid reserve (ADR 0134), and the
 // distance from the person's target allocation (ADR 0135), and what the holdings
 // paid out (ADR 0139), counted in the return.
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -20,7 +21,7 @@ import { AllocationTargetsCard } from '@/components/allocation-targets'
 import { AssetIncomesCard } from '@/components/asset-incomes'
 import { IlliquidReturnsCard } from '@/components/illiquid-returns'
 import { ScrollableChart } from '@/components/scrollable-chart'
-import type { AllocationSlice, AllocationView, MonthlyReturn } from '@/types'
+import type { AllocationHolding, AllocationSlice, AllocationView, MonthlyReturn } from '@/types'
 
 // The performance screen's own colors: the portfolio green, the first index indigo.
 const PORTFOLIO_COLOR = '#10B981'
@@ -44,24 +45,71 @@ function SliceList({
   labelOf: (key: string) => string
   money: (value: string) => string
 }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState<string | null>(null)
+  const detailOf = (h: AllocationHolding) => {
+    const parts = [
+      t(`assets.classes.${h.asset_class}`),
+      t(`assets.analysis.liquidity.${h.liquidity}`),
+    ]
+    if (h.indexer && h.indexer_pct != null)
+      parts.push(t('assets.analysis.rate', { pct: h.indexer_pct, indexer: h.indexer.toUpperCase() }))
+    else if (h.fixed_rate != null) parts.push(t('assets.analysis.fixedRate', { pct: h.fixed_rate }))
+    if (h.source) parts.push(t(`assets.analysis.source.${h.source}`))
+    return parts.join(' · ')
+  }
   return (
     <div className="space-y-2">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>
       <ul className="space-y-2">
-        {slices.map(slice => (
-          <li key={slice.key} className="space-y-1">
-            <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="truncate text-foreground">{labelOf(slice.key)}</span>
-              <span className="shrink-0 tabular-nums text-muted-foreground">
-                <span className="text-foreground">{money(slice.value)}</span> ·{' '}
-                {slice.share.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
-              </span>
-            </div>
-            <div className="h-1.5 rounded-full bg-muted" aria-hidden="true">
-              <div className="h-1.5 rounded-full bg-primary" style={{ width: `${Math.max(slice.share, 0.5)}%` }} />
-            </div>
-          </li>
-        ))}
+        {slices.map(slice => {
+          const items = slice.holdings ?? []
+          const isOpen = open === slice.key
+          const label = labelOf(slice.key)
+          return (
+            <li key={slice.key} className="space-y-1">
+              <button
+                type="button"
+                className="flex w-full items-baseline justify-between gap-3 text-left text-sm"
+                aria-expanded={isOpen}
+                aria-label={t(isOpen ? 'assets.analysis.holdingsHide' : 'assets.analysis.holdingsToggle', { name: label })}
+                onClick={() => setOpen(isOpen ? null : slice.key)}
+              >
+                <span className="flex min-w-0 items-center gap-1 text-foreground">
+                  {isOpen ? <ChevronDown className="h-3.5 w-3.5 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
+                  <span className="truncate">{label}</span>
+                </span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">
+                  <span className="text-foreground">{money(slice.value)}</span> ·{' '}
+                  {slice.share.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
+                </span>
+              </button>
+              <div className="h-1.5 rounded-full bg-muted" aria-hidden="true">
+                <div className="h-1.5 rounded-full bg-primary" style={{ width: `${Math.max(slice.share, 0.5)}%` }} />
+              </div>
+              {isOpen && (
+                <ul className="space-y-1 pl-5 pt-1 text-xs">
+                  {items.map((h, i) => (
+                    <Fragment key={`${h.asset_id ?? h.kind}-${h.kind}-${i}`}>
+                      <li className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0 truncate text-foreground">
+                          {h.kind === 'cash' ? t('assets.analysis.cash') : h.name}
+                          {h.kind === 'contract' && (
+                            <span className="text-muted-foreground"> · {t('assets.analysis.contractOwed')}</span>
+                          )}
+                          {h.kind !== 'cash' && (
+                            <span className="text-muted-foreground"> · {detailOf(h)}</span>
+                          )}
+                        </span>
+                        <span className="shrink-0 tabular-nums text-foreground">{money(h.value)}</span>
+                      </li>
+                    </Fragment>
+                  ))}
+                </ul>
+              )}
+            </li>
+          )
+        })}
       </ul>
     </div>
   )

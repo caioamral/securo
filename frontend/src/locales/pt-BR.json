@@ -3048,8 +3048,23 @@
         "valuedOn": "Valor da avaliação de {{date}}.",
         "loanApart": "Retorno do imóvel em si: o financiamento não entra.",
         "indexUnavailable": "Não foi possível ler o {{index}}, então não há comparação.",
-        "howItCompares": "Cada pagamento compra o índice no dia em que foi feito, e o que voltou sai dele no seu dia; assim, cada valor conta pelo tempo em que ficou investido."
-      }
+        "howItCompares": "Cada pagamento compra o índice no dia em que foi feito, e o que voltou sai dele no seu dia; assim, cada valor conta pelo tempo em que ficou investido.",
+        "quotasDrawn": "{{drawn}} de {{total}} cotas contempladas",
+        "heldShare": "Sua parte: {{held}} cota",
+        "markReceived": "Dinheiro recebido"
+      },
+      "holdingsToggle": "Ver o que há em {{name}}",
+      "holdingsHide": "Ocultar o que há em {{name}}",
+      "contractOwed": "ainda devido no contrato",
+      "source": {
+        "manual": "definido por você",
+        "provider": "do banco",
+        "type": "pelo tipo",
+        "name": "pelo nome",
+        "default": "não identificado"
+      },
+      "rate": "{{pct}}% do {{indexer}}",
+      "fixedRate": "{{pct}}% ao ano"
     },
     "incomes": {
       "title": "Proventos",
@@ -3069,9 +3084,25 @@
         "income": "Rendimento",
         "coupon": "Cupom",
         "amortization": "Amortização",
-        "tax": "Imposto retido"
+        "tax": "Imposto retido",
+        "distribution": "Distribuição"
       }
-    }
+    },
+    "received": {
+      "title": "Dinheiro recebido do grupo",
+      "hint": "Marque os créditos que entraram quando uma cota foi contemplada. Eles contam como dinheiro de volta no retorno; as transações continuam como receita.",
+      "search": "Buscar pela descrição",
+      "none": "Nenhum crédito encontrado.",
+      "marked": "Marcados",
+      "total": "Total recebido: {{amount}}",
+      "mark": "Marcar",
+      "unmark": "Tirar marca",
+      "failed": "Não foi possível atualizar os créditos."
+    },
+    "groupQuotas": "Cotas do grupo",
+    "groupQuotasHint": "Quantas cotas o grupo inteiro tem, como 24.",
+    "heldQuotas": "Sua parte de uma cota",
+    "heldQuotasHint": "0,5 é meia cota."
   },
   "reports": {
     "section": "Análises",

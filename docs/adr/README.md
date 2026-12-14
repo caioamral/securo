@@ -176,3 +176,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0159](0159-plugin-catalog-offers-the-newest-release-that-runs.md) | The plugin catalog offers the newest release this Securo can run |
 | [0160](0160-a-synced-holding-keeps-its-plain-ticker-until-the-market-confirms-it.md) | A synced holding keeps its plain ticker until the market confirms it |
 | [0161](0161-a-proposal-card-can-apply-by-running-the-tool-again.md) | A proposal card can apply by running the tool again |
+| [0162](0162-money-an-asset-paid-back-that-no-ticker-names.md) | Money an asset paid back that no ticker names |

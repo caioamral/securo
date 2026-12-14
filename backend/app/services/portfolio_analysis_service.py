@@ -22,6 +22,7 @@ from app.models.asset import Asset
 from app.providers.benchmark import DI_B3_SYMBOL, BenchmarkHistoryRouter, BenchmarkProviderError, ipca_monthly
 from app.schemas.asset import AssetRead, PortfolioPerformancePoint
 from app.schemas.portfolio_analysis import (
+    AllocationHolding,
     AllocationSlice,
     AllocationView,
     MonthlyReturn,
@@ -61,42 +62,81 @@ def _share(value: Decimal, total: Decimal) -> float:
     return round(float(value / total * 100), 2) if total > 0 else 0.0
 
 
+Row = tuple[str, str, Decimal, AllocationHolding]
+
+
+def _holding_row(read: AssetRead, value: Decimal, kind: str = "holding") -> Row:
+    c = read.classification
+    detail = AllocationHolding(
+        asset_id=read.id,
+        name=read.name,
+        asset_class=c.asset_class,
+        liquidity=c.liquidity,
+        source=c.source,
+        indexer=c.indexer,
+        indexer_pct=c.indexer_pct,
+        fixed_rate=c.fixed_rate,
+        value=value.quantize(_CENT),
+        kind=kind,
+    )
+    return (c.asset_class, c.liquidity, value, detail)
+
+
 def _view(
-    rows: list[tuple[str, str, Decimal]],
+    rows: list[Row],
     extra_liquid: Decimal = Decimal("0"),
-    owed: Optional[list[tuple[str, str, Decimal]]] = None,
+    owed: Optional[list[Row]] = None,
 ) -> AllocationView:
-    """rows: (class, liquidity, value) of each holding. `owed`: what contracts
-    still owe on a holding, added to its class and liquidity without counting
-    the holding twice."""
+    """rows: (class, liquidity, value, detail) of each holding. `owed`: what
+    contracts still owe on a holding, added to its class and liquidity without
+    counting the holding twice."""
     by_class: dict[str, Decimal] = defaultdict(Decimal)
     class_count: dict[str, int] = defaultdict(int)
     by_liquidity: dict[str, Decimal] = defaultdict(Decimal)
     liquidity_count: dict[str, int] = defaultdict(int)
-    for asset_class, liquidity, value in rows:
+    class_items: dict[str, list[AllocationHolding]] = defaultdict(list)
+    liquidity_items: dict[str, list[AllocationHolding]] = defaultdict(list)
+    for asset_class, liquidity, value, detail in rows:
         by_class[asset_class] += value
         class_count[asset_class] += 1
         by_liquidity[liquidity] += value
         liquidity_count[liquidity] += 1
-    for asset_class, liquidity, value in owed or []:
+        class_items[asset_class].append(detail)
+        liquidity_items[liquidity].append(detail)
+    for asset_class, liquidity, value, detail in owed or []:
         by_class[asset_class] += value
         by_liquidity[liquidity] += value
+        class_items[asset_class].append(detail)
+        liquidity_items[liquidity].append(detail)
     if extra_liquid:
+        cash = AllocationHolding(
+            name="", asset_class="cash", liquidity="liquid", value=extra_liquid.quantize(_CENT), kind="cash"
+        )
         by_class["cash"] += extra_liquid
         by_liquidity["liquid"] += extra_liquid
+        class_items["cash"].append(cash)
+        liquidity_items["liquid"].append(cash)
     total = sum(by_class.values(), Decimal("0"))
 
-    def slices(values: dict[str, Decimal], counts: dict[str, int]) -> list[AllocationSlice]:
+    def slices(
+        values: dict[str, Decimal], counts: dict[str, int], items: dict[str, list[AllocationHolding]]
+    ) -> list[AllocationSlice]:
         return [
-            AllocationSlice(key=key, value=value.quantize(_CENT), share=_share(value, total), count=counts.get(key, 0))
+            AllocationSlice(
+                key=key,
+                value=value.quantize(_CENT),
+                share=_share(value, total),
+                count=counts.get(key, 0),
+                holdings=sorted(items.get(key, []), key=lambda h: (-h.value, h.name)),
+            )
             for key, value in sorted(values.items(), key=lambda item: (-item[1], item[0]))
             if value != 0
         ]
 
     return AllocationView(
         total=total.quantize(_CENT),
-        by_class=slices(by_class, class_count),
-        by_liquidity=slices(by_liquidity, liquidity_count),
+        by_class=slices(by_class, class_count, class_items),
+        by_liquidity=slices(by_liquidity, liquidity_count, liquidity_items),
     )
 
 
@@ -115,17 +155,17 @@ async def build_allocation(
     today = today or app_today()
     reads = await asset_service.get_assets(session, workspace_id)
     rates: dict = {}
-    portfolio_rows: list[tuple[str, str, Decimal]] = []
-    wealth_rows: list[tuple[str, str, Decimal]] = []
+    portfolio_rows: list[Row] = []
+    wealth_rows: list[Row] = []
     unpriced: list[UnpricedHolding] = []
     unclassified = 0
-    kind_of: dict[uuid.UUID, tuple[str, str]] = {}
+    kind_of: dict[uuid.UUID, AssetRead] = {}
     for read in reads:
         if read.is_sold or read.classification is None:
             continue
         # An asset being paid off counts in the exposure view even before
         # anything was paid into it.
-        kind_of[read.id] = (read.classification.asset_class, read.classification.liquidity)
+        kind_of[read.id] = read
         if read.currency != primary_currency:
             await asset_service.stamp_primary_values(session, read, primary_currency, rates)
         else:
@@ -137,7 +177,7 @@ async def build_allocation(
         value = Decimal(str(read.current_value_primary))
         if value <= 0:
             continue
-        row = (read.classification.asset_class, read.classification.liquidity, value)
+        row = _holding_row(read, value)
         wealth_rows.append(row)
         if _in_portfolio(read):
             portfolio_rows.append(row)
@@ -165,8 +205,8 @@ async def _contracts_owed(
     workspace_id: uuid.UUID,
     primary_currency: str,
     today: date,
-    kind_of: dict[uuid.UUID, tuple[str, str]],
-) -> tuple[list[tuple[str, str, Decimal]], Decimal]:
+    kind_of: dict[uuid.UUID, AssetRead],
+) -> tuple[list[Row], Decimal]:
     """What the assets being paid off still owe under their contracts (the
     balance Debts lists, ADR 0140), in the primary currency, as rows of the
     holding's class and liquidity: the exposure view values those assets in
@@ -180,7 +220,7 @@ async def _contracts_owed(
             )
         )
     ).scalars()
-    rows: list[tuple[str, str, Decimal]] = []
+    rows: list[Row] = []
     total = Decimal("0")
     for asset in assets:
         if asset.id not in kind_of:
@@ -193,8 +233,7 @@ async def _contracts_owed(
             owed, _ = await convert_or_none(session, owed, asset.currency, primary_currency, today, allow_fetch=False)
             if owed is None:
                 continue
-        asset_class, liquidity = kind_of[asset.id]
-        rows.append((asset_class, liquidity, owed))
+        rows.append(_holding_row(kind_of[asset.id], owed, kind="contract"))
         total += owed
     return rows, total
 

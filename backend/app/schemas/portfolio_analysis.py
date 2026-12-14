@@ -7,6 +7,24 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 
+class AllocationHolding(BaseModel):
+    """One holding behind a slice, so a wrong class or liquidity can be found."""
+
+    #: None for the money in the accounts (`kind` "cash").
+    asset_id: Optional[uuid.UUID] = None
+    name: str
+    asset_class: str
+    liquidity: str
+    #: What decided the class (`manual`, `provider`, `type`, `name`, `default`).
+    source: Optional[str] = None
+    indexer: Optional[str] = None
+    indexer_pct: Optional[float] = None
+    fixed_rate: Optional[float] = None
+    value: Decimal
+    #: `holding`, `contract` (what a contract still owes, exposure view) or `cash`.
+    kind: str = "holding"
+
+
 class AllocationSlice(BaseModel):
     """One class or one liquidity level and what it weighs."""
 
@@ -15,6 +33,8 @@ class AllocationSlice(BaseModel):
     #: Share of the total of its view, in percent (0 to 100).
     share: float
     count: int = 0
+    #: What is behind the slice, largest first.
+    holdings: list[AllocationHolding] = Field(default_factory=list)
 
 
 class AllocationView(BaseModel):

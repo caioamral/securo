@@ -3039,8 +3039,23 @@
         "valuedOn": "{{date}}の査定額。",
         "loanApart": "不動産そのもののリターン:ローンは含みません。",
         "indexUnavailable": "{{index}}を取得できないため比較できません。",
-        "howItCompares": "各支払いはその日に指数を買い、戻ったお金はその日に指数から出します。各金額は投資していた期間だけ数えます。"
-      }
+        "howItCompares": "各支払いはその日に指数を買い、戻ったお金はその日に指数から出します。各金額は投資していた期間だけ数えます。",
+        "quotasDrawn": "{{total}}口中{{drawn}}口が当選",
+        "heldShare": "あなたの持分:{{held}}口",
+        "markReceived": "受け取ったお金"
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "分配金",
@@ -3060,9 +3075,25 @@
         "income": "分配金",
         "coupon": "利札",
         "amortization": "償還",
-        "tax": "源泉税"
+        "tax": "源泉税",
+        "distribution": "分配"
       }
-    }
+    },
+    "received": {
+      "title": "グループから受け取ったお金",
+      "hint": "持分が当選したときに入金された取引にマークを付けます。リターンでは戻ってきたお金として扱われ、取引は収入のままです。",
+      "search": "説明で検索",
+      "none": "入金が見つかりません。",
+      "marked": "マーク済み",
+      "total": "受取合計:{{amount}}",
+      "mark": "マーク",
+      "unmark": "マークを外す",
+      "failed": "入金を更新できませんでした。"
+    },
+    "groupQuotas": "グループの口数",
+    "groupQuotasHint": "グループ全体の口数(例:24)。",
+    "heldQuotas": "1口のうちのあなたの持分",
+    "heldQuotasHint": "0.5は半口です。"
   },
   "reports": {
     "section": "分析",
