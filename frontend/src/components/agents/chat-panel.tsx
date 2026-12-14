@@ -971,6 +971,7 @@ function AssistantRounds({ agent, rounds, cursor = false, proposalId, timesBefor
                       key={tool.key}
                       toolCallId={proposalId(tool)}
                       data={tool.result!.data as Record<string, unknown>}
+                      toolArgs={tool.args}
                       showRaw={!managedInstance}
                     />
                   ) : isNavigateResult(tool.name, tool.result?.data) ? (
