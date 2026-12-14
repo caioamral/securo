@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-17
 - Origin: #1507, discussion in #1512
+- Amended by: ADR 0146 (a reserve the person marks counts in net worth only)
 
 ## Context
 

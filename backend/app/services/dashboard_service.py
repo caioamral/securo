@@ -42,7 +42,7 @@ from app.services._query_filters import (
     viewer_shared_pnl,
     viewer_shared_spending_by_category,
 )
-from app.services import invoice_forecast_service
+from app.services import invoice_forecast_service, reserved_balance_service
 from app.services.admin_service import get_credit_card_accounting_mode
 from app.services.credit_card_service import compute_effective_date
 from app.services.recurring_transaction_service import get_occurrences_in_range
@@ -688,6 +688,18 @@ async def get_summary(
         total_balance[currency] = total_balance.get(currency, 0.0) + amount
         projected_balance[currency] = projected_balance.get(currency, 0.0) + amount
 
+    # The reserves the person marked as theirs (cofrinhos, ADR 0146) count in
+    # net worth only: not in the cash or investment balances above. Only
+    # today's amount is stored, so a past month's net worth does not carry them.
+    reserved_counted: dict[str, float] = {}
+    if cutoff >= today:
+        reserved_counted = await reserved_balance_service.counted_by_currency(
+            session, workspace_id, account_ids if filtered else None
+        )
+    for currency, amount in reserved_counted.items():
+        total_balance[currency] = total_balance.get(currency, 0.0) + amount
+        projected_balance[currency] = projected_balance.get(currency, 0.0) + amount
+
     # Convert totals to primary currency. A currency bucket without a real
     # rate stays at its native amount and sets the flag, so the estimate is
     # visible instead of foreign money passing as converted (issue #1165).
@@ -704,11 +716,15 @@ async def get_summary(
     investment_accounts_primary, investment_fx_fallback = await _sum_to_primary(
         session, investment_accounts, primary_currency, cutoff, cutoff_rates
     )
+    reserved_counted_primary, reserved_fx_fallback = await _sum_to_primary(
+        session, reserved_counted, primary_currency, cutoff, cutoff_rates
+    )
     fx_fallback = (
         fx_fallback
         or projected_fx_fallback
         or cash_fx_fallback
         or investment_fx_fallback
+        or reserved_fx_fallback
     )
 
     # Convert income/expenses to primary currency using amount_primary when available
@@ -846,6 +862,7 @@ async def get_summary(
         cash_balance_primary=round(cash_balance_primary, 2),
         investment_accounts=investment_accounts,
         investment_accounts_primary=round(investment_accounts_primary, 2),
+        reserved_counted_primary=round(reserved_counted_primary, 2),
         primary_currency=primary_currency,
         fx_fallback=fx_fallback,
         pending_shares_net=round(pending_shares_net, 2),

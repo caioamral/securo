@@ -540,7 +540,8 @@ def serialize_account(
         "balance": acc.balance,
         "currency": acc.currency,
         # Provider balance as reported. Reserves are shown separately and never
-        # added to account totals (ADR 0022).
+        # added to an account's balance (ADR 0022); net worth counts the ones
+        # the person marked (ADR 0146).
         "current_balance": resolved_balance,
         "previous_balance": float(previous_balance or 0),
         "reserved_balances": [
@@ -550,6 +551,7 @@ def serialize_account(
                 "name": row.name,
                 "currency": row.currency,
                 "amount": float(row.amount),
+                "counts_in_net_worth": bool(row.counts_in_net_worth),
             }
             for row in acc.reserved_balances
         ],
