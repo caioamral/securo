@@ -19,12 +19,14 @@ every read is timed:
 from __future__ import annotations
 
 import json
+import re
 import os
 import random
 import time
 import uuid
 from datetime import date, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 import pytest_asyncio
@@ -106,6 +108,34 @@ async def _grow(session, workspace_id, extra: int) -> int:
     return added
 
 
+async def _grow_assets(session, user_id, workspace_id, count: int) -> int:
+    """A portfolio with history: holdings with a value a month for three years."""
+    from decimal import Decimal
+
+    from app.models.asset import Asset
+    from app.models.asset_value import AssetValue
+
+    rng = random.Random(11)
+    for position in range(count):
+        asset = Asset(
+            id=uuid.uuid4(), user_id=user_id, workspace_id=workspace_id, name=f"Carteira {position}",
+            type="investment", currency="BRL", valuation_method="manual",
+            purchase_price=Decimal("5000.00"), purchase_date=date(2023, 6, 1), position=100 + position,
+        )
+        session.add(asset)
+        await session.flush()
+        month = date(2023, 6, 1)
+        amount = Decimal("5000.00")
+        values = []
+        while month <= date(2026, 4, 1):
+            amount = (amount * Decimal(str(1 + rng.uniform(-0.01, 0.025)))).quantize(Decimal("0.01"))
+            values.append(AssetValue(asset_id=asset.id, workspace_id=workspace_id, amount=amount, date=month, source="manual"))
+            month = date(month.year + (month.month // 12), month.month % 12 + 1, 1)
+        session.add_all(values)
+    await session.commit()
+    return count
+
+
 async def _accounts(session, workspace_id):
     from app.models.account import Account
 
@@ -132,13 +162,16 @@ async def test_time_the_reads(cache_on, session, client, test_user, test_workspa
     monkeypatch.setattr("app.core.app_clock.datetime", _Frozen)
     await scenarios.BUILDERS["demo"](session, test_user, test_workspace)
     grown = await _grow(session, test_workspace.id, int(os.environ.get("PERF_EXTRA", "20000")))
+    await _grow_assets(session, test_user.id, test_workspace.id, int(os.environ.get("PERF_ASSETS", "40")))
     total = len(list(await session.scalars(select(Transaction.id).where(Transaction.workspace_id == test_workspace.id))))
 
-    queries = {"n": 0}
+    queries: dict[str, Any] = {"n": 0}
 
     @event.listens_for(engine.sync_engine, "before_cursor_execute")
-    def _count(*_args):
+    def _count(conn, cursor, statement, *_args):
         queries["n"] += 1
+        if os.environ.get("PERF_SQL"):
+            queries.setdefault("log", []).append(statement)
 
     def change_data():
         """What a save does to the cache."""
@@ -233,5 +266,26 @@ async def test_time_the_reads(cache_on, session, client, test_user, test_workspa
         response, ms, count = await read(path, query)
         if response.status_code == 200:
             result["journey"][name] = {"ms": round(ms, 1), "queries": count}
+
+    # Opening Assets and then its Analysis tab, after one change.
+    change_data()
+    result["assets_visit"] = {}
+    for name, path, query in (
+        ("assets", "/api/assets", {}),
+        ("assets.portfolio-trend", "/api/assets/portfolio-trend", {}),
+        ("assets.portfolio-invested", "/api/assets/portfolio-invested", {}),
+        ("assets.performance", "/api/assets/performance", {}),
+        ("assets.allocation", "/api/assets/analysis/allocation", {}),
+        ("assets.illiquid-returns", "/api/assets/analysis/illiquid-returns", {}),
+        ("assets.commitments", "/api/assets/analysis/commitments", {"months": 36}),
+        ("assets.targets", "/api/assets/analysis/targets", {}),
+        ("assets.incomes", "/api/assets/incomes", {"start_date": "2025-01-01", "end_date": "2026-12-31"}),
+    ):
+        response, ms, count = await read(path, query)
+        if os.environ.get("PERF_SQL"):
+            from collections import Counter
+            top = Counter(re.sub(r"\s+", " ", q)[:140] for q in queries.get("log", [])[-count:]).most_common(4)
+            print("SQL", name, count, top)
+        result["assets_visit"][name] = {"ms": round(ms, 1), "queries": count, "status": response.status_code}
 
     Path(os.environ["PERF_OUT"]).write_text(json.dumps(result, indent=1, sort_keys=True) + "\n")

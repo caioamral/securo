@@ -89,6 +89,13 @@ def compare(before: Path, after: Path) -> None:
         total_a = sum(v["ms"] for v in old["journey"].values())
         total_b = sum(v["ms"] for v in new["journey"].values())
         print(f"| **Total** | {total_a:.0f} | {total_b:.0f} | {pct(total_a, total_b)} | |")
+    if new.get("assets_visit") and old.get("assets_visit"):
+        print("\n| Patrimônio: abrir a tela e a Análise | Antes (ms) | Depois (ms) | Var. | Queries antes → depois |")
+        print("|---|---:|---:|---:|---|")
+        for name, b in new["assets_visit"].items():
+            a = old["assets_visit"].get(name)
+            if a:
+                print(f"| {name} ({b['status']}) | {a['ms']} | {b['ms']} | {pct(a['ms'], b['ms'])} | {a['queries']} → {b['queries']} |")
     print("\n| Clique dentro da tela | 1º antes (ms) | 1º depois (ms) | Demais antes (ms) | Demais depois (ms) | Var. dos demais | Queries dos demais |")
     print("|---|---:|---:|---:|---:|---:|---|")
     for name, b in new["switch"].items():
