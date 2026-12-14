@@ -457,6 +457,8 @@ export interface Account {
     name: string | null
     currency: string
     amount: number
+    // The person chose to count this reserve in net worth (ADR 0146).
+    counts_in_net_worth?: boolean
   }[]
   // Sum of the same-currency reservations, in the account's currency.
   reserved_total?: number
@@ -1906,6 +1908,8 @@ export interface DashboardSummary {
   /** Accounts with type=investment (brokerage cash), distinct from assets_value. */
   investment_accounts?: Record<string, number>
   investment_accounts_primary?: number
+  // Reserves the person counts in net worth, in the primary currency (ADR 0146).
+  reserved_counted_primary?: number
   primary_currency: string
   // At least one currency bucket had no real FX rate, so the *_primary
   // totals sum it at 1:1 and are an estimate, not a conversion (issue #1165).

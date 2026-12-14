@@ -691,6 +691,9 @@ export default function DashboardPage() {
         ?? Object.values(summary.investment_accounts ?? {}).reduce((a, b) => a + Number(b), 0))
       : (selectedMonth === currentMonth() ? investmentAccountsFromList : 0)
 
+  // Provider reserves (cofrinhos) the person counts in net worth, never in cash (ADR 0146).
+  const reservedCountedValue = noAccounts ? 0 : Number(summary?.reserved_counted_primary ?? 0)
+
   // Available balance: checking/savings/wallet — spendable / near-liquid cash.
   // Investment brokerage accounts are excluded (issue #959); they show under
   // net worth as "Investment accounts", not as available cash. Scoped to the
@@ -1135,6 +1138,12 @@ export default function DashboardPage() {
                       <div className="flex justify-between gap-3">
                         <span>{t('dashboard.investmentAccounts')}</span>
                         <span className="whitespace-nowrap">{mask(formatCurrency(investmentAccountsValue, primaryCurrency, locale))}</span>
+                      </div>
+                    )}
+                    {reservedCountedValue > 0 && (
+                      <div className="flex justify-between gap-3">
+                        <span>{t('dashboard.reservedCounted')}</span>
+                        <span className="whitespace-nowrap">{mask(formatCurrency(reservedCountedValue, primaryCurrency, locale))}</span>
                       </div>
                     )}
                     {assetsValue > 0 && (

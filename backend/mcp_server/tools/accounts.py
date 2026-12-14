@@ -30,7 +30,8 @@ _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
         "with current balances. Closed accounts are excluded by default. A connected "
         "account can carry `reserved_balances` (funds the bank holds apart, such as "
         "cofrinhos); they are shown separately and never added to the balance, so do not "
-        "add `reserved_total` to it."
+        "add `reserved_total` to it. A reserve with `counts_in_net_worth` true is one the "
+        "person marked as theirs: net worth counts it, the available balance does not."
     ),
     parameters={
         "type": "object",
@@ -71,7 +72,13 @@ async def list_accounts(
             # saldo reservado). Shown apart, never added to the balance (ADR 0022).
             "reserved_total": num(r.get("reserved_total")),
             "reserved_balances": [
-                {"name": b.get("name"), "currency": b.get("currency"), "amount": num(b.get("amount"))}
+                {
+                    "id": str(b.get("id")) if b.get("id") else None,
+                    "name": b.get("name"),
+                    "currency": b.get("currency"),
+                    "amount": num(b.get("amount")),
+                    "counts_in_net_worth": bool(b.get("counts_in_net_worth", False)),
+                }
                 for b in r.get("reserved_balances") or []
             ],
             "institution": r.get("institution_name"),
@@ -521,4 +528,104 @@ async def propose_update_manual_account(
             return {**preview, "error": "account not found"}
         return {**preview, "applied": True, "id": str(updated.id)}
 
+    return preview
+
+
+@tool(
+    name="propose_set_reserved_balance_net_worth",
+    description=_PROPOSAL_PREFACE
+    + (
+        "Count provider reserves (Mercado Pago cofrinhos, locked or earmarked balances, "
+        "from `reserved_balances` in list_accounts, each with its `id`) in net worth, or "
+        "stop counting them (ADR 0146). Net worth only: a reserve never enters the "
+        "account's balance, the cash balance, free to spend or the cash plan. Off by "
+        "default; the same as the switch on the account screen. Give one entry per "
+        "reserve: its `reserved_id` and `counts_in_net_worth`. Several at once are fine."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "reserves": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 50,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "reserved_id": {"type": "string", "format": "uuid"},
+                        "counts_in_net_worth": {"type": "boolean"},
+                    },
+                    "required": ["reserved_id", "counts_in_net_worth"],
+                    "additionalProperties": False,
+                },
+            },
+            "apply": _APPLY_FIELD,
+        },
+        "required": ["reserves"],
+        "additionalProperties": False,
+    },
+    is_proposal=True,
+    tags=["propose", "accounts"],
+)
+async def propose_set_reserved_balance_net_worth(
+    *,
+    session: AsyncSession,
+    ctx: CallContext,
+    reserves: list[dict[str, Any]],
+    apply: bool = False,
+) -> dict[str, Any]:
+    from app.models.account_reserved_balance import AccountReservedBalance
+    from app.services import reserved_balance_service
+
+    ws_id = await resolve_workspace_id(session, ctx)
+    if not reserves or len(reserves) > 50:
+        return {"error": "give between 1 and 50 reserves"}
+    items: list[dict[str, Any]] = []
+    plan: list[tuple[Any, Any, bool]] = []
+    seen: set[Any] = set()
+    for entry in reserves:
+        raw = entry.get("reserved_id")
+        try:
+            res_id = parse_uuid(raw)
+        except ValueError:
+            res_id = None
+        if res_id is None:
+            return {"error": f"reserved balance not found: {raw}"}
+        if res_id in seen:
+            return {"error": f"reserved balance listed twice: {raw}"}
+        seen.add(res_id)
+        row = (
+            await session.execute(
+                select(AccountReservedBalance).where(
+                    AccountReservedBalance.id == res_id,
+                    AccountReservedBalance.workspace_id == ws_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if row is None:
+            return {"error": f"reserved balance not found: {raw}"}
+        counts = bool(entry.get("counts_in_net_worth"))
+        items.append(
+            {
+                "reserved_id": str(row.id),
+                "account_id": str(row.account_id),
+                "name": row.name,
+                "amount": num(row.amount),
+                "currency": row.currency,
+                "counts_in_net_worth": counts,
+                "previous_counts_in_net_worth": bool(row.counts_in_net_worth),
+            }
+        )
+        plan.append((row.account_id, row.id, counts))
+    preview: dict[str, Any] = {
+        "kind": "set_reserved_balance_net_worth",
+        "reserves": items,
+        "apply_endpoint": "PATCH /api/accounts/{id}/reserved-balances/{reserved_id}",
+    }
+    if _can_apply(ctx, apply):
+        for account_id, reserved_id, counts in plan:
+            await reserved_balance_service.set_counts_in_net_worth(
+                session, ws_id, account_id, reserved_id, counts
+            )
+        return {**preview, "applied": True}
     return preview
