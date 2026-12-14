@@ -25,7 +25,8 @@ import uuid
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Optional
+from collections.abc import Sequence
+from typing import Any, Optional
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -722,11 +723,13 @@ async def _amount_billed(
 REFUND_WITHIN_DAYS = (-3, 10)  # a refund comes the same day or shortly after the charge
 
 
-def refund_pairs(txs: list[Transaction]) -> dict[uuid.UUID, uuid.UUID]:
+def refund_pairs(txs: Sequence[Any]) -> dict[uuid.UUID, uuid.UUID]:
     """Debit id -> the id of the credit that undid it, on one card.
 
     Each credit undoes at most one debit: the same card, the same amount, on
-    the same day or shortly after the charge.
+    the same day or shortly after the charge. It reads only ``id``, ``account_id``,
+    ``amount``, ``type`` and ``date`` of each row, so a transaction or a light
+    row of those columns both do.
     """
     # The credits that could undo a debit, by card and amount, in their order:
     # the first one in the window is the one the whole list would give.

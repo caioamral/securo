@@ -9,6 +9,7 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { categories as categoriesApi, recurring as recurringApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
+import { invalidateFinancialQueries } from '@/lib/invalidate-queries'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Hint } from '@/components/ui/tooltip'
@@ -248,7 +249,10 @@ function BillLine({
     onSuccess: (result) => {
       setConfirming(false)
       toast.success(t('cardBills.moveToNextDone', { date: result.due_date, moved: result.moved }))
-      queryClient.invalidateQueries()
+      invalidateFinancialQueries(queryClient)
+      for (const key of ['card-bills', 'forecast', 'debts', 'budget-report']) {
+        queryClient.invalidateQueries({ queryKey: [key] })
+      }
     },
     onError: () => toast.error(t('cardBills.moveToNextError')),
   })

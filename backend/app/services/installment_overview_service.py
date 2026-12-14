@@ -27,6 +27,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
+from app.core.view_cache import shared_result
 from app.models.account import Account
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
@@ -411,7 +412,17 @@ async def budget_installments(
 async def installment_overview(
     session: AsyncSession, workspace_id: uuid.UUID, reference_date: Optional[date] = None
 ) -> InstallmentOverviewResponse:
+    """Kept per data version (ADR 0169): Debts, the budget and the screen share it."""
     today = reference_date or app_today()
+    return await shared_result(
+        "installment_overview", workspace_id, {"today": today},
+        lambda: _installment_overview(session, workspace_id, today),
+    )
+
+
+async def _installment_overview(
+    session: AsyncSession, workspace_id: uuid.UUID, today: date
+) -> InstallmentOverviewResponse:
     workspace = await session.get(Workspace, workspace_id)
     currency = workspace.default_currency if workspace else "BRL"
 

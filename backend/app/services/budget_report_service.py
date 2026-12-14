@@ -11,13 +11,14 @@ import uuid
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
 from app.core.config import get_settings
+from app.core.view_cache import shared_result
 from app.models.category import Category
 from app.models.category_group import CategoryGroup
 from app.models.transaction import Transaction
@@ -83,6 +84,16 @@ def _period_col():
     return func.coalesce(Transaction.reporting_date_override, Transaction.date)
 
 
+class _RefundCandidate(NamedTuple):
+    """What ``refund_pairs`` reads of a transaction."""
+
+    id: uuid.UUID
+    account_id: uuid.UUID
+    amount: Decimal
+    type: str
+    date: date
+
+
 async def _refunded_on_cards(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -101,20 +112,27 @@ async def _refunded_on_cards(
     if not card_ids:
         return set()
     pad = timedelta(days=REFUND_PAD_DAYS)
-    rows = (
-        await session.execute(
-            select(Transaction).options(without_payload()).where(
-                Transaction.workspace_id == workspace_id,
-                Transaction.account_id.in_(card_ids),
-                Transaction.is_ignored.is_(False),
-                Transaction.source != "opening_balance",
-                counts_as_done(as_of),
-                _period_col() >= start - pad,
-                _period_col() <= end + pad,
+    # Matching a refund reads five columns of each row, so it reads only those
+    # instead of loading the whole transaction (ADR 0169).
+    rows = [
+        _RefundCandidate(*row)
+        for row in (
+            await session.execute(
+                select(
+                    Transaction.id, Transaction.account_id, Transaction.amount, Transaction.type, Transaction.date
+                ).where(
+                    Transaction.workspace_id == workspace_id,
+                    Transaction.account_id.in_(card_ids),
+                    Transaction.is_ignored.is_(False),
+                    Transaction.source != "opening_balance",
+                    counts_as_done(as_of),
+                    _period_col() >= start - pad,
+                    _period_col() <= end + pad,
+                )
             )
-        )
-    ).scalars().all()
-    pairs = refund_pairs(list(rows))
+        ).all()
+    ]
+    pairs = refund_pairs(rows)
     return set(pairs) | set(pairs.values())
 
 
@@ -198,7 +216,26 @@ async def build_budget_report(
     months: int = 1,
     reference_date: Optional[date] = None,
 ) -> BudgetReportResponse:
+    """The report, kept per data version (ADR 0169): the screen, each category
+    opened from it and the assistant read the same one."""
     today = reference_date or app_today()
+    first = (month or today).replace(day=1)
+    return await shared_result(
+        "budget_report",
+        workspace_id,
+        {"month": first, "months": months, "today": today},
+        lambda: _build_budget_report(session, workspace_id, first, months, today),
+    )
+
+
+async def _build_budget_report(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    month: date,
+    months: int,
+    reference_date: date,
+) -> BudgetReportResponse:
+    today = reference_date
     last = (month or today).replace(day=1)
     month_keys = [add_months(last, -n) for n in range(months - 1, -1, -1)]
     workspace = await session.get(Workspace, workspace_id)
@@ -428,6 +465,7 @@ async def build_category_detail(
         session, workspace_id, month=first, months=DETAIL_HISTORY_MONTHS + 1, reference_date=today
     )
     currency = report.currency
+    accounts = await account_service.get_accounts(session, workspace_id)
     two_sided = category.separate_directions
     if two_sided and direction is None:
         direction = FlowDirectionEnum.OUTFLOW
@@ -443,7 +481,6 @@ async def build_category_detail(
     elif known is not None:
         income = known.direction == FlowDirectionEnum.INFLOW
     else:
-        accounts = await account_service.get_accounts(session, workspace_id)
         ids = {a["id"] for a in accounts if a["type"] in _LIQUID_ACCOUNT_TYPES or a["type"] == "credit_card"}
         _, income_cats, _ = await budget_history(
             session, workspace_id, currency, today, today.replace(day=1), ids, ids, set()
@@ -461,7 +498,6 @@ async def build_category_detail(
         budget_kind = "recurring" if budget_row.is_recurring else "month"
         budget_since = budget_row.month if budget_row.is_recurring else None
 
-    accounts = await account_service.get_accounts(session, workspace_id)
     names = {a["id"]: a["name"] for a in accounts}
     liquid_ids = {a["id"] for a in accounts if a["type"] in _LIQUID_ACCOUNT_TYPES}
     card_ids = {a["id"] for a in accounts if a["type"] == "credit_card"}
