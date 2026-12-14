@@ -488,7 +488,7 @@ async def _insert(
         type=record_type,
         frequency=frequency,
         weekend_adjustment="none",
-        day_of_month=item.first_seen_date.day if frequency != "weekly" else None,
+        day_of_month=(item.anchor_day or start.day) if frequency != "weekly" else None,
         start_date=start,
         next_occurrence=start,
         is_active=True,

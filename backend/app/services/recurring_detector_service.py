@@ -537,7 +537,12 @@ async def detect_recurring_patterns(
 
         first_date = dates[0]
         last_date = dates[-1]
-        anchor_day = first_date.day
+        # The day the charges usually fall on, from the latest ones: the first
+        # charge seen can be a month of drift away (a rent paid on the 12th
+        # that settles on the 15th), and anchoring on it skipped the month
+        # the record starts in.
+        recent_days = sorted(d.day for d in dates[-6:])
+        anchor_day = recent_days[len(recent_days) // 2]
         next_date = compute_next_occurrence(last_date, cadence, avg_interval, anchor_day)
 
         # Advance next_date if it has already passed
@@ -588,6 +593,7 @@ async def detect_recurring_patterns(
             first_seen_date=first_date,
             last_seen_date=last_date,
             next_expected_date=next_date,
+            anchor_day=anchor_day,
             average_amount=avg_amount,
             currency=base_currency,
             confidence_score=confidence,
