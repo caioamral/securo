@@ -941,7 +941,6 @@
     "drillDownOpenTransaction": "Открыть операцию",
     "allCategorized": "Всё в порядке!",
     "allCategorizedDesc": "Все транзакции категоризированы",
-    "reservedCounted": "Reserved funds",
     "assetsValue": "Инвестированные активы",
     "currencyBreakdown": "Разбивка по валютам",
     "convertedFrom": "Конвертировано из {{currency}}",
@@ -1468,9 +1467,6 @@
     "currentBalance": "Текущий баланс",
     "reservedBalances": "Зарезервированные балансы",
     "reservedBalanceFallback": "Зарезервированный баланс",
-    "reservedCountsInNetWorth": "Count {{name}} in net worth",
-    "reservedCountsShort": "In net worth",
-    "reservedNetWorthHint": "A reserve you switch on counts in net worth only, never in available cash.",
     "reservedTotal": "Зарезервировано",
     "reservedBalancesHint": "Зарезервированные средства, о которых сообщает провайдер для этого счёта.",
     "income": "Доход",
@@ -3019,8 +3015,7 @@
         "amortization": "Амортизация",
         "tax": "Удержанный налог"
       }
-    },
-    "reservesHint": "Деньги, которые банк держит в резерве внутри счёта. Это не актив: включите, чтобы учитывать их в чистой стоимости, но не в доступных деньгах."
+    }
   },
   "reports": {
     "section": "Аналитика",

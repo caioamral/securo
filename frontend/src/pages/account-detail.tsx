@@ -16,7 +16,6 @@ import { toast } from 'sonner'
 import type { AccountCard, CreditCardBill, ProjectedTransaction, Transaction, TransactionApplyScope } from '@/types'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
 import { ArrowLeft, ArrowLeftRight, CalendarClock, ChevronLeft, ChevronRight, Clock, CreditCard, EyeClosed, HelpCircle, Paperclip, Pencil, Plus, X } from 'lucide-react'
 import { MobileTransactionRow } from '@/components/mobile-transaction-row'
 import { transactionDescription } from '@/lib/transaction-description'
@@ -285,12 +284,6 @@ export default function AccountDetailPage() {
   const dateLocale = useDateLocale()
   const isMobile = useIsMobile()
   const queryClient = useQueryClient()
-  const reservedNetWorthMutation = useMutation({
-    mutationFn: ({ reservedId, counts }: { reservedId: string; counts: boolean }) =>
-      accounts.setReservedCountsInNetWorth(id!, reservedId, counts),
-    onSuccess: () => invalidateFinancialQueries(queryClient),
-    onError: (error) => toast.error(extractApiError(error)),
-  })
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingTx, setEditingTx] = useState<Transaction | null>(null)
   const [transferDialogOpen, setTransferDialogOpen] = useState(false)
@@ -1423,11 +1416,6 @@ export default function AccountDetailPage() {
           <p className="text-[10px] sm:text-xs text-muted-foreground mb-3">
             {t('accounts.reservedBalancesHint')}
           </p>
-          {canWrite && (
-            <p className="text-[10px] sm:text-xs text-muted-foreground mb-3">
-              {t('accounts.reservedNetWorthHint')}
-            </p>
-          )}
           <ul className="space-y-2">
             {account.reserved_balances!.map((reserved) => (
               <li
@@ -1440,21 +1428,6 @@ export default function AccountDetailPage() {
                 <span className="tabular-nums text-foreground shrink-0">
                   {mask(formatCurrency(Number(reserved.amount), reserved.currency, locale))}
                 </span>
-                {canWrite && (
-                  <label className="flex items-center gap-2 text-xs text-muted-foreground shrink-0">
-                    <Switch
-                      checked={!!reserved.counts_in_net_worth}
-                      disabled={reservedNetWorthMutation.isPending}
-                      onCheckedChange={(checked) =>
-                        reservedNetWorthMutation.mutate({ reservedId: reserved.id, counts: checked })
-                      }
-                      aria-label={t('accounts.reservedCountsInNetWorth', {
-                        name: reserved.name || t('accounts.reservedBalanceFallback'),
-                      })}
-                    />
-                    <span className="hidden sm:inline">{t('accounts.reservedCountsShort')}</span>
-                  </label>
-                )}
               </li>
             ))}
           </ul>

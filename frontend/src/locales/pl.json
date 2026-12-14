@@ -943,7 +943,6 @@
     "drillDownOpenTransaction": "Otwórz transakcję",
     "allCategorized": "Wszystko ogarnięte!",
     "allCategorizedDesc": "Wszystkie transakcje są skategoryzowane",
-    "reservedCounted": "Reserved funds",
     "assetsValue": "Zainwestowane aktywa",
     "currencyBreakdown": "Podział wg waluty",
     "convertedFrom": "Przeliczono z {{currency}}",
@@ -1497,9 +1496,6 @@
     "currentBalance": "Bieżące saldo",
     "reservedBalances": "Zarezerwowane salda",
     "reservedBalanceFallback": "Zarezerwowane saldo",
-    "reservedCountsInNetWorth": "Count {{name}} in net worth",
-    "reservedCountsShort": "In net worth",
-    "reservedNetWorthHint": "A reserve you switch on counts in net worth only, never in available cash.",
     "reservedTotal": "Zarezerwowane",
     "reservedBalancesHint": "Zarezerwowane środki zgłoszone przez dostawcę dla tego konta.",
     "income": "Przychody",
@@ -3087,8 +3083,7 @@
         "amortization": "Amortyzacja",
         "tax": "Podatek potrącony"
       }
-    },
-    "reservesHint": "Pieniądze, które bank trzyma w rezerwie na koncie. To nie jest aktywo: włącz, aby wliczyć je do wartości netto, nigdy do dostępnej gotówki."
+    }
   },
   "reports": {
     "section": "Analityka",

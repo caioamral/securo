@@ -945,7 +945,6 @@
     "drillDownOpenTransaction": "Otvoriť transakciu",
     "allCategorized": "Všetko hotové!",
     "allCategorizedDesc": "Všetky transakcie majú kategóriu",
-    "reservedCounted": "Reserved funds",
     "assetsValue": "Investované aktíva",
     "currencyBreakdown": "Rozpis podľa meny",
     "convertedFrom": "Prepočítané z {{currency}}",
@@ -1511,9 +1510,6 @@
     "currentBalance": "Aktuálny zostatok",
     "reservedBalances": "Rezervované zostatky",
     "reservedBalanceFallback": "Rezervovaný zostatok",
-    "reservedCountsInNetWorth": "Count {{name}} in net worth",
-    "reservedCountsShort": "In net worth",
-    "reservedNetWorthHint": "A reserve you switch on counts in net worth only, never in available cash.",
     "reservedTotal": "Rezervované",
     "reservedBalancesHint": "Rezervované prostriedky hlásené poskytovateľom pre tento účet.",
     "income": "Príjmy",
@@ -3114,8 +3110,7 @@
         "amortization": "Splátka istiny",
         "tax": "Zrazená daň"
       }
-    },
-    "reservesHint": "Peniaze, ktoré banka drží v rezerve vnútri účtu. Nie sú aktívom: zapnite ich, aby sa počítali do čistého majetku, nikdy do dostupnej hotovosti."
+    }
   },
   "reports": {
     "section": "Analytika",

@@ -457,8 +457,6 @@ export interface Account {
     name: string | null
     currency: string
     amount: number
-    // The person chose to count this reserve in net worth (ADR 0146).
-    counts_in_net_worth?: boolean
   }[]
   // Sum of the same-currency reservations, in the account's currency.
   reserved_total?: number
@@ -1924,8 +1922,6 @@ export interface DashboardSummary {
   /** Accounts with type=investment (brokerage cash), distinct from assets_value. */
   investment_accounts?: Record<string, number>
   investment_accounts_primary?: number
-  // Reserves the person counts in net worth, in the primary currency (ADR 0146).
-  reserved_counted_primary?: number
   // What the contracts being paid off still owe, shown beside net worth, which
   // leaves it out (ADR 0149).
   contracts_owed_primary?: number
@@ -4227,8 +4223,6 @@ export interface PortfolioAllocation {
   exposure?: AllocationView | null
   /** What those contracts still owe (the Debts balance). */
   contracts_owed?: string
-  /** Reserves (cofrinhos) the person marked as theirs, counted as liquid rf_pos (ADR 0146). */
-  reserved_counted?: string
   cash: string
   unpriced: { asset_id: string; name: string; currency: string }[]
   unclassified_count: number

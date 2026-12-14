@@ -933,7 +933,6 @@
     "drillDownOpenTransaction": "Open transaction",
     "allCategorized": "All caught up!",
     "allCategorizedDesc": "All transactions are categorized",
-    "reservedCounted": "Reserved funds",
     "assetsValue": "Invested assets",
     "currencyBreakdown": "Per-currency breakdown",
     "convertedFrom": "Converted from {{currency}}",
@@ -1445,9 +1444,6 @@
     "currentBalance": "Current balance",
     "reservedBalances": "Reserved balances",
     "reservedBalanceFallback": "Reserved balance",
-    "reservedCountsInNetWorth": "Count {{name}} in net worth",
-    "reservedCountsShort": "In net worth",
-    "reservedNetWorthHint": "A reserve you switch on counts in net worth only, never in available cash.",
     "reservedTotal": "Reserved",
     "reservedBalancesHint": "Reserved funds reported by the provider for this account.",
     "income": "Income",
@@ -2976,8 +2972,7 @@
         "amortization": "Amortization",
         "tax": "Tax withheld"
       }
-    },
-    "reservesHint": "Money your bank keeps reserved inside an account. It is not an asset: switch one on to count it in net worth, never in available cash."
+    }
   },
   "reports": {
     "section": "Analytics",

@@ -931,7 +931,6 @@
     "drillDownOpenTransaction": "Buchung öffnen",
     "allCategorized": "Alles erledigt!",
     "allCategorizedDesc": "Alle Transaktionen sind kategorisiert",
-    "reservedCounted": "Reserved funds",
     "assetsValue": "Investiertes Vermögen",
     "currencyBreakdown": "Aufteilung nach Währung",
     "convertedFrom": "Umgerechnet von {{currency}}",
@@ -1446,9 +1445,6 @@
     "currentBalance": "Aktueller Saldo",
     "reservedBalances": "Reservierte Guthaben",
     "reservedBalanceFallback": "Reserviertes Guthaben",
-    "reservedCountsInNetWorth": "Count {{name}} in net worth",
-    "reservedCountsShort": "In net worth",
-    "reservedNetWorthHint": "A reserve you switch on counts in net worth only, never in available cash.",
     "reservedTotal": "Reserviert",
     "reservedBalancesHint": "Vom Anbieter für dieses Konto gemeldete reservierte Gelder.",
     "income": "Einnahmen",
@@ -2977,8 +2973,7 @@
         "amortization": "Tilgung",
         "tax": "Quellensteuer"
       }
-    },
-    "reservesHint": "Geld, das Ihre Bank innerhalb eines Kontos zurückhält. Es ist kein Vermögenswert: Schalten Sie es ein, um es im Nettovermögen zu zählen, nie im verfügbaren Bargeld."
+    }
   },
   "reports": {
     "section": "Analysen",

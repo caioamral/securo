@@ -946,7 +946,6 @@
     "drillDownOpenTransaction": "פתיחת התנועה",
     "allCategorized": "הכול מעודכן!",
     "allCategorizedDesc": "כל התנועות מסווגות",
-    "reservedCounted": "Reserved funds",
     "assetsValue": "נכסים מושקעים",
     "currencyBreakdown": "פירוט לפי מטבע",
     "convertedFrom": "הומר מ-{{currency}}",
@@ -1460,9 +1459,6 @@
     "currentBalance": "יתרה נוכחית",
     "reservedBalances": "יתרות שמורות",
     "reservedBalanceFallback": "יתרה שמורה",
-    "reservedCountsInNetWorth": "Count {{name}} in net worth",
-    "reservedCountsShort": "In net worth",
-    "reservedNetWorthHint": "A reserve you switch on counts in net worth only, never in available cash.",
     "reservedTotal": "שמור",
     "reservedBalancesHint": "כספים שמורים שדווחו על ידי הספק עבור חשבון זה.",
     "income": "הכנסות",
@@ -2999,8 +2995,7 @@
         "amortization": "פדיון חלקי",
         "tax": "מס שנוכה"
       }
-    },
-    "reservesHint": "כסף שהבנק שלך שומר בצד בתוך חשבון. זה לא נכס: הפעל כדי לספור אותו בשווי הנקי, אף פעם לא במזומן הזמין."
+    }
   },
   "reports": {
     "section": "ניתוח",

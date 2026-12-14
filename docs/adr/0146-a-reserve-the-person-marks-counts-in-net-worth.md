@@ -1,6 +1,6 @@
 # 0146. A provider reserve the person marks counts in net worth, and nowhere else
 
-- Status: Accepted
+- Status: Superseded by [0151](0151-a-provider-reserve-is-an-asset.md)
 - Date: 2026-12-14
 - Amends: ADR 0022
 
@@ -24,7 +24,7 @@ A marked reserve on an open account counts in net worth for today and later, in 
 It never enters an account's balance, the cash balance, the available balance, free to spend, the cash plan or the forecast. An earlier month has no stored amount to carry, so a past date does not count it.
 
 - **Storage**: `account_reserved_balances.counts_in_net_worth`, migration 182.
-- **Service**: `app/services/reserved_balance_service.py` (`set_counts_in_net_worth`, `counted_rows`, `counted_by_currency`).
+- **Service**: the `reserved_balance_service` module (removed by ADR 0151).
 - **Route**: `PATCH /api/accounts/{account_id}/reserved-balances/{reserved_id}`, behind the write gate.
 - **MCP**: `id` and `counts_in_net_worth` of each reserve in `list_accounts`; `propose_set_reserved_balance_net_worth`, several at once.
 

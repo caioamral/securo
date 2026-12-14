@@ -934,7 +934,6 @@
     "drillDownOpenTransaction": "Abrir transacción",
     "allCategorized": "¡Todo al día!",
     "allCategorizedDesc": "Todas las transacciones están categorizadas",
-    "reservedCounted": "Reserved funds",
     "assetsValue": "Activos invertidos",
     "currencyBreakdown": "Desglose por moneda",
     "convertedFrom": "Convertido desde {{currency}}",
@@ -1451,9 +1450,6 @@
     "currentBalance": "Saldo actual",
     "reservedBalances": "Saldos reservados",
     "reservedBalanceFallback": "Saldo reservado",
-    "reservedCountsInNetWorth": "Count {{name}} in net worth",
-    "reservedCountsShort": "In net worth",
-    "reservedNetWorthHint": "A reserve you switch on counts in net worth only, never in available cash.",
     "reservedTotal": "Reservado",
     "reservedBalancesHint": "Fondos reservados que el proveedor informa para esta cuenta.",
     "income": "Ingresos",
@@ -2985,8 +2981,7 @@
         "amortization": "Amortización",
         "tax": "Retención"
       }
-    },
-    "reservesHint": "Dinero que tu banco guarda reservado dentro de una cuenta. No es un activo: actívalo para contarlo en el patrimonio, nunca en el efectivo disponible."
+    }
   },
   "reports": {
     "section": "Analítica",

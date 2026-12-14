@@ -935,7 +935,6 @@
     "drillDownOpenTransaction": "Abrir transação",
     "allCategorized": "Tudo em dia!",
     "allCategorizedDesc": "Todas as transações estão categorizadas",
-    "reservedCounted": "Cofrinhos",
     "assetsValue": "Patrimônio investido",
     "currencyBreakdown": "Detalhamento por moeda",
     "convertedFrom": "Convertido de {{currency}}",
@@ -1451,9 +1450,6 @@
     "currentBalance": "Saldo atual",
     "reservedBalances": "Saldos reservados",
     "reservedBalanceFallback": "Saldo reservado",
-    "reservedCountsInNetWorth": "Contar {{name}} no patrimônio",
-    "reservedCountsShort": "No patrimônio",
-    "reservedNetWorthHint": "Um cofrinho ligado conta só no patrimônio, nunca no dinheiro disponível.",
     "reservedTotal": "Reservado",
     "reservedBalancesHint": "Fundos reservados informados pelo provedor para esta conta.",
     "income": "Entradas",
@@ -2985,8 +2981,7 @@
         "amortization": "Amortização",
         "tax": "Imposto retido"
       }
-    },
-    "reservesHint": "Dinheiro que o banco guarda reservado dentro de uma conta. Não é um ativo: ligue um para contá-lo no patrimônio, nunca no dinheiro disponível."
+    }
   },
   "reports": {
     "section": "Análises",

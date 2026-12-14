@@ -933,7 +933,6 @@
     "drillDownOpenTransaction": "Tranzakció megnyitása",
     "allCategorized": "Minden rendben!",
     "allCategorizedDesc": "Minden tranzakció kategorizálva van",
-    "reservedCounted": "Reserved funds",
     "assetsValue": "Befektetett eszközök",
     "currencyBreakdown": "Bontás pénznemenként",
     "convertedFrom": "Átváltva, eredeti pénznem: {{currency}}",
@@ -1445,9 +1444,6 @@
     "currentBalance": "Aktuális egyenleg",
     "reservedBalances": "Fenntartott egyenlegek",
     "reservedBalanceFallback": "Fenntartott egyenleg",
-    "reservedCountsInNetWorth": "Count {{name}} in net worth",
-    "reservedCountsShort": "In net worth",
-    "reservedNetWorthHint": "A reserve you switch on counts in net worth only, never in available cash.",
     "reservedTotal": "Fenntartott",
     "reservedBalancesHint": "A szolgáltató által erre a számlára jelentett fenntartott összegek.",
     "income": "Bevétel",
@@ -2976,8 +2972,7 @@
         "amortization": "Törlesztés",
         "tax": "Levont adó"
       }
-    },
-    "reservesHint": "A bank által egy számlán belül félretett pénz. Nem eszköz: kapcsolja be, hogy beleszámítson a nettó vagyonba, a rendelkezésre álló készpénzbe soha."
+    }
   },
   "reports": {
     "section": "Elemzések",

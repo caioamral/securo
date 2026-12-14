@@ -941,7 +941,6 @@
     "drillDownOpenTransaction": "Відкрити операцію",
     "allCategorized": "Усе гаразд!",
     "allCategorizedDesc": "Усі транзакції категоризовано",
-    "reservedCounted": "Reserved funds",
     "assetsValue": "Інвестовані активи",
     "currencyBreakdown": "Розбивка за валютами",
     "convertedFrom": "Конвертовано з {{currency}}",
@@ -1468,9 +1467,6 @@
     "currentBalance": "Поточний баланс",
     "reservedBalances": "Зарезервовані баланси",
     "reservedBalanceFallback": "Зарезервований баланс",
-    "reservedCountsInNetWorth": "Count {{name}} in net worth",
-    "reservedCountsShort": "In net worth",
-    "reservedNetWorthHint": "A reserve you switch on counts in net worth only, never in available cash.",
     "reservedTotal": "Зарезервовано",
     "reservedBalancesHint": "Зарезервовані кошти, про які повідомляє постачальник для цього рахунку.",
     "income": "Дохід",
@@ -3019,8 +3015,7 @@
         "amortization": "Амортизація",
         "tax": "Утриманий податок"
       }
-    },
-    "reservesHint": "Гроші, які банк тримає в резерві всередині рахунку. Це не актив: увімкніть, щоб враховувати їх у чистій вартості, але не в доступних коштах."
+    }
   },
   "reports": {
     "section": "Аналітика",
