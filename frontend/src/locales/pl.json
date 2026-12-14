@@ -3150,7 +3150,10 @@
         "valuedOn": "Wartość z wyceny z dnia {{date}}.",
         "loanApart": "Zwrot z samej nieruchomości: kredyt nie jest liczony.",
         "indexUnavailable": "Nie udało się odczytać {{index}}, więc brak porównania.",
-        "howItCompares": "Każda wpłata kupuje indeks w dniu, w którym ją zrobiono, a to, co wróciło, wychodzi z niego tego samego dnia: każda kwota liczy się za czas, w którym była zainwestowana."
+        "howItCompares": "Każda wpłata kupuje indeks w dniu, w którym ją zrobiono, a to, co wróciło, wychodzi z niego tego samego dnia: każda kwota liczy się za czas, w którym była zainwestowana.",
+        "quotasDrawn": "Przydzielono {{drawn}} z {{total}} udziałów",
+        "heldShare": "Twój udział: {{held}}",
+        "markReceived": "Otrzymane pieniądze"
       }
     },
     "incomes": {
@@ -3171,9 +3174,25 @@
         "income": "Dochód",
         "coupon": "Kupon",
         "amortization": "Amortyzacja",
-        "tax": "Podatek potrącony"
+        "tax": "Podatek potrącony",
+        "distribution": "Wypłata"
       }
-    }
+    },
+    "received": {
+      "title": "Pieniądze otrzymane od grupy",
+      "hint": "Zaznacz wpływy, które pojawiły się po przydzieleniu udziału. W stopie zwrotu liczą się jako zwrócone pieniądze; transakcje pozostają przychodem.",
+      "search": "Szukaj po opisie",
+      "none": "Nie znaleziono wpływów.",
+      "marked": "Zaznaczone",
+      "total": "Razem otrzymano: {{amount}}",
+      "mark": "Zaznacz",
+      "unmark": "Usuń zaznaczenie",
+      "failed": "Nie udało się zaktualizować wpływów."
+    },
+    "groupQuotas": "Udziały w grupie",
+    "groupQuotasHint": "Ile udziałów ma cała grupa, np. 24.",
+    "heldQuotas": "Twoja część udziału",
+    "heldQuotasHint": "0,5 to pół udziału."
   },
   "reports": {
     "section": "Analityka",

@@ -3048,7 +3048,10 @@
         "valuedOn": "Valor de la tasación del {{date}}.",
         "loanApart": "Rentabilidad del inmueble en sí: la hipoteca no cuenta.",
         "indexUnavailable": "No se pudo leer el {{index}}, así que no hay comparación.",
-        "howItCompares": "Cada pago compra el índice el día en que se hizo y lo que volvió sale de él en su día, así cada importe cuenta por el tiempo que estuvo invertido."
+        "howItCompares": "Cada pago compra el índice el día en que se hizo y lo que volvió sale de él en su día, así cada importe cuenta por el tiempo que estuvo invertido.",
+        "quotasDrawn": "{{drawn}} de {{total}} cuotas adjudicadas",
+        "heldShare": "Tu parte: {{held}} cuota",
+        "markReceived": "Dinero recibido"
       }
     },
     "incomes": {
@@ -3069,9 +3072,25 @@
         "income": "Renta",
         "coupon": "Cupón",
         "amortization": "Amortización",
-        "tax": "Retención"
+        "tax": "Retención",
+        "distribution": "Distribución"
       }
-    }
+    },
+    "received": {
+      "title": "Dinero recibido del grupo",
+      "hint": "Marca los ingresos que entraron cuando se adjudicó una cuota. Cuentan como dinero devuelto en la rentabilidad; las transacciones siguen como ingreso.",
+      "search": "Buscar por descripción",
+      "none": "No se encontraron ingresos.",
+      "marked": "Marcados",
+      "total": "Total recibido: {{amount}}",
+      "mark": "Marcar",
+      "unmark": "Quitar marca",
+      "failed": "No se pudieron actualizar los ingresos."
+    },
+    "groupQuotas": "Cuotas del grupo",
+    "groupQuotasHint": "Cuántas cuotas tiene todo el grupo, por ejemplo 24.",
+    "heldQuotas": "Tu parte de una cuota",
+    "heldQuotasHint": "0,5 es media cuota."
   },
   "reports": {
     "section": "Analítica",

@@ -13,8 +13,11 @@ counting as income. The link only says which holding the money came from, so
 the holding shows its payouts and the portfolio's return counts them
 (`portfolio_performance_service`, a payout is money taken out of the holding).
 
-Nothing is typed by hand. A row is linked only when its description names a
-payout and exactly one holding's ticker; anything less is left alone.
+A row is linked by `match` only when its description names a payout and
+exactly one holding's ticker; anything less is left alone. What no ticker
+names, a consortium group's distribution when one of its quotas is drawn, is
+marked by the person: `mark_received` links a credit to the asset as a
+`distribution` (ADR 0162), and `match` never touches those rows.
 """
 
 from __future__ import annotations
@@ -38,6 +41,9 @@ from app.models.transaction import Transaction
 logger = logging.getLogger(__name__)
 
 SOURCE_ACCOUNT = "account"
+#: A credit the person marked as money back from an asset (ADR 0162).
+SOURCE_MANUAL = "manual"
+KIND_DISTRIBUTION = "distribution"
 
 #: The kinds a row can be, in the order they are tried on a credit: interest
 #: on equity says "JUROS" too, and a fund's income says "RENDIMENTO" too.
@@ -49,7 +55,7 @@ _CREDIT_KINDS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("income", re.compile(r"\bRENDIMENTO")),
 )
 _TAX = re.compile(r"\bIRRF\b|\bIR S/|IMPOSTO DE RENDA")
-KINDS = ("dividend", "jcp", "income", "coupon", "amortization", "tax")
+KINDS = ("dividend", "jcp", "income", "coupon", "amortization", "tax", KIND_DISTRIBUTION)
 
 #: Uppercase fragments a candidate's description has to hold, checked in SQL
 #: before the patterns above so a sync reads only the rows that might match.
@@ -140,6 +146,17 @@ async def match(session: AsyncSession, workspace_id: uuid.UUID) -> int:
             )
         ).scalars()
     }
+    # A credit the person marked stays as they marked it (ADR 0162).
+    marked = set(
+        (
+            await session.execute(
+                select(AssetIncome.transaction_id).where(
+                    AssetIncome.workspace_id == workspace_id,
+                    AssetIncome.source == SOURCE_MANUAL,
+                )
+            )
+        ).scalars()
+    )
     if not by_key and not existing:
         return 0
 
@@ -158,6 +175,8 @@ async def match(session: AsyncSession, workspace_id: uuid.UUID) -> int:
     added = 0
     seen: set[uuid.UUID] = set()
     for tx in candidates:
+        if tx.id in marked:
+            continue
         kind = kind_of(tx.description, tx.type)
         asset = _holding_for(tx.description, by_key) if kind else None
         if kind is None or asset is None:
@@ -190,6 +209,186 @@ async def match(session: AsyncSession, workspace_id: uuid.UUID) -> int:
             await session.delete(row)
     await session.flush()
     return added
+
+
+class IncomeError(ValueError):
+    """A transaction that cannot be marked as money back from an asset."""
+
+
+async def mark_received(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    asset: Asset,
+    transaction_ids: list[uuid.UUID],
+) -> int:
+    """Mark credits as money the asset paid back, a consortium group's
+    distribution when a quota is drawn (ADR 0162). Returns how many were added.
+
+    Each must be a credit of the workspace, not a transfer and not linked to an
+    asset as a payment into it (it would count twice). A credit already marked
+    for this asset is left as it is; one linked to another holding is refused.
+    Nothing is written unless every one can be marked.
+    """
+    ids = list(dict.fromkeys(transaction_ids))
+    if not ids:
+        return 0
+    rows = {
+        tx.id: tx
+        for tx in (
+            await session.execute(
+                select(Transaction).where(
+                    Transaction.workspace_id == workspace_id, Transaction.id.in_(ids)
+                )
+            )
+        ).scalars()
+    }
+    missing = [str(tx_id) for tx_id in ids if tx_id not in rows]
+    if missing:
+        raise LookupError(f"Transactions not found: {', '.join(missing)}")
+    linked = {
+        row.transaction_id: row
+        for row in (
+            await session.execute(select(AssetIncome).where(AssetIncome.transaction_id.in_(ids)))
+        ).scalars()
+    }
+    added = 0
+    for tx_id in ids:
+        tx = rows[tx_id]
+        if tx.type != "credit":
+            raise IncomeError(f"Only money that came in can be marked as received: {tx.description}")
+        if tx.transfer_pair_id is not None:
+            raise IncomeError(f"A transfer between your accounts is not money back: {tx.description}")
+        if tx.asset_id is not None:
+            raise IncomeError(
+                f"Already linked to an asset as a payment into it: {tx.description}"
+            )
+        row = linked.get(tx_id)
+        if row is not None:
+            if row.asset_id == asset.id and row.source == SOURCE_MANUAL:
+                continue
+            raise IncomeError(f"Already counted as a payout of another holding: {tx.description}")
+        session.add(
+            AssetIncome(
+                workspace_id=workspace_id,
+                asset_id=asset.id,
+                transaction_id=tx.id,
+                kind=KIND_DISTRIBUTION,
+                amount=abs(Decimal(tx.amount)),
+                currency=tx.currency,
+                date=tx.date,
+                source=SOURCE_MANUAL,
+            )
+        )
+        added += 1
+    await session.flush()
+    return added
+
+
+async def unmark_received(
+    session: AsyncSession, workspace_id: uuid.UUID, asset: Asset, transaction_id: uuid.UUID
+) -> None:
+    """Undo `mark_received` for one credit; the transaction is not touched."""
+    row = (
+        await session.execute(
+            select(AssetIncome).where(
+                AssetIncome.workspace_id == workspace_id,
+                AssetIncome.asset_id == asset.id,
+                AssetIncome.transaction_id == transaction_id,
+                AssetIncome.source == SOURCE_MANUAL,
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise LookupError("This credit is not marked as received from the asset")
+    await session.delete(row)
+    await session.flush()
+
+
+async def received(session: AsyncSession, asset: Asset) -> list[AssetIncome]:
+    """The credits marked as money back from the asset, oldest first."""
+    return list(
+        (
+            await session.execute(
+                select(AssetIncome)
+                .where(AssetIncome.asset_id == asset.id, AssetIncome.source == SOURCE_MANUAL)
+                .order_by(AssetIncome.date, AssetIncome.id)
+            )
+        ).scalars()
+    )
+
+
+async def received_read(session: AsyncSession, asset: Asset):
+    """`received` as the API and the MCP show it, with the transactions'
+    descriptions and the total in the asset's currency."""
+    from app.schemas.illiquid_returns import AssetReceivedItem, AssetReceivedRead
+
+    rows = await received(session, asset)
+    descriptions = {
+        tx_id: description
+        for tx_id, description in (
+            await session.execute(
+                select(Transaction.id, Transaction.description).where(
+                    Transaction.id.in_([row.transaction_id for row in rows if row.transaction_id])
+                )
+            )
+        ).all()
+    } if rows else {}
+    return AssetReceivedRead(
+        asset_id=asset.id,
+        currency=asset.currency,
+        group_quotas=asset.group_quotas,
+        held_quotas=asset.held_quotas,
+        total=sum(
+            (Decimal(row.amount) for row in rows if row.currency.upper() == asset.currency.upper()),
+            Decimal("0"),
+        ),
+        items=[
+            AssetReceivedItem(
+                transaction_id=row.transaction_id,
+                date=row.date,
+                description=descriptions.get(row.transaction_id, ""),
+                amount=Decimal(row.amount),
+                currency=row.currency,
+            )
+            for row in rows
+            if row.transaction_id is not None
+        ],
+    )
+
+
+async def candidates(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    *,
+    since: date,
+    search: Optional[str] = None,
+    limit: int = 50,
+) -> list[Transaction]:
+    """Credits that could be marked as received: money in since ``since``, not
+    a transfer, not linked to an asset nor counted as a payout yet."""
+    taken = select(AssetIncome.transaction_id).where(
+        AssetIncome.workspace_id == workspace_id, AssetIncome.transaction_id.is_not(None)
+    )
+    query = select(Transaction).where(
+        Transaction.workspace_id == workspace_id,
+        Transaction.type == "credit",
+        Transaction.transfer_pair_id.is_(None),
+        Transaction.asset_id.is_(None),
+        Transaction.source != "opening_balance",
+        Transaction.date >= since,
+        Transaction.id.not_in(taken),
+    )
+    if search:
+        query = query.where(
+            func.upper(Transaction.description).contains(search.upper(), autoescape=True)
+        )
+    return list(
+        (
+            await session.execute(
+                query.order_by(Transaction.date.desc(), Transaction.id).limit(limit)
+            )
+        ).scalars()
+    )
 
 
 async def safe_match(session: AsyncSession, workspace_id: uuid.UUID) -> None:
