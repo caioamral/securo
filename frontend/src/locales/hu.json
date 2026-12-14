@@ -2937,6 +2937,7 @@
         "soldFor": "Eladva",
         "result": "Eredmény",
         "perYear": "Éves hozam",
+        "inPeriod": "Hozam az időszakban",
         "sameMoney": "Ugyanaz a pénz a {{index}}-ben",
         "wouldBe": "ma {{amount}} lenne",
         "wouldHaveBeen": "{{amount}} lett volna",

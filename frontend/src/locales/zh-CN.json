@@ -2937,6 +2937,7 @@
         "soldFor": "售出价格",
         "result": "结果",
         "perYear": "年化收益",
+        "inPeriod": "期间收益",
         "sameMoney": "同样的钱投入 {{index}}",
         "wouldBe": "今天将是 {{amount}}",
         "wouldHaveBeen": "将是 {{amount}}",

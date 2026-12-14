@@ -2980,6 +2980,7 @@
         "soldFor": "Продано за",
         "result": "Результат",
         "perYear": "Дохідність на рік",
+        "inPeriod": "Дохідність за період",
         "sameMoney": "Ті самі гроші в {{index}}",
         "wouldBe": "сьогодні було б {{amount}}",
         "wouldHaveBeen": "було б {{amount}}",

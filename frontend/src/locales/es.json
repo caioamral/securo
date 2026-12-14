@@ -2946,6 +2946,7 @@
         "soldFor": "Vendido por",
         "result": "Resultado",
         "perYear": "Rentabilidad anual",
+        "inPeriod": "Rentabilidad en el período",
         "sameMoney": "Mismo dinero en el {{index}}",
         "wouldBe": "valdría {{amount}} hoy",
         "wouldHaveBeen": "habría valido {{amount}}",

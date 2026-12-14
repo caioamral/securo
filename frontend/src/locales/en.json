@@ -2937,6 +2937,7 @@
         "soldFor": "Sold for",
         "result": "Result",
         "perYear": "Return a year",
+        "inPeriod": "Return in the period",
         "sameMoney": "Same money in the {{index}}",
         "wouldBe": "would be {{amount}} today",
         "wouldHaveBeen": "would have been {{amount}}",

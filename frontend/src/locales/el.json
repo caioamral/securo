@@ -2937,6 +2937,7 @@
         "soldFor": "Πουλήθηκε για",
         "result": "Αποτέλεσμα",
         "perYear": "Απόδοση ανά έτος",
+        "inPeriod": "Απόδοση στην περίοδο",
         "sameMoney": "Ίδια χρήματα στο {{index}}",
         "wouldBe": "θα ήταν {{amount}} σήμερα",
         "wouldHaveBeen": "θα ήταν {{amount}}",

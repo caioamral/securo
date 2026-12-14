@@ -3075,6 +3075,7 @@
         "soldFor": "Predané za",
         "result": "Výsledok",
         "perYear": "Výnos za rok",
+        "inPeriod": "Výnos za obdobie",
         "sameMoney": "Rovnaké peniaze v {{index}}",
         "wouldBe": "dnes by bolo {{amount}}",
         "wouldHaveBeen": "bolo by {{amount}}",
