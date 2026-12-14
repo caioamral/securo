@@ -5562,8 +5562,7 @@
       "ok": "Nenhum aperto previsto nos próximos {{days}} dias.",
       "risk": "Seu saldo pode acabar por volta de {{date}}.",
       "lowest": "Menor saldo",
-      "ending": "Saldo no fim do período",
-      "runway": "Seu dinheiro dura cerca de {{days}} dias neste ritmo."
+      "ending": "Saldo no fim do período"
     },
     "freeToSpend": {
       "title": "Livre para gastar",

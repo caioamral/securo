@@ -102,6 +102,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-14 · [#181](https://github.com/caioamral/securo/pull/181) · Dashboard: the cash forecast card reads the same projection as the Cash screen.** The card showed a deep shortfall that the Cash screen did not, because it subtracted typical spending without adding typical income. It now reads the cash plan, so both show the same first negative day, lowest balance and ending balance. The "lasts N days" line is gone.
+
 **2026-12-14 · [#180](https://github.com/caioamral/securo/pull/180) · Accounts: a provider reserve counts in net worth when you switch it on.** Mercado Pago cofrinhos (and other reserves a bank reports apart from the balance) have a switch on the account screen, off by default. On, the reserve is part of net worth on the dashboard and in the net worth report, and nowhere else: not in the account balance, available cash, free to spend or the cash plan. The assistant can propose the switch too.
 
 **2026-12-14 · [#179](https://github.com/caioamral/securo/pull/179) · Assets: the illiquid assets' return reads as the return so far under a year.** A rate a year worked out from a few months is just the index's own rate, so a consortium quota paid since July showed the CDI at +12.98% beside a 0% asset. An asset held for under a year now leads with its return over the period, and the same money in the CDI or the IPCA the same way; from one year on it reads as a rate a year, as before. Only what the card shows changes; nothing is recalculated.
