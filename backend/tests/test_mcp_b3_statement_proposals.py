@@ -92,7 +92,7 @@ async def test_preview_counts_what_would_land_and_writes_nothing(session, ctx):
 async def test_only_held_leaves_out_what_was_sold_in_full(session, ctx):
     out = await _h()(session=session, ctx=ctx, filename="m.xlsx", content_base64=FILE, only_held=True)
     assert out["parsed_count"] == 1
-    assert [o["ticker"] for o in out["sample"]] == ["PETR4"]
+    assert [o["ticker"] for o in out["sample"]] == ["PETR4.SA"]
 
 
 async def test_apply_needs_an_external_client(session, ctx):
@@ -105,7 +105,7 @@ async def test_apply_writes_the_orders_and_a_log(session, ext):
     out = await _h()(session=session, ctx=ext, filename="m.xlsx", content_base64=FILE, apply=True)
     assert out["applied"] is True and out["imported"] == 3 and out["import_log_id"]
     assert await _ledger(session) == 3
-    petr = (await session.execute(select(Asset).where(Asset.ticker == "PETR4"))).scalar_one()
+    petr = (await session.execute(select(Asset).where(Asset.ticker == "PETR4.SA"))).scalar_one()
     assert petr.units == Decimal("40")
 
 

@@ -93,7 +93,7 @@ def test_a_ratio_that_fits_no_usual_one_is_reported():
         _row('Credito', '04/07/2025', 'Grupamento', 'TIMS3 - TIM S.A.', 0.5),
     )
     orders, errors, _ = b3_statement.parse_b3_movements(content)
-    assert [(e.reason, e.ticker) for e in errors] == [('unsupported_movement', 'TIMS3')]
+    assert [(e.reason, e.ticker) for e in errors] == [('unsupported_movement', 'TIMS3.SA')]
     assert len(orders) == 1
 
 
@@ -103,7 +103,7 @@ def test_a_renamed_code_lands_on_the_one_in_use_today():
         _row('Debito', '21/02/2022', 'Transferência - Liquidação', 'VIIA3 - GRUPO CASAS BAHIA', 380, 4),
     )
     orders, errors, _ = b3_statement.parse_b3_movements(content)
-    assert errors == [] and {o.ticker for o in orders} == {'BHIA3'}
+    assert errors == [] and {o.ticker for o in orders} == {'BHIA3.SA'}
 
 
 def test_subscription_rights_that_were_not_exercised_move_no_units():
@@ -122,7 +122,7 @@ def test_an_exercised_right_changes_units_and_is_reported_by_its_row():
     )
     orders, errors, _ = b3_statement.parse_b3_movements(content)
     assert orders == []
-    assert [(e.row, e.reason, e.ticker) for e in errors] == [(2, 'unsupported_movement', 'OIBR1')]
+    assert [(e.row, e.reason, e.ticker) for e in errors] == [(2, 'unsupported_movement', 'OIBR1.SA')]
 
 
 def test_shares_back_from_a_loan_take_the_price_of_the_same_days_sale():
@@ -154,7 +154,7 @@ async def test_the_orders_land_on_a_stock_the_bank_synced_and_keep_its_units(
 ):
     synced = Asset(
         id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name='Petrobras PN',
-        type='stock', currency='BRL', valuation_method='manual', ticker='PETR4', units=Decimal('40'),
+        type='stock', currency='BRL', valuation_method='manual', ticker='PETR4.SA', units=Decimal('40'),
         connection_id=test_connection.id, source='pluggy',
     )
     session.add(synced)

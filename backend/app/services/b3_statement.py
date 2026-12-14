@@ -254,4 +254,8 @@ def parse_b3_movements(content: bytes, only_held: bool = False) -> tuple[list[As
         still = {t for t, units in held.items() if units > 0}
         orders = [o for o in orders if o.ticker in still]
         errors = [e for e in errors if e.ticker in still]
+    # The price provider and the holdings a bank sync creates carry the B3
+    # suffix (PETR4.SA); without it nothing matches and every row is refused.
+    orders = [o.model_copy(update={'ticker': f'{o.ticker}.SA'}) for o in orders]
+    errors = [e.model_copy(update={'ticker': f'{e.ticker}.SA'}) if e.ticker else e for e in errors]
     return sorted(orders, key=lambda o: o.row), errors, list(_HEADERS)
