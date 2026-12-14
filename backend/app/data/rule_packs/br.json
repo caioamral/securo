@@ -8,7 +8,7 @@
     "en": "Common merchants and transfer patterns, mapped to the default categories.",
     "pt-BR": "Estabelecimentos e padrões de transferência comuns, mapeados para as categorias padrão."
   },
-  "version": "1.2.0",
+  "version": "1.2.1",
   "repository": "https://github.com/securo-finance/securo",
   "license": "AGPL-3.0-only",
   "min_securo_version": "0.19.0",
@@ -363,22 +363,12 @@
       {
         "key": "estacionamento-pedagio",
         "name": "Estacionamento / Pedágio",
-        "conditions_op": "or",
+        "conditions_op": "and",
         "conditions": [
           {
             "field": "description",
-            "op": "contains",
-            "value": "ESTACIONAMENTO"
-          },
-          {
-            "field": "description",
-            "op": "contains",
-            "value": "PEDAGIO"
-          },
-          {
-            "field": "description",
-            "op": "contains",
-            "value": "SEM PARAR"
+            "op": "regex",
+            "value": "\\b(ESTACIONAMENTO|ESTAPAR|ALLPARK|ZONA AZUL|PEDAGIO|SEM ?PARAR|VELOE|CONECTCAR|TAGGY|MOVE ?MAIS|CCR\\b|ARTERIS|ECOVIAS)"
           }
         ],
         "actions": [
@@ -766,12 +756,12 @@
       {
         "key": "streaming-assinaturas",
         "name": "Streaming e assinaturas digitais",
-        "conditions_op": "or",
+        "conditions_op": "and",
         "conditions": [
           {
             "field": "description",
             "op": "regex",
-            "value": "\\b(?:NETFLIX|SPOTIFY|DISNEY\\s?(?:PLUS|\\+)|HBO\\s?MAX|GLOBOPLAY|PARAMOUNT|PRIME\\s?VIDEO|AMAZON\\s?PRIME|YOUTUBE\\s?PREMIUM|DEEZER|CRUNCHYROLL|APPLE\\.COM/BILL|GOOGLE\\s?ONE)"
+            "value": "\\b(NETFLIX|SPOTIFY|DEEZER|DISNEY|HBO ?MAX|MAX\\.COM|PRIME VIDEO|AMAZON PRIME|APPLE\\.COM|ITUNES|ICLOUD|GLOBOPLAY|PARAMOUNT|CRUNCHYROLL|YOUTUBE ?PREMIUM|GOOGLE ?\\*? ?(YOUTUBE|STORAGE|ONE)|MELIMAIS|CLAUDE\\.AI|OPENAI|CHATGPT|CANVA|DROPBOX)\\b"
           }
         ],
         "actions": [

@@ -167,7 +167,7 @@ describe('Duplicating a recurring record', () => {
 
   it('opens the create dialog with the row\'s fields and starts today', async () => {
     api.recurring.list.mockResolvedValue([salary])
-    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
 
     await screen.findByText('Salary')
     await user.click(within(row('Salary')).getByRole('button', { name: t('recurring.duplicateAction') }))
@@ -183,7 +183,7 @@ describe('Duplicating a recurring record', () => {
     api.recurring.list.mockResolvedValue([salary])
     api.accounts.list.mockResolvedValue([{ id: 'acct-1', name: 'Checking' }])
     api.recurring.create.mockResolvedValue({ ...salary, id: 'rt-copy' })
-    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
 
     await screen.findByText('Salary')
     await user.click(within(row('Salary')).getByRole('button', { name: t('recurring.duplicateAction') }))
@@ -215,7 +215,7 @@ describe('Duplicating a recurring record', () => {
     api.recurring.list.mockResolvedValue([mid])
     api.accounts.list.mockResolvedValue([{ id: 'acct-1', name: 'Checking' }])
     api.recurring.create.mockResolvedValue({ ...mid, id: 'rt-copy' })
-    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
 
     await screen.findByText('Insurance')
     await user.click(within(row('Insurance')).getByRole('button', { name: t('recurring.duplicateAction') }))
@@ -229,7 +229,7 @@ describe('Duplicating a recurring record', () => {
 
   it('does not carry a copy into the next "Add Recurring"', async () => {
     api.recurring.list.mockResolvedValue([salary])
-    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
 
     await screen.findByText('Salary')
     await user.click(within(row('Salary')).getByRole('button', { name: t('recurring.duplicateAction') }))
@@ -258,7 +258,7 @@ describe('A recurring record on a closed account', () => {
   })
 
   async function open(action: string) {
-    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
     await screen.findByText(gym.description)
     await user.click(within(row(gym.description)).getByRole('button', { name: action }))
     const dialog = await screen.findByRole('dialog')
