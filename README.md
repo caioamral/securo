@@ -102,6 +102,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-14 · [#186](https://github.com/caioamral/securo/pull/186) · Reserves in the allocation analysis: the cofrinhos you marked as yours (ADR 0146) now also count in the Assets Analysis tab, as liquid post-fixed fixed income, and in the assistant's portfolio allocation read. They still never count in the accounts' cash, free to spend or the cash plan.**
+
 **2026-12-14 · [#185](https://github.com/caioamral/securo/pull/185) · Card subscriptions in the budget detail, test fixed: a test still expected a card charge that was already made but pending to count as not done. Since ADR 0131 it counts as done, and the code was right; the test now checks both that and a pending charge dated in the future. No change for the app.**
 
 **2026-12-14 · [#184](https://github.com/caioamral/securo/pull/184) · Debts, monthly cost opened: the "Monthly cost" card on the Debts screen now opens a side panel listing what makes it up, item by item (loan payments, contracts being paid off, installments due on the next bill) with a subtotal per group. The total is the same as before; the panel only breaks it down.**
