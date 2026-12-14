@@ -3066,7 +3066,10 @@
       "holdingsAll": "Minden eszköz",
       "holdingsSome": "{{count}} / {{total}} eszköz",
       "holdingsClear": "Törlés",
-      "holdingsNone": "Még nincs kiválasztható eszköz."
+      "holdingsNone": "Még nincs kiválasztható eszköz.",
+      "controlsTitle": "Amit nézek",
+      "evolutionTitle": "Hozam az idő függvényében",
+      "evolutionHint": "Halmozott hozam napról napra. Az IPCA havonta egyszer jelenik meg, ezért a vonala a havi pontokat köti össze."
     },
     "incomes": {
       "title": "Kifizetések",

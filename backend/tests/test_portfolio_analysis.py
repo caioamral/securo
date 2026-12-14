@@ -412,3 +412,9 @@ async def test_exposure_values_what_is_being_paid_off_in_full(
     assert result.exposure.total == result.wealth.total + Decimal("200000")
     assert {s.key: s.value for s in result.exposure.by_liquidity}["illiquid"] == Decimal("700000.00")
     assert result.portfolio.total == Decimal("6500.00")
+
+
+async def test_performance_route_takes_two_years(client: AsyncClient, auth_headers: dict):
+    ok = await client.get("/api/assets/performance?period=2y", headers=auth_headers)
+    assert ok.status_code == 200 and ok.json()["period"] == "2y"
+    assert (await client.get("/api/assets/performance?period=4y", headers=auth_headers)).status_code == 422

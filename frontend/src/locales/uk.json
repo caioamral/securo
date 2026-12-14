@@ -3109,7 +3109,10 @@
       "holdingsAll": "Усі активи",
       "holdingsSome": "{{count}} із {{total}} активів",
       "holdingsClear": "Скинути",
-      "holdingsNone": "Поки немає активів для вибору."
+      "holdingsNone": "Поки немає активів для вибору.",
+      "controlsTitle": "Що я дивлюся",
+      "evolutionTitle": "Дохідність у часі",
+      "evolutionHint": "Накопичена дохідність по днях. IPCA публікується раз на місяць, тому його лінія з'єднує місячні точки."
     },
     "incomes": {
       "title": "Виплати",

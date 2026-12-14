@@ -3089,7 +3089,10 @@
       "holdingsAll": "כל הנכסים",
       "holdingsSome": "{{count}} מתוך {{total}} נכסים",
       "holdingsClear": "נקה",
-      "holdingsNone": "אין עדיין נכסים לבחירה."
+      "holdingsNone": "אין עדיין נכסים לבחירה.",
+      "controlsTitle": "מה אני רואה",
+      "evolutionTitle": "תשואה לאורך זמן",
+      "evolutionHint": "תשואה מצטברת יום אחר יום. ה-IPCA מתפרסם פעם בחודש, ולכן הקו שלו מחבר את הנקודות החודשיות."
     },
     "incomes": {
       "title": "חלוקות",

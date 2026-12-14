@@ -3109,7 +3109,10 @@
       "holdingsAll": "Все активы",
       "holdingsSome": "{{count}} из {{total}} активов",
       "holdingsClear": "Сбросить",
-      "holdingsNone": "Пока нет активов для выбора."
+      "holdingsNone": "Пока нет активов для выбора.",
+      "controlsTitle": "Что я смотрю",
+      "evolutionTitle": "Доходность во времени",
+      "evolutionHint": "Накопленная доходность по дням. IPCA публикуется раз в месяц, поэтому его линия соединяет месячные точки."
     },
     "incomes": {
       "title": "Выплаты",

@@ -3066,7 +3066,10 @@
       "holdingsAll": "所有资产",
       "holdingsSome": "{{total}} 项中的 {{count}} 项资产",
       "holdingsClear": "清除",
-      "holdingsNone": "暂时没有可选的资产。"
+      "holdingsNone": "暂时没有可选的资产。",
+      "controlsTitle": "我正在看的内容",
+      "evolutionTitle": "收益走势",
+      "evolutionHint": "按日累计收益。IPCA 每月公布一次,所以它的线连接各月的点。"
     },
     "incomes": {
       "title": "分红派息",
