@@ -36,6 +36,8 @@ from mcp_server.tools._helpers import resolve_workspace_id
         "the accounts (`cash`). `exposure` is `wealth` with the assets being paid off valued in full: what was "
         "paid plus what their contracts still owe (`contracts_owed`, the balance the Debts page lists); it "
         "shows the size of what is owned, not net worth, since the balance owed is not taken off (ADR 0141). "
+        "The reserves (cofrinhos) the person marked as theirs count as liquid rf_pos, summed in "
+        "`reserved_counted` (ADR 0146). "
         "Values are in `currency`; `unpriced` lists holdings left out for want of an "
         "exchange rate and `unclassified_count` the holdings read as `other` (classify them with "
         "propose_classify_assets). `plan` is the person's target allocation (ADR 0135), when set: each "
