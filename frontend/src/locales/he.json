@@ -2960,6 +2960,7 @@
         "soldFor": "נמכר ב-",
         "result": "תוצאה",
         "perYear": "תשואה לשנה",
+        "inPeriod": "תשואה בתקופה",
         "sameMoney": "אותו כסף ב-{{index}}",
         "wouldBe": "היה שווה {{amount}} היום",
         "wouldHaveBeen": "היה שווה {{amount}}",

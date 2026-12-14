@@ -2937,6 +2937,7 @@
         "soldFor": "売却額",
         "result": "損益",
         "perYear": "年率リターン",
+        "inPeriod": "期間リターン",
         "sameMoney": "同じお金を{{index}}に",
         "wouldBe": "今なら{{amount}}",
         "wouldHaveBeen": "{{amount}}だったはず",

@@ -2937,6 +2937,7 @@
         "soldFor": "इतने में बेचा",
         "result": "परिणाम",
         "perYear": "सालाना रिटर्न",
+        "inPeriod": "अवधि में रिटर्न",
         "sameMoney": "वही पैसा {{index}} में",
         "wouldBe": "आज {{amount}} होता",
         "wouldHaveBeen": "{{amount}} होता",

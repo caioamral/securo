@@ -2938,6 +2938,7 @@
         "soldFor": "Verkauft für",
         "result": "Ergebnis",
         "perYear": "Rendite pro Jahr",
+        "inPeriod": "Rendite im Zeitraum",
         "sameMoney": "Dasselbe Geld im {{index}}",
         "wouldBe": "wäre heute {{amount}}",
         "wouldHaveBeen": "wäre {{amount}} gewesen",

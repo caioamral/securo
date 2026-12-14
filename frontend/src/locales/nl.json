@@ -2939,6 +2939,7 @@
         "soldFor": "Verkocht voor",
         "result": "Resultaat",
         "perYear": "Rendement per jaar",
+        "inPeriod": "Rendement in de periode",
         "sameMoney": "Hetzelfde geld in de {{index}}",
         "wouldBe": "zou nu {{amount}} zijn",
         "wouldHaveBeen": "zou {{amount}} zijn geweest",
