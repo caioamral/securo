@@ -15,6 +15,10 @@
 #                         for SINGLE_WORKER_WINDOW_MINUTES (default 15) and stops,
 #                         giving its memory back. No beat in that mode. Unset:
 #                         the worker and its beat run all the time.
+#   SINGLE_WORKER_START_DELAY_SECONDS
+#                         in windowed mode, how long after the start the first
+#                         window waits (default 300), so the worker does not
+#                         load while the API is still starting (ADR 0168).
 #   CELERY_LOG_LEVEL      Default info.
 #   DB_POOL_SIZE, DB_MAX_OVERFLOW
 #                         default to 3 and 2 here, not the app's 5 and 10, because
@@ -135,6 +139,14 @@ windowed_worker() {
   every=$(( SINGLE_WORKER_EVERY_HOURS * 3600 ))
   rest=$(( every - window ))
   [ "$rest" -lt 60 ] && rest=60
+  # The first window waits for the API to finish starting: both loading at once
+  # is the memory peak that ran a 512 MiB host out of memory (ADR 0168).
+  delay="${SINGLE_WORKER_START_DELAY_SECONDS:-300}"
+  case "$delay" in *[!0-9]* | "") delay=300 ;; esac
+  if [ "$delay" -gt 0 ]; then
+    echo "securo-single: the first worker window opens in $(( delay / 60 )) min $(( delay % 60 )) s" >&2
+    sleep "$delay"
+  fi
   while true; do
     stop_worker_processes
     python -m app.tasks.windowed_schedule || true
