@@ -163,3 +163,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0147](0147-the-dashboard-cash-forecast-reads-the-cash-plan.md) | The dashboard's cash forecast reads the cash plan |
 | [0148](0148-an-imported-line-and-a-stepped-price-do-not-end-a-card-subscription.md) | An imported line and a stepped price do not end a card subscription |
 | [0149](0149-a-property-being-paid-off-shows-its-contract-beside-net-worth.md) | A property being paid off shows its contract beside net worth, and is a property once paid |
+| [0150](0150-fixed-rate-and-long-fixed-income-is-held-to-its-date.md) | Fixed-rate and long fixed income is held to its date |

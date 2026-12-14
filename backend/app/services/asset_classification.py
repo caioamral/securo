@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal, Optional, Protocol
 
@@ -86,6 +86,8 @@ FINANCIAL_CLASSES = frozenset(
     }
 )
 FIXED_INCOME_CLASSES = frozenset({"rf_pos", "rf_pre", "rf_inflation"})
+# A fixed income a year or more from its date is held to it, whatever it is (ADR 0150).
+HELD_TO_MATURITY_DAYS = 365
 
 _INDEXER_CLASS = {"cdi": "rf_pos", "selic": "rf_pos", "ipca": "rf_inflation", "igpm": "rf_inflation", "pre": "rf_pre"}
 _RATE_TYPES = {"CDI": "cdi", "SELIC": "selic", "IPCA": "ipca", "IGPM": "igpm", "IGP-M": "igpm"}
@@ -294,16 +296,24 @@ def class_of(asset: Asset) -> tuple[str, str]:
 
 def liquidity_of(asset: Asset, asset_class: str, today: date) -> Liquidity:
     """How soon the holding turns into money: `liquid` (days), `until_maturity`
-    (a fixed income held to its date), `illiquid` (a property, a car, a
-    contract being paid, a fund paid in by capital calls, a pension plan)."""
+    (a fixed income held to its date: a fixed-rate one, one a year or more away,
+    or any that is not the Treasury), `illiquid` (a property, a car, a contract
+    being paid, a fund paid in by capital calls, a pension plan)."""
     if asset_class in {"real_estate", "vehicle", "in_payment", "pension"}:
         return "illiquid"
     if asset.valuation_method == "contributions":
         return "illiquid"
-    if asset_class in FIXED_INCOME_CLASSES:
+    if asset_class in FIXED_INCOME_CLASSES and asset.maturity_date is not None and asset.maturity_date > today:
         name = _fold(asset.name)
         is_treasury = "TESOURO" in name or _upper(_metadata(asset).get("subtype")) == "TREASURY"
-        if not is_treasury and asset.maturity_date is not None and asset.maturity_date > today:
+        # The Treasury is sold any day at the market price, so a short post-fixed
+        # one stays liquid; a fixed-rate one, or one a year or more away, is held
+        # to its date (ADR 0150). Any other fixed income is held to its date.
+        if (
+            not is_treasury
+            or asset_class == "rf_pre"
+            or asset.maturity_date - today >= timedelta(days=HELD_TO_MATURITY_DAYS)
+        ):
             return "until_maturity"
     return "liquid"
 

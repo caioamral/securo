@@ -125,3 +125,28 @@ async def test_a_holding_of_another_workspace_is_not_found(session: AsyncSession
     assert result["error"] == "asset not found"
     await session.refresh(foreign)
     assert foreign.asset_class is None
+
+
+async def test_list_assets_holds_a_fixed_rate_treasury_to_its_date(session, test_user, test_workspace):
+    """A fixed-rate bond and one a year or more away are `until_maturity`; a short
+    post-fixed one stays `liquid` (ADR 0150), and the tool says so."""
+    from datetime import timedelta
+
+    from app.core.app_clock import app_today
+
+    today = app_today()
+    session.add_all([
+        _asset(test_user, test_workspace.id, name="Tesouro Prefixado 2027 (LTN)", maturity_date=today + timedelta(days=60)),
+        _asset(test_user, test_workspace.id, name="Tesouro IPCA+ 2035", maturity_date=today + timedelta(days=900)),
+        _asset(test_user, test_workspace.id, name="Tesouro Selic 2027", maturity_date=today + timedelta(days=120)),
+    ])
+    await session.commit()
+    result = await REGISTRY["list_assets"].handler(session=session, ctx=_ctx(test_user, test_workspace))
+    liquidity = {item["name"]: item["classification"]["liquidity"] for item in result["items"]}
+    assert liquidity == {
+        "Tesouro Prefixado 2027 (LTN)": "until_maturity",
+        "Tesouro IPCA+ 2035": "until_maturity",
+        "Tesouro Selic 2027": "liquid",
+    }
+    assert "ADR 0150" in REGISTRY["list_assets"].description
+    assert "ADR 0150" in REGISTRY["get_portfolio_allocation"].description
