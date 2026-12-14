@@ -6494,7 +6494,6 @@
     "platform": "Plattform",
     "meta": "Käufe: {{count}} · Monate: {{months}} · Durchschnittlicher Bon: {{ticket}} · Letzter: {{date}}",
     "soFar": "{{amount}} bisher",
-    "alsoAs": "Erscheint auch als: {{names}}",
     "filterAll": "Alle",
     "filterConfirmed": "Bestätigt",
     "filterEmerging": "Entstehend",
@@ -6509,7 +6508,13 @@
     "trendFlat": "Stabil",
     "sparkLabel": "Ausgaben pro Monat, letzte 12 Monate",
     "growingTitle": "Am stärksten gewachsene Gewohnheiten",
-    "growingNote": "Letzte 3 volle Monate gegenüber den 3 davor."
+    "growingNote": "Letzte 3 volle Monate gegenüber den 3 davor.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Erst einmal umsehen?",

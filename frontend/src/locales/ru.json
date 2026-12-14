@@ -6590,7 +6590,6 @@
     "platform": "Платформа",
     "meta": "Покупок: {{count}} · Месяцев: {{months}} · Средний чек: {{ticket}} · Последняя: {{date}}",
     "soFar": "{{amount}} на данный момент",
-    "alsoAs": "Также встречается как: {{names}}",
     "filterAll": "Все",
     "filterConfirmed": "Подтверждённые",
     "filterEmerging": "Формирующиеся",
@@ -6605,7 +6604,13 @@
     "trendFlat": "Стабильно",
     "sparkLabel": "Траты по месяцам, последние 12 месяцев",
     "growingTitle": "Привычки, выросшие сильнее всего",
-    "growingNote": "Последние 3 полных месяца против 3 предыдущих."
+    "growingNote": "Последние 3 полных месяца против 3 предыдущих.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Хотите сначала осмотреться?",

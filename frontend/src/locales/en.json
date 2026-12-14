@@ -6493,7 +6493,6 @@
     "platform": "Platform",
     "meta": "Purchases: {{count}} · Months: {{months}} · Average ticket: {{ticket}} · Last: {{date}}",
     "soFar": "{{amount}} so far",
-    "alsoAs": "Also appears as: {{names}}",
     "filterAll": "All",
     "filterConfirmed": "Confirmed",
     "filterEmerging": "Emerging",
@@ -6508,7 +6507,13 @@
     "trendFlat": "Stable",
     "sparkLabel": "Monthly spending, last 12 months",
     "growingTitle": "Habits that grew the most",
-    "growingNote": "Last 3 complete months against the 3 before."
+    "growingNote": "Last 3 complete months against the 3 before.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Want to look around first?",

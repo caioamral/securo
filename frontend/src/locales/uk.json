@@ -6590,7 +6590,6 @@
     "platform": "Платформа",
     "meta": "Покупок: {{count}} · Місяців: {{months}} · Середній чек: {{ticket}} · Остання: {{date}}",
     "soFar": "{{amount}} на цей момент",
-    "alsoAs": "Також трапляється як: {{names}}",
     "filterAll": "Усі",
     "filterConfirmed": "Підтверджені",
     "filterEmerging": "Формуються",
@@ -6605,7 +6604,13 @@
     "trendFlat": "Стабільно",
     "sparkLabel": "Витрати за місяць, останні 12 місяців",
     "growingTitle": "Звички, що зросли найбільше",
-    "growingNote": "Останні 3 повні місяці проти 3 попередніх."
+    "growingNote": "Останні 3 повні місяці проти 3 попередніх.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Хочете спершу роззирнутися?",

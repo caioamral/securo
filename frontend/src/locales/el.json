@@ -6493,7 +6493,6 @@
     "platform": "Πλατφόρμα",
     "meta": "Αγορές: {{count}} · Μήνες: {{months}} · Μέση αξία αγοράς: {{ticket}} · Τελευταία: {{date}}",
     "soFar": "{{amount}} μέχρι τώρα",
-    "alsoAs": "Εμφανίζεται και ως: {{names}}",
     "filterAll": "Όλες",
     "filterConfirmed": "Επιβεβαιωμένες",
     "filterEmerging": "Αναδυόμενες",
@@ -6508,7 +6507,13 @@
     "trendFlat": "Σταθερή",
     "sparkLabel": "Δαπάνη ανά μήνα, τελευταίοι 12 μήνες",
     "growingTitle": "Συνήθειες με τη μεγαλύτερη αύξηση",
-    "growingNote": "Οι τελευταίοι 3 ολοκληρωμένοι μήνες έναντι των 3 προηγούμενων."
+    "growingNote": "Οι τελευταίοι 3 ολοκληρωμένοι μήνες έναντι των 3 προηγούμενων.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Θέλετε πρώτα να ρίξετε μια ματιά;",

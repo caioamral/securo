@@ -1614,6 +1614,22 @@ export interface CardRecurringItem {
   trend_pct?: string | null
 }
 
+/** One purchase a habit or subscription was read from (`/api/forecast/card-recurring/charges`). */
+export interface CardRecurringCharge {
+  id: string
+  date: string
+  description: string
+  /** In the workspace currency. */
+  amount: string
+  category_id?: string | null
+}
+
+export interface CardRecurringChargesResponse {
+  key: string
+  currency: string
+  charges: CardRecurringCharge[]
+}
+
 export interface InstallmentPurchase {
   key: string
   display_name?: string | null

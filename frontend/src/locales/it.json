@@ -6519,7 +6519,6 @@
     "platform": "Piattaforma",
     "meta": "Acquisti: {{count}} · Mesi: {{months}} · Scontrino medio: {{ticket}} · Ultimo: {{date}}",
     "soFar": "{{amount}} finora",
-    "alsoAs": "Compare anche come: {{names}}",
     "filterAll": "Tutte",
     "filterConfirmed": "Confermate",
     "filterEmerging": "Emergenti",
@@ -6534,7 +6533,13 @@
     "trendFlat": "Stabile",
     "sparkLabel": "Spesa al mese, ultimi 12 mesi",
     "growingTitle": "Abitudini cresciute di più",
-    "growingNote": "Ultimi 3 mesi chiusi rispetto ai 3 precedenti."
+    "growingNote": "Ultimi 3 mesi chiusi rispetto ai 3 precedenti.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Vuoi dare un'occhiata prima?",
