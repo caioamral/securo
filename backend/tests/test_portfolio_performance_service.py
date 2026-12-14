@@ -2923,3 +2923,22 @@ async def test_custom_benchmark_fx_return_is_invariant_to_weekend_comparison_ben
     # without rebalancing, so Monday still lands on the exact +5.0% return.
     assert sat_point.benchmarks[custom_key] == pytest.approx(2.5)
     assert with_btc.points[-1].benchmarks[custom_key] == pytest.approx(5.0)
+
+
+def test_reserve_deposit_is_a_flow_not_yield():
+    from datetime import date
+
+    from app.services.portfolio_performance_service import snapshot_balance_flows
+
+    points = [
+        (date(2026, 12, 1), 1000.0, None),
+        (date(2026, 12, 2), 1000.4, None),  # a day's yield
+        (date(2026, 12, 3), 2000.8, None),  # a deposit
+        (date(2026, 12, 4), 1500.0, None),  # a withdrawal
+    ]
+    assert snapshot_balance_flows(points, reserve=True) == [
+        (date(2026, 12, 3), pytest.approx(1000.4)),
+        (date(2026, 12, 4), pytest.approx(-500.8)),
+    ]
+    # Other fixed income keeps reading a rise as gain.
+    assert snapshot_balance_flows(points) == [(date(2026, 12, 4), pytest.approx(-500.8))]

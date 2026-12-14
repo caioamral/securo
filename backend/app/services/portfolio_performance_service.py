@@ -152,8 +152,22 @@ def snapshot_position_flows(
     return flows
 
 
+# A reserve (cofrinho) earns about the CDI, never more than a fraction of a
+# percent a day. A balance that rises faster than this between two snapshots
+# is money put in, not yield.
+_RESERVE_MAX_DAILY_YIELD = 0.001
+
+
+def is_reserve(asset: Asset) -> bool:
+    """Whether the holding is a bank reserve (cofrinho) mirrored as an asset."""
+    subtype = (asset.external_metadata or {}).get("subtype")
+    return str(subtype or "").strip().upper() == "RESERVE"
+
+
 def snapshot_balance_flows(
     points: list[tuple[date, float, Optional[float]]],
+    *,
+    reserve: bool = False,
 ) -> list[tuple[date, float]]:
     """Cash flows of a synced fixed-income holding with no trade history.
 
@@ -163,7 +177,9 @@ def snapshot_balance_flows(
     dips and recovers on the same shares is a market move both ways, not a
     redemption followed by a gain. Without a share count the balance alone
     has to decide, and a decrease is taken as a redemption so moving money
-    to another holding does not read as a loss.
+    to another holding does not read as a loss. A ``reserve`` has no share
+    count and takes deposits at any time, so a rise above what its yield can
+    explain between the two dates is a deposit too.
     """
     flows: list[tuple[date, float]] = []
     for previous, current in zip(points, points[1:]):
@@ -172,6 +188,10 @@ def snapshot_balance_flows(
             flows.extend(snapshot_position_flows([previous, current]))
         elif prev_value > value:
             flows.append((point_date, value - prev_value))
+        elif reserve and prev_value > 0:
+            days = max((point_date - previous[0]).days, 1)
+            if value > prev_value * (1 + _RESERVE_MAX_DAILY_YIELD * days):
+                flows.append((point_date, value - prev_value))
     return flows
 
 
@@ -1279,7 +1299,7 @@ async def _cash_flows(
             (point_date, value, quantities.get(point_date))
             for point_date, value in sorted(values_by_date.items())
         ]
-        for point_date, native_flow in snapshot_balance_flows(points):
+        for point_date, native_flow in snapshot_balance_flows(points, reserve=is_reserve(asset)):
             await add_flow(asset, point_date, Decimal(str(native_flow)))
 
     # Connected market holdings (stocks, ETFs) without a reconciled trade
