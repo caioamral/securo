@@ -2617,7 +2617,8 @@
       "nothing_held_before_split": "brak jednostek przed podziałem",
       "too_large": "pozycja byłaby zbyt duża, aby ją zapisać",
       "holding_moved": "pozycja została zmieniona, przeniesiona do innego portfela lub zarchiwizowana w trakcie importu",
-      "ambiguous_holding": "ten portfel ma więcej niż jedną ręcznie prowadzoną pozycję tego tickera; zapisz zlecenie we właściwej"
+      "ambiguous_holding": "ten portfel ma więcej niż jedną ręcznie prowadzoną pozycję tego tickera; zapisz zlecenie we właściwej",
+      "unsupported_movement": "operacja zmieniająca liczbę jednostek, której nie da się odczytać z pliku; wprowadź ją ręcznie"
     },
     "splitRatio": "{{old}} → {{new}}"
   },

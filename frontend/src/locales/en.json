@@ -2516,7 +2516,8 @@
       "nothing_held_before_split": "no units held before the split",
       "too_large": "would leave the holding too large to store",
       "holding_moved": "the holding was renamed, moved to another wallet or archived while the import ran",
-      "ambiguous_holding": "this wallet has more than one hand-kept holding of this ticker; record the order on the one you mean"
+      "ambiguous_holding": "this wallet has more than one hand-kept holding of this ticker; record the order on the one you mean",
+      "unsupported_movement": "a movement that changes units and can't be read from the file; record it by hand"
     },
     "splitRatio": "{{old}} → {{new}}"
   },

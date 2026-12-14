@@ -2522,7 +2522,8 @@
       "nothing_held_before_split": "nenhuma unidade na carteira antes do desdobramento",
       "too_large": "deixaria o ativo grande demais para guardar",
       "holding_moved": "a posição foi renomeada, mudou de carteira ou foi arquivada enquanto a importação corria",
-      "ambiguous_holding": "esta carteira tem mais de uma posição manual deste ativo; registre a ordem na posição certa"
+      "ambiguous_holding": "esta carteira tem mais de uma posição manual deste ativo; registre a ordem na posição certa",
+      "unsupported_movement": "movimentação que muda a quantidade e não dá para ler do arquivo; lance à mão"
     },
     "splitRatio": "{{old}} → {{new}}"
   },

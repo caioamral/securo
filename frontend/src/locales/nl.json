@@ -2518,7 +2518,8 @@
       "nothing_held_before_split": "geen eenheden in bezit vóór de split",
       "too_large": "zou de positie te groot maken om op te slaan",
       "holding_moved": "de positie is tijdens de import hernoemd, naar een andere portefeuille verplaatst of gearchiveerd",
-      "ambiguous_holding": "deze portefeuille heeft meer dan één handmatige positie van deze ticker; boek de order op de juiste"
+      "ambiguous_holding": "deze portefeuille heeft meer dan één handmatige positie van deze ticker; boek de order op de juiste",
+      "unsupported_movement": "mutatie die de aantallen wijzigt en niet uit het bestand te lezen is; boek haar handmatig"
     },
     "splitRatio": "{{old}} → {{new}}"
   },

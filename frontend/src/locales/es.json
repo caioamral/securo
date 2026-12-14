@@ -2522,7 +2522,8 @@
       "nothing_held_before_split": "no hay unidades antes del split",
       "too_large": "dejaría el activo demasiado grande para guardarlo",
       "holding_moved": "la posición cambió de nombre o de cartera, o se archivó, mientras se ejecutaba la importación",
-      "ambiguous_holding": "esta cartera tiene más de una posición manual de este activo; registra la orden en la que corresponda"
+      "ambiguous_holding": "esta cartera tiene más de una posición manual de este activo; registra la orden en la que corresponda",
+      "unsupported_movement": "movimiento que cambia las unidades y no se puede leer del archivo; regístralo a mano"
     },
     "splitRatio": "{{old}} → {{new}}"
   },

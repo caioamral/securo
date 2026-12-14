@@ -71,6 +71,7 @@ from app.schemas.asset import (
 from app.services import (
     asset_contribution_service,
     asset_import_service,
+    b3_statement,
     asset_income_service,
     asset_service,
     allocation_target_service,
@@ -715,9 +716,13 @@ async def preview_asset_import(
             raise HTTPException(status_code=400, detail="column_mapping must be valid JSON")
 
     try:
-        orders, errors, columns = asset_import_service.parse_orders_csv(
-            content, column_mapping=mapping, date_format=date_format
-        )
+        if b3_statement.is_xlsx(content):
+            # The B3 investor's statement (ADR 0167): read as it is, no mapping.
+            orders, errors, columns = b3_statement.parse_b3_movements(content)
+        else:
+            orders, errors, columns = asset_import_service.parse_orders_csv(
+                content, column_mapping=mapping, date_format=date_format
+            )
     except ValueError as exc:
         # Soft failure: hand back the headers so the UI can offer the mapping
         # dropdowns instead of a dead end.

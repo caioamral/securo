@@ -233,7 +233,7 @@ export function AssetImportPanel() {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,text/csv,.xlsx"
             className="hidden"
             onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
           />

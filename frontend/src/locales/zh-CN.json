@@ -2516,7 +2516,8 @@
       "nothing_held_before_split": "拆股前未持有任何份额",
       "too_large": "导入后持仓规模超出存储上限",
       "holding_moved": "导入过程中该持仓被重命名、移动到了其他钱包或被归档",
-      "ambiguous_holding": "此钱包中该代码有多个手动维护的持仓；请在对应的持仓上记录该订单"
+      "ambiguous_holding": "此钱包中该代码有多个手动维护的持仓；请在对应的持仓上记录该订单",
+      "unsupported_movement": "改变数量但无法从文件中读取的变动；请手动录入"
     },
     "splitRatio": "{{old}} → {{new}}"
   },

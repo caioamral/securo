@@ -2517,7 +2517,8 @@
       "nothing_held_before_split": "vor dem Split werden keine Stücke gehalten",
       "too_large": "die Position würde zu groß zum Speichern",
       "holding_moved": "die Position wurde während des Imports umbenannt, in eine andere Wallet verschoben oder archiviert",
-      "ambiguous_holding": "diese Wallet hat mehr als eine manuell geführte Position dieses Tickers; erfasse die Order bei der richtigen"
+      "ambiguous_holding": "diese Wallet hat mehr als eine manuell geführte Position dieses Tickers; erfasse die Order bei der richtigen",
+      "unsupported_movement": "Bewegung, die die Stückzahl ändert und nicht aus der Datei gelesen werden kann; bitte von Hand erfassen"
     },
     "splitRatio": "{{old}} → {{new}}"
   },
