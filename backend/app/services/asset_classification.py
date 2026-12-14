@@ -297,20 +297,19 @@ def class_of(asset: Asset) -> tuple[str, str]:
 def liquidity_of(asset: Asset, asset_class: str, today: date) -> Liquidity:
     """How soon the holding turns into money: `liquid` (days), `until_maturity`
     (a fixed income held to its date: a fixed-rate one, one a year or more away,
-    or any that is not the Treasury), `illiquid` (a property, a car, a contract
-    being paid, a fund paid in by capital calls, a pension plan)."""
+    or a debenture), `illiquid` (a property, a car, a contract being paid, a
+    fund paid in by capital calls, a pension plan)."""
     if asset_class in {"real_estate", "vehicle", "in_payment", "pension"}:
         return "illiquid"
     if asset.valuation_method == "contributions":
         return "illiquid"
     if asset_class in FIXED_INCOME_CLASSES and asset.maturity_date is not None and asset.maturity_date > today:
-        name = _fold(asset.name)
-        is_treasury = "TESOURO" in name or _upper(_metadata(asset).get("subtype")) == "TREASURY"
-        # The Treasury is sold any day at the market price, so a short post-fixed
-        # one stays liquid; a fixed-rate one, or one a year or more away, is held
-        # to its date (ADR 0150). Any other fixed income is held to its date.
+        # A short post-fixed bond (the Treasury, or a CDB with daily liquidity)
+        # can be redeemed any day, so it stays liquid; a fixed-rate one, one a
+        # year or more away, or a debenture is held to its date (ADR 0150).
+        is_debenture = "DEBENTURE" in _fold(asset.name) or _upper(_metadata(asset).get("subtype")) == "DEBENTURE"
         if (
-            not is_treasury
+            is_debenture
             or asset_class == "rf_pre"
             or asset.maturity_date - today >= timedelta(days=HELD_TO_MATURITY_DAYS)
         ):
