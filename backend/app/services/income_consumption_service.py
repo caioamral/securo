@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.core.app_clock import app_today
+from app.core.view_cache import shared_result
 from app.core.config import get_settings
 from app.models.account import Account
 from app.models.category import Category
@@ -343,7 +344,23 @@ async def build_income_consumption(
     month: Optional[date] = None,
     reference_date: Optional[date] = None,
 ) -> IncomeConsumptionResponse:
+    """Kept per data version (ADR 0169): the screen, Debts and the month's
+    closing read the same one."""
     today = reference_date or app_today()
+    shown = (month or add_months(today.replace(day=1), -1)).replace(day=1)
+    return await shared_result(
+        "income_consumption", workspace_id, {"month": shown, "today": today},
+        lambda: _build_income_consumption(session, workspace_id, shown, today),
+    )
+
+
+async def _build_income_consumption(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    month: date,
+    reference_date: date,
+) -> IncomeConsumptionResponse:
+    today = reference_date
     current = today.replace(day=1)
     last_closed = add_months(current, -1)
     shown = min((month or last_closed).replace(day=1), current)

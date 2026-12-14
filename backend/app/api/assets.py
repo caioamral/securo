@@ -14,6 +14,7 @@ from app.core.app_clock import app_today
 from app.core.auth import current_active_user
 from app.core.config import get_settings
 from app.core.database import get_async_session
+from app.core.view_cache import cached_view
 from app.core.money import MoneyOutOfRange
 from app.core.workspace_context import (
     WorkspaceContext,
@@ -318,6 +319,7 @@ async def enable_holding_trade_import(
 
 
 @router.get("/performance", response_model=PortfolioPerformanceRead)
+@cached_view
 async def portfolio_performance(
     provider: list[str] | None = Query(None),
     benchmark: list[str] | None = Query(None),
@@ -387,6 +389,7 @@ async def portfolio_performance(
 
 
 @router.get("/analysis/allocation", response_model=PortfolioAllocationRead)
+@cached_view
 async def portfolio_allocation(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
@@ -398,6 +401,7 @@ async def portfolio_allocation(
 
 
 @router.get("/analysis/monthly-returns", response_model=PortfolioMonthlyReturnsRead)
+@cached_view
 async def portfolio_monthly_returns(
     months: int = Query(12),
     asset_ids: list[uuid.UUID] = Query(default=[]),
@@ -418,6 +422,7 @@ async def portfolio_monthly_returns(
 
 
 @router.get("/analysis/illiquid-returns", response_model=IlliquidReturnsRead)
+@cached_view
 async def illiquid_returns(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
@@ -430,6 +435,7 @@ async def illiquid_returns(
 
 
 @router.get("/analysis/commitments", response_model=InvestmentCommitmentsRead)
+@cached_view
 async def investment_commitments(
     months: int = Query(36),
     ctx: WorkspaceContext = Depends(current_workspace),
@@ -448,6 +454,7 @@ async def investment_commitments(
 
 
 @router.get("/analysis/targets", response_model=AllocationTargetsRead)
+@cached_view
 async def allocation_targets(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
@@ -460,6 +467,7 @@ async def allocation_targets(
 
 
 @router.get("/incomes", response_model=AssetIncomesRead)
+@cached_view
 async def asset_incomes(
     start_date: Optional[date] = Query(None),
     end_date: Optional[date] = Query(None),
@@ -636,6 +644,7 @@ async def archived_asset_counts(
 
 
 @router.get("/portfolio-trend")
+@cached_view
 async def portfolio_trend(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
@@ -648,6 +657,7 @@ async def portfolio_trend(
 
 
 @router.get("/portfolio-invested", response_model=list[PortfolioInvestedPoint])
+@cached_view
 async def portfolio_invested(
     asset_group_ids: list[uuid.UUID] | None = Query(None),
     ctx: WorkspaceContext = Depends(current_workspace),

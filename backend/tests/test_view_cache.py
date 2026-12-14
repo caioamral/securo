@@ -500,3 +500,22 @@ async def test_a_failing_shared_step_keeps_nothing(cache_on):
         return 5
 
     assert await view_cache.shared_result("step", workspace, {}, fine) == 5
+
+
+@pytest.mark.asyncio
+async def test_a_saved_budget_shows_at_once_though_the_list_is_kept(
+    cache_on, client, auth_headers, test_categories
+):
+    month = "2026-12-01"
+    empty = (await client.get("/api/budgets", headers=auth_headers, params={"month": month})).json()
+    assert (await client.get("/api/budgets", headers=auth_headers, params={"month": month})).json() == empty
+    assert _answers(cache_on)
+
+    created = await client.post(
+        "/api/budgets",
+        headers=auth_headers,
+        json={"category_id": str(test_categories[0].id), "amount": "300.00", "month": month},
+    )
+    assert created.status_code == 201
+    after = (await client.get("/api/budgets", headers=auth_headers, params={"month": month})).json()
+    assert len(after) == len(empty) + 1

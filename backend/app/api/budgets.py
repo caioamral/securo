@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.module_gate import require_module
+from app.core.view_cache import cached_view
 from app.services.module_service import ModuleId
 from app.core.database import get_async_session
 from app.core.workspace_context import (
@@ -35,6 +36,7 @@ router = APIRouter(
 
 
 @router.get("", response_model=list[BudgetRead])
+@cached_view
 async def list_budgets(
     month: Optional[date] = Query(None),
     primary_month: Optional[date] = Query(None),
@@ -85,6 +87,7 @@ async def create_budgets_batch(
 
 
 @router.get("/suggestions", response_model=BudgetSuggestionResponse)
+@cached_view
 async def budget_suggestions(
     month: Optional[date] = Query(None),
     months: int = Query(3, ge=1, le=24),
@@ -129,6 +132,7 @@ async def delete_budget(
 
 
 @router.get("/comparison", response_model=list[BudgetVsActual])
+@cached_view
 async def budget_comparison(
     month: Optional[date] = Query(None),
     ctx: WorkspaceContext = Depends(current_workspace),
@@ -160,14 +164,15 @@ async def copy_budgets_endpoint(
 
 
 @router.get("/rollover-summary", response_model=BudgetRolloverSummaryResponse)
+@cached_view
 async def get_rollover_summary_endpoint(
     month: date = Query(...),
-    db: AsyncSession = Depends(get_async_session),
+    session: AsyncSession = Depends(get_async_session),
     ctx: WorkspaceContext = Depends(current_workspace),
 ):
     """Calculate end-of-month surpluses and deficits for budget carryover analysis."""
     return await budget_service.get_budget_rollover_summary(
-        db=db,
+        db=session,
         workspace_id=ctx.workspace.id,
         user_id=ctx.user_id,
         month=month,
@@ -175,15 +180,16 @@ async def get_rollover_summary_endpoint(
 
 
 @router.get("/forecast", response_model=BudgetForecastResponse)
+@cached_view
 async def get_budget_forecast_endpoint(
     start_month: date = Query(...),
     months: int = Query(6, ge=1, le=24),
-    db: AsyncSession = Depends(get_async_session),
+    session: AsyncSession = Depends(get_async_session),
     ctx: WorkspaceContext = Depends(current_workspace),
 ):
     """Project multi-month budget performance and variance."""
     return await budget_service.get_multi_month_forecast(
-        db=db,
+        db=session,
         workspace_id=ctx.workspace.id,
         user_id=ctx.user_id,
         start_month=start_month,
