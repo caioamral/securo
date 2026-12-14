@@ -430,3 +430,73 @@ def test_the_start_up_line_reaches_the_output_uvicorn_writes(monkeypatch, capsys
     view_cache.install()
 
     assert "view cache: on" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------- shared steps (ADR 0169)
+
+
+@pytest.mark.asyncio
+async def test_a_shared_step_is_worked_out_once_and_handed_out_as_a_copy(cache_on):
+    view_cache.clear_shared()
+    workspace = uuid.uuid4()
+    runs = []
+
+    async def producer():
+        runs.append(1)
+        return {"lines": [1, 2, 3]}
+
+    first = await view_cache.shared_result("step", workspace, {"month": "2026-12"}, producer)
+    first["lines"].append(99)  # the caller may change what it got
+    second = await view_cache.shared_result("step", workspace, {"month": "2026-12"}, producer)
+    assert second == {"lines": [1, 2, 3]}
+    assert len(runs) == 1
+    await view_cache.shared_result("step", workspace, {"month": "2027-01"}, producer)
+    await view_cache.shared_result("step", uuid.uuid4(), {"month": "2026-12"}, producer)
+    assert len(runs) == 3
+
+
+@pytest.mark.asyncio
+async def test_a_change_to_the_data_works_a_shared_step_out_again(cache_on, store):
+    view_cache.clear_shared()
+    workspace = uuid.uuid4()
+    runs = []
+
+    async def producer():
+        runs.append(1)
+        return [len(runs)]
+
+    assert await view_cache.shared_result("step", workspace, {}, producer) == [1]
+    view_cache.bump_version()
+    assert await view_cache.shared_result("step", workspace, {}, producer) == [2]
+
+
+@pytest.mark.asyncio
+async def test_a_shared_step_is_not_kept_with_the_cache_off(monkeypatch):
+    monkeypatch.setattr(get_settings(), "view_cache_enabled", False)
+    view_cache.clear_shared()
+    runs = []
+
+    async def producer():
+        runs.append(1)
+        return 1
+
+    await view_cache.shared_result("step", uuid.uuid4(), {}, producer)
+    await view_cache.shared_result("step", uuid.uuid4(), {}, producer)
+    assert len(runs) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_failing_shared_step_keeps_nothing(cache_on):
+    view_cache.clear_shared()
+    workspace = uuid.uuid4()
+
+    async def broken():
+        raise ValueError("no")
+
+    with pytest.raises(ValueError):
+        await view_cache.shared_result("step", workspace, {}, broken)
+
+    async def fine():
+        return 5
+
+    assert await view_cache.shared_result("step", workspace, {}, fine) == 5

@@ -34,6 +34,7 @@ that after the data changes the API works them out again in the background
 from __future__ import annotations
 
 import asyncio
+import copy
 import functools
 import hashlib
 import inspect
@@ -42,6 +43,7 @@ import logging
 import time
 import uuid
 import zlib
+from collections import OrderedDict
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any, get_type_hints
@@ -66,7 +68,9 @@ RECENT_FOR_SECONDS = 7 * 24 * 3600
 # How often the background loop looks for a new data version, and how many
 # views it works out each time.
 WARM_EVERY_SECONDS = 60
-WARM_AT_MOST = 30
+WARM_AT_MOST = 8
+# The background pass waits while requests are being answered (see ``busy``).
+WARM_BUSY_WAIT_SECONDS = 2
 
 # Tables whose rows no view reads: writing them does not change the data
 # version. Anything not listed counts, a new table included.
@@ -93,6 +97,8 @@ _inflight: dict[str, asyncio.Future] = {}
 _async_redis = None
 _sync_redis = None
 _SESSION_KEY = "view_cache_changed"
+# Views a person is waiting for right now; the background pass lets them finish.
+_waited_on = 0
 
 
 # The files whose change can change an answer: the code and the data it reads.
@@ -308,6 +314,9 @@ async def _answer(view: str, func: Callable, ctx, question: dict, kwargs: dict, 
         return await asyncio.shield(running)
     future = asyncio.get_running_loop().create_future()
     _inflight[key] = future
+    global _waited_on
+    if remember:
+        _waited_on += 1
     try:
         result = await func(**kwargs)
         future.set_result(result)
@@ -317,8 +326,79 @@ async def _answer(view: str, func: Callable, ctx, question: dict, kwargs: dict, 
         raise
     finally:
         _inflight.pop(key, None)
+        if remember:
+            _waited_on -= 1
     if _keepable(result):
         await _keep(key, result)
+    return result
+
+
+# ---------------------------------------------------------------- shared steps
+
+# A step many views repeat (every card's bills, the report of seven months) is
+# kept in this process under the same sort of key as a view's answer, so that
+# opening another card, bill or category finds it ready (ADR 0169).
+SHARED_TTL_SECONDS = 900
+SHARED_MAX_ENTRIES = 48
+_shared: OrderedDict[str, tuple[float, Any]] = OrderedDict()
+_shared_inflight: dict[str, asyncio.Future] = {}
+
+
+def clear_shared() -> None:
+    _shared.clear()
+
+
+async def shared_result(
+    name: str,
+    workspace_id: uuid.UUID,
+    args: dict[str, Any],
+    producer: Callable[[], Awaitable[Any]],
+) -> Any:
+    """The result of ``producer``, kept until the data changes.
+
+    For a step that depends only on the workspace, the day and ``args`` (never
+    on who reads it): the key holds the code version, the data version, the
+    workspace, the shared-workspace binding, the day and the timezone, so it
+    follows the same invalidation rules as a view's answer. What it returns is
+    a copy, so a caller may change it. With the cache off, or Redis down, it
+    simply calls ``producer``."""
+    if not enabled():
+        return await producer()
+    from app.core.app_clock import app_timezone, app_today
+    from app.core.shared_scope import bound_workspace_id
+
+    try:
+        version = await data_version()
+        spec = json.dumps(
+            [name, str(workspace_id), str(bound_workspace_id()), jsonable_encoder(args), str(app_today()), str(app_timezone())],
+            sort_keys=True,
+            default=str,
+        )
+    except Exception:
+        return await producer()
+    key = f"{code_version()}:{version}:{hashlib.sha256(spec.encode()).hexdigest()}"
+    now = time.monotonic()
+    hit = _shared.get(key)
+    if hit is not None and now - hit[0] < SHARED_TTL_SECONDS:
+        _shared.move_to_end(key)
+        return copy.deepcopy(hit[1])
+    running = _shared_inflight.get(key)
+    if running is not None:
+        return copy.deepcopy(await asyncio.shield(running))
+    future = asyncio.get_running_loop().create_future()
+    _shared_inflight[key] = future
+    try:
+        result = await producer()
+        future.set_result(result)
+    except BaseException as error:
+        future.set_exception(error)
+        future.exception()
+        raise
+    finally:
+        _shared_inflight.pop(key, None)
+    _shared[key] = (time.monotonic(), copy.deepcopy(result))
+    while len(_shared) > SHARED_MAX_ENTRIES:
+        _shared.popitem(last=False)
     return result
 
 
@@ -383,6 +463,12 @@ async def warm_once(session_maker=None) -> int:
 
     worked = 0
     for _seen, raw in entries[:WARM_AT_MOST]:
+        # A person waiting on a view comes first: work in the background
+        # only while nobody is.
+        for _ in range(15):
+            if not _waited_on:
+                break
+            await asyncio.sleep(WARM_BUSY_WAIT_SECONDS)
         try:
             entry = json.loads(raw)
             func = _views.get(entry["view"])
