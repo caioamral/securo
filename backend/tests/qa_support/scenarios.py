@@ -125,7 +125,20 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         currency="BRL", valuation_method="contributions", purchase_price=Decimal("10000.00"),
         purchase_date=date(2026, 1, 1), position=0,
     )
-    session.add(consortium)
+    # Two properties bought off-plan from the builder (ADR 0149): one with its
+    # contract open (worth what was paid, 100 000 still owed) and one paid off,
+    # which counts as a property from then on.
+    open_plan = Asset(
+        id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name="Planta em obra", type="pre_construction",
+        currency="BRL", valuation_method="contributions", purchase_price=Decimal("20000.00"),
+        committed_amount=Decimal("120000.00"), purchase_date=date(2026, 1, 1), position=1,
+    )
+    paid_plan = Asset(
+        id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name="Planta quitada", type="pre_construction",
+        currency="BRL", valuation_method="contributions", purchase_price=Decimal("50000.00"),
+        committed_amount=Decimal("50000.00"), purchase_date=date(2026, 1, 1), position=2,
+    )
+    session.add_all([consortium, open_plan, paid_plan])
     await session.flush()
     tx(checking, "2026-04-20", "Aplicação CDB", "500.00", "debit", "investments")
     tx(checking, "2026-04-22", "Parcela consórcio", "350.00", "debit", "investments", asset_id=consortium.id)
