@@ -102,6 +102,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-14 · [#191](https://github.com/caioamral/securo/pull/191) · Menu: Dívidas fica em Análise.** O item Dívidas do menu lateral saiu da seção Contas e passou para a seção Análise, depois de Recorrentes.
+
 **2026-12-14 · [#190](https://github.com/caioamral/securo/pull/190) · Assets analysis: any fixed income with a maturity date is held to it.** A CDB, bond or other fixed income whose date is still ahead now counts as "until maturity", however near the date is, including the Mercado Pago CDB that used to show as liquid. Fixed income with no date, or a date already past, and the bank reserves stay liquid. The liquid slice of the Analysis tab and the liquid reserve of Commitments shrink by those holdings; totals and the shares by class do not move.
 
 **2026-12-14 · [#189](https://github.com/caioamral/securo/pull/189) · Assets: the bank's reserves (cofrinhos) are assets.** Each cofrinho of your connected accounts now shows up in Assets like any other holding, in the bank's wallet, valued at what the bank reports at every sync. It counts in the Assets total and chart, in net worth and in the allocation analysis (as liquid post-fixed fixed income), and it still stays out of the account's balance and cash. The "count in net worth" switch is gone: archive a reserve to take it out. Cofrinhos appear after the next sync.
