@@ -2525,3 +2525,49 @@ async def test_an_archived_twin_is_not_a_second_hand_kept_holding(
     assert (summary["imported"], summary["holdings_matched"], summary["errors"]) == (1, 1, [])
     assert len(await _ledger_of(session, active)) == 1
     assert await _ledger_of(session, archived) == []
+
+
+# ---------------------------------------------------------------------------
+# A holding sold out whose ticker the price provider no longer knows
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_a_delisted_ticker_sold_out_is_created_from_its_own_ledger(
+    session: AsyncSession, test_user: User, test_workspace: Workspace, provider
+):
+    rows = _csv(
+        "ticker,date,quantity,price,currency",
+        "LINX3.SA,2020-01-10,100,10.00,BRL",
+        "LINX3.SA,2020-03-10,-100,12.50,BRL",
+    )
+    summary = await _import(session, test_workspace, test_user, rows, provider)
+
+    assert summary["errors"] == []
+    assert summary["imported"] == 2
+    assert summary["holdings_created"] == 1
+    stored = await _only_asset(session, test_workspace)
+    assert (stored.ticker, stored.currency, stored.units) == ("LINX3.SA", "BRL", Decimal("0"))
+
+    # The same file again adds nothing: the holding is matched and its rows are known.
+    again = await _import(session, test_workspace, test_user, rows, provider)
+    assert again["imported"] == 0
+    assert again["holdings_created"] == 0
+
+
+@pytest.mark.asyncio
+async def test_an_unknown_ticker_still_held_or_without_a_currency_is_refused(
+    session: AsyncSession, test_user: User, test_workspace: Workspace, provider
+):
+    summary = await _import(session, test_workspace, test_user, _csv(
+        "ticker,date,quantity,price,currency",
+        "STILL3.SA,2020-01-10,100,10.00,BRL",
+        "NOCUR3.SA,2020-01-10,100,10.00,",
+        "NOCUR3.SA,2020-03-10,-100,12.50,",
+        "HALF3.SA,2020-01-10,100,10.00,BRL",
+        "HALF3.SA,2020-03-10,-40,12.50,BRL",
+    ), provider, dry_run=True)
+
+    assert summary["imported"] == 0
+    assert sorted({e.ticker for e in summary["errors"]}) == ["HALF3.SA", "NOCUR3.SA", "STILL3.SA"]
+    assert {e.reason for e in summary["errors"]} == {"unknown_ticker"}
