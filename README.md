@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-14 · [#195](https://github.com/caioamral/securo/pull/195) · Correção dos avisos de tipo do backend.** Sem mudança para quem usa o app: o `ty check` passa a rodar limpo, e um split de categoria com conta inexistente responde `account not found`.
+
 **2026-12-14 · [#194](https://github.com/caioamral/securo/pull/194) · Cartões do chat para as 21 propostas do assistente.** O assistente passa a mostrar o botão Aplicar para fechar o mês, dividir parcelas de financiamento, vincular recorrências e pagamentos a ativos, importar extratos, ajustar categorias e regras de conciliação, entre outras propostas que antes só um cliente MCP externo aplicava. O cartão roda a mesma ferramenta do MCP, então o resultado é idêntico.
 
 **2026-12-14 · [#193](https://github.com/caioamral/securo/pull/193) · Preço de mercado automático da B3 e recorrências pela média.** Ações, FIIs e ETFs da B3 sincronizados pelo Pluggy passam a ser avaliados pela cotação ao vivo (unidades do banco × preço de mercado) quando a cotação confirma o símbolo; o ticker plano do corretor aparece desde a primeira sincronização e vira `.SA` depois da confirmação. O valor esperado das recorrências detectadas volta a ser a média das cobranças, como antes de a sincronização com o upstream passar a usar a mediana.
