@@ -37,41 +37,55 @@ async def _setup(session, user, workspace):
     return account, reserve
 
 
-async def _call(session, user, workspace, account, reserve, counts, *, apply=False):
+async def _call(session, user, workspace, reserves, *, apply=False):
     return await REGISTRY[_TOOL].handler(
         session=session, ctx=_ctx(user, workspace, external=apply),
-        account_id=str(account.id), reserved_id=str(reserve.id),
-        counts_in_net_worth=counts, apply=apply,
+        reserves=reserves, apply=apply,
     )
 
 
-async def test_preview_leaves_it_off_then_apply_switches_it_on(session, test_user, test_workspace):
+async def test_preview_leaves_them_off_then_apply_switches_several_on(
+    session, test_user, test_workspace
+):
     account, reserve = await _setup(session, test_user, test_workspace)
+    other = AccountReservedBalance(
+        id=uuid.uuid4(), workspace_id=test_workspace.id, account_id=account.id,
+        external_id="macbook", name="Macbook", currency="BRL", amount=Decimal("6640.72"),
+    )
+    session.add(other)
+    await session.commit()
     assert REGISTRY[_TOOL].is_proposal
+    asks = [
+        {"reserved_id": str(reserve.id), "counts_in_net_worth": True},
+        {"reserved_id": str(other.id), "counts_in_net_worth": True},
+    ]
 
-    preview = await _call(session, test_user, test_workspace, account, reserve, True)
+    preview = await _call(session, test_user, test_workspace, asks)
     assert preview["kind"] == "set_reserved_balance_net_worth"
-    assert preview["previous_counts_in_net_worth"] is False
+    assert [r["previous_counts_in_net_worth"] for r in preview["reserves"]] == [False, False]
     assert "applied" not in preview
     await session.refresh(reserve)
     assert reserve.counts_in_net_worth is False
 
-    applied = await _call(session, test_user, test_workspace, account, reserve, True, apply=True)
+    applied = await _call(session, test_user, test_workspace, asks, apply=True)
     assert applied["applied"] is True
     await session.refresh(reserve)
-    assert reserve.counts_in_net_worth is True
+    await session.refresh(other)
+    assert reserve.counts_in_net_worth is True and other.counts_in_net_worth is True
 
     listed = await REGISTRY["list_accounts"].handler(
         session=session, ctx=_ctx(test_user, test_workspace)
     )
     item = next(a for a in listed["items"] if a["id"] == str(account.id))
-    assert item["reserved_balances"][0]["counts_in_net_worth"] is True
+    ids = {b["id"] for b in item["reserved_balances"]}
+    assert ids == {str(reserve.id), str(other.id)}
+    assert all(b["counts_in_net_worth"] for b in item["reserved_balances"])
 
 
 async def test_unknown_reserve_is_refused(session, test_user, test_workspace):
-    account, reserve = await _setup(session, test_user, test_workspace)
-    result = await REGISTRY[_TOOL].handler(
-        session=session, ctx=_ctx(test_user, test_workspace),
-        account_id=str(account.id), reserved_id=str(uuid.uuid4()), counts_in_net_worth=True,
+    await _setup(session, test_user, test_workspace)
+    result = await _call(
+        session, test_user, test_workspace,
+        [{"reserved_id": str(uuid.uuid4()), "counts_in_net_worth": True}],
     )
     assert "error" in result
