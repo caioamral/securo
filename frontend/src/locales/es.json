@@ -943,7 +943,8 @@
     "ratesRefreshed": "Tipos FX actualizados",
     "ratesError": "No se pudo actualizar los tipos FX",
     "cashBalance": "Efectivo",
-    "investmentAccounts": "Cuentas de inversión"
+    "investmentAccounts": "Cuentas de inversión",
+    "contractsFullView": "Por el contrato completo: activos {{assets}}, contratos por pagar {{owed}}. El mismo patrimonio neto."
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -2820,7 +2821,9 @@
       "candidateUntil": "Próxima el {{date}} · hasta {{last}}",
       "candidateOpen": "Próxima el {{date}} · sin fecha de fin",
       "linkedElsewhere": "vinculada a otro activo",
-      "linkSelected": "Vincular ({{n}})"
+      "linkSelected": "Vincular ({{n}})",
+      "valuedByPayments": "Valorado por lo pagado ({{paid}}). Faltan {{owed}} del contrato: {{full}} por el contrato completo.",
+      "valuedAtValue": "Cuenta por el valor indicado. Los {{owed}} que faltan del contrato no se descuentan: si ese valor es el precio completo, el patrimonio queda {{owed}} por encima del real."
     },
     "classification": {
       "class": "Clase",

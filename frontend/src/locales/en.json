@@ -940,7 +940,8 @@
     "fxRateUsed": "FX rate: {{rate}}",
     "refreshRates": "Refresh FX rates",
     "ratesRefreshed": "FX rates updated",
-    "ratesError": "Failed to update FX rates"
+    "ratesError": "Failed to update FX rates",
+    "contractsFullView": "At the full contract: assets {{assets}}, contracts to pay {{owed}}. Same net worth."
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -2811,7 +2812,9 @@
       "candidateUntil": "Next on {{date}} · until {{last}}",
       "candidateOpen": "Next on {{date}} · no end date",
       "linkedElsewhere": "linked to another asset",
-      "linkSelected": "Link ({{n}})"
+      "linkSelected": "Link ({{n}})",
+      "valuedByPayments": "Valued at what was paid ({{paid}}). {{owed}} is still owed on the contract: {{full}} in full.",
+      "valuedAtValue": "Counted at the value entered. The {{owed}} left on the contract is not taken off: if that value is the full price, net worth is {{owed}} above the real figure."
     },
     "classification": {
       "class": "Asset class",

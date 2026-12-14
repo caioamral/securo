@@ -940,7 +940,8 @@
     "ratesRefreshed": "FX दरें अपडेट हुईं",
     "ratesError": "FX दरें अपडेट करने में विफल",
     "cashBalance": "नकद",
-    "investmentAccounts": "निवेश खाते"
+    "investmentAccounts": "निवेश खाते",
+    "contractsFullView": "पूरे अनुबंध के हिसाब से: संपत्तियाँ {{assets}}, चुकाने योग्य अनुबंध {{owed}}। कुल निवल संपत्ति वही।"
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -2811,7 +2812,9 @@
       "candidateUntil": "अगली {{date}} · {{last}} तक",
       "candidateOpen": "अगली {{date}} · कोई अंतिम तिथि नहीं",
       "linkedElsewhere": "दूसरी संपत्ति से जुड़ा",
-      "linkSelected": "जोड़ें ({{n}})"
+      "linkSelected": "जोड़ें ({{n}})",
+      "valuedByPayments": "जो भुगतान हो चुका है ({{paid}}) उसी से मूल्यांकित। अनुबंध में अभी {{owed}} बाकी है: पूरे अनुबंध के हिसाब से {{full}}।",
+      "valuedAtValue": "दर्ज किए गए मूल्य से गिना जाता है। अनुबंध में बाकी {{owed}} घटाए नहीं गए हैं: अगर यह मूल्य पूरी कीमत है, तो निवल संपत्ति असली से {{owed}} ज़्यादा है।"
     },
     "classification": {
       "class": "एसेट क्लास",

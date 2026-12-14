@@ -550,7 +550,19 @@ async def _rewrite_values(
 
 async def summary(session: AsyncSession, asset: Asset) -> dict:
     """What `GET /api/assets/{id}/contributions` answers: the linked rows and
-    their totals, in the asset's currency."""
+    their totals, in the asset's currency, and what its contract still owes
+    (`contract_owed`, ADR 0149)."""
+    plan = await plain_summary(session, asset)
+    balance = await contract_balance(session, asset, app_today())
+    plan["contract_owed"] = (
+        float(balance.owed.quantize(_CENT)) if balance is not None and not balance.balance_unknown else None
+    )
+    plan["valued_by_payments"] = valued_by_payments(asset)
+    return plan
+
+
+async def plain_summary(session: AsyncSession, asset: Asset) -> dict:
+    """`summary` without the contract balance, which is built on it."""
     items = await contributions(session, asset)
     paid_in = sum((c.amount for c in items if c.amount > 0), Decimal("0"))
     paid_back = -sum((c.amount for c in items if c.amount < 0), Decimal("0"))
@@ -622,7 +634,7 @@ async def contract_balance(session: AsyncSession, asset: Asset, today: date) -> 
 
     if asset.committed_amount is None and asset_classification.classify(asset, today).asset_class != IN_PAYMENT_CLASS:
         return None
-    plan = await summary(session, asset)
+    plan = await plain_summary(session, asset)
     zero = Decimal("0")
     committed = Decimal(str(plan["committed_amount"])) if plan["committed_amount"] is not None else None
     paid = Decimal(str(plan["total"]))
@@ -669,6 +681,55 @@ async def contract_balance(session: AsyncSession, asset: Asset, today: date) -> 
 # recurring detection is queued after the rows land (ADR 0077).
 
 _PENDING_KEY = "securo_pending_asset_refresh"
+
+
+def valued_by_payments(asset: Asset) -> bool:
+    """The asset is worth what was paid into it (ADR 0090), so what its
+    contract still owes is not in its value."""
+    return asset.valuation_method == "contributions"
+
+
+async def contracts_owed_primary(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    primary_currency: str,
+    today: date,
+    *,
+    group_ids: Optional[list[uuid.UUID]] = None,
+) -> Decimal:
+    """What the contracts being paid off still owe, in the primary currency, for
+    the assets worth what was paid into them: the balance the Debts page lists
+    (ADR 0140) that their value leaves out, so the dashboard can show the assets
+    in full next to it (ADR 0149). An asset with a value typed by hand is left
+    out: that value may already be the full price, and net worth cannot tell.
+    Display only: net worth does not take it off. `group_ids` limits it to a
+    collection's wallets."""
+    from app.services.fx_rate_service import convert_or_none
+
+    if group_ids is not None and not group_ids:
+        return Decimal("0")
+    stmt = select(Asset).where(
+        Asset.workspace_id == workspace_id,
+        Asset.is_archived.is_(False),
+        (Asset.sell_date.is_(None)) | (Asset.sell_date > today),
+    )
+    if group_ids:
+        stmt = stmt.where(Asset.group_id.in_(group_ids))
+    total = Decimal("0")
+    for asset in (await session.execute(stmt)).scalars():
+        if not valued_by_payments(asset):
+            continue
+        balance = await contract_balance(session, asset, today)
+        if balance is None or balance.balance_unknown or balance.owed <= 0:
+            continue
+        owed = balance.owed
+        if asset.currency.upper() != primary_currency.upper():
+            owed, _ = await convert_or_none(session, owed, asset.currency, primary_currency, today, allow_fetch=False)
+            if owed is None:
+                continue
+        total += owed
+    return total
+
 
 
 def mark_for_refresh(session: object, workspace_id: uuid.UUID, asset_id: uuid.UUID) -> None:

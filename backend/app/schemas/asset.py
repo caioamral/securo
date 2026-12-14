@@ -666,6 +666,11 @@ class AssetContributionsRead(BaseModel):
     next_amount: Optional[float] = None
     #: The last occurrence of the bills that end; null when one has no end.
     last_date: Optional[_date] = None
+    #: What the asset's contract still owes (the balance Debts lists, ADR 0140);
+    #: null with no contract or an unknown balance. And whether the asset is
+    #: worth what was paid into it, so the owed part is not in its value (ADR 0149).
+    contract_owed: Optional[float] = None
+    valued_by_payments: bool = False
 
 
 class AssetRecurringLink(BaseModel):

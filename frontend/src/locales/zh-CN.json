@@ -940,7 +940,8 @@
     "fxRateUsed": "使用汇率：{{rate}}",
     "refreshRates": "刷新汇率",
     "ratesRefreshed": "汇率已更新",
-    "ratesError": "汇率更新失败"
+    "ratesError": "汇率更新失败",
+    "contractsFullView": "按整份合同：资产 {{assets}}，待付合同 {{owed}}。净资产不变。"
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -2811,7 +2812,9 @@
       "candidateUntil": "下次 {{date}} · 至 {{last}}",
       "candidateOpen": "下次 {{date}} · 无结束日期",
       "linkedElsewhere": "已关联到其他资产",
-      "linkSelected": "关联（{{n}}）"
+      "linkSelected": "关联（{{n}}）",
+      "valuedByPayments": "按已支付金额（{{paid}}）估值。合同还欠 {{owed}}，按整份合同计为 {{full}}。",
+      "valuedAtValue": "按录入的价值计入。合同剩余的 {{owed}} 未扣除：如果该价值是全价，净资产会比实际高出 {{owed}}。"
     },
     "classification": {
       "class": "资产类别",

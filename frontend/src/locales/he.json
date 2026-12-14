@@ -953,7 +953,8 @@
     "fxRateUsed": "שער חליפין: {{rate}}",
     "refreshRates": "רענון שערי חליפין",
     "ratesRefreshed": "שערי החליפין עודכנו",
-    "ratesError": "עדכון שערי החליפין נכשל"
+    "ratesError": "עדכון שערי החליפין נכשל",
+    "contractsFullView": "לפי החוזה המלא: נכסים {{assets}}, חוזים לתשלום {{owed}}. אותו שווי נקי."
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -2834,7 +2835,9 @@
       "candidateUntil": "הבא ב-{{date}} · עד {{last}}",
       "candidateOpen": "הבא ב-{{date}} · ללא תאריך סיום",
       "linkedElsewhere": "מקושרת לנכס אחר",
-      "linkSelected": "קישור ({{n}})"
+      "linkSelected": "קישור ({{n}})",
+      "valuedByPayments": "מוערך לפי מה ששולם ({{paid}}). נותרו {{owed}} לתשלום בחוזה: {{full}} לפי החוזה המלא.",
+      "valuedAtValue": "נספר לפי הערך שהוזן. {{owed}} שנותרו בחוזה אינם מנוכים: אם הערך הוא המחיר המלא, השווי הנקי גבוה ב-{{owed}} מהאמיתי."
     },
     "classification": {
       "class": "סוג נכס",

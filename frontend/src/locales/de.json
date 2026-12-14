@@ -940,7 +940,8 @@
     "ratesRefreshed": "Wechselkurse aktualisiert",
     "ratesError": "Fehler beim Aktualisieren der Wechselkurse",
     "cashBalance": "Liquide Mittel",
-    "investmentAccounts": "Anlagekonten"
+    "investmentAccounts": "Anlagekonten",
+    "contractsFullView": "Mit dem ganzen Vertrag: Vermögenswerte {{assets}}, offene Verträge {{owed}}. Dasselbe Nettovermögen."
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -2812,7 +2813,9 @@
       "candidateUntil": "Nächste am {{date}} · bis {{last}}",
       "candidateOpen": "Nächste am {{date}} · ohne Enddatum",
       "linkedElsewhere": "mit einem anderen Vermögenswert verknüpft",
-      "linkSelected": "Verknüpfen ({{n}})"
+      "linkSelected": "Verknüpfen ({{n}})",
+      "valuedByPayments": "Bewertet mit dem bisher Gezahlten ({{paid}}). Laut Vertrag sind noch {{owed}} offen: {{full}} für den ganzen Vertrag.",
+      "valuedAtValue": "Zählt mit dem eingegebenen Wert. Die {{owed}}, die im Vertrag noch offen sind, werden nicht abgezogen: Ist dieser Wert der volle Preis, liegt das Nettovermögen um {{owed}} über dem tatsächlichen."
     },
     "classification": {
       "class": "Anlageklasse",

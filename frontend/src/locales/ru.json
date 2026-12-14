@@ -950,7 +950,8 @@
     "ratesRefreshed": "Курсы валют обновлены",
     "ratesError": "Не удалось обновить курсы валют",
     "cashBalance": "Наличные",
-    "investmentAccounts": "Инвестиционные счета"
+    "investmentAccounts": "Инвестиционные счета",
+    "contractsFullView": "По всему договору: активы {{assets}}, договоры к оплате {{owed}}. Тот же чистый капитал."
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -2850,7 +2851,9 @@
       "candidateUntil": "Следующий {{date}} · до {{last}}",
       "candidateOpen": "Следующий {{date}} · без даты окончания",
       "linkedElsewhere": "связана с другим активом",
-      "linkSelected": "Связать ({{n}})"
+      "linkSelected": "Связать ({{n}})",
+      "valuedByPayments": "Оценено по уже оплаченному ({{paid}}). По договору осталось оплатить {{owed}}: {{full}} по всему договору.",
+      "valuedAtValue": "Учитывается по введённой стоимости. Оставшиеся по договору {{owed}} не вычитаются: если это полная цена, чистый капитал завышен на {{owed}}."
     },
     "classification": {
       "class": "Класс актива",

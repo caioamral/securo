@@ -952,7 +952,8 @@
     "ratesRefreshed": "Zaktualizowano kursy FX",
     "ratesError": "Nie udało się zaktualizować kursów FX",
     "cashBalance": "Gotówka",
-    "investmentAccounts": "Konta inwestycyjne"
+    "investmentAccounts": "Konta inwestycyjne",
+    "contractsFullView": "Dla całej umowy: aktywa {{assets}}, umowy do zapłaty {{owed}}. Ta sama wartość netto."
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -2918,7 +2919,9 @@
       "candidateUntil": "Następna {{date}} · do {{last}}",
       "candidateOpen": "Następna {{date}} · bez daty końca",
       "linkedElsewhere": "powiązana z innym składnikiem",
-      "linkSelected": "Powiąż ({{n}})"
+      "linkSelected": "Powiąż ({{n}})",
+      "valuedByPayments": "Wycenione na tyle, ile zapłacono ({{paid}}). Do zapłaty z umowy zostało {{owed}}: {{full}} za całą umowę.",
+      "valuedAtValue": "Liczone według wpisanej wartości. {{owed}} pozostałe do zapłaty z umowy nie jest odejmowane: jeśli ta wartość to pełna cena, wartość netto jest zawyżona o {{owed}}."
     },
     "classification": {
       "class": "Klasa aktywów",

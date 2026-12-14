@@ -942,7 +942,8 @@
     "ratesRefreshed": "Taxas de câmbio atualizadas",
     "ratesError": "Erro ao atualizar taxas de câmbio",
     "cashBalance": "Caixa",
-    "investmentAccounts": "Contas de investimento"
+    "investmentAccounts": "Contas de investimento",
+    "contractsFullView": "Pelo contrato inteiro: ativos {{assets}}, contratos a pagar {{owed}}. O mesmo património líquido."
   },
   "transactions": {
     "pendingFilter": "Filtrar pendentes",
@@ -2819,7 +2820,9 @@
       "candidateUntil": "Próxima a {{date}} · até {{last}}",
       "candidateOpen": "Próxima a {{date}} · sem data de fim",
       "linkedElsewhere": "ligada a outro ativo",
-      "linkSelected": "Ligar ({{n}})"
+      "linkSelected": "Ligar ({{n}})",
+      "valuedByPayments": "Avaliado pelo que foi pago ({{paid}}). Faltam {{owed}} no contrato: {{full}} pelo contrato inteiro.",
+      "valuedAtValue": "Conta pelo valor indicado. Os {{owed}} que faltam no contrato não são descontados: se esse valor é o preço total, o património fica {{owed}} acima do real."
     },
     "classification": {
       "class": "Classe",

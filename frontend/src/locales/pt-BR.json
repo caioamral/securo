@@ -942,7 +942,8 @@
     "fxRateUsed": "Taxa de câmbio: {{rate}}",
     "refreshRates": "Atualizar taxas de câmbio",
     "ratesRefreshed": "Taxas de câmbio atualizadas",
-    "ratesError": "Erro ao atualizar taxas de câmbio"
+    "ratesError": "Erro ao atualizar taxas de câmbio",
+    "contractsFullView": "Pelo contrato inteiro: ativos {{assets}}, contratos a pagar {{owed}}. O mesmo patrimônio líquido."
   },
   "transactions": {
     "pendingFilter": "Filtrar pendentes",
@@ -2820,7 +2821,9 @@
       "candidateUntil": "Próxima em {{date}} · até {{last}}",
       "candidateOpen": "Próxima em {{date}} · sem data de fim",
       "linkedElsewhere": "ligada a outro ativo",
-      "linkSelected": "Ligar ({{n}})"
+      "linkSelected": "Ligar ({{n}})",
+      "valuedByPayments": "Valorizado pelo que foi pago ({{paid}}). Faltam {{owed}} no contrato: {{full}} pelo contrato inteiro.",
+      "valuedAtValue": "Conta pelo valor informado. Os {{owed}} que faltam no contrato não são descontados: se esse valor é o preço cheio, o patrimônio fica {{owed}} acima do real."
     },
     "classification": {
       "class": "Classe",

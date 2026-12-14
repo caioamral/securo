@@ -940,7 +940,8 @@
     "ratesRefreshed": "為替レートを更新しました",
     "ratesError": "為替レートの更新に失敗しました",
     "cashBalance": "現金",
-    "investmentAccounts": "投資口座"
+    "investmentAccounts": "投資口座",
+    "contractsFullView": "契約全体で見ると：資産{{assets}}、支払う契約{{owed}}。純資産は同じです。"
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -2811,7 +2812,9 @@
       "candidateUntil": "次回 {{date}}・{{last}} まで",
       "candidateOpen": "次回 {{date}}・終了日なし",
       "linkedElsewhere": "別の資産にリンク済み",
-      "linkSelected": "リンク（{{n}}）"
+      "linkSelected": "リンク（{{n}}）",
+      "valuedByPayments": "支払済みの額（{{paid}}）で評価しています。契約の残りは{{owed}}で、契約全体では{{full}}です。",
+      "valuedAtValue": "入力した評価額で計上しています。契約の残り{{owed}}は差し引いていません。この額が満額の価格なら、純資産は実際より{{owed}}多くなります。"
     },
     "classification": {
       "class": "資産クラス",

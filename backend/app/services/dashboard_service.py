@@ -46,6 +46,7 @@ from app.services import invoice_forecast_service, reserved_balance_service
 from app.services.admin_service import get_credit_card_accounting_mode
 from app.services.credit_card_service import compute_effective_date
 from app.services.recurring_transaction_service import get_occurrences_in_range
+from app.services import asset_contribution_service
 from app.services.asset_service import get_asset_values_at
 from app.services.fx_rate_service import RateBook, _resolve_rate, convert
 from app.services.loan_schedule import add_months
@@ -700,6 +701,13 @@ async def get_summary(
         total_balance[currency] = total_balance.get(currency, 0.0) + amount
         projected_balance[currency] = projected_balance.get(currency, 0.0) + amount
 
+    # What the contracts being paid off still owe, to show the assets in full
+    # next to it. Display only: net worth does not change (ADR 0149).
+    contracts_owed_primary = await asset_contribution_service.contracts_owed_primary(
+        session, workspace_id, primary_currency, today,
+        group_ids=(asset_group_ids or []) if filtered else None,
+    ) if cutoff >= today else Decimal("0")
+
     # Convert totals to primary currency. A currency bucket without a real
     # rate stays at its native amount and sets the flag, so the estimate is
     # visible instead of foreign money passing as converted (issue #1165).
@@ -863,6 +871,7 @@ async def get_summary(
         investment_accounts=investment_accounts,
         investment_accounts_primary=round(investment_accounts_primary, 2),
         reserved_counted_primary=round(reserved_counted_primary, 2),
+        contracts_owed_primary=round(float(contracts_owed_primary), 2),
         primary_currency=primary_currency,
         fx_fallback=fx_fallback,
         pending_shares_net=round(pending_shares_net, 2),

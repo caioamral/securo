@@ -950,7 +950,8 @@
     "ratesRefreshed": "Курси валют оновлено",
     "ratesError": "Не вдалося оновити курси валют",
     "cashBalance": "Готівка",
-    "investmentAccounts": "Інвестиційні рахунки"
+    "investmentAccounts": "Інвестиційні рахунки",
+    "contractsFullView": "За весь договір: активи {{assets}}, договори до сплати {{owed}}. Той самий чистий капітал."
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -2850,7 +2851,9 @@
       "candidateUntil": "Наступний {{date}} · до {{last}}",
       "candidateOpen": "Наступний {{date}} · без дати завершення",
       "linkedElsewhere": "пов'язано з іншим активом",
-      "linkSelected": "Пов'язати ({{n}})"
+      "linkSelected": "Пов'язати ({{n}})",
+      "valuedByPayments": "Оцінено за вже сплаченим ({{paid}}). За договором залишилось сплатити {{owed}}: {{full}} за весь договір.",
+      "valuedAtValue": "Враховується за введеною вартістю. Залишок за договором {{owed}} не віднімається: якщо це повна ціна, чистий капітал завищено на {{owed}}."
     },
     "classification": {
       "class": "Клас активу",

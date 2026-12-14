@@ -940,7 +940,8 @@
     "fxRateUsed": "Árfolyam: {{rate}}",
     "refreshRates": "Árfolyamok frissítése",
     "ratesRefreshed": "Árfolyamok frissítve",
-    "ratesError": "Nem sikerült frissíteni az árfolyamokat"
+    "ratesError": "Nem sikerült frissíteni az árfolyamokat",
+    "contractsFullView": "A teljes szerződéssel: eszközök {{assets}}, fizetendő szerződések {{owed}}. Ugyanaz a nettó vagyon."
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -2811,7 +2812,9 @@
       "candidateUntil": "Következő: {{date}} · eddig: {{last}}",
       "candidateOpen": "Következő: {{date}} · nincs záró dátum",
       "linkedElsewhere": "másik eszközhöz kapcsolva",
-      "linkSelected": "Összekapcsolás ({{n}})"
+      "linkSelected": "Összekapcsolás ({{n}})",
+      "valuedByPayments": "A már kifizetett összeggel értékelve ({{paid}}). A szerződésből még {{owed}} hátravan: {{full}} a teljes szerződésre.",
+      "valuedAtValue": "A megadott értékkel számol. A szerződésből hátralévő {{owed}} nincs levonva: ha ez az érték a teljes ár, a nettó vagyon {{owed}} összeggel a valós felett van."
     },
     "classification": {
       "class": "Eszközosztály",

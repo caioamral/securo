@@ -693,6 +693,9 @@ export default function DashboardPage() {
 
   // Provider reserves (cofrinhos) the person counts in net worth, never in cash (ADR 0146).
   const reservedCountedValue = noAccounts ? 0 : Number(summary?.reserved_counted_primary ?? 0)
+  // Contracts being paid off (off-plan, consortium): the assets are worth what was
+  // paid, so this balance is not in net worth. Shown beside it, never added (ADR 0149).
+  const contractsOwedValue = noAccounts ? 0 : Number(summary?.contracts_owed_primary ?? 0)
 
   // Available balance: checking/savings/wallet — spendable / near-liquid cash.
   // Investment brokerage accounts are excluded (issue #959); they show under
@@ -1163,6 +1166,14 @@ export default function DashboardPage() {
                         <span>{t('dashboard.loanBalance')}</span>
                         <span className="whitespace-nowrap">{mask(formatCurrency(loanBalance, primaryCurrency, locale))}</span>
                       </div>
+                    )}
+                    {contractsOwedValue > 0 && (
+                      <p data-testid="net-worth-contract-view" className="pt-1 text-muted-foreground">
+                        {t('dashboard.contractsFullView', {
+                          assets: mask(formatCurrency(assetsValue + contractsOwedValue, primaryCurrency, locale)),
+                          owed: mask(formatCurrency(contractsOwedValue, primaryCurrency, locale)),
+                        })}
+                      </p>
                     )}
                     {hasProjectedBalance && (
                       <div className="flex justify-between gap-3">

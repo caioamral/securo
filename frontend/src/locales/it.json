@@ -943,7 +943,8 @@
     "ratesRefreshed": "Tassi di cambio aggiornati",
     "ratesError": "Impossibile aggiornare i tassi di cambio",
     "cashBalance": "Liquidità",
-    "investmentAccounts": "Conti di investimento"
+    "investmentAccounts": "Conti di investimento",
+    "contractsFullView": "Per l'intero contratto: attività {{assets}}, contratti da pagare {{owed}}. Stesso patrimonio netto."
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -2820,7 +2821,9 @@
       "candidateUntil": "Prossima il {{date}} · fino a {{last}}",
       "candidateOpen": "Prossima il {{date}} · senza data di fine",
       "linkedElsewhere": "collegata a un altro bene",
-      "linkSelected": "Collega ({{n}})"
+      "linkSelected": "Collega ({{n}})",
+      "valuedByPayments": "Valutato in base a quanto pagato ({{paid}}). Restano {{owed}} da pagare sul contratto: {{full}} per l'intero contratto.",
+      "valuedAtValue": "Conta al valore inserito. I {{owed}} che mancano sul contratto non vengono detratti: se quel valore è il prezzo pieno, il patrimonio risulta superiore di {{owed}} al reale."
     },
     "classification": {
       "class": "Classe",
