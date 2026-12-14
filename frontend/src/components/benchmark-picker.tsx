@@ -3,18 +3,26 @@
 // custom benchmarks. The CDI has its own switch, so it counts toward the five
 // the screen can compare but is not listed here.
 import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Plus, Search, X } from 'lucide-react'
+import { Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { assets } from '@/lib/api'
+import { useWorkspace } from '@/contexts/workspace-context'
+import { CustomBenchmarkDialog } from '@/components/custom-benchmark-dialog'
 import { EXTRA_COLORS, keyOf } from '@/lib/benchmark-keys'
 import { MAX_PERFORMANCE_BENCHMARKS } from '@/lib/portfolio-performance-utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { BenchmarkMatch } from '@/types'
+import type { BenchmarkMatch, CustomBenchmark } from '@/types'
+
+function apiErrorDetail(error: unknown): string | null {
+  const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail
+  return typeof detail === 'string' && detail.trim() ? detail : null
+}
 
 export function BenchmarkPicker({
   workspaceId,
@@ -28,6 +36,10 @@ export function BenchmarkPicker({
   max?: number
 }) {
   const { t } = useTranslation()
+  const { canWrite } = useWorkspace()
+  const queryClient = useQueryClient()
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [editingOwn, setEditingOwn] = useState<CustomBenchmark | null>(null)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [debounced, setDebounced] = useState('')
@@ -51,10 +63,21 @@ export function BenchmarkPicker({
     if (chosen.has(keyOf(item)) || full) return
     onChange([...selected, item])
   }
+  const forget = (key: string) => onChange(selected.filter(other => keyOf(other) !== key))
+  const remove = useMutation({
+    mutationFn: (benchmark: CustomBenchmark) => assets.deleteCustomBenchmark(benchmark.id, workspaceId),
+    onSuccess: (_, benchmark) => {
+      queryClient.invalidateQueries({ queryKey: ['custom-benchmarks', workspaceId] })
+      queryClient.invalidateQueries({ queryKey: ['assets'] })
+      forget(`custom:${benchmark.id}`)
+      toast.success(t('assets.customBenchmarkDeleted', { name: benchmark.name }))
+    },
+    onError: error => toast.error(apiErrorDetail(error) ?? t('assets.customBenchmarkDeleteError')),
+  })
   const matches = (search.data ?? []).filter(item => !chosen.has(keyOf(item)))
-  const ownMatches = (own.data ?? [])
-    .map(item => ({ provider: 'custom', symbol: item.id, name: item.name, exchange: null }) as BenchmarkMatch)
-    .filter(item => !chosen.has(keyOf(item)))
+  const ownItems = own.data ?? []
+  const asMatch = (item: CustomBenchmark) =>
+    ({ provider: 'custom', symbol: item.id, name: item.name, exchange: null }) as BenchmarkMatch
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -122,24 +145,98 @@ export function BenchmarkPicker({
               )}
             </div>
           )}
-          {ownMatches.length > 0 && (
+          {(ownItems.length > 0 || canWrite) && (
             <div className="space-y-1 border-t border-border pt-2">
-              <p className="text-xs font-semibold text-muted-foreground">{t('assets.customBenchmarksTitle')}</p>
-              {ownMatches.map(match => (
-                <button
-                  key={keyOf(match)}
-                  type="button"
-                  onClick={() => add(match)}
-                  className="flex min-h-10 w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-start text-sm hover:bg-muted/60"
-                >
-                  <span className="truncate">{match.name}</span>
-                  <Plus size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                </button>
-              ))}
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-muted-foreground">{t('assets.customBenchmarksTitle')}</p>
+                {canWrite && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => {
+                      setOpen(false)
+                      setEditingOwn(null)
+                      setDialogOpen(true)
+                    }}
+                  >
+                    <Plus size={13} aria-hidden="true" />
+                    {t('assets.customBenchmarkCreate')}
+                  </Button>
+                )}
+              </div>
+              {ownItems.map(item => {
+                const match = asMatch(item)
+                const taken = chosen.has(keyOf(match))
+                return (
+                  <div key={item.id} className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={taken}
+                      onClick={() => add(match)}
+                      className="flex min-h-10 min-w-0 flex-1 items-center justify-between gap-3 rounded-md px-2 py-2 text-start text-sm hover:bg-muted/60 disabled:opacity-50"
+                    >
+                      <span className="truncate">{item.name}</span>
+                      {!taken && <Plus size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />}
+                    </button>
+                    {canWrite && (
+                      <>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => {
+                            setOpen(false)
+                            setEditingOwn(item)
+                            setDialogOpen(true)
+                          }}
+                          aria-label={t('assets.customBenchmarkEditLabel', { name: item.name })}
+                        >
+                          <Pencil size={14} aria-hidden="true" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          disabled={remove.isPending}
+                          onClick={() => remove.mutate(item)}
+                          aria-label={t('assets.customBenchmarkDeleteLabel', { name: item.name })}
+                          className="text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 size={14} aria-hidden="true" />
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           )}
         </PopoverContent>
       </Popover>
+      {canWrite && (
+        <CustomBenchmarkDialog
+          open={dialogOpen}
+          onOpenChange={next => {
+            setDialogOpen(next)
+            if (!next) setEditingOwn(null)
+          }}
+          workspaceId={workspaceId}
+          editing={editingOwn}
+          onSaved={(saved, isNew) => {
+            queryClient.invalidateQueries({ queryKey: ['custom-benchmarks', workspaceId] })
+            queryClient.invalidateQueries({ queryKey: ['assets'] })
+            const match = asMatch(saved)
+            if (isNew) {
+              if (selected.length < max) onChange([...selected, match])
+              else toast.info(t('assets.performanceBenchmarkLimit'))
+            } else if (chosen.has(keyOf(match))) {
+              onChange(selected.map(item => (keyOf(item) === keyOf(match) ? match : item)))
+            }
+          }}
+        />
+      )}
     </div>
   )
 }

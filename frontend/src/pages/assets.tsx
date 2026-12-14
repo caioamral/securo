@@ -71,7 +71,6 @@ import {
   PieChart,
   AlertTriangle,
   Upload,
-  Activity,
   Link2,
 } from 'lucide-react'
 import {
@@ -86,7 +85,6 @@ import {
 } from 'recharts'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/page-header'
-import { PortfolioPerformance } from '@/components/portfolio-performance'
 import { PortfolioAnalysis } from '@/components/portfolio-analysis'
 import { ExchangeRateSetupAction, ExchangeRateSetupIcon } from '@/components/exchange-rate-setup-notice'
 import { needsConversion, useExchangeRatesNeedSetup } from '@/hooks/use-exchange-rates-need-setup'
@@ -364,8 +362,8 @@ function splitRatio(tx: AssetTransaction, locale: string): string {
   return formatSplitRatio(tx.old_units ?? 0, tx.new_units ?? 0, locale)
 }
 
-type AssetsTab = 'holdings' | 'transactions' | 'performance'
-const ASSETS_TABS: AssetsTab[] = ['holdings', 'transactions', 'performance']
+type AssetsTab = 'holdings' | 'transactions'
+const ASSETS_TABS: AssetsTab[] = ['holdings', 'transactions']
 const ASSETS_TAB_STORAGE_KEY = 'securo.assetsTab'
 
 function readInitialAssetsTab(): AssetsTab {
@@ -390,7 +388,9 @@ type AssetsView = 'assets' | 'net_worth' | 'analysis'
 export default function AssetsPage() {
   const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
-  const requested = searchParams.get('view')
+  // The Performance tab was folded into Analysis (ADR 0166): an old link
+  // (`?tab=performance`) opens it there.
+  const requested = searchParams.get('view') ?? (searchParams.get('tab') === 'performance' ? 'analysis' : null)
   const view: AssetsView = requested === 'net_worth' || requested === 'analysis' ? requested : 'assets'
   const select = (next: AssetsView) => {
     const params = new URLSearchParams(searchParams)
@@ -434,7 +434,7 @@ function HoldingsView() {
   const dateLocale = useDateLocale()
   const { mask } = usePrivacyMode()
   const { user } = useAuth()
-  const { canWrite, canManage, current: workspace } = useWorkspace()
+  const { canWrite, current: workspace } = useWorkspace()
   // The day the server keeps the books in, so the staleness badge agrees with
   // the dates it writes, not the browser's clock. Until that timezone is known
   // there is no day to compare against, so the badge waits for it instead of
@@ -450,13 +450,9 @@ function HoldingsView() {
     staleTime: Infinity,
   })
 
-  // Reopen on the tab used last; `?tab=performance` links straight to one.
+  // Reopen on the tab used last; `?tab=transactions` links straight to one.
   const [activeTab, setActiveTabState] = useState<AssetsTab>(readInitialAssetsTab)
-  // When Performance was last opened: an inventory read before that is not
-  // trusted to prune a selection (see performanceInventory).
-  const [performanceOpenedAt, setPerformanceOpenedAt] = useState(() => Date.now())
   const setActiveTab = (tab: AssetsTab) => {
-    if (tab === 'performance' && activeTab !== 'performance') setPerformanceOpenedAt(Date.now())
     setActiveTabState(tab)
     try {
       localStorage.setItem(ASSETS_TAB_STORAGE_KEY, tab)
@@ -946,8 +942,6 @@ function HoldingsView() {
       .map(([currency, cents]): [string, number] => [currency, cents / 100])
       .sort(([a], [b]) => a === userCurrency ? -1 : b === userCurrency ? 1 : a.localeCompare(b))
   })()
-  // Performance can measure a holding after it is sold, over the time it was held.
-  const performanceHoldings = useMemo(() => assetsList?.filter(a => !a.is_archived) ?? [], [assetsList])
   // Denominator for the "% of portfolio" column: current holdings only, in the
   // user's primary currency, so the active rows add up to 100%. Assets with
   // no resolvable FX rate are left out of the denominator (their rows show
@@ -1681,44 +1675,6 @@ function HoldingsView() {
     return (walletsList ?? []).slice().sort(compareWallets)
   }, [walletsList])
 
-  // Performance tells a deleted wallet or holding (dropped from a saved or
-  // remembered selection) from one the collection hides or that is archived
-  // (kept), so it needs the whole workspace, archived holdings included.
-  // Both reads name the workspace, in the key and on the request: another tab
-  // switching workspace changes the shared default, and an inventory from the
-  // wrong workspace would prune this one's remembered selection. Each opening
-  // of Performance is its own read (the opening time is in the key): a copy
-  // cached earlier, or a request still running from the last visit, can miss
-  // a wallet or holding created meanwhile and would drop it from the selection.
-  const inventoryWorkspaceId = workspace?.id ?? null
-  const inventoryAssetsQuery = useQuery({
-    queryKey: ['assets', 'including-archived', inventoryWorkspaceId, performanceOpenedAt],
-    queryFn: () => assets.list(true, inventoryWorkspaceId),
-    enabled: activeTab === 'performance' && !!inventoryWorkspaceId,
-  })
-  const inventoryWalletsQuery = useQuery({
-    queryKey: ['asset-groups', 'inventory', inventoryWorkspaceId, performanceOpenedAt],
-    queryFn: () => assetGroups.list(inventoryWorkspaceId),
-    enabled: activeTab === 'performance' && !!inventoryWorkspaceId,
-  })
-  const inventoryAssets = inventoryAssetsQuery.data
-  const inventoryWallets = inventoryWalletsQuery.data
-  const performanceInventory = useMemo(
-    () =>
-      inventoryAssets && inventoryWallets
-        ? {
-            walletIds: inventoryWallets.map((wallet) => wallet.id),
-            assetIds: inventoryAssets.map((asset) => asset.id),
-          }
-        : null,
-    [inventoryAssets, inventoryWallets],
-  )
-  const inventoryError = inventoryAssetsQuery.isError || inventoryWalletsQuery.isError
-  const retryInventory = () => {
-    if (inventoryAssetsQuery.isError) void inventoryAssetsQuery.refetch()
-    if (inventoryWalletsQuery.isError) void inventoryWalletsQuery.refetch()
-  }
-
   const ungroupedAssets = assetsByGroup.get(null) ?? []
 
   function toggleWalletCollapse(id: string) {
@@ -1971,19 +1927,10 @@ function HoldingsView() {
           >
             {t('assets.tabTransactions')}
           </button>
-          <button
-            onClick={() => setActiveTab('performance')}
-            aria-pressed={activeTab === 'performance'}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-1.5 ${activeTab === 'performance' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-          >
-            <Activity size={14} />
-            {t('assets.tabPerformance')}
-          </button>
         </div>
-        {/* Archived holdings never enter performance, and the toggle is only
-            shown when archived holdings exist (or while already on so it can be
-            turned back off). */}
-        {activeTab !== 'performance' && (canShowArchived || showArchived) && (
+        {/* The toggle is only shown when archived holdings exist (or while
+            already on so it can be turned back off). */}
+        {(canShowArchived || showArchived) && (
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             <input
               type="checkbox"
@@ -2005,22 +1952,6 @@ function HoldingsView() {
           mask={mask}
           canWrite={canWrite}
           onChanged={refetchAssetViews}
-        />
-      ) : activeTab === 'performance' && workspace ? (
-        <PortfolioPerformance
-          key={workspace.id}
-          workspaceId={workspace.id}
-          assetGroupIds={activeWalletIds}
-          holdings={performanceHoldings}
-          wallets={sortedWallets}
-          inventory={performanceInventory}
-          inventoryError={inventoryError}
-          onRetryInventory={retryInventory}
-          locale={locale}
-          dateLocale={dateLocale}
-          mask={mask}
-          canWrite={canWrite}
-          canManage={canManage}
         />
       ) : (
       <>
