@@ -6614,6 +6614,15 @@
     "balanceUnknown": "Saldo onbekend",
     "contracts": "Contracten in afbetaling",
     "contractsHint": "Woning in aanbouw, consortiumaandelen en toegezegd kapitaal in fondsen: schuld, ook zonder rente",
-    "nextPayment": "Volgende: {{amount}} op {{date}}"
+    "nextPayment": "Volgende: {{amount}} op {{date}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

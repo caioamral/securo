@@ -6612,6 +6612,15 @@
     "balanceUnknown": "Ismeretlen egyenleg",
     "contracts": "Fizetendő szerződések",
     "contractsHint": "Épülő ingatlan, konzorciumi részesedés és alapokba vállalt tőke: adósság, kamat nélkül is",
-    "nextPayment": "Következő: {{amount}}, {{date}}"
+    "nextPayment": "Következő: {{amount}}, {{date}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

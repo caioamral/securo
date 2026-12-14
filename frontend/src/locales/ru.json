@@ -6709,6 +6709,15 @@
     "balanceUnknown": "Остаток неизвестен",
     "contracts": "Договоры к оплате",
     "contractsHint": "Недвижимость на этапе строительства, доли в консорциуме и обязательства по взносам в фонды: долг, даже без процентов",
-    "nextPayment": "Следующий: {{amount}} {{date}}"
+    "nextPayment": "Следующий: {{amount}} {{date}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

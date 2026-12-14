@@ -1,15 +1,16 @@
-import { useContext } from 'react'
+import { useContext, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '@/components/page-header'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { LoadingRegion, SkeletonReport } from '@/components/loading-skeleton'
 import { WorkspaceContext } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { recurring as forecastApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
-import type { DebtItem, DebtOverview } from '@/types'
+import type { DebtCostPart, DebtItem, DebtOverview } from '@/types'
 
 function asDate(iso: string): Date {
   const [y, m, d] = iso.split('-').map(Number)
@@ -49,8 +50,10 @@ function DebtsView({ data }: { data: DebtOverview }) {
   const day = (iso: string) => asDate(iso).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short', year: 'numeric' })
   const percent = (v: string) =>
     new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(Number(v))
+  const [costOpen, setCostOpen] = useState(false)
   const s = data.summary
   const contracts = data.contracts ?? []
+  const costParts = data.monthly_cost_parts ?? []
   const interestTotal = (Number(s.total_debt) - Number(s.total_contracts ?? 0)).toFixed(2)
 
   if (data.with_interest.length === 0 && data.without_interest.length === 0 && contracts.length === 0) {
@@ -65,7 +68,14 @@ function DebtsView({ data }: { data: DebtOverview }) {
     <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label={t('debts.totalDebt')} value={money(s.total_debt)} note={t('debts.totalDebtNote')} testId="debts-total" />
-        <Stat label={t('debts.monthlyCost')} value={money(s.monthly_cost)} note={t('debts.monthlyCostNote')} testId="debts-monthly" />
+        <Stat
+          label={t('debts.monthlyCost')}
+          value={money(s.monthly_cost)}
+          note={t('debts.monthlyCostNote')}
+          testId="debts-monthly"
+          onOpen={costParts.length > 0 ? () => setCostOpen(true) : undefined}
+          openLabel={t('debts.costSee')}
+        />
         <Stat
           label={t('debts.incomeShare')}
           value={s.income_share != null ? percent(s.income_share) : '—'}
@@ -133,6 +143,7 @@ function DebtsView({ data }: { data: DebtOverview }) {
         <span className="font-medium">{t('debts.grandTotal')}</span>
         <span className="font-semibold tabular-nums">{money(s.grand_total)}</span>
       </div>
+      <CostPanel open={costOpen} onOpenChange={setCostOpen} parts={costParts} total={s.monthly_cost} money={money} />
       {data.unconverted_currencies.length > 0 && (
         <p className="text-xs text-muted-foreground">
           {t('debts.unconverted', { currencies: data.unconverted_currencies.join(', ') })}
@@ -142,13 +153,87 @@ function DebtsView({ data }: { data: DebtOverview }) {
   )
 }
 
-function Stat({ label, value, note, testId }: { label: string; value: string; note: string; testId: string }) {
+function Stat({
+  label, value, note, testId, onOpen, openLabel,
+}: {
+  label: string
+  value: string
+  note: string
+  testId: string
+  /** Opens the breakdown of the number, when it has one. */
+  onOpen?: () => void
+  openLabel?: string
+}) {
   return (
     <div className="rounded-xl border border-border bg-card p-4 shadow-sm" data-testid={testId}>
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
       <p className="mt-1 text-xs text-muted-foreground">{note}</p>
+      {onOpen && (
+        <button type="button" onClick={onOpen} className="mt-2 text-xs font-medium text-primary hover:underline">
+          {openLabel}
+        </button>
+      )}
     </div>
+  )
+}
+
+const COST_GROUPS: DebtCostPart['group'][] = ['loans', 'contracts', 'installments']
+
+/** The monthly cost item by item, by kind, in a panel at the side. */
+function CostPanel({
+  open, onOpenChange, parts, total, money,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  parts: DebtCostPart[]
+  total: string
+  money: (v: string | null | undefined) => string
+}) {
+  const { t } = useTranslation()
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        data-testid="debts-cost-panel"
+        className="inset-y-0 start-auto end-0 top-0 left-auto h-full max-w-md translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none border-s sm:max-w-md"
+      >
+        <DialogHeader>
+          <DialogTitle>{t('debts.costTitle')}</DialogTitle>
+          <DialogDescription>{t('debts.costHint')}</DialogDescription>
+        </DialogHeader>
+        {COST_GROUPS.map((group) => {
+          const rows = parts.filter((p) => p.group === group)
+          if (rows.length === 0) return null
+          const subtotal = rows.reduce((sum, p) => sum + Number(p.amount), 0)
+          return (
+            <section key={group} data-testid={`debts-cost-${group}`}>
+              <div className="flex items-baseline justify-between gap-2 border-b border-border pb-1">
+                <h3 className="text-sm font-semibold">{t(`debts.costGroup.${group}`)}</h3>
+                <span className="text-sm font-semibold tabular-nums">{money(subtotal.toFixed(2))}</span>
+              </div>
+              <ul className="divide-y divide-border">
+                {rows.map((p, index) => (
+                  <li key={`${p.name}:${index}`} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
+                    {p.account_id && group !== 'installments' ? (
+                      <Link to={`/accounts/${p.account_id}`} className="min-w-0 truncate hover:underline">
+                        {p.name}
+                      </Link>
+                    ) : (
+                      <span className="min-w-0 truncate">{p.name}</span>
+                    )}
+                    <span className="shrink-0 tabular-nums">{money(p.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        })}
+        <div className="flex items-baseline justify-between border-t border-border pt-3 text-sm font-semibold">
+          <span>{t('debts.costTotal')}</span>
+          <span className="tabular-nums" data-testid="debts-cost-total">{money(total)}</span>
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 

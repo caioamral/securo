@@ -216,6 +216,34 @@ async def test_installments_count_only_what_is_not_on_the_card_yet(session):
 
 
 @pytest.mark.asyncio
+async def test_the_monthly_cost_is_listed_item_by_item_and_adds_up(session):
+    """A loan's payment and next month's installment of a purchase, each
+    named, and together exactly the summary's monthly cost."""
+    user_id, ws, _, _, card = await _workspace(session)
+    loan = _loan(user_id, ws, **_contract())
+    session.add(loan)
+    session.add(_owe(user_id, ws, loan, "12000.00"))
+    series = uuid.uuid4()
+    first = TODAY - timedelta(days=5)
+    for n in range(1, 4):
+        session.add(_tx(
+            user_id, ws, card, f"LOJA {n:02d}/03", "100.00", add_months(first, n - 1),
+            installment_number=n, total_installments=3, installment_series_id=series,
+        ))
+    await session.commit()
+
+    result = await build_debt_overview(session, ws.id)
+
+    groups = [p.group for p in result.monthly_cost_parts]
+    assert groups == sorted(groups, key={"loans": 0, "contracts": 1, "installments": 2}.get)
+    loans = [p for p in result.monthly_cost_parts if p.group == "loans"]
+    parcels = [p for p in result.monthly_cost_parts if p.group == "installments"]
+    assert len(loans) == 1 and loans[0].account_id == loan.id
+    assert parcels and all(p.amount > 0 for p in parcels)
+    assert sum((p.amount for p in result.monthly_cost_parts), Decimal("0")) == result.summary.monthly_cost
+
+
+@pytest.mark.asyncio
 async def test_a_connected_card_balance_does_not_count_its_installments_twice(session):
     """The bank's balance of a connected card is the limit used, future
     installments included: they come off the card's line."""

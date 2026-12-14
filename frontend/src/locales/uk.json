@@ -6709,6 +6709,15 @@
     "balanceUnknown": "Залишок невідомий",
     "contracts": "Договори до сплати",
     "contractsHint": "Нерухомість на етапі будівництва, частки в консорціумі та зобов'язання щодо внесків у фонди: борг, навіть без відсотків",
-    "nextPayment": "Наступний: {{amount}} {{date}}"
+    "nextPayment": "Наступний: {{amount}} {{date}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

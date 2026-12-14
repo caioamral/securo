@@ -6637,6 +6637,15 @@
     "balanceUnknown": "Saldo desconhecido",
     "contracts": "Contratos a pagar",
     "contractsHint": "Imóvel em planta, quotas de consórcio e entradas contratadas em fundos: dívida, mesmo sem juros",
-    "nextPayment": "Próxima: {{amount}} a {{date}}"
+    "nextPayment": "Próxima: {{amount}} a {{date}}",
+    "costSee": "Ver o que compõe",
+    "costTitle": "Custo mensal",
+    "costHint": "O que soma o custo mensal: parcelas dos empréstimos, o que os contratos pagam nos próximos 30 dias e as parcelas do cartão do próximo mês.",
+    "costGroup": {
+      "loans": "Parcelas de empréstimos",
+      "contracts": "Contratos em pagamento",
+      "installments": "Parcelas do cartão no próximo mês"
+    },
+    "costTotal": "Total"
   }
 }

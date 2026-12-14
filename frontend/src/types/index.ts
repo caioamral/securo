@@ -3677,6 +3677,14 @@ export interface DebtItem {
   balance_unknown?: boolean
 }
 
+/** One item's share of the monthly cost (`/api/forecast/debts`); the parts add up to it. */
+export interface DebtCostPart {
+  group: 'loans' | 'contracts' | 'installments'
+  name: string
+  account_id?: string | null
+  amount: string
+}
+
 export interface DebtOverview {
   workspace_id: string
   currency: string
@@ -3696,6 +3704,7 @@ export interface DebtOverview {
     debt_free_on: string | null
     debt_free_on_partial: boolean
   }
+  monthly_cost_parts?: DebtCostPart[]
   with_interest: DebtItem[]
   without_interest: DebtItem[]
   contracts?: DebtItem[]

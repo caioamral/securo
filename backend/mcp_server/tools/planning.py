@@ -169,7 +169,8 @@ async def get_income_consumption(
         "call too), `due_next_30_days` what it pays in the next 30 days. These are not in net worth as a liability: the asset is "
         "valued at what was paid. `summary`: total_debt (with interest plus contracts), total_contracts, "
         "total_commitments, monthly_cost (loan payments, what the contracts pay in the next 30 days and next month's "
-        "card installments), income_share (monthly_cost over the average income of "
+        "card installments; `monthly_cost_parts` lists it item by item, by group loans, contracts or installments, "
+        "and adds up to it), income_share (monthly_cost over the average income of "
         "the last closed months), interest paid in the last 12 months and expected in the next 12, and "
         "debt_free_on. Card and overdraft interest is read from charge descriptions, so it is an estimate."
     ),

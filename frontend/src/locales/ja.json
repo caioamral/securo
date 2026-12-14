@@ -6612,6 +6612,15 @@
     "balanceUnknown": "残高不明",
     "contracts": "支払い中の契約",
     "contractsHint": "建築中の物件、コンソーシアム持分、ファンドへの出資約束：利息がなくても負債",
-    "nextPayment": "次回：{{date}} に {{amount}}"
+    "nextPayment": "次回：{{date}} に {{amount}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }
