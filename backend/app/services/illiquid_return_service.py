@@ -165,7 +165,7 @@ def compare(flows: list[Flow], end: date, index) -> Optional[IndexComparison]:
 
 async def _flows(session: AsyncSession, asset: Asset, end: date) -> tuple[list[Flow], int, int]:
     """(every amount put in and taken out before the end, the number of
-    payouts, how many of them are distributions the person marked, ADR 0146).
+    payouts, how many of them are distributions the person marked, ADR 0162).
     A sale is not one of them: it is the end value."""
     by_day: dict[date, float] = defaultdict(float)
     items = await asset_contribution_service.contributions(session, asset)

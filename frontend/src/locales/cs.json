@@ -1,4 +1,38 @@
 {
+  "accessTokens": {
+    "title": "Přístupové tokeny",
+    "description": "Osobní přístupové tokeny umožňují skriptům a dalším aplikacím volat API vaším jménem. Token funguje jen s daty pracovního prostoru, ve kterém byl vytvořen, a s vaší aktuální rolí v něm.",
+    "name": "Název",
+    "namePlaceholder": "např. Synchronizace domácího serveru",
+    "expiry": "Platnost",
+    "expiryDays": "Za {{days}} dní",
+    "expiryNever": "Nikdy",
+    "scopes": "Oprávnění",
+    "scopeRead": "Čtení",
+    "scopeWrite": "Zápis",
+    "viewerNote": "Vaše role v tomto pracovním prostoru je jen pro čtení, takže token může pouze číst.",
+    "workspaceNote": "Token bude fungovat jen v {{workspace}}.",
+    "create": "Vytvořit token",
+    "createError": "Token se nepodařilo vytvořit.",
+    "copyNow": "Zkopírujte si token hned. Znovu se nezobrazí.",
+    "newToken": "Nový token",
+    "copy": "Kopírovat token",
+    "copyError": "Kopírování do schránky se nezdařilo.",
+    "usage": "Posílejte ho v hlavičce Authorization: Bearer <token>.",
+    "done": "Hotovo",
+    "loadError": "Tokeny se nepodařilo načíst.",
+    "empty": "Zatím žádné přístupové tokeny.",
+    "readOnlyBadge": "Jen pro čtení",
+    "revokedBadge": "Zneplatněn",
+    "expiredBadge": "Vypršel",
+    "createdBy": "Vytvořil(a): {{member}}",
+    "lastUsed": "Naposledy použit",
+    "neverUsed": "Nikdy",
+    "expires": "Vyprší",
+    "revoke": "Zneplatnit",
+    "revoked": "Token zneplatněn.",
+    "revokeError": "Token se nepodařilo zneplatnit."
+  },
   "workspace": {
     "settingsTitle": "Nastavení pracovního prostoru",
     "settingsDescription": "Spravovat údaje pracovního prostoru a přístupy.",
@@ -969,7 +1003,8 @@
     "fxRateUsed": "Kurz: {{rate}}",
     "refreshRates": "Obnovit kurzy",
     "ratesRefreshed": "Kurzy aktualizovány",
-    "ratesError": "Kurzy se nepodařilo aktualizovat"
+    "ratesError": "Kurzy se nepodařilo aktualizovat",
+    "contractsFullView": "Podle celé smlouvy: aktiva {{assets}}, smlouvy k zaplacení {{owed}}. Stejné čisté jmění."
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -1496,6 +1531,11 @@
     "dueIn_other": "Splatné za {{count}} dní",
     "dueToday": "Splatné dnes",
     "overdue": "Po splatnosti",
+    "billPaid": "Zaplaceno",
+    "billPaidOn": "Zaplaceno {{amount}} dne {{date}}",
+    "billProcessing": "Platba se zpracovává",
+    "billPartlyPaid": "Zaplaceno {{paid}}, zbývá {{remaining}}",
+    "billRemaining": "Zbývá {{amount}}",
     "cycleMissing": "Nastavit cyklus",
     "cycleMissingHint": "Vyplňte den uzávěrky výpisu a den splatnosti: odemknete tím filtrování podle cyklu, upozornění na splatnost a zobrazení vyúčtování.",
     "ccSettingsHint": "Tato pole jsou volitelná, ale jejich vyplněním odemknete filtrování podle cyklu, upozornění na splatnost a řazení nákupů do správného vyúčtování.",
@@ -1505,7 +1545,7 @@
     "syncDone": "Synchronizace dokončena",
     "syncRateLimited": "Dosáhnuto denního limitu banky, žádná nová data nebyla stažena. Zkuste to prosím později.",
     "syncPartial": "Některé účty byly aktualizovány, ale u ostatních byl dosažen denní limit banky. Zkusíme je znovu později.",
-    "syncTimedOut": "Synchronizace vypršela při čekání na odpověď. Může se ještě dokončit na pozadí — zkuste stránku za chvíli obnovit.",
+    "syncTimedOut": "Synchronizace vypršela při čekání na odpověď. Může se ještě dokončit na pozadí; zkuste stránku za chvíli obnovit.",
     "syncError": "Synchronizace selhala",
     "syncFailure": {
       "failedAt": "Poslední synchronizace selhala {{when}}.",
@@ -1634,7 +1674,17 @@
     "disconnectAlsoDelete": "Smazat také účty a transakce",
     "disconnectedKept": "Banka odpojena. Účty a historie zůstaly zachovány.",
     "removeConnection": "Odebrat připojení",
-    "connectionDisconnected": "Odpojeno. Připojte znovu pro synchronizaci"
+    "connectionDisconnected": "Odpojeno. Připojte znovu pro synchronizaci",
+    "connectionReconnected": "Připojení bylo během synchronizace znovu připojeno. Zkuste synchronizaci znovu.",
+    "jointAccount": "Společný účet",
+    "jointSecondaryFeed": "Společný · záložní zdroj",
+    "pendingLinkCandidateTitle": "Možná shoda společného účtu",
+    "pendingLinkCandidateDesc": "Toto připojení našlo účet odpovídající „{{account}}“ (již synchronizovaný přes {{connection}}). Propojit jako jeden společný účet, nebo ponechat odděleně?",
+    "pendingLinkCandidateDescNoConnection": "Toto připojení našlo účet odpovídající „{{account}}“. Propojit jako jeden společný účet, nebo ponechat odděleně?",
+    "confirmJointAccount": "Propojit jako společný",
+    "keepSeparateAccount": "Ponechat odděleně",
+    "jointAccountConfirmed": "Účty propojeny jako společný účet",
+    "jointAccountKeptSeparate": "Ponecháno jako oddělené účty"
   },
   "loans": {
     "title": "Úvěrová smlouva",
@@ -1925,6 +1975,25 @@
     "weekendAdjustmentNone": "Bez posunu",
     "weekendAdjustmentPreviousFriday": "Pátek před víkendem",
     "weekendAdjustmentNextMonday": "Pondělí po víkendu",
+    "dayRule": "Pravidlo splatnosti",
+    "dayRuleCalendar": "Den v měsíci",
+    "dayRuleBusiness": "Pracovní den v měsíci",
+    "businessDay": "Pracovní den (např. 5 pro 5.)",
+    "countSaturdays": "Počítat soboty jako pracovní dny",
+    "countSaturdaysHelp": "Jak to dělá brazilské pracovní právo u mezd. Pokud den připadne na sobotu, použijte víkendovou úpravu a plaťte v pátek předtím.",
+    "holidayCalendar": "Svátky",
+    "holidayCalendarNone": "Nebrat svátky v úvahu",
+    "holidayCalendarBRHelp": "V Brazílii se počítají i dny, kdy FEBRABAN uzavírá zúčtování (Karneval, Boží tělo), i tam, kde nejde o státní svátky.",
+    "holidayCalendarsLoadError": "Seznam kalendářů svátků se nepodařilo načíst.",
+    "holidayRegion": "Stát nebo region",
+    "holidayRegionNational": "Pouze státní svátky",
+    "matching": "Párování s bankovními transakcemi",
+    "matchingHelp": "Jak se skutečná transakce rozpozná jako tato opakovaná, aby se nezapočítala dvakrát.",
+    "graceDays": "Tolerované dny zpoždění",
+    "amountTolerance": "Tolerance částky (%)",
+    "matchKeywords": "Slova na výpisu",
+    "matchKeywordsPlaceholder": "např. Transferência Recebida, jméno pronajímatele",
+    "matchKeywordsHelp": "Oddělte čárkami. Transakce, jejíž popis obsahuje některé z nich, se počítá jako tato opakovaná, i pod jiným názvem.",
     "startDate": "Datum začátku",
     "endDate": "Datum konce (volitelné)",
     "category": "Kategorie",
@@ -1960,6 +2029,8 @@
     "confirmDeleteDescription": "Opakovaná definice „{{description}}“ bude trvale smazána. Stávající transakce zůstanou, ale ztratí propojení s opakováním. Tuto akci nelze vrátit.",
     "priceHistory": "Price history",
     "viewPriceHistory": "View price history",
+    "duplicateAction": "Duplikovat",
+    "closedAccountOption": "{{name}} (zavřený)",
     "priceChangesTitle": "Recent price changes (posledních 30 dní)",
     "priceChangesEmpty": "No stable price changes detected",
     "priceChangeBadge": "Price changed",
@@ -2616,6 +2687,8 @@
     "colAvgPrice": "Prům. cena",
     "colCurrentPrice": "Aktuální",
     "colReturn": "Výnos",
+    "colTotalReturn": "Celkový výnos",
+    "unrealized": "Nerealizovaný",
     "colBalance": "Celkem",
     "colPortfolioPct": "% port.",
     "colDates": "Období",
@@ -2747,6 +2820,16 @@
     "synced": "Synchronizováno",
     "syncedFrom": "Synchronizováno z {{source}}",
     "syncedReadOnly": "Synchronizovaná aktiva spravuje připojení",
+    "linkTicker": "Propojit ticker",
+    "linkTickerTitle": "Propojit tržní ticker",
+    "linkTickerHint": "Připojení dál dodává počet kusů. Ticker přidá tržní cenu, logo a denní aktualizaci ceny a další synchronizace ho zachovají.",
+    "linkTickerLabel": "Ticker",
+    "linkTickerPlaceholder": "např. PETR4.SA",
+    "linkTickerNoResults": "Žádný ticker nenalezen",
+    "linkTickerLinked": "{{ticker}} propojen",
+    "linkTickerAction": "Propojit",
+    "linkTickerUnlink": "Použít hodnotu banky",
+    "linkTickerUnlinked": "Vráceno na hodnotu od banky",
     "maturesOn": "Splatnost {{date}}",
     "wallet": "Peněženka",
     "newWallet": "Nová peněženka",
@@ -2810,6 +2893,13 @@
     "performanceRiskSharpe": "Sharpe",
     "performanceRiskSortino": "Sortino",
     "performanceRiskCalmar": "Calmar",
+    "performanceRiskHelpObservations": "Na kolika periodických výnosech jsou založena čísla v tomto řádku. Čím více výnosů, tím stabilnější jsou ukazatele.",
+    "performanceRiskHelpAnnualizedReturn": "Výnos přepočtený na roční sazbu. Zobrazuje —, dokud není k dispozici rok historie.",
+    "performanceRiskHelpVolatility": "Jak moc hodnota kolísá za rok. Vyšší znamená divočejší jízdu.",
+    "performanceRiskHelpMaxDrawdown": "Největší pokles od vrcholu k pozdějšímu minimu v tomto období. -20 % znamená, že hodnota jednou klesla o pětinu pod svůj vrchol.",
+    "performanceRiskHelpSharpe": "Výnos na jednotku volatility. Vyšší je lepší a hodnota nad 1 se obvykle považuje za dobrou. Zobrazuje —, dokud není k dispozici 60 výnosů.",
+    "performanceRiskHelpSortino": "Jako Sharpe, ale počítá jen dny poklesu. Zobrazuje —, dokud není k dispozici 60 výnosů, nebo pokud nebyl žádný den poklesu.",
+    "performanceRiskHelpCalmar": "Roční výnos dělený maximálním poklesem: kolik výnosu připadlo na nejhorší pokles. Vyšší je lepší. Zobrazuje —, dokud není k dispozici rok historie a 60 výnosů, nebo pokud nedošlo k žádnému poklesu.",
     "performanceAddBenchmark": "Vyhledejte a přidejte další benchmark.",
     "performanceBenchmarkLimit": "Najednou lze porovnat až pět benchmarků.",
     "performanceNoSelection": "Pro výpočet výkonnosti vyberte alespoň jednu peněženku nebo aktivum.",
@@ -2819,6 +2909,7 @@
     "benchmarkNoResults": "Nenašly se žádné odpovídající benchmarky.",
     "changeBenchmark": "Změnit benchmark",
     "portfolioReturn": "Hrubý výnos portfolia",
+    "performanceValuationCoverage": "Ocenění jsou pozorována od {{date}}. Dřívější hodnoty portfolia mohou být neúplné.",
     "benchmarkReturn": "Výnos benchmarku",
     "excessReturn": "Nadvýnos",
     "performanceNoData": "Pro toto období není k dispozici dostatečná historie portfolia.",
@@ -2957,7 +3048,9 @@
       "candidateUntil": "Další {{date}} · do {{last}}",
       "candidateOpen": "Další {{date}} · bez data konce",
       "linkedElsewhere": "propojeno s jiným aktivem",
-      "linkSelected": "Propojit ({{n}})"
+      "linkSelected": "Propojit ({{n}})",
+      "valuedByPayments": "Oceněno částkou, která byla zaplacena ({{paid}}). Ze smlouvy zbývá zaplatit {{owed}}: {{full}} za celou smlouvu.",
+      "valuedAtValue": "Počítá se zadaná hodnota. Zbývajících {{owed}} ze smlouvy se neodečítá: pokud je tato hodnota plná cena, je čisté jmění o {{owed}} nad skutečností."
     },
     "classification": {
       "class": "Třída aktiv",
@@ -3091,6 +3184,7 @@
         "soldFor": "Prodáno za",
         "result": "Výsledek",
         "perYear": "Výnos za rok",
+        "inPeriod": "Výnos za období",
         "sameMoney": "Stejné peníze v {{index}}",
         "wouldBe": "dnes by bylo {{amount}}",
         "wouldHaveBeen": "bylo by {{amount}}",
@@ -3178,6 +3272,7 @@
     "change": "Změna",
     "inflowOutflow": "Příliv vs odliv",
     "startingBalance": "Počáteční zůstatek",
+    "startingBalanceHeld": "Bez {{amount}} dosud nevyúčtovaných splátek karty",
     "endingBalance": "Předpokládaný zůstatek",
     "runwayNegativeOn": "Zůstatek bude záporný {{date}}",
     "runwayAlreadyNegative": "Už v mínusu",
@@ -3357,7 +3452,8 @@
     "deleteMultipleConfirm": "Opravdu chcete smazat vybrané příjemce ({{count}})? Odeberou se také ze všech přiřazených transakcí.",
     "deletedMultiple": "Smazaní příjemci: {{count}}",
     "typeUnset": "Neurčeno",
-    "website": "Web"
+    "website": "Web",
+    "hasSchedules": "Tento příjemce má opakované faktury. Před sloučením je ukončete."
   },
   "fiscal": {
     "kind": {
@@ -4539,7 +4635,29 @@
         "create_asset": "Přidat aktivum",
         "update_asset": "Aktualizovat aktivum",
         "archive_assets": "Archivovat aktiva",
-        "asset_purchase_backfill": "Doplnit historii nákupu aktiva"
+        "asset_purchase_backfill": "Doplnit historii nákupu aktiva",
+        "update_transaction": "Upravit transakci",
+        "accept_category_suggestions": "Accept category suggestions",
+        "classify_assets": "Classify holdings",
+        "clear_loan_payment_splits": "Clear loan payment splits",
+        "close_month": "Close the month",
+        "create_loan_account": "Create loan account",
+        "enable_holding_trade_import": "Turn on trade import",
+        "import_transactions": "Import transactions",
+        "link_asset_recurring": "Link bills to an asset",
+        "link_asset_transactions": "Link payments to an asset",
+        "link_recurring_transaction": "Link transaction to a bill",
+        "move_to_next_bill": "Move to the next card bill",
+        "set_allocation_targets": "Set target allocation",
+        "set_holding_cost": "Set the cost of holdings",
+        "split_loan_payments": "Split loan payments",
+        "unlink_asset_recurring": "Unlink bill from an asset",
+        "unlink_asset_transactions": "Unlink payments from an asset",
+        "unlink_recurring_transaction": "Unlink transaction from a bill",
+        "update_category": "Update category",
+        "update_category_group": "Update category group",
+        "update_loan_account": "Update loan account",
+        "update_reconciliation_rule": "Update reconciliation rule"
       },
       "summary": {
         "categorize": "{{count}} transakcí → {{category}}",
@@ -4590,8 +4708,39 @@
         "instructions": "nové pokyny: {{instructions}}"
       },
       "stale": "zastaralé",
-      "staleTargets": "{{count}} cílových aktiv již neexistuje — požádejte o nový návrh",
-      "staleTargetsPartial": "{{updated}} aktiv bylo aktualizováno, ale {{missing}} cílových aktiv již neexistuje — požádejte o nový návrh"
+      "staleTargets": "{{count}} cílových aktiv již neexistuje; požádejte o nový návrh",
+      "staleTargetsPartial": "{{updated}} aktiv bylo aktualizováno, ale {{missing}} cílových aktiv již neexistuje; požádejte o nový návrh",
+      "yes": "Ano",
+      "no": "Ne",
+      "favorite": "Oblíbené",
+      "estimatedConversion": "Převod je odhad podle nejbližšího uloženého kurzu. Po uložení se může lišit.",
+      "otherTransferSide": "Změní se i druhá strana převodu: {{fields}}",
+      "transactionsMoved": "Přeřazené transakce",
+      "documentsDeleted": "Smazané doklady",
+      "replay": {
+        "accept_category_suggestions": "Accept {{count}} waiting category suggestion(s)",
+        "classify_assets": "Set the class, indexer or rate of {{count}} holding(s)",
+        "clear_loan_payment_splits": "Remove the principal/interest split of {{count}} payment(s)",
+        "close_month": "Close {{month}} and set next month's budget ({{count}} change(s))",
+        "create_loan_account": "Loan “{{name}}”",
+        "enable_holding_trade_import": "Import the trades of the holdings of {{count}} connection(s)",
+        "import_transactions": "{{count}} transaction(s) from {{file}} into {{account}}",
+        "link_asset_recurring": "{{count}} recurring bill(s) → {{asset}}",
+        "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
+        "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
+        "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
+        "set_allocation_targets": "Targets for {{count}} asset class(es)",
+        "set_holding_cost": "Cost for {{count}} holding(s)",
+        "split_loan_payments": "{{count}} payment(s) of {{loan}} into principal and interest",
+        "unlink_asset_recurring": "“{{bill}}” stops paying into {{asset}}",
+        "unlink_asset_transactions": "{{count}} transaction(s) leave {{asset}}",
+        "unlink_recurring_transaction": "“{{transaction}}” is no longer tied to a bill",
+        "update_category": "{{name}} → {{changes}}",
+        "update_category_group": "{{name}} → {{changes}}",
+        "update_loan_account": "{{name}} → {{changes}}",
+        "update_reconciliation_rule": "{{name}} → {{changes}}"
+      },
+      "replayMore": "+{{count}} more"
     },
     "conversation": {
       "rename": "Přejmenovat",
@@ -5154,6 +5303,23 @@
     }
   },
   "providerSettings": {
+    "workspaces": {
+      "pluggy": {
+        "title": "Klienti Pluggy podle pracovního prostoru",
+        "description": "Prostor s vlastním klientem připojuje banky přes tento účet Pluggy. Ostatní používají údaje instance.",
+        "own": "Vlastní klient",
+        "shared": "Sdílený klient",
+        "invalid": "Nelze přečíst",
+        "connections": "Připojení Pluggy: {{count}}",
+        "set": "Nastavit klienta",
+        "replace": "Nahradit",
+        "remove": "Odebrat",
+        "removeTitle": "Odebrat klienta Pluggy prostoru {{workspace}}?",
+        "removeDescription": "Tento prostor bude pro nové operace znovu používat sdílené údaje.",
+        "dialogDescription": "Tyto údaje platí pouze pro tento prostor. Nastavte je dříve, než zde někdo připojí banku.",
+        "clientChanged": "Tento prostor má připojení pod jiným klientem Pluggy. Nejprve tato připojení odstraňte."
+      }
+    },
     "catalog": {
       "setupGuide": "Průvodce nastavením",
       "connectionsTitle": "Bankovní propojení",
@@ -5213,7 +5379,12 @@
       "enable_banking_app_id": "ID aplikace",
       "enable_banking_private_key": "Soukromý klíč (PEM)",
       "simplefin_enabled": "Povolit SimpleFIN"
-    }
+    },
+    "instanceAccountChanged": "Pracovní prostory, které používají tyto údaje, mají pod tímto účtem připojení. Nejdřív jim dejte vlastní údaje, nebo jejich připojení smažte.",
+    "workspaceListError": "Pracovní prostory se nepodařilo načíst.",
+    "workspacesTab": "Pracovní prostory",
+    "workspaceCreatedBy": "Vytvořil(a) {{email}}",
+    "workspaceSearch": "Hledat pracovní prostory"
   },
   "categoryLines": {
     "title": "Rozdělit do kategorií",
@@ -5436,7 +5607,8 @@
       "connections": "Připojení",
       "codeNote": "Instalace ukáže, k čemu se může připojit a co může měnit, ještě než se cokoli spustí.",
       "workspaces": "Pracovní prostory",
-      "anyWorkspace": "Osobní i firemní"
+      "anyWorkspace": "Osobní i firemní",
+      "newerNeedsSecuro": "Verze {{version}} vyžaduje Securo {{securo}} nebo novější."
     },
     "installedFailed": "Nainstalované pluginy se nepodařilo načíst.",
     "planRecordOnly": {
@@ -5538,7 +5710,7 @@
       "added": "{{name}}: připojeno",
       "removeTitle": "Odebrat {{name}}?",
       "removeHint": "Uložené klíče a přístup k tomuto pracovnímu prostoru budou smazány. Co už bylo načteno, zůstane.",
-      "removeBankHint": "Synchronizuje se jako připojená banka: odebráním se tato banka odpojí a odeberou se synchronizované účty i s transakcemi.",
+      "removeBankHint": "{{name}} se přestane synchronizovat. Účty a transakce zůstanou v aplikaci jako ruční účty a aktiva se archivují. Opětovným připojením se přidají nové účty.",
       "removed": "{{name}}: odebráno",
       "copyFailed": "Kopírování se nezdařilo. Označte adresu a zkopírujte ji ručně.",
       "editTitle": "Znovu připojit {{name}}",
@@ -5672,7 +5844,8 @@
     "distribution": {
       "title": "Rozložení výdajů",
       "hint": "Kam šly peníze za měsíc, podle kategorií.",
-      "total": "Celkem utraceno"
+      "total": "Celkem utraceno",
+      "other": "Ostatní"
     },
     "monthResult": {
       "title": "Výsledek měsíce",
@@ -5774,8 +5947,7 @@
       "ok": "No shortfall expected in the next {{days}} days.",
       "risk": "Your balance may run out around {{date}}.",
       "lowest": "Lowest balance",
-      "ending": "Balance at the end",
-      "runway": "Your money lasts about {{days}} days at this pace."
+      "ending": "Balance at the end"
     },
     "freeToSpend": {
       "title": "Volné k útratě",
@@ -6744,7 +6916,6 @@
     "platform": "Platforma",
     "meta": "Nákupy: {{count}} · Měsíce: {{months}} · Průměrný nákup: {{ticket}} · Poslední: {{date}}",
     "soFar": "{{amount}} zatím",
-    "alsoAs": "Objevuje se také jako: {{names}}",
     "filterAll": "Vše",
     "filterConfirmed": "Potvrzené",
     "filterEmerging": "Vznikající",
@@ -6759,7 +6930,13 @@
     "trendFlat": "Stabilní",
     "sparkLabel": "Výdaje za měsíc, posledních 12 měsíců",
     "growingTitle": "Zvyky, které nejvíc vzrostly",
-    "growingNote": "Poslední 3 uzavřené měsíce proti 3 předchozím."
+    "growingNote": "Poslední 3 uzavřené měsíce proti 3 předchozím.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Chcete se nejdřív porozhlédnout?",
@@ -6858,6 +7035,15 @@
     "balanceUnknown": "Zůstatek neznámý",
     "contracts": "Smlouvy ke splacení",
     "contractsHint": "Nemovitost ve výstavbě, podíly v konsorciu a kapitál přislíbený fondům: dluh, i bez úroků",
-    "nextPayment": "Další: {{amount}} dne {{date}}"
+    "nextPayment": "Další: {{amount}} dne {{date}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

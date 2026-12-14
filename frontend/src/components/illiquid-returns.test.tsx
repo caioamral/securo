@@ -50,6 +50,12 @@ describe('IlliquidReturnsCard', () => {
 
     const quota = screen.getByText('Consórcio HS – Cota 1').closest('article') as HTMLElement
     expect(within(quota).getByText(/Valued at what was paid/)).toBeInTheDocument()
+    // Held under a year: the return over the period leads, not a rate a year.
+    expect(within(property).getByText('Return a year')).toBeInTheDocument()
+    expect(within(quota).getByText('Return in the period')).toBeInTheDocument()
+    expect(within(quota).queryByText('Return a year')).not.toBeInTheDocument()
+    expect(within(quota).getByText('+4.07%')).toBeInTheDocument()
+    expect(within(quota).queryByText('+9.90%')).not.toBeInTheDocument()
 
     fireEvent.click(within(screen.getByRole('tablist', { name: "Illiquid assets' return: Compare with" })).getByRole('tab', { name: 'IPCA' }))
     expect(within(property).getByText('Same money in the IPCA')).toBeInTheDocument()

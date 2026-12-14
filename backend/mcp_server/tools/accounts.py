@@ -30,7 +30,8 @@ _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
         "with current balances. Closed accounts are excluded by default. A connected "
         "account can carry `reserved_balances` (funds the bank holds apart, such as "
         "cofrinhos); they are shown separately and never added to the balance, so do not "
-        "add `reserved_total` to it."
+        "add `reserved_total` to it. Each one is also an asset of the same name in "
+        "`list_assets`, which is where net worth counts it (ADR 0151)."
     ),
     parameters={
         "type": "object",
@@ -71,7 +72,12 @@ async def list_accounts(
             # saldo reservado). Shown apart, never added to the balance (ADR 0022).
             "reserved_total": num(r.get("reserved_total")),
             "reserved_balances": [
-                {"name": b.get("name"), "currency": b.get("currency"), "amount": num(b.get("amount"))}
+                {
+                    "id": str(b.get("id")) if b.get("id") else None,
+                    "name": b.get("name"),
+                    "currency": b.get("currency"),
+                    "amount": num(b.get("amount")),
+                }
                 for b in r.get("reserved_balances") or []
             ],
             "institution": r.get("institution_name"),

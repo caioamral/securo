@@ -1,4 +1,4 @@
-# 0146. Money an asset paid back that no ticker names
+# 0162. Money an asset paid back that no ticker names
 
 - Status: Accepted
 - Date: 2026-12-14
@@ -14,7 +14,7 @@ On real data, the person holds half a quota in a group of 24 worth R$ 533,819.00
 
 - **The person marks the credit.** `asset_income_service.mark_received` links a credit of the workspace to the asset as an `asset_incomes` row of kind `distribution` and source `manual`. It must be money in, not a transfer, not linked into an asset as a payment (it would count twice), and not already another holding's payout. The transaction stays income; `unmark_received` takes the link off. `match` (ADR 0139) never touches a manual row.
 - **The return counts it as money back**, as it counts every payout (ADR 0143): the asset becomes `partial`, and `distributions` says how many of its payouts were marked.
-- **The group's size and the person's share are declared**, never computed: `Asset.group_quotas` (a whole number) and `Asset.held_quotas` (a fraction of one quota, 0.5 is half), migration 182. The card reads "1 of 24 quotas drawn · your share: 0.5 quota". What a drawing pays is what lands on the account: nothing is multiplied or split by the share.
+- **The group's size and the person's share are declared**, never computed: `Asset.group_quotas` (a whole number) and `Asset.held_quotas` (a fraction of one quota, 0.5 is half), migration 190. The card reads "1 of 24 quotas drawn · your share: 0.5 quota". What a drawing pays is what lands on the account: nothing is multiplied or split by the share.
 - **Where.** Routes `GET /api/assets/{id}/received`, `GET .../received/candidates?search=`, `POST .../received` and `DELETE .../received/{transaction_id}` (the writes behind `current_writable_workspace`); the dialog `frontend/src/components/asset-received-dialog.tsx` on the illiquid card; the two fields in the asset form of a consortium; MCP `get_asset_received` and `propose_mark_asset_received`, and the two fields on `propose_create_asset`, `propose_update_asset` and `list_assets`.
 
 ## Consequences

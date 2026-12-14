@@ -6,6 +6,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.currency import parse_supported_currency
+from app.schemas.bank_connection import AccountConnectionLinkRead
 
 LoanKind = Literal["mortgage", "auto", "personal", "student", "other"]
 LoanRatePeriod = Literal["monthly", "yearly_effective", "yearly_nominal"]
@@ -82,14 +83,31 @@ class AccountUpdate(BaseModel):
 
 
 class AccountReservedBalanceRead(BaseModel):
-    """Provider-held reserved funds inside an account (cofrinhos). Read-only:
-    the sync owns these rows, so they are absent from Create/Update."""
+    """Provider-held reserved funds inside an account (cofrinhos). The sync
+    owns these rows, so they are absent from Create/Update. Each one is also an
+    asset (ADR 0151)."""
 
     id: uuid.UUID
     external_id: str
     name: Optional[str] = None
     currency: str
     amount: float
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class BillSettlementRead(BaseModel):
+    """What was paid of a closed credit-card bill (ADR 0157)."""
+
+    due_date: date
+    total_amount: float
+    currency: str
+    status: Literal["open", "partial", "paid"]
+    paid_amount: float
+    # Payments the bank has not confirmed yet, not part of `paid_amount`.
+    pending_amount: float
+    remaining_amount: float
+    last_payment_date: Optional[date] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -127,6 +145,9 @@ class AccountRead(AccountBase):
     payment_due_day: Optional[int] = None
     next_close_date: Optional[date] = None
     next_due_date: Optional[date] = None
+    # The card's newest closed bill. Null when there is none to speak of; the
+    # due dates above then say all that is known.
+    current_bill: Optional[BillSettlementRead] = None
     minimum_payment: Optional[float] = None
     card_brand: Optional[str] = None
     card_level: Optional[str] = None
@@ -149,6 +170,7 @@ class AccountRead(AccountBase):
     open_bill_total_primary: Optional[float] = None
     is_closed: bool = False
     closed_at: Optional[datetime] = None
+    connection_links: list[AccountConnectionLinkRead] = []
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -195,6 +217,8 @@ class CreditCardBillRead(BaseModel):
     total_amount: float
     currency: str
     minimum_payment: Optional[float] = None
+    # Null while the bill is still open for purchases.
+    settlement: Optional[BillSettlementRead] = None
 
     model_config = ConfigDict(from_attributes=True)
 

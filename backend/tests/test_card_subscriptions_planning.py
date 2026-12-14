@@ -181,9 +181,9 @@ async def test_a_split_card_subscription_not_charged_yet_takes_the_last_split(se
 
 
 @pytest.mark.asyncio
-async def test_a_card_charge_still_pending_is_upcoming_not_done(session):
-    """The actual counts posted charges only: one still pending on the open bill
-    is not done yet, nor late, since it has come."""
+async def test_a_card_charge_already_made_but_pending_counts_as_done(session):
+    """ADR 0131: a card purchase already made still counts as done while the
+    card reports it as pending."""
     _, ws, fun, rows = await _streaming(session)
     rows[-1].status = "pending"
     await session.commit()
@@ -191,6 +191,22 @@ async def test_a_card_charge_still_pending_is_upcoming_not_done(session):
     detail = await build_category_detail(session, ws.id, fun.id, OCT, reference_date=date(2026, 11, 5))
 
     [expected] = detail.expected
+    assert expected.status == "done" and expected.date == date(2026, 10, 17)
+    assert expected.amount == Decimal("44.90") and expected.transaction_ids == [rows[-1].id]
+    assert detail.actual == Decimal("44.90")
+
+
+@pytest.mark.asyncio
+async def test_a_pending_card_charge_dated_after_today_is_upcoming_not_done(session):
+    """A pending charge that has not happened yet (dated after today) stays
+    upcoming on its own date, and is not part of the actual."""
+    _, ws, fun, rows = await _streaming(session)
+    rows[-1].status = "pending"
+    await session.commit()
+
+    detail = await build_category_detail(session, ws.id, fun.id, OCT, reference_date=date(2026, 10, 10))
+
+    [expected] = detail.expected
     assert expected.status == "upcoming" and expected.date == date(2026, 10, 17)
-    assert expected.amount == Decimal("44.90") and expected.transaction_ids == []
+    assert expected.transaction_ids == []
     assert detail.actual == Decimal("0")

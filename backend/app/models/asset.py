@@ -3,7 +3,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Optional
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, text
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, false, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -31,6 +31,13 @@ ASSET_QUANTITY_DECIMALS = 8
 # is as of. The sync writes a fresh AssetValue every day, so a balance the
 # provider stopped moving still looks current; this date is what exposes it.
 PROVIDER_VALUE_DATE_METADATA_KEY = "_securo_provider_value_date"
+# Marks a sale date the sync set (a provider withdrawal, or a holding it archived).
+PROVIDER_SELL_DATE_METADATA_KEY = "_securo_provider_sell_date"
+
+# external_metadata key for the value the provider last reported for a synced
+# holding. A holding priced from a linked ticker shows units x quote instead,
+# so unlinking the ticker restores today's point from this figure.
+PROVIDER_VALUE_METADATA_KEY = "_securo_provider_value"
 
 
 class Asset(Base):
@@ -56,6 +63,8 @@ class Asset(Base):
     # real_estate, pre_construction, consortium, vehicle, valuable, investment, other
     type: Mapped[str] = mapped_column(String(50))
     currency: Mapped[str] = mapped_column(String(3), default="USD")
+    # Broker files without a currency column used agorot for holdings migrated from ILA.
+    legacy_agorot_imports: Mapped[bool] = mapped_column(Boolean, server_default=false())
     units: Mapped[Optional[Decimal]] = mapped_column(Numeric(precision=17, scale=ASSET_QUANTITY_DECIMALS), nullable=True)
     # manual, growth_rule, market_price, contributions (ADR 0090: the value is
     # what was paid in, purchase_price plus the transactions linked to it)
@@ -129,7 +138,7 @@ class Asset(Base):
         Numeric(precision=15, scale=2), nullable=True
     )
     # How many quotas a consortium group has in all (24 in a group of 24),
-    # whether the person holds one or a share of them (ADR 0146). Each
+    # whether the person holds one or a share of them (ADR 0162). Each
     # contemplation pays a distribution back; the card counts them against it.
     group_quotas: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     # How much of one quota the person answers for (0.5 is half a quota).

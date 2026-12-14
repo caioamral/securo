@@ -137,6 +137,33 @@ describe('Scheduled installments (ADR 0091)', () => {
     )
   })
 
+  it('says a property worth what was paid is not worth its contract, and what is owed (ADR 0149)', async () => {
+    api.assets.contributions.mockResolvedValue({ ...withBills, contract_owed: 67000, valued_by_payments: true })
+    renderWithProviders(<AssetContributionsSection asset={consortium} canWrite {...props} />)
+
+    const note = await screen.findByTestId('asset-contract-value-note')
+    expect(note).toHaveTextContent(
+      t('assets.commitments.valuedByPayments', { paid: brl(13000), owed: brl(67000), full: brl(80000) }),
+    )
+  })
+
+  it('says a value entered by hand is counted as typed, with the balance of the contract not taken off', async () => {
+    api.assets.contributions.mockResolvedValue({ ...withBills, contract_owed: 67000, valued_by_payments: false })
+    renderWithProviders(<AssetContributionsSection asset={consortium} canWrite {...props} />)
+
+    expect(await screen.findByTestId('asset-contract-value-note')).toHaveTextContent(
+      t('assets.commitments.valuedAtValue', { owed: brl(67000) }),
+    )
+  })
+
+  it('shows no note when nothing is owed', async () => {
+    api.assets.contributions.mockResolvedValue({ ...withBills, contract_owed: null, valued_by_payments: true })
+    renderWithProviders(<AssetContributionsSection asset={consortium} canWrite {...props} />)
+
+    await screen.findByTestId('asset-commitment-summary')
+    expect(screen.queryByTestId('asset-contract-value-note')).not.toBeInTheDocument()
+  })
+
   it('says what is left is unknown when an installment has no end date', async () => {
     api.assets.contributions.mockResolvedValue({
       ...withBills, committed_amount: null, uncovered: null, open_ended: true, last_date: null,

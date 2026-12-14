@@ -122,7 +122,8 @@ async def propose_update_category(
     **fields: Any,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
-    category = await category_service.get_category(session, parse_uuid(category_id), ws_id)
+    cid = parse_uuid(category_id)
+    category = await category_service.get_category(session, cid, ws_id) if cid else None
     if category is None:
         return {"kind": "update_category", "error": "category not found"}
 
@@ -161,8 +162,9 @@ async def propose_update_category(
         preview["note"] = "nothing would change"
 
     if _can_apply(ctx, apply) and changed:
-        if preview.get("name_collision"):
-            return {**preview, "error": f"category named {preview['name_collision']['name']!r} already exists"}
+        collision = preview.get("name_collision")
+        if collision:
+            return {**preview, "error": f"category named {collision['name']!r} already exists"}
         try:
             updated = await category_service.update_category(
                 session, category.id, ws_id, data, deactivate_rules=deactivate_rules
@@ -212,7 +214,8 @@ async def propose_update_category_group(
     **fields: Any,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
-    group = await category_group_service.get_group(session, parse_uuid(group_id), ws_id)
+    gid = parse_uuid(group_id)
+    group = await category_group_service.get_group(session, gid, ws_id) if gid else None
     if group is None:
         return {"kind": "update_category_group", "error": "category group not found"}
     unknown = set(fields) - set(_GROUP_FIELDS)

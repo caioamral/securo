@@ -30,6 +30,12 @@ class DashboardSummary(BaseModel):
     # Brokerage / investment *accounts* (type=investment). Distinct from assets_value.
     investment_accounts: dict[str, float] = Field(default_factory=dict)
     investment_accounts_primary: float = 0.0
+    # What the contracts being paid off (a property off-plan, a consortium quota,
+    # a fund's committed capital) still owe, for the assets worth what was paid
+    # into them: that balance is not in their value, so not in net worth. Shown
+    # beside it: those assets in full are `assets_value_primary` plus this, the
+    # debt this, and net worth is the same (ADR 0149).
+    contracts_owed_primary: float = 0.0
     primary_currency: str = "USD"
     # No real FX rate for at least one currency bucket: the *_primary totals
     # sum that bucket at 1:1, so they are an estimate, not a conversion.

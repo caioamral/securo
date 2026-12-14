@@ -130,6 +130,27 @@ export interface Passkey {
   last_used_at: string | null
 }
 
+export interface AccessToken {
+  id: string
+  /** The member who created the token. */
+  user_id: string
+  name: string
+  token_prefix: string
+  /** `<resource>:read` or `<resource>:write`; write includes read. */
+  scopes: string[]
+  created_at: string
+  expires_at: string | null
+  last_used_at: string | null
+  revoked_at: string | null
+  /** False once the token is revoked or expired. */
+  is_active: boolean
+}
+
+export interface AccessTokenCreated extends AccessToken {
+  /** Plaintext secret. Only present in the create response. */
+  token: string
+}
+
 export interface PasskeyOptionsResponse {
   challenge_id: string
   options: Record<string, unknown>
@@ -369,6 +390,27 @@ export interface ConnectionInstitution {
   logo_url: string | null
 }
 
+export type AccountConnectionLinkStatus = 'active' | 'pending' | 'rejected'
+export type AccountConnectionLinkAction = 'confirm' | 'reject'
+
+export interface AccountConnectionLink {
+  id: string
+  account_id: string
+  connection_id: string
+  external_id: string
+  is_primary_feed: boolean
+  status: AccountConnectionLinkStatus
+  last_synced_at?: string | null
+  created_at: string
+  account_name?: string | null
+  account_masked_number?: string | null
+  account_currency?: string | null
+  connection_name?: string | null
+  institution_name?: string | null
+  provider?: string | null
+  connection_status?: string | null
+}
+
 export interface BankConnection {
   id: string
   user_id: string
@@ -386,6 +428,7 @@ export interface BankConnection {
   // Institutions this link spans (issue #345). Empty for one-institution
   // providers — institution_name covers those.
   institutions: ConnectionInstitution[]
+  account_links?: AccountConnectionLink[]
   /** Set when a plugin syncs this connection: it is managed through that plugin connection. */
   plugin_connection_id?: string | null
   plugin_id?: string | null
@@ -473,6 +516,8 @@ export interface Account {
   payment_due_day: number | null
   next_close_date: string | null
   next_due_date: string | null
+  // The card's newest closed bill; null when there is none to speak of.
+  current_bill?: BillSettlement | null
   minimum_payment: number | null
   card_brand: string | null
   card_level: string | null
@@ -485,6 +530,20 @@ export interface Account {
   open_bill_total_primary?: number | null
   is_closed: boolean
   closed_at: string | null
+  connection_links?: AccountConnectionLink[]
+}
+
+/** What was paid of a closed credit-card bill. */
+export interface BillSettlement {
+  due_date: string // YYYY-MM-DD
+  total_amount: number
+  currency: string
+  status: 'open' | 'partial' | 'paid'
+  paid_amount: number
+  // Payments the bank has not confirmed yet, not part of paid_amount.
+  pending_amount: number
+  remaining_amount: number
+  last_payment_date: string | null
 }
 
 export interface CreditCardBill {
@@ -495,6 +554,8 @@ export interface CreditCardBill {
   total_amount: number
   currency: string
   minimum_payment: number | null
+  // Null while the bill is still open for purchases.
+  settlement?: BillSettlement | null
 }
 
 export interface AccountCard {
@@ -1165,6 +1226,10 @@ export interface PluginCatalogEntry {
   icon_url: string | null
   installed_version: string | null
   update_available: boolean
+  /** A newer release this Securo can't run yet; null when the one offered is the newest. */
+  newer_version?: string | null
+  /** The Securo that newer release needs. */
+  newer_min_securo_version?: string | null
 }
 
 /** An item a plugin points at: one of its own, or a built-in default. */
@@ -1572,6 +1637,11 @@ export interface FailedRow {
   error_reason: string
 }
 
+export interface HolidayCalendarCountry {
+  country: string
+  subdivisions: { code: string; name: string }[]
+}
+
 /** A brand charged again and again on a credit card (`/api/forecast/card-recurring`). */
 export interface CardRecurringItem {
   key: string
@@ -1610,6 +1680,22 @@ export interface CardRecurringItem {
   monthly_series?: { month: string; total: string; count: number }[]
   /** Habits only: last 3 complete months against the 3 before, in percent. */
   trend_pct?: string | null
+}
+
+/** One purchase a habit or subscription was read from (`/api/forecast/card-recurring/charges`). */
+export interface CardRecurringCharge {
+  id: string
+  date: string
+  description: string
+  /** In the workspace currency. */
+  amount: string
+  category_id?: string | null
+}
+
+export interface CardRecurringChargesResponse {
+  key: string
+  currency: string
+  charges: CardRecurringCharge[]
 }
 
 export interface InstallmentPurchase {
@@ -1737,6 +1823,13 @@ export interface RecurringTransaction {
   frequency: 'monthly' | 'quarterly' | 'semiannual' | 'weekly' | 'biweekly' | 'yearly'
   weekend_adjustment: 'none' | 'previous_friday' | 'next_monday'
   day_of_month: number | null
+  business_day: number | null
+  count_saturdays: boolean
+  /** Country code with an optional subdivision: `BR`, `BR-SP`, `US-NY`. */
+  holiday_calendar: string | null
+  grace_days: number
+  match_keywords: string | null
+  amount_tolerance_percent: number
   start_date: string
   end_date: string | null
   is_active: boolean
@@ -1746,6 +1839,7 @@ export interface RecurringTransaction {
   /** The loan account the bill pays; its payments are split into principal and interest (ADR 0115). */
   loan_account_id?: string | null
   next_occurrence: string
+  next_due_date?: string
   amount_primary: number | null
   fx_rate_used: number | null
   /** Split across categories: every occurrence starts with these parts. */
@@ -1906,6 +2000,9 @@ export interface DashboardSummary {
   /** Accounts with type=investment (brokerage cash), distinct from assets_value. */
   investment_accounts?: Record<string, number>
   investment_accounts_primary?: number
+  // What the contracts being paid off still owe, shown beside net worth, which
+  // leaves it out (ADR 0149).
+  contracts_owed_primary?: number
   primary_currency: string
   // At least one currency bucket had no real FX rate, so the *_primary
   // totals sum it at 1:1 and are an estimate, not a conversion (issue #1165).
@@ -2104,9 +2201,9 @@ export interface Asset {
   contributed_amount?: number | null
   /** What the contract commits to in all, in the asset's currency (ADR 0091). */
   committed_amount?: number | null
-  /** How many quotas the consortium group has in all (ADR 0146). */
+  /** How many quotas the consortium group has in all (ADR 0162). */
   group_quotas?: number | null
-  /** How much of one quota the person answers for, 0.5 is half (ADR 0146). */
+  /** How much of one quota the person answers for, 0.5 is half (ADR 0162). */
   held_quotas?: number | string | null
   /** Sold holdings only: average buy and sell price, cost of what was sold and what it brought in. */
   average_buy_price?: number | null
@@ -2326,6 +2423,7 @@ export interface PortfolioPerformance {
   method: PerformanceMethod
   period: PortfolioPerformancePeriod
   start_date: string
+  valuation_start_date?: string | null
   end_date: string
   portfolio_return: number | null
   benchmark_return: number | null
@@ -2484,6 +2582,7 @@ export interface ReportMeta {
   runway_date?: string | null
   lowest_balance?: number | null
   lowest_balance_date?: string | null
+  held_installments?: number | null
 }
 
 export interface ReportCompositionItem {
@@ -3661,6 +3760,14 @@ export interface DebtItem {
   balance_unknown?: boolean
 }
 
+/** One item's share of the monthly cost (`/api/forecast/debts`); the parts add up to it. */
+export interface DebtCostPart {
+  group: 'loans' | 'contracts' | 'installments'
+  name: string
+  account_id?: string | null
+  amount: string
+}
+
 export interface DebtOverview {
   workspace_id: string
   currency: string
@@ -3680,6 +3787,7 @@ export interface DebtOverview {
     debt_free_on: string | null
     debt_free_on_partial: boolean
   }
+  monthly_cost_parts?: DebtCostPart[]
   with_interest: DebtItem[]
   without_interest: DebtItem[]
   contracts?: DebtItem[]
@@ -4152,6 +4260,10 @@ export interface AssetContributions {
   next_date?: string | null
   next_amount?: number | null
   last_date?: string | null
+  /** What the contract still owes (the balance Debts lists); null with no contract (ADR 0149). */
+  contract_owed?: number | null
+  /** Worth what was paid in, so `contract_owed` is not in its value (ADR 0149). */
+  valued_by_payments?: boolean
 }
 
 /** A recurring transaction linked to the asset it pays into (ADR 0091). */
@@ -4314,7 +4426,7 @@ export interface IlliquidReturn {
   valued_on: string | null
   committed_amount: string | null
   payouts: number
-  /** Of the payouts, the credits marked as money back from the asset (ADR 0146). */
+  /** Of the payouts, the credits marked as money back from the asset (ADR 0162). */
   distributions: number
   group_quotas: number | null
   held_quotas: string | null

@@ -278,6 +278,44 @@ describe('Dashboard net worth breakdown', () => {
     expect(investmentRow).toHaveTextContent(formatCurrency(8500, 'USD', 'en-US'))
   })
 
+  it('shows the assets at the full contract beside net worth, never added to it (ADR 0149)', async () => {
+    api.dashboard.summary.mockResolvedValue({
+      ...summary,
+      assets_value_primary: 100,
+      contracts_owed_primary: 400,
+    })
+    const { user } = renderWithProviders(
+      <TooltipProvider delayDuration={0}>
+        <DashboardPage />
+      </TooltipProvider>,
+    )
+
+    // The headline stays the summary's total: the owed balance is not taken off.
+    await screen.findByText(formatCurrency(500, 'USD', 'en-US'))
+    await user.hover(screen.getByRole('button', { name: 'i' }))
+
+    const tooltip = await screen.findByRole('tooltip')
+    expect(within(tooltip).getByTestId('net-worth-contract-view')).toHaveTextContent(
+      t('dashboard.contractsFullView', {
+        assets: formatCurrency(500, 'USD', 'en-US'),
+        owed: formatCurrency(400, 'USD', 'en-US'),
+      }),
+    )
+  })
+
+  it('shows no contract line when no contract is open', async () => {
+    const { user } = renderWithProviders(
+      <TooltipProvider delayDuration={0}>
+        <DashboardPage />
+      </TooltipProvider>,
+    )
+
+    await screen.findByText(formatCurrency(500, 'USD', 'en-US'))
+    await user.hover(screen.getByRole('button', { name: 'i' }))
+    const tooltip = await screen.findByRole('tooltip')
+    expect(within(tooltip).queryByTestId('net-worth-contract-view')).not.toBeInTheDocument()
+  })
+
   it('keeps the headline on current balances while a past month reads the cutoff', async () => {
     // September ends at 1000 and the user spends 700 since: the headline and
     // the chips have to agree on today's 300, while the breakdown keeps the
@@ -1298,6 +1336,30 @@ describe('Dashboard uncategorized drill-down', () => {
     status: 'posted', source: 'manual', notes: null, attachment_count: 0, splits: [],
     viewer_share: null, is_shared: false, user_id: 'user-1', transfer_pair_id: null,
     is_ignored: false, tags: [],
+  })
+
+  it('lists the rows the counter counts: this workspace, open accounts only', async () => {
+    api.dashboard.summary.mockResolvedValue({ ...summary, pending_categorization: 1, pending_categorization_amount: 12 })
+    api.transactions.list.mockImplementation(async (params?: { uncategorized?: boolean }) => (
+      params?.uncategorized
+        ? { items: [uncategorized('first', 'First uncategorized', '2026-09-01')], total: 1 }
+        : { items: [], total: 0 }
+    ))
+
+    const { user } = renderWithProviders(
+      <TooltipProvider delayDuration={0}>
+        <DashboardPage />
+      </TooltipProvider>,
+      { route: '/?month=2026-09' },
+    )
+
+    await user.click(await screen.findByText(t('dashboard.categorizeNow'), { exact: false }))
+    expect(await screen.findByText('First uncategorized')).toBeInTheDocument()
+    expect(api.transactions.list).toHaveBeenCalledWith(expect.objectContaining({
+      uncategorized: true,
+      workspace_only: true,
+      open_accounts_only: true,
+    }))
   })
 
   it('offers a rule for the rows like it after a quick pick', async () => {

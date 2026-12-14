@@ -1,4 +1,4 @@
-"""The assistant marks credits as money back from an asset, and sets its group size (ADR 0146)."""
+"""The assistant marks credits as money back from an asset, and sets its group size (ADR 0162)."""
 import uuid
 from datetime import date
 from decimal import Decimal

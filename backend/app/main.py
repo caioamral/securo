@@ -227,6 +227,21 @@ async def _dispatch_startup_sync() -> None:
         await _release_startup_sync(key)
 
 
+def _dispatch_rule_pack_refresh() -> None:
+    """Bring installed built-in rule packs up to date (ADR 0153).
+
+    Every API process may send it: the task does nothing once the packs this
+    version ships were applied, and a refresh that loses a race to another
+    changes nothing.
+    """
+    try:
+        from app.worker import celery_app  # noqa: F811
+
+        celery_app.send_task("app.tasks.rule_pack_tasks.refresh_installed_rule_packs")
+    except Exception:
+        logger.exception("Startup: failed to dispatch the rule pack refresh")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Agents on means the API mints MCP tokens and the MCP server accepts
@@ -250,6 +265,7 @@ async def lifespan(app: FastAPI):
     app.state.stored_key_task = asyncio.create_task(_load_stored_secret_key())
 
     await _dispatch_startup_sync()
+    _dispatch_rule_pack_refresh()
     # Background pre-warm of the Tesouro cache (non-blocking; gated to BRL
     # instances inside the helper). Kept on app.state so it isn't GC'd.
     app.state.tesouro_warm_task = asyncio.create_task(_warm_tesouro_cache())
@@ -455,6 +471,7 @@ if os.getenv("AGENTS_ENABLED", "false").strip().lower() in ("1", "true", "yes", 
         from app.agents.api.memory import router as agents_memory_router
         from app.agents.api.transcription import router as agents_transcription_router
         from app.agents.api.onboarding import router as agents_onboarding_router
+        from app.agents.api.proposals import router as agents_proposals_router
         # Document reading is part of the agents module (ADR 0037): with
         # agents off, none of its code is even imported.
         from app.api.document_extractions import router as document_ai_router
@@ -474,6 +491,7 @@ if os.getenv("AGENTS_ENABLED", "false").strip().lower() in ("1", "true", "yes", 
         app.include_router(agents_memory_router)
         app.include_router(agents_transcription_router)
         app.include_router(agents_onboarding_router)
+        app.include_router(agents_proposals_router)
         app.include_router(agents_router)
         app.include_router(agents_chat_router)
         app.include_router(agents_knowledge_router)

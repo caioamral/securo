@@ -117,7 +117,7 @@ async def build_commitments(
         if not entry["has_bill"]:
             continue
         asset: Asset = entry["asset"]
-        plan = await asset_contribution_service.summary(session, asset)
+        plan = await asset_contribution_service.plain_summary(session, asset)
         remaining = uncovered = None
         if plan["remaining"] is not None and not plan["open_ended"]:
             remaining = await _to(session, Decimal(str(plan["remaining"])), asset.currency, primary_currency, today)

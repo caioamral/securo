@@ -291,9 +291,19 @@ function CommitmentSummary({
     if (data.last_date) parts.push(t('assets.commitments.last', { date: monthYear(data.last_date, dateLocale) }))
   }
   const uncovered = data.uncovered ?? 0
+  // Why the asset looks small next to a financed one: it is worth what was
+  // paid, the contract's balance is a debt apart (ADR 0149).
+  const owed = data.contract_owed ?? 0
   return (
     <div data-testid="asset-commitment-summary" className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs space-y-0.5">
       <p className="font-medium tabular-nums">{parts.join(' · ')}</p>
+      {owed > 0 && (
+        <p data-testid="asset-contract-value-note" className="text-muted-foreground tabular-nums">
+          {data.valued_by_payments
+            ? t('assets.commitments.valuedByPayments', { paid: money(data.total), owed: money(owed), full: money(data.total + owed) })
+            : t('assets.commitments.valuedAtValue', { owed: money(owed) })}
+        </p>
+      )}
       {data.uncovered != null && uncovered !== 0 && (
         <p className="text-muted-foreground tabular-nums">
           {uncovered > 0

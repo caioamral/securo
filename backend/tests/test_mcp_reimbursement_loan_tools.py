@@ -112,7 +112,11 @@ async def test_list_accounts_shows_reserved_balances(session, ctx, test_workspac
     result = await REGISTRY["list_accounts"].handler(session=session, ctx=ctx)
     item = next(a for a in result["items"] if a["id"] == str(checking.id))
     assert item["reserved_total"] == 2000.0
-    assert item["reserved_balances"] == [{"name": "Cofrinho", "currency": "BRL", "amount": 2000.0}]
+    (reserve,) = item["reserved_balances"]
+    assert reserve.pop("id")
+    assert reserve == {
+        "name": "Cofrinho", "currency": "BRL", "amount": 2000.0,
+    }
 
 
 async def _loan(session, user, workspace, **extra) -> Account:

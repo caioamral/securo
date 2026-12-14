@@ -177,6 +177,23 @@ class CardRecurringItem(BaseModel):
     transaction_ids: list[uuid.UUID] = Field(default_factory=list, exclude=True)
 
 
+class CardRecurringCharge(BaseModel):
+    """One purchase a card habit or subscription was read from."""
+
+    id: uuid.UUID
+    date: date
+    description: str
+    # In the workspace currency.
+    amount: Decimal
+    category_id: Optional[uuid.UUID] = None
+
+
+class CardRecurringChargesResponse(BaseModel):
+    key: str
+    currency: str
+    charges: list[CardRecurringCharge]
+
+
 class CardRecurringResponse(BaseModel):
     workspace_id: uuid.UUID
     currency: str

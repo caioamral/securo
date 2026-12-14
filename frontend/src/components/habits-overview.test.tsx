@@ -6,7 +6,7 @@ import { renderWithProviders, t } from '@/test/utils'
 import type { CardRecurringItem, CardRecurringResponse } from '@/types'
 
 const api = vi.hoisted(() => ({
-  recurring: { cardDetected: vi.fn() },
+  recurring: { cardDetected: vi.fn(), cardCharges: vi.fn() },
   categories: { list: vi.fn() },
 }))
 vi.mock('@/lib/api', () => api)
@@ -73,18 +73,58 @@ describe('HabitsOverview', () => {
     expect(badges).toContain(t('habits.confirmed'))
   })
 
-  it('shows every category of a platform with its value, and the other names it was seen under', async () => {
+  it('shows every category of a platform with its value, and not the other names it was seen under', async () => {
     renderWithProviders(<HabitsOverview />)
     await screen.findByText('UBER TRIP')
 
-    const chips = within(screen.getByTestId('habit-categories')).getAllByRole('listitem')
+    const platformRow = screen.getAllByTestId('habit-row').find((r) => within(r).queryByText('Mercado Livre'))!
+    const chips = within(within(platformRow).getByTestId('habit-categories')).getAllByRole('listitem')
     expect(chips.map((c) => c.textContent)).toEqual([
       'Electronics R$1,200.00', 'Home R$500.00', 'Clothes R$200.00',
       `${t('recurringOverview.noCategory')} R$100.00`,
     ])
     expect(screen.getByText(t('habits.platform'))).toBeInTheDocument()
     expect(screen.getByText('Mercado Livre')).toBeInTheDocument()
-    expect(screen.getByText(t('habits.alsoAs', { names: 'MERCADO*MERCADOLIVRE OSASCO, MERCADO*DISTRIBRASIL' }))).toBeInTheDocument()
+    expect(screen.queryByText(/MERCADO\*DISTRIBRASIL/)).not.toBeInTheDocument()
+  })
+
+  it('lists the purchases of a habit only when it is opened', async () => {
+    api.recurring.cardCharges.mockResolvedValue({
+      key: 'uber:habit', currency: 'BRL',
+      charges: [
+        { id: 'p1', date: '2026-12-09', description: 'UBER TRIP SAO PAULO', amount: '24.00', category_id: 'cat-transport' },
+        { id: 'p2', date: '2026-12-02', description: 'UBER EATS', amount: '58.00', category_id: null },
+      ],
+    })
+    renderWithProviders(<HabitsOverview />)
+    await screen.findByText('UBER TRIP')
+    expect(api.recurring.cardCharges).not.toHaveBeenCalled()
+
+    const uber = screen.getAllByTestId('habit-row').find((r) => within(r).queryByText('UBER TRIP'))!
+    fireEvent.click(within(uber).getByRole('button', { name: t('habits.showPurchases', { count: 60 }) }))
+
+    const list = await screen.findByTestId('habit-purchases')
+    expect(await within(list).findByText('UBER TRIP SAO PAULO')).toBeInTheDocument()
+    expect(within(list).getByText('UBER EATS')).toBeInTheDocument()
+    expect(api.recurring.cardCharges).toHaveBeenCalledWith('uber:habit')
+
+    fireEvent.click(within(uber).getByRole('button', { name: t('habits.hidePurchases') }))
+    expect(screen.queryByTestId('habit-purchases')).not.toBeInTheDocument()
+  })
+
+  it('filters the habits by category and shows what each one spent there', async () => {
+    renderWithProviders(<HabitsOverview />)
+    await screen.findByText('UBER TRIP')
+
+    fireEvent.change(screen.getByLabelText(t('habits.filterCategory')), { target: { value: 'cat-tech' } })
+
+    const rows = screen.getAllByTestId('habit-row')
+    expect(rows).toHaveLength(1)
+    expect(within(rows[0]).getByText('Mercado Livre')).toBeInTheDocument()
+    expect(within(rows[0]).getByTestId('habit-in-category').textContent).toBe(
+      t('habits.inCategory', { category: 'Electronics', amount: 'R$1,200.00' }),
+    )
+    expect(screen.queryByText('UBER TRIP')).not.toBeInTheDocument()
   })
 
   it('shows what a young habit spent so far instead of a year', async () => {

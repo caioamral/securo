@@ -4,11 +4,13 @@ import { useTranslation } from 'react-i18next'
 import { AlertCircle, Check, ChevronDown, ChevronRight, Loader2, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { translateApiMessage } from '@/lib/api-error-translations'
 import { extractApiError } from '@/lib/api-errors'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-range-format'
 import { formatCurrency } from '@/lib/format'
 import { invalidateCategoryQueries } from '@/lib/invalidate-queries'
+import { payeeErrorCodeMessage, payeeErrorMessage } from '@/lib/payee-error-message'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import {
   accounts,
@@ -18,6 +20,7 @@ import {
   categories,
   categoryGroups,
   goals,
+  payees,
   recurring,
   rules,
   transactions,
@@ -27,10 +30,14 @@ import type { ProposalKind, ProposalData, TransferLeg } from '@/lib/agent-propos
 import type { RoutineSchedule } from '@/lib/api'
 import type { BudgetDirection } from '@/types'
 import { describeSchedule } from '@/lib/routine-schedule'
+import { ProposalChanges } from './proposal-changes'
+import { isReplayKind, replayFailure, replayItems, replaySummaryParams, replayTool } from '@/lib/proposal-replay'
 
 interface Props {
   toolCallId: string
   data: ProposalData
+  /** What the assistant sent the tool; the kinds applied by running the tool again send it back. */
+  toolArgs?: unknown
   /** The raw payload behind a disclosure, for who builds agents; hidden
    *  where the chat is for people only (a managed instance). */
   showRaw?: boolean
@@ -63,7 +70,7 @@ class StaleArchiveProposalError extends Error {
   }
 }
 
-export function ProposalCard({ toolCallId, data, showRaw = true }: Props) {
+export function ProposalCard({ toolCallId, data, toolArgs, showRaw = true }: Props) {
   const { t } = useTranslation()
   const dateLocale = useDateLocale()
   const displayLocale = useDisplayLocale()
@@ -74,7 +81,7 @@ export function ProposalCard({ toolCallId, data, showRaw = true }: Props) {
   const [showJson, setShowJson] = useState(false)
 
   const apply = useMutation({
-    mutationFn: () => applyProposal(data),
+    mutationFn: () => applyProposal(data, toolArgs),
     onSuccess: (ref) => {
       setStaleMessage(null)
       persistApplied(toolCallId, typeof ref === 'string' ? ref : undefined)
@@ -84,6 +91,7 @@ export function ProposalCard({ toolCallId, data, showRaw = true }: Props) {
       invalidateCategoryQueries(qc)
       ;[
         'transactions',
+        'payees',
         'accounts',
         'recurring-transactions',
         'budgets',
@@ -97,6 +105,14 @@ export function ProposalCard({ toolCallId, data, showRaw = true }: Props) {
         'asset-values',
         'asset-trend',
         'agent-routines',
+        'forecast',
+        'month-close',
+        'card-bills',
+        'reconciliation',
+        'allocation-targets',
+        'portfolio-analysis',
+        'import-logs',
+        'category-suggestions',
       ].forEach((key) => qc.invalidateQueries({ queryKey: [key] }))
     },
     onError: (err: unknown) => {
@@ -123,16 +139,20 @@ export function ProposalCard({ toolCallId, data, showRaw = true }: Props) {
         }
         return
       }
-      toast.error(extractApiError(err, t('agents.proposal.applyFailed')))
+      toast.error(payeeErrorMessage(err, t) ?? extractApiError(err, t('agents.proposal.applyFailed')))
     },
   })
 
-  // Backend already short-circuits with {error: "..."} on bad input.
-  if (data.error) {
+  // Backend already short-circuits with {error: "..."} on bad input. A null
+  // conversion is one too large to store, which the save refuses; the note says so.
+  const error = data.error || (data.derived?.amount_primary === null ? data.derived.note : undefined)
+  if (error) {
     return (
       <div className="rounded-md border border-rose-300/50 bg-rose-50/40 dark:bg-rose-950/15 px-3 py-2 text-sm flex items-center gap-2 text-rose-700 dark:text-rose-200">
         <AlertCircle className="h-4 w-4 shrink-0" />
-        <span className="truncate">{data.error}</span>
+        <span className="min-w-0 break-words">
+          {payeeErrorCodeMessage(error, t) ?? translateApiMessage(error)}
+        </span>
       </div>
     )
   }
@@ -190,6 +210,8 @@ export function ProposalCard({ toolCallId, data, showRaw = true }: Props) {
             <div className="mt-1 text-xs text-rose-700 dark:text-rose-300">{staleMessage}</div>
           )}
           <SplitPreview proposed={data.proposed} />
+          <ReplayItems kind={kind} data={data} />
+          <ProposalChanges data={data} />
         </div>
         <div className="shrink-0 flex items-center gap-1.5">
           {isApplied ? (
@@ -239,6 +261,9 @@ function kindTitle(kind: ProposalKind, t: ReturnType<typeof useTranslation>['t']
   if (kind === 'delete_rule') return t('rules.confirmDeleteTitle')
   if (kind === 'create_manual_account') return t('accounts.addManual')
   if (kind === 'update_manual_account') return t('accounts.editAccount')
+  if (kind === 'create_payee') return t('payees.add')
+  if (kind === 'update_payee') return t('payees.edit')
+  if (kind === 'merge_payees') return t('payees.mergeTitle')
   return t(`agents.proposal.kind.${kind}`)
 }
 
@@ -374,6 +399,7 @@ function renderSummary(
 ): string {
   const p = (d.proposed || {}) as Record<string, unknown>
   const tgt = (d.target || {}) as Record<string, unknown>
+  if (isReplayKind(kind)) return t(`agents.proposal.replay.${kind}`, replaySummaryParams(kind, d))
   switch (kind) {
     case 'categorize':
       return t('agents.proposal.summary.categorize', {
@@ -547,6 +573,15 @@ function renderSummary(
         after: String(changes.notes || '∅'),
       })
     }
+    // ProposalChanges lists what changes below the name.
+    case 'update_transaction':
+      return String(tgt.description ?? '?')
+    case 'create_payee':
+      return String(p.name ?? '?')
+    case 'update_payee':
+      return String(tgt.name ?? '?')
+    case 'merge_payees':
+      return `${(d.sources ?? []).map((source) => source.name).join(', ') || '?'} → ${String(tgt.name ?? '?')}`
     case 'create_category_group':
       return t('agents.proposal.summary.createCategoryGroup', {
         name: String(p.name ?? '?'),
@@ -675,6 +710,27 @@ function safeStringify(o: unknown): string {
   }
 }
 
+const REPLAY_ROWS_SHOWN = 6
+
+function ReplayItems({ kind, data }: { kind: ProposalKind; data: ProposalData }) {
+  const { t } = useTranslation()
+  if (!isReplayKind(kind)) return null
+  const rows = replayItems(kind, data)
+  if (rows.length === 0) return null
+  return (
+    <ul className="mt-1.5 space-y-0.5 text-[12px] border rounded px-2 py-1.5 bg-background/40">
+      {rows.slice(0, REPLAY_ROWS_SHOWN).map((row, i) => (
+        <li key={i} className="truncate">{row}</li>
+      ))}
+      {rows.length > REPLAY_ROWS_SHOWN && (
+        <li className="text-muted-foreground">
+          {t('agents.proposal.replayMore', { count: rows.length - REPLAY_ROWS_SHOWN })}
+        </li>
+      )}
+    </ul>
+  )
+}
+
 function SplitPreview({ proposed }: { proposed?: Record<string, unknown> }) {
   const p = proposed || {}
   const splits = p.splits as { share_type?: string; items?: Array<Record<string, unknown>> } | undefined
@@ -711,8 +767,16 @@ function rejectNameCollision(data: ProposalData): void {
 // Returns a string ref (id of the new entity) when available — used as a
 // breadcrumb in the localStorage record so a future "view created entity"
 // affordance can deep-link to it.
-async function applyProposal(data: ProposalData): Promise<string | void> {
+async function applyProposal(data: ProposalData, toolArgs?: unknown): Promise<string | void> {
   const p = (data.proposed || {}) as Record<string, unknown>
+  if (isReplayKind(data.kind)) {
+    // The tool runs again with apply=true, as an external MCP client would.
+    const args = typeof toolArgs === 'string' ? JSON.parse(toolArgs) : toolArgs
+    const result = await agents.proposals.apply(replayTool(data.kind), (args ?? {}) as Record<string, unknown>)
+    const failure = replayFailure(result)
+    if (failure) throw new Error(translateApiMessage(failure))
+    return
+  }
   switch (data.kind) {
     case 'categorize': {
       const ids = (data.affected || []).map((a) => a.id)
@@ -943,6 +1007,25 @@ async function applyProposal(data: ProposalData): Promise<string | void> {
       const id = String((data.target as Record<string, unknown>).id)
       const notes = (data.changes as Record<string, unknown> | undefined)?.notes
       await transactions.update(id, { notes: typeof notes === 'string' ? notes : null })
+      return id
+    }
+    case 'update_transaction': {
+      const id = String((data.target as Record<string, unknown>).id)
+      await transactions.update(id, (data.changes || {}) as Parameters<typeof transactions.update>[1])
+      return id
+    }
+    case 'create_payee': {
+      const payee = await payees.create({ ...p, name: String(p.name) })
+      return payee.id
+    }
+    case 'update_payee': {
+      const id = String((data.target as Record<string, unknown>).id)
+      await payees.update(id, (data.changes || {}) as Parameters<typeof payees.update>[1])
+      return id
+    }
+    case 'merge_payees': {
+      const id = String((data.target as Record<string, unknown>).id)
+      await payees.merge(id, (data.sources ?? []).map((source) => source.id))
       return id
     }
     case 'create_category_group': {

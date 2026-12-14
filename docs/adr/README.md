@@ -72,6 +72,7 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0055](0055-quota-excess-pauses-sync.md) | An excess over the limits pauses sync, only after a date the operator sets |
 | [0056](0056-operator-quota-defaults.md) | An account with no limits of its own follows the operator's defaults |
 | [0057](0057-account-reads-its-usage-limits.md) | An account can read its own usage limits |
+| [0058](0058-workspace-provider-credentials.md) | A workspace can use its own provider account, set by an instance admin |
 | [0059](0059-the-operator-closes-accounts.md) | The operator closes an account in two steps: a date, then the deletion |
 | [0060](0060-the-operator-suspends-accounts.md) | The operator suspends an account across the workspaces it created |
 | [0061](0061-fractional-asset-quantities.md) | Asset quantities keep eight decimal places |
@@ -159,4 +160,20 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0143](0143-the-return-of-each-illiquid-asset.md) | The return of each illiquid asset, against the same money in an index |
 | [0144](0144-the-monthly-return-starts-at-the-first-reported-value.md) | The monthly return starts at the first reported value |
 | [0145](0145-the-cost-of-a-synced-holding-the-bank-reports-without-one.md) | The cost of a synced holding the bank reports without one |
-| [0146](0146-money-an-asset-paid-back-that-no-ticker-names.md) | Money an asset paid back that no ticker names |
+| [0146](0146-a-reserve-the-person-marks-counts-in-net-worth.md) | A provider reserve the person marks counts in net worth, and nowhere else |
+| [0147](0147-the-dashboard-cash-forecast-reads-the-cash-plan.md) | The dashboard's cash forecast reads the cash plan |
+| [0148](0148-an-imported-line-and-a-stepped-price-do-not-end-a-card-subscription.md) | An imported line and a stepped price do not end a card subscription |
+| [0149](0149-a-property-being-paid-off-shows-its-contract-beside-net-worth.md) | A property being paid off shows its contract beside net worth, and is a property once paid |
+| [0150](0150-fixed-rate-and-long-fixed-income-is-held-to-its-date.md) | Fixed-rate and long fixed income is held to its date |
+| [0151](0151-a-provider-reserve-is-an-asset.md) | A provider reserve is an asset, kept by the sync |
+| [0152](0152-any-fixed-income-with-a-date-is-held-to-it.md) | Any fixed income with a date is held to it |
+| [0153](0153-installed-rule-packs-follow-their-updates.md) | Installed built-in rule packs follow their updates, never the user's edits |
+| [0154](0154-synced-holdings-priced-by-a-market-ticker.md) | A synced holding can be priced by a market ticker; the provider keeps its position |
+| [0155](0155-card-credits-by-the-banks-word.md) | A card credit is a refund or a payment by the bank's word first |
+| [0156](0156-every-agent-replies-in-the-account-language.md) | Every agent replies in the language of the person's account |
+| [0157](0157-card-bill-settlement.md) | A card bill is settled by the payments made after it closes |
+| [0158](0158-plugin-pie-and-donut-drawn-as-bars.md) | A plugin's pie or donut is drawn as ranked bars; both stay in the contract |
+| [0159](0159-plugin-catalog-offers-the-newest-release-that-runs.md) | The plugin catalog offers the newest release this Securo can run |
+| [0160](0160-a-synced-holding-keeps-its-plain-ticker-until-the-market-confirms-it.md) | A synced holding keeps its plain ticker until the market confirms it |
+| [0161](0161-a-proposal-card-can-apply-by-running-the-tool-again.md) | A proposal card can apply by running the tool again |
+| [0162](0162-money-an-asset-paid-back-that-no-ticker-names.md) | Money an asset paid back that no ticker names |

@@ -39,6 +39,9 @@ class Asset(Protocol):
     indexer: Optional[str]
     indexer_pct: Optional[Decimal]
     fixed_rate: Optional[Decimal]
+    purchase_price: Optional[Decimal]
+    contributed_amount: Optional[Decimal]
+    committed_amount: Optional[Decimal]
 
 AssetClass = Literal[
     "rf_pos",  # fixed income tracking a floating rate (CDI, Selic)
@@ -235,8 +238,23 @@ def _name_fixed_income_class(asset: Asset) -> Optional[str]:
     return _INDEXER_CLASS[indexer] if indexer else None
 
 
+def contract_paid_off(asset: Asset) -> bool:
+    """A contract whose total is paid: what was put in (the purchase price plus
+    the linked payments, less what came back) reaches the contract total. Read
+    from the asset's own fields, so it needs no query (ADR 0149)."""
+    # getattr: a preview of new values may not carry the contract fields.
+    committed = getattr(asset, "committed_amount", None)
+    if committed is None or committed <= 0:
+        return False
+    paid = (getattr(asset, "purchase_price", None) or 0) + (getattr(asset, "contributed_amount", None) or 0)
+    return paid >= committed
+
+
 def _type_class(asset: Asset) -> Optional[str]:
     kind = (asset.type or "").lower()
+    # A property off-plan is the property once its contract is paid off.
+    if kind == "pre_construction" and contract_paid_off(asset):
+        return "real_estate"
     if kind in _TYPE_CLASS:
         return _TYPE_CLASS[kind]
     if kind in {"stock", "etf"}:
@@ -276,17 +294,17 @@ def class_of(asset: Asset) -> tuple[str, str]:
 
 def liquidity_of(asset: Asset, asset_class: str, today: date) -> Liquidity:
     """How soon the holding turns into money: `liquid` (days), `until_maturity`
-    (a fixed income held to its date), `illiquid` (a property, a car, a
+    (any fixed income with a date still ahead, ADR 0152), `illiquid` (a property, a car, a
     contract being paid, a fund paid in by capital calls, a pension plan)."""
     if asset_class in {"real_estate", "vehicle", "in_payment", "pension"}:
         return "illiquid"
     if asset.valuation_method == "contributions":
         return "illiquid"
-    if asset_class in FIXED_INCOME_CLASSES:
-        name = _fold(asset.name)
-        is_treasury = "TESOURO" in name or _upper(_metadata(asset).get("subtype")) == "TREASURY"
-        if not is_treasury and asset.maturity_date is not None and asset.maturity_date > today:
-            return "until_maturity"
+    if asset_class in FIXED_INCOME_CLASSES and asset.maturity_date is not None and asset.maturity_date > today:
+        # A fixed income with a date is held to it, whatever its indexer or
+        # how near the date is (ADR 0152). One with no date, or a date
+        # already past, has nothing to hold it to.
+        return "until_maturity"
     return "liquid"
 
 

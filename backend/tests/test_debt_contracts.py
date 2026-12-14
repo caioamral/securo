@@ -131,6 +131,12 @@ async def test_contracts_being_paid_off_are_debt(session: AsyncSession, test_use
     assert summary.grand_total == summary.total_debt + summary.total_commitments
     # The next installment of each: 1 500 + 800 + 600 + 5 000.
     assert summary.monthly_cost == Decimal("7900.00")
+    parts = {p.name: p.amount for p in result.monthly_cost_parts if p.group == "contracts"}
+    assert parts == {
+        "Lote na planta": Decimal("1500.00"), "Consórcio com carta": Decimal("800.00"),
+        "Consórcio aberto": Decimal("600.00"), "Fundo de startups": Decimal("5000.00"),
+    }
+    assert sum((p.amount for p in result.monthly_cost_parts), Decimal("0")) == summary.monthly_cost
     assert summary.debt_free_on_partial  # two have no end date
 
 

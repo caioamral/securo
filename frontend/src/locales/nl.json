@@ -1,4 +1,38 @@
 {
+  "accessTokens": {
+    "title": "Toegangstokens",
+    "description": "Met persoonlijke toegangstokens kunnen scripts en andere apps de API namens jou aanroepen. Een token werkt alleen met gegevens in de workspace waarin het is aangemaakt, met je huidige rol daar.",
+    "name": "Naam",
+    "namePlaceholder": "bijv. Sync thuisserver",
+    "expiry": "Verloopt",
+    "expiryDays": "Over {{days}} dagen",
+    "expiryNever": "Nooit",
+    "scopes": "Machtigingen",
+    "scopeRead": "Lezen",
+    "scopeWrite": "Schrijven",
+    "viewerNote": "Je rol in deze workspace is alleen-lezen, dus het token kan alleen lezen.",
+    "workspaceNote": "Het token werkt alleen in {{workspace}}.",
+    "create": "Token aanmaken",
+    "createError": "Kan het token niet aanmaken.",
+    "copyNow": "Kopieer dit token nu. Het wordt niet opnieuw getoond.",
+    "newToken": "Nieuw token",
+    "copy": "Token kopiëren",
+    "copyError": "Kopiëren naar het klembord mislukt.",
+    "usage": "Stuur het mee in de Authorization-header: Bearer <token>.",
+    "done": "Klaar",
+    "loadError": "Kan je tokens niet laden.",
+    "empty": "Nog geen toegangstokens.",
+    "readOnlyBadge": "Alleen-lezen",
+    "revokedBadge": "Ingetrokken",
+    "expiredBadge": "Verlopen",
+    "createdBy": "Aangemaakt door {{member}}",
+    "lastUsed": "Laatst gebruikt",
+    "neverUsed": "Nooit",
+    "expires": "Verloopt",
+    "revoke": "Intrekken",
+    "revoked": "Token ingetrokken.",
+    "revokeError": "Kan het token niet intrekken."
+  },
   "workspace": {
     "settingsTitle": "Workspace-instellingen",
     "settingsDescription": "Beheer workspacegegevens en wie toegang heeft.",
@@ -939,7 +973,8 @@
     "ratesRefreshed": "FX-tarieven bijgewerkt",
     "ratesError": "Kan de valutakoersen niet updaten",
     "cashBalance": "Contant",
-    "investmentAccounts": "Beleggingsrekeningen"
+    "investmentAccounts": "Beleggingsrekeningen",
+    "contractsFullView": "Voor het hele contract: activa {{assets}}, te betalen contracten {{owed}}. Zelfde nettovermogen."
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -1409,6 +1444,11 @@
     "dueIn": "Te verwachten over {{count}} dagen",
     "dueToday": "Vandaag verschuldigd",
     "overdue": "Te laat",
+    "billPaid": "Betaald",
+    "billPaidOn": "{{amount}} betaald op {{date}}",
+    "billProcessing": "Betaling wordt verwerkt",
+    "billPartlyPaid": "{{paid}} betaald, nog {{remaining}} open",
+    "billRemaining": "Nog {{amount}} open",
     "cycleMissing": "Cyclus instellen",
     "cycleMissingHint": "Vul de sluitings- en vervaldagen van het overzicht in om cyclusfiltering, vervaldatumwaarschuwingen en de factuurweergave te ontgrendelen.",
     "ccSettingsHint": "Deze velden zijn optioneel, maar door ze in te vullen worden cyclusfilters, waarschuwingen over de vervaldatum en het plaatsen van aankopen op de juiste factuur ontgrendeld.",
@@ -1424,7 +1464,7 @@
     "syncDone": "Synchronisatie voltooid",
     "syncRateLimited": "Dagelijks banklimiet bereikt, er is geen nieuwe data opgehaald. Probeer het later opnieuw.",
     "syncPartial": "Sommige rekeningen zijn bijgewerkt, maar voor de andere is het dagelijkse banklimiet bereikt. Die worden later opnieuw geprobeerd.",
-    "syncTimedOut": "De synchronisatie kreeg geen tijdige reactie. Mogelijk wordt deze op de achtergrond nog afgerond — ververs over een moment om te controleren.",
+    "syncTimedOut": "De synchronisatie kreeg geen tijdige reactie. Mogelijk wordt deze op de achtergrond nog afgerond; ververs over een moment om te controleren.",
     "syncError": "Synchronisatie mislukt",
     "syncFailure": {
       "failedAt": "Laatste synchronisatie mislukt op {{when}}.",
@@ -1550,7 +1590,17 @@
     "disconnectAlsoDelete": "Ook rekeningen en transacties verwijderen",
     "disconnectedKept": "Bank losgekoppeld. Rekeningen en geschiedenis zijn bewaard.",
     "removeConnection": "Verbinding verwijderen",
-    "connectionDisconnected": "Losgekoppeld. Verbind opnieuw om weer te synchroniseren"
+    "connectionDisconnected": "Losgekoppeld. Verbind opnieuw om weer te synchroniseren",
+    "connectionReconnected": "Deze verbinding is tijdens het synchroniseren opnieuw verbonden. Probeer opnieuw te synchroniseren.",
+    "jointAccount": "Gezamenlijke rekening",
+    "jointSecondaryFeed": "Gezamenlijk · secundaire feed",
+    "pendingLinkCandidateTitle": "Mogelijke gezamenlijke rekening gevonden",
+    "pendingLinkCandidateDesc": "Deze verbinding vond een rekening die overeenkomt met \"{{account}}\" (al gesynchroniseerd via {{connection}}). Koppelen als gezamenlijke rekening of apart houden?",
+    "pendingLinkCandidateDescNoConnection": "Deze verbinding vond een rekening die overeenkomt met \"{{account}}\". Koppelen als gezamenlijke rekening of apart houden?",
+    "confirmJointAccount": "Koppelen als gezamenlijke rekening",
+    "keepSeparateAccount": "Apart houden",
+    "jointAccountConfirmed": "Rekeningen gekoppeld als gezamenlijke rekening",
+    "jointAccountKeptSeparate": "Als aparte rekeningen behouden"
   },
   "loans": {
     "title": "Leningcontract",
@@ -1833,6 +1883,25 @@
     "weekendAdjustmentNone": "Geen aanpassing",
     "weekendAdjustmentPreviousFriday": "Vrijdag voor het weekend",
     "weekendAdjustmentNextMonday": "Maandag na het weekend",
+    "dayRule": "Vervaldagregel",
+    "dayRuleCalendar": "Dag van de maand",
+    "dayRuleBusiness": "Werkdag van de maand",
+    "businessDay": "Werkdag (bijv. 5 voor de 5e)",
+    "countSaturdays": "Zaterdagen als werkdagen tellen",
+    "countSaturdaysHelp": "Zoals het Braziliaanse arbeidsrecht doet voor salarissen. Valt de dag op een zaterdag, gebruik dan de weekendaanpassing om op de vrijdag ervoor te betalen.",
+    "holidayCalendar": "Feestdagen",
+    "holidayCalendarNone": "Geen rekening houden met feestdagen",
+    "holidayCalendarBRHelp": "In Brazilië tellen ook de dagen waarop FEBRABAN de clearing sluit (Carnaval, Sacramentsdag), ook waar het geen officiële feestdagen zijn.",
+    "holidayCalendarsLoadError": "De feestdagenkalenders konden niet worden geladen.",
+    "holidayRegion": "Staat of regio",
+    "holidayRegionNational": "Alleen nationale feestdagen",
+    "matching": "Afstemming met banktransacties",
+    "matchingHelp": "Hoe een echte transactie als deze terugkerende wordt herkend, zodat ze niet dubbel telt.",
+    "graceDays": "Toegestane dagen vertraging",
+    "amountTolerance": "Bedragtolerantie (%)",
+    "matchKeywords": "Woorden op het bankafschrift",
+    "matchKeywordsPlaceholder": "bijv. Transferência Recebida, naam verhuurder",
+    "matchKeywordsHelp": "Scheid met komma's. Een transactie waarvan de omschrijving er een bevat, telt als deze terugkerende, ook met een andere naam.",
     "startDate": "Startdatum",
     "endDate": "Einddatum (optioneel)",
     "category": "Categorie",
@@ -1864,6 +1933,8 @@
     "confirmDeleteDescription": "De terugkerende definitie \"{{description}}\" wordt permanent verwijderd. Bestaande transacties blijven bestaan, maar verliezen hun koppeling met de terugkerende transactie. Deze actie kan niet ongedaan worden gemaakt.",
     "priceHistory": "Prijshistorie",
     "viewPriceHistory": "Prijshistorie bekijken",
+    "duplicateAction": "Dupliceren",
+    "closedAccountOption": "{{name}} (gesloten)",
     "priceChangesTitle": "Recente prijswijzigingen (afgelopen 30 dagen)",
     "priceChangesEmpty": "Geen stabiele prijswijzigingen gedetecteerd",
     "priceChangeBadge": "Prijs gewijzigd",
@@ -2472,6 +2543,8 @@
     "colAvgPrice": "Gem. prijs",
     "colCurrentPrice": "Huidig",
     "colReturn": "Keer terug",
+    "colTotalReturn": "Totaalrendement",
+    "unrealized": "Ongerealiseerd",
     "colBalance": "Totaal",
     "colPortfolioPct": "% poort.",
     "colDates": "Periode",
@@ -2597,6 +2670,16 @@
     "synced": "Gesynchroniseerd",
     "syncedFrom": "Gesynchroniseerd vanaf {{source}}",
     "syncedReadOnly": "Gesynchroniseerde activa worden beheerd door de verbinding",
+    "linkTicker": "Ticker koppelen",
+    "linkTickerTitle": "Een beursticker koppelen",
+    "linkTickerHint": "De koppeling blijft het aantal leveren. De ticker voegt de marktprijs, het logo en de dagelijkse koersupdate toe, en latere synchronisaties behouden hem.",
+    "linkTickerLabel": "Ticker",
+    "linkTickerPlaceholder": "bijv. PETR4.SA",
+    "linkTickerNoResults": "Geen ticker gevonden",
+    "linkTickerLinked": "{{ticker}} gekoppeld",
+    "linkTickerAction": "Koppelen",
+    "linkTickerUnlink": "Waarde van de bank gebruiken",
+    "linkTickerUnlinked": "Terug naar de waarde van de bank",
     "maturesOn": "Rijpt {{date}}",
     "wallet": "Portemonnee",
     "newWallet": "Nieuwe portemonnee",
@@ -2664,6 +2747,13 @@
     "performanceRiskSharpe": "Sharpe",
     "performanceRiskSortino": "Sortino",
     "performanceRiskCalmar": "Calmar",
+    "performanceRiskHelpObservations": "Op hoeveel periodieke rendementen de cijfers in deze rij zijn gebaseerd. Meer rendementen maken de ratio's stabieler.",
+    "performanceRiskHelpAnnualizedReturn": "Het rendement als jaarpercentage. Toont — totdat er een jaar aan historie is.",
+    "performanceRiskHelpVolatility": "Hoeveel de waarde per jaar schommelt. Hoger betekent een wildere rit.",
+    "performanceRiskHelpMaxDrawdown": "De grootste daling van een piek naar een latere bodem in deze periode. -20% betekent dat de waarde ooit een vijfde onder de piek zakte.",
+    "performanceRiskHelpSharpe": "Rendement per eenheid volatiliteit. Hoger is beter, en boven 1 geldt meestal als goed. Toont — totdat er 60 rendementen zijn.",
+    "performanceRiskHelpSortino": "Zoals Sharpe, maar telt alleen de dalingsdagen. Toont — totdat er 60 rendementen zijn, of als er geen dalingsdagen waren.",
+    "performanceRiskHelpCalmar": "Geannualiseerd rendement gedeeld door de maximale daling: hoeveel rendement er tegenover de ergste daling stond. Hoger is beter. Toont — totdat er een jaar historie en 60 rendementen zijn, of als er geen daling was.",
     "performanceAddBenchmark": "Zoek om nog een benchmark toe te voegen.",
     "performanceBenchmarkLimit": "U kunt maximaal vijf benchmarks tegelijk vergelijken.",
     "performanceNoSelection": "Selecteer ten minste één wallet of activum om het rendement te berekenen.",
@@ -2673,6 +2763,7 @@
     "benchmarkNoResults": "Geen overeenkomende benchmarks gevonden.",
     "changeBenchmark": "Vergelijkingsindex wijzigen",
     "portfolioReturn": "Bruto portefeuillerendement",
+    "performanceValuationCoverage": "Waarderingen worden vanaf {{date}} waargenomen. Eerdere portfoliowaarden kunnen onvolledig zijn.",
     "benchmarkReturn": "Indexrendement",
     "excessReturn": "Overrendement",
     "performanceNoData": "Er is onvoldoende portefeuillehistorie voor deze periode.",
@@ -2809,7 +2900,9 @@
       "candidateUntil": "Volgende op {{date}} · tot {{last}}",
       "candidateOpen": "Volgende op {{date}} · geen einddatum",
       "linkedElsewhere": "gekoppeld aan een ander bezit",
-      "linkSelected": "Koppelen ({{n}})"
+      "linkSelected": "Koppelen ({{n}})",
+      "valuedByPayments": "Gewaardeerd op wat is betaald ({{paid}}). Nog {{owed}} te betalen op het contract: {{full}} voor het hele contract.",
+      "valuedAtValue": "Telt mee tegen de ingevoerde waarde. De {{owed}} die nog op het contract openstaat wordt niet afgetrokken: is die waarde de volledige prijs, dan ligt het nettovermogen {{owed}} te hoog."
     },
     "classification": {
       "class": "Beleggingscategorie",
@@ -2939,6 +3032,7 @@
         "soldFor": "Verkocht voor",
         "result": "Resultaat",
         "perYear": "Rendement per jaar",
+        "inPeriod": "Rendement in de periode",
         "sameMoney": "Hetzelfde geld in de {{index}}",
         "wouldBe": "zou nu {{amount}} zijn",
         "wouldHaveBeen": "zou {{amount}} zijn geweest",
@@ -3026,6 +3120,7 @@
     "change": "Verandering",
     "inflowOutflow": "Instroom versus uitstroom",
     "startingBalance": "Beginsaldo",
+    "startingBalanceHeld": "Zonder {{amount}} aan nog niet gefactureerde kaarttermijnen",
     "endingBalance": "Geprojecteerd saldo",
     "runwayNegativeOn": "Het saldo wordt negatief op {{date}}",
     "runwayAlreadyNegative": "Al negatief",
@@ -3197,7 +3292,8 @@
     "deleteMultipleConfirm": "Weet u zeker dat u de door {{count}} geselecteerde begunstigden wilt verwijderen? Hierdoor worden ze ook verwijderd uit eventuele bijbehorende transacties.",
     "deletedMultiple": "{{count}} begunstigden verwijderd",
     "typeUnset": "Niet gespecificeerd",
-    "website": "Website"
+    "website": "Website",
+    "hasSchedules": "Deze begunstigde heeft terugkerende facturen. Beëindig ze voordat je samenvoegt."
   },
   "fiscal": {
     "kind": {
@@ -4351,7 +4447,29 @@
         "create_asset": "Activa toevoegen",
         "update_asset": "Activa bijwerken",
         "archive_assets": "Activa archiveren",
-        "asset_purchase_backfill": "Aankoopgeschiedenis van activa aanvullen"
+        "asset_purchase_backfill": "Aankoopgeschiedenis van activa aanvullen",
+        "update_transaction": "Transactie bewerken",
+        "accept_category_suggestions": "Accept category suggestions",
+        "classify_assets": "Classify holdings",
+        "clear_loan_payment_splits": "Clear loan payment splits",
+        "close_month": "Close the month",
+        "create_loan_account": "Create loan account",
+        "enable_holding_trade_import": "Turn on trade import",
+        "import_transactions": "Import transactions",
+        "link_asset_recurring": "Link bills to an asset",
+        "link_asset_transactions": "Link payments to an asset",
+        "link_recurring_transaction": "Link transaction to a bill",
+        "move_to_next_bill": "Move to the next card bill",
+        "set_allocation_targets": "Set target allocation",
+        "set_holding_cost": "Set the cost of holdings",
+        "split_loan_payments": "Split loan payments",
+        "unlink_asset_recurring": "Unlink bill from an asset",
+        "unlink_asset_transactions": "Unlink payments from an asset",
+        "unlink_recurring_transaction": "Unlink transaction from a bill",
+        "update_category": "Update category",
+        "update_category_group": "Update category group",
+        "update_loan_account": "Update loan account",
+        "update_reconciliation_rule": "Update reconciliation rule"
       },
       "summary": {
         "categorize": "{{count}} transactie(s) → {{category}}",
@@ -4398,8 +4516,39 @@
         "instructions": "nieuwe instructies: {{instructions}}"
       },
       "stale": "verouderd",
-      "staleTargets": "{{count}} doelactivum(a) bestaan niet meer — vraag een nieuw voorstel aan",
-      "staleTargetsPartial": "{{updated}} activum(a) bijgewerkt, maar {{missing}} doelactivum(a) bestaan niet meer — vraag een nieuw voorstel aan"
+      "staleTargets": "{{count}} doelactivum(a) bestaan niet meer; vraag een nieuw voorstel aan",
+      "staleTargetsPartial": "{{updated}} activum(a) bijgewerkt, maar {{missing}} doelactivum(a) bestaan niet meer; vraag een nieuw voorstel aan",
+      "yes": "Ja",
+      "no": "Nee",
+      "favorite": "Favoriet",
+      "estimatedConversion": "De omrekening is een schatting op basis van de dichtstbijzijnde opgeslagen koers. Na het opslaan kan die afwijken.",
+      "otherTransferSide": "Wijzigt ook de andere kant van de overboeking: {{fields}}",
+      "transactionsMoved": "Opnieuw toegewezen transacties",
+      "documentsDeleted": "Verwijderde belasting-ID's",
+      "replay": {
+        "accept_category_suggestions": "Accept {{count}} waiting category suggestion(s)",
+        "classify_assets": "Set the class, indexer or rate of {{count}} holding(s)",
+        "clear_loan_payment_splits": "Remove the principal/interest split of {{count}} payment(s)",
+        "close_month": "Close {{month}} and set next month's budget ({{count}} change(s))",
+        "create_loan_account": "Loan “{{name}}”",
+        "enable_holding_trade_import": "Import the trades of the holdings of {{count}} connection(s)",
+        "import_transactions": "{{count}} transaction(s) from {{file}} into {{account}}",
+        "link_asset_recurring": "{{count}} recurring bill(s) → {{asset}}",
+        "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
+        "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
+        "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
+        "set_allocation_targets": "Targets for {{count}} asset class(es)",
+        "set_holding_cost": "Cost for {{count}} holding(s)",
+        "split_loan_payments": "{{count}} payment(s) of {{loan}} into principal and interest",
+        "unlink_asset_recurring": "“{{bill}}” stops paying into {{asset}}",
+        "unlink_asset_transactions": "{{count}} transaction(s) leave {{asset}}",
+        "unlink_recurring_transaction": "“{{transaction}}” is no longer tied to a bill",
+        "update_category": "{{name}} → {{changes}}",
+        "update_category_group": "{{name}} → {{changes}}",
+        "update_loan_account": "{{name}} → {{changes}}",
+        "update_reconciliation_rule": "{{name}} → {{changes}}"
+      },
+      "replayMore": "+{{count}} more"
     },
     "conversation": {
       "rename": "Hernoemen",
@@ -4960,6 +5109,23 @@
     }
   },
   "providerSettings": {
+    "workspaces": {
+      "pluggy": {
+        "title": "Pluggy-clients per werkruimte",
+        "description": "Een werkruimte met een eigen client koppelt banken aan dat Pluggy-account. Andere gebruiken de gegevens van de instantie.",
+        "own": "Eigen client",
+        "shared": "Gedeelde client",
+        "invalid": "Niet leesbaar",
+        "connections": "Pluggy-koppelingen: {{count}}",
+        "set": "Client instellen",
+        "replace": "Vervangen",
+        "remove": "Verwijderen",
+        "removeTitle": "Pluggy-client van {{workspace}} verwijderen?",
+        "removeDescription": "Deze werkruimte gebruikt voor nieuwe bewerkingen weer de gedeelde gegevens.",
+        "dialogDescription": "Deze gegevens gelden alleen voor deze werkruimte. Stel ze in voordat iemand hier een bank koppelt.",
+        "clientChanged": "Deze werkruimte heeft koppelingen onder een andere Pluggy-client. Verwijder die koppelingen eerst."
+      }
+    },
     "catalog": {
       "setupGuide": "Installatiehandleiding",
       "connectionsTitle": "Bankverbindingen",
@@ -5019,7 +5185,12 @@
       "enable_banking_app_id": "App-ID",
       "enable_banking_private_key": "Privésleutel (PEM)",
       "simplefin_enabled": "SimpleFIN inschakelen"
-    }
+    },
+    "instanceAccountChanged": "Werkruimten die deze gegevens gebruiken hebben koppelingen onder dit account. Geef die werkruimten eerst eigen gegevens, of verwijder hun koppelingen.",
+    "workspaceListError": "De werkruimten konden niet worden geladen.",
+    "workspacesTab": "Werkruimten",
+    "workspaceCreatedBy": "Aangemaakt door {{email}}",
+    "workspaceSearch": "Werkruimten zoeken"
   },
   "categoryLines": {
     "title": "Verdelen over categorieën",
@@ -5226,7 +5397,8 @@
       "connections": "Koppelingen",
       "codeNote": "Installeren toont wat de plugin mag bereiken en wijzigen voordat er iets draait.",
       "workspaces": "Workspaces",
-      "anyWorkspace": "Persoonlijk en zakelijk"
+      "anyWorkspace": "Persoonlijk en zakelijk",
+      "newerNeedsSecuro": "Versie {{version}} vereist Securo {{securo}} of nieuwer."
     },
     "installedFailed": "De geïnstalleerde plugins konden niet worden geladen.",
     "planRecordOnly": {
@@ -5328,7 +5500,7 @@
       "added": "{{name}} gekoppeld",
       "removeTitle": "{{name}} verwijderen?",
       "removeHint": "De opgeslagen sleutels en de toegang tot deze werkruimte worden gewist. Wat al is binnengehaald, blijft.",
-      "removeBankHint": "Deze synchroniseert als een gekoppelde bank: verwijderen koppelt die bank los en verwijdert de gesynchroniseerde rekeningen, met hun transacties.",
+      "removeBankHint": "{{name}} wordt niet meer gesynchroniseerd. De rekeningen en transacties blijven in de app als handmatige rekeningen, en de activa worden gearchiveerd. Opnieuw verbinden voegt nieuwe rekeningen toe.",
       "removed": "{{name}} verwijderd",
       "copyFailed": "Kopiëren lukte niet. Selecteer het adres en kopieer het zelf.",
       "editTitle": "{{name}} opnieuw koppelen",
@@ -5462,7 +5634,8 @@
     "distribution": {
       "title": "Uitgavenverdeling",
       "hint": "Waar het geld van de maand naartoe ging, per categorie.",
-      "total": "Totaal uitgegeven"
+      "total": "Totaal uitgegeven",
+      "other": "Overig"
     },
     "monthResult": {
       "title": "Maandresultaat",
@@ -5564,8 +5737,7 @@
       "ok": "No shortfall expected in the next {{days}} days.",
       "risk": "Your balance may run out around {{date}}.",
       "lowest": "Lowest balance",
-      "ending": "Balance at the end",
-      "runway": "Your money lasts about {{days}} days at this pace."
+      "ending": "Balance at the end"
     },
     "freeToSpend": {
       "title": "Vrij te besteden",
@@ -6510,7 +6682,6 @@
     "platform": "Platform",
     "meta": "Aankopen: {{count}} · Maanden: {{months}} · Gemiddeld bonbedrag: {{ticket}} · Laatste: {{date}}",
     "soFar": "{{amount}} tot nu toe",
-    "alsoAs": "Verschijnt ook als: {{names}}",
     "filterAll": "Alle",
     "filterConfirmed": "Bevestigd",
     "filterEmerging": "Ontstaand",
@@ -6525,7 +6696,13 @@
     "trendFlat": "Stabiel",
     "sparkLabel": "Uitgaven per maand, laatste 12 maanden",
     "growingTitle": "Gewoontes die het meest groeiden",
-    "growingNote": "Laatste 3 volledige maanden tegenover de 3 ervoor."
+    "growingNote": "Laatste 3 volledige maanden tegenover de 3 ervoor.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Eerst even rondkijken?",
@@ -6624,6 +6801,15 @@
     "balanceUnknown": "Saldo onbekend",
     "contracts": "Contracten in afbetaling",
     "contractsHint": "Woning in aanbouw, consortiumaandelen en toegezegd kapitaal in fondsen: schuld, ook zonder rente",
-    "nextPayment": "Volgende: {{amount}} op {{date}}"
+    "nextPayment": "Volgende: {{amount}} op {{date}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

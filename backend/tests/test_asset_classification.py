@@ -129,10 +129,44 @@ def test_an_indexer_alone_sets_the_fixed_income_class():
     assert (found.asset_class, found.source, found.indexer_pct) == ("rf_pos", "manual", Decimal("105"))
 
 
-def test_treasury_is_liquid_even_with_a_maturity():
-    found = classify(_asset("Tesouro IPCA+ 2029", maturity_date=date(2029, 5, 15)), TODAY)
-    assert found.liquidity == "liquid"
+def test_a_fixed_income_with_a_date_is_held_to_it_however_near_it_is():
     cdb = classify(_asset("CDB X", indexer="cdi", maturity_date=date(2029, 5, 15)), TODAY)
     assert cdb.liquidity == "until_maturity"
+    # The Mercado Pago CDB at 120% of the CDI, a month from its date (ADR 0152).
+    short = classify(_asset("CDB X", indexer="cdi", maturity_date=date(2027, 1, 18)), TODAY)
+    assert short.liquidity == "until_maturity"
+    # No date, or a date already past: nothing to hold it to.
+    assert classify(_asset("CDB X", indexer="cdi"), TODAY).liquidity == "liquid"
+
+
+def test_a_debenture_is_held_to_its_date_however_near_it_is():
+    near = classify(_asset("DEBENTURES - BANCO X", indexer="cdi", maturity_date=date(2027, 3, 1)), TODAY)
+    assert near.liquidity == "until_maturity"
     matured = classify(_asset("CDB X", indexer="cdi", maturity_date=date(2026, 1, 1)), TODAY)
     assert matured.liquidity == "liquid"
+
+
+def test_a_fixed_rate_treasury_is_held_to_its_date_however_near_it_is():
+    near = classify(_asset("Tesouro Prefixado 2027 (LTN)", maturity_date=date(2027, 1, 1)), TODAY)
+    assert near.asset_class == "rf_pre"
+    assert near.liquidity == "until_maturity"
+
+
+def test_a_treasury_a_year_or_more_from_its_date_is_held_to_it():
+    # Exactly a year ahead counts: 365 days from 2026-12-13.
+    year = classify(_asset("Tesouro IPCA+ 2027", maturity_date=date(2027, 12, 13)), TODAY)
+    assert year.liquidity == "until_maturity"
+    far = classify(_asset("Tesouro IPCA+ 2029", maturity_date=date(2029, 5, 15)), TODAY)
+    assert far.liquidity == "until_maturity"
+    selic = classify(_asset("Tesouro Selic 2031", maturity_date=date(2031, 3, 1)), TODAY)
+    assert selic.liquidity == "until_maturity"
+
+
+def test_a_treasury_with_a_date_is_held_to_it_even_under_a_year():
+    day_before = classify(_asset("Tesouro IPCA+ 2027", maturity_date=date(2027, 12, 12)), TODAY)
+    assert day_before.liquidity == "until_maturity"
+    selic = classify(_asset("Tesouro Selic 2027", maturity_date=date(2027, 3, 1)), TODAY)
+    assert selic.asset_class == "rf_pos"
+    assert selic.liquidity == "until_maturity"
+    # No date: nothing to hold it to.
+    assert classify(_asset("Tesouro IPCA+ sem data"), TODAY).liquidity == "liquid"

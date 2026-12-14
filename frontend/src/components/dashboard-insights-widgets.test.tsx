@@ -13,7 +13,7 @@ import type { CardRecurringItem, DashboardSummary, InstallmentPurchase } from '@
 
 const api = vi.hoisted(() => ({
   dashboard: { summary: vi.fn(), spendingByCategory: vi.fn(), monthlyTrend: vi.fn() },
-  recurring: { cardDetected: vi.fn(), installments: vi.fn(), cashflow: vi.fn() },
+  recurring: { cardDetected: vi.fn(), installments: vi.fn(), cashflow: vi.fn(), cashPlan: vi.fn() },
   groups: { list: vi.fn(), balances: vi.fn() },
   reports: { netWorth: vi.fn() },
 }))
@@ -87,16 +87,27 @@ describe('CommitmentsWidget', () => {
 })
 
 describe('CashflowForecastWidget', () => {
-  it('warns when the balance is projected to run out', async () => {
-    api.recurring.cashflow.mockResolvedValue({
-      summary: {
-        horizon_days: 90, start_date: '2026-03-01', end_date: '2026-05-30',
-        lowest_projected_balance: '-100', lowest_balance_date: '2026-04-10', projected_ending_balance: '50',
-        has_shortfall_risk: true, first_shortfall_date: '2026-04-05', runway_days: 30,
-      },
-    })
+  const plan = {
+    today: '2026-03-01',
+    lowest_balance: '-100', lowest_date: '2026-04-10',
+    months: [
+      { month: '2026-03-01', balance: '500' },
+      { month: '2026-08-01', balance: '50' },
+    ],
+  }
+
+  it('reads the Cash screen projection and warns when the money runs out', async () => {
+    api.recurring.cashPlan.mockResolvedValue({ ...plan, first_negative_date: '2026-04-05' })
     renderWithProviders(<CashflowForecastWidget scope={scope} />)
     expect(await screen.findByText(/may run out around/)).toBeInTheDocument()
-    expect(screen.getByText(/about 30 days/)).toBeInTheDocument()
+    expect(api.recurring.cashPlan).toHaveBeenCalled()
+    expect(api.recurring.cashflow).not.toHaveBeenCalled()
+    expect(screen.getByText(/\$50\.00/)).toBeInTheDocument()
+  })
+
+  it('says nothing is expected to run short when the plan never goes negative', async () => {
+    api.recurring.cashPlan.mockResolvedValue({ ...plan, first_negative_date: null, lowest_balance: '40' })
+    renderWithProviders(<CashflowForecastWidget scope={scope} />)
+    expect(await screen.findByText(/No shortfall expected in the next 183 days/)).toBeInTheDocument()
   })
 })

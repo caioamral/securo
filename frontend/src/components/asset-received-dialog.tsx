@@ -1,5 +1,5 @@
 // Marks the credits a consortium group paid back when a quota was drawn
-// (ADR 0146): money no ticker names, counted as a payout in the asset's return.
+// (ADR 0162): money no ticker names, counted as a payout in the asset's return.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'

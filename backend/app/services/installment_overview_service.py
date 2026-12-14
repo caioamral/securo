@@ -97,7 +97,12 @@ def _purchase_key(tx: Transaction) -> str:
 
 def _first_charge(tx: Transaction) -> date:
     """When installment 1 of this purchase was charged, going by this row's own number."""
-    return add_months(tx.date, -((_installment(tx) or (1, 1))[0] - 1))
+    try:
+        return add_months(tx.date, -((_installment(tx) or (1, 1))[0] - 1))
+    except (ValueError, OverflowError):
+        # A number no real series reaches would date the purchase before
+        # year 1: the row's own date stands in for the first charge.
+        return tx.date
 
 
 def _group_purchases(rows: list[Transaction]) -> list[list[Transaction]]:
@@ -438,6 +443,7 @@ async def installment_overview(
         # else a month after the previous one, at the latest amount.
         remaining = Decimal("0")
         uncharged = Decimal("0")
+        due_next = Decimal("0")
         converted_all = True
         ends_on = _due(latest)
         for number in range(paid + 1, total + 1):
@@ -454,6 +460,8 @@ async def installment_overview(
                 uncharged += value
             if _month(due) in window:
                 committed[_month(due)] += value
+            if _month(due) == first_month:
+                due_next += value
 
         monthly = await amount_in_currency(session, latest, currency)
         purchases.append(
@@ -469,6 +477,7 @@ async def installment_overview(
                 ends_on=ends_on,
                 remaining_amount=remaining.quantize(Decimal("0.01")) if converted_all else None,
                 uncharged_amount=uncharged.quantize(Decimal("0.01")) if converted_all else None,
+                due_next_month=due_next.quantize(Decimal("0.01")),
                 monthly_amount=monthly.quantize(Decimal("0.01")) if monthly is not None else None,
             )
         )

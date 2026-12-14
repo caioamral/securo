@@ -31,11 +31,13 @@ from mcp_server.tools._helpers import resolve_workspace_id
     description=(
         "The Assets > Analysis tab: what the holdings are worth today by asset class (rf_pos, rf_pre, "
         "rf_inflation, stocks_br, reits_br, stocks_intl, funds, pension, crypto, other) and by liquidity "
-        "(liquid, until_maturity, illiquid), with each share in percent. `portfolio` is the financial "
+        "(liquid, until_maturity, illiquid; any fixed income with a maturity date still ahead is "
+        "`until_maturity`, ADR 0152), with each share in percent. `portfolio` is the financial "
         "holdings only; `wealth` adds property, vehicles, things being paid off (in_payment) and the money in "
         "the accounts (`cash`). `exposure` is `wealth` with the assets being paid off valued in full: what was "
         "paid plus what their contracts still owe (`contracts_owed`, the balance the Debts page lists); it "
         "shows the size of what is owned, not net worth, since the balance owed is not taken off (ADR 0141). "
+        "A bank reserve (cofrinho) is one of the holdings, liquid rf_pos (ADR 0151). "
         "Values are in `currency`; `unpriced` lists holdings left out for want of an "
         "exchange rate and `unclassified_count` the holdings read as `other` (classify them with "
         "propose_classify_assets). `plan` is the person's target allocation (ADR 0135), when set: each "
@@ -163,7 +165,7 @@ async def get_investment_commitments(
         "next to the asset's `value`, with its own `return_annual`; null when the index could not be read or "
         "the asset is not in BRL. A property's return is the property's, its loan not counted. Vehicles and "
         "pension plans are not here. `distributions` counts the payouts the person marked as money back "
-        "from the asset (a consortium group paying out when a quota is drawn, ADR 0146; see "
+        "from the asset (a consortium group paying out when a quota is drawn, ADR 0162; see "
         "get_asset_received) and `group_quotas` is how many quotas the group has in all, when given. "
         "Facts, not advice."
     ),

@@ -266,50 +266,59 @@ export function CommitmentsWidget({ scope }: { scope: DashboardScope }) {
   )
 }
 
-/** How long the money lasts, and the lowest point the projection reaches. */
+/**
+ * The lowest point the money reaches and where it ends, read from the same
+ * projection as the Cash screen (`build_cash_plan`), so the two never disagree
+ * (ADR 0147). The older forecast subtracted typical spending but added no
+ * typical income, so it showed a shortfall the Cash screen did not.
+ */
 export function CashflowForecastWidget({ scope }: { scope: DashboardScope }) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const money = useMoney(scope)
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['forecast', 'cashflow', 90],
-    queryFn: () => recurring.cashflow(90),
+    queryKey: ['cash-plan', 'dashboard', 6],
+    queryFn: () => recurring.cashPlan(6),
   })
-  const s = data?.summary
+  const lastMonth = data?.months[data.months.length - 1]
   const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(locale, { day: '2-digit', month: 'short' })
+  // Days from today to the end of the last month the plan covers.
+  const horizonDays = lastMonth && data
+    ? Math.round(
+        (new Date(Number(lastMonth.month.slice(0, 4)), Number(lastMonth.month.slice(5, 7)), 0).getTime()
+          - new Date(`${data.today}T00:00:00`).getTime()) / 86_400_000,
+      )
+    : 0
 
   return (
     <WidgetCard title={t('widgets.cashflow.title')}>
       {isLoading ? (
         <Skeleton className="h-24 w-full" />
-      ) : isError || !s ? (
+      ) : isError || !data || !lastMonth ? (
         <Failed onRetry={() => void refetch()} />
       ) : (
         <div className="space-y-3 text-sm">
           <p
             className={`rounded-lg px-3 py-2 font-medium ${
-              s.has_shortfall_risk ? 'bg-rose-500/10 text-rose-700' : 'bg-emerald-500/10 text-emerald-700'
+              data.first_negative_date ? 'bg-rose-500/10 text-rose-700' : 'bg-emerald-500/10 text-emerald-700'
             }`}
           >
-            {s.has_shortfall_risk && s.first_shortfall_date
-              ? t('widgets.cashflow.risk', { date: day(s.first_shortfall_date) })
-              : t('widgets.cashflow.ok', { days: s.horizon_days })}
+            {data.first_negative_date
+              ? t('widgets.cashflow.risk', { date: day(data.first_negative_date) })
+              : t('widgets.cashflow.ok', { days: horizonDays })}
           </p>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <p className="text-xs text-muted-foreground">{t('widgets.cashflow.lowest')}</p>
-              <p className="font-bold tabular-nums">{money(Number(s.lowest_projected_balance))}</p>
-              <p className="text-xs text-muted-foreground">{day(s.lowest_balance_date)}</p>
+              <p className="font-bold tabular-nums">{money(Number(data.lowest_balance))}</p>
+              <p className="text-xs text-muted-foreground">{day(data.lowest_date)}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">{t('widgets.cashflow.ending')}</p>
-              <p className="font-bold tabular-nums">{money(Number(s.projected_ending_balance))}</p>
-              <p className="text-xs text-muted-foreground">{day(s.end_date)}</p>
+              <p className="font-bold tabular-nums">{money(Number(lastMonth.balance))}</p>
+              <p className="text-xs capitalize text-muted-foreground">{monthLabel(lastMonth.month.slice(0, 7), locale)}</p>
             </div>
           </div>
-          {s.runway_days != null && (
-            <p className="text-muted-foreground">{t('widgets.cashflow.runway', { days: s.runway_days })}</p>
-          )}
         </div>
       )}
     </WidgetCard>

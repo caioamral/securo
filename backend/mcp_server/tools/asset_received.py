@@ -1,4 +1,4 @@
-"""Money an asset paid back that no ticker names (ADR 0146).
+"""Money an asset paid back that no ticker names (ADR 0162).
 
 A consortium group pays its members when one of its quotas is drawn: a credit
 on the account the bank describes in its own words. The person marks it as

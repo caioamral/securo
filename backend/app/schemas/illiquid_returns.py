@@ -48,7 +48,7 @@ class IlliquidReturn(BaseModel):
     committed_amount: Optional[Decimal] = None
     payouts: int = 0
     #: Of the payouts, the distributions the person marked (a consortium
-    #: group paying out when a quota is drawn, ADR 0146).
+    #: group paying out when a quota is drawn, ADR 0162).
     distributions: int = 0
     #: How many quotas the group has in all, when given: "3 of 24 drawn".
     group_quotas: Optional[int] = None
@@ -65,7 +65,7 @@ class IlliquidReturnsRead(BaseModel):
 
 
 class AssetReceivedLink(BaseModel):
-    """Credits to mark as money back from an asset (ADR 0146)."""
+    """Credits to mark as money back from an asset (ADR 0162)."""
 
     transaction_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
 

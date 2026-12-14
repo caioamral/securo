@@ -126,6 +126,11 @@ class Workspace(Base):
     # A visitor's throwaway workspace in the public demo (ADR 0101): it shows
     # no import module and is deleted with its account.
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Per built-in rule pack id, the version and checksum of the pack last
+    # brought into this workspace, by installing it or by a refresh (ADR
+    # 0079). Rules the pack added after that version are created once; a
+    # rule the person deletes later is not brought back.
+    rule_packs_applied: Mapped[Optional[dict]] = mapped_column(JSON(none_as_null=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )

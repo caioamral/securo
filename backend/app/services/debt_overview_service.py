@@ -39,7 +39,7 @@ from app.models.mortgage_payment_allocation import MortgagePaymentAllocation
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
-from app.schemas.debt_overview import DebtItem, DebtOverviewResponse, DebtSummary
+from app.schemas.debt_overview import DebtCostPart, DebtItem, DebtOverviewResponse, DebtSummary
 from app.services import account_service, asset_contribution_service, loan_schedule
 from app.services._query_filters import signed_amount_expr, without_payload
 from app.services.fx_rate_service import convert_or_none
@@ -487,6 +487,29 @@ async def build_debt_overview(
     )
     contract_payments = sum((i.due_next_30_days or ZERO for i in contracts), ZERO)
     monthly_cost = (loan_payments + contract_payments + next_month_installments).quantize(CENT)
+    cost_parts: list[DebtCostPart] = []
+    for item in with_interest + without_interest:
+        if item.kind == "loan" and item.monthly_payment:
+            cost_parts.append(
+                DebtCostPart(group="loans", name=item.name, account_id=item.account_id, amount=item.monthly_payment)
+            )
+    for item in contracts:
+        if item.due_next_30_days:
+            cost_parts.append(
+                DebtCostPart(group="contracts", name=item.name, account_id=item.account_id, amount=item.due_next_30_days)
+            )
+    for purchase in overview.purchases:
+        if purchase.due_next_month:
+            cost_parts.append(
+                DebtCostPart(
+                    group="installments",
+                    name=purchase.display_name or purchase.description,
+                    account_id=purchase.account_id,
+                    amount=purchase.due_next_month.quantize(CENT),
+                )
+            )
+    order = {"loans": 0, "contracts": 1, "installments": 2}
+    cost_parts.sort(key=lambda p: (order[p.group], -p.amount, p.name))
 
     income = await build_income_consumption(session, workspace_id, reference_date=today)
     current_month = today.replace(day=1)
@@ -525,6 +548,7 @@ async def build_debt_overview(
             debt_free_on=max(ends) if ends else None,
             debt_free_on_partial=any(i.payoff_date is None for i in everything),
         ),
+        monthly_cost_parts=cost_parts,
         with_interest=with_interest,
         without_interest=without_interest,
         contracts=contracts,

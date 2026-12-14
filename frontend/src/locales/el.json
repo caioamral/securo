@@ -1,4 +1,38 @@
 {
+  "accessTokens": {
+    "title": "Διακριτικά πρόσβασης",
+    "description": "Τα προσωπικά διακριτικά πρόσβασης επιτρέπουν σε σενάρια και άλλες εφαρμογές να καλούν το API εκ μέρους σας. Ένα διακριτικό λειτουργεί μόνο με τα δεδομένα του χώρου εργασίας όπου δημιουργήθηκε, με τον τρέχοντα ρόλο σας σε αυτόν.",
+    "name": "Όνομα",
+    "namePlaceholder": "π.χ. Συγχρονισμός οικιακού διακομιστή",
+    "expiry": "Λήξη",
+    "expiryDays": "Σε {{days}} ημέρες",
+    "expiryNever": "Ποτέ",
+    "scopes": "Δικαιώματα",
+    "scopeRead": "Ανάγνωση",
+    "scopeWrite": "Εγγραφή",
+    "viewerNote": "Ο ρόλος σας σε αυτόν τον χώρο εργασίας είναι μόνο για ανάγνωση, οπότε το διακριτικό μπορεί μόνο να διαβάζει.",
+    "workspaceNote": "Το διακριτικό θα λειτουργεί μόνο στο {{workspace}}.",
+    "create": "Δημιουργία διακριτικού",
+    "createError": "Δεν ήταν δυνατή η δημιουργία του διακριτικού.",
+    "copyNow": "Αντιγράψτε τώρα αυτό το διακριτικό. Δεν θα εμφανιστεί ξανά.",
+    "newToken": "Νέο διακριτικό",
+    "copy": "Αντιγραφή διακριτικού",
+    "copyError": "Δεν ήταν δυνατή η αντιγραφή στο πρόχειρο.",
+    "usage": "Στείλτε το στην κεφαλίδα Authorization: Bearer <token>.",
+    "done": "Τέλος",
+    "loadError": "Δεν ήταν δυνατή η φόρτωση των διακριτικών σας.",
+    "empty": "Δεν υπάρχουν ακόμη διακριτικά πρόσβασης.",
+    "readOnlyBadge": "Μόνο ανάγνωση",
+    "revokedBadge": "Ανακλήθηκε",
+    "expiredBadge": "Έληξε",
+    "createdBy": "Δημιουργήθηκε από: {{member}}",
+    "lastUsed": "Τελευταία χρήση",
+    "neverUsed": "Ποτέ",
+    "expires": "Λήγει",
+    "revoke": "Ανάκληση",
+    "revoked": "Το διακριτικό ανακλήθηκε.",
+    "revokeError": "Δεν ήταν δυνατή η ανάκληση του διακριτικού."
+  },
   "workspace": {
     "settingsTitle": "Ρυθμίσεις χώρου εργασίας",
     "settingsDescription": "Διαχειριστείτε τα στοιχεία του χώρου εργασίας και ποιος έχει πρόσβαση.",
@@ -939,7 +973,8 @@
     "ratesRefreshed": "Οι ισοτιμίες FX ενημερώθηκαν",
     "ratesError": "Αποτυχία ενημέρωσης ισοτιμιών FX",
     "cashBalance": "Μετρητά",
-    "investmentAccounts": "Επενδυτικοί λογαριασμοί"
+    "investmentAccounts": "Επενδυτικοί λογαριασμοί",
+    "contractsFullView": "Με ολόκληρη τη σύμβαση: περιουσιακά στοιχεία {{assets}}, συμβάσεις προς πληρωμή {{owed}}. Ίδια καθαρή θέση."
   },
   "accounts": {
     "title": "Λογαριασμοί",
@@ -1038,6 +1073,11 @@
     "dueIn": "Λήγει σε {{count}} ημέρες",
     "dueToday": "Λήγει σήμερα",
     "overdue": "Εκπρόθεσμο",
+    "billPaid": "Πληρώθηκε",
+    "billPaidOn": "Πληρώθηκαν {{amount}} στις {{date}}",
+    "billProcessing": "Η πληρωμή είναι σε επεξεργασία",
+    "billPartlyPaid": "Πληρώθηκαν {{paid}}, απομένουν {{remaining}}",
+    "billRemaining": "Απομένουν {{amount}}",
     "cycleMissing": "Ρύθμιση κύκλου",
     "cycleMissingHint": "Συμπληρώστε τις ημέρες κλεισίματος και λήξης για να ενεργοποιήσετε το φιλτράρισμα κύκλου, τις ειδοποιήσεις ημερομηνίας λήξης και την προβολή λογαριασμού.",
     "ccSettingsHint": "Αυτά τα πεδία είναι προαιρετικά, αλλά η συμπλήρωσή τους ξεκλειδώνει το φιλτράρισμα κύκλου, τις ειδοποιήσεις ημερομηνίας λήξης και την ομαδοποίηση αγορών στον σωστό λογαριασμό.",
@@ -1053,7 +1093,7 @@
     "syncDone": "Ο συγχρονισμός ολοκληρώθηκε",
     "syncRateLimited": "Συμπληρώθηκε το ημερήσιο όριο της τράπεζας, δεν ανακτήθηκαν νέα δεδομένα. Δοκιμάστε ξανά αργότερα.",
     "syncPartial": "Ορισμένοι λογαριασμοί ενημερώθηκαν, αλλά για τους υπόλοιπους συμπληρώθηκε το ημερήσιο όριο της τράπεζας. Θα γίνει νέα προσπάθεια αργότερα.",
-    "syncTimedOut": "Έληξε το χρονικό όριο αναμονής για απάντηση συγχρονισμού. Ενδέχεται να ολοκληρωθεί στο παρασκήνιο — ανανεώστε τη σελίδα σε λίγο για να ελέγξετε.",
+    "syncTimedOut": "Έληξε το χρονικό όριο αναμονής για απάντηση συγχρονισμού. Ενδέχεται να ολοκληρωθεί στο παρασκήνιο; ανανεώστε τη σελίδα σε λίγο για να ελέγξετε.",
     "syncError": "Ο συγχρονισμός απέτυχε",
     "syncFailure": {
       "failedAt": "Ο τελευταίος συγχρονισμός απέτυχε στις {{when}}.",
@@ -1178,7 +1218,17 @@
     "disconnectAlsoDelete": "Διαγραφή και των λογαριασμών και των συναλλαγών",
     "disconnectedKept": "Η τράπεζα αποσυνδέθηκε. Οι λογαριασμοί και το ιστορικό διατηρήθηκαν.",
     "removeConnection": "Κατάργηση σύνδεσης",
-    "connectionDisconnected": "Αποσυνδεδεμένη. Συνδέστε ξανά για συγχρονισμό"
+    "connectionDisconnected": "Αποσυνδεδεμένη. Συνδέστε ξανά για συγχρονισμό",
+    "connectionReconnected": "Αυτή η σύνδεση επανασυνδέθηκε κατά τον συγχρονισμό. Δοκιμάστε να συγχρονίσετε ξανά.",
+    "jointAccount": "Κοινός λογαριασμός",
+    "jointSecondaryFeed": "Κοινός · δευτερεύουσα ροή",
+    "pendingLinkCandidateTitle": "Πιθανή αντιστοίχιση κοινού λογαριασμού",
+    "pendingLinkCandidateDesc": "Αυτή η σύνδεση εντόπισε λογαριασμό που ταιριάζει με «{{account}}» (ήδη συγχρονισμένος μέσω {{connection}}). Σύνδεση ως κοινός λογαριασμός ή διατήρηση χωριστά;",
+    "pendingLinkCandidateDescNoConnection": "Αυτή η σύνδεση εντόπισε λογαριασμό που ταιριάζει με «{{account}}». Σύνδεση ως κοινός λογαριασμός ή διατήρηση χωριστά;",
+    "confirmJointAccount": "Σύνδεση ως κοινός",
+    "keepSeparateAccount": "Διατήρηση χωριστά",
+    "jointAccountConfirmed": "Οι λογαριασμοί συνδέθηκαν ως κοινός λογαριασμός",
+    "jointAccountKeptSeparate": "Διατηρήθηκαν ως χωριστοί λογαριασμοί"
   },
   "loans": {
     "title": "Σύμβαση δανείου",
@@ -1831,6 +1881,25 @@
     "weekendAdjustmentNone": "Χωρίς προσαρμογή",
     "weekendAdjustmentPreviousFriday": "Παρασκευή πριν το σαββατοκύριακο",
     "weekendAdjustmentNextMonday": "Δευτέρα μετά το σαββατοκύριακο",
+    "dayRule": "Κανόνας λήξης",
+    "dayRuleCalendar": "Ημέρα του μήνα",
+    "dayRuleBusiness": "Εργάσιμη ημέρα του μήνα",
+    "businessDay": "Εργάσιμη ημέρα (π.χ. 5 για την 5η)",
+    "countSaturdays": "Τα Σάββατα μετρούν ως εργάσιμες",
+    "countSaturdaysHelp": "Όπως κάνει η βραζιλιάνικη εργατική νομοθεσία για τους μισθούς. Αν η ημέρα πέσει Σάββατο, χρησιμοποιήστε την προσαρμογή Σαββατοκύριακου για πληρωμή την προηγούμενη Παρασκευή.",
+    "holidayCalendar": "Αργίες",
+    "holidayCalendarNone": "Να μη λαμβάνονται υπόψη αργίες",
+    "holidayCalendarBRHelp": "Στη Βραζιλία μετρούν και οι ημέρες που η FEBRABAN κλείνει τον συμψηφισμό (Καρναβάλι, Corpus Christi), ακόμη κι όπου δεν είναι επίσημες αργίες.",
+    "holidayCalendarsLoadError": "Δεν ήταν δυνατή η φόρτωση των ημερολογίων αργιών.",
+    "holidayRegion": "Πολιτεία ή περιφέρεια",
+    "holidayRegionNational": "Μόνο εθνικές αργίες",
+    "matching": "Αντιστοίχιση με τραπεζικές συναλλαγές",
+    "matchingHelp": "Πώς μια πραγματική συναλλαγή αναγνωρίζεται ως αυτή η επαναλαμβανόμενη, ώστε να μη μετρηθεί δύο φορές.",
+    "graceDays": "Ημέρες επιτρεπτής καθυστέρησης",
+    "amountTolerance": "Ανοχή ποσού (%)",
+    "matchKeywords": "Λέξεις στο αντίγραφο κίνησης",
+    "matchKeywordsPlaceholder": "π.χ. Transferência Recebida, όνομα ιδιοκτήτη",
+    "matchKeywordsHelp": "Διαχωρίστε με κόμματα. Μια συναλλαγή της οποίας η περιγραφή περιέχει μία από αυτές μετρά ως αυτή η επαναλαμβανόμενη, ακόμη και με άλλο όνομα.",
     "startDate": "Ημερομηνία έναρξης",
     "endDate": "Ημερομηνία λήξης (προαιρετικό)",
     "category": "Κατηγορία",
@@ -1862,6 +1931,8 @@
     "confirmDeleteDescription": "Ο ορισμός της επαναλαμβανόμενης συναλλαγής \"{{description}}\" θα διαγραφεί οριστικά. Οι υπάρχουσες συναλλαγές θα παραμείνουν αλλά θα χάσουν τη σύνδεσή τους. Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.",
     "priceHistory": "Ιστορικό τιμών",
     "viewPriceHistory": "Προβολή ιστορικού τιμών",
+    "duplicateAction": "Δημιουργία αντιγράφου",
+    "closedAccountOption": "{{name}} (κλειστός)",
     "priceChangesTitle": "Πρόσφατες αλλαγές τιμών (τελευταίες 30 ημέρες)",
     "priceChangesEmpty": "Δεν εντοπίστηκαν σταθερές αλλαγές τιμών",
     "priceChangeBadge": "Η τιμή άλλαξε",
@@ -2470,6 +2541,8 @@
     "colAvgPrice": "Μέση τιμή",
     "colCurrentPrice": "Τρέχουσα",
     "colReturn": "Απόδοση",
+    "colTotalReturn": "Συνολική απόδοση",
+    "unrealized": "Μη πραγματοποιημένο",
     "colBalance": "Σύνολο",
     "colPortfolioPct": "% χαρτοφ.",
     "colDates": "Περίοδος",
@@ -2595,6 +2668,16 @@
     "synced": "Συγχρονίστηκε",
     "syncedFrom": "Συγχρονίστηκε από {{source}}",
     "syncedReadOnly": "Τα συγχρονισμένα περιουσιακά στοιχεία διαχειρίζονται από τη σύνδεση",
+    "linkTicker": "Σύνδεση ticker",
+    "linkTickerTitle": "Σύνδεση ticker αγοράς",
+    "linkTickerHint": "Η σύνδεση συνεχίζει να παρέχει την ποσότητα. Το ticker προσθέτει την τιμή αγοράς, το λογότυπο και την ημερήσια ενημέρωση τιμής, και οι επόμενοι συγχρονισμοί το διατηρούν.",
+    "linkTickerLabel": "Ticker",
+    "linkTickerPlaceholder": "π.χ. PETR4.SA",
+    "linkTickerNoResults": "Δεν βρέθηκε ticker",
+    "linkTickerLinked": "Το {{ticker}} συνδέθηκε",
+    "linkTickerAction": "Σύνδεση",
+    "linkTickerUnlink": "Χρήση της αξίας της τράπεζας",
+    "linkTickerUnlinked": "Επιστροφή στην αξία της τράπεζας",
     "maturesOn": "Λήγει στις {{date}}",
     "wallet": "Πορτοφόλι",
     "newWallet": "Νέο πορτοφόλι",
@@ -2662,6 +2745,13 @@
     "performanceRiskSharpe": "Sharpe",
     "performanceRiskSortino": "Sortino",
     "performanceRiskCalmar": "Calmar",
+    "performanceRiskHelpObservations": "Σε πόσες περιοδικές αποδόσεις βασίζονται οι αριθμοί αυτής της γραμμής. Περισσότερες αποδόσεις κάνουν τους δείκτες πιο σταθερούς.",
+    "performanceRiskHelpAnnualizedReturn": "Η απόδοση ως ετήσιο ποσοστό. Εμφανίζει — μέχρι να υπάρξει ένα έτος ιστορικού.",
+    "performanceRiskHelpVolatility": "Πόσο κυμαίνεται η αξία ανά έτος. Όσο υψηλότερη, τόσο πιο ταραχώδης η πορεία.",
+    "performanceRiskHelpMaxDrawdown": "Η μεγαλύτερη πτώση από μια κορυφή σε μεταγενέστερο χαμηλό σε αυτή την περίοδο. Το -20% σημαίνει ότι κάποτε έπεσε κατά ένα πέμπτο κάτω από την κορυφή.",
+    "performanceRiskHelpSharpe": "Απόδοση ανά μονάδα μεταβλητότητας. Όσο υψηλότερος, τόσο καλύτερα, και πάνω από 1 θεωρείται συνήθως καλός. Εμφανίζει — μέχρι να υπάρξουν 60 αποδόσεις.",
+    "performanceRiskHelpSortino": "Όπως ο Sharpe, αλλά μετράει μόνο τις ημέρες πτώσης. Εμφανίζει — μέχρι να υπάρξουν 60 αποδόσεις ή όταν δεν υπήρξαν ημέρες πτώσης.",
+    "performanceRiskHelpCalmar": "Ετησιοποιημένη απόδοση διά τη μέγιστη πτώση: πόση απόδοση αντιστοιχούσε στη χειρότερη πτώση. Όσο υψηλότερος, τόσο καλύτερα. Εμφανίζει — μέχρι να υπάρξει ένα έτος ιστορικού και 60 αποδόσεις ή όταν δεν υπήρξε πτώση.",
     "performanceAddBenchmark": "Αναζητήστε για να προσθέσετε άλλο σημείο αναφοράς.",
     "performanceBenchmarkLimit": "Μπορείτε να συγκρίνετε έως πέντε σημεία αναφοράς ταυτόχρονα.",
     "performanceNoSelection": "Επιλέξτε τουλάχιστον ένα πορτοφόλι ή περιουσιακό στοιχείο για τον υπολογισμό της απόδοσης.",
@@ -2671,6 +2761,7 @@
     "benchmarkNoResults": "Δεν βρέθηκαν σημεία αναφοράς που να ταιριάζουν.",
     "changeBenchmark": "Αλλαγή δείκτη αναφοράς",
     "portfolioReturn": "Μικτή απόδοση χαρτοφυλακίου",
+    "performanceValuationCoverage": "Οι αποτιμήσεις παρατηρούνται από {{date}}. Οι προηγούμενες αξίες του χαρτοφυλακίου ενδέχεται να είναι ελλιπείς.",
     "benchmarkReturn": "Απόδοση δείκτη αναφοράς",
     "excessReturn": "Υπερβάλλουσα απόδοση",
     "performanceNoData": "Δεν υπάρχει αρκετό ιστορικό χαρτοφυλακίου για αυτήν την περίοδο.",
@@ -2807,7 +2898,9 @@
       "candidateUntil": "Επόμενη {{date}} · έως {{last}}",
       "candidateOpen": "Επόμενη {{date}} · χωρίς ημερομηνία λήξης",
       "linkedElsewhere": "συνδεδεμένη με άλλο στοιχείο",
-      "linkSelected": "Σύνδεση ({{n}})"
+      "linkSelected": "Σύνδεση ({{n}})",
+      "valuedByPayments": "Αποτιμάται με όσα έχουν πληρωθεί ({{paid}}). Απομένουν {{owed}} από τη σύμβαση: {{full}} για ολόκληρη τη σύμβαση.",
+      "valuedAtValue": "Υπολογίζεται με την τιμή που δόθηκε. Τα {{owed}} που απομένουν από τη σύμβαση δεν αφαιρούνται: αν η τιμή είναι η πλήρης, η καθαρή θέση είναι {{owed}} πάνω από την πραγματική."
     },
     "classification": {
       "class": "Κατηγορία",
@@ -2937,6 +3030,7 @@
         "soldFor": "Πουλήθηκε για",
         "result": "Αποτέλεσμα",
         "perYear": "Απόδοση ανά έτος",
+        "inPeriod": "Απόδοση στην περίοδο",
         "sameMoney": "Ίδια χρήματα στο {{index}}",
         "wouldBe": "θα ήταν {{amount}} σήμερα",
         "wouldHaveBeen": "θα ήταν {{amount}}",
@@ -3043,7 +3137,8 @@
     "deleteMultipleConfirm": "Είστε βέβαιοι ότι θέλετε να διαγράψετε τους {{count}} επιλεγμένους δικαιούχους; Αυτό θα τους αφαιρέσει επίσης από όλες τις συσχετισμένες συναλλαγές.",
     "deletedMultiple": "{{count}} δικαιούχοι διαγράφηκαν",
     "typeUnset": "Μη καθορισμένο",
-    "website": "Ιστότοπος"
+    "website": "Ιστότοπος",
+    "hasSchedules": "Αυτός ο δικαιούχος έχει επαναλαμβανόμενα τιμολόγια. Τερματίστε τα πριν από τη συγχώνευση."
   },
   "reports": {
     "section": "Αναλυτικά στοιχεία",
@@ -3080,6 +3175,7 @@
     "change": "Μεταβολή",
     "inflowOutflow": "Εισροές έναντι Εκροών",
     "startingBalance": "Αρχικό υπόλοιπο",
+    "startingBalanceHeld": "Χωρίς {{amount}} σε δόσεις κάρτας που δεν έχουν χρεωθεί ακόμη",
     "endingBalance": "Προβλεπόμενο υπόλοιπο",
     "runwayNegativeOn": "Το υπόλοιπο γίνεται αρνητικό στις {{date}}",
     "runwayAlreadyNegative": "Ήδη αρνητικό",
@@ -4349,7 +4445,29 @@
         "create_asset": "Προσθήκη περιουσιακού στοιχείου",
         "update_asset": "Ενημέρωση περιουσιακού στοιχείου",
         "archive_assets": "Αρχειοθέτηση περιουσιακών στοιχείων",
-        "asset_purchase_backfill": "Συμπλήρωση ιστορικού αγοράς στοιχείου"
+        "asset_purchase_backfill": "Συμπλήρωση ιστορικού αγοράς στοιχείου",
+        "update_transaction": "Επεξεργασία συναλλαγής",
+        "accept_category_suggestions": "Accept category suggestions",
+        "classify_assets": "Classify holdings",
+        "clear_loan_payment_splits": "Clear loan payment splits",
+        "close_month": "Close the month",
+        "create_loan_account": "Create loan account",
+        "enable_holding_trade_import": "Turn on trade import",
+        "import_transactions": "Import transactions",
+        "link_asset_recurring": "Link bills to an asset",
+        "link_asset_transactions": "Link payments to an asset",
+        "link_recurring_transaction": "Link transaction to a bill",
+        "move_to_next_bill": "Move to the next card bill",
+        "set_allocation_targets": "Set target allocation",
+        "set_holding_cost": "Set the cost of holdings",
+        "split_loan_payments": "Split loan payments",
+        "unlink_asset_recurring": "Unlink bill from an asset",
+        "unlink_asset_transactions": "Unlink payments from an asset",
+        "unlink_recurring_transaction": "Unlink transaction from a bill",
+        "update_category": "Update category",
+        "update_category_group": "Update category group",
+        "update_loan_account": "Update loan account",
+        "update_reconciliation_rule": "Update reconciliation rule"
       },
       "summary": {
         "categorize": "{{count}} συναλλαγή(ές) → {{category}}",
@@ -4396,8 +4514,39 @@
         "instructions": "νέες οδηγίες: {{instructions}}"
       },
       "stale": "παρωχημένη",
-      "staleTargets": "{{count}} περιουσιακό(ά) στοιχείο(α)-στόχος δεν υπάρχουν πλέον — ζητήστε νέα πρόταση",
-      "staleTargetsPartial": "Ενημερώθηκαν {{updated}} περιουσιακό(ά) στοιχείο(α), αλλά {{missing}} περιουσιακό(ά) στοιχείο(α)-στόχος δεν υπάρχουν πλέον — ζητήστε νέα πρόταση"
+      "staleTargets": "{{count}} περιουσιακό(ά) στοιχείο(α)-στόχος δεν υπάρχουν πλέον; ζητήστε νέα πρόταση",
+      "staleTargetsPartial": "Ενημερώθηκαν {{updated}} περιουσιακό(ά) στοιχείο(α), αλλά {{missing}} περιουσιακό(ά) στοιχείο(α)-στόχος δεν υπάρχουν πλέον; ζητήστε νέα πρόταση",
+      "yes": "Ναι",
+      "no": "Όχι",
+      "favorite": "Αγαπημένο",
+      "estimatedConversion": "Η μετατροπή είναι εκτίμηση με την πλησιέστερη αποθηκευμένη ισοτιμία. Μετά την αποθήκευση μπορεί να διαφέρει.",
+      "otherTransferSide": "Αλλάζει και η άλλη πλευρά της μεταφοράς: {{fields}}",
+      "transactionsMoved": "Συναλλαγές που επανεκχωρούνται",
+      "documentsDeleted": "Έγγραφα που διαγράφονται",
+      "replay": {
+        "accept_category_suggestions": "Accept {{count}} waiting category suggestion(s)",
+        "classify_assets": "Set the class, indexer or rate of {{count}} holding(s)",
+        "clear_loan_payment_splits": "Remove the principal/interest split of {{count}} payment(s)",
+        "close_month": "Close {{month}} and set next month's budget ({{count}} change(s))",
+        "create_loan_account": "Loan “{{name}}”",
+        "enable_holding_trade_import": "Import the trades of the holdings of {{count}} connection(s)",
+        "import_transactions": "{{count}} transaction(s) from {{file}} into {{account}}",
+        "link_asset_recurring": "{{count}} recurring bill(s) → {{asset}}",
+        "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
+        "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
+        "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
+        "set_allocation_targets": "Targets for {{count}} asset class(es)",
+        "set_holding_cost": "Cost for {{count}} holding(s)",
+        "split_loan_payments": "{{count}} payment(s) of {{loan}} into principal and interest",
+        "unlink_asset_recurring": "“{{bill}}” stops paying into {{asset}}",
+        "unlink_asset_transactions": "{{count}} transaction(s) leave {{asset}}",
+        "unlink_recurring_transaction": "“{{transaction}}” is no longer tied to a bill",
+        "update_category": "{{name}} → {{changes}}",
+        "update_category_group": "{{name}} → {{changes}}",
+        "update_loan_account": "{{name}} → {{changes}}",
+        "update_reconciliation_rule": "{{name}} → {{changes}}"
+      },
+      "replayMore": "+{{count}} more"
     },
     "conversation": {
       "rename": "Μετονομασία",
@@ -4958,6 +5107,23 @@
     }
   },
   "providerSettings": {
+    "workspaces": {
+      "pluggy": {
+        "title": "Πελάτες Pluggy ανά χώρο εργασίας",
+        "description": "Ένας χώρος με δικό του πελάτη συνδέει τράπεζες σε αυτόν τον λογαριασμό Pluggy. Οι υπόλοιποι χρησιμοποιούν τα στοιχεία της εγκατάστασης.",
+        "own": "Δικός του πελάτης",
+        "shared": "Κοινός πελάτης",
+        "invalid": "Δεν είναι αναγνώσιμο",
+        "connections": "Συνδέσεις Pluggy: {{count}}",
+        "set": "Ορισμός πελάτη",
+        "replace": "Αντικατάσταση",
+        "remove": "Αφαίρεση",
+        "removeTitle": "Αφαίρεση του πελάτη Pluggy του {{workspace}};",
+        "removeDescription": "Αυτός ο χώρος θα επιστρέψει στα κοινά στοιχεία για νέες λειτουργίες.",
+        "dialogDescription": "Αυτά τα στοιχεία ισχύουν μόνο για αυτόν τον χώρο. Ορίστε τα πριν συνδέσει κάποιος τράπεζα εδώ.",
+        "clientChanged": "Αυτός ο χώρος έχει συνδέσεις σε άλλον πελάτη Pluggy. Διαγράψτε πρώτα αυτές τις συνδέσεις."
+      }
+    },
     "catalog": {
       "connectionsTitle": "Τραπεζικές συνδέσεις",
       "connectionsDescription": "Επιλέξτε πώς θα συνδέονται οι τραπεζικοί λογαριασμοί με αυτή την εγκατάσταση.",
@@ -5017,7 +5183,12 @@
       "enable_banking_app_id": "Αναγνωριστικό εφαρμογής",
       "enable_banking_private_key": "Ιδιωτικό κλειδί (PEM)",
       "simplefin_enabled": "Ενεργοποίηση SimpleFIN"
-    }
+    },
+    "instanceAccountChanged": "Χώροι εργασίας που χρησιμοποιούν αυτά τα διαπιστευτήρια έχουν συνδέσεις σε αυτόν τον λογαριασμό. Δώστε τους πρώτα δικά τους διαπιστευτήρια ή διαγράψτε τις συνδέσεις τους.",
+    "workspaceListError": "Δεν ήταν δυνατή η φόρτωση των χώρων εργασίας.",
+    "workspacesTab": "Χώροι εργασίας",
+    "workspaceCreatedBy": "Δημιουργήθηκε από {{email}}",
+    "workspaceSearch": "Αναζήτηση χώρων εργασίας"
   },
   "categoryLines": {
     "title": "Διαχωρισμός σε κατηγορίες",
@@ -5224,7 +5395,8 @@
       "connections": "Συνδέσεις",
       "codeNote": "Η εγκατάσταση δείχνει πού μπορεί να συνδεθεί και τι μπορεί να αλλάξει πριν εκτελεστεί οτιδήποτε.",
       "workspaces": "Χώροι εργασίας",
-      "anyWorkspace": "Προσωπικοί και επαγγελματικοί"
+      "anyWorkspace": "Προσωπικοί και επαγγελματικοί",
+      "newerNeedsSecuro": "Η έκδοση {{version}} χρειάζεται Securo {{securo}} ή νεότερο."
     },
     "installedFailed": "Δεν ήταν δυνατή η φόρτωση των εγκατεστημένων προσθέτων.",
     "planRecordOnly": {
@@ -5326,7 +5498,7 @@
       "added": "Συνδέθηκε: {{name}}",
       "removeTitle": "Αφαίρεση {{name}};",
       "removeHint": "Τα αποθηκευμένα κλειδιά και η πρόσβαση σε αυτόν τον χώρο εργασίας διαγράφονται. Ό,τι έχει ήδη φέρει παραμένει.",
-      "removeBankHint": "Συγχρονίζεται ως συνδεδεμένη τράπεζα: η αφαίρεσή της αποσυνδέει αυτή την τράπεζα και αφαιρεί τους λογαριασμούς που συγχρόνισε, μαζί με τις συναλλαγές τους.",
+      "removeBankHint": "Το {{name}} θα σταματήσει να συγχρονίζεται. Οι λογαριασμοί και οι συναλλαγές μένουν στην εφαρμογή ως χειροκίνητοι λογαριασμοί και τα περιουσιακά στοιχεία αρχειοθετούνται. Αν το συνδέσετε ξανά, θα προστεθούν νέοι λογαριασμοί.",
       "removed": "Αφαιρέθηκε: {{name}}",
       "copyFailed": "Η αντιγραφή απέτυχε. Επιλέξτε τη διεύθυνση και αντιγράψτε τη χειροκίνητα.",
       "editTitle": "Επανασύνδεση {{name}}",
@@ -5460,7 +5632,8 @@
     "distribution": {
       "title": "Κατανομή εξόδων",
       "hint": "Πού πήγαν τα χρήματα του μήνα, ανά κατηγορία.",
-      "total": "Σύνολο εξόδων"
+      "total": "Σύνολο εξόδων",
+      "other": "Άλλα"
     },
     "monthResult": {
       "title": "Αποτέλεσμα μήνα",
@@ -5562,8 +5735,7 @@
       "ok": "No shortfall expected in the next {{days}} days.",
       "risk": "Your balance may run out around {{date}}.",
       "lowest": "Lowest balance",
-      "ending": "Balance at the end",
-      "runway": "Your money lasts about {{days}} days at this pace."
+      "ending": "Balance at the end"
     },
     "freeToSpend": {
       "title": "Ελεύθερο για έξοδα",
@@ -6508,7 +6680,6 @@
     "platform": "Πλατφόρμα",
     "meta": "Αγορές: {{count}} · Μήνες: {{months}} · Μέση αξία αγοράς: {{ticket}} · Τελευταία: {{date}}",
     "soFar": "{{amount}} μέχρι τώρα",
-    "alsoAs": "Εμφανίζεται και ως: {{names}}",
     "filterAll": "Όλες",
     "filterConfirmed": "Επιβεβαιωμένες",
     "filterEmerging": "Αναδυόμενες",
@@ -6523,7 +6694,13 @@
     "trendFlat": "Σταθερή",
     "sparkLabel": "Δαπάνη ανά μήνα, τελευταίοι 12 μήνες",
     "growingTitle": "Συνήθειες με τη μεγαλύτερη αύξηση",
-    "growingNote": "Οι τελευταίοι 3 ολοκληρωμένοι μήνες έναντι των 3 προηγούμενων."
+    "growingNote": "Οι τελευταίοι 3 ολοκληρωμένοι μήνες έναντι των 3 προηγούμενων.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Θέλετε πρώτα να ρίξετε μια ματιά;",
@@ -6622,6 +6799,15 @@
     "balanceUnknown": "Άγνωστο υπόλοιπο",
     "contracts": "Συμβάσεις προς αποπληρωμή",
     "contractsHint": "Ακίνητο υπό κατασκευή, μερίδια κοινοπραξίας και δεσμευμένο κεφάλαιο σε ταμεία: χρέος, ακόμη και χωρίς τόκο",
-    "nextPayment": "Επόμενη: {{amount}} στις {{date}}"
+    "nextPayment": "Επόμενη: {{amount}} στις {{date}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

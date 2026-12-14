@@ -17,7 +17,7 @@ A row is linked by `match` only when its description names a payout and
 exactly one holding's ticker; anything less is left alone. What no ticker
 names, a consortium group's distribution when one of its quotas is drawn, is
 marked by the person: `mark_received` links a credit to the asset as a
-`distribution` (ADR 0146), and `match` never touches those rows.
+`distribution` (ADR 0162), and `match` never touches those rows.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ from app.models.transaction import Transaction
 logger = logging.getLogger(__name__)
 
 SOURCE_ACCOUNT = "account"
-#: A credit the person marked as money back from an asset (ADR 0146).
+#: A credit the person marked as money back from an asset (ADR 0162).
 SOURCE_MANUAL = "manual"
 KIND_DISTRIBUTION = "distribution"
 
@@ -146,7 +146,7 @@ async def match(session: AsyncSession, workspace_id: uuid.UUID) -> int:
             )
         ).scalars()
     }
-    # A credit the person marked stays as they marked it (ADR 0146).
+    # A credit the person marked stays as they marked it (ADR 0162).
     marked = set(
         (
             await session.execute(
@@ -222,7 +222,7 @@ async def mark_received(
     transaction_ids: list[uuid.UUID],
 ) -> int:
     """Mark credits as money the asset paid back, a consortium group's
-    distribution when a quota is drawn (ADR 0146). Returns how many were added.
+    distribution when a quota is drawn (ADR 0162). Returns how many were added.
 
     Each must be a credit of the workspace, not a transfer and not linked to an
     asset as a payment into it (it would count twice). A credit already marked

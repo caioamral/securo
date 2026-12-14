@@ -1,4 +1,38 @@
 {
+  "accessTokens": {
+    "title": "Токени доступу",
+    "description": "Персональні токени доступу дають змогу скриптам та іншим застосункам викликати API від вашого імені. Токен працює лише з даними робочого простору, у якому його створено, і з вашою поточною роллю в ньому.",
+    "name": "Назва",
+    "namePlaceholder": "напр. Синхронізація домашнього сервера",
+    "expiry": "Термін дії",
+    "expiryDays": "Через {{days}} днів",
+    "expiryNever": "Безстроково",
+    "scopes": "Дозволи",
+    "scopeRead": "Читання",
+    "scopeWrite": "Запис",
+    "viewerNote": "Ваша роль у цьому робочому просторі дає лише читання, тому токен може лише читати.",
+    "workspaceNote": "Токен працюватиме лише в {{workspace}}.",
+    "create": "Створити токен",
+    "createError": "Не вдалося створити токен.",
+    "copyNow": "Скопіюйте токен зараз. Його більше не буде показано.",
+    "newToken": "Новий токен",
+    "copy": "Копіювати токен",
+    "copyError": "Не вдалося скопіювати в буфер обміну.",
+    "usage": "Передавайте його в заголовку Authorization: Bearer <token>.",
+    "done": "Готово",
+    "loadError": "Не вдалося завантажити токени.",
+    "empty": "Токенів доступу ще немає.",
+    "readOnlyBadge": "Лише читання",
+    "revokedBadge": "Відкликано",
+    "expiredBadge": "Закінчився",
+    "createdBy": "Створив(ла): {{member}}",
+    "lastUsed": "Останнє використання",
+    "neverUsed": "Ніколи",
+    "expires": "Закінчується",
+    "revoke": "Відкликати",
+    "revoked": "Токен відкликано.",
+    "revokeError": "Не вдалося відкликати токен."
+  },
   "workspace": {
     "settingsTitle": "Налаштування робочого простору",
     "settingsDescription": "Керування деталями робочого простору та доступом до нього.",
@@ -949,7 +983,8 @@
     "ratesRefreshed": "Курси валют оновлено",
     "ratesError": "Не вдалося оновити курси валют",
     "cashBalance": "Готівка",
-    "investmentAccounts": "Інвестиційні рахунки"
+    "investmentAccounts": "Інвестиційні рахунки",
+    "contractsFullView": "За весь договір: активи {{assets}}, договори до сплати {{owed}}. Той самий чистий капітал."
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -1431,6 +1466,11 @@
     "dueIn": "Залишилось {{count}} днів",
     "dueToday": "Сьогодні",
     "overdue": "Прострочено",
+    "billPaid": "Сплачено",
+    "billPaidOn": "Сплачено {{amount}}, {{date}}",
+    "billProcessing": "Платіж обробляється",
+    "billPartlyPaid": "Сплачено {{paid}}, залишилося {{remaining}}",
+    "billRemaining": "Залишилося {{amount}}",
     "cycleMissing": "Налаштувати цикл",
     "cycleMissingHint": "Заповніть дату закриття виписки та дату платежу, щоб розблокувати фільтрацію циклів, сповіщення про терміни та перегляд рахунку.",
     "ccSettingsHint": "Ці поля необов'язкові, але їх заповнення відкриває фільтрацію циклів, сповіщення про терміни та групування покупок у правильний рахунок.",
@@ -1571,7 +1611,17 @@
     "disconnectAlsoDelete": "Також видалити рахунки та транзакції",
     "disconnectedKept": "Банк відключено. Рахунки та історію збережено.",
     "removeConnection": "Видалити підключення",
-    "connectionDisconnected": "Відключено. Підключіть знову, щоб синхронізувати"
+    "connectionDisconnected": "Відключено. Підключіть знову, щоб синхронізувати",
+    "connectionReconnected": "Це підключення було перепідключено під час синхронізації. Спробуйте синхронізувати ще раз.",
+    "jointAccount": "Спільний рахунок",
+    "jointSecondaryFeed": "Спільний · резервний канал",
+    "pendingLinkCandidateTitle": "Можливий збіг спільного рахунку",
+    "pendingLinkCandidateDesc": "Це підключення знайшло рахунок, що відповідає «{{account}}» (вже синхронізований через {{connection}}). Об’єднати як спільний рахунок чи залишити окремо?",
+    "pendingLinkCandidateDescNoConnection": "Це підключення знайшло рахунок, що відповідає «{{account}}». Об’єднати як спільний рахунок чи залишити окремо?",
+    "confirmJointAccount": "Об’єднати як спільний",
+    "keepSeparateAccount": "Залишити окремо",
+    "jointAccountConfirmed": "Рахунки об’єднано як спільний рахунок",
+    "jointAccountKeptSeparate": "Збережено як окремі рахунки"
   },
   "loans": {
     "title": "Кредитний договір",
@@ -1854,6 +1904,25 @@
     "weekendAdjustmentNone": "Без коригування",
     "weekendAdjustmentPreviousFriday": "П’ятниця перед вихідними",
     "weekendAdjustmentNextMonday": "Понеділок після вихідних",
+    "dayRule": "Правило терміну",
+    "dayRuleCalendar": "День місяця",
+    "dayRuleBusiness": "Робочий день місяця",
+    "businessDay": "Робочий день (напр. 5 для 5-го)",
+    "countSaturdays": "Вважати суботи робочими днями",
+    "countSaturdaysHelp": "Як це робить трудове право Бразилії для зарплат. Якщо день припадає на суботу, використайте перенесення з вихідних, щоб платити в попередню п'ятницю.",
+    "holidayCalendar": "Свята",
+    "holidayCalendarNone": "Не враховувати свята",
+    "holidayCalendarBRHelp": "У Бразилії враховуються й дні, коли FEBRABAN закриває клірінг (карнавал, свято Тіла Христового), навіть там, де це не офіційні свята.",
+    "holidayCalendarsLoadError": "Не вдалося завантажити календарі свят.",
+    "holidayRegion": "Штат або регіон",
+    "holidayRegionNational": "Лише державні свята",
+    "matching": "Зіставлення з банківськими операціями",
+    "matchingHelp": "Як реальна операція розпізнається як цей регулярний платіж, щоб не враховувати її двічі.",
+    "graceDays": "Допустима затримка, днів",
+    "amountTolerance": "Допуск суми (%)",
+    "matchKeywords": "Слова у виписці",
+    "matchKeywordsPlaceholder": "напр. Transferência Recebida, ім'я орендодавця",
+    "matchKeywordsHelp": "Розділяйте комами. Операція, в описі якої є одне з них, вважається цим регулярним платежем, навіть під іншою назвою.",
     "startDate": "Дата початку",
     "endDate": "Дата закінчення (необов'язково)",
     "category": "Категорія",
@@ -1885,6 +1954,8 @@
     "confirmDeleteDescription": "Визначення регулярної транзакції «{{description}}» буде видалено назавжди. Наявні транзакції залишаться, але втратять зв’язок із регулярною транзакцією. Цю дію не можна скасувати.",
     "priceHistory": "Історія цін",
     "viewPriceHistory": "Переглянути історію цін",
+    "duplicateAction": "Дублювати",
+    "closedAccountOption": "{{name}} (закрито)",
     "priceChangesTitle": "Нещодавні зміни цін (останні 30 днів)",
     "priceChangesEmpty": "Стабільних змін цін не виявлено",
     "priceChangeBadge": "Ціну змінено",
@@ -2503,6 +2574,8 @@
     "colAvgPrice": "Середня ціна",
     "colCurrentPrice": "Поточна",
     "colReturn": "Дохідність",
+    "colTotalReturn": "Загальна дохідність",
+    "unrealized": "Нереалізований",
     "colBalance": "Усього",
     "colPortfolioPct": "% порт.",
     "colDates": "Період",
@@ -2634,6 +2707,16 @@
     "synced": "Синхронізовано",
     "syncedFrom": "Синхронізовано з {{source}}",
     "syncedReadOnly": "Синхронізовані активи керуються підключенням",
+    "linkTicker": "Прив’язати тікер",
+    "linkTickerTitle": "Прив’язати біржовий тікер",
+    "linkTickerHint": "Кількість і надалі береться з підключення. Тікер додає ринкову ціну, логотип і щоденне оновлення ціни, а наступні синхронізації його зберігають.",
+    "linkTickerLabel": "Тікер",
+    "linkTickerPlaceholder": "напр. PETR4.SA",
+    "linkTickerNoResults": "Тікер не знайдено",
+    "linkTickerLinked": "{{ticker}} прив’язано",
+    "linkTickerAction": "Прив’язати",
+    "linkTickerUnlink": "Використати оцінку банку",
+    "linkTickerUnlinked": "Повернуто оцінку банку",
     "maturesOn": "Погашається {{date}}",
     "wallet": "Гаманець",
     "newWallet": "Новий гаманець",
@@ -2697,6 +2780,13 @@
     "performanceRiskSharpe": "Sharpe",
     "performanceRiskSortino": "Sortino",
     "performanceRiskCalmar": "Calmar",
+    "performanceRiskHelpObservations": "На скількох періодичних дохідностях ґрунтуються числа в цьому рядку. Чим їх більше, тим стабільніші коефіцієнти.",
+    "performanceRiskHelpAnnualizedReturn": "Дохідність у перерахунку на рік. Показує —, доки немає року історії.",
+    "performanceRiskHelpVolatility": "Наскільки сильно вартість коливається за рік. Чим вище, тим неспокійніший шлях.",
+    "performanceRiskHelpMaxDrawdown": "Найбільше падіння від піку до подальшого мінімуму за цей період. -20% означає, що вартість одного разу опускалася на п'яту частину нижче піку.",
+    "performanceRiskHelpSharpe": "Дохідність на одиницю волатильності. Чим вище, тим краще, а значення понад 1 зазвичай вважається добрим. Показує —, доки немає 60 дохідностей.",
+    "performanceRiskHelpSortino": "Як Sharpe, але враховує лише дні зниження. Показує —, доки немає 60 дохідностей або якщо не було днів зниження.",
+    "performanceRiskHelpCalmar": "Річна дохідність, поділена на максимальну просадку: скільки дохідності припало на найгірше падіння. Чим вище, тим краще. Показує —, доки немає року історії та 60 дохідностей або якщо просадки не було.",
     "performanceAddBenchmark": "Знайдіть ще один бенчмарк для додавання.",
     "performanceBenchmarkLimit": "Одночасно можна порівняти до п’яти бенчмарків.",
     "performanceNoSelection": "Виберіть принаймні один гаманець або актив для розрахунку дохідності.",
@@ -2706,6 +2796,7 @@
     "benchmarkNoResults": "Відповідних бенчмарків не знайдено.",
     "changeBenchmark": "Змінити індекс",
     "portfolioReturn": "Валова дохідність портфеля",
+    "performanceValuationCoverage": "Оцінки спостерігаються з {{date}}. Ранніші вартості портфеля можуть бути неповними.",
     "benchmarkReturn": "Дохідність індексу",
     "excessReturn": "Надлишкова дохідність",
     "performanceNoData": "Для цього періоду недостатньо історії портфеля.",
@@ -2846,7 +2937,9 @@
       "candidateUntil": "Наступний {{date}} · до {{last}}",
       "candidateOpen": "Наступний {{date}} · без дати завершення",
       "linkedElsewhere": "пов'язано з іншим активом",
-      "linkSelected": "Пов'язати ({{n}})"
+      "linkSelected": "Пов'язати ({{n}})",
+      "valuedByPayments": "Оцінено за вже сплаченим ({{paid}}). За договором залишилось сплатити {{owed}}: {{full}} за весь договір.",
+      "valuedAtValue": "Враховується за введеною вартістю. Залишок за договором {{owed}} не віднімається: якщо це повна ціна, чистий капітал завищено на {{owed}}."
     },
     "classification": {
       "class": "Клас активу",
@@ -2980,6 +3073,7 @@
         "soldFor": "Продано за",
         "result": "Результат",
         "perYear": "Дохідність на рік",
+        "inPeriod": "Дохідність за період",
         "sameMoney": "Ті самі гроші в {{index}}",
         "wouldBe": "сьогодні було б {{amount}}",
         "wouldHaveBeen": "було б {{amount}}",
@@ -3067,6 +3161,7 @@
     "change": "Зміна",
     "inflowOutflow": "Надходження vs Списання",
     "startingBalance": "Початковий баланс",
+    "startingBalanceHeld": "Без {{amount}} у ще не виставлених частинах розстрочки за карткою",
     "endingBalance": "Прогнозований баланс",
     "runwayNegativeOn": "Баланс стане від'ємним {{date}}",
     "runwayAlreadyNegative": "Уже від’ємний",
@@ -3238,7 +3333,8 @@
     "deleteMultipleTitle": "Видалити одержувачів",
     "deleteMultipleConfirm": "Ви впевнені, що хочете видалити {{count}} вибраних одержувачів? Це також видалить їх з усіх пов'язаних транзакцій.",
     "typeUnset": "Не вказано",
-    "website": "Сайт"
+    "website": "Сайт",
+    "hasSchedules": "У цього отримувача є регулярні рахунки. Завершіть їх перед об'єднанням."
   },
   "fiscal": {
     "kind": {
@@ -4404,7 +4500,29 @@
         "create_asset": "Додати актив",
         "update_asset": "Оновити актив",
         "archive_assets": "Архівувати активи",
-        "asset_purchase_backfill": "Заповнити історію купівлі активу"
+        "asset_purchase_backfill": "Заповнити історію купівлі активу",
+        "update_transaction": "Змінити транзакцію",
+        "accept_category_suggestions": "Accept category suggestions",
+        "classify_assets": "Classify holdings",
+        "clear_loan_payment_splits": "Clear loan payment splits",
+        "close_month": "Close the month",
+        "create_loan_account": "Create loan account",
+        "enable_holding_trade_import": "Turn on trade import",
+        "import_transactions": "Import transactions",
+        "link_asset_recurring": "Link bills to an asset",
+        "link_asset_transactions": "Link payments to an asset",
+        "link_recurring_transaction": "Link transaction to a bill",
+        "move_to_next_bill": "Move to the next card bill",
+        "set_allocation_targets": "Set target allocation",
+        "set_holding_cost": "Set the cost of holdings",
+        "split_loan_payments": "Split loan payments",
+        "unlink_asset_recurring": "Unlink bill from an asset",
+        "unlink_asset_transactions": "Unlink payments from an asset",
+        "unlink_recurring_transaction": "Unlink transaction from a bill",
+        "update_category": "Update category",
+        "update_category_group": "Update category group",
+        "update_loan_account": "Update loan account",
+        "update_reconciliation_rule": "Update reconciliation rule"
       },
       "summary": {
         "categorize": "{{count}} транзакцій → {{category}}",
@@ -4452,7 +4570,38 @@
       },
       "stale": "застаріло",
       "staleTargets": "{{count}} цільових активів більше не існують — запросіть нову пропозицію",
-      "staleTargetsPartial": "Оновлено активів: {{updated}}, але {{missing}} цільових активів більше не існують — запросіть нову пропозицію"
+      "staleTargetsPartial": "Оновлено активів: {{updated}}, але {{missing}} цільових активів більше не існують — запросіть нову пропозицію",
+      "yes": "Так",
+      "no": "Ні",
+      "favorite": "Обране",
+      "estimatedConversion": "Перерахунок приблизний, за найближчим збереженим курсом. Після збереження він може змінитися.",
+      "otherTransferSide": "Також зміниться інша сторона переказу: {{fields}}",
+      "transactionsMoved": "Переназначені транзакції",
+      "documentsDeleted": "Видалені документи",
+      "replay": {
+        "accept_category_suggestions": "Accept {{count}} waiting category suggestion(s)",
+        "classify_assets": "Set the class, indexer or rate of {{count}} holding(s)",
+        "clear_loan_payment_splits": "Remove the principal/interest split of {{count}} payment(s)",
+        "close_month": "Close {{month}} and set next month's budget ({{count}} change(s))",
+        "create_loan_account": "Loan “{{name}}”",
+        "enable_holding_trade_import": "Import the trades of the holdings of {{count}} connection(s)",
+        "import_transactions": "{{count}} transaction(s) from {{file}} into {{account}}",
+        "link_asset_recurring": "{{count}} recurring bill(s) → {{asset}}",
+        "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
+        "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
+        "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
+        "set_allocation_targets": "Targets for {{count}} asset class(es)",
+        "set_holding_cost": "Cost for {{count}} holding(s)",
+        "split_loan_payments": "{{count}} payment(s) of {{loan}} into principal and interest",
+        "unlink_asset_recurring": "“{{bill}}” stops paying into {{asset}}",
+        "unlink_asset_transactions": "{{count}} transaction(s) leave {{asset}}",
+        "unlink_recurring_transaction": "“{{transaction}}” is no longer tied to a bill",
+        "update_category": "{{name}} → {{changes}}",
+        "update_category_group": "{{name}} → {{changes}}",
+        "update_loan_account": "{{name}} → {{changes}}",
+        "update_reconciliation_rule": "{{name}} → {{changes}}"
+      },
+      "replayMore": "+{{count}} more"
     },
     "conversation": {
       "rename": "Перейменувати",
@@ -5015,6 +5164,23 @@
     }
   },
   "providerSettings": {
+    "workspaces": {
+      "pluggy": {
+        "title": "Клієнти Pluggy за робочими просторами",
+        "description": "Простір із власним клієнтом підключає банки через цей обліковий запис Pluggy. Інші використовують дані екземпляра.",
+        "own": "Власний клієнт",
+        "shared": "Спільний клієнт",
+        "invalid": "Не вдається прочитати",
+        "connections": "Підключення Pluggy: {{count}}",
+        "set": "Указати клієнта",
+        "replace": "Замінити",
+        "remove": "Видалити",
+        "removeTitle": "Видалити клієнта Pluggy простору {{workspace}}?",
+        "removeDescription": "Для нових операцій цей простір знову використовуватиме спільні дані.",
+        "dialogDescription": "Ці дані діють лише для цього простору. Укажіть їх до того, як хтось підключить тут банк.",
+        "clientChanged": "У цьому просторі є підключення іншого клієнта Pluggy. Спочатку видаліть ці підключення."
+      }
+    },
     "catalog": {
       "setupGuide": "Посібник із налаштування",
       "connectionsTitle": "Банківські підключення",
@@ -5074,7 +5240,12 @@
       "enable_banking_app_id": "ID застосунку",
       "enable_banking_private_key": "Приватний ключ (PEM)",
       "simplefin_enabled": "Увімкнути SimpleFIN"
-    }
+    },
+    "instanceAccountChanged": "Робочі простори, що використовують ці облікові дані, мають підключення в цьому акаунті. Спершу надайте їм власні облікові дані або видаліть їхні підключення.",
+    "workspaceListError": "Не вдалося завантажити робочі простори.",
+    "workspacesTab": "Робочі простори",
+    "workspaceCreatedBy": "Створено: {{email}}",
+    "workspaceSearch": "Пошук робочих просторів"
   },
   "categoryLines": {
     "title": "Розділити за категоріями",
@@ -5297,7 +5468,8 @@
       "connections": "Підключення",
       "codeNote": "Перед встановленням видно, до чого плагін може звертатися і що змінювати, ще до запуску.",
       "workspaces": "Робочі простори",
-      "anyWorkspace": "Особисті та бізнес"
+      "anyWorkspace": "Особисті та бізнес",
+      "newerNeedsSecuro": "Для версії {{version}} потрібен Securo {{securo}} або новіший."
     },
     "installedFailed": "Не вдалося завантажити встановлені плагіни.",
     "planRecordOnly": {
@@ -5399,7 +5571,7 @@
       "added": "{{name}}: підключено",
       "removeTitle": "Видалити {{name}}?",
       "removeHint": "Збережені ключі та доступ до цього робочого простору буде видалено. Уже завантажене залишиться.",
-      "removeBankHint": "Воно синхронізується як підключений банк: видалення відключить цей банк і видалить синхронізовані рахунки разом із транзакціями.",
+      "removeBankHint": "{{name}} перестане синхронізуватися. Рахунки й транзакції залишаться в застосунку як ручні рахунки, а активи буде архівовано. Повторне підключення додасть нові рахунки.",
       "removed": "{{name}}: видалено",
       "copyFailed": "Не вдалося скопіювати. Виділіть адресу та скопіюйте її вручну.",
       "editTitle": "Перепідключити {{name}}",
@@ -5533,7 +5705,8 @@
     "distribution": {
       "title": "Структура витрат",
       "hint": "Куди пішли гроші за місяць, за категоріями.",
-      "total": "Усього витрачено"
+      "total": "Усього витрачено",
+      "other": "Інше"
     },
     "monthResult": {
       "title": "Підсумок місяця",
@@ -5635,8 +5808,7 @@
       "ok": "No shortfall expected in the next {{days}} days.",
       "risk": "Your balance may run out around {{date}}.",
       "lowest": "Lowest balance",
-      "ending": "Balance at the end",
-      "runway": "Your money lasts about {{days}} days at this pace."
+      "ending": "Balance at the end"
     },
     "freeToSpend": {
       "title": "Вільно для витрат",
@@ -6605,7 +6777,6 @@
     "platform": "Платформа",
     "meta": "Покупок: {{count}} · Місяців: {{months}} · Середній чек: {{ticket}} · Остання: {{date}}",
     "soFar": "{{amount}} на цей момент",
-    "alsoAs": "Також трапляється як: {{names}}",
     "filterAll": "Усі",
     "filterConfirmed": "Підтверджені",
     "filterEmerging": "Формуються",
@@ -6620,7 +6791,13 @@
     "trendFlat": "Стабільно",
     "sparkLabel": "Витрати за місяць, останні 12 місяців",
     "growingTitle": "Звички, що зросли найбільше",
-    "growingNote": "Останні 3 повні місяці проти 3 попередніх."
+    "growingNote": "Останні 3 повні місяці проти 3 попередніх.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Хочете спершу роззирнутися?",
@@ -6719,6 +6896,15 @@
     "balanceUnknown": "Залишок невідомий",
     "contracts": "Договори до сплати",
     "contractsHint": "Нерухомість на етапі будівництва, частки в консорціумі та зобов'язання щодо внесків у фонди: борг, навіть без відсотків",
-    "nextPayment": "Наступний: {{amount}} {{date}}"
+    "nextPayment": "Наступний: {{amount}} {{date}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

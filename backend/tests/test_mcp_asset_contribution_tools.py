@@ -138,3 +138,15 @@ async def test_property_shows_the_loan_secured_on_it(
     item = next(i for i in assets["items"] if i["id"] == str(house.id))
     assert item["outstanding_debt_primary"] == 120000.0
     assert [loan_row["account_id"] for loan_row in item["loans"]] == [str(loan.id)]
+
+
+async def test_the_contributions_read_says_what_the_contract_still_owes(session, ctx, consortium):
+    """`contract_owed` is the balance Debts lists, and `valued_by_payments` says
+    the asset is worth only what was paid, so that balance is not in its value
+    (ADR 0149)."""
+    handler = REGISTRY["get_asset_contributions"].handler
+    result = await handler(session=session, ctx=ctx, asset_id=str(consortium.id))
+    # 60 000 contract, 10 000 paid, no bill: the contract says what is left.
+    assert result["contract_owed"] == pytest.approx(50000)
+    assert result["valued_by_payments"] is True
+    assert "contract_owed" in REGISTRY["get_asset_contributions"].description

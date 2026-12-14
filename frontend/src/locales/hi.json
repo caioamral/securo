@@ -1,4 +1,38 @@
 {
+  "accessTokens": {
+    "title": "एक्सेस टोकन",
+    "description": "पर्सनल एक्सेस टोकन से स्क्रिप्ट और दूसरे ऐप आपकी ओर से API को कॉल कर सकते हैं। टोकन सिर्फ़ उसी वर्कस्पेस के डेटा पर काम करता है जिसमें उसे बनाया गया था, वहाँ आपकी मौजूदा भूमिका के साथ।",
+    "name": "नाम",
+    "namePlaceholder": "जैसे होम सर्वर सिंक",
+    "expiry": "समाप्ति",
+    "expiryDays": "{{days}} दिनों में",
+    "expiryNever": "कभी नहीं",
+    "scopes": "अनुमतियाँ",
+    "scopeRead": "पढ़ना",
+    "scopeWrite": "लिखना",
+    "viewerNote": "इस वर्कस्पेस में आपकी भूमिका सिर्फ़ पढ़ने की है, इसलिए टोकन सिर्फ़ पढ़ सकता है।",
+    "workspaceNote": "यह टोकन सिर्फ़ {{workspace}} में काम करेगा।",
+    "create": "टोकन बनाएँ",
+    "createError": "टोकन नहीं बनाया जा सका।",
+    "copyNow": "इस टोकन को अभी कॉपी करें। यह दोबारा नहीं दिखाया जाएगा।",
+    "newToken": "नया टोकन",
+    "copy": "टोकन कॉपी करें",
+    "copyError": "क्लिपबोर्ड पर कॉपी नहीं हो सका।",
+    "usage": "इसे Authorization हेडर में भेजें: Bearer <token>.",
+    "done": "हो गया",
+    "loadError": "आपके टोकन लोड नहीं हो सके।",
+    "empty": "अभी कोई एक्सेस टोकन नहीं है।",
+    "readOnlyBadge": "सिर्फ़ पढ़ने के लिए",
+    "revokedBadge": "रद्द",
+    "expiredBadge": "समाप्त",
+    "createdBy": "{{member}} ने बनाया",
+    "lastUsed": "आख़िरी इस्तेमाल",
+    "neverUsed": "कभी नहीं",
+    "expires": "समाप्ति",
+    "revoke": "रद्द करें",
+    "revoked": "टोकन रद्द किया गया।",
+    "revokeError": "टोकन रद्द नहीं किया जा सका।"
+  },
   "workspace": {
     "settingsTitle": "वर्कस्पेस सेटिंग्स",
     "settingsDescription": "वर्कस्पेस की जानकारी और उस तक किसकी पहुँच है, यह प्रबंधित करें।",
@@ -939,7 +973,8 @@
     "ratesRefreshed": "FX दरें अपडेट हुईं",
     "ratesError": "FX दरें अपडेट करने में विफल",
     "cashBalance": "नकद",
-    "investmentAccounts": "निवेश खाते"
+    "investmentAccounts": "निवेश खाते",
+    "contractsFullView": "पूरे अनुबंध के हिसाब से: संपत्तियाँ {{assets}}, चुकाने योग्य अनुबंध {{owed}}। कुल निवल संपत्ति वही।"
   },
   "transactions": {
     "pendingFilter": "Show pending",
@@ -1408,6 +1443,11 @@
     "dueIn": "{{count}} दिन में देय",
     "dueToday": "आज देय",
     "overdue": "अतिदेय",
+    "billPaid": "भुगतान हो गया",
+    "billPaidOn": "{{date}} को {{amount}} का भुगतान हुआ",
+    "billProcessing": "भुगतान प्रक्रिया में है",
+    "billPartlyPaid": "{{paid}} का भुगतान हुआ, {{remaining}} बाकी",
+    "billRemaining": "{{amount}} बाकी",
     "cycleMissing": "चक्र सेट करें",
     "cycleMissingHint": "चक्र फ़िल्टरिंग, देय-तिथि अलर्ट और बिल दृश्य चालू करने के लिए स्टेटमेंट बंद होने और देय दिन भरें।",
     "ccSettingsHint": "ये फ़ील्ड वैकल्पिक हैं, लेकिन इन्हें भरने से चक्र फ़िल्टरिंग, देय-तिथि अलर्ट और खरीद को सही बिल में डालना चालू हो जाता है।",
@@ -1423,7 +1463,7 @@
     "syncDone": "सिंक पूरा हुआ",
     "syncRateLimited": "बैंक की दैनिक सीमा पूरी हो गई, कोई नया डेटा प्राप्त नहीं हुआ। कृपया बाद में पुनः प्रयास करें।",
     "syncPartial": "कुछ खाते अपडेट हो गए, लेकिन बाकी खातों के लिए बैंक की दैनिक सीमा पूरी हो गई। उन्हें बाद में फिर से आज़माया जाएगा।",
-    "syncTimedOut": "प्रतिक्रिया की प्रतीक्षा करते समय सिंक का समय समाप्त हो गया। यह अभी भी पृष्ठभूमि में पूरा हो सकता है — जांचने के लिए थोड़ी देर में रीफ़्रेश करें।",
+    "syncTimedOut": "प्रतिक्रिया की प्रतीक्षा करते समय सिंक का समय समाप्त हो गया। यह अभी भी पृष्ठभूमि में पूरा हो सकता है; जांचने के लिए थोड़ी देर में रीफ़्रेश करें।",
     "syncError": "सिंक विफल",
     "syncFailure": {
       "failedAt": "पिछला सिंक {{when}} को विफल रहा।",
@@ -1548,7 +1588,17 @@
     "disconnectAlsoDelete": "खाते और लेन-देन भी हटाएँ",
     "disconnectedKept": "बैंक डिस्कनेक्ट हो गया। खाते और इतिहास रखे गए।",
     "removeConnection": "कनेक्शन हटाएँ",
-    "connectionDisconnected": "डिस्कनेक्ट है। फिर से सिंक करने के लिए दोबारा जोड़ें"
+    "connectionDisconnected": "डिस्कनेक्ट है। फिर से सिंक करने के लिए दोबारा जोड़ें",
+    "connectionReconnected": "सिंक के दौरान यह कनेक्शन दोबारा जुड़ गया। कृपया फिर से सिंक करने का प्रयास करें।",
+    "jointAccount": "संयुक्त खाता",
+    "jointSecondaryFeed": "संयुक्त · द्वितीयक फ़ीड",
+    "pendingLinkCandidateTitle": "संभावित संयुक्त खाता मिलान",
+    "pendingLinkCandidateDesc": "इस कनेक्शन को \"{{account}}\" से मेल खाने वाला खाता मिला (पहले से {{connection}} से सिंक)। एक संयुक्त खाते के रूप में लिंक करें या अलग रखें?",
+    "pendingLinkCandidateDescNoConnection": "इस कनेक्शन को \"{{account}}\" से मेल खाने वाला खाता मिला। एक संयुक्त खाते के रूप में लिंक करें या अलग रखें?",
+    "confirmJointAccount": "संयुक्त खाते के रूप में लिंक करें",
+    "keepSeparateAccount": "अलग रखें",
+    "jointAccountConfirmed": "खाते संयुक्त खाते के रूप में लिंक हो गए",
+    "jointAccountKeptSeparate": "अलग खातों के रूप में रखा गया"
   },
   "loans": {
     "title": "ऋण अनुबंध",
@@ -1831,6 +1881,25 @@
     "weekendAdjustmentNone": "कोई समायोजन नहीं",
     "weekendAdjustmentPreviousFriday": "सप्ताहांत से पहले का शुक्रवार",
     "weekendAdjustmentNextMonday": "सप्ताहांत के बाद का सोमवार",
+    "dayRule": "देय तिथि का नियम",
+    "dayRuleCalendar": "महीने का दिन",
+    "dayRuleBusiness": "महीने का कार्य दिवस",
+    "businessDay": "कार्य दिवस (उदा. 5वें के लिए 5)",
+    "countSaturdays": "शनिवार को कार्य दिवस गिनें",
+    "countSaturdaysHelp": "जैसा ब्राज़ील का श्रम कानून वेतन के लिए करता है। अगर दिन शनिवार को पड़े, तो पिछले शुक्रवार को भुगतान के लिए सप्ताहांत समायोजन का उपयोग करें।",
+    "holidayCalendar": "छुट्टियाँ",
+    "holidayCalendarNone": "छुट्टियों पर विचार न करें",
+    "holidayCalendarBRHelp": "ब्राज़ील में वे दिन भी गिने जाते हैं जब FEBRABAN क्लियरिंग बंद रखता है (कार्निवल, कॉर्पस क्रिस्टी), भले ही वे आधिकारिक छुट्टियाँ न हों।",
+    "holidayCalendarsLoadError": "छुट्टियों के कैलेंडर लोड नहीं हो सके।",
+    "holidayRegion": "राज्य या क्षेत्र",
+    "holidayRegionNational": "केवल राष्ट्रीय छुट्टियाँ",
+    "matching": "बैंक लेनदेन से मिलान",
+    "matchingHelp": "किसी वास्तविक लेनदेन को इस आवर्ती के रूप में कैसे पहचाना जाए, ताकि वह दो बार न गिना जाए।",
+    "graceDays": "देरी के स्वीकार्य दिन",
+    "amountTolerance": "राशि सहनशीलता (%)",
+    "matchKeywords": "बैंक स्टेटमेंट के शब्द",
+    "matchKeywordsPlaceholder": "उदा. Transferência Recebida, मकान मालिक का नाम",
+    "matchKeywordsHelp": "अल्पविराम से अलग करें। जिस लेनदेन के विवरण में इनमें से कोई शब्द हो, वह अलग नाम होने पर भी इस आवर्ती के रूप में गिना जाएगा।",
     "startDate": "शुरू तिथि",
     "endDate": "अंत तिथि (वैकल्पिक)",
     "category": "श्रेणी",
@@ -1862,6 +1931,8 @@
     "confirmDeleteDescription": "आवर्ती परिभाषा \"{{description}}\" स्थायी रूप से हट जाएगी। मौजूदा लेन-देन बने रहेंगे लेकिन उनका आवर्ती लिंक खो जाएगा। यह कार्रवाई पूर्ववत नहीं की जा सकती।",
     "priceHistory": "मूल्य इतिहास",
     "viewPriceHistory": "मूल्य इतिहास देखें",
+    "duplicateAction": "कॉपी बनाएँ",
+    "closedAccountOption": "{{name}} (बंद)",
     "priceChangesTitle": "हाल की कीमतों में बदलाव (पिछले 30 दिन)",
     "priceChangesEmpty": "कोई स्थिर कीमत परिवर्तन नहीं मिला",
     "priceChangeBadge": "कीमत बदली",
@@ -2470,6 +2541,8 @@
     "colAvgPrice": "औसत मूल्य",
     "colCurrentPrice": "मौजूदा",
     "colReturn": "रिटर्न",
+    "colTotalReturn": "कुल रिटर्न",
+    "unrealized": "अप्राप्त",
     "colBalance": "कुल",
     "colPortfolioPct": "% पोर्ट.",
     "colDates": "अवधि",
@@ -2595,6 +2668,16 @@
     "synced": "सिंक हुआ",
     "syncedFrom": "{{source}} से सिंक हुआ",
     "syncedReadOnly": "सिंक की गई संपत्तियाँ कनेक्शन द्वारा प्रबंधित होती हैं",
+    "linkTicker": "टिकर जोड़ें",
+    "linkTickerTitle": "मार्केट टिकर जोड़ें",
+    "linkTickerHint": "मात्रा पहले की तरह कनेक्शन से आती रहेगी। टिकर बाज़ार मूल्य, लोगो और रोज़ाना मूल्य अपडेट जोड़ता है, और आगे के सिंक इसे बनाए रखते हैं।",
+    "linkTickerLabel": "टिकर",
+    "linkTickerPlaceholder": "उदा. PETR4.SA",
+    "linkTickerNoResults": "कोई टिकर नहीं मिला",
+    "linkTickerLinked": "{{ticker}} जोड़ा गया",
+    "linkTickerAction": "जोड़ें",
+    "linkTickerUnlink": "बैंक का मूल्य इस्तेमाल करें",
+    "linkTickerUnlinked": "बैंक द्वारा बताए गए मूल्य पर वापस",
     "maturesOn": "{{date}} को परिपक्व",
     "wallet": "वॉलेट",
     "newWallet": "नया वॉलेट",
@@ -2662,6 +2745,13 @@
     "performanceRiskSharpe": "Sharpe",
     "performanceRiskSortino": "Sortino",
     "performanceRiskCalmar": "Calmar",
+    "performanceRiskHelpObservations": "इस पंक्ति के आँकड़े कितने आवधिक रिटर्न पर आधारित हैं। जितने ज़्यादा रिटर्न, अनुपात उतने स्थिर।",
+    "performanceRiskHelpAnnualizedReturn": "रिटर्न को वार्षिक दर के रूप में दिखाया गया है। एक साल का इतिहास होने तक — दिखता है।",
+    "performanceRiskHelpVolatility": "मूल्य साल भर में कितना ऊपर-नीचे होता है। जितना ज़्यादा, सफ़र उतना उबड़-खाबड़।",
+    "performanceRiskHelpMaxDrawdown": "इस अवधि में किसी शिखर से बाद के निचले स्तर तक की सबसे बड़ी गिरावट। -20% का मतलब है कि यह कभी अपने शिखर से पाँचवाँ हिस्सा नीचे गया।",
+    "performanceRiskHelpSharpe": "प्रति इकाई अस्थिरता पर रिटर्न। जितना ज़्यादा, उतना बेहतर, और 1 से ऊपर आमतौर पर अच्छा माना जाता है। 60 रिटर्न होने तक — दिखता है।",
+    "performanceRiskHelpSortino": "Sharpe जैसा, पर केवल गिरावट वाले दिन गिनता है। 60 रिटर्न होने तक, या गिरावट वाला कोई दिन न होने पर — दिखता है।",
+    "performanceRiskHelpCalmar": "वार्षिक रिटर्न को अधिकतम गिरावट से भाग देने पर: सबसे बुरी गिरावट के साथ कितना रिटर्न मिला। जितना ज़्यादा, उतना बेहतर। एक साल का इतिहास और 60 रिटर्न होने तक, या कोई गिरावट न होने पर — दिखता है।",
     "performanceAddBenchmark": "एक और बेंचमार्क जोड़ने के लिए खोजें।",
     "performanceBenchmarkLimit": "एक समय में पाँच तक बेंचमार्क की तुलना की जा सकती है।",
     "performanceNoSelection": "प्रदर्शन की गणना के लिए कम से कम एक वॉलेट या संपत्ति चुनें।",
@@ -2671,6 +2761,7 @@
     "benchmarkNoResults": "कोई मिलता-जुलता बेंचमार्क नहीं मिला।",
     "changeBenchmark": "बेंचमार्क बदलें",
     "portfolioReturn": "सकल पोर्टफ़ोलियो रिटर्न",
+    "performanceValuationCoverage": "मूल्यांकन {{date}} से देखे जाते हैं। पोर्टफोलियो के पिछले मान अधूरे हो सकते हैं।",
     "benchmarkReturn": "बेंचमार्क रिटर्न",
     "excessReturn": "अतिरिक्त रिटर्न",
     "performanceNoData": "इस अवधि के लिए पोर्टफ़ोलियो का पर्याप्त इतिहास नहीं है।",
@@ -2807,7 +2898,9 @@
       "candidateUntil": "अगली {{date}} · {{last}} तक",
       "candidateOpen": "अगली {{date}} · कोई अंतिम तिथि नहीं",
       "linkedElsewhere": "दूसरी संपत्ति से जुड़ा",
-      "linkSelected": "जोड़ें ({{n}})"
+      "linkSelected": "जोड़ें ({{n}})",
+      "valuedByPayments": "जो भुगतान हो चुका है ({{paid}}) उसी से मूल्यांकित। अनुबंध में अभी {{owed}} बाकी है: पूरे अनुबंध के हिसाब से {{full}}।",
+      "valuedAtValue": "दर्ज किए गए मूल्य से गिना जाता है। अनुबंध में बाकी {{owed}} घटाए नहीं गए हैं: अगर यह मूल्य पूरी कीमत है, तो निवल संपत्ति असली से {{owed}} ज़्यादा है।"
     },
     "classification": {
       "class": "एसेट क्लास",
@@ -2937,6 +3030,7 @@
         "soldFor": "इतने में बेचा",
         "result": "परिणाम",
         "perYear": "सालाना रिटर्न",
+        "inPeriod": "अवधि में रिटर्न",
         "sameMoney": "वही पैसा {{index}} में",
         "wouldBe": "आज {{amount}} होता",
         "wouldHaveBeen": "{{amount}} होता",
@@ -3024,6 +3118,7 @@
     "change": "बदलाव",
     "inflowOutflow": "आवक बनाम जावक",
     "startingBalance": "आरंभिक शेष राशि",
+    "startingBalanceHeld": "{{amount}} की अभी बिल न हुई कार्ड किस्तों के बिना",
     "endingBalance": "अनुमानित शेष राशि",
     "runwayNegativeOn": "{{date}} को शेष राशि ऋणात्मक हो जाती है",
     "runwayAlreadyNegative": "पहले से ऋणात्मक",
@@ -3195,7 +3290,8 @@
     "deleteMultipleConfirm": "क्या आप वाकई {{count}} चयनित प्राप्तकर्ताओं को हटाना चाहते हैं? इससे जुड़े किसी भी लेन-देन से भी वे हट जाएँगे।",
     "deletedMultiple": "{{count}} प्राप्तकर्ता हटाए गए",
     "typeUnset": "निर्दिष्ट नहीं",
-    "website": "वेबसाइट"
+    "website": "वेबसाइट",
+    "hasSchedules": "इस प्राप्तकर्ता के आवर्ती इनवॉइस हैं। मर्ज करने से पहले उन्हें समाप्त करें।"
   },
   "fiscal": {
     "kind": {
@@ -4349,7 +4445,29 @@
         "create_asset": "संपत्ति जोड़ें",
         "update_asset": "संपत्ति अपडेट करें",
         "archive_assets": "संपत्तियाँ संग्रहीत करें",
-        "asset_purchase_backfill": "संपत्ति खरीद इतिहास भरें"
+        "asset_purchase_backfill": "संपत्ति खरीद इतिहास भरें",
+        "update_transaction": "लेन-देन संपादित करें",
+        "accept_category_suggestions": "Accept category suggestions",
+        "classify_assets": "Classify holdings",
+        "clear_loan_payment_splits": "Clear loan payment splits",
+        "close_month": "Close the month",
+        "create_loan_account": "Create loan account",
+        "enable_holding_trade_import": "Turn on trade import",
+        "import_transactions": "Import transactions",
+        "link_asset_recurring": "Link bills to an asset",
+        "link_asset_transactions": "Link payments to an asset",
+        "link_recurring_transaction": "Link transaction to a bill",
+        "move_to_next_bill": "Move to the next card bill",
+        "set_allocation_targets": "Set target allocation",
+        "set_holding_cost": "Set the cost of holdings",
+        "split_loan_payments": "Split loan payments",
+        "unlink_asset_recurring": "Unlink bill from an asset",
+        "unlink_asset_transactions": "Unlink payments from an asset",
+        "unlink_recurring_transaction": "Unlink transaction from a bill",
+        "update_category": "Update category",
+        "update_category_group": "Update category group",
+        "update_loan_account": "Update loan account",
+        "update_reconciliation_rule": "Update reconciliation rule"
       },
       "summary": {
         "categorize": "{{count}} लेन-देन → {{category}}",
@@ -4396,8 +4514,39 @@
         "instructions": "नए निर्देश: {{instructions}}"
       },
       "stale": "पुराना",
-      "staleTargets": "{{count}} लक्ष्य संपत्ति(यां) अब मौजूद नहीं हैं — नया प्रस्ताव मांगें",
-      "staleTargetsPartial": "{{updated}} संपत्ति(यां) अपडेट की गईं, लेकिन {{missing}} लक्ष्य संपत्ति(यां) अब मौजूद नहीं हैं — नया प्रस्ताव मांगें"
+      "staleTargets": "{{count}} लक्ष्य संपत्ति(यां) अब मौजूद नहीं हैं; नया प्रस्ताव मांगें",
+      "staleTargetsPartial": "{{updated}} संपत्ति(यां) अपडेट की गईं, लेकिन {{missing}} लक्ष्य संपत्ति(यां) अब मौजूद नहीं हैं; नया प्रस्ताव मांगें",
+      "yes": "हाँ",
+      "no": "नहीं",
+      "favorite": "पसंदीदा",
+      "estimatedConversion": "यह रूपांतरण सबसे नज़दीकी सहेजी गई दर से लगाया गया अनुमान है। सहेजने पर यह बदल सकता है।",
+      "otherTransferSide": "ट्रांसफ़र का दूसरा पक्ष भी बदलेगा: {{fields}}",
+      "transactionsMoved": "फिर से सौंपे जाने वाले लेन-देन",
+      "documentsDeleted": "हटाए जाने वाले दस्तावेज़",
+      "replay": {
+        "accept_category_suggestions": "Accept {{count}} waiting category suggestion(s)",
+        "classify_assets": "Set the class, indexer or rate of {{count}} holding(s)",
+        "clear_loan_payment_splits": "Remove the principal/interest split of {{count}} payment(s)",
+        "close_month": "Close {{month}} and set next month's budget ({{count}} change(s))",
+        "create_loan_account": "Loan “{{name}}”",
+        "enable_holding_trade_import": "Import the trades of the holdings of {{count}} connection(s)",
+        "import_transactions": "{{count}} transaction(s) from {{file}} into {{account}}",
+        "link_asset_recurring": "{{count}} recurring bill(s) → {{asset}}",
+        "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
+        "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
+        "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
+        "set_allocation_targets": "Targets for {{count}} asset class(es)",
+        "set_holding_cost": "Cost for {{count}} holding(s)",
+        "split_loan_payments": "{{count}} payment(s) of {{loan}} into principal and interest",
+        "unlink_asset_recurring": "“{{bill}}” stops paying into {{asset}}",
+        "unlink_asset_transactions": "{{count}} transaction(s) leave {{asset}}",
+        "unlink_recurring_transaction": "“{{transaction}}” is no longer tied to a bill",
+        "update_category": "{{name}} → {{changes}}",
+        "update_category_group": "{{name}} → {{changes}}",
+        "update_loan_account": "{{name}} → {{changes}}",
+        "update_reconciliation_rule": "{{name}} → {{changes}}"
+      },
+      "replayMore": "+{{count}} more"
     },
     "conversation": {
       "rename": "नाम बदलें",
@@ -4958,6 +5107,23 @@
     }
   },
   "providerSettings": {
+    "workspaces": {
+      "pluggy": {
+        "title": "वर्कस्पेस के अनुसार Pluggy क्लाइंट",
+        "description": "अपने क्लाइंट वाला वर्कस्पेस उसी Pluggy खाते से बैंक जोड़ता है। बाकी इंस्टेंस के क्रेडेंशियल का उपयोग करते हैं।",
+        "own": "अपना क्लाइंट",
+        "shared": "साझा क्लाइंट",
+        "invalid": "पढ़ा नहीं जा सकता",
+        "connections": "Pluggy कनेक्शन: {{count}}",
+        "set": "क्लाइंट सेट करें",
+        "replace": "बदलें",
+        "remove": "हटाएँ",
+        "removeTitle": "{{workspace}} का Pluggy क्लाइंट हटाएँ?",
+        "removeDescription": "नए कार्यों के लिए यह वर्कस्पेस फिर से साझा क्रेडेंशियल का उपयोग करेगा।",
+        "dialogDescription": "ये क्रेडेंशियल केवल इस वर्कस्पेस पर लागू होते हैं। यहाँ कोई बैंक जोड़ने से पहले इन्हें सेट करें।",
+        "clientChanged": "इस वर्कस्पेस में दूसरे Pluggy क्लाइंट के कनेक्शन हैं। पहले उन कनेक्शन को हटाएँ।"
+      }
+    },
     "catalog": {
       "setupGuide": "सेटअप मार्गदर्शिका",
       "connectionsTitle": "बैंक कनेक्शन",
@@ -5017,7 +5183,12 @@
       "enable_banking_app_id": "ऐप ID",
       "enable_banking_private_key": "निजी कुंजी (PEM)",
       "simplefin_enabled": "SimpleFIN सक्षम करें"
-    }
+    },
+    "instanceAccountChanged": "इन क्रेडेंशियल्स का उपयोग करने वाले वर्कस्पेस के इस खाते में कनेक्शन हैं। पहले उन वर्कस्पेस को अपने क्रेडेंशियल दें, या उनके कनेक्शन हटाएँ।",
+    "workspaceListError": "वर्कस्पेस लोड नहीं हो सके।",
+    "workspacesTab": "वर्कस्पेस",
+    "workspaceCreatedBy": "{{email}} द्वारा बनाया गया",
+    "workspaceSearch": "वर्कस्पेस खोजें"
   },
   "categoryLines": {
     "title": "श्रेणियों में बाँटें",
@@ -5224,7 +5395,8 @@
       "connections": "कनेक्शन",
       "codeNote": "इंस्टॉल करने से पहले, कुछ भी चलने से पहले, दिखता है कि यह किन तक पहुँच सकता है और क्या बदल सकता है।",
       "workspaces": "वर्कस्पेस",
-      "anyWorkspace": "व्यक्तिगत और व्यावसायिक"
+      "anyWorkspace": "व्यक्तिगत और व्यावसायिक",
+      "newerNeedsSecuro": "संस्करण {{version}} के लिए Securo {{securo}} या नया चाहिए।"
     },
     "installedFailed": "इंस्टॉल किए गए प्लगइन लोड नहीं हो सके।",
     "planRecordOnly": {
@@ -5326,7 +5498,7 @@
       "added": "{{name}} जुड़ गया",
       "removeTitle": "{{name}} हटाएँ?",
       "removeHint": "सहेजी गई कुंजियाँ और इस वर्कस्पेस का एक्सेस मिटा दिया जाता है। जो पहले से आ चुका है, वह बना रहता है।",
-      "removeBankHint": "यह एक जुड़े हुए बैंक की तरह सिंक होता है: इसे हटाने से वह बैंक डिस्कनेक्ट हो जाता है और सिंक किए गए खाते उनके लेन-देन सहित हट जाते हैं।",
+      "removeBankHint": "{{name}} का सिंक बंद हो जाएगा। इसके खाते और लेन-देन ऐप में मैनुअल खातों के रूप में बने रहेंगे, और इसकी संपत्तियाँ संग्रहीत हो जाएँगी। इसे फिर से जोड़ने पर नए खाते जुड़ेंगे।",
       "removed": "{{name}} हटाया गया",
       "copyFailed": "कॉपी नहीं हो सका। पता चुनें और खुद कॉपी करें।",
       "editTitle": "{{name}} फिर से कनेक्ट करें",
@@ -5460,7 +5632,8 @@
     "distribution": {
       "title": "खर्च का बँटवारा",
       "hint": "महीने का पैसा कहाँ गया, श्रेणी के अनुसार।",
-      "total": "कुल खर्च"
+      "total": "कुल खर्च",
+      "other": "अन्य"
     },
     "monthResult": {
       "title": "महीने का नतीजा",
@@ -5562,8 +5735,7 @@
       "ok": "No shortfall expected in the next {{days}} days.",
       "risk": "Your balance may run out around {{date}}.",
       "lowest": "Lowest balance",
-      "ending": "Balance at the end",
-      "runway": "Your money lasts about {{days}} days at this pace."
+      "ending": "Balance at the end"
     },
     "freeToSpend": {
       "title": "खर्च के लिए उपलब्ध",
@@ -6508,7 +6680,6 @@
     "platform": "प्लेटफ़ॉर्म",
     "meta": "खरीदारी: {{count}} · महीने: {{months}} · औसत खरीद: {{ticket}} · आखिरी: {{date}}",
     "soFar": "अब तक {{amount}}",
-    "alsoAs": "इस नाम से भी दिखता है: {{names}}",
     "filterAll": "सभी",
     "filterConfirmed": "पक्की",
     "filterEmerging": "उभरती",
@@ -6523,7 +6694,13 @@
     "trendFlat": "स्थिर",
     "sparkLabel": "प्रति माह खर्च, पिछले 12 महीने",
     "growingTitle": "सबसे ज़्यादा बढ़ी आदतें",
-    "growingNote": "पिछले 3 पूरे महीने, उससे पहले के 3 महीनों के मुकाबले।"
+    "growingNote": "पिछले 3 पूरे महीने, उससे पहले के 3 महीनों के मुकाबले।",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "पहले एक नज़र डालना चाहते हैं?",
@@ -6622,6 +6799,15 @@
     "balanceUnknown": "शेष अज्ञात",
     "contracts": "भुगतान वाले अनुबंध",
     "contractsHint": "निर्माणाधीन संपत्ति, कंसोर्टियम हिस्सेदारी और फंड में प्रतिबद्ध पूंजी: कर्ज़, ब्याज न होने पर भी",
-    "nextPayment": "अगली: {{amount}}, {{date}} को"
+    "nextPayment": "अगली: {{amount}}, {{date}} को",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

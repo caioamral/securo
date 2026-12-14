@@ -1,7 +1,7 @@
-"""asset group quotas: how many quotas a consortium group has (ADR 0146)
+"""asset group quotas: how many quotas a consortium group has (ADR 0162)
 
-Revision ID: 182
-Revises: 181
+Revision ID: 190
+Revises: 189
 """
 
 from typing import Sequence, Union
@@ -9,8 +9,8 @@ from typing import Sequence, Union
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "182"
-down_revision: Union[str, None] = "181"
+revision: str = "190"
+down_revision: Union[str, None] = "189"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

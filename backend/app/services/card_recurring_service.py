@@ -56,6 +56,7 @@ SUBSCRIPTION_MAX_PER_MONTH = 1.2
 SUBSCRIPTION_MAX_AMOUNT_CV = 0.15  # coefficient of variation of the amounts
 HABIT_ONLY_ABOVE_PER_MONTH = 3.0  # a brand charged this often is a habit, whatever the bands
 HABIT_MIN_MONTHS = 6  # months to tell a habit from the shape of a brand's plans
+STEPPED_PLAN_MIN_MONTHS = 4  # a monthly brand whose price only stepped (29, 65, 38) is a plan from here
 HABIT_EMERGING_MONTHS = 2  # a brand bought in this many months already shows, as an emerging habit
 HABIT_CONFIRMED_MONTHS = 3  # from here the habit is confirmed
 HABIT_YOUNG_DAYS = 183  # a habit first seen less than this ago shows its monthly average, not a year
@@ -194,13 +195,20 @@ def _sellers(rows: list[tuple[Transaction, Decimal]]) -> set[str]:
 
     An acquirer code before the "*" (EBN*NETFLIX.COM) names no marketplace,
     so those lines carry no seller. Legal suffixes are dropped: ACME TOOLS LTDA
-    is ACME TOOLS.
+    is ACME TOOLS. A line a statement file prints cut short ("AZOS SEGU") is
+    the seller the bank's sync prints in full ("AZOS SEGU RECIFE BRA"): a name
+    that is the start of another, word by word, is that seller.
     """
-    return {
+    names = {
         " ".join(re.split(r"[\W_]+", _NOISE.sub(" ", name.split("*", 1)[1]).lower())).strip()
         for tx, _ in rows
         if "*" in (name := tx.payee or tx.description or "") and not _ACQUIRER_PREFIX.match(name)
     } - {""}
+    return {
+        name
+        for name in names
+        if not any(other != name and other.startswith(name + " ") for other in names)
+    }
 
 
 # A month in which a card shows under a quarter of its usual charges is a hole
@@ -292,6 +300,20 @@ def _price_moved(
     ordered = [band_of[id(row)] for row in sorted(rows, key=lambda r: r[0].date)]
     stretches = 1 + sum(a != b for a, b in zip(ordered, ordered[1:]))
     return stretches - len(bands) <= 1
+
+
+def _months_to_tell_a_plan(
+    rows: list[tuple[Transaction, Decimal]], bands: list[list[tuple[Transaction, Decimal]]]
+) -> int:
+    """Months of a monthly brand that already tell a plan from shopping.
+
+    One price step is clear after three. More steps need half a year, because
+    a bill that varies looks the same, unless the prices only stepped and never
+    came back to an earlier one (29, 65, 38): four months are enough.
+    """
+    if len(bands) == 2:
+        return SUBSCRIPTION_MIN_CHARGES
+    return STEPPED_PLAN_MIN_MONTHS if _price_moved(rows, bands) else HABIT_MIN_MONTHS
 
 
 def _one_off_purchase(
@@ -813,7 +835,7 @@ async def detect_card_recurring(
             # changes need half a year to tell a bill from shopping.
             if (
                 len(bill_bands) > 1
-                and _months(bill_rows) >= (SUBSCRIPTION_MIN_CHARGES if len(bill_bands) == 2 else HABIT_MIN_MONTHS)
+                and _months(bill_rows) >= _months_to_tell_a_plan(bill_rows, bill_bands)
                 and _billed_monthly(bill_rows, thin)
             ):
                 items.append(
@@ -939,6 +961,31 @@ async def subscription_charges(
         if priced:
             out.append((item, priced))
     return out
+
+
+async def item_charges(
+    session: AsyncSession, workspace_id: uuid.UUID, key: str
+) -> tuple[str, list[tuple[Transaction, Decimal]]] | None:
+    """The purchases one detected item (a habit or a subscription) was read
+    from, newest first, with their amounts in the workspace currency; None
+    when no item has that key. Read only when the person opens the item."""
+    found = await detect_card_recurring(session, workspace_id)
+    item = next((i for i in found.items if i.key == key), None)
+    if item is None:
+        return None
+    if not item.transaction_ids:
+        return found.currency, []
+    rows = (
+        await session.execute(
+            select(Transaction).options(without_payload()).where(Transaction.id.in_(item.transaction_ids))
+        )
+    ).scalars()
+    out: list[tuple[Transaction, Decimal]] = []
+    for tx in sorted(rows, key=lambda t: (t.date, t.created_at), reverse=True):
+        value = await amount_in_currency(session, tx, found.currency)
+        if value is not None:
+            out.append((tx, value if tx.type == "debit" else -value))
+    return found.currency, out
 
 
 def subscription_name(item: CardRecurringItem) -> str:

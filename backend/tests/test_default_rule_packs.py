@@ -48,7 +48,10 @@ async def test_portuguese_workspace_starts_with_brazil_packs(session, test_user)
     assert "securo/rules-br" in sources
     assert "securo/rules-br-merchants" in sources
     from_merchants = [r for r in rules if r.source == "securo/rules-br-merchants"]
-    assert len(from_merchants) == len(_pack("BR_MERCHANTS").rules)
+    # A rule the workspace already has by name is left alone: the streaming rule
+    # of the BR pack (installed first) carries the same, broader, patterns.
+    shared = {r.name for r in _pack("BR").rules} & {r.name for r in _pack("BR_MERCHANTS").rules}
+    assert len(from_merchants) == len(_pack("BR_MERCHANTS").rules) - len(shared)
 
     # Every pack rule points at one of this workspace's categories.
     category_ids = {

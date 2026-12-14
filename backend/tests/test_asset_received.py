@@ -1,5 +1,5 @@
 """Credits marked as money back from an asset, a consortium group's
-distribution when a quota is drawn, and the group's size (ADR 0146)."""
+distribution when a quota is drawn, and the group's size (ADR 0162)."""
 from __future__ import annotations
 
 import uuid
