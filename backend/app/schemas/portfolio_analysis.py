@@ -45,6 +45,9 @@ class PortfolioAllocationRead(BaseModel):
     #: What those contracts still owe, the part `exposure` adds to `wealth`.
     contracts_owed: Decimal = Decimal("0")
     cash: Decimal
+    #: The part of the holdings that is a provider's reserve (cofrinho) the person
+    #: marked as theirs (ADR 0146), counted as liquid post-fixed fixed income.
+    reserved_counted: Decimal = Decimal("0")
     unpriced: list[UnpricedHolding] = Field(default_factory=list)
     #: Holdings that read as `other`: the portfolio is clearer once they are classified.
     unclassified_count: int = 0

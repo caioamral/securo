@@ -30,6 +30,9 @@ class InstallmentPurchase(BaseModel):
     # installments dated after today), in the workspace currency: what sits
     # on a card's later bills rather than in its balance (ADR 0126).
     uncharged_amount: Optional[Decimal] = None
+    # What this purchase charges in the first month of committed_by_month, in
+    # the workspace currency (the part of that month's total it makes up).
+    due_next_month: Optional[Decimal] = None
 
 
 class InstallmentCategory(BaseModel):

@@ -6547,7 +6547,6 @@
     "platform": "פלטפורמה",
     "meta": "רכישות: {{count}} · חודשים: {{months}} · קנייה ממוצעת: {{ticket}} · אחרונה: {{date}}",
     "soFar": "{{amount}} עד כה",
-    "alsoAs": "מופיע גם בשם: {{names}}",
     "filterAll": "הכול",
     "filterConfirmed": "מאושרים",
     "filterEmerging": "מתהווים",
@@ -6562,7 +6561,13 @@
     "trendFlat": "יציב",
     "sparkLabel": "הוצאה לחודש, 12 החודשים האחרונים",
     "growingTitle": "ההרגלים שגדלו הכי הרבה",
-    "growingNote": "3 החודשים המלאים האחרונים לעומת 3 לפניהם."
+    "growingNote": "3 החודשים המלאים האחרונים לעומת 3 לפניהם.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "רוצים להציץ קודם?",
@@ -6661,6 +6666,15 @@
     "balanceUnknown": "יתרה לא ידועה",
     "contracts": "חוזים לתשלום",
     "contractsHint": "נכס בבנייה, מניות בקונסורציום והון שהתחייבת לקרנות: חוב, גם ללא ריבית",
-    "nextPayment": "הבא: {{amount}} ב-{{date}}"
+    "nextPayment": "הבא: {{amount}} ב-{{date}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

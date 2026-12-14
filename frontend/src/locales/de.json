@@ -6497,7 +6497,6 @@
     "platform": "Plattform",
     "meta": "Käufe: {{count}} · Monate: {{months}} · Durchschnittlicher Bon: {{ticket}} · Letzter: {{date}}",
     "soFar": "{{amount}} bisher",
-    "alsoAs": "Erscheint auch als: {{names}}",
     "filterAll": "Alle",
     "filterConfirmed": "Bestätigt",
     "filterEmerging": "Entstehend",
@@ -6512,7 +6511,13 @@
     "trendFlat": "Stabil",
     "sparkLabel": "Ausgaben pro Monat, letzte 12 Monate",
     "growingTitle": "Am stärksten gewachsene Gewohnheiten",
-    "growingNote": "Letzte 3 volle Monate gegenüber den 3 davor."
+    "growingNote": "Letzte 3 volle Monate gegenüber den 3 davor.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Erst einmal umsehen?",
@@ -6611,6 +6616,15 @@
     "balanceUnknown": "Saldo unbekannt",
     "contracts": "Verträge in Abzahlung",
     "contractsHint": "Immobilie im Bau, Konsortialanteile und zugesagtes Kapital in Fonds: Schulden, auch ohne Zinsen",
-    "nextPayment": "Nächste: {{amount}} am {{date}}"
+    "nextPayment": "Nächste: {{amount}} am {{date}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

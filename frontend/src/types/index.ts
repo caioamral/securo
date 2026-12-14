@@ -1614,6 +1614,22 @@ export interface CardRecurringItem {
   trend_pct?: string | null
 }
 
+/** One purchase a habit or subscription was read from (`/api/forecast/card-recurring/charges`). */
+export interface CardRecurringCharge {
+  id: string
+  date: string
+  description: string
+  /** In the workspace currency. */
+  amount: string
+  category_id?: string | null
+}
+
+export interface CardRecurringChargesResponse {
+  key: string
+  currency: string
+  charges: CardRecurringCharge[]
+}
+
 export interface InstallmentPurchase {
   key: string
   display_name?: string | null
@@ -3664,6 +3680,14 @@ export interface DebtItem {
   balance_unknown?: boolean
 }
 
+/** One item's share of the monthly cost (`/api/forecast/debts`); the parts add up to it. */
+export interface DebtCostPart {
+  group: 'loans' | 'contracts' | 'installments'
+  name: string
+  account_id?: string | null
+  amount: string
+}
+
 export interface DebtOverview {
   workspace_id: string
   currency: string
@@ -3683,6 +3707,7 @@ export interface DebtOverview {
     debt_free_on: string | null
     debt_free_on_partial: boolean
   }
+  monthly_cost_parts?: DebtCostPart[]
   with_interest: DebtItem[]
   without_interest: DebtItem[]
   contracts?: DebtItem[]
@@ -4202,6 +4227,8 @@ export interface PortfolioAllocation {
   exposure?: AllocationView | null
   /** What those contracts still owe (the Debts balance). */
   contracts_owed?: string
+  /** Reserves (cofrinhos) the person marked as theirs, counted as liquid rf_pos (ADR 0146). */
+  reserved_counted?: string
   cash: string
   unpriced: { asset_id: string; name: string; currency: string }[]
   unclassified_count: number

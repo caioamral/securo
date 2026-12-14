@@ -6496,7 +6496,6 @@
     "platform": "平台",
     "meta": "购买：{{count}} 次 · 月数：{{months}} · 平均单笔：{{ticket}} · 最近：{{date}}",
     "soFar": "目前已花 {{amount}}",
-    "alsoAs": "也显示为：{{names}}",
     "filterAll": "全部",
     "filterConfirmed": "已确认",
     "filterEmerging": "形成中",
@@ -6511,7 +6510,13 @@
     "trendFlat": "平稳",
     "sparkLabel": "每月支出，近 12 个月",
     "growingTitle": "增长最多的习惯",
-    "growingNote": "最近 3 个完整月份与之前 3 个月相比。"
+    "growingNote": "最近 3 个完整月份与之前 3 个月相比。",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "想先看看吗？",
@@ -6610,6 +6615,15 @@
     "balanceUnknown": "余额未知",
     "contracts": "待付合同",
     "contractsHint": "期房、联合购买份额和对基金的出资承诺：即使不计息也是负债",
-    "nextPayment": "下一期：{{date}} {{amount}}"
+    "nextPayment": "下一期：{{date}} {{amount}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

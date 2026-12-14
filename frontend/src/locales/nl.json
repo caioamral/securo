@@ -6498,7 +6498,6 @@
     "platform": "Platform",
     "meta": "Aankopen: {{count}} · Maanden: {{months}} · Gemiddeld bonbedrag: {{ticket}} · Laatste: {{date}}",
     "soFar": "{{amount}} tot nu toe",
-    "alsoAs": "Verschijnt ook als: {{names}}",
     "filterAll": "Alle",
     "filterConfirmed": "Bevestigd",
     "filterEmerging": "Ontstaand",
@@ -6513,7 +6512,13 @@
     "trendFlat": "Stabiel",
     "sparkLabel": "Uitgaven per maand, laatste 12 maanden",
     "growingTitle": "Gewoontes die het meest groeiden",
-    "growingNote": "Laatste 3 volledige maanden tegenover de 3 ervoor."
+    "growingNote": "Laatste 3 volledige maanden tegenover de 3 ervoor.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Eerst even rondkijken?",
@@ -6612,6 +6617,15 @@
     "balanceUnknown": "Saldo onbekend",
     "contracts": "Contracten in afbetaling",
     "contractsHint": "Woning in aanbouw, consortiumaandelen en toegezegd kapitaal in fondsen: schuld, ook zonder rente",
-    "nextPayment": "Volgende: {{amount}} op {{date}}"
+    "nextPayment": "Volgende: {{amount}} op {{date}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

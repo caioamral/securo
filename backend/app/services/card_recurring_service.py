@@ -963,6 +963,31 @@ async def subscription_charges(
     return out
 
 
+async def item_charges(
+    session: AsyncSession, workspace_id: uuid.UUID, key: str
+) -> tuple[str, list[tuple[Transaction, Decimal]]] | None:
+    """The purchases one detected item (a habit or a subscription) was read
+    from, newest first, with their amounts in the workspace currency; None
+    when no item has that key. Read only when the person opens the item."""
+    found = await detect_card_recurring(session, workspace_id)
+    item = next((i for i in found.items if i.key == key), None)
+    if item is None:
+        return None
+    if not item.transaction_ids:
+        return found.currency, []
+    rows = (
+        await session.execute(
+            select(Transaction).options(without_payload()).where(Transaction.id.in_(item.transaction_ids))
+        )
+    ).scalars()
+    out: list[tuple[Transaction, Decimal]] = []
+    for tx in sorted(rows, key=lambda t: (t.date, t.created_at), reverse=True):
+        value = await amount_in_currency(session, tx, found.currency)
+        if value is not None:
+            out.append((tx, value if tx.type == "debit" else -value))
+    return found.currency, out
+
+
 def subscription_name(item: CardRecurringItem) -> str:
     """The name a subscription shows: the one the person gave it, else the
     merchant it is charged under most."""

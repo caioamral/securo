@@ -6496,7 +6496,6 @@
     "platform": "प्लेटफ़ॉर्म",
     "meta": "खरीदारी: {{count}} · महीने: {{months}} · औसत खरीद: {{ticket}} · आखिरी: {{date}}",
     "soFar": "अब तक {{amount}}",
-    "alsoAs": "इस नाम से भी दिखता है: {{names}}",
     "filterAll": "सभी",
     "filterConfirmed": "पक्की",
     "filterEmerging": "उभरती",
@@ -6511,7 +6510,13 @@
     "trendFlat": "स्थिर",
     "sparkLabel": "प्रति माह खर्च, पिछले 12 महीने",
     "growingTitle": "सबसे ज़्यादा बढ़ी आदतें",
-    "growingNote": "पिछले 3 पूरे महीने, उससे पहले के 3 महीनों के मुकाबले।"
+    "growingNote": "पिछले 3 पूरे महीने, उससे पहले के 3 महीनों के मुकाबले।",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "पहले एक नज़र डालना चाहते हैं?",
@@ -6610,6 +6615,15 @@
     "balanceUnknown": "शेष अज्ञात",
     "contracts": "भुगतान वाले अनुबंध",
     "contractsHint": "निर्माणाधीन संपत्ति, कंसोर्टियम हिस्सेदारी और फंड में प्रतिबद्ध पूंजी: कर्ज़, ब्याज न होने पर भी",
-    "nextPayment": "अगली: {{amount}}, {{date}} को"
+    "nextPayment": "अगली: {{amount}}, {{date}} को",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

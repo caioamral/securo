@@ -6496,7 +6496,6 @@
     "platform": "プラットフォーム",
     "meta": "購入: {{count}}件 · 月数: {{months}} · 平均単価: {{ticket}} · 最終: {{date}}",
     "soFar": "これまでに{{amount}}",
-    "alsoAs": "別名: {{names}}",
     "filterAll": "すべて",
     "filterConfirmed": "確定",
     "filterEmerging": "形成中",
@@ -6511,7 +6510,13 @@
     "trendFlat": "横ばい",
     "sparkLabel": "月ごとの支出（直近12か月）",
     "growingTitle": "最も増えた習慣",
-    "growingNote": "直近3か月（確定分）と、その前の3か月の比較。"
+    "growingNote": "直近3か月（確定分）と、その前の3か月の比較。",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "まずは見てみますか？",
@@ -6610,6 +6615,15 @@
     "balanceUnknown": "残高不明",
     "contracts": "支払い中の契約",
     "contractsHint": "建築中の物件、コンソーシアム持分、ファンドへの出資約束：利息がなくても負債",
-    "nextPayment": "次回：{{date}} に {{amount}}"
+    "nextPayment": "次回：{{date}} に {{amount}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

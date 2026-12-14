@@ -6716,7 +6716,6 @@
     "platform": "Platforma",
     "meta": "Nákupy: {{count}} · Mesiace: {{months}} · Priemerný nákup: {{ticket}} · Posledný: {{date}}",
     "soFar": "{{amount}} zatiaľ",
-    "alsoAs": "Objavuje sa aj ako: {{names}}",
     "filterAll": "Všetky",
     "filterConfirmed": "Potvrdené",
     "filterEmerging": "Vznikajúce",
@@ -6731,7 +6730,13 @@
     "trendFlat": "Stabilné",
     "sparkLabel": "Výdavky za mesiac, posledných 12 mesiacov",
     "growingTitle": "Zvyky, ktoré najviac vzrástli",
-    "growingNote": "Posledné 3 uzavreté mesiace oproti 3 predchádzajúcim."
+    "growingNote": "Posledné 3 uzavreté mesiace oproti 3 predchádzajúcim.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Chcete sa najprv poobzerať?",
@@ -6830,6 +6835,15 @@
     "balanceUnknown": "Zostatok neznámy",
     "contracts": "Zmluvy na splatenie",
     "contractsHint": "Nehnuteľnosť vo výstavbe, podiely v konzorciu a kapitál prisľúbený fondom: dlh, aj bez úrokov",
-    "nextPayment": "Ďalšia: {{amount}} dňa {{date}}"
+    "nextPayment": "Ďalšia: {{amount}} dňa {{date}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

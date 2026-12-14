@@ -6682,7 +6682,6 @@
     "platform": "Platforma",
     "meta": "Zakupy: {{count}} · Miesiące: {{months}} · Średnia wartość zakupu: {{ticket}} · Ostatni: {{date}}",
     "soFar": "{{amount}} dotychczas",
-    "alsoAs": "Występuje też jako: {{names}}",
     "filterAll": "Wszystkie",
     "filterConfirmed": "Potwierdzone",
     "filterEmerging": "Wyłaniające się",
@@ -6697,7 +6696,13 @@
     "trendFlat": "Stabilnie",
     "sparkLabel": "Wydatki miesięcznie, ostatnie 12 miesięcy",
     "growingTitle": "Nawyki, które urosły najbardziej",
-    "growingNote": "Ostatnie 3 pełne miesiące wobec 3 poprzednich."
+    "growingNote": "Ostatnie 3 pełne miesiące wobec 3 poprzednich.",
+    "showPurchases": "See purchases ({{count}})",
+    "hidePurchases": "Hide purchases",
+    "noPurchases": "No purchases to show.",
+    "filterCategory": "Category",
+    "allCategories": "All categories",
+    "inCategory": "{{category}}: {{amount}} in the last 12 months"
   },
   "demo": {
     "loginPrompt": "Chcesz najpierw się rozejrzeć?",
@@ -6796,6 +6801,15 @@
     "balanceUnknown": "Saldo nieznane",
     "contracts": "Umowy do spłaty",
     "contractsHint": "Nieruchomość w budowie, udziały w konsorcjum i kapitał zadeklarowany w funduszach: dług, nawet bez odsetek",
-    "nextPayment": "Następna: {{amount}} dnia {{date}}"
+    "nextPayment": "Następna: {{amount}} dnia {{date}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }
