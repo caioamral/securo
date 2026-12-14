@@ -121,6 +121,7 @@ async def test_the_share_of_what_was_left_counts_the_principal_on_both_sides(ses
     # saved 4500 over a net of 2200 would be 205%; over 2200 + 4500 it is 67%.
     assert nov.net > 0 and report.saved.into_loans == Decimal("4500.00")
     assert report.saved.share_of_net == (nov.saved / (nov.net + report.saved.into_loans)).quantize(Decimal("0.0001"))
+    assert report.saved.share_of_net is not None
     assert report.saved.share_of_net <= 1
 
 
