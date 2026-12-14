@@ -3040,7 +3040,10 @@
         "valuedOn": "Wert aus der Bewertung vom {{date}}.",
         "loanApart": "Rendite der Immobilie selbst: Der Kredit wird nicht berücksichtigt.",
         "indexUnavailable": "Der {{index}} konnte nicht gelesen werden, daher kein Vergleich.",
-        "howItCompares": "Jede Zahlung kauft den Index am Tag der Zahlung, und was zurückkam, wird am selben Tag entnommen: So zählt jeder Betrag für die Zeit, in der er angelegt war."
+        "howItCompares": "Jede Zahlung kauft den Index am Tag der Zahlung, und was zurückkam, wird am selben Tag entnommen: So zählt jeder Betrag für die Zeit, in der er angelegt war.",
+        "quotasDrawn": "{{drawn}} von {{total}} Anteilen zugeteilt",
+        "heldShare": "Ihr Anteil: {{held}}",
+        "markReceived": "Erhaltenes Geld"
       },
       "holdingsToggle": "Show what is in {{name}}",
       "holdingsHide": "Hide what is in {{name}}",
@@ -3073,9 +3076,25 @@
         "income": "Ertrag",
         "coupon": "Kupon",
         "amortization": "Tilgung",
-        "tax": "Quellensteuer"
+        "tax": "Quellensteuer",
+        "distribution": "Ausschüttung"
       }
-    }
+    },
+    "received": {
+      "title": "Vom Verbund erhaltenes Geld",
+      "hint": "Markieren Sie die Gutschriften, die bei einer Zuteilung eingegangen sind. Sie zählen in der Rendite als zurückgeflossenes Geld; die Buchungen bleiben Einnahmen.",
+      "search": "Nach Beschreibung suchen",
+      "none": "Keine Gutschriften gefunden.",
+      "marked": "Markiert",
+      "total": "Insgesamt erhalten: {{amount}}",
+      "mark": "Markieren",
+      "unmark": "Markierung entfernen",
+      "failed": "Die Gutschriften konnten nicht aktualisiert werden."
+    },
+    "groupQuotas": "Anteile im Verbund",
+    "groupQuotasHint": "Wie viele Anteile der ganze Verbund hat, z. B. 24.",
+    "heldQuotas": "Ihr Anteil an einer Quote",
+    "heldQuotasHint": "0,5 ist eine halbe Quote."
   },
   "reports": {
     "section": "Analysen",

@@ -47,6 +47,12 @@ class IlliquidReturn(BaseModel):
     valued_on: Optional[date] = None
     committed_amount: Optional[Decimal] = None
     payouts: int = 0
+    #: Of the payouts, the distributions the person marked (a consortium
+    #: group paying out when a quota is drawn, ADR 0162).
+    distributions: int = 0
+    #: How many quotas the group has in all, when given: "3 of 24 drawn".
+    group_quotas: Optional[int] = None
+    held_quotas: Optional[Decimal] = None
     cdi: Optional[IndexComparison] = None
     ipca: Optional[IndexComparison] = None
 
@@ -56,3 +62,30 @@ class IlliquidReturnsRead(BaseModel):
     cdi_available: bool = False
     ipca_available: bool = False
     items: list[IlliquidReturn] = Field(default_factory=list)
+
+
+class AssetReceivedLink(BaseModel):
+    """Credits to mark as money back from an asset (ADR 0162)."""
+
+    transaction_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
+
+
+class AssetReceivedItem(BaseModel):
+    transaction_id: uuid.UUID
+    date: date
+    description: str
+    amount: Decimal
+    currency: str
+
+
+class AssetReceivedRead(BaseModel):
+    """The credits marked as money back from the asset, oldest first, and the
+    group's size when given ("3 of 24 drawn")."""
+
+    asset_id: uuid.UUID
+    currency: str
+    group_quotas: Optional[int] = None
+    held_quotas: Optional[Decimal] = None
+    #: In the asset's currency; a credit in another currency is listed but not summed.
+    total: Decimal = Decimal("0")
+    items: list[AssetReceivedItem] = Field(default_factory=list)

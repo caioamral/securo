@@ -3047,7 +3047,10 @@
         "valuedOn": "Valor da avaliação de {{date}}.",
         "loanApart": "Retorno do imóvel em si: o crédito não entra.",
         "indexUnavailable": "Não foi possível ler o {{index}}, por isso não há comparação.",
-        "howItCompares": "Cada pagamento compra o índice no dia em que foi feito, e o que voltou sai dele no seu dia; assim, cada valor conta pelo tempo em que esteve investido."
+        "howItCompares": "Cada pagamento compra o índice no dia em que foi feito, e o que voltou sai dele no seu dia; assim, cada valor conta pelo tempo em que esteve investido.",
+        "quotasDrawn": "{{drawn}} de {{total}} quotas contempladas",
+        "heldShare": "A sua parte: {{held}} quota",
+        "markReceived": "Dinheiro recebido"
       },
       "holdingsToggle": "Show what is in {{name}}",
       "holdingsHide": "Hide what is in {{name}}",
@@ -3080,9 +3083,25 @@
         "income": "Rendimento",
         "coupon": "Cupão",
         "amortization": "Amortização",
-        "tax": "Imposto retido"
+        "tax": "Imposto retido",
+        "distribution": "Distribuição"
       }
-    }
+    },
+    "received": {
+      "title": "Dinheiro recebido do grupo",
+      "hint": "Marque os créditos que entraram quando uma quota foi contemplada. Contam como dinheiro de volta na rentabilidade; as transações continuam como receita.",
+      "search": "Pesquisar pela descrição",
+      "none": "Nenhum crédito encontrado.",
+      "marked": "Marcados",
+      "total": "Total recebido: {{amount}}",
+      "mark": "Marcar",
+      "unmark": "Retirar marca",
+      "failed": "Não foi possível atualizar os créditos."
+    },
+    "groupQuotas": "Quotas do grupo",
+    "groupQuotasHint": "Quantas quotas tem o grupo inteiro, como 24.",
+    "heldQuotas": "A sua parte de uma quota",
+    "heldQuotasHint": "0,5 é meia quota."
   },
   "reports": {
     "section": "Análises",

@@ -3177,7 +3177,10 @@
         "valuedOn": "Hodnota z ocenenia zo dňa {{date}}.",
         "loanApart": "Výnos samotnej nehnuteľnosti: úver sa nezapočítava.",
         "indexUnavailable": "{{index}} sa nepodarilo načítať, porovnanie chýba.",
-        "howItCompares": "Každá platba nakúpi index v deň, keď prebehla, a čo sa vrátilo, z neho v ten deň odíde: každá suma sa počíta za čas, keď bola investovaná."
+        "howItCompares": "Každá platba nakúpi index v deň, keď prebehla, a čo sa vrátilo, z neho v ten deň odíde: každá suma sa počíta za čas, keď bola investovaná.",
+        "quotasDrawn": "Pridelených {{drawn}} z {{total}} podielov",
+        "heldShare": "Váš podiel: {{held}}",
+        "markReceived": "Prijaté peniaze"
       },
       "holdingsToggle": "Show what is in {{name}}",
       "holdingsHide": "Hide what is in {{name}}",
@@ -3210,9 +3213,25 @@
         "income": "Výnos",
         "coupon": "Kupón",
         "amortization": "Splátka istiny",
-        "tax": "Zrazená daň"
+        "tax": "Zrazená daň",
+        "distribution": "Výplata"
       }
-    }
+    },
+    "received": {
+      "title": "Peniaze prijaté od skupiny",
+      "hint": "Označte pripísané platby, ktoré prišli pri pridelení podielu. Vo výnose sa počítajú ako vrátené peniaze; transakcie zostávajú príjmom.",
+      "search": "Hľadať podľa popisu",
+      "none": "Nenašli sa žiadne platby.",
+      "marked": "Označené",
+      "total": "Spolu prijaté: {{amount}}",
+      "mark": "Označiť",
+      "unmark": "Odstrániť označenie",
+      "failed": "Platby sa nepodarilo aktualizovať."
+    },
+    "groupQuotas": "Podiely v skupine",
+    "groupQuotasHint": "Koľko podielov má celá skupina, napríklad 24.",
+    "heldQuotas": "Váš diel jedného podielu",
+    "heldQuotasHint": "0,5 je pol podielu."
   },
   "reports": {
     "section": "Analytika",

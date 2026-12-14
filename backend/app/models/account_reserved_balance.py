@@ -20,7 +20,7 @@ class AccountReservedBalance(Base):
     cofrinhos, "saldo reservado", caixinhas). Their relationship to the account
     balance is not guaranteed, so they are displayed separately and never
     added to an account's balance (ADR 0022). The person can mark one as
-    theirs to count in net worth, and only there (ADR 0146).
+    theirs to count in net worth, and only there (ADR 0162).
 
     Provider-owned: the sync upserts by ``(account_id, external_id, currency)``
     and deletes rows the provider stopped reporting. ``name`` is a label, never

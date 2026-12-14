@@ -268,6 +268,8 @@ def _asset_to_read(
         committed_amount=(
             float(asset.committed_amount) if asset.committed_amount is not None else None
         ),
+        group_quotas=asset.group_quotas,
+        held_quotas=asset.held_quotas,
         asset_class=asset.asset_class,
         indexer=asset.indexer,
         indexer_pct=float(asset.indexer_pct) if asset.indexer_pct is not None else None,
@@ -1150,6 +1152,8 @@ async def create_asset(
         growth_start_date=data.growth_start_date,
         maturity_date=data.maturity_date,
         committed_amount=data.committed_amount,
+        group_quotas=data.group_quotas,
+        held_quotas=data.held_quotas,
         asset_class=data.asset_class,
         indexer=data.indexer,
         indexer_pct=data.indexer_pct,

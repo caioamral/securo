@@ -5,6 +5,7 @@ import type { IlliquidReturns } from '@/types'
 
 const api = vi.hoisted(() => ({ assets: { analysisIlliquidReturns: vi.fn() } }))
 vi.mock('@/lib/api', () => api)
+vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ canWrite: true }) }))
 vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
 vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (v: string) => v, privacyMode: false }) }))
 
@@ -19,7 +20,7 @@ const data: IlliquidReturns = {
       asset_id: 'a', name: 'Geminado', asset_class: 'real_estate', valuation_method: 'manual', currency: 'BRL',
       status: 'unrealized', start_date: '2024-01-01', end_date: '2026-01-01', paid_in: '100000.00', received: '0.00',
       value: '121000.00', result: '21000.00', return_total: 21, return_annual: 10, valued_on: '2025-06-01',
-      committed_amount: null, payouts: 0,
+      committed_amount: null, payouts: 0, distributions: 0, group_quotas: null, held_quotas: null,
       cdi: { value: '125000.00', return_total: 25, return_annual: 11.8 },
       ipca: { value: '109000.00', return_total: 9, return_annual: 4.4 },
     },
@@ -27,7 +28,7 @@ const data: IlliquidReturns = {
       asset_id: 'b', name: 'Consórcio HS – Cota 1', asset_class: 'in_payment', valuation_method: 'contributions',
       currency: 'BRL', status: 'unrealized', start_date: '2025-07-24', end_date: '2026-01-01', paid_in: '3075.00',
       received: '0.00', value: '3075.00', result: '0.00', return_total: 0, return_annual: 0, valued_on: null,
-      committed_amount: '200000.00', payouts: 0,
+      committed_amount: '200000.00', payouts: 0, distributions: 0, group_quotas: null, held_quotas: null,
       cdi: { value: '3200.00', return_total: 4.07, return_annual: 9.9 }, ipca: null,
     },
   ],
@@ -62,6 +63,19 @@ describe('IlliquidReturnsCard', () => {
     expect(within(property).getByText(/R\$\s?12,000\.00/)).toBeInTheDocument()
     // The quota has no IPCA comparison: a dash, not a number.
     expect(within(quota).queryByText(/would be/)).not.toBeInTheDocument()
+  })
+
+  it('counts the quotas drawn of the group and shows the share held', async () => {
+    const group = {
+      ...data.items[1], asset_id: 'c', name: 'Isoalavanca', payouts: 1, distributions: 1,
+      received: '4000.00', group_quotas: 24, held_quotas: '0.50',
+    }
+    api.assets.analysisIlliquidReturns.mockResolvedValue({ ...data, items: [group] })
+    renderWithProviders(<IlliquidReturnsCard />)
+    const card = (await screen.findByText('Isoalavanca')).closest('article') as HTMLElement
+    expect(within(card).getByText(/1 of 24 quotas drawn/)).toBeInTheDocument()
+    expect(within(card).getByText(/Your share: 0\.5 quota/)).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Money received' })).toBeInTheDocument()
   })
 
   it('says when there is nothing illiquid', async () => {

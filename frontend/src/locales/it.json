@@ -3048,7 +3048,10 @@
         "valuedOn": "Valore della perizia del {{date}}.",
         "loanApart": "Rendimento dell'immobile in sé: il mutuo non è considerato.",
         "indexUnavailable": "Impossibile leggere il {{index}}, quindi nessun confronto.",
-        "howItCompares": "Ogni pagamento compra l'indice il giorno in cui è stato fatto, e ciò che è tornato ne esce nello stesso giorno: ogni importo conta per il tempo in cui è stato investito."
+        "howItCompares": "Ogni pagamento compra l'indice il giorno in cui è stato fatto, e ciò che è tornato ne esce nello stesso giorno: ogni importo conta per il tempo in cui è stato investito.",
+        "quotasDrawn": "{{drawn}} quote su {{total}} assegnate",
+        "heldShare": "La tua parte: {{held}} quota",
+        "markReceived": "Denaro ricevuto"
       },
       "holdingsToggle": "Show what is in {{name}}",
       "holdingsHide": "Hide what is in {{name}}",
@@ -3081,9 +3084,25 @@
         "income": "Provento",
         "coupon": "Cedola",
         "amortization": "Ammortamento",
-        "tax": "Ritenuta"
+        "tax": "Ritenuta",
+        "distribution": "Distribuzione"
       }
-    }
+    },
+    "received": {
+      "title": "Denaro ricevuto dal gruppo",
+      "hint": "Segna gli accrediti arrivati quando una quota è stata assegnata. Contano come denaro tornato nel rendimento; le transazioni restano entrate.",
+      "search": "Cerca per descrizione",
+      "none": "Nessun accredito trovato.",
+      "marked": "Segnati",
+      "total": "Totale ricevuto: {{amount}}",
+      "mark": "Segna",
+      "unmark": "Rimuovi segno",
+      "failed": "Impossibile aggiornare gli accrediti."
+    },
+    "groupQuotas": "Quote del gruppo",
+    "groupQuotasHint": "Quante quote ha tutto il gruppo, ad esempio 24.",
+    "heldQuotas": "La tua parte di una quota",
+    "heldQuotasHint": "0,5 è mezza quota."
   },
   "reports": {
     "section": "Analisi",
