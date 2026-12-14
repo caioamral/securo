@@ -3067,7 +3067,10 @@
       "holdingsAll": "Alle Anlagen",
       "holdingsSome": "{{count}} von {{total}} Anlagen",
       "holdingsClear": "Zurücksetzen",
-      "holdingsNone": "Noch keine Anlagen zur Auswahl."
+      "holdingsNone": "Noch keine Anlagen zur Auswahl.",
+      "controlsTitle": "Was ich mir ansehe",
+      "evolutionTitle": "Rendite im Zeitverlauf",
+      "evolutionHint": "Kumulierte Rendite Tag für Tag. Der IPCA wird einmal im Monat veröffentlicht, daher verbindet seine Linie die Monatspunkte."
     },
     "incomes": {
       "title": "Ausschüttungen",

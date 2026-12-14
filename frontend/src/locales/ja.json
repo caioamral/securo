@@ -3066,7 +3066,10 @@
       "holdingsAll": "すべての資産",
       "holdingsSome": "{{total}}件中{{count}}件の資産",
       "holdingsClear": "クリア",
-      "holdingsNone": "選べる資産はまだありません。"
+      "holdingsNone": "選べる資産はまだありません。",
+      "controlsTitle": "見ている内容",
+      "evolutionTitle": "時系列のリターン",
+      "evolutionHint": "日ごとの累積リターン。IPCAは月に一度公表されるため、その線は月次の点を結びます。"
     },
     "incomes": {
       "title": "分配金",

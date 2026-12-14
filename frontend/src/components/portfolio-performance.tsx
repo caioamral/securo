@@ -89,6 +89,7 @@ const PERIOD_LABEL_KEYS: Record<PortfolioPerformancePeriod, string> = {
   '6m': 'reports.range6m',
   ytd: 'reports.rangeYtd',
   '1y': 'reports.range1y',
+  '2y': 'reports.range2y',
   '3y': 'reports.range3y',
   '5y': 'reports.range5y',
 }

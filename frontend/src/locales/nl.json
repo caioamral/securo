@@ -3068,7 +3068,10 @@
       "holdingsAll": "Alle beleggingen",
       "holdingsSome": "{{count}} van {{total}} beleggingen",
       "holdingsClear": "Wissen",
-      "holdingsNone": "Nog geen beleggingen om te kiezen."
+      "holdingsNone": "Nog geen beleggingen om te kiezen.",
+      "controlsTitle": "Waar ik naar kijk",
+      "evolutionTitle": "Rendement in de tijd",
+      "evolutionHint": "Cumulatief rendement dag voor dag. De IPCA wordt eens per maand gepubliceerd, dus de lijn verbindt de maandpunten."
     },
     "incomes": {
       "title": "Uitkeringen",

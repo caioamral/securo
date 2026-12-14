@@ -3177,7 +3177,10 @@
       "holdingsAll": "Wszystkie aktywa",
       "holdingsSome": "{{count}} z {{total}} aktywów",
       "holdingsClear": "Wyczyść",
-      "holdingsNone": "Nie ma jeszcze aktywów do wyboru."
+      "holdingsNone": "Nie ma jeszcze aktywów do wyboru.",
+      "controlsTitle": "Na co patrzę",
+      "evolutionTitle": "Zwrot w czasie",
+      "evolutionHint": "Skumulowany zwrot dzień po dniu. IPCA jest publikowany raz w miesiącu, więc jego linia łączy punkty miesięczne."
     },
     "incomes": {
       "title": "Wypłaty",

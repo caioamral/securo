@@ -22,6 +22,7 @@ import { InvestmentCommitmentsCard } from '@/components/investment-commitments'
 import { AllocationTargetsCard } from '@/components/allocation-targets'
 import { AssetIncomesCard } from '@/components/asset-incomes'
 import { IlliquidReturnsCard } from '@/components/illiquid-returns'
+import { EvolutionCard } from '@/components/portfolio-evolution'
 import { ScrollableChart } from '@/components/scrollable-chart'
 import type { AllocationHolding, AllocationSlice, AllocationView, MonthlyReturn } from '@/types'
 
@@ -33,6 +34,7 @@ const RETURNS_AXIS_WIDTH = 44
 const RETURNS_MARGIN = { top: 4, right: 0, bottom: 0, left: 0 }
 
 const PERIODS = [3, 6, 12, 24, 36, 60]
+type Method = 'twr' | 'mwr'
 
 type Scope = 'portfolio' | 'wealth' | 'exposure'
 
@@ -203,18 +205,31 @@ function dayLabel(iso: string, locale: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-function MonthlyReturnsCard() {
+function ReturnsControls({
+  months,
+  setMonths,
+  method,
+  setMethod,
+  picked,
+  setPicked,
+  showCdi,
+  setShowCdi,
+  showIpca,
+  setShowIpca,
+}: {
+  months: number
+  setMonths: (value: number) => void
+  method: Method
+  setMethod: (value: Method) => void
+  picked: string[]
+  setPicked: (value: string[] | ((current: string[]) => string[])) => void
+  showCdi: boolean
+  setShowCdi: (value: boolean) => void
+  showIpca: boolean
+  setShowIpca: (value: boolean) => void
+}) {
   const { t } = useTranslation()
-  const locale = useDisplayLocale()
-  const { mask } = usePrivacyMode()
-  const [months, setMonths] = useState<number>(12)
-  const [method, setMethod] = useState<'twr' | 'mwr'>('twr')
-  const [picked, setPicked] = useState<string[]>([])
-  const [index, setIndex] = useState<'cdi' | 'ipca'>('cdi')
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['assets', 'analysis', 'monthly-returns', months, method, [...picked].sort()],
-    queryFn: () => assets.analysisMonthlyReturns(months, { assetIds: picked, method }),
-  })
+
   // The holdings that can be picked: what the return reads (no property, vehicle,
   // thing being paid off, nor a holding valued at what was paid into it).
   const inventory = useQuery({ queryKey: ['assets', 'list'], queryFn: () => assets.list() })
@@ -223,47 +238,21 @@ function MonthlyReturnsCard() {
       asset.valuation_method !== 'contributions' &&
       !['real_estate', 'vehicle', 'in_payment', 'other'].includes(asset.classification?.asset_class ?? 'other'),
   )
-  const measured = (data?.items ?? []).filter(item => item.portfolio != null)
-  const ipca = index === 'ipca'
-  const indexName = ipca ? 'IPCA' : 'CDI'
-  const indexColor = ipca ? IPCA_COLOR : CDI_COLOR
-  const indexAvailable = data ? (ipca ? data.ipca_available : data.cdi_available) : false
-  const indexOf = (item: MonthlyReturn) => (ipca ? item.ipca ?? null : item.cdi)
-  const excessOf = (item: MonthlyReturn) => (ipca ? item.ipca_excess ?? null : item.excess)
-  const chartData = measured.map((item: MonthlyReturn) => ({
-    month: monthLabel(item.month, locale),
-    axis: axisMonthLabel(item.month, locale),
-    portfolio: item.portfolio,
-    bench: indexOf(item),
-  }))
-  const portfolioName = t('assets.analysis.portfolio')
-  const returnsYAxis = {
-    tick: { fontSize: 11, fill: 'var(--muted-foreground)' },
-    tickLine: false,
-    axisLine: false,
-    width: RETURNS_AXIS_WIDTH,
-    tickFormatter: (value: number) => `${value.toLocaleString(locale, { maximumFractionDigits: 1 })}%`,
-  }
-  const paid = (value: string) =>
-    Number(value) === 0 ? '—' : mask(formatCurrency(Number(value), data?.currency ?? 'BRL', locale))
-
+  const chip = (on: boolean, toggle: () => void, label: string, color: string) => (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={toggle}
+      className={`inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors ${on ? 'border-primary/40 bg-accent text-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`}
+    >
+      <span className="size-2.5 rounded-full" style={{ backgroundColor: on ? color : 'var(--chart-muted)' }} />
+      {label}
+    </button>
+  )
   return (
-    <section className="space-y-4 rounded-xl border border-border bg-card p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-foreground">{t('assets.analysis.monthlyTitle')}</h2>
-          <p className="text-sm text-muted-foreground">{t('assets.analysis.monthlyHint')}</p>
-        </div>
+    <section className="space-y-3 rounded-xl border border-border bg-card p-5">
+      <h2 className="text-base font-semibold text-foreground">{t('assets.analysis.controlsTitle')}</h2>
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented
-            label={t('assets.analysis.compareWith')}
-            value={index}
-            onChange={setIndex}
-            options={[
-              { value: 'cdi', label: 'CDI' },
-              { value: 'ipca', label: 'IPCA' },
-            ]}
-          />
           <Segmented
             label={t('assets.analysis.methodLabel')}
             value={method}
@@ -324,6 +313,58 @@ function MonthlyReturnsCard() {
               </ul>
             </PopoverContent>
           </Popover>
+        </div>
+
+        <div className="flex items-center gap-2" role="group" aria-label={t('assets.analysis.compareWith')}>
+          {chip(showCdi, () => setShowCdi(!showCdi), 'CDI', CDI_COLOR)}
+          {chip(showIpca, () => setShowIpca(!showIpca), 'IPCA', IPCA_COLOR)}
+        </div>
+    </section>
+  )
+}
+
+function useMonthlyReturns(months: number, method: Method, picked: string[]) {
+  return useQuery({
+    queryKey: ['assets', 'analysis', 'monthly-returns', months, method, [...picked].sort()],
+    queryFn: () => assets.analysisMonthlyReturns(months, { assetIds: picked, method }),
+  })
+}
+
+function MonthlyReturnsCard({ months, method, picked, index }: { months: number; method: Method; picked: string[]; index: 'cdi' | 'ipca' }) {
+  const { t } = useTranslation()
+  const locale = useDisplayLocale()
+  const { mask } = usePrivacyMode()
+  const { data, isLoading, isError } = useMonthlyReturns(months, method, picked)
+  const measured = (data?.items ?? []).filter(item => item.portfolio != null)
+  const ipca = index === 'ipca'
+  const indexName = ipca ? 'IPCA' : 'CDI'
+  const indexColor = ipca ? IPCA_COLOR : CDI_COLOR
+  const indexAvailable = data ? (ipca ? data.ipca_available : data.cdi_available) : false
+  const indexOf = (item: MonthlyReturn) => (ipca ? item.ipca ?? null : item.cdi)
+  const excessOf = (item: MonthlyReturn) => (ipca ? item.ipca_excess ?? null : item.excess)
+  const chartData = measured.map((item: MonthlyReturn) => ({
+    month: monthLabel(item.month, locale),
+    axis: axisMonthLabel(item.month, locale),
+    portfolio: item.portfolio,
+    bench: indexOf(item),
+  }))
+  const portfolioName = t('assets.analysis.portfolio')
+  const returnsYAxis = {
+    tick: { fontSize: 11, fill: 'var(--muted-foreground)' },
+    tickLine: false,
+    axisLine: false,
+    width: RETURNS_AXIS_WIDTH,
+    tickFormatter: (value: number) => `${value.toLocaleString(locale, { maximumFractionDigits: 1 })}%`,
+  }
+  const paid = (value: string) =>
+    Number(value) === 0 ? '—' : mask(formatCurrency(Number(value), data?.currency ?? 'BRL', locale))
+
+  return (
+    <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-foreground">{t('assets.analysis.monthlyTitle')}</h2>
+          <p className="text-sm text-muted-foreground">{t('assets.analysis.monthlyHint')}</p>
         </div>
       </div>
       {isLoading && <Skeleton className="h-56 w-full" />}
@@ -487,12 +528,40 @@ function MonthlyReturnsCard() {
   )
 }
 
+function ReturnsSection() {
+  const [months, setMonths] = useState<number>(12)
+  const [method, setMethod] = useState<Method>('twr')
+  const [picked, setPicked] = useState<string[]>([])
+  const [showCdi, setShowCdi] = useState(true)
+  const [showIpca, setShowIpca] = useState(true)
+  // The monthly table reads one index at a time: the IPCA only when it is the only one on.
+  const index = showIpca && !showCdi ? 'ipca' : 'cdi'
+  return (
+    <>
+      <ReturnsControls
+        months={months}
+        setMonths={setMonths}
+        method={method}
+        setMethod={setMethod}
+        picked={picked}
+        setPicked={setPicked}
+        showCdi={showCdi}
+        setShowCdi={setShowCdi}
+        showIpca={showIpca}
+        setShowIpca={setShowIpca}
+      />
+      <EvolutionCard months={months} method={method} picked={picked} showCdi={showCdi} showIpca={showIpca} />
+      <MonthlyReturnsCard months={months} method={method} picked={picked} index={index} />
+    </>
+  )
+}
+
 export function PortfolioAnalysis() {
   return (
     <div className="space-y-4">
       <AllocationCard />
       <AllocationTargetsCard />
-      <MonthlyReturnsCard />
+      <ReturnsSection />
       <IlliquidReturnsCard />
       <AssetIncomesCard />
       <InvestmentCommitmentsCard />

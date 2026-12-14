@@ -178,3 +178,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0161](0161-a-proposal-card-can-apply-by-running-the-tool-again.md) | A proposal card can apply by running the tool again |
 | [0162](0162-money-an-asset-paid-back-that-no-ticker-names.md) | Money an asset paid back that no ticker names |
 | [0163](0163-the-analysis-return-by-period-holdings-and-method.md) | The Analysis return by period, by holdings and by method |
+| [0164](0164-the-return-over-time-in-the-analysis-tab.md) | The return over time in the Analysis tab |

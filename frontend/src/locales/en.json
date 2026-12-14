@@ -3066,7 +3066,10 @@
       "holdingsAll": "All holdings",
       "holdingsSome": "{{count}} of {{total}} holdings",
       "holdingsClear": "Clear",
-      "holdingsNone": "No holdings to pick yet."
+      "holdingsNone": "No holdings to pick yet.",
+      "controlsTitle": "What I am looking at",
+      "evolutionTitle": "Return over time",
+      "evolutionHint": "Cumulative return day by day. The IPCA is published once a month, so its line joins the monthly points."
     },
     "incomes": {
       "title": "Payouts",

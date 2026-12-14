@@ -3075,7 +3075,10 @@
       "holdingsAll": "Tous les actifs",
       "holdingsSome": "{{count}} sur {{total}} actifs",
       "holdingsClear": "Effacer",
-      "holdingsNone": "Aucun actif à choisir pour l'instant."
+      "holdingsNone": "Aucun actif à choisir pour l'instant.",
+      "controlsTitle": "Ce que je regarde",
+      "evolutionTitle": "Rendement dans le temps",
+      "evolutionHint": "Rendement cumulé jour par jour. L'IPCA est publié une fois par mois : sa ligne relie les points mensuels."
     },
     "incomes": {
       "title": "Revenus versés",

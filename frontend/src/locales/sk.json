@@ -3204,7 +3204,10 @@
       "holdingsAll": "Všetky aktíva",
       "holdingsSome": "{{count}} z {{total}} aktív",
       "holdingsClear": "Vymazať",
-      "holdingsNone": "Zatiaľ nie sú žiadne aktíva na výber."
+      "holdingsNone": "Zatiaľ nie sú žiadne aktíva na výber.",
+      "controlsTitle": "Čo sledujem",
+      "evolutionTitle": "Výnos v čase",
+      "evolutionHint": "Kumulatívny výnos deň po dni. IPCA sa zverejňuje raz mesačne, jeho čiara preto spája mesačné body."
     },
     "incomes": {
       "title": "Výplaty",
