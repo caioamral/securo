@@ -33,12 +33,16 @@ import type {
   WorkspaceStatus,
   Passkey,
   PasskeyOptionsResponse,
+  AccessToken,
+  AccessTokenCreated,
   AppSetting,
   Category,
   CategoryRuleUsage,
   CategoryUsage,
   CategoryGroup,
   BankConnection,
+  AccountConnectionLink,
+  AccountConnectionLinkAction,
   ConnectionSettings,
   SyncResult,
   Account,
@@ -81,6 +85,7 @@ import type {
   InvoiceSettings,
   InvoiceSummary,
   RecurringTransaction,
+  HolidayCalendarCountry,
   RecurringPriceChange,
   RecurringPriceChangeHistory,
   RecurringMonthSummary,
@@ -515,6 +520,32 @@ export const quotas = {
   },
 }
 
+// Access tokens. Created, listed, and revoked in one workspace. `workspaceId`
+// pins each request to the workspace the screen shows, whatever the
+// interceptor would send if another tab switched in the meantime. An owner's
+// list includes every member's tokens.
+export const accessTokens = {
+  /** Every scope a token can carry, as `<resource>:read` or `<resource>:write`. */
+  scopes: async (): Promise<string[]> => {
+    const { data } = await api.get('/access-tokens/scopes')
+    return data.scopes
+  },
+  list: async (workspaceId?: string | null): Promise<AccessToken[]> => {
+    const { data } = await api.get('/access-tokens', workspaceHeader(workspaceId))
+    return data
+  },
+  create: async (
+    body: { name: string; scopes: string[]; expires_in_days: number | null },
+    workspaceId?: string | null,
+  ): Promise<AccessTokenCreated> => {
+    const { data } = await api.post('/access-tokens', body, workspaceHeader(workspaceId))
+    return data
+  },
+  revoke: async (id: string, workspaceId?: string | null): Promise<void> => {
+    await api.delete(`/access-tokens/${id}`, workspaceHeader(workspaceId))
+  },
+}
+
 // Categories
 export const categories = {
   list: async (): Promise<Category[]> => {
@@ -677,6 +708,14 @@ export const connections = {
     const { data } = await api.patch(`/connections/${id}/settings`, settings)
     return data
   },
+  resolveAccountLink: async (
+    connectionId: string,
+    linkId: string,
+    action: AccountConnectionLinkAction,
+  ): Promise<AccountConnectionLink> => {
+    const { data } = await api.post(`/connections/${connectionId}/account-links/${linkId}`, { action })
+    return data
+  },
   // Disconnecting keeps the accounts and their history unless the caller
   // asks for them to be deleted too.
   delete: async (id: string, { keepAccounts = true }: { keepAccounts?: boolean } = {}): Promise<void> => {
@@ -815,6 +854,7 @@ export const transactions = {
     uncategorized?: boolean
     shared_as_uncategorized?: boolean
     workspace_only?: boolean
+    open_accounts_only?: boolean
     type?: string
     status?: string
     from?: string
@@ -1632,6 +1672,10 @@ export const recurring = {
     const { data } = await api.post('/recurring-transactions/generate')
     return data
   },
+  holidayCalendars: async (): Promise<HolidayCalendarCountry[]> => {
+    const { data } = await api.get('/recurring-transactions/holiday-calendars')
+    return data
+  },
   /** Subscriptions and habits found on card charges over the last 12 months. */
   cardDetected: async (): Promise<CardRecurringResponse> => {
     const { data } = await api.get('/forecast/card-recurring')
@@ -2187,6 +2231,16 @@ export const assets = {
       }
       throw error
     }
+  },
+  // Price a bank-synced holding from the market under `ticker`.
+  linkTicker: async (id: string, ticker: string): Promise<Asset> => {
+    const { data } = await api.post(`/assets/${id}/link-ticker`, { ticker })
+    return data
+  },
+  // Value a bank-synced holding by what the bank reports again.
+  unlinkTicker: async (id: string): Promise<Asset> => {
+    const { data } = await api.delete(`/assets/${id}/link-ticker`)
+    return data
   },
   // Transaction ledger (issue #235)
   transactions: async (id: string): Promise<AssetTransaction[]> => {
@@ -2895,6 +2949,7 @@ export interface CategorySuggestion {
   payee: string | null
   date: string
   amount: string
+  type: 'debit' | 'credit'
   currency: string
   category_id: string
   category_name: string
@@ -2908,6 +2963,7 @@ export interface SimilarTransaction {
   payee: string | null
   date: string
   amount: string
+  type: 'debit' | 'credit'
   currency: string
   suggested_category_id: string | null
 }

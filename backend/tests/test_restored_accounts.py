@@ -273,7 +273,9 @@ async def test_only_restored_accounts_are_taken(
     count = await session.scalar(
         select(func.count()).select_from(Account).where(Account.workspace_id == test_workspace.id)
     )
-    assert count == len(candidates) + 1
+    # The incoming account is the one `other` holds too, so it becomes a pending
+    # link to it (joint accounts) rather than a new account; nothing is restored.
+    assert count == len(candidates)
 
 
 @pytest.mark.asyncio

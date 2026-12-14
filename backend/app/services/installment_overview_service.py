@@ -97,7 +97,12 @@ def _purchase_key(tx: Transaction) -> str:
 
 def _first_charge(tx: Transaction) -> date:
     """When installment 1 of this purchase was charged, going by this row's own number."""
-    return add_months(tx.date, -((_installment(tx) or (1, 1))[0] - 1))
+    try:
+        return add_months(tx.date, -((_installment(tx) or (1, 1))[0] - 1))
+    except (ValueError, OverflowError):
+        # A number no real series reaches would date the purchase before
+        # year 1: the row's own date stands in for the first charge.
+        return tx.date
 
 
 def _group_purchases(rows: list[Transaction]) -> list[list[Transaction]]:

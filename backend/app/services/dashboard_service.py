@@ -45,7 +45,11 @@ from app.services._query_filters import (
 from app.services import invoice_forecast_service
 from app.services.admin_service import get_credit_card_accounting_mode
 from app.services.credit_card_service import compute_effective_date
-from app.services.recurring_transaction_service import get_occurrences_in_range
+from app.services.recurring_transaction_service import (
+    MAX_EFFECTIVE_SHIFT_DAYS,
+    get_occurrences_in_range,
+    occurrence_rules,
+)
 from app.services import asset_contribution_service
 from app.services.asset_service import get_asset_values_at
 from app.services.fx_rate_service import RateBook, _resolve_rate, convert
@@ -152,7 +156,7 @@ def _dated_occurrences(
         range_start=range_start - _MAX_BILL_LAG if card_cycle else range_start,
         range_end=range_end,
         intended_day=rec.day_of_month or rec.start_date.day,
-        weekend_adjustment=rec.weekend_adjustment,
+        **occurrence_rules(rec),
     )
     if card_cycle is None:
         return [(occ_date, occ_date) for occ_date in occurrences]
@@ -190,7 +194,7 @@ async def _get_recurring_projections(
     filters = [
         RecurringTransaction.workspace_id == workspace_id,
         RecurringTransaction.is_active == True,
-        RecurringTransaction.start_date < month_end + timedelta(days=2),
+        RecurringTransaction.start_date < month_end + timedelta(days=MAX_EFFECTIVE_SHIFT_DAYS),
         or_(
             RecurringTransaction.category_id.is_(None),
             Category.is_ignored.is_not(True),
@@ -274,6 +278,7 @@ async def _get_forecast_transactions(
     range_date_col=None,
     future_date_col=None,
     pending_card_purchases_done: bool = False,
+    where=(),
 ) -> list[Transaction]:
     """Return real rows that belong to the forecast, not the current balance.
 
@@ -289,7 +294,8 @@ async def _get_forecast_transactions(
 
     ``range_date_col`` controls period attribution. ``future_date_col`` may
     keep actual-versus-forecast classification on the movement date when those
-    timelines differ.
+    timelines differ. ``where`` narrows the rows in the query, before they are
+    loaded.
     """
     if account_ids is not None and len(account_ids) == 0:
         return []
@@ -316,6 +322,7 @@ async def _get_forecast_transactions(
                 else Transaction.status == "pending",
                 future_date > today,
             ),
+            *where,
         )
         .options(
             selectinload(Transaction.account),
@@ -372,9 +379,11 @@ async def _sum_to_primary(
 def pending_categorization_filters(workspace_id: uuid.UUID) -> list:
     """The rows waiting for a category, as the dashboard's counter counts
     them: uncategorized rows that count toward the user's P/L, not opening
-    balances and not rows split across categories."""
+    balances, not rows split across categories and not rows of a closed
+    account (#2172)."""
     return [
         Transaction.workspace_id == workspace_id,
+        Transaction.account_id.not_in(select(Account.id).where(Account.is_closed.is_(True))),
         Transaction.category_id.is_(None),
         Transaction.has_category_lines.is_(False),
         Transaction.source != "opening_balance",
@@ -441,6 +450,9 @@ async def get_summary(
     # same cutoff, so they are summed in one pass (issue #697). Cash vs
     # investment *accounts* (issue #959) are typed so the UI never labels
     # brokerage cash as "available"; net worth still includes both + assets.
+    open_accounts = await _get_open_accounts(
+        session, workspace_id, account_ids, closed_after=cutoff
+    )
     balances = await _balances_by_currency_for_types(
         session, workspace_id, cutoff, account_ids,
         {
@@ -449,6 +461,7 @@ async def get_summary(
             "investment": _INVESTMENT_ACCOUNT_TYPES,
         },
         open_on_cutoff=True,
+        accounts=open_accounts,
     )
     total_balance = balances["total"]
     projected_balance = dict(total_balance)
@@ -460,6 +473,16 @@ async def get_summary(
     # pending backlog land on a month that is already history.
     if month_end > cutoff and month_end > today:
         projection_start = cutoff + timedelta(days=1)
+        # A card's provider balance already holds its future installments.
+        # The projection moves them out of the start and applies each one on
+        # its own date below, so none is counted twice and the month shows
+        # only the installments it bills.
+        for currency, unbilled in (await _unbilled_installments_by_currency(
+            session,
+            [a for a in open_accounts if _open_on(a, cutoff) and not a.is_closed],
+            cutoff,
+        )).items():
+            projected_balance[currency] = projected_balance.get(currency, 0.0) - unbilled
         balance_projections = await _get_recurring_projections(
             session,
             workspace_id,
@@ -635,7 +658,9 @@ async def get_summary(
     # counter uses (user_pnl_only), so ignored rows, rows excluded from P/L,
     # transfer pairs and settlement movements stay out of both. Opening
     # balances are left out too, and so are rows split across categories:
-    # they have no category of their own but every part has one.
+    # they have no category of their own but every part has one. Closed
+    # accounts are not something to act on, so their rows stay out of both
+    # as well: the list asks for them with `open_accounts_only` (#2172).
     pending_cat_filters = [*pending_categorization_filters(workspace_id), *acct_filter]
     # The rows are in different currencies, so the total is read in the
     # viewer's display currency (#462) through the same expression the rest
@@ -1366,7 +1391,7 @@ async def get_projected_transactions(
         .where(
             RecurringTransaction.workspace_id == workspace_id,
             RecurringTransaction.is_active == True,
-            RecurringTransaction.start_date < range_end + timedelta(days=2),
+            RecurringTransaction.start_date < range_end + timedelta(days=MAX_EFFECTIVE_SHIFT_DAYS),
             or_(
                 RecurringTransaction.category_id.is_(None),
                 Category.is_ignored.is_not(True),
@@ -1605,7 +1630,12 @@ def _series_purchase_date(
     purchase over several days.
     """
     if installment_number and installment_number > 1:
-        inferred = add_months(row_date, -(installment_number - 1))
+        try:
+            inferred = add_months(row_date, -(installment_number - 1))
+        except (ValueError, OverflowError):
+            # A number no real series reaches would date the purchase before
+            # year 1: keep the date the provider sent.
+            return purchase_date
         if (inferred.year, inferred.month) < (purchase_date.year, purchase_date.month):
             return inferred
     return purchase_date
@@ -1726,6 +1756,103 @@ def _held_installment_shift(
     return shift
 
 
+def _held_by_provider_balance(tx: Transaction) -> bool:
+    """Whether a forecast row dated after today is already inside its
+    account's current balance (``_is_held_installment``).
+
+    A balance walk that starts from today's provider balance and applies the
+    row again on its date counts it twice; projections of income and expense
+    still list it in its own month. The rows are the ones
+    ``_future_installments`` reads.
+    """
+    return _is_held_installment(tx) and tx.date > app_today()
+
+
+def _held_by_provider_balance_expr():
+    """``_held_by_provider_balance`` as a SQL condition, for queries that read
+    columns instead of rows. The query must join ``Account``."""
+    return and_(_held_installment_clause(), Transaction.date > app_today())
+
+
+async def _future_installments(
+    session: AsyncSession, accounts: list[Account], *, infer_purchase: bool = False,
+) -> dict[uuid.UUID, list[tuple[date, float]]]:
+    """Per account, the installments dated after today that its provider balance
+    holds, each as (purchase date, signed amount in the account's currency).
+
+    The rows ``_held_by_provider_balance`` names. Status does not matter, since
+    the provider balance holds them pending or posted. Ignored rows and rows
+    in an ignored category stay out, as everywhere else in a balance. The
+    purchase date is the one the provider sent unless ``infer_purchase`` asks
+    for the series' own (``_installment_purchased_on``), which only a past
+    cutoff needs.
+    """
+    ids = [a.id for a in accounts if _holds_future_installments(a)]
+    if not ids:
+        return {}
+    today = app_today()
+    rows = await session.execute(
+        select(
+            Transaction.account_id,
+            Transaction.date,
+            Transaction.installment_purchase_date,
+            Transaction.installment_number,
+            signed_amount_expr(Account.currency),
+        )
+        .join(Account, Transaction.account_id == Account.id)
+        .outerjoin(Category, Transaction.category_id == Category.id)
+        .where(
+            Transaction.account_id.in_(ids),
+            _held_by_provider_balance_expr(),
+            Transaction.is_ignored == False,
+            or_(
+                Transaction.category_id.is_(None),
+                Category.is_ignored == False,
+            ),
+        )
+    )
+    held: dict[uuid.UUID, list[tuple[date, float]]] = {}
+    for account_id, row_date, purchase_date, number, signed in rows.all():
+        purchased = (
+            _installment_purchased_on(row_date, purchase_date, number, today)
+            if infer_purchase else purchase_date
+        )
+        held.setdefault(account_id, []).append((purchased, float(signed or 0)))
+    return held
+
+
+async def _unbilled_installments_by_currency(
+    session: AsyncSession, accounts: list[Account], cutoff: Optional[date] = None,
+) -> dict[str, float]:
+    """Per currency, the signed sum of the future installments that the
+    accounts' provider balances hold (``_future_installments``). With a past
+    ``cutoff``, only those already bought by then: the balance at that date
+    leaves the later purchases out (``_bought_after``).
+
+    A cash projection takes them out of its starting balance and applies each
+    one on its own date instead, so the line shows the month the money leaves
+    rather than carrying the whole debt from today.
+    """
+    past = cutoff is not None and cutoff < app_today()
+    currency_of = {account.id: account.currency for account in accounts}
+    totals: dict[str, float] = {}
+    for account_id, installments in (
+        await _future_installments(session, accounts, infer_purchase=past)
+    ).items():
+        currency = currency_of[account_id]
+        held = sum(amount for _, amount in installments)
+        if past:
+            held -= _bought_after(installments, cutoff)
+        totals[currency] = totals.get(currency, 0.0) + held
+    return totals
+
+
+def _bought_after(installments: list[tuple[date, float]], cutoff: date) -> float:
+    """The signed sum of the installments whose purchase came after ``cutoff``:
+    debt today's provider balance holds that did not exist on that date."""
+    return sum(amount for purchased, amount in installments if purchased > cutoff)
+
+
 async def _account_balance_at(
     session: AsyncSession,
     account: Account,
@@ -1819,18 +1946,52 @@ async def _account_balance_at(
         return float(result or 0)
 
 
-# A balance trend used to be one SUM column per cutoff in a single SELECT, and
-# a target list holds at most 1,664 entries on Postgres (2,000 on SQLite). A
-# daily ten-year custom range, which the reports screen allows, is 3,654
-# cutoffs, so the sums go out in batches of at most this many columns and are
-# merged.
-_BALANCE_COLUMN_BATCH = 500
+async def _daily_sums(
+    session: AsyncSession,
+    account_ids: list[uuid.UUID],
+    currency: str,
+    *filters,
+) -> dict[uuid.UUID, list[tuple[date, Decimal]]]:
+    """Per account, the signed total of each day's rows, oldest day first.
+
+    The same rows ``_account_balance_at`` counts: ignored transactions and rows
+    in an ignored category stay out, whichever workspace wrote them.
+    """
+    signed = signed_amount_expr(currency)
+    rows = await session.execute(
+        select(Transaction.account_id, Transaction.date, func.sum(signed))
+        .outerjoin(Category, Transaction.category_id == Category.id)
+        .where(
+            Transaction.account_id.in_(account_ids),
+            Transaction.is_ignored == False,
+            or_(
+                Transaction.category_id.is_(None),
+                Category.is_ignored == False,
+            ),
+            *filters,
+        )
+        .group_by(Transaction.account_id, Transaction.date)
+        .order_by(Transaction.account_id, Transaction.date)
+    )
+    days: dict[uuid.UUID, list[tuple[date, Decimal]]] = {}
+    for account_id, day, total in rows.all():
+        days.setdefault(account_id, []).append((day, Decimal(str(total or 0))))
+    return days
 
 
-def _column_batches(columns: list[date]):
-    """Split the cutoff columns so no SELECT goes over the target-list limit."""
-    for start in range(0, len(columns), _BALANCE_COLUMN_BATCH):
-        yield start, columns[start:start + _BALANCE_COLUMN_BATCH]
+def _running_totals(
+    days: list[tuple[date, Decimal]], columns: list[date]
+) -> list[Decimal]:
+    """The sum of the days on or before each column, for columns in order."""
+    totals: list[Decimal] = []
+    running = Decimal("0")
+    i = 0
+    for column in columns:
+        while i < len(days) and days[i][0] <= column:
+            running += days[i][1]
+            i += 1
+        totals.append(running)
+    return totals
 
 
 async def _account_balances_at(
@@ -1845,16 +2006,16 @@ async def _account_balances_at(
     ``_account_balance_at`` answers one account at one date, and a report with
     twelve snapshots asked it once per account per snapshot: a year-long net
     worth trend over five accounts ran the same per-account sums 56 times
-    (issue #584). This reads them together, one grouped query per currency for
-    the manual accounts and one or two for the connected ones, and returns
-    exactly the number ``_account_balance_at`` returns for each pair.
+    (issue #584). This reads them together and returns exactly the number
+    ``_account_balance_at`` returns for each pair.
 
-    A wide range sends its cutoffs in batches (``_BALANCE_COLUMN_BATCH``), so a
-    daily ten-year trend, which is one SUM column per day and would exceed the
-    database's target-list limit in a single query, still gets an answer.
+    Each currency's accounts are read once as one total per account and day,
+    and the cutoffs are running sums over those days. A daily trend used to be
+    one SUM column per cutoff, so the database added every row once per day of
+    the range: a daily year over a few thousand rows took seconds (issue #866).
 
     Manual cutoffs are capped at today, as there, so two cutoffs after today
-    share a column. Connected accounts are the same: from today on the provider
+    share a value. Connected accounts are the same: from today on the provider
     balance is returned verbatim, and before it the provider balance has the
     activity after the cutoff (and, by default, the pending rows) taken off.
     """
@@ -1864,6 +2025,7 @@ async def _account_balances_at(
     today = app_today()
     wanted = sorted(set(cutoffs))
     balances: dict[tuple[uuid.UUID, date], float] = {}
+    status_filter = [] if include_pending else [Transaction.status == "posted"]
 
     manual: dict[str, list[Account]] = {}
     connected: dict[str, list[Account]] = {}
@@ -1871,77 +2033,31 @@ async def _account_balances_at(
         bucket = connected if account.connection_id else manual
         bucket.setdefault(account.currency, []).append(account)
 
-    def _scope(account_ids):
-        # The same rows _account_balance_at counts: ignored transactions and
-        # rows in an ignored category stay out, whichever workspace wrote them.
-        return (
-            Transaction.account_id.in_(account_ids),
-            Transaction.is_ignored == False,
-            or_(
-                Transaction.category_id.is_(None),
-                Category.is_ignored == False,
-            ),
-        )
-
     for currency, group in manual.items():
         columns = sorted({min(cutoff, today) for cutoff in wanted})
         column_index = {cutoff: i for i, cutoff in enumerate(columns)}
-        signed = signed_amount_expr(currency)
-        status_filter = [] if include_pending else [Transaction.status == "posted"]
-        totals: dict[uuid.UUID, list[float]] = {}
-        for start, chunk in _column_batches(columns):
-            sums = [
-                func.coalesce(
-                    func.sum(case((Transaction.date <= cutoff, signed), else_=0)), 0
-                ).label(f"b{i}")
-                for i, cutoff in enumerate(chunk)
-            ]
-            rows = await session.execute(
-                select(Transaction.account_id, *sums)
-                .outerjoin(Category, Transaction.category_id == Category.id)
-                .where(*_scope([a.id for a in group]), *status_filter)
-                .group_by(Transaction.account_id)
-            )
-            for row in rows.all():
-                values = totals.setdefault(row[0], [0.0] * len(columns))
-                for offset in range(len(chunk)):
-                    values[start + offset] = float(row[offset + 1] or 0)
+        days = await _daily_sums(
+            session, [a.id for a in group], currency,
+            Transaction.date <= columns[-1], *status_filter,
+        )
         for account in group:
-            row = totals.get(account.id)
+            totals = _running_totals(days.get(account.id, []), columns)
             for cutoff in wanted:
-                i = column_index[min(cutoff, today)]
-                balances[(account.id, cutoff)] = row[i] if row else 0.0
+                balances[(account.id, cutoff)] = float(totals[column_index[min(cutoff, today)]])
 
     for currency, group in connected.items():
         ids = [a.id for a in group]
         before_today = sorted({cutoff for cutoff in wanted if cutoff < today})
         before_index = {cutoff: i for i, cutoff in enumerate(before_today)}
-        signed = signed_amount_expr(currency)
-        status_filter = [] if include_pending else [Transaction.status == "posted"]
-        deltas: dict[uuid.UUID, list[float]] = {}
-        for start, chunk in _column_batches(before_today):
-            sums = [
-                func.coalesce(
-                    func.sum(case((Transaction.date > cutoff, signed), else_=0)), 0
-                ).label(f"d{i}")
-                for i, cutoff in enumerate(chunk)
-            ]
-            rows = await session.execute(
-                select(Transaction.account_id, *sums)
-                .outerjoin(Category, Transaction.category_id == Category.id)
-                .where(
-                    *_scope(ids),
-                    Transaction.date <= today,
-                    *status_filter,
-                )
-                .group_by(Transaction.account_id)
+        days = (
+            await _daily_sums(
+                session, ids, currency, Transaction.date <= today, *status_filter,
             )
-            for row in rows.all():
-                values = deltas.setdefault(row[0], [0.0] * len(before_today))
-                for offset in range(len(chunk)):
-                    values[start + offset] = float(row[offset + 1] or 0)
+            if before_today else {}
+        )
         pending: dict[uuid.UUID, float] = {}
         if not include_pending:
+            signed = signed_amount_expr(currency)
             rows = await session.execute(
                 select(
                     Transaction.account_id,
@@ -1949,7 +2065,12 @@ async def _account_balances_at(
                 )
                 .outerjoin(Category, Transaction.category_id == Category.id)
                 .where(
-                    *_scope(ids),
+                    Transaction.account_id.in_(ids),
+                    Transaction.is_ignored == False,
+                    or_(
+                        Transaction.category_id.is_(None),
+                        Category.is_ignored == False,
+                    ),
                     Transaction.date <= today,
                     Transaction.status == "pending",
                 )
@@ -1963,12 +2084,16 @@ async def _account_balances_at(
             current = float(account.balance)
             if account.type in {"credit_card", "loan"}:
                 current = -current
-            delta = deltas.get(account.id)
+            account_days = days.get(account.id, [])
+            # The activity after a cutoff, up to today: every day's total
+            # less the days on or before the cutoff.
+            whole = sum((amount for _, amount in account_days), Decimal("0"))
+            upto = _running_totals(account_days, before_today)
             for cutoff in wanted:
                 if cutoff >= today:
                     balances[(account.id, cutoff)] = current
                     continue
-                value = current - (delta[before_index[cutoff]] if delta else 0.0)
+                value = current - float(whole - upto[before_index[cutoff]])
                 if not include_pending:
                     value -= pending.get(account.id, 0.0)
                 value -= _held_installment_shift(
@@ -2044,6 +2169,7 @@ async def _balances_by_currency_for_types(
     *,
     include_pending: bool = False,
     open_on_cutoff: bool = False,
+    accounts: Optional[list[Account]] = None,
 ) -> dict[str, dict[str, float]]:
     """``_total_balance_by_currency`` for several account-type filters at once.
 
@@ -2051,15 +2177,18 @@ async def _balances_by_currency_for_types(
     account), the same numbers a separate call per filter returns. The
     accounts are loaded and summed once for all of them: the dashboard summary
     asks for net worth, cash and investment accounts on every load, and three
-    separate passes were most of its statements (issue #697).
+    separate passes were most of its statements (issue #697). A caller that
+    already loaded them (``_get_open_accounts`` with ``closed_after=cutoff``)
+    passes ``accounts``.
     """
     if open_on_cutoff:
-        all_accounts = [
-            a for a in await _get_open_accounts(
+        if accounts is None:
+            accounts = await _get_open_accounts(
                 session, workspace_id, account_ids, closed_after=cutoff
             )
-            if _open_on(a, cutoff)
-        ]
+        all_accounts = [a for a in accounts if _open_on(a, cutoff)]
+    elif accounts is not None:
+        all_accounts = accounts
     else:
         all_accounts = await _get_open_accounts(session, workspace_id, account_ids)
     selections = {

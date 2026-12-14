@@ -26,7 +26,7 @@ from app.core.shared_scope import (
 from app.models.account import Account
 from app.models.category import Category
 from app.models.credit_card_bill import CreditCardBill
-from app.models.transaction import Transaction
+from app.models.transaction import CARD_PAYMENT, CARD_REFUND, Transaction
 from app.models.transaction_category_line import TransactionCategoryLine
 from app.services.category_defaults import (
     DEFAULT_CATEGORIES,
@@ -242,11 +242,31 @@ def account_totals_aggregate_first(
     return query
 
 
+def is_card_refund():
+    """A credit the bank calls a refund (ADR 0155). Never NULL, so it can be
+    negated."""
+    return and_(
+        Transaction.type == "credit",
+        Transaction.card_credit_kind.is_not_distinct_from(CARD_REFUND),
+    )
+
+
+def is_paired_card_payment():
+    """The credit leg of a paired transfer: the pair shows the money moved
+    between the user's own accounts, unless the bank calls it a refund."""
+    return and_(
+        Transaction.type == "credit",
+        Transaction.transfer_pair_id.is_not(None),
+        not_(is_card_refund()),
+    )
+
+
 def is_card_repayment():
     """A payment into a card: the credit leg of a transfer, which the bill
     totals net against older debt first (issue #668), or an unpaired credit
-    filed in a transfer-like category, which `counts_on_bill` keeps off the
-    bill and leaves to the older debt."""
+    the bank calls a payment or that is filed in a transfer-like category,
+    which `counts_on_bill` keeps off the bill and leaves to the older debt.
+    A credit the bank calls a refund is neither."""
     transfer_category = and_(
         Transaction.category_id.is_not(None),
         Transaction.category_id.in_(_transfer_category_ids()),
@@ -254,7 +274,12 @@ def is_card_repayment():
     return and_(
         Transaction.type == "credit",
         Transaction.source != "opening_balance",
-        or_(Transaction.transfer_pair_id.is_not(None), transfer_category),
+        not_(is_card_refund()),
+        or_(
+            Transaction.transfer_pair_id.is_not(None),
+            Transaction.card_credit_kind.is_not_distinct_from(CARD_PAYMENT),
+            transfer_category,
+        ),
     )
 
 
@@ -736,13 +761,14 @@ def counts_on_bill(net_payments: bool = False):
         category, and letting it through here would net it against new
         debt instead of being a repayment of it.
 
-    Neither reading is exactly right — there's no field today that tells
-    a genuine merchant refund apart from an unpaired bill payment once
-    both land as a credit in a transfer-like category, so this is a
-    judgment call, not a derived fact. Dropping transfer-tagged credits
-    errs toward the more common case (an unmatched payment silently
-    shrinking the bill every cycle) over the rarer one (a refund of a
-    transfer-tagged purchase failing to shrink it back).
+    What the bank says a credit is comes before both the pair and the
+    category (`card_credit_kind`, ADR 0155): a refund counts here however
+    it was filed or paired, and an unpaired payment stays off the bill even
+    with no category. When the bank doesn't say, the category rule is a
+    judgment call: dropping transfer-tagged credits errs toward the more
+    common case (an unmatched payment silently shrinking the bill every
+    cycle) over the rarer one (a refund of a transfer-tagged purchase
+    failing to shrink it back).
 
     Deliberately spelled out rather than defined as "`counts_as_pnl`
     minus a clause": a filter for what a *report* excludes will keep
@@ -756,31 +782,20 @@ def counts_on_bill(net_payments: bool = False):
     transfer_category = Transaction.category_id.in_(
         select(Category.id).where(Category.treat_as_transfer.is_(True))
     )
+    transfer_clause = or_(Transaction.transfer_pair_id.is_(None), is_card_refund())
+    category_clause = or_(
+        Transaction.type == "debit",
+        is_card_refund(),
+        and_(
+            Transaction.card_credit_kind.is_distinct_from(CARD_PAYMENT),
+            or_(Transaction.category_id.is_(None), ~transfer_category),
+        ),
+    )
     if net_payments:
-        # The credit leg of a paired transfer is a payment by
-        # construction: the pair proves the money moved between the
-        # user's own accounts, so the pair itself and a transfer-like
-        # category tag on it cannot keep it off the bill.
-        paired_payment = and_(
-            Transaction.type == "credit",
-            Transaction.transfer_pair_id.is_not(None),
-        )
-        transfer_clause = or_(
-            Transaction.transfer_pair_id.is_(None), paired_payment,
-        )
-        category_clause = or_(
-            Transaction.type == "debit",
-            Transaction.category_id.is_(None),
-            ~transfer_category,
-            paired_payment,
-        )
-    else:
-        transfer_clause = Transaction.transfer_pair_id.is_(None)
-        category_clause = or_(
-            Transaction.type == "debit",
-            Transaction.category_id.is_(None),
-            ~transfer_category,
-        )
+        # Neither the pair itself nor a transfer-like category on it can
+        # keep a paired payment off the bill.
+        transfer_clause = or_(transfer_clause, is_paired_card_payment())
+        category_clause = or_(category_clause, is_paired_card_payment())
     return and_(
         transfer_clause,
         Transaction.is_ignored.is_(False),

@@ -72,6 +72,7 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0055](0055-quota-excess-pauses-sync.md) | An excess over the limits pauses sync, only after a date the operator sets |
 | [0056](0056-operator-quota-defaults.md) | An account with no limits of its own follows the operator's defaults |
 | [0057](0057-account-reads-its-usage-limits.md) | An account can read its own usage limits |
+| [0058](0058-workspace-provider-credentials.md) | A workspace can use its own provider account, set by an instance admin |
 | [0059](0059-the-operator-closes-accounts.md) | The operator closes an account in two steps: a date, then the deletion |
 | [0060](0060-the-operator-suspends-accounts.md) | The operator suspends an account across the workspaces it created |
 | [0061](0061-fractional-asset-quantities.md) | Asset quantities keep eight decimal places |
@@ -166,3 +167,10 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0150](0150-fixed-rate-and-long-fixed-income-is-held-to-its-date.md) | Fixed-rate and long fixed income is held to its date |
 | [0151](0151-a-provider-reserve-is-an-asset.md) | A provider reserve is an asset, kept by the sync |
 | [0152](0152-any-fixed-income-with-a-date-is-held-to-it.md) | Any fixed income with a date is held to it |
+| [0153](0153-installed-rule-packs-follow-their-updates.md) | Installed built-in rule packs follow their updates, never the user's edits |
+| [0154](0154-synced-holdings-priced-by-a-market-ticker.md) | A synced holding can be priced by a market ticker; the provider keeps its position |
+| [0155](0155-card-credits-by-the-banks-word.md) | A card credit is a refund or a payment by the bank's word first |
+| [0156](0156-every-agent-replies-in-the-account-language.md) | Every agent replies in the language of the person's account |
+| [0157](0157-card-bill-settlement.md) | A card bill is settled by the payments made after it closes |
+| [0158](0158-plugin-pie-and-donut-drawn-as-bars.md) | A plugin's pie or donut is drawn as ranked bars; both stay in the contract |
+| [0159](0159-plugin-catalog-offers-the-newest-release-that-runs.md) | The plugin catalog offers the newest release this Securo can run |
