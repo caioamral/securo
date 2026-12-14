@@ -2976,7 +2976,8 @@
         "amortization": "Törlesztés",
         "tax": "Levont adó"
       }
-    }
+    },
+    "reservesHint": "A bank által egy számlán belül félretett pénz. Nem eszköz: kapcsolja be, hogy beleszámítson a nettó vagyonba, a rendelkezésre álló készpénzbe soha."
   },
   "reports": {
     "section": "Elemzések",

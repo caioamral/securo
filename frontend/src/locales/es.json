@@ -2985,7 +2985,8 @@
         "amortization": "Amortización",
         "tax": "Retención"
       }
-    }
+    },
+    "reservesHint": "Dinero que tu banco guarda reservado dentro de una cuenta. No es un activo: actívalo para contarlo en el patrimonio, nunca en el efectivo disponible."
   },
   "reports": {
     "section": "Analítica",

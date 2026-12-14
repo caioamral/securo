@@ -2985,7 +2985,8 @@
         "amortization": "Amortização",
         "tax": "Imposto retido"
       }
-    }
+    },
+    "reservesHint": "Dinheiro que o banco guarda reservado dentro de uma conta. Não é um ativo: ligue um para contá-lo no patrimônio, nunca no dinheiro disponível."
   },
   "reports": {
     "section": "Análises",

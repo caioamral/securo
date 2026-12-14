@@ -3114,7 +3114,8 @@
         "amortization": "Splátka istiny",
         "tax": "Zrazená daň"
       }
-    }
+    },
+    "reservesHint": "Peniaze, ktoré banka drží v rezerve vnútri účtu. Nie sú aktívom: zapnite ich, aby sa počítali do čistého majetku, nikdy do dostupnej hotovosti."
   },
   "reports": {
     "section": "Analytika",

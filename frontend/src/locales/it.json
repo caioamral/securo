@@ -2985,7 +2985,8 @@
         "amortization": "Ammortamento",
         "tax": "Ritenuta"
       }
-    }
+    },
+    "reservesHint": "Denaro che la tua banca tiene riservato dentro un conto. Non è un'attività: attivalo per contarlo nel patrimonio netto, mai nella liquidità disponibile."
   },
   "reports": {
     "section": "Analisi",

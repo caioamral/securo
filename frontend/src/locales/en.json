@@ -2976,7 +2976,8 @@
         "amortization": "Amortization",
         "tax": "Tax withheld"
       }
-    }
+    },
+    "reservesHint": "Money your bank keeps reserved inside an account. It is not an asset: switch one on to count it in net worth, never in available cash."
   },
   "reports": {
     "section": "Analytics",

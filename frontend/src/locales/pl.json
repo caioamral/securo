@@ -3087,7 +3087,8 @@
         "amortization": "Amortyzacja",
         "tax": "Podatek potrącony"
       }
-    }
+    },
+    "reservesHint": "Pieniądze, które bank trzyma w rezerwie na koncie. To nie jest aktywo: włącz, aby wliczyć je do wartości netto, nigdy do dostępnej gotówki."
   },
   "reports": {
     "section": "Analityka",

@@ -87,6 +87,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/page-header'
 import { PortfolioPerformance } from '@/components/portfolio-performance'
 import { PortfolioAnalysis } from '@/components/portfolio-analysis'
+import { ProviderReservesCard } from '@/components/provider-reserves-card'
 import { ExchangeRateSetupAction, ExchangeRateSetupIcon } from '@/components/exchange-rate-setup-notice'
 import { needsConversion, useExchangeRatesNeedSetup } from '@/hooks/use-exchange-rates-need-setup'
 import { PropertyEquitySummary } from '@/components/property-equity-summary'
@@ -2007,6 +2008,10 @@ function HoldingsView() {
           today={today ?? localDateString()}
           fyStartMonth={(workspace?.tax_jurisdiction ?? '').toUpperCase() === 'IN' ? 4 : 1}
         />
+      )}
+
+      {activeTab === 'holdings' && (
+        <ProviderReservesCard accounts={accountsList ?? []} canWrite={canWrite} locale={locale} mask={mask} />
       )}
 
       {isLoading ? (

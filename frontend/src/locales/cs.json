@@ -3130,7 +3130,8 @@
         "amortization": "Splátka jistiny",
         "tax": "Sražená daň"
       }
-    }
+    },
+    "reservesHint": "Peníze, které banka drží v rezervě uvnitř účtu. Nejsou aktivem: zapněte je, aby se počítaly do čistého jmění, nikdy do dostupné hotovosti."
   },
   "reports": {
     "section": "Analytika",

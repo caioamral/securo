@@ -2977,7 +2977,8 @@
         "amortization": "Tilgung",
         "tax": "Quellensteuer"
       }
-    }
+    },
+    "reservesHint": "Geld, das Ihre Bank innerhalb eines Kontos zurückhält. Es ist kein Vermögenswert: Schalten Sie es ein, um es im Nettovermögen zu zählen, nie im verfügbaren Bargeld."
   },
   "reports": {
     "section": "Analysen",

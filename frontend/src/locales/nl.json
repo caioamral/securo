@@ -2978,7 +2978,8 @@
         "amortization": "Aflossing",
         "tax": "Ingehouden belasting"
       }
-    }
+    },
+    "reservesHint": "Geld dat je bank binnen een rekening apart houdt. Het is geen bezit: zet het aan om het in het nettovermogen mee te tellen, nooit in het beschikbare geld."
   },
   "reports": {
     "section": "Analyses",
