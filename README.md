@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-14 · [#192](https://github.com/caioamral/securo/pull/192) · Sincronização com o upstream: 57 commits em lote.** O fork passa a ter as novidades do Securo original (contas conjuntas entre conexões, dias úteis e feriados nas recorrências, crédito de cartão pela palavra do banco, liquidação de fatura, pacotes de regras que acompanham atualizações, agentes no idioma da conta, zh-HK), mantendo recorrências, parcelamentos, assinaturas, a aba Caixa e as credenciais Pluggy por workspace do fork. Os valores previstos de recorrências detectadas podem variar alguns centavos ou reais, porque o detector do upstream ignora um valor atípico ao estimar o valor esperado.
+
 **2026-12-14 · [#191](https://github.com/caioamral/securo/pull/191) · Menu: Dívidas fica em Análise.** O item Dívidas do menu lateral saiu da seção Contas e passou para a seção Análise, depois de Recorrentes.
 
 **2026-12-14 · [#190](https://github.com/caioamral/securo/pull/190) · Assets analysis: any fixed income with a maturity date is held to it.** A CDB, bond or other fixed income whose date is still ahead now counts as "until maturity", however near the date is, including the Mercado Pago CDB that used to show as liquid. Fixed income with no date, or a date already past, and the bank reserves stay liquid. The liquid slice of the Analysis tab and the liquid reserve of Commitments shrink by those holdings; totals and the shares by class do not move.
