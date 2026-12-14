@@ -6612,6 +6612,15 @@
     "balanceUnknown": "余额未知",
     "contracts": "待付合同",
     "contractsHint": "期房、联合购买份额和对基金的出资承诺：即使不计息也是负债",
-    "nextPayment": "下一期：{{date}} {{amount}}"
+    "nextPayment": "下一期：{{date}} {{amount}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

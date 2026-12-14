@@ -6798,6 +6798,15 @@
     "balanceUnknown": "Saldo nieznane",
     "contracts": "Umowy do spłaty",
     "contractsHint": "Nieruchomość w budowie, udziały w konsorcjum i kapitał zadeklarowany w funduszach: dług, nawet bez odsetek",
-    "nextPayment": "Następna: {{amount}} dnia {{date}}"
+    "nextPayment": "Następna: {{amount}} dnia {{date}}",
+    "costSee": "See what makes it up",
+    "costTitle": "Monthly cost",
+    "costHint": "What adds up to the monthly cost: loan payments, what the contracts pay in the next 30 days and next month's card installments.",
+    "costGroup": {
+      "loans": "Loan payments",
+      "contracts": "Contracts being paid off",
+      "installments": "Card installments next month"
+    },
+    "costTotal": "Total"
   }
 }

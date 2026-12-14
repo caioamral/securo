@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 
 import DebtsPage from '@/pages/debts'
 import { renderWithProviders } from '@/test/utils'
@@ -96,6 +96,39 @@ describe('DebtsPage', () => {
     expect(within(without).getByText('Informal loan')).toBeInTheDocument()
     expect(within(without).getByText(/Open since Dec 3, 2026/)).toBeInTheDocument()
     expect(within(without).getByText(/Due on Jan 10, 2027/)).toBeInTheDocument()
+  })
+
+  it('opens what makes up the monthly cost, by kind, in a panel', async () => {
+    api.recurring.debts.mockResolvedValue(
+      overview({
+        summary: { ...overview().summary, monthly_cost: '3000.00' },
+        monthly_cost_parts: [
+          { group: 'loans', name: 'Car loan', account_id: 'acc-car', amount: '1347.58' },
+          { group: 'contracts', name: 'Lot off-plan', account_id: null, amount: '1500.00' },
+          { group: 'installments', name: 'Shoe store', account_id: 'acc-card', amount: '152.42' },
+        ],
+      }),
+    )
+    renderWithProviders(<DebtsPage />)
+    await screen.findByTestId('debts-monthly')
+    expect(screen.queryByTestId('debts-cost-panel')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'See what makes it up' }))
+
+    const panel = await screen.findByTestId('debts-cost-panel')
+    // The subtotal of the kind and the row itself.
+    expect(within(within(panel).getByTestId('debts-cost-loans')).getAllByText('$1,347.58')).toHaveLength(2)
+    expect(within(within(panel).getByTestId('debts-cost-contracts')).getByText('Lot off-plan')).toBeInTheDocument()
+    expect(within(within(panel).getByTestId('debts-cost-installments')).getByText('Shoe store')).toBeInTheDocument()
+    expect(within(panel).getByTestId('debts-cost-total')).toHaveTextContent('$3,000.00')
+  })
+
+  it('has no breakdown link when the response carries no parts', async () => {
+    api.recurring.debts.mockResolvedValue(overview())
+    renderWithProviders(<DebtsPage />)
+    await screen.findByTestId('debts-monthly')
+
+    expect(screen.queryByRole('button', { name: 'See what makes it up' })).not.toBeInTheDocument()
   })
 
   it('asks for the contract terms a loan is missing', async () => {

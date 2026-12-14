@@ -64,6 +64,19 @@ class DebtItem(BaseModel):
     balance_unknown: bool = False
 
 
+# Where a share of monthly_cost comes from.
+CostGroup = Literal["loans", "contracts", "installments"]
+
+
+class DebtCostPart(BaseModel):
+    """One item's share of the summary's monthly_cost; the parts add up to it."""
+
+    group: CostGroup
+    name: str
+    account_id: Optional[uuid.UUID] = None
+    amount: Decimal
+
+
 class DebtSummary(BaseModel):
     # What costs interest plus the contracts being paid off (ADR 0140).
     total_debt: Decimal
@@ -93,6 +106,9 @@ class DebtOverviewResponse(BaseModel):
     currency: str
     today: date
     summary: DebtSummary
+    # monthly_cost item by item: loan payments, what the contracts pay in the
+    # next 30 days and next month's installments, largest first in each group.
+    monthly_cost_parts: list[DebtCostPart] = Field(default_factory=list)
     # Costs interest: loans with a rate, revolving card credit, overdraft.
     with_interest: list[DebtItem] = Field(default_factory=list)
     # Costs no interest: bills to pay, installments, interest-free loans.

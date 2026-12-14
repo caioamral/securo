@@ -60,3 +60,16 @@ async def test_the_tool_lists_contracts_being_paid_off(session, test_user, test_
     assert contracts["Lote na planta"]["kind"] == "contract"
     assert Decimal(str(contracts["Lote na planta"]["unscheduled"])) == Decimal("7000.00")
     assert Decimal(str(result["summary"]["total_contracts"])) == Decimal("88000.00")
+
+
+@pytest.mark.asyncio
+async def test_the_tool_lists_the_monthly_cost_item_by_item(session, test_user, test_workspace):
+    from tests.test_debt_contracts import _world
+
+    await _world(session, test_user, test_workspace)
+    ctx = CallContext(user_id=test_user.id, workspace_id=test_workspace.id, conversation_id=uuid.uuid4())
+    result = await REGISTRY["get_debt_overview"].handler(session=session, ctx=ctx)
+
+    parts = result["monthly_cost_parts"]
+    assert {p["group"] for p in parts} == {"contracts"}
+    assert sum(Decimal(str(p["amount"])) for p in parts) == Decimal(str(result["summary"]["monthly_cost"]))
