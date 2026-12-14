@@ -3207,7 +3207,8 @@
       "holdingsNone": "Zatiaľ nie sú žiadne aktíva na výber.",
       "controlsTitle": "Čo sledujem",
       "evolutionTitle": "Výnos v čase",
-      "evolutionHint": "Kumulatívny výnos deň po dni. IPCA sa zverejňuje raz mesačne, jeho čiara preto spája mesačné body."
+      "evolutionHint": "Kumulatívny výnos deň po dni. IPCA sa zverejňuje raz mesačne, jeho čiara preto spája mesačné body.",
+      "otherIndex": "Ďalší index"
     },
     "incomes": {
       "title": "Výplaty",

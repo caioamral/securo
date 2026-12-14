@@ -3078,7 +3078,8 @@
       "holdingsNone": "Aún no hay activos para elegir.",
       "controlsTitle": "Lo que estoy mirando",
       "evolutionTitle": "Rentabilidad en el tiempo",
-      "evolutionHint": "Rentabilidad acumulada día a día. El IPCA se publica una vez al mes, así que su línea une los puntos mensuales."
+      "evolutionHint": "Rentabilidad acumulada día a día. El IPCA se publica una vez al mes, así que su línea une los puntos mensuales.",
+      "otherIndex": "Otro índice"
     },
     "incomes": {
       "title": "Pagos recibidos",

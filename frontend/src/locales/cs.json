@@ -3223,7 +3223,8 @@
       "holdingsNone": "Zatím nejsou žádná aktiva k výběru.",
       "controlsTitle": "Co sleduji",
       "evolutionTitle": "Výnos v čase",
-      "evolutionHint": "Kumulativní výnos den po dni. IPCA se zveřejňuje jednou měsíčně, jeho čára proto spojuje měsíční body."
+      "evolutionHint": "Kumulativní výnos den po dni. IPCA se zveřejňuje jednou měsíčně, jeho čára proto spojuje měsíční body.",
+      "otherIndex": "Další index"
     },
     "incomes": {
       "title": "Výplaty",

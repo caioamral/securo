@@ -23,8 +23,11 @@ import { AllocationTargetsCard } from '@/components/allocation-targets'
 import { AssetIncomesCard } from '@/components/asset-incomes'
 import { IlliquidReturnsCard } from '@/components/illiquid-returns'
 import { EvolutionCard } from '@/components/portfolio-evolution'
+import { BenchmarkPicker } from '@/components/benchmark-picker'
+import { useWorkspace } from '@/contexts/workspace-context'
+import { readBenchmarkSelections, writeBenchmarkSelections } from '@/lib/portfolio-performance-utils'
 import { ScrollableChart } from '@/components/scrollable-chart'
-import type { AllocationHolding, AllocationSlice, AllocationView, MonthlyReturn } from '@/types'
+import type { AllocationHolding, AllocationSlice, AllocationView, BenchmarkMatch, MonthlyReturn } from '@/types'
 
 // The performance screen's own colors: the portfolio green, the first index indigo.
 const PORTFOLIO_COLOR = '#10B981'
@@ -216,7 +219,13 @@ function ReturnsControls({
   setShowCdi,
   showIpca,
   setShowIpca,
+  extras,
+  setExtras,
+  workspaceId,
 }: {
+  extras: BenchmarkMatch[]
+  setExtras: (value: BenchmarkMatch[]) => void
+  workspaceId: string
   months: number
   setMonths: (value: number) => void
   method: Method
@@ -319,6 +328,7 @@ function ReturnsControls({
           {chip(showCdi, () => setShowCdi(!showCdi), 'CDI', CDI_COLOR)}
           {chip(showIpca, () => setShowIpca(!showIpca), 'IPCA', IPCA_COLOR)}
         </div>
+        <BenchmarkPicker workspaceId={workspaceId} selected={extras} onChange={setExtras} />
     </section>
   )
 }
@@ -534,6 +544,15 @@ function ReturnsSection() {
   const [picked, setPicked] = useState<string[]>([])
   const [showCdi, setShowCdi] = useState(true)
   const [showIpca, setShowIpca] = useState(true)
+  const workspaceId = useWorkspace().current?.id ?? ''
+  // The CDI has its own switch: it is not one of the extra indices.
+  const [extras, setExtrasState] = useState<BenchmarkMatch[]>(() =>
+    readBenchmarkSelections(workspaceId).filter(item => item.symbol !== 'B3:DI').slice(0, 4),
+  )
+  const setExtras = (next: BenchmarkMatch[]) => {
+    setExtrasState(next)
+    writeBenchmarkSelections(workspaceId, next)
+  }
   // The monthly table reads one index at a time: the IPCA only when it is the only one on.
   const index = showIpca && !showCdi ? 'ipca' : 'cdi'
   return (
@@ -549,8 +568,11 @@ function ReturnsSection() {
         setShowCdi={setShowCdi}
         showIpca={showIpca}
         setShowIpca={setShowIpca}
+        extras={extras}
+        setExtras={setExtras}
+        workspaceId={workspaceId}
       />
-      <EvolutionCard months={months} method={method} picked={picked} showCdi={showCdi} showIpca={showIpca} />
+      <EvolutionCard months={months} method={method} picked={picked} showCdi={showCdi} showIpca={showIpca} extras={extras} />
       <MonthlyReturnsCard months={months} method={method} picked={picked} index={index} />
     </>
   )

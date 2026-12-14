@@ -3069,7 +3069,8 @@
       "holdingsNone": "No holdings to pick yet.",
       "controlsTitle": "What I am looking at",
       "evolutionTitle": "Return over time",
-      "evolutionHint": "Cumulative return day by day. The IPCA is published once a month, so its line joins the monthly points."
+      "evolutionHint": "Cumulative return day by day. The IPCA is published once a month, so its line joins the monthly points.",
+      "otherIndex": "Other index"
     },
     "incomes": {
       "title": "Payouts",

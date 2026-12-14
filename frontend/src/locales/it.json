@@ -3078,7 +3078,8 @@
       "holdingsNone": "Ancora nessuna attività da scegliere.",
       "controlsTitle": "Cosa sto guardando",
       "evolutionTitle": "Rendimento nel tempo",
-      "evolutionHint": "Rendimento cumulato giorno per giorno. L'IPCA è pubblicato una volta al mese, quindi la sua linea unisce i punti mensili."
+      "evolutionHint": "Rendimento cumulato giorno per giorno. L'IPCA è pubblicato una volta al mese, quindi la sua linea unisce i punti mensili.",
+      "otherIndex": "Altro indice"
     },
     "incomes": {
       "title": "Proventi",

@@ -9,6 +9,8 @@ const api = vi.hoisted(() => ({
     analysisMonthlyReturns: vi.fn(),
     list: vi.fn(),
     performance: vi.fn(),
+    benchmarkSearch: vi.fn(),
+    listCustomBenchmarks: vi.fn(),
     analysisCommitments: vi.fn(),
     analysisIlliquidReturns: vi.fn().mockResolvedValue({ currency: 'BRL', cdi_available: false, ipca_available: false, items: [] }),
     analysisTargets: vi.fn(),
@@ -187,6 +189,28 @@ describe('PortfolioAnalysis', () => {
     await screen.findByText('Return over time')
     expect(api.assets.performance).toHaveBeenLastCalledWith(
       [expect.objectContaining({ symbol: 'B3:DI' })], '2y', null, undefined, [], null, 'twr',
+    )
+  })
+
+  it('adds another index to the chart from the search', async () => {
+    api.assets.analysisAllocation.mockResolvedValue(allocation)
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
+    api.assets.listCustomBenchmarks.mockResolvedValue([])
+    api.assets.benchmarkSearch.mockResolvedValue([
+      { provider: 'yahoo', symbol: 'IVVB11.SA', name: 'iShares S&P 500', exchange: 'SAO' },
+    ])
+    renderWithProviders(<PortfolioAnalysis />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Other index' }))
+    fireEvent.change(screen.getByPlaceholderText(/Search an index/), { target: { value: 'ivvb' } })
+    fireEvent.click(await screen.findByText('iShares S&P 500', undefined, { timeout: 3000 }))
+    await screen.findByRole('button', { name: /Remove iShares S&P 500/ })
+    expect(api.assets.performance).toHaveBeenLastCalledWith(
+      [expect.objectContaining({ symbol: 'B3:DI' }), expect.objectContaining({ symbol: 'IVVB11.SA' })],
+      '1y', null, undefined, [], null, 'twr',
     )
   })
 

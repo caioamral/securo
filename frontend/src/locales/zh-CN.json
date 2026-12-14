@@ -3069,7 +3069,8 @@
       "holdingsNone": "暂时没有可选的资产。",
       "controlsTitle": "我正在看的内容",
       "evolutionTitle": "收益走势",
-      "evolutionHint": "按日累计收益。IPCA 每月公布一次,所以它的线连接各月的点。"
+      "evolutionHint": "按日累计收益。IPCA 每月公布一次,所以它的线连接各月的点。",
+      "otherIndex": "其他指数"
     },
     "incomes": {
       "title": "分红派息",
