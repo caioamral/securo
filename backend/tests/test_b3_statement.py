@@ -51,10 +51,12 @@ def test_trades_bonus_fraction_and_split_become_orders():
     orders, errors, _ = b3_statement.parse_b3_movements(content)
     assert errors == []
     by_row = {o.row: o for o in orders}
-    assert (by_row[2].kind, by_row[2].quantity, by_row[2].price) == ('buy', Decimal('13'), Decimal('25.5'))
-    # 13 held, 13 more arrive: a 2-for-1 split, read from the units held before.
-    assert (by_row[3].kind, by_row[3].old_units, by_row[3].new_units) == ('split', 1, 2)
-    assert (by_row[4].kind, by_row[4].quantity) == ('sell', Decimal('6'))
+    assert by_row[2].kind == 'buy'
+    # 13 held, 13 more arrive: a 2-for-1 split, so the buy before it is restated
+    # in today's units (26 at half the price) and no split order is written.
+    assert (by_row[2].quantity, by_row[2].price) == (Decimal('26'), Decimal('12.75'))
+    assert 3 not in by_row
+    assert (by_row[4].kind, by_row[4].quantity) == ('sell', Decimal('6'))  # after the split: not restated
     assert (by_row[5].kind, by_row[5].price) == ('buy', Decimal('0'))
     assert (by_row[6].kind, by_row[6].quantity) == ('sell', Decimal('0.01'))
     assert all(o.external_id for o in orders)
@@ -70,16 +72,47 @@ def test_payouts_snapshots_transfers_and_fixed_income_are_not_orders():
     assert b3_statement.parse_b3_movements(content)[:2] == ([], [])
 
 
+def test_a_reverse_split_ratio_is_deduced_from_the_units_and_the_fraction():
+    content = _xlsx(
+        _row('Credito', '01/02/2025', 'Transferência - Liquidação', 'TIMS3 - TIM S.A.', 88, 14),
+        _row('Credito', '04/07/2025', 'Grupamento', 'TIMS3 - TIM S.A.', 0.88),
+        _row('Debito', '04/07/2025', 'Fração em Ativos', 'TIMS3 - TIM S.A.', 0.88),
+        _row('Credito', '23/07/2025', 'Leilão de Fração', 'TIMS3 - TIM S.A.', 0.88, 2065.719),
+    )
+    orders, errors, _ = b3_statement.parse_b3_movements(content)
+    assert errors == []
+    # 88 units at 14 become 0.88 at 1400 (100 to 1); the auction then sells it all.
+    assert [(o.kind, o.quantity, o.price) for o in orders] == [
+        ('buy', Decimal('0.88'), Decimal('1400')), ('sell', Decimal('0.88'), Decimal('2065.719')),
+    ]
+
+
+def test_a_ratio_that_fits_no_usual_one_is_reported():
+    content = _xlsx(
+        _row('Credito', '01/02/2025', 'Transferência - Liquidação', 'TIMS3 - TIM S.A.', 88, 14),
+        _row('Credito', '04/07/2025', 'Grupamento', 'TIMS3 - TIM S.A.', 0.5),
+    )
+    orders, errors, _ = b3_statement.parse_b3_movements(content)
+    assert [(e.reason, e.ticker) for e in errors] == [('unsupported_movement', 'TIMS3')]
+    assert len(orders) == 1
+
+
+def test_a_renamed_code_lands_on_the_one_in_use_today():
+    content = _xlsx(
+        _row('Credito', '01/02/2021', 'Transferência - Liquidação', 'VVAR3 - VIA VAREJO S.A.', 380, 10),
+        _row('Debito', '21/02/2022', 'Transferência - Liquidação', 'VIIA3 - GRUPO CASAS BAHIA', 380, 4),
+    )
+    orders, errors, _ = b3_statement.parse_b3_movements(content)
+    assert errors == [] and {o.ticker for o in orders} == {'BHIA3'}
+
+
 def test_what_changes_units_and_cannot_be_read_is_reported_by_its_row():
     content = _xlsx(
-        _row('Credito', '04/07/2025', 'Grupamento', 'TIMS3 - TIM S.A.', 0.88),
         _row('Credito', '05/07/2025', 'Direito de Subscrição', 'OIBR1 - OI S.A', 2),
     )
     orders, errors, _ = b3_statement.parse_b3_movements(content)
     assert orders == []
-    assert [(e.row, e.reason, e.ticker) for e in errors] == [
-        (2, 'unsupported_movement', 'TIMS3'), (3, 'unsupported_movement', 'OIBR1'),
-    ]
+    assert [(e.row, e.reason, e.ticker) for e in errors] == [(2, 'unsupported_movement', 'OIBR1')]
 
 
 def test_shares_back_from_a_loan_take_the_price_of_the_same_days_sale():

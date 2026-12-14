@@ -7,9 +7,14 @@ bonus issue adds (a buy at no cost), the auction of a fraction (a sell) and a
 stock split, whose ratio is worked out from the units held the day before.
 Payouts are left alone, they already come from the account credits (ADR 0139);
 so are the position snapshots ("Atualização"), transfers between brokers and
-fixed income. A movement that changes units and cannot be read safely (a
-reverse split, a conversion, a subscription right) is reported by its row
-instead of guessed.
+fixed income. A reverse split's ratio is deduced from the units held and the
+fraction the statement credits, and accepted only when one usual ratio fits.
+Splits and reverse splits are not written as split orders (a holding a bank
+syncs refuses them): the trades before them are restated in today's units,
+which gives the same position and the same average price. A movement that
+changes units and cannot be read safely (a subscription right, an assignment of
+rights, a ratio that fits no usual one) is reported by its row instead of
+guessed.
 
 No spreadsheet library: an .xlsx is a zip of XML, and this one sheet is plain.
 """
@@ -19,8 +24,8 @@ import io
 import re
 import zipfile
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
-from math import gcd
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from fractions import Fraction
 from typing import Optional
 from xml.etree import ElementTree
 
@@ -33,9 +38,27 @@ _TICKER = re.compile(r'^([A-Z]{4}\d{1,2})\s*-\s*')
 
 #: Movements that change units and cannot be read safely from the file alone.
 _UNSUPPORTED = {
-    'grupamento', 'direito de subscricao', 'direitos de subscricao - nao exercido',
+    'direito de subscricao', 'direitos de subscricao - nao exercido',
     'direitos de subscricao - exercido', 'cessao de direitos', 'cessao de direitos - solicitada',
 }
+
+
+#: Codes the exchange renamed or converted one for one, to the one in use today,
+#: so a position's history sits on the holding that has it now.
+ALIASES = {'VVAR3': 'BHIA3', 'VIIA3': 'BHIA3', 'CPLE6': 'CPLE3'}
+
+#: Ratios a reverse split is tried against.
+_GROUP_RATIOS = (2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100, 200, 250, 500, 1000)
+
+
+def _rescale(orders: list[AssetOrderImport], ticker: str, ratio: Fraction) -> list[AssetOrderImport]:
+    """The ticker's orders so far, restated after units became `ratio` times as many."""
+    new, old = Decimal(ratio.numerator), Decimal(ratio.denominator)
+    return [
+        o.model_copy(update={'quantity': o.quantity * new / old, 'price': o.price * old / new})
+        if o.ticker == ticker else o
+        for o in orders
+    ]
 
 
 def is_xlsx(content: bytes) -> bool:
@@ -101,8 +124,12 @@ def _date(raw: Optional[str]):
         return None
 
 
-def parse_b3_movements(content: bytes) -> tuple[list[AssetOrderImport], list[AssetImportRowError], list[str]]:
-    """The same triple `parse_orders_csv` returns: orders, row errors, the headers."""
+def parse_b3_movements(content: bytes, only_held: bool = False) -> tuple[list[AssetOrderImport], list[AssetImportRowError], list[str]]:
+    """The same triple `parse_orders_csv` returns: orders, row errors, the headers.
+
+    `only_held` keeps only the tickers still held after the whole file, leaving
+    out the ones already sold in full (and so their realised gain).
+    """
     rows = _read_rows(content)
     if not rows or [(_norm(h or '')) for h in rows[0][:8]] != [_norm(h) for h in _HEADERS]:
         raise ValueError('not a B3 movement statement')
@@ -112,7 +139,8 @@ def parse_b3_movements(content: bytes) -> tuple[list[AssetOrderImport], list[Ass
     for index, row in enumerate(rows[1:], start=2):
         row = row + [None] * (8 - len(row))
         parsed.append((index, row))
-    parsed.sort(key=lambda item: (_date(item[1][1]) or datetime.max.date(), item[0]))
+    # Within a day the file lists the later movement first.
+    parsed.sort(key=lambda item: (_date(item[1][1]) or datetime.max.date(), -item[0]))
 
     orders: list[AssetOrderImport] = []
     errors: list[AssetImportRowError] = []
@@ -123,7 +151,7 @@ def parse_b3_movements(content: bytes) -> tuple[list[AssetOrderImport], list[Ass
         found = _TICKER.match((product or '').strip())
         if not found:
             continue  # fixed income, options, funds without a ticker: not read here
-        ticker = found.group(1)
+        ticker = ALIASES.get(found.group(1), found.group(1))
         kind_word = _norm(movement or '')
         when = _date(raw_date)
         credit = _norm(side or '') == 'credito'
@@ -134,7 +162,7 @@ def parse_b3_movements(content: bytes) -> tuple[list[AssetOrderImport], list[Ass
         if kind_word in _UNSUPPORTED:
             errors.append(AssetImportRowError(row=index, reason='unsupported_movement', ticker=ticker, detail=(movement or '').strip()))
             continue
-        if kind_word in ('transferencia - liquidacao', 'leilao de fracao', 'bonificacao em ativos', 'desdobro'):
+        if kind_word in ('transferencia - liquidacao', 'leilao de fracao', 'bonificacao em ativos', 'desdobro', 'grupamento'):
             if when is None:
                 errors.append(AssetImportRowError(row=index, reason='invalid_date', ticker=ticker))
                 continue
@@ -176,6 +204,10 @@ def parse_b3_movements(content: bytes) -> tuple[list[AssetOrderImport], list[Ass
             if price is None or price < 0:
                 errors.append(AssetImportRowError(row=index, reason='invalid_price', ticker=ticker))
                 continue
+            # A fraction rounded to cents by the exchange can exceed the exact one.
+            here = held.get(ticker, Decimal(0))
+            if here > 0 and 0 < quantity - here <= Decimal('0.01'):
+                quantity = here
             key = (ticker, when, 'sell', quantity, price)
             seen[key] = seen.get(key, 0) + 1
             orders.append(AssetOrderImport(
@@ -193,17 +225,26 @@ def parse_b3_movements(content: bytes) -> tuple[list[AssetOrderImport], list[Ass
             held[ticker] = held.get(ticker, Decimal(0)) + quantity
         elif kind_word == 'desdobro' and credit:
             before = held.get(ticker, Decimal(0))
-            if before <= 0 or before != before.to_integral_value() or quantity != quantity.to_integral_value():
+            if before <= 0:
                 errors.append(AssetImportRowError(row=index, reason='unsupported_movement', ticker=ticker, detail=(movement or '').strip()))
                 continue
-            after = int(before + quantity)
-            old = int(before)
-            divisor = gcd(after, old)
-            orders.append(AssetOrderImport(
-                row=index, ticker=ticker, date=when, kind='split', quantity=Decimal(0), price=Decimal(0), name=name,
-                notes='B3 · desdobramento', old_units=old // divisor, new_units=after // divisor,
-                external_id=f'b3:{when.isoformat()}:{ticker}:split:{after}:{old}',
-            ))
-            held[ticker] = Decimal(after)
+            ratio = Fraction(before + quantity) / Fraction(before)
+            orders = _rescale(orders, ticker, ratio)
+            held[ticker] = before + quantity
+        elif kind_word == 'grupamento' and credit:
+            before = held.get(ticker, Decimal(0))
+            fits = [
+                r for r in _GROUP_RATIOS
+                if before > 0 and (before / r).quantize(Decimal('0.01'), ROUND_HALF_UP) == quantity
+            ]
+            if len(fits) != 1:
+                errors.append(AssetImportRowError(row=index, reason='unsupported_movement', ticker=ticker, detail=(movement or '').strip()))
+                continue
+            orders = _rescale(orders, ticker, Fraction(1, fits[0]))
+            held[ticker] = before / fits[0]
         # Anything else (payouts, snapshots, transfers, fraction debits) is not an order.
+    if only_held:
+        still = {t for t, units in held.items() if units > 0}
+        orders = [o for o in orders if o.ticker in still]
+        errors = [e for e in errors if e.ticker in still]
     return sorted(orders, key=lambda o: o.row), errors, list(_HEADERS)

@@ -699,6 +699,7 @@ async def preview_asset_import(
     column_mapping: str | None = Form(None),
     date_format: str | None = Form(None),
     group_id: uuid.UUID | None = Form(None),
+    only_held: bool = Form(False),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
@@ -718,7 +719,7 @@ async def preview_asset_import(
     try:
         if b3_statement.is_xlsx(content):
             # The B3 investor's statement (ADR 0167): read as it is, no mapping.
-            orders, errors, columns = b3_statement.parse_b3_movements(content)
+            orders, errors, columns = b3_statement.parse_b3_movements(content, only_held=only_held)
         else:
             orders, errors, columns = asset_import_service.parse_orders_csv(
                 content, column_mapping=mapping, date_format=date_format
