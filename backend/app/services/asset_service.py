@@ -879,6 +879,47 @@ async def _get_value_count(session: AsyncSession, asset_id: uuid.UUID) -> int:
     return result or 0
 
 
+async def _latest_values(
+    session: AsyncSession, asset_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, AssetValue]:
+    """What each asset is worth today, for all of them in one query.
+
+    The same pick as `_get_latest_value`: the latest valuation dated up to
+    today, the highest id on a tie.
+    """
+    if not asset_ids:
+        return {}
+    newest = (
+        select(AssetValue.asset_id.label("asset_id"), func.max(AssetValue.date).label("day"))
+        .where(AssetValue.asset_id.in_(asset_ids), AssetValue.date <= app_today())
+        .group_by(AssetValue.asset_id)
+        .subquery()
+    )
+    rows = await session.scalars(
+        select(AssetValue)
+        .join(newest, (AssetValue.asset_id == newest.c.asset_id) & (AssetValue.date == newest.c.day))
+        .order_by(desc(AssetValue.id))
+    )
+    latest: dict[uuid.UUID, AssetValue] = {}
+    for row in rows:
+        latest.setdefault(row.asset_id, row)
+    return latest
+
+
+async def _value_counts(
+    session: AsyncSession, asset_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """How many valuations each asset has, in one query."""
+    if not asset_ids:
+        return {}
+    rows = await session.execute(
+        select(AssetValue.asset_id, func.count())
+        .where(AssetValue.asset_id.in_(asset_ids))
+        .group_by(AssetValue.asset_id)
+    )
+    return {row[0]: row[1] for row in rows.all()}
+
+
 async def _get_transaction_counts(
     session: AsyncSession, workspace_id: uuid.UUID
 ) -> dict[uuid.UUID, int]:
@@ -904,11 +945,16 @@ async def get_assets(
     assets = list(result.scalars().all())
 
     tx_counts = await _get_transaction_counts(session, workspace_id)
+    ids = [asset.id for asset in assets]
+    latest_by_asset = await _latest_values(session, ids)
+    counts = await _value_counts(session, ids)
     reads = []
     for asset in assets:
-        latest = await _get_latest_value(session, asset.id)
-        count = await _get_value_count(session, asset.id)
-        reads.append(_asset_to_read(asset, latest, count, tx_counts.get(asset.id, 0)))
+        reads.append(
+            _asset_to_read(
+                asset, latest_by_asset.get(asset.id), counts.get(asset.id, 0), tx_counts.get(asset.id, 0)
+            )
+        )
     await _fill_sale_results(session, workspace_id, assets, reads)
     return reads
 
@@ -2341,13 +2387,14 @@ async def get_asset_values_at(
 
     if as_of_date is not None:
         values_map = await _load_asset_native_values(session, assets, up_to_date=as_of_date)
+    else:
+        latest_by_asset = await _latest_values(session, [asset.id for asset in assets])
 
     for asset in assets:
         if as_of_date is not None:
             amount: Optional[float] = _fill_forward_at(asset, values_map[str(asset.id)], as_of_date)
         else:
-            latest = await _get_latest_value(session, asset.id)
-            amount = _compute_current_value(asset, latest)
+            amount = _compute_current_value(asset, latest_by_asset.get(asset.id))
 
         if not amount:
             continue
