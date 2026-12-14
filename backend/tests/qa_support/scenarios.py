@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.account import Account
 from app.models.asset import Asset
+from app.models.asset_value import AssetValue
 from app.models.budget import Budget
 from app.models.category import Category
 from app.models.transaction import Transaction
@@ -139,6 +140,23 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         committed_amount=Decimal("50000.00"), purchase_date=date(2026, 1, 1), position=2,
     )
     session.add_all([consortium, open_plan, paid_plan])
+    # Fixed income and when it can be sold (ADR 0150): a Treasury bond with a date is
+    # held to it, a fixed-rate one or an inflation one years away included; a
+    # post-fixed CDB under a year away (daily liquidity) stays liquid.
+    for position, (name, matures) in enumerate((
+        ("Tesouro Prefixado 2026 (LTN)", date(2026, 7, 1)),
+        ("Tesouro IPCA+ 2029 (NTNB Princ)", date(2029, 5, 15)),
+        ("CDB liquidez diária", date(2026, 9, 1)),
+    ), start=3):
+        bond = Asset(
+            id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name=name, type="investment",
+            currency="BRL", valuation_method="manual", purchase_price=Decimal("9000.00"),
+            purchase_date=date(2026, 1, 1), maturity_date=matures, position=position,
+            indexer="cdi" if name.startswith("CDB") else None,
+        )
+        bond.values = [AssetValue(asset_id=bond.id, workspace_id=workspace.id, amount=Decimal("10000.00"),
+                                  date=date(2026, 4, 1), source="manual")]
+        session.add(bond)
     await session.flush()
     tx(checking, "2026-04-20", "Aplicação CDB", "500.00", "debit", "investments")
     tx(checking, "2026-04-22", "Parcela consórcio", "350.00", "debit", "investments", asset_id=consortium.id)
