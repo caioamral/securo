@@ -3194,7 +3194,19 @@
         "loanApart": "Výnos samotné nemovitosti: úvěr se nezapočítává.",
         "indexUnavailable": "{{index}} se nepodařilo načíst, srovnání chybí.",
         "howItCompares": "Každá platba nakoupí index v den, kdy proběhla, a co se vrátilo, z něj v ten den odejde: každá částka se počítá za dobu, po kterou byla investována."
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Výplaty",

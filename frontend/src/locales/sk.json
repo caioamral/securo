@@ -3178,7 +3178,19 @@
         "loanApart": "Výnos samotnej nehnuteľnosti: úver sa nezapočítava.",
         "indexUnavailable": "{{index}} sa nepodarilo načítať, porovnanie chýba.",
         "howItCompares": "Každá platba nakúpi index v deň, keď prebehla, a čo sa vrátilo, z neho v ten deň odíde: každá suma sa počíta za čas, keď bola investovaná."
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Výplaty",

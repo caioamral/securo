@@ -3040,7 +3040,19 @@
         "loanApart": "不動産そのもののリターン:ローンは含みません。",
         "indexUnavailable": "{{index}}を取得できないため比較できません。",
         "howItCompares": "各支払いはその日に指数を買い、戻ったお金はその日に指数から出します。各金額は投資していた期間だけ数えます。"
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "分配金",

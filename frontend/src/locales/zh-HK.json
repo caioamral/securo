@@ -3040,7 +3040,19 @@
         "loanApart": "房产本身的收益:不计贷款。",
         "indexUnavailable": "无法读取 {{index}},因此无法比较。",
         "howItCompares": "每笔付款在当天买入指数,收回的钱在当天从指数中取出:每笔金额只按其投资的时间计算。"
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "分红派息",

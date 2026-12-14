@@ -3049,7 +3049,19 @@
         "loanApart": "Retorno do imóvel em si: o financiamento não entra.",
         "indexUnavailable": "Não foi possível ler o {{index}}, então não há comparação.",
         "howItCompares": "Cada pagamento compra o índice no dia em que foi feito, e o que voltou sai dele no seu dia; assim, cada valor conta pelo tempo em que ficou investido."
-      }
+      },
+      "holdingsToggle": "Ver o que há em {{name}}",
+      "holdingsHide": "Ocultar o que há em {{name}}",
+      "contractOwed": "ainda devido no contrato",
+      "source": {
+        "manual": "definido por você",
+        "provider": "do banco",
+        "type": "pelo tipo",
+        "name": "pelo nome",
+        "default": "não identificado"
+      },
+      "rate": "{{pct}}% do {{indexer}}",
+      "fixedRate": "{{pct}}% ao ano"
     },
     "incomes": {
       "title": "Proventos",

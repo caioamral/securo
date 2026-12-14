@@ -3049,7 +3049,19 @@
         "loanApart": "Rentabilidad del inmueble en sí: la hipoteca no cuenta.",
         "indexUnavailable": "No se pudo leer el {{index}}, así que no hay comparación.",
         "howItCompares": "Cada pago compra el índice el día en que se hizo y lo que volvió sale de él en su día, así cada importe cuenta por el tiempo que estuvo invertido."
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Pagos recibidos",

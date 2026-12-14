@@ -3040,7 +3040,19 @@
         "loanApart": "The property's own return: its loan is not counted.",
         "indexUnavailable": "The {{index}} could not be read, so there is no comparison.",
         "howItCompares": "Each payment buys the index on the day it was made, and what came back is taken out of it on its day, so each amount counts for the time it was invested."
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Payouts",

@@ -3040,7 +3040,19 @@
         "loanApart": "Απόδοση του ίδιου του ακινήτου: το δάνειο δεν μετράει.",
         "indexUnavailable": "Το {{index}} δεν διαβάστηκε, άρα δεν υπάρχει σύγκριση.",
         "howItCompares": "Κάθε πληρωμή αγοράζει τον δείκτη την ημέρα που έγινε και ό,τι επέστρεψε βγαίνει από αυτόν την ίδια μέρα: κάθε ποσό μετράει για όσο ήταν επενδυμένο."
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Διανομές",

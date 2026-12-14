@@ -3049,7 +3049,19 @@
         "loanApart": "Rendimento dell'immobile in sé: il mutuo non è considerato.",
         "indexUnavailable": "Impossibile leggere il {{index}}, quindi nessun confronto.",
         "howItCompares": "Ogni pagamento compra l'indice il giorno in cui è stato fatto, e ciò che è tornato ne esce nello stesso giorno: ogni importo conta per il tempo in cui è stato investito."
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Proventi",

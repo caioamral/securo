@@ -3041,7 +3041,19 @@
         "loanApart": "Rendite der Immobilie selbst: Der Kredit wird nicht berücksichtigt.",
         "indexUnavailable": "Der {{index}} konnte nicht gelesen werden, daher kein Vergleich.",
         "howItCompares": "Jede Zahlung kauft den Index am Tag der Zahlung, und was zurückkam, wird am selben Tag entnommen: So zählt jeder Betrag für die Zeit, in der er angelegt war."
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Ausschüttungen",

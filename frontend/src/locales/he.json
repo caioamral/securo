@@ -3063,7 +3063,19 @@
         "loanApart": "תשואת הנכס עצמו: המשכנתא אינה נכללת.",
         "indexUnavailable": "לא ניתן לקרוא את ה-{{index}}, לכן אין השוואה.",
         "howItCompares": "כל תשלום קונה את המדד ביום שבו נעשה, ומה שחזר יוצא ממנו ביומו: כך כל סכום נספר לפי הזמן שבו היה מושקע."
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "חלוקות",

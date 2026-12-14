@@ -337,6 +337,23 @@ async def test_routes(client: AsyncClient, auth_headers: dict):
     assert refused.status_code == 422
 
 
+async def test_each_slice_lists_the_holdings_behind_it(session: AsyncSession, test_user: User, test_workspace):
+    """Every slice names the holdings it sums (with what decided their class), so a
+    holding in the wrong class or liquidity can be found; the cash is listed too."""
+    await _world(session, test_user, test_workspace)
+    result = await build_allocation(session, test_workspace.id, "BRL", today=TODAY)
+
+    for view in (result.portfolio, result.wealth):
+        for piece in (*view.by_class, *view.by_liquidity):
+            assert sum((h.value for h in piece.holdings), Decimal("0")) == piece.value
+            assert [h.value for h in piece.holdings] == sorted((h.value for h in piece.holdings), reverse=True)
+    inflation = next(s for s in result.portfolio.by_class if s.key == "rf_inflation")
+    assert inflation.holdings and all(h.asset_class == "rf_inflation" and h.source for h in inflation.holdings)
+    assert all(h.asset_id is not None and h.kind == "holding" for h in inflation.holdings)
+    cash = next(s for s in result.wealth.by_class if s.key == "cash")
+    assert [h.kind for h in cash.holdings] == ["cash"]
+
+
 async def test_exposure_values_what_is_being_paid_off_in_full(
     session: AsyncSession, test_user: User, test_workspace
 ):

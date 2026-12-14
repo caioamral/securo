@@ -3083,7 +3083,19 @@
         "loanApart": "Дохідність самої нерухомості: кредит не враховується.",
         "indexUnavailable": "Не вдалося отримати {{index}}, порівняння немає.",
         "howItCompares": "Кожен платіж купує індекс у день платежу, а повернені гроші виходять із нього у свій день: кожна сума враховується за час, поки була вкладена."
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Виплати",

@@ -3040,7 +3040,19 @@
         "loanApart": "Magának az ingatlannak a hozama: a hitel nem számít bele.",
         "indexUnavailable": "A {{index}} nem olvasható, így nincs összevetés.",
         "howItCompares": "Minden befizetés a befizetés napján veszi meg az indexet, és ami visszajött, aznap kikerül belőle: így minden összeg annyi ideig számít, ameddig be volt fektetve."
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Kifizetések",

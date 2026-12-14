@@ -3151,7 +3151,19 @@
         "loanApart": "Zwrot z samej nieruchomości: kredyt nie jest liczony.",
         "indexUnavailable": "Nie udało się odczytać {{index}}, więc brak porównania.",
         "howItCompares": "Każda wpłata kupuje indeks w dniu, w którym ją zrobiono, a to, co wróciło, wychodzi z niego tego samego dnia: każda kwota liczy się za czas, w którym była zainwestowana."
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Wypłaty",

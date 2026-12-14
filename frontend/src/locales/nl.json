@@ -3042,7 +3042,19 @@
         "loanApart": "Rendement van het pand zelf: de hypotheek telt niet mee.",
         "indexUnavailable": "De {{index}} kon niet worden gelezen, dus geen vergelijking.",
         "howItCompares": "Elke betaling koopt de index op de dag zelf, en wat terugkwam gaat er op die dag uit: zo telt elk bedrag voor de tijd dat het belegd was."
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Uitkeringen",

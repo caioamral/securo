@@ -3049,7 +3049,19 @@
         "loanApart": "Rendement du bien lui-même : son crédit n'est pas compté.",
         "indexUnavailable": "Le {{index}} n'a pas pu être lu, pas de comparaison.",
         "howItCompares": "Chaque versement achète l'indice le jour où il a été fait, et ce qui est revenu en sort le jour même : chaque montant compte pour la durée où il a été investi."
-      }
+      },
+      "holdingsToggle": "Show what is in {{name}}",
+      "holdingsHide": "Hide what is in {{name}}",
+      "contractOwed": "still owed on contract",
+      "source": {
+        "manual": "set by you",
+        "provider": "from the bank",
+        "type": "from the type",
+        "name": "from the name",
+        "default": "not identified"
+      },
+      "rate": "{{pct}}% of {{indexer}}",
+      "fixedRate": "{{pct}}% a year"
     },
     "incomes": {
       "title": "Revenus versés",
