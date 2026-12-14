@@ -3078,7 +3078,8 @@
       "holdingsNone": "Aucun actif à choisir pour l'instant.",
       "controlsTitle": "Ce que je regarde",
       "evolutionTitle": "Rendement dans le temps",
-      "evolutionHint": "Rendement cumulé jour par jour. L'IPCA est publié une fois par mois : sa ligne relie les points mensuels."
+      "evolutionHint": "Rendement cumulé jour par jour. L'IPCA est publié une fois par mois : sa ligne relie les points mensuels.",
+      "otherIndex": "Autre indice"
     },
     "incomes": {
       "title": "Revenus versés",

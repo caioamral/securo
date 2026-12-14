@@ -3071,7 +3071,8 @@
       "holdingsNone": "Nog geen beleggingen om te kiezen.",
       "controlsTitle": "Waar ik naar kijk",
       "evolutionTitle": "Rendement in de tijd",
-      "evolutionHint": "Cumulatief rendement dag voor dag. De IPCA wordt eens per maand gepubliceerd, dus de lijn verbindt de maandpunten."
+      "evolutionHint": "Cumulatief rendement dag voor dag. De IPCA wordt eens per maand gepubliceerd, dus de lijn verbindt de maandpunten.",
+      "otherIndex": "Andere index"
     },
     "incomes": {
       "title": "Uitkeringen",

@@ -3069,7 +3069,8 @@
       "holdingsNone": "選べる資産はまだありません。",
       "controlsTitle": "見ている内容",
       "evolutionTitle": "時系列のリターン",
-      "evolutionHint": "日ごとの累積リターン。IPCAは月に一度公表されるため、その線は月次の点を結びます。"
+      "evolutionHint": "日ごとの累積リターン。IPCAは月に一度公表されるため、その線は月次の点を結びます。",
+      "otherIndex": "ほかの指数"
     },
     "incomes": {
       "title": "分配金",

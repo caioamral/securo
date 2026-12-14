@@ -3180,7 +3180,8 @@
       "holdingsNone": "Nie ma jeszcze aktywów do wyboru.",
       "controlsTitle": "Na co patrzę",
       "evolutionTitle": "Zwrot w czasie",
-      "evolutionHint": "Skumulowany zwrot dzień po dniu. IPCA jest publikowany raz w miesiącu, więc jego linia łączy punkty miesięczne."
+      "evolutionHint": "Skumulowany zwrot dzień po dniu. IPCA jest publikowany raz w miesiącu, więc jego linia łączy punkty miesięczne.",
+      "otherIndex": "Inny indeks"
     },
     "incomes": {
       "title": "Wypłaty",

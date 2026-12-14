@@ -3070,7 +3070,8 @@
       "holdingsNone": "Noch keine Anlagen zur Auswahl.",
       "controlsTitle": "Was ich mir ansehe",
       "evolutionTitle": "Rendite im Zeitverlauf",
-      "evolutionHint": "Kumulierte Rendite Tag für Tag. Der IPCA wird einmal im Monat veröffentlicht, daher verbindet seine Linie die Monatspunkte."
+      "evolutionHint": "Kumulierte Rendite Tag für Tag. Der IPCA wird einmal im Monat veröffentlicht, daher verbindet seine Linie die Monatspunkte.",
+      "otherIndex": "Weiterer Index"
     },
     "incomes": {
       "title": "Ausschüttungen",

@@ -3077,7 +3077,8 @@
       "holdingsNone": "Ainda não há ativos para escolher.",
       "controlsTitle": "O que estou a ver",
       "evolutionTitle": "Retorno ao longo do tempo",
-      "evolutionHint": "Retorno acumulado dia a dia. O IPCA é divulgado uma vez por mês, por isso a sua linha liga os pontos mensais."
+      "evolutionHint": "Retorno acumulado dia a dia. O IPCA é divulgado uma vez por mês, por isso a sua linha liga os pontos mensais.",
+      "otherIndex": "Outro índice"
     },
     "incomes": {
       "title": "Rendimentos distribuídos",

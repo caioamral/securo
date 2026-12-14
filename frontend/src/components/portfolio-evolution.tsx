@@ -11,7 +11,8 @@ import { assets } from '@/lib/api'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ipcaCumulative } from '@/lib/ipca-cumulative'
-import type { PortfolioPerformancePeriod } from '@/types'
+import { EXTRA_COLORS, keyOf } from '@/lib/benchmark-keys'
+import type { BenchmarkMatch, PortfolioPerformancePeriod } from '@/types'
 
 const PORTFOLIO_COLOR = '#10B981'
 const CDI_COLOR = '#6366F1'
@@ -33,7 +34,9 @@ export function EvolutionCard({
   picked,
   showCdi,
   showIpca,
+  extras,
 }: {
+  extras: BenchmarkMatch[]
   months: number
   method: 'twr' | 'mwr'
   picked: string[]
@@ -44,8 +47,8 @@ export function EvolutionCard({
   const locale = useDisplayLocale()
   const period = PERIOD_OF_MONTHS[months] ?? '1y'
   const performance = useQuery({
-    queryKey: ['assets', 'analysis', 'evolution', period, method, [...picked].sort()],
-    queryFn: () => assets.performance([CDI_BENCHMARK], period, null, undefined, picked, null, method),
+    queryKey: ['assets', 'analysis', 'evolution', period, method, [...picked].sort(), extras.map(keyOf)],
+    queryFn: () => assets.performance([CDI_BENCHMARK, ...extras], period, null, undefined, picked, null, method),
   })
   const monthly = useQuery({
     queryKey: ['assets', 'analysis', 'monthly-returns', months, method, [...picked].sort()],
@@ -62,8 +65,9 @@ export function EvolutionCard({
       portfolio: point.portfolio,
       cdi: point.benchmarks[cdiKey] ?? null,
       ipca: inflation[index],
+      ...Object.fromEntries(extras.map(item => [keyOf(item), point.benchmarks[keyOf(item)] ?? null])),
     }))
-  }, [data, monthly.data, cdiKey])
+  }, [data, monthly.data, cdiKey, extras])
   const label = (iso: string) =>
     new Date(`${iso}T00:00:00`).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: '2-digit' })
   const pct = (value: number | null | undefined) =>
@@ -93,6 +97,14 @@ export function EvolutionCard({
                 <span className="font-semibold text-foreground">{pct(data.benchmark_return)}</span>
               </li>
             )}
+            {extras.map(item => (
+              <li key={keyOf(item)} className="tabular-nums">
+                <span className="text-muted-foreground">{item.name}: </span>
+                <span className="font-semibold text-foreground">
+                  {pct(data.benchmarks.find(metric => metric.key === keyOf(item))?.benchmark_return)}
+                </span>
+              </li>
+            ))}
             {showIpca && (
               <li className="tabular-nums">
                 <span className="text-muted-foreground">IPCA: </span>
@@ -125,6 +137,9 @@ export function EvolutionCard({
                 />
                 <Line type="monotone" dataKey="portfolio" name={portfolioName} stroke={PORTFOLIO_COLOR} strokeWidth={2.5} dot={false} />
                 {showCdi && <Line type="monotone" dataKey="cdi" name="CDI" stroke={CDI_COLOR} strokeWidth={2} dot={false} connectNulls />}
+                {extras.map((item, index) => (
+                  <Line key={keyOf(item)} type="monotone" dataKey={keyOf(item)} name={item.name} stroke={EXTRA_COLORS[index]} strokeWidth={2} dot={false} connectNulls />
+                ))}
                 {showIpca && (
                   <Line type="linear" dataKey="ipca" name="IPCA" stroke={IPCA_COLOR} strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls />
                 )}

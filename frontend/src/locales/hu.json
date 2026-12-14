@@ -3069,7 +3069,8 @@
       "holdingsNone": "Még nincs kiválasztható eszköz.",
       "controlsTitle": "Amit nézek",
       "evolutionTitle": "Hozam az idő függvényében",
-      "evolutionHint": "Halmozott hozam napról napra. Az IPCA havonta egyszer jelenik meg, ezért a vonala a havi pontokat köti össze."
+      "evolutionHint": "Halmozott hozam napról napra. Az IPCA havonta egyszer jelenik meg, ezért a vonala a havi pontokat köti össze.",
+      "otherIndex": "Másik index"
     },
     "incomes": {
       "title": "Kifizetések",
