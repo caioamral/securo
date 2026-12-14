@@ -32,6 +32,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
+from app.core.view_cache import shared_result
 from app.core.config import get_settings
 from app.models.account import Account
 from app.models.transaction import Transaction
@@ -766,7 +767,20 @@ async def detect_card_recurring(
     workspace_id: uuid.UUID,
     reference_date: Optional[date] = None,
 ) -> CardRecurringResponse:
+    """Kept per data version (ADR 0169): the bills, the cash plan, the budget
+    suggestions and the month's closing read the same detection."""
     today = reference_date or app_today()
+    return await shared_result(
+        "card_recurring", workspace_id, {"today": today},
+        lambda: _detect_card_recurring(session, workspace_id, today),
+    )
+
+
+async def _detect_card_recurring(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    today: date,
+) -> CardRecurringResponse:
     start = today - timedelta(days=LOOKBACK_DAYS)
     workspace = await session.get(Workspace, workspace_id)
     currency = workspace.default_currency if workspace else get_settings().default_currency

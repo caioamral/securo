@@ -135,7 +135,25 @@ async def _items(
     unconverted: set[str],
 ) -> tuple[list[_Item], list[_Purchase]]:
     """What was consumed or earned, each installment in its own month, and the
-    purchases in installments the installments belong to."""
+    purchases in installments the installments belong to. Kept per data
+    version (ADR 0169): Debts, the screen and the month's closing read the
+    same."""
+    items, purchases, missing = await shared_result(
+        "income_consumption_items", workspace_id, {"currency": currency, "start": start, "today": today},
+        lambda: _read_items(session, workspace_id, currency, start, today),
+    )
+    unconverted.update(missing)
+    return items, purchases
+
+
+async def _read_items(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    currency: str,
+    start: date,
+    today: date,
+) -> tuple[list[_Item], list[_Purchase], list[str]]:
+    unconverted: set[str] = set()
     accounts = await account_service.get_accounts(session, workspace_id)
     liquid_ids = {a["id"] for a in accounts if a["type"] in _LIQUID_ACCOUNT_TYPES}
     card_ids = {a["id"] for a in accounts if a["type"] == "credit_card"}
@@ -205,7 +223,7 @@ async def _items(
                 item_ids=ids,
             )
         )
-    return items, purchases
+    return items, purchases, sorted(unconverted)
 
 
 # Where spending money sits: what leaves these to a savings account, to a

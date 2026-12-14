@@ -14,6 +14,8 @@ The view cache (ADR 0098) keeps a route's answer under its exact question. Openi
 - It is only for a step that depends on the workspace and its arguments, never on who reads it.
 - The background pass works out at most 8 views (was 30) and waits while a person is waiting on a view.
 
+- Also shared: the card subscriptions and habits (`detect_card_recurring`) and the month's items of Income × Consumption (`_items`), which the cash plan, free to spend, the month close and Debts all read after one change.
+
 ## Consequences
 
 - A screen that opens many parts of the same data (cards, bills, categories, debts, analysis) pays for the heavy part once per data change.

@@ -78,6 +78,17 @@ def compare(before: Path, after: Path) -> None:
         if a is None:
             continue
         print(f"| {name} | {a['cold_ms']} | {b['cold_ms']} | {pct(a['cold_ms'], b['cold_ms'])} | {a['queries']} → {b['queries']} |")
+    if new.get("journey") and old.get("journey"):
+        print("\n| Visita: telas em sequência após um salvar | Antes (ms) | Depois (ms) | Var. | Queries antes → depois |")
+        print("|---|---:|---:|---:|---|")
+        for name, b in new["journey"].items():
+            a = old["journey"].get(name)
+            if a is None:
+                continue
+            print(f"| {name} | {a['ms']} | {b['ms']} | {pct(a['ms'], b['ms'])} | {a['queries']} → {b['queries']} |")
+        total_a = sum(v["ms"] for v in old["journey"].values())
+        total_b = sum(v["ms"] for v in new["journey"].values())
+        print(f"| **Total** | {total_a:.0f} | {total_b:.0f} | {pct(total_a, total_b)} | |")
     print("\n| Clique dentro da tela | 1º antes (ms) | 1º depois (ms) | Demais antes (ms) | Demais depois (ms) | Var. dos demais | Queries dos demais |")
     print("|---|---:|---:|---:|---:|---:|---|")
     for name, b in new["switch"].items():
