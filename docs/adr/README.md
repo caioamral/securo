@@ -160,3 +160,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0144](0144-the-monthly-return-starts-at-the-first-reported-value.md) | The monthly return starts at the first reported value |
 | [0145](0145-the-cost-of-a-synced-holding-the-bank-reports-without-one.md) | The cost of a synced holding the bank reports without one |
 | [0146](0146-a-reserve-the-person-marks-counts-in-net-worth.md) | A provider reserve the person marks counts in net worth, and nowhere else |
+| [0147](0147-the-dashboard-cash-forecast-reads-the-cash-plan.md) | The dashboard's cash forecast reads the cash plan |

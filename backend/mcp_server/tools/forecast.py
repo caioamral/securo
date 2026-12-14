@@ -18,7 +18,14 @@ def _serialize_forecast(r: Any) -> dict[str, Any]:
 
 @tool(
     name="get_cashflow_forecast",
-    description="Simulates day-by-day predictive cashflow and calculates liquidity runway and shortfall risk over 30, 60, or 90 days.",
+    description=(
+        "Simulates day-by-day predictive cashflow and calculates liquidity runway and shortfall "
+        "risk over 30, 60, or 90 days. It adds only recurring income it detected, so a salary "
+        "that is not a registered recurring transaction is missing and the shortfall can look "
+        "worse than it is. The dashboard's cash forecast card and the Cash screen read "
+        "get_cash_plan instead (typical income included): prefer it to answer whether the "
+        "money runs short."
+    ),
     parameters={
         "type": "object",
         "properties": {
