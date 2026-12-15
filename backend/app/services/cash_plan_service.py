@@ -1486,6 +1486,10 @@ async def _build_cash_plan(
             if e.kind == CashPlanEventKind.BILL and e.bill is not None:
                 key: tuple = ("bill", e.bill.account_id, e.direction)
                 sheet_bills[(m, e.bill.account_id)] = e.bill
+            elif e.from_person:
+                # What a person owes you on the day they pay: a line per person (ADR 0176).
+                key = ("person", e.name, e.direction)
+                sheet_dated[m][key].append(CashPlanSheetItem(date=e.date, name=e.name, amount=e.amount.quantize(CENT)))
             elif e.category_id is not None and e.category_id in budget_cats.get(m, set()):
                 key = ("budget", e.category_id, e.direction)
                 sheet_dated[m][key].append(CashPlanSheetItem(date=e.date, name=e.name, amount=e.amount.quantize(CENT)))
@@ -1592,6 +1596,13 @@ async def _build_cash_plan(
                         due=Decimal(value).quantize(CENT), bill=bill,
                     )
                 )
+            elif kind == "person":
+                out.append(
+                    CashPlanSheetLine(
+                        key=f"person:{ident}", kind="person", name=ident, direction=direction,
+                        due=Decimal(value).quantize(CENT), dated=sheet_dated[m].get((kind, ident, direction), []),
+                    )
+                )
             elif kind == "dated":
                 out.append(
                     CashPlanSheetLine(
@@ -1620,7 +1631,7 @@ async def _build_cash_plan(
                             planned=ZERO, done=done_line.amount, due=ZERO,
                         )
                     )
-        order = {"bill": 0, "budget": 1, "dated": 2, "outside": 3, "unplanned": 4}
+        order = {"bill": 0, "budget": 1, "dated": 2, "person": 3, "outside": 4, "unplanned": 5}
         return sorted(out, key=lambda line: (order[line.kind], -line.due, line.name or ""))
 
     month_list: list[CashPlanMonth] = []

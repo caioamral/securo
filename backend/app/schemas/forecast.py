@@ -283,14 +283,15 @@ class CashPlanBill(BaseModel):
 
 class CashPlanSheetLine(BaseModel):
     """One line of a month read as a cash sheet (ADR 0080): a budgeted
-    category, a card bill, a dated flow outside the budget, what the
+    category, a card bill, a dated flow outside the budget, what a person you split with owes you on the
+    day they pay (``person``, one line per person, ADR 0176), what the
     averages add outside the budget, or, in the month under way, a category
     with no budget that already moved money (``unplanned``: planned zero).
     ``due`` is what is still to come in or go out of the accounts that month;
     their sum is the month's in and out."""
 
     key: str
-    kind: str  # budget | bill | dated | outside | unplanned
+    kind: str  # budget | bill | dated | person | outside | unplanned
     name: Optional[str] = None
     direction: FlowDirectionEnum
     planned: Optional[Decimal] = None

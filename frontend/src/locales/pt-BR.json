@@ -6403,6 +6403,7 @@
     "undatedHintIn": "O que o orçamento e a média dizem que ainda entra ou sai neste mês sem um dia marcado. Entra no saldo um pouco por dia: no total, ~{{amount}} entram por dia.",
     "alreadyIn": "já entrou {{amount}}",
     "includesPeople": "inclui {{amount}} de pessoas",
+    "fromPeopleTitle": "A receber de pessoas",
     "alreadyOut": "já saiu {{amount}}",
     "soFar": "Já aconteceu neste mês (até hoje)",
     "billPaid": "Fatura {{card}} paga",

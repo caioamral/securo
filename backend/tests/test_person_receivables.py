@@ -58,7 +58,7 @@ async def test_the_whole_balance_is_due_on_the_next_pay_day(session, test_user, 
     sheet = next(m for m in plan.months if m.month == date(2026, 12, 1))
     lines = [(line.kind, line.direction.value, line.due, [(i.date, i.amount) for i in line.dated])
              for line in sheet.sheet if line.name == "Shay"]
-    assert lines == [("dated", "inflow", Decimal("700.00"), [(date(2026, 12, 5), Decimal("700.00"))])]
+    assert lines == [("person", "inflow", Decimal("700.00"), [(date(2026, 12, 5), Decimal("700.00"))])]
     assert without[date(2026, 12, 1)] >= Decimal("700.00")
 
 

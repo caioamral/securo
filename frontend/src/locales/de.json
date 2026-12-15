@@ -6378,6 +6378,7 @@
     "undatedHintIn": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} comes in a day.",
     "alreadyIn": "{{amount}} already in",
     "includesPeople": "enthält {{amount}} von Personen",
+    "fromPeopleTitle": "Von Personen zu erhalten",
     "alreadyOut": "{{amount}} already out",
     "soFar": "Already happened this month (up to today)",
     "billPaid": "{{card}} bill paid",
