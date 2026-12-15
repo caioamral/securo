@@ -6927,6 +6927,9 @@
       "contracts": "Contracts being paid off",
       "installments": "Card installments next month"
     },
-    "costTotal": "Total"
+    "costTotal": "Total",
+    "scopeMineNote": "Seulement votre part des achats en plusieurs fois partagés avec des personnes. Prêts, cartes et contrats sont à vous et restent. Le coût mensuel face au revenu lit toujours votre part.",
+    "scopeOthersNote": "Seulement ce qui revient à d'autres : achats en plusieurs fois partagés avec eux. Prêts, cartes et contrats sont à vous, ils ne figurent donc pas ici.",
+    "splitParts": "À vous {{mine}} · {{names}} {{others}}"
   }
 }

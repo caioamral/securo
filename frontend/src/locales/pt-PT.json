@@ -6926,6 +6926,9 @@
       "contracts": "Contratos em pagamento",
       "installments": "Parcelas do cartão no próximo mês"
     },
-    "costTotal": "Total"
+    "costTotal": "Total",
+    "scopeMineNote": "Só a sua parte das compras a prestações divididas com pessoas. Empréstimos, cartões e contratos são seus e continuam. O custo mensal face ao rendimento lê sempre a sua parte.",
+    "scopeOthersNote": "Só o que é de outras pessoas: compras a prestações divididas com elas. Empréstimos, cartões e contratos são seus, por isso não aparecem aqui.",
+    "splitParts": "Seu {{mine}} · {{names}} {{others}}"
   }
 }

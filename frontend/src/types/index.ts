@@ -3763,6 +3763,10 @@ export interface DebtItem {
   unscheduled?: string | null
   open_ended?: boolean
   balance_unknown?: boolean
+  /** An installments purchase split with people (ADR 0180): each part of the whole, and who the others are. */
+  mine_balance?: string | null
+  others_balance?: string | null
+  others?: string[]
 }
 
 /** One item's share of the monthly cost (`/api/forecast/debts`); the parts add up to it. */
@@ -3775,6 +3779,8 @@ export interface DebtCostPart {
 
 export interface DebtOverview {
   workspace_id: string
+  /** Whose part the figures read (ADR 0180). */
+  scope?: 'all' | 'mine' | 'others'
   currency: string
   today: string
   summary: {

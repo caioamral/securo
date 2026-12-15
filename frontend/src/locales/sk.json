@@ -7121,6 +7121,9 @@
       "contracts": "Contracts being paid off",
       "installments": "Card installments next month"
     },
-    "costTotal": "Total"
+    "costTotal": "Total",
+    "scopeMineNote": "Your own part of the installment purchases split with people. Loans, cards and contracts are yours and stay in. The monthly cost against income always reads your own part.",
+    "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
+    "splitParts": "Yours {{mine}} · {{names}} {{others}}"
   }
 }

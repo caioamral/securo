@@ -6927,6 +6927,9 @@
       "contracts": "Contracts being paid off",
       "installments": "Card installments next month"
     },
-    "costTotal": "Total"
+    "costTotal": "Total",
+    "scopeMineNote": "Solo tu parte de las compras a plazos divididas con personas. Préstamos, tarjetas y contratos son tuyos y se mantienen. El costo mensual frente al ingreso siempre lee tu parte.",
+    "scopeOthersNote": "Solo lo que es de otras personas: compras a plazos divididas con ellas. Préstamos, tarjetas y contratos son tuyos, así que no aparecen aquí.",
+    "splitParts": "Tuyo {{mine}} · {{names}} {{others}}"
   }
 }

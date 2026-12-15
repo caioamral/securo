@@ -1738,8 +1738,8 @@ export const recurring = {
     return data
   },
   /** Everything owed: debts with interest apart from bills and installments (ADR 0126). */
-  debts: async (): Promise<DebtOverview> => {
-    const { data } = await api.get('/forecast/debts')
+  debts: async (scope: 'all' | 'mine' | 'others' = 'all'): Promise<DebtOverview> => {
+    const { data } = await api.get('/forecast/debts', { params: { scope } })
     return data
   },
   /** What is free to spend until the end of the month. */

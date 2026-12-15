@@ -116,6 +116,31 @@ async def fractions_for_ids(
     return await my_share_fractions(session, rows)
 
 
+async def others_by_transaction(
+    session: AsyncSession, workspace_id: uuid.UUID, ids: Iterable[uuid.UUID]
+) -> dict[uuid.UUID, list[str]]:
+    """Who else each split transaction is split with (the people on its
+    splits other than the owner), by name. Only the rows that are split are
+    read (`rows_with_others_share`): one query, none when nothing is split."""
+    from app.models.group import GroupMember
+
+    touched = await rows_with_others_share(session, workspace_id)
+    wanted = [i for i in set(ids) if i in touched]
+    if not wanted:
+        return {}
+    rows = await session.execute(
+        select(TransactionSplit.transaction_id, GroupMember.name)
+        .join(GroupMember, GroupMember.id == TransactionSplit.group_member_id)
+        .where(TransactionSplit.transaction_id.in_(wanted), GroupMember.is_self.is_(False))
+        .order_by(GroupMember.name)
+    )
+    names: dict[uuid.UUID, list[str]] = defaultdict(list)
+    for tx_id, name in rows.all():
+        if name not in names[tx_id]:
+            names[tx_id].append(name)
+    return dict(names)
+
+
 def average_fraction(ids: Iterable[uuid.UUID], fractions: dict[uuid.UUID, Decimal]) -> Decimal:
     """The own fraction of a group of rows read as one (a subscription, a
     habit, an installment purchase): the rows count the same, so a purchase

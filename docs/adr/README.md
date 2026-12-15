@@ -194,3 +194,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0177](0177-settlements-with-people-in-budget-vs-actual.md) | Settlements with people, in Budget vs. actual |
 | [0178](0178-whose-part-a-report-reads.md) | Whose part a report reads: mine, all or the others' |
 | [0179](0179-whose-part-the-recurring-screens-read.md) | Whose part the Recorrentes screens read |
+| [0180](0180-whose-part-debts-read.md) | Whose part Debts reads |
