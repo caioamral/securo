@@ -16,6 +16,7 @@ from app.services.budget_report_service import build_budget_report
 from app.services.income_consumption_service import build_income_consumption
 from app.services.own_share_service import my_share_fractions, scoped
 from tests.test_cash_plan import MONTH, TODAY, _category, _tx, _workspace
+from tests.test_view_cache import _AsyncFake, _SyncFake, cache_on, store  # noqa: F401
 
 
 async def _people(session, user_id, ws):
@@ -138,3 +139,37 @@ async def test_rows_with_nothing_to_take_off_cost_no_further_query(session, monk
     monkeypatch.setattr(_query_filters, "forecast_owner_share_fractions", never)
 
     assert await my_share_fractions(session, [plain], ws.id) == {}
+
+
+@pytest.mark.asyncio
+async def test_the_set_of_rows_to_ask_about_is_kept_and_follows_the_data(session, cache_on):  # noqa: F811
+    """Read once per data version (ADR 0169), and again after a split is saved."""
+    from sqlalchemy import event
+
+    from app.core import view_cache
+    from app.services.own_share_service import rows_with_others_share
+
+    view_cache.clear_shared()
+    user_id, ws, checking, _, _ = await _workspace(session)
+    tx = _tx(user_id, ws, checking, "MARKET", "100.00", MONTH)
+    session.add(tx)
+    _, me, shay = await _people(session, user_id, ws)
+    await session.commit()
+
+    statements: list[str] = []
+
+    def count(conn, cursor, statement, *rest):
+        statements.append(statement)
+
+    engine = session.bind.sync_engine
+    event.listen(engine, "before_cursor_execute", count)
+    try:
+        assert await rows_with_others_share(session, ws.id) == frozenset()
+        assert await rows_with_others_share(session, ws.id) == frozenset()
+        assert len(statements) == 1  # one query, then the kept answer
+
+        session.add_all([_split(tx, ws, me, "50.00"), _split(tx, ws, shay, "50.00")])
+        await session.commit()
+        assert await rows_with_others_share(session, ws.id) == frozenset({tx.id})
+    finally:
+        event.remove(engine, "before_cursor_execute", count)
