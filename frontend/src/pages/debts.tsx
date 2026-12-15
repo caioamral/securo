@@ -1,10 +1,11 @@
 import { useContext, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '@/components/page-header'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { LoadingRegion, SkeletonReport } from '@/components/loading-skeleton'
+import { ScopeSelect, type Scope } from '@/components/reports/scope-select'
 import { WorkspaceContext } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -21,15 +22,25 @@ function asDate(iso: string): Date {
 export default function DebtsPage() {
   const { t } = useTranslation()
   const current = useContext(WorkspaceContext)?.current
+  const [scope, setScope] = useState<Scope>('all')
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['debts', current?.id],
-    queryFn: () => forecastApi.debts(),
+    queryKey: ['debts', current?.id, scope],
+    queryFn: () => forecastApi.debts(scope),
+    placeholderData: keepPreviousData,
   })
 
   return (
     <div className="space-y-6" data-testid="debts-page">
       <PageHeader section={t('nav.groupAccounts')} title={t('debts.title')} />
       <p className="max-w-3xl text-sm text-muted-foreground">{t('debts.intro')}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <ScopeSelect value={scope} onChange={setScope} />
+        {scope !== 'all' && (
+          <p className="rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200" data-testid="debts-scope-note">
+            {t(scope === 'mine' ? 'debts.scopeMineNote' : 'debts.scopeOthersNote')}
+          </p>
+        )}
+      </div>
       {isLoading && (
         <LoadingRegion testId="debts-loading">
           <SkeletonReport />
@@ -315,6 +326,11 @@ function Row({
   }
   if (item.unscheduled && Number(item.unscheduled) > 0) {
     details.push(t('debts.unscheduled', { amount: money(item.unscheduled) }))
+  }
+  if (item.others && item.others.length > 0 && item.mine_balance != null && item.others_balance != null) {
+    details.push(
+      t('debts.splitParts', { mine: money(item.mine_balance), names: item.others.join(', '), others: money(item.others_balance) }),
+    )
   }
   if (item.remaining_installments != null && item.total_installments != null) {
     details.push(t('debts.installmentsLeft', { left: item.remaining_installments, total: item.total_installments }))

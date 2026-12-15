@@ -192,14 +192,24 @@ async def get_income_consumption(
         "card installments; `monthly_cost_parts` lists it item by item, by group loans, contracts or installments, "
         "and adds up to it), income_share (monthly_cost over the average income of "
         "the last closed months), interest paid in the last 12 months and expected in the next 12, and "
-        "debt_free_on. Card and overdraft interest is read from charge descriptions, so it is an estimate."
+        "debt_free_on. Card and overdraft interest is read from charge descriptions, so it is an estimate. "
+        "`scope` says whose part: all (default), mine or others. Only installment purchases split with people "
+        "have an owner (`mine_balance`, `others_balance` and `others` on them, whatever the scope); loans, cards, "
+        "overdrafts and contracts are the person's own, so `others` shows none of them. `income_share` always "
+        "reads the person's own part of the cost."
     ),
-    parameters={"type": "object", "properties": {}, "additionalProperties": False},
+    parameters={
+        "type": "object",
+        "properties": {
+            "scope": {"type": "string", "enum": ["all", "mine", "others"], "default": "all"},
+        },
+        "additionalProperties": False,
+    },
     tags=["read", "forecast", "reports", "accounts"],
 )
-async def get_debt_overview(*, session: AsyncSession, ctx: CallContext) -> dict[str, Any]:
+async def get_debt_overview(*, session: AsyncSession, ctx: CallContext, scope: str = "all") -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
-    return _out(await debt_overview_service.build_debt_overview(session, ws_id))
+    return _out(await debt_overview_service.build_debt_overview(session, ws_id, scope=_scope(scope)))
 
 
 @tool(

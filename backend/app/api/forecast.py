@@ -177,13 +177,14 @@ async def get_cash_plan_history(
 @router.get("/debts", response_model=DebtOverviewResponse)
 @cached_view
 async def get_debt_overview(
+    scope: Scope = Query("all", description="Whose part is read (ADR 0180): all, mine or others."),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
     """Everything owed (ADR 0126): loans, revolving card credit and overdraft,
     which cost interest, apart from the card bills and installments still to
     pay, which do not; the monthly cost against the income, and the interest."""
-    return await debt_overview_service.build_debt_overview(session, ctx.workspace.id)
+    return await debt_overview_service.build_debt_overview(session, ctx.workspace.id, scope=scope)
 
 
 @router.get("/free-to-spend", response_model=FreeToSpendResponse)

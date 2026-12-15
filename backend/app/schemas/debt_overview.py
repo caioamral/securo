@@ -62,6 +62,12 @@ class DebtItem(BaseModel):
     unscheduled: Optional[Decimal] = None
     open_ended: bool = False
     balance_unknown: bool = False
+    # An installments purchase split with people (ADR 0180): the person's own
+    # part and the others', each of the whole purchase (whatever the scope),
+    # and who the others are. `balance` is the part the scope reads.
+    mine_balance: Optional[Decimal] = None
+    others_balance: Optional[Decimal] = None
+    others: list[str] = Field(default_factory=list)
 
 
 # Where a share of monthly_cost comes from.
@@ -103,6 +109,8 @@ class DebtSummary(BaseModel):
 
 class DebtOverviewResponse(BaseModel):
     workspace_id: uuid.UUID
+    # Whose part the figures read (ADR 0180).
+    scope: Literal["all", "mine", "others"] = "all"
     currency: str
     today: date
     summary: DebtSummary
