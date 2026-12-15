@@ -3278,7 +3278,15 @@
     "intervalHintMonthly": "Mensal",
     "intervalHintYearly": "Anual",
     "cashPlan": "Caixa",
-    "budgetReport": "Orçamentado × Realizado"
+    "budgetReport": "Orçamentado × Realizado",
+    "scope": {
+      "label": "De quem é a parte",
+      "mine": "Só meu",
+      "all": "Tudo",
+      "others": "Só dos outros"
+    },
+    "statementScopeAllNote": "Tudo conta a linha inteira, por isso o que os outros devolveram ou lhe devem entra misturado e as linhas são colocadas pelo valor inteiro.",
+    "statementScopeOthersNote": "Só a parte que é de outras pessoas, como despesa: não há rendimento. É o que adiantou aos outros."
   },
   "payees": {
     "noPayeeFound": "Nenhuma entidade encontrada.",
@@ -6654,7 +6662,9 @@
       "later": "ficam para os meses seguintes",
       "item": "{{n}} prestações de {{amount}}",
       "more": "e mais {{n}}"
-    }
+    },
+    "scopeAllNote": "Tudo conta a linha inteira, por isso o que os outros devolveram ou lhe devem entra misturado no rendimento e no consumo, e a taxa de poupança não é fiável.",
+    "scopeOthersNote": "Só a parte que é de outras pessoas: não há rendimento e nada é poupado dela. É o que adiantou aos outros."
   },
   "cardBills": {
     "noCards": "Nenhum cartão de crédito ainda. Adicione um para ver as faturas aqui.",

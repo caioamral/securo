@@ -1733,8 +1733,8 @@ export const recurring = {
     return data
   },
   /** Income against consumption for one month (the last closed one by default). */
-  incomeConsumption: async (month?: string): Promise<IncomeConsumption> => {
-    const { data } = await api.get('/forecast/income-consumption', { params: { month } })
+  incomeConsumption: async (month?: string, scope: 'mine' | 'all' | 'others' = 'mine'): Promise<IncomeConsumption> => {
+    const { data } = await api.get('/forecast/income-consumption', { params: { month, scope } })
     return data
   },
   /** Everything owed: debts with interest apart from bills and installments (ADR 0126). */
@@ -2438,9 +2438,9 @@ export const reports = {
     return data
   },
   // `month` is "YYYY-MM"; the response covers it and the `months - 1` before it.
-  categoryStatement: async (month: string, months: number, accountIds?: string[]): Promise<CategoryStatementResponse> => {
+  categoryStatement: async (month: string, months: number, accountIds?: string[], scope: 'mine' | 'all' | 'others' = 'mine'): Promise<CategoryStatementResponse> => {
     const extra = acctIdsParam(accountIds)
-    const { data } = await api.get('/reports/category-statement', { params: { month, months, ...(extra.params ?? {}) }, ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}) })
+    const { data } = await api.get('/reports/category-statement', { params: { month, months, scope, ...(extra.params ?? {}) }, ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}) })
     return data
   },
   // Oldest and newest transaction dates in the workspace (opening

@@ -155,6 +155,7 @@ async def _done(
     unconverted: set[str],
     category_id: Optional[uuid.UUID] = None,
     as_of: Optional[date] = None,
+    scope: own_share_service.Scope = "mine",
 ) -> list[tuple[Transaction, Decimal, bool, uuid.UUID]]:
     """What was done between ``start`` and ``end``: each part of a
     transaction that counts, signed (in minus out) in ``currency``, whether
@@ -163,7 +164,9 @@ async def _done(
     payments are left out, and so is what has no rate. A transaction counts
     on its reporting period (see :func:`_period`). It counts what
     :func:`counts_as_done` counts on ``as_of`` (today by default): posted
-    rows, and card purchases already made that are still pending (ADR 0131)."""
+    rows, and card purchases already made that are still pending (ADR 0131).
+    ``scope`` says whose part is read (ADR 0178): the person's own (the default),
+    the others', or the whole row."""
     if not (liquid_ids or card_ids) or start > end:
         return []
     as_of = as_of or app_today()
@@ -197,11 +200,10 @@ async def _done(
             continue
         if _is_bill_payment(tx.payee or tx.description):
             continue
-        if mine.get(tx.id, Decimal("1")) == 0:
-            continue  # all of it was someone else's
-        value = await recurring_detector_service.amount_in_currency(
-            session, tx, currency, Decimal(str(amount)) * mine.get(tx.id, Decimal("1"))
-        )
+        share = own_share_service.scoped(Decimal(str(amount)), mine.get(tx.id, Decimal("1")), scope)
+        if share == 0:
+            continue  # nothing of it in this scope
+        value = await recurring_detector_service.amount_in_currency(session, tx, currency, share)
         if value is None:
             unconverted.add(tx.currency)
             continue

@@ -3270,7 +3270,15 @@
     "intervalHintMonthly": "月別",
     "intervalHintYearly": "年別",
     "cashPlan": "Cash",
-    "budgetReport": "予算と実績"
+    "budgetReport": "予算と実績",
+    "scope": {
+      "label": "Whose part",
+      "mine": "Only mine",
+      "all": "Everything",
+      "others": "Only others'"
+    },
+    "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
   },
   "payees": {
     "noPayeeFound": "取引相手が見つかりません。",
@@ -6629,7 +6637,9 @@
       "later": "翌月以降に残る額",
       "item": "{{amount}} × {{n}}回",
       "more": "ほか{{n}}件"
-    }
+    },
+    "scopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed into income and consumption and the savings rate is not reliable.",
+    "scopeOthersNote": "Only the part that is someone else's: no income, and nothing is set aside from it. It is what you advanced for others."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",

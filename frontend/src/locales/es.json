@@ -3279,7 +3279,15 @@
     "intervalHintMonthly": "Mensual",
     "intervalHintYearly": "Anual",
     "cashPlan": "Caja",
-    "budgetReport": "Presupuestado vs. real"
+    "budgetReport": "Presupuestado vs. real",
+    "scope": {
+      "label": "De quién es la parte",
+      "mine": "Solo mío",
+      "all": "Todo",
+      "others": "Solo de otros"
+    },
+    "statementScopeAllNote": "Todo cuenta la fila entera, así que lo que otros devolvieron o te deben se mezcla y las filas se colocan por el valor entero.",
+    "statementScopeOthersNote": "Solo la parte que es de otras personas, como gasto: no hay ingresos. Es lo que adelantaste a otros."
   },
   "payees": {
     "noPayeeFound": "No se encontró ningún beneficiario.",
@@ -6655,7 +6663,9 @@
       "later": "queda para los meses siguientes",
       "item": "{{n}} cuotas de {{amount}}",
       "more": "y {{n}} más"
-    }
+    },
+    "scopeAllNote": "Todo cuenta la fila entera, así que lo que otros devolvieron o te deben se mezcla en ingresos y consumo y la tasa de ahorro no es fiable.",
+    "scopeOthersNote": "Solo la parte que es de otras personas: no hay ingresos y nada se ahorra de ella. Es lo que adelantaste a otros."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",

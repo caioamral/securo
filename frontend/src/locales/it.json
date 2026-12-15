@@ -3279,7 +3279,15 @@
     "intervalHintMonthly": "Mensile",
     "intervalHintYearly": "Annuale",
     "cashPlan": "Liquidità",
-    "budgetReport": "Previsto vs. effettivo"
+    "budgetReport": "Previsto vs. effettivo",
+    "scope": {
+      "label": "La parte di chi",
+      "mine": "Solo mia",
+      "all": "Tutto",
+      "others": "Solo degli altri"
+    },
+    "statementScopeAllNote": "Tutto conta la riga intera, quindi ciò che gli altri hanno restituito o ti devono si mescola e le righe sono collocate per il valore intero.",
+    "statementScopeOthersNote": "Solo la parte che è di altre persone, come spese: nessuna entrata. È ciò che hai anticipato per gli altri."
   },
   "payees": {
     "noPayeeFound": "Nessun beneficiario trovato.",
@@ -6655,7 +6663,9 @@
       "later": "restano per i mesi successivi",
       "item": "{{n}} rate da {{amount}}",
       "more": "e altri {{n}}"
-    }
+    },
+    "scopeAllNote": "Tutto conta la riga intera, quindi ciò che gli altri hanno restituito o ti devono si mescola a entrate e consumi e il tasso di risparmio non è affidabile.",
+    "scopeOthersNote": "Solo la parte che è di altre persone: nessuna entrata e nulla viene messo da parte. È ciò che hai anticipato per gli altri."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",

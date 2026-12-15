@@ -42,6 +42,7 @@ from app.services._query_filters import (
     with_category_lines,
 )
 from app.services.admin_service import get_credit_card_accounting_mode
+from app.services.own_share_service import Scope
 from app.services.viewer_currency import ViewerCurrency, viewer_currency
 from app.services.reimbursement_netting import reimbursement_offset_parts
 
@@ -289,6 +290,7 @@ async def get_category_statement(
     months: int = 3,
     primary_currency: str = "USD",
     account_ids: Optional[list[uuid.UUID]] = None,
+    scope: Scope = "mine",
 ) -> CategoryStatementResponse:
     """Build the statement for ``month`` and the ``months - 1`` months before it.
 
@@ -302,6 +304,11 @@ async def get_category_statement(
     group payback already settled counts only its remainder, as in the
     dashboard and Income vs Expenses. All of that is skipped when the report
     is scoped to some accounts.
+
+    ``scope`` says whose part is read (ADR 0178): the viewer's own, as above
+    (the default), the whole rows (none of those offsets), or what is someone
+    else's (the whole less the viewer's part, as expenses only: what others
+    paid back is no income of the viewer's).
     """
     filtered = account_ids is not None
     acct_filter = [Transaction.account_id.in_(account_ids)] if filtered else []
@@ -356,9 +363,10 @@ async def get_category_statement(
         )
         for cat_id, credits, debits in result.all():
             totals[cat_id] = (float(credits or 0), float(debits or 0))
+        gross = dict(totals)
 
-        if not filtered:
-            use_effective_date = accounting_mode == "accrual"
+        use_effective_date = accounting_mode == "accrual"
+        if not filtered and scope != "all":
             own_offset = await _owner_split_offset_by_category(
                 session, user_id, stamp_expr,
                 [*row_filters, report_date >= m_start, report_date < m_end],
@@ -393,6 +401,13 @@ async def get_category_statement(
             for cat_id, (off_credits, off_debits) in reimbursed.items():
                 credits, debits = totals.get(cat_id, (0.0, 0.0))
                 totals[cat_id] = (max(0.0, credits - off_credits), max(0.0, debits - off_debits))
+        if scope == "others" and not filtered:
+            # The whole less the viewer's part, as expenses: no income.
+            totals = {
+                cat_id: (0.0, max(0.0, gross[cat_id][1] - totals.get(cat_id, (0.0, 0.0))[1]))
+                for cat_id in gross
+            }
+        elif scope == "mine" and not filtered:
             shared = await viewer_shared_spending_by_category(
                 session, user_id, m_start, m_end,
                 use_effective_date=use_effective_date,
@@ -434,7 +449,7 @@ async def get_category_statement(
         .group_by(line_category_id())
     )
     lifetime_net = {cat_id: float(net or 0) for cat_id, net in lifetime_result.all()}
-    if not filtered:
+    if not filtered and scope == "mine":
         use_effective_date = accounting_mode == "accrual"
         own_offset = await _owner_split_offset_by_category(
             session, user_id, stamp_expr, [*row_filters, report_date < lifetime_end],
@@ -498,7 +513,8 @@ async def get_category_statement(
 
     def place(row: CategoryStatementRow, cat_ids: list[uuid.UUID]) -> None:
         net = sum(lifetime_net.get(cat_id, 0.0) for cat_id in cat_ids)
-        (income_rows if net > 0 else expense_rows).append(row)
+        # What is someone else's has no income (ADR 0178).
+        (income_rows if net > 0 and not (scope == "others" and not filtered) else expense_rows).append(row)
 
     for group, cats in sorted(
         grouped.values(), key=lambda item: (item[0].position, item[0].name.lower())
@@ -559,6 +575,7 @@ async def get_category_statement(
 
     return CategoryStatementResponse(
         currency=primary_currency,
+        scope=scope,
         months=[m.strftime("%Y-%m") for m in month_starts],
         income=CategoryStatementSection(
             totals=_sum_values(income_rows, months), rows=income_rows

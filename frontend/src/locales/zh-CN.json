@@ -3270,7 +3270,15 @@
     "intervalHintMonthly": "按月",
     "intervalHintYearly": "按年",
     "cashPlan": "Cash",
-    "budgetReport": "预算与实际"
+    "budgetReport": "预算与实际",
+    "scope": {
+      "label": "Whose part",
+      "mine": "Only mine",
+      "all": "Everything",
+      "others": "Only others'"
+    },
+    "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
   },
   "payees": {
     "noPayeeFound": "未找到交易对象。",
@@ -6629,7 +6637,9 @@
       "later": "留待之后的月份",
       "item": "{{n}} 期，每期 {{amount}}",
       "more": "还有 {{n}} 笔"
-    }
+    },
+    "scopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed into income and consumption and the savings rate is not reliable.",
+    "scopeOthersNote": "Only the part that is someone else's: no income, and nothing is set aside from it. It is what you advanced for others."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",
