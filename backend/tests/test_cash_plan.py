@@ -457,6 +457,61 @@ async def test_a_month_with_budgeted_income_takes_income_from_the_budget_alone(s
 
 
 @pytest.mark.asyncio
+async def test_a_recurring_income_outside_the_budget_stays_on_its_day_and_comes_off_the_budget(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    work = _category(user_id, ws, "Work income (general)")
+    rent = _category(user_id, ws, "Rent received")
+    session.add_all([work, rent])
+    session.add(
+        RecurringTransaction(
+            id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, account_id=checking.id, category_id=rent.id,
+            description="Rent", amount=Decimal("3720.00"), currency="BRL", type="credit", frequency="monthly",
+            day_of_month=5, start_date=MONTH, next_occurrence=add_months(MONTH, 1).replace(day=5), is_active=True,
+        )
+    )
+    session.add(_tx(user_id, ws, checking, "MY COMPANY LTDA", "36000.00", TODAY - timedelta(days=20), type="credit", category_id=work.id))
+    session.add(_budget(user_id, ws, work, "36000.00"))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    later = plan.months[2]
+    # The budget's income is the month's income: the rent is inside it.
+    assert later.inflow == Decimal("36000.00")
+    assert later.budget_lines[0].remaining == Decimal("32280.00")
+
+
+@pytest.mark.asyncio
+async def test_a_recurring_income_generated_today_but_pending_is_still_to_come(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    rent = _category(user_id, ws, "Rent received")
+    session.add(rent)
+    rule = RecurringTransaction(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, account_id=checking.id, category_id=rent.id,
+        description="Rent", amount=Decimal("3720.00"), currency="BRL", type="credit", frequency="monthly",
+        day_of_month=TODAY.day, start_date=TODAY, next_occurrence=add_months(TODAY, 1), is_active=True,
+    )
+    session.add(rule)
+    # The row the recurring record generated today, not settled yet.
+    pending = _tx(user_id, ws, checking, "Rent", "3720.00", TODAY, type="credit", category_id=rent.id)
+    pending.status = "pending"
+    pending.source = "recurring"
+    pending.recurring_transaction_id = rule.id
+    session.add(pending)
+    session.add(_budget(user_id, ws, rent, "3720.00", month=(TODAY + timedelta(days=1)).replace(day=1)))
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    coming = [e for e in plan.agenda if e.name == "Rent"]
+    if (TODAY + timedelta(days=1)).month == TODAY.month:
+        assert [(e.done, e.amount) for e in coming] == [(False, Decimal("3720.00"))]
+    month = next(m for m in plan.months if m.month == (TODAY + timedelta(days=1)).replace(day=1))
+    [line] = [x for x in month.budget_lines if x.category_id == rent.id]
+    assert (line.dated, line.remaining) == (Decimal("3720.00"), Decimal("0.00"))
+
+
+@pytest.mark.asyncio
 async def test_a_recurring_income_in_a_budgeted_category_stays_on_its_day(session):
     user_id, ws, checking, _, _ = await _workspace(session)
     work = _category(user_id, ws, "Work income (general)")
