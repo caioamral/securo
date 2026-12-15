@@ -182,6 +182,7 @@ async def test_time_the_reads(cache_on, session, client, test_user, test_workspa
 
     async def read(path, query):
         queries["n"] = 0
+        queries["log"] = []
         start = time.perf_counter()
         response = await client.get(path, params=query, headers=auth_headers)
         return response, (time.perf_counter() - start) * 1000, queries["n"]
@@ -308,6 +309,10 @@ async def test_time_the_reads(cache_on, session, client, test_user, test_workspa
         ("accounts", "/api/accounts", {}),
     ):
         response, ms, count = await read(path, query)
+        if os.environ.get("PERF_SQL"):
+            from collections import Counter
+            top = Counter(re.sub(r"\s+", " ", q)[:120] for q in queries["log"][-count:]).most_common(8)
+            print("DSQL", name, count, top)
         result["dashboard_visit"][name] = {"ms": round(ms, 1), "queries": count, "status": response.status_code}
 
     # The budget page, opened after a save: its list, the series, the suggestions and the

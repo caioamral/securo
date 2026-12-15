@@ -196,11 +196,15 @@ export default function BudgetsPage() {
     queryKey: ['budgets', selectedMonth],
     queryFn: () => budgetsApi.list(monthParam),
   })
+  // The month's budgets show first; the heavier reads below (the payment mix, the
+  // suggestions, the months compared) ask after them, since the API answers one
+  // heavy read at a time on a small host.
+  const primaryLoaded = budgetsList !== undefined || budgetsError
   // How each category was paid lately, to help split its budget.
   const { data: report } = useQuery({
     queryKey: ['budget-report', 'mix'],
     queryFn: () => recurringApi.budgetReport(undefined, 1),
-    enabled: !noAccounts,
+    enabled: !noAccounts && primaryLoaded,
   })
   const paymentMix = new Map((report?.payment_mix ?? []).map((mix) => [mix.category_id, mix]))
   const { data: budgetSeries } = useQuery({
@@ -218,6 +222,7 @@ export default function BudgetsPage() {
   const { data: suggestionData, isPending: suggestionsPending, isError: suggestionsError } = useQuery({
     queryKey: ['budgets', 'suggestions', monthParam, suggestMonths, suggestCut],
     queryFn: () => budgetsApi.suggestions(monthParam, suggestMonths, suggestCut),
+    enabled: primaryLoaded,
   })
   const historyMonthKeys = useMemo(
     () => Array.from({ length: HISTORY_MONTHS }, (_, index) => shiftMonth(selectedMonth, -(index + 1))),
@@ -227,6 +232,7 @@ export default function BudgetsPage() {
   const { data: history } = useQuery({
     queryKey: ['budgets', 'history', selectedMonth],
     queryFn: async () => Promise.all(historyMonthKeys.map((key) => budgetsApi.comparison(`${key}-01`))),
+    enabled: primaryLoaded,
   })
 
   const budgetByCategory = useMemo(
