@@ -196,3 +196,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0179](0179-whose-part-the-recurring-screens-read.md) | Whose part the Recorrentes screens read |
 | [0180](0180-whose-part-debts-read.md) | Whose part Debts reads |
 | [0181](0181-the-assistant-puts-money-with-people.md) | The assistant puts money with the people you split with |
+| [0182](0182-a-rule-gives-a-person-part-of-a-row.md) | A rule gives a person a part of a row |

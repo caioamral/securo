@@ -165,7 +165,7 @@ async def validate_rule_definition(
                     "Invalid action: set_spending_type takes fixed, essential_variable, reducible or cuttable"
                 )
         elif op in rule_people_service.PERSON_OPS:
-            await rule_people_service.check_member(session, workspace_id, value)
+            await rule_people_service.check_member(session, workspace_id, value, op)
         elif op == "set_description":
             if not isinstance(value, str) or not value.strip():
                 raise ValueError("Description cannot be blank")
@@ -1335,7 +1335,7 @@ async def preview_rule(
             if (
                 not will_change
                 and tx.id not in taken
-                and any(rule_people_service.eligible(tx, op) for op, _ in person)
+                and any(rule_people_service.eligible(tx, op) for op, *_ in person)
             ):
                 will_change = True
             if will_change:
