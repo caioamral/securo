@@ -19,9 +19,7 @@ from mcp_server.tools._helpers import resolve_workspace_id
         "and `spending_type`: how flexible the spending under it is (fixed, "
         "essential_variable, reducible, cuttable, or null when not classified; only "
         "read for consumption) and `counts_as_saved` (on a transfer-like category, "
-        "money moved out under it counts as set aside) and `third_party` (the money "
-        "under it is someone else's, advanced and paid back, such as a partner's or a "
-        "company's expenses; the planning views will show it apart from consumption and income). "
+        "money moved out under it counts as set aside). "
         "`category_groups` maps every visible category group id to its name, "
         "including groups with no categories. These are not the shared expense "
         "groups of `list_groups`. Use the ids when filtering or proposing "
@@ -54,7 +52,6 @@ async def list_categories(
             "separate_directions": bool(getattr(c, "separate_directions", False)),
             "spending_type": getattr(c, "spending_type", None),
             "counts_as_saved": bool(getattr(c, "counts_as_saved", False)),
-            "third_party": bool(getattr(c, "third_party", False)),
         }
         for c in cats
     ]

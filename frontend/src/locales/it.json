@@ -2213,9 +2213,7 @@
     "existingBudgetsSideHint": "Mantengono gli importi e passano a quel lato.",
     "separateDirectionsTransferDesc": "Porta questa categoria di trasferimento nel budget, nella sezione Investimenti: ciò che investi e ciò che riscatti hanno ciascuno il proprio budget, senza contare come entrata né come spesa.",
     "countsAsSaved": "Conta come risparmiato",
-    "countsAsSavedDesc": "Il denaro spostato qui conta in «Risparmiato nel mese» in Entrate × Consumi (es. investimenti, salvadanaio). I prelievi di ritorno sottraggono.",
-    "thirdParty": "Denaro di terzi",
-    "thirdPartyDesc": "Spese anticipate per un'altra persona o azienda e poi rimborsate. Le righe restano visibili ovunque; le schermate di pianificazione le mostreranno a parte rispetto a consumi ed entrate."
+    "countsAsSavedDesc": "Il denaro spostato qui conta in «Risparmiato nel mese» in Entrate × Consumi (es. investimenti, salvadanaio). I prelievi di ritorno sottraggono."
   },
   "categoryIcons": {
     "house": "Casa / Abitazione",

@@ -56,7 +56,6 @@ class CategoryCreate(CategoryBase):
     separate_directions: bool = False
     spending_type: Optional[SpendingType] = None
     counts_as_saved: bool = False
-    third_party: bool = False
 
 
 class CategoryUpdate(BaseModel):
@@ -73,7 +72,6 @@ class CategoryUpdate(BaseModel):
     separate_directions: bool = False
     spending_type: Optional[SpendingType] = None
     counts_as_saved: bool = False
-    third_party: bool = False
     # Turning `separate_directions` on: the side the category's budgets
     # already plan (ADR 0107). Needed when it has any.
     existing_budgets_direction: Optional[Literal["inflow", "outflow"]] = None
@@ -90,7 +88,6 @@ class CategoryRead(CategoryBase):
     separate_directions: bool = False
     spending_type: Optional[str] = None
     counts_as_saved: bool = False
-    third_party: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 

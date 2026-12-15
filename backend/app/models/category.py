@@ -60,13 +60,5 @@ class Category(Base, PluginOrigin):
     # Consumption. Only read with `treat_as_transfer` on.
     counts_as_saved: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
-    # Money moved under this category is someone else's, advanced and paid back
-    # (a partner's or a company's expenses on the person's account or card). Its
-    # rows stay everywhere a row shows; the planning views leave them out of
-    # consumption and income and keep them in a block of their own (ADR 0163).
-    # Not read as a spending type, and meaningless on a transfer-like or
-    # ignored category.
-    third_party: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
-
     user: Mapped["User"] = relationship(back_populates="categories")
     group: Mapped[Optional["CategoryGroup"]] = relationship(back_populates="categories")

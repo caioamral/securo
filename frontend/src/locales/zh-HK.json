@@ -2207,9 +2207,7 @@
     "existingBudgetsSideHint": "金额保持不变，移到这一边。",
     "separateDirectionsTransferDesc": "将此转账类别放入预算的“投资”部分：投入和赎回各有自己的预算，不计入收入或支出。",
     "countsAsSaved": "计为储蓄",
-    "countsAsSavedDesc": "转入这里的钱会计入收入 × 消费中的“本月储蓄”（例如投资、储蓄罐）。转回的取款会被扣除。",
-    "thirdParty": "第三方的錢",
-    "thirdPartyDesc": "你為他人或公司墊付、之後會被歸還的支出。這些記錄在各處仍然可見;規劃頁面會把它們與你的消費和收入分開顯示。"
+    "countsAsSavedDesc": "转入这里的钱会计入收入 × 消费中的“本月储蓄”（例如投资、储蓄罐）。转回的取款会被扣除。"
   },
   "categoryIcons": {
     "house": "家居 / 住房",

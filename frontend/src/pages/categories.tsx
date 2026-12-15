@@ -70,7 +70,6 @@ export default function CategoriesPage() {
   const [formColorPicked, setFormColorPicked] = useState(false)
   const [formTreatAsTransfer, setFormTreatAsTransfer] = useState(false)
   const [formCountsAsSaved, setFormCountsAsSaved] = useState(false)
-  const [formThirdParty, setFormThirdParty] = useState(false)
   const [formIgnoreTransfer, setFormIgnoreTransfer] = useState(false)
   const [formSeparateDirections, setFormSeparateDirections] = useState(false)
   const [formSpendingType, setFormSpendingType] = useState<SpendingType | null>(null)
@@ -284,7 +283,6 @@ export default function CategoriesPage() {
     setFormColorPicked(false)
     setFormTreatAsTransfer(cat?.treat_as_transfer ?? false)
     setFormCountsAsSaved(cat?.counts_as_saved ?? false)
-    setFormThirdParty(cat?.third_party ?? false)
     setFormIgnoreTransfer(cat?.is_ignored ?? false)
     setFormSeparateDirections(cat?.separate_directions ?? false)
     setFormSpendingType(cat?.spending_type ?? null)
@@ -331,14 +329,6 @@ export default function CategoriesPage() {
             title={t('categories.separateDirectionsDesc')}
           >
             {t('categories.separateDirectionsBadge')}
-          </span>
-        )}
-        {cat.third_party && (
-          <span
-            className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border shrink-0"
-            title={t('categories.thirdPartyDesc')}
-          >
-            {t('categories.thirdParty')}
           </span>
         )}
         {cat.is_ignored && (
@@ -548,7 +538,6 @@ export default function CategoriesPage() {
                 group_id: (formData.get('group_id') as string) || null,
                 treat_as_transfer: formTreatAsTransfer,
                 counts_as_saved: formTreatAsTransfer && formCountsAsSaved,
-                third_party: formThirdParty && !formTreatAsTransfer && !formIgnoreTransfer,
                 is_ignored: formIgnoreTransfer,
                 separate_directions: formSeparateDirections,
                 spending_type: formSpendingType,
@@ -602,7 +591,7 @@ export default function CategoriesPage() {
                 <IconPicker value={formIcon} color={formColor} onChange={setFormIcon} />
                 <input type="hidden" name="icon" value={formIcon} />
               </div>
-              {takesSpendingType({ treat_as_transfer: formTreatAsTransfer, is_ignored: formIgnoreTransfer, third_party: formThirdParty }) && (
+              {takesSpendingType({ treat_as_transfer: formTreatAsTransfer, is_ignored: formIgnoreTransfer }) && (
                 <div className="space-y-2">
                   <Label>{t('spendingType.label')}</Label>
                   <SpendingTypeSegments
@@ -641,20 +630,6 @@ export default function CategoriesPage() {
                     <div className="flex-1 min-w-0">
                       <span className="text-sm font-medium text-foreground">{t('categories.countsAsSaved')}</span>
                       <p className="text-xs text-muted-foreground mt-0.5">{t('categories.countsAsSavedDesc')}</p>
-                    </div>
-                  </label>
-                )}
-                {!formTreatAsTransfer && !formIgnoreTransfer && (
-                  <label className="flex items-start gap-3 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={formThirdParty}
-                      onChange={(e) => setFormThirdParty(e.target.checked)}
-                      className="h-4 w-4 mt-0.5 rounded border-border shrink-0"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <span className="text-sm font-medium text-foreground">{t('categories.thirdParty')}</span>
-                      <p className="text-xs text-muted-foreground mt-0.5">{t('categories.thirdPartyDesc')}</p>
                     </div>
                   </label>
                 )}

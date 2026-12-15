@@ -2290,9 +2290,7 @@
     "existingBudgetsSideHint": "Zachowują kwoty i przechodzą na tę stronę.",
     "separateDirectionsTransferDesc": "Dodaje tę kategorię przelewów do budżetu, w sekcji Inwestycje: to, co inwestujesz, i to, co wraca, mają własne budżety i nie liczą się jako przychód ani wydatek.",
     "countsAsSaved": "Liczy się jako oszczędności",
-    "countsAsSavedDesc": "Pieniądze przeniesione tutaj liczą się w „Odłożone w miesiącu” w raporcie Dochody × Konsumpcja (np. inwestycje, skarbonka). Wypłaty z powrotem są odejmowane.",
-    "thirdParty": "Pieniądze osób trzecich",
-    "thirdPartyDesc": "Wydatki, które pokryłeś za inną osobę lub firmę i które są zwracane. Wiersze pozostają widoczne wszędzie; ekrany planowania pokażą je osobno od konsumpcji i przychodów."
+    "countsAsSavedDesc": "Pieniądze przeniesione tutaj liczą się w „Odłożone w miesiącu” w raporcie Dochody × Konsumpcja (np. inwestycje, skarbonka). Wypłaty z powrotem są odejmowane."
   },
   "categoryIcons": {
     "house": "Mieszkanie",

@@ -2208,9 +2208,7 @@
     "existingBudgetsSideHint": "Sie behalten ihre Beträge und wechseln auf diese Seite.",
     "separateDirectionsTransferDesc": "Nimmt diese Transferkategorie ins Budget auf, im Bereich Investitionen: Angelegtes und Zurückerhaltenes haben je ein eigenes Budget und zählen weder als Einnahme noch als Ausgabe.",
     "countsAsSaved": "Zählt als gespart",
-    "countsAsSavedDesc": "Hierher verschobenes Geld zählt bei Einnahmen × Konsum unter „Diesen Monat gespart“ (z. B. Anlagen, Sparkonto). Rückbuchungen werden abgezogen.",
-    "thirdParty": "Geld Dritter",
-    "thirdPartyDesc": "Ausgaben, die Sie für eine andere Person oder Firma vorgestreckt haben und die erstattet werden. Die Zeilen bleiben überall sichtbar; die Planungsansichten zeigen sie getrennt von Konsum und Einnahmen."
+    "countsAsSavedDesc": "Hierher verschobenes Geld zählt bei Einnahmen × Konsum unter „Diesen Monat gespart“ (z. B. Anlagen, Sparkonto). Rückbuchungen werden abgezogen."
   },
   "categoryIcons": {
     "house": "Wohnung / Wohnen",

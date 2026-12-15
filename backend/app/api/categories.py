@@ -46,10 +46,7 @@ async def create_category(
         return await category_service.create_category(
             session, ctx.workspace.id, ctx.user_id, data
         )
-    except (
-        category_service.CategoryGroupNotFoundError,
-        category_service.CategoryVisibilityError,
-    ) as exc:
+    except category_service.CategoryGroupNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
         ) from exc

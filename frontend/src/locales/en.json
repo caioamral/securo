@@ -2207,9 +2207,7 @@
     "existingBudgetsSideHint": "They keep their amounts and move to that side.",
     "separateDirectionsTransferDesc": "Puts this transfer category in the budget, in the Investments section: what you invest and what comes back each get their own budget, without counting as income or spending.",
     "countsAsSaved": "Counts as saved",
-    "countsAsSavedDesc": "Money moved here counts in \"Saved this month\" in Income × Consumption (e.g. investments, a savings pot). Withdrawals back subtract.",
-    "thirdParty": "Someone else's money",
-    "thirdPartyDesc": "Spending you advanced for someone else (a partner, a company) and that is paid back. Rows stay visible everywhere; planning views will show them apart from your consumption and income."
+    "countsAsSavedDesc": "Money moved here counts in \"Saved this month\" in Income × Consumption (e.g. investments, a savings pot). Withdrawals back subtract."
   },
   "categoryIcons": {
     "house": "Home / Housing",
