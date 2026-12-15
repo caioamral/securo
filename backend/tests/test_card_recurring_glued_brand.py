@@ -57,3 +57,45 @@ async def test_two_different_sellers_sharing_a_first_word_stay_apart(session):
     result = await detect_card_recurring(session, ws.id, reference_date=TODAY)
 
     assert {i.brand for i in result.items} >= {"pet", "petshop"}
+
+
+def test_a_city_named_like_a_saint_is_not_the_seller():
+    # The fuel station is "KA", the bakery "SAO FRANCISCO PADARIA"; both lines end in the city.
+    assert brand_key("KA BRASIL II SAO FRANCISCO BRA") == "ka"
+    assert brand_key("SAO FRANCISCO PADARIA SAO FRANCISCO BRA") == "sao francisco"
+    rows = [(Transaction(description="KA BRASIL II SAO FRANCISCO BRA"), Decimal("1"))]
+    assert "saofrancisco" not in _glued_names(rows, "ka")
+
+
+@pytest.mark.asyncio
+async def test_a_fuel_station_and_a_bakery_in_the_same_city_stay_apart(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for month in range(1, 8):
+        session.add(_tx(user_id, ws, card, "KA BRASIL II SAO FRANCISCO BRA", "100.00", date(2026, month, 10)))
+        session.add(_tx(user_id, ws, card, "SAO FRANCISCO PADARIA SAO FRANCISCO BRA", "40.00", date(2026, month, 17)))
+        session.add(_tx(user_id, ws, card, "SAOFRANCISCO SAO FRANCISCO BRA", "30.00", date(2026, month, 20)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=TODAY)
+
+    # The bakery's two spellings are one seller; the fuel station is another.
+    assert {i.brand for i in result.items} == {"ka", "saofrancisco"}
+    ka = next(i for i in result.items if i.brand == "ka")
+    assert ka.occurrence_count == 7
+
+
+@pytest.mark.asyncio
+async def test_purchases_spread_over_the_year_are_no_habit(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for when in (date(2026, 1, 18), date(2026, 3, 13), date(2026, 11, 4)):
+        session.add(_tx(user_id, ws, card, "GRUPO MADERO SAO PAULO BRA", "100.00", when))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=TODAY)
+
+    assert not [i for i in result.items if i.brand.startswith("grupo")]
+
+
+def test_two_groups_are_two_sellers():
+    assert brand_key("GRUPO MADERO SAO PAULO BRA") == "grupo madero"
+    assert brand_key("GRUPO QMAIS - CWB CAMPO LARGO BRA") == "grupo qmais"
