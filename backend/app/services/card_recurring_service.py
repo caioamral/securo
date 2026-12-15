@@ -61,6 +61,7 @@ HABIT_MIN_MONTHS = 6  # months to tell a habit from the shape of a brand's plans
 STEPPED_PLAN_MIN_MONTHS = 4  # a monthly brand whose price only stepped (29, 65, 38) is a plan from here
 HABIT_EMERGING_MONTHS = 2  # a brand bought in this many months already shows, as an emerging habit
 HABIT_CONFIRMED_MONTHS = 3  # from here the habit is confirmed
+HABIT_CONFIRMED_WITHIN = 6  # ...when that many months fall inside a stretch of this many calendar months
 HABIT_YOUNG_DAYS = 183  # a habit first seen less than this ago shows its monthly average, not a year
 # Platforms sell for many sellers: the platform is the brand, and each purchase keeps its own category.
 PLATFORM_NAMES = {
@@ -123,6 +124,9 @@ _CAMEL = re.compile(r"(?<=[a-z])(?=[A-Z])")
 _STOP_WORDS = {"de", "da", "do", "dos", "das", "e", "the", "loja", "com", "comercio", "casa"}
 # Kinds of shop, not shops: "CONVENIENCIA DO LUIZ" and "CONVENIENCIA MAIOLIN"
 # are two places, so the next word goes with it.
+# A saint's name opens many shop names and city names ("SAO FRANCISCO PADARIA",
+# "... SAO FRANCISCO BRA"): alone it is not a seller, so the next word goes with it.
+_PLACE_WORDS = {"sao", "santa", "santo", "san"}
 _GENERIC_WORDS = {
     "acougue",
     "bar",
@@ -130,6 +134,7 @@ _GENERIC_WORDS = {
     "conveniencia",
     "drogaria",
     "farmacia",
+    "grupo",
     "lanchonete",
     "mercado",
     "padaria",
@@ -169,7 +174,11 @@ def brand_key(description: str) -> str:
             if product:
                 # Google One prints a plan code instead of its name on some bills.
                 return "google one" if product == "one" or product.startswith("g1sk") else f"google {product}"
-        if significant[0] in _GENERIC_WORDS and len(significant) > 1:
+        if significant[0] in _PLACE_WORDS and words[0] != significant[0] and len(words[0]) >= 2:
+            # "KA BRASIL II SAO FRANCISCO BRA": the seller is the short word
+            # before the city, not the city.
+            return words[0]
+        if (significant[0] in _GENERIC_WORDS or significant[0] in _PLACE_WORDS) and len(significant) > 1:
             return f"{significant[0]} {significant[1]}"
         return significant[0]
     return words[0] if words else description.strip().lower()
@@ -195,6 +204,26 @@ def _brand_of(tx: Transaction) -> str:
 
 def _months(rows: list[tuple[Transaction, Decimal]]) -> int:
     return len({(tx.date.year, tx.date.month) for tx, _ in rows})
+
+
+def _most_months_within(rows: list[tuple[Transaction, Decimal]], span: int) -> int:
+    """The most distinct months with a purchase inside any ``span`` consecutive
+    calendar months. Three purchases spread over a year (Jan, Mar, Nov) are
+    shopping, not a habit: a habit comes back close together."""
+    indexes = sorted({tx.date.year * 12 + tx.date.month for tx, _ in rows})
+    return max(
+        (sum(1 for m in indexes if start <= m < start + span) for start in indexes), default=0
+    )
+
+
+def _habit_maturity(rows: list[tuple[Transaction, Decimal]]) -> Optional[CardRecurringMaturityEnum]:
+    """None when the brand is no habit: it needs two back-to-back months to
+    emerge, and HABIT_CONFIRMED_MONTHS inside HABIT_CONFIRMED_WITHIN to be confirmed."""
+    if _most_months_within(rows, HABIT_CONFIRMED_WITHIN) >= HABIT_CONFIRMED_MONTHS:
+        return CardRecurringMaturityEnum.CONFIRMED
+    if _most_months_within(rows, 2) >= HABIT_EMERGING_MONTHS:
+        return CardRecurringMaturityEnum.EMERGING
+    return None
 
 
 def _sellers(rows: list[tuple[Transaction, Decimal]]) -> set[str]:
@@ -270,7 +299,23 @@ def _gap_days(a: Transaction, b: Transaction, thin: frozenset) -> int:
     return days - 30 * holes if holes else days
 
 
-def _billed_monthly(rows: list[tuple[Transaction, Decimal]], thin: frozenset = frozenset()) -> bool:
+def _no_month_missing(rows: list[tuple[Transaction, Decimal]], thin: frozenset) -> bool:
+    """Every calendar month from the first to the last charge has one, or the
+    card has nothing at all that month (the statement is missing, not the brand)."""
+    accounts = {tx.account_id for tx, _ in rows}
+    held = {(tx.account_id, tx.date.year, tx.date.month) for tx, _ in rows}
+    ordered = sorted(rows, key=lambda r: r[0].date)
+    y, m = ordered[0][0].date.year, ordered[0][0].date.month
+    while (y, m) < (ordered[-1][0].date.year, ordered[-1][0].date.month):
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+        if not any((acc, y, m) in held or (acc, y, m) in thin for acc in accounts):
+            return False
+    return True
+
+
+def _billed_monthly(
+    rows: list[tuple[Transaction, Decimal]], thin: frozenset = frozenset(), every_month: bool = False
+) -> bool:
     """Charged about once a month, by one seller.
 
     Most gaps fall in SUBSCRIPTION_GAP_DAYS (a skipped month may be left)
@@ -283,6 +328,8 @@ def _billed_monthly(rows: list[tuple[Transaction, Decimal]], thin: frozenset = f
     if len(_sellers(rows)) > 1:
         return False
     rows = sorted(rows, key=lambda r: r[0].date)
+    if every_month and not _no_month_missing(rows, thin):
+        return False
     gaps = [_gap_days(rows[i - 1][0], rows[i][0], thin) for i in range(1, len(rows))]
     low, high = SUBSCRIPTION_GAP_DAYS
     if min(gaps) < SUBSCRIPTION_MIN_GAP_DAYS:
@@ -533,7 +580,7 @@ def _can_merge(a: str, b: str) -> bool:
     return _mergeable(a) and _mergeable(b) and _alike(SequenceMatcher(None, a, b))
 
 
-def _glued_names(rows: list[tuple[Transaction, Decimal]]) -> set[str]:
+def _glued_names(rows: list[tuple[Transaction, Decimal]], brand: str | None = None) -> set[str]:
     """The first two and three words of each line written as one word:
     "CAPPTA *PET FOOD SFS" and "PetFoodSfs" -> petfood, petfoodsfs."""
     names: set[str] = set()
@@ -542,6 +589,13 @@ def _glued_names(rows: list[tuple[Transaction, Decimal]]) -> set[str]:
             if not text or _DELIVERY_PREFIX.match(text) or _PLATFORM_ALIAS.match(text):
                 continue
             _, words = _line_words(text)
+            if brand is not None:
+                # Only the seller's own words: the city after it ("SAO FRANCISCO")
+                # is no name for another brand.
+                first = brand.split()[0]
+                if first not in words:
+                    continue
+                words = words[words.index(first):]
             names.update("".join(words[:k]) for k in (2, 3) if len(words) >= k)
     return names
 
@@ -560,7 +614,7 @@ def _join_glued_brands(
             continue
         targets = [
             other
-            for other in _glued_names(rows)
+            for other in _glued_names(rows, brand)
             if other != brand and other in by_brand and _mergeable(other)
         ]
         if not targets:
@@ -735,9 +789,7 @@ def _item(
             None
             if kind == CardRecurringKindEnum.SUBSCRIPTION
             else (
-                CardRecurringMaturityEnum.CONFIRMED
-                if _months(rows) >= HABIT_CONFIRMED_MONTHS
-                else CardRecurringMaturityEnum.EMERGING
+                _habit_maturity(rows) or CardRecurringMaturityEnum.EMERGING
             )
         ),
         is_platform=kind == CardRecurringKindEnum.HABIT and brand in PLATFORM_BRANDS,
@@ -895,7 +947,7 @@ async def _detect_card_recurring(
             if (
                 len(bill_bands) > 1
                 and _months(bill_rows) >= _months_to_tell_a_plan(bill_rows, bill_bands)
-                and _billed_monthly(bill_rows, thin)
+                and _billed_monthly(bill_rows, thin, every_month=True)
             ):
                 items.append(
                     _item(
@@ -945,7 +997,7 @@ async def _detect_card_recurring(
                         or (len(billing) == 1 and billing[0] is band),
                     )
                 )
-        if habit_rows and _months(habit_rows) >= HABIT_EMERGING_MONTHS:
+        if habit_rows and _habit_maturity(habit_rows) is not None:
             items.append(
                 _item(
                     brand, CardRecurringKindEnum.HABIT, habit_rows, currency, today, LOOKBACK_DAYS
