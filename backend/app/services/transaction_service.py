@@ -24,7 +24,7 @@ from sqlalchemy import (
     update,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import raiseload, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core import row_security
@@ -531,10 +531,15 @@ async def get_transactions(
     filter_date_col = bill_view_date_col if in_statement_view else date_col
     # Base query: user's own transactions (manual or via account), or
     # group-scoped when `group_id` resolves to a visible group.
+    # The list reads an account's name and institution and a payee's name
+    # only: the account's bank links and reserves and the payee's tax ids are
+    # left out (three queries a page), and loudly if something reads them.
     load_options = (
         selectinload(Transaction.category),
-        selectinload(Transaction.account),
-        selectinload(Transaction.payee_entity),
+        selectinload(Transaction.account).options(
+            raiseload(Account.connection_links), raiseload(Account.reserved_balances)
+        ),
+        selectinload(Transaction.payee_entity).options(raiseload(Payee.tax_ids)),
         selectinload(Transaction.splits),
     )
     base_query = (
