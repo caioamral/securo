@@ -1,3 +1,4 @@
+import { personTarget } from '@/lib/rule-person'
 import { forwardArrow } from '@/lib/format'
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -82,7 +83,7 @@ function actionSummary(actions: RuleAction[], categories: Category[], payeesList
   const arrow = forwardArrow()
   return actions.map(a => {
     if (a.op === 'set_category') {
-      const cat = findCategoryReference(categories, a.value)
+      const cat = findCategoryReference(categories, a.value as string)
       return cat ? `${arrow} ${cat.name}` : `${arrow} ${t('transactions.category')}`
     }
     if (a.op === 'set_payee') {
@@ -96,9 +97,10 @@ function actionSummary(actions: RuleAction[], categories: Category[], payeesList
     if (a.op === 'ignore') return `${arrow} ${t('rules.ignoreAction')}`
     if (a.op === 'link_asset') return `${arrow} ${t('rules.linkAsset')}`
     if (a.op === 'split_with_person' || a.op === 'receive_from_person') {
-      const person = people.find((m) => m.id === a.value)
+      const { memberId, percent } = personTarget(a.value)
+      const person = people.find((m) => m.id === memberId)
       const label = t(a.op === 'split_with_person' ? 'rules.splitWithPerson' : 'rules.receiveFromPerson')
-      return `${arrow} ${label}${person ? `: ${person.name}` : ''}`
+      return `${arrow} ${label}${person ? `: ${person.name}` : ''}${percent !== null ? ` ${percent}%` : ''}`
     }
     if (a.op === 'set_spending_type') {
       const key = SPENDING_TYPE_KEY[a.value as SpendingType]

@@ -5,7 +5,9 @@ holds the people you split with):
 
 - `split_with_person` on an expense: the whole row is that person's, a 100%
   split. The row still counts in the accounts, and the planning screens leave
-  it out of what the person consumed (ADR 0173).
+  it out of what the person consumed (ADR 0173). The value may also be
+  `{"member_id": "<id>", "percent": 33.33}`: the person's part of the row, the
+  rest staying yours (ADR 0182).
 - `receive_from_person` on a credit: the whole credit is that person paying
   back, one settlement of the credit's amount, so it stops counting as income.
 
@@ -46,18 +48,42 @@ def _value(action):
     return action.get("value") if isinstance(action, dict) else getattr(action, "value", None)
 
 
-def person_actions(actions: Iterable) -> list[tuple[str, uuid.UUID]]:
-    """The person actions of a rule as (op, member id), in order; an action
-    whose value is not an id is dropped."""
-    found: list[tuple[str, uuid.UUID]] = []
+def _target(value) -> tuple[uuid.UUID, Decimal | None]:
+    """The member and, when the value carries one, the person's percent of the
+    row (strictly between 0 and 100; 100 reads as the whole row). Raises
+    ValueError on anything else."""
+    percent = None
+    if isinstance(value, dict):
+        raw = value.get("percent")
+        value = value.get("member_id")
+        if raw is not None:
+            try:
+                percent = Decimal(str(raw))
+            except Exception:
+                raise ValueError("Invalid action: percent must be a number")
+            if not (Decimal("0") < percent <= Decimal("100")):
+                raise ValueError("Invalid action: percent must be above 0 and at most 100")
+            if percent == Decimal("100"):
+                percent = None
+    try:
+        return uuid.UUID(str(value)), percent
+    except (ValueError, AttributeError):
+        raise ValueError("Person not found")
+
+
+def person_actions(actions: Iterable) -> list[tuple[str, uuid.UUID, Decimal | None]]:
+    """The person actions of a rule as (op, member id, percent or None for the
+    whole row), in order; an action whose value is not an id is dropped."""
+    found: list[tuple[str, uuid.UUID, Decimal | None]] = []
     for action in actions or []:
         op = _op(action)
         if op not in PERSON_OPS:
             continue
         try:
-            found.append((op, uuid.UUID(str(_value(action)))))
-        except (ValueError, AttributeError):
+            member_id, percent = _target(_value(action))
+        except ValueError:
             continue
+        found.append((op, member_id, percent if op == SPLIT_WITH_PERSON else None))
     return found
 
 
@@ -84,13 +110,14 @@ async def _members(session: AsyncSession, group_id: uuid.UUID) -> list[GroupMemb
     )
 
 
-async def check_member(session: AsyncSession, workspace_id: uuid.UUID, value) -> None:
+async def check_member(
+    session: AsyncSession, workspace_id: uuid.UUID, value, op: str = SPLIT_WITH_PERSON
+) -> None:
     """A rule's person must be someone of the people group, not the person
     themselves. Raises the message the rule form shows."""
-    try:
-        member_id = uuid.UUID(str(value))
-    except (TypeError, ValueError):
-        raise ValueError("Person not found")
+    member_id, percent = _target(value)
+    if percent is not None and op != SPLIT_WITH_PERSON:
+        raise ValueError("Invalid action: only split_with_person takes a percent")
     group = await people_group(session, workspace_id)
     if group is None:
         raise ValueError("Person not found")
@@ -121,7 +148,7 @@ async def apply(
     over many rows reads it once. A caller with one new row leaves it out and
     the row is read for itself. Commits nothing.
     """
-    wanted = [(op, member) for op, member in person_actions(actions) if eligible(tx, op)]
+    wanted = [(op, member, pct) for op, member, pct in person_actions(actions) if eligible(tx, op)]
     if not wanted:
         return False
     if taken is None:
@@ -134,19 +161,22 @@ async def apply(
     members = {m.id: m for m in await _members(session, group.id)}
     self_member = next((m for m in members.values() if m.is_self), None)
 
-    for op, member_id in wanted:
+    for op, member_id, percent in wanted:
         member = members.get(member_id)
         if member is None or member.is_self:
             continue
         if op == SPLIT_WITH_PERSON:
+            if percent is None:
+                parts = [TransactionSplitInput(group_member_id=member.id, share_pct=Decimal("100"))]
+            elif self_member is None:
+                continue
+            else:
+                parts = [
+                    TransactionSplitInput(group_member_id=self_member.id, share_pct=Decimal("100") - percent),
+                    TransactionSplitInput(group_member_id=member.id, share_pct=percent),
+                ]
             await split_service.replace_splits(
-                session,
-                tx,
-                TransactionSplitsInput(
-                    share_type="percent",
-                    splits=[TransactionSplitInput(group_member_id=member.id, share_pct=Decimal("100"))],
-                ),
-                tx.user_id,
+                session, tx, TransactionSplitsInput(share_type="percent", splits=parts), tx.user_id
             )
             return True
         if self_member is None:

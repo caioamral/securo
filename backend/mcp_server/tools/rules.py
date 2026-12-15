@@ -47,7 +47,8 @@ _RULE_CAPABILITIES = (
     "(not you) of the group list_groups marks `is_people_group`: "
     "{\"op\": \"split_with_person\", \"value\": \"<member id>\"} gives an expense "
     "wholly to that person (a 100% split, so the planning screens leave it out of what "
-    "you consumed) and {\"op\": \"receive_from_person\", \"value\": \"<member id>\"} "
+    "you consumed; for only a part, the value is {\"member_id\": \"<member id>\", "
+    "\"percent\": 33.33}, the rest staying yours) and {\"op\": \"receive_from_person\", \"value\": \"<member id>\"} "
     "registers a credit as that person paying back (so it stops counting as income). "
     "Both only write on a row with no split or payback yet, never on a transfer."
 )

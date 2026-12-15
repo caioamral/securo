@@ -173,6 +173,7 @@ async def test_the_assistant_proposes_a_rule_with_a_person(session, test_user, t
     _, _, me, shay = await _world(session, test_user, test_workspace)
     await session.commit()
     assert "split_with_person" in REGISTRY["propose_create_rule"].description
+    assert "percent" in REGISTRY["propose_create_rule"].description
     ext = CallContext(user_id=test_user.id, workspace_id=test_workspace.id, external=True)
 
     groups = await REGISTRY["list_groups"].handler(session=session, ctx=ext)
@@ -214,3 +215,44 @@ async def test_a_rule_without_a_person_action_never_reads_the_people_tables(sess
     assert tx.notes == "x"
     people_tables = re.compile(r"\b(groups|group_members|transaction_splits|group_settlements)\b")
     assert not [q for q in seen if people_tables.search(q)]
+
+
+async def test_a_rule_can_give_the_person_only_a_part_of_the_row(session, test_user, test_workspace):
+    account, _, me, shay = await _world(session, test_user, test_workspace)
+    rule = Rule(
+        user_id=test_user.id, workspace_id=test_workspace.id, name="Um terco", conditions_op="and",
+        conditions=CONDITION, priority=0, is_active=True,
+        actions=[{"op": "split_with_person", "value": {"member_id": str(shay.id), "percent": 33.33}}],
+    )
+    session.add(rule)
+    tx = _tx(test_user, test_workspace, account, "ALEXANDRINA SEGURO", amount="245.27")
+    session.add(tx)
+    await session.flush()
+
+    await validate_rule_definition(session, test_workspace.id, CONDITION, rule.actions)
+    await apply_rules_to_transaction(session, test_user.id, tx)
+
+    rows = (await session.execute(select(TransactionSplit).where(TransactionSplit.transaction_id == tx.id))).scalars().all()
+    by_member = {r.group_member_id: r.share_amount for r in rows}
+    assert by_member[shay.id] == Decimal("81.75")
+    assert by_member[me.id] == Decimal("163.52")
+    assert (await my_share_fractions(session, [tx], test_workspace.id))[tx.id] > Decimal("0.6")
+
+
+async def test_the_percent_is_validated(session, test_user, test_workspace):
+    _, _, _, shay = await _world(session, test_user, test_workspace)
+    for percent in (0, -5, 101, "abc"):
+        with pytest.raises(ValueError, match="percent"):
+            await validate_rule_definition(
+                session, test_workspace.id, CONDITION,
+                [{"op": "split_with_person", "value": {"member_id": str(shay.id), "percent": percent}}],
+            )
+    with pytest.raises(ValueError, match="only split_with_person"):
+        await validate_rule_definition(
+            session, test_workspace.id, CONDITION,
+            [{"op": "receive_from_person", "value": {"member_id": str(shay.id), "percent": 50}}],
+        )
+    await validate_rule_definition(
+        session, test_workspace.id, CONDITION,
+        [{"op": "split_with_person", "value": {"member_id": str(shay.id), "percent": 100}}],
+    )

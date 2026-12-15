@@ -997,9 +997,15 @@ export interface RuleConditionGroup {
 /** An entry of a rule's condition list: a leaf condition or one group. */
 export type RuleConditionNode = RuleCondition | RuleConditionGroup
 
+/** A person action's value when it gives only part of the row (ADR 0182). */
+export interface RulePersonValue {
+  member_id: string
+  percent?: number
+}
+
 export interface RuleAction {
   op: string
-  value: string
+  value: string | RulePersonValue
 }
 
 export interface Rule {

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { personTarget, personValue } from '@/lib/rule-person'
 import { Hint } from '@/components/ui/tooltip'
 import { iconDanger } from '@/lib/icon-action'
 import { useTranslation } from 'react-i18next'
@@ -653,7 +654,7 @@ export function RuleDialog({
     }))
   }
 
-  function updateAction(i: number, field: keyof RuleAction, val: string) {
+  function updateAction(i: number, field: keyof RuleAction, val: RuleAction['value']) {
     setActions(prev => prev.map((a, idx) => {
       if (idx !== i) return a
       const next = { ...a, [field]: val }
@@ -848,6 +849,7 @@ export function RuleDialog({
             <div className="space-y-2">
               {actions.map((action, i) => {
                 const invalidDescription = isInvalidDescriptionAction(action)
+                const textValue = typeof action.value === 'string' ? action.value : ''
                 return (
                   <div key={i} className="space-y-1">
                     <div className="relative grid min-w-0 gap-2 pe-7 sm:flex sm:items-center sm:pe-0">
@@ -875,7 +877,7 @@ export function RuleDialog({
                       ) : action.op === 'set_category' ? (
                         <div className="w-full min-w-0 sm:w-0 sm:flex-1">
                           <CategorySelect
-                            value={action.value}
+                            value={textValue}
                             onChange={(val) => updateAction(i, 'value', val)}
                             categories={categories}
                             groups={categoryGroups}
@@ -890,7 +892,7 @@ export function RuleDialog({
                       ) : action.op === 'link_asset' ? (
                         <select
                           className={`${SELECT_CLASS} w-full min-w-0 sm:w-0 sm:flex-1`}
-                          value={action.value}
+                          value={textValue}
                           onChange={(e) => updateAction(i, 'value', e.target.value)}
                           aria-label={t('rules.selectAsset')}
                           required
@@ -903,7 +905,7 @@ export function RuleDialog({
                       ) : action.op === 'set_spending_type' ? (
                         <select
                           className={`${SELECT_CLASS} w-full min-w-0 sm:w-0 sm:flex-1`}
-                          value={action.value}
+                          value={textValue}
                           onChange={(e) => updateAction(i, 'value', e.target.value)}
                           aria-label={t('rules.selectSpendingType')}
                           data-testid={`rule-action-spending-type-${i}`}
@@ -915,15 +917,40 @@ export function RuleDialog({
                           ))}
                         </select>
                       ) : action.op === 'split_with_person' || action.op === 'receive_from_person' ? (
-                        <PersonSelect
-                          value={action.value}
-                          onChange={(val) => updateAction(i, 'value', val)}
-                          testId={`rule-action-person-${i}`}
-                        />
+                        <div className="flex w-full min-w-0 items-start gap-2 sm:w-0 sm:flex-1">
+                          <PersonSelect
+                            value={personTarget(action.value).memberId}
+                            onChange={(val) => updateAction(i, 'value', personValue(val, personTarget(action.value).percent))}
+                            testId={`rule-action-person-${i}`}
+                          />
+                          {action.op === 'split_with_person' && (
+                            <Input
+                              type="number"
+                              min={1}
+                              max={100}
+                              step="0.01"
+                              className="h-8 w-20 shrink-0 text-sm"
+                              placeholder="%"
+                              aria-label={t('rules.splitWithPerson')}
+                              data-testid={`rule-action-percent-${i}`}
+                              value={personTarget(action.value).percent ?? ''}
+                              onChange={(e) =>
+                                updateAction(
+                                  i,
+                                  'value',
+                                  personValue(
+                                    personTarget(action.value).memberId,
+                                    e.target.value === '' ? null : Number(e.target.value),
+                                  ),
+                                )
+                              }
+                            />
+                          )}
+                        </div>
                       ) : action.op === 'set_payee' ? (
                         <select
                           className={`${SELECT_CLASS} w-full min-w-0 sm:w-0 sm:flex-1`}
-                          value={action.value}
+                          value={textValue}
                           onChange={(e) => updateAction(i, 'value', e.target.value)}
                           required
                         >
@@ -935,7 +962,7 @@ export function RuleDialog({
                       ) : (
                         <Input
                           className="h-8 w-full min-w-0 text-sm aria-invalid:border-input aria-invalid:ring-0 dark:aria-invalid:ring-0 sm:w-0 sm:flex-1"
-                          value={action.value}
+                          value={textValue}
                           onChange={(e) => updateAction(i, 'value', e.target.value)}
                           placeholder={
                             action.op === 'set_description'
