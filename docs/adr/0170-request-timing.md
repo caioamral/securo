@@ -14,6 +14,7 @@ The slow screens were measured only in a local harness (an in-memory database an
 - With it on, every `/api` answer (except `/api/health`) carries a `Server-Timing` header with `total`, `db` and the number of statements, and the app logs one line per request: `timing GET /api/forecast/debts 200 1234ms db=800ms queries=38`.
 - The line goes to the app's own log, where the other lines go. Nothing is sent anywhere else, so ADR 0016 holds: no telemetry.
 - `db` is the time the statements took on the connection, summed; `queries` counts them.
+- At start-up, with the same switch, the app logs one line with the cost of a bare `SELECT 1` on its connection to the database (`timing database round trip: first=… min=… median=… max=…`), run in the background so the start is not delayed. It tells whether the database is far from the app: a statement that costs tens of milliseconds there costs that much on every query of every request.
 
 ## Consequences
 

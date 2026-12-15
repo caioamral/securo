@@ -60,3 +60,20 @@ def test_it_is_off_by_default():
     from app.core.config import Settings
 
     assert Settings.model_fields["request_timing_enabled"].default is False
+
+
+async def test_the_round_trip_is_measured_once_and_logged(caplog):
+    with caplog.at_level(logging.INFO, logger="uvicorn.error"):
+        line = await request_timing.measure_round_trip(TestSessionLocal, samples=4)
+    assert line is not None and line.startswith("timing database round trip: first=")
+    assert "median=" in line and "samples=4" in line
+    assert [r.getMessage() for r in caplog.records if "round trip" in r.getMessage()] == [line]
+
+
+async def test_a_database_that_cannot_be_reached_is_reported_not_raised(caplog):
+    def broken():
+        raise ConnectionError("no database")
+
+    with caplog.at_level(logging.WARNING, logger="uvicorn.error"):
+        assert await request_timing.measure_round_trip(broken) is None
+    assert any("could not be measured" in r.getMessage() for r in caplog.records)

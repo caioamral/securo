@@ -8,11 +8,13 @@ instance (ADR 0016): the line goes where the app's other log lines go.
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import statistics
 import time
 from contextvars import ContextVar
 
-from sqlalchemy import event
+from sqlalchemy import event, text
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 # The log line goes through uvicorn's logger: the app sets no level of its own,
@@ -85,3 +87,33 @@ class RequestTimingMiddleware:
                 scope.get("method", ""), path, status["code"],
                 (time.perf_counter() - start) * 1000, sum(statements) * 1000, len(statements),
             )
+
+
+async def measure_round_trip(session_maker, samples: int = 8) -> str | None:
+    """Time ``SELECT 1`` on one connection and log what the database costs.
+
+    The first statement is timed on its own (it may open the connection); the
+    ones after it are the cost of a statement on a connection already open,
+    which is what every query of a request pays at least. Logged once at
+    start-up, through the same logger as the request lines, so the host's logs
+    show whether the database is far from the app (ADR 0170). Returns the line,
+    or ``None`` when the database could not be reached."""
+    try:
+        async with session_maker() as session:
+            taken: list[float] = []
+            for _ in range(samples + 1):
+                start = time.perf_counter()
+                await session.execute(text("select 1"))
+                taken.append((time.perf_counter() - start) * 1000)
+                await asyncio.sleep(0)
+    except Exception:
+        log.warning("timing database round trip: could not be measured", exc_info=True)
+        return None
+    first, rest = taken[0], taken[1:]
+    line = (
+        f"timing database round trip: first={first:.0f}ms "
+        f"min={min(rest):.0f}ms median={statistics.median(rest):.0f}ms max={max(rest):.0f}ms "
+        f"samples={len(rest)}"
+    )
+    log.info(line)
+    return line
