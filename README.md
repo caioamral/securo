@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-15 · [#241](https://github.com/caioamral/securo/pull/241) · The assistant can swap a split among people.** `propose_split_with_person` takes a new `replace` option: an expense that already has a split with a person (say 79.46%) gets the new one (say 100%) in its place, shown as `replaces_split` in the preview. A row with a payback or a reimbursement is still refused, and without `replace` nothing changes.
+
 **2026-12-15 · [#240](https://github.com/caioamral/securo/pull/240) · The assistant puts money with people: add a person, split a part, receive a part.** The assistant (and any MCP client) can now add a person to the people you split with, give a person only a percentage or an amount of an expense, and register only a part of a credit as a person paying back (a Pix that holds a reimbursement and a salary). Each call takes up to 100 transactions, is all or nothing, and never overwrites a row that already has a split, a payback or a reimbursement. Before, only a whole row could be given to a person, by a rule.
 
 **2026-12-15 · [#239](https://github.com/caioamral/securo/pull/239) · Debts: whose part to read.** Debts gets a switch, "Everything" (the default), "Only mine" and "Only others'". Installment purchases split with people show both parts ("Yours 600 · Shay 600") and the totals follow the switch; loans, cards and contracts are yours, so "Only others'" shows none of them. The monthly cost against income now always reads your own part. The assistant's `get_debt_overview` takes `scope`.
