@@ -1185,6 +1185,22 @@ async def _build_cash_plan(
     # whatever category the deposits land in, so it takes the place of the
     # average of what came in outside budgeted categories.
     planned_income: dict[date, Decimal] = defaultdict(Decimal)
+    # Income the person dated themselves (a recurring record, a row booked for
+    # later) in a category the budget does not list: it stays on its day, and
+    # comes off what the budget still spreads, so the month's income is the
+    # budget's, not more. Only a guess from a pattern gives way to the budget.
+    dated_outside: dict[date, Decimal] = defaultdict(Decimal)
+    for e in events:
+        key = e.date.replace(day=1)
+        if (
+            e.direction == FlowDirectionEnum.INFLOW
+            and not e.done
+            and not e.estimated
+            and id(e) not in detected_events
+            and e.date > today
+            and e.category_id not in budget_cats.get(key, set())
+        ):
+            dated_outside[key] += e.amount
     if any(budget.values()):
         month_sides: dict[tuple[uuid.UUID, str], Decimal] = defaultdict(Decimal)
         names, income_cats, month_actual = await budget_history(
@@ -1244,6 +1260,10 @@ async def _build_cash_plan(
                     else:
                         already = month_sides.get((category_id, side), ZERO)
                 remaining = max(planned - card_part - covered - already, ZERO) if days else ZERO
+                if income and side == "auto" and remaining > 0 and dated_outside[m] > 0:
+                    taken = min(remaining, dated_outside[m])
+                    remaining -= taken
+                    dated_outside[m] -= taken
                 budget_lines[m].append(
                     CashPlanBudgetLine(
                         category_id=category_id,
@@ -1301,6 +1321,7 @@ async def _build_cash_plan(
         or e.direction != FlowDirectionEnum.INFLOW
         or planned_income[e.date.replace(day=1)] <= 0
         or e.category_id in budget_cats.get(e.date.replace(day=1), set())
+        or (id(e) not in detected_events and not e.estimated)
     ]
 
     # 6. The bills themselves.
