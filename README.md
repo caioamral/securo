@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-15 · [#219](https://github.com/caioamral/securo/pull/219) · Desempenho: Renda × Consumo e Fechamento do mês.** Renda × Consumo, Dívidas, Fechamento do mês e Orçado × realizado fazem menos consultas ao banco na primeira abertura (por exemplo, Dívidas de 102 para 79). Nenhum número muda.
+
 **2026-12-15 · [#218](https://github.com/caioamral/securo/pull/218) · Deploy no Render: nome do bucket pedido no Blueprint.** O `STORAGE_S3_BUCKET` deixa de ser fixo em `securo` no `render.yaml`: o Render pede o nome do bucket que você criou, e uma sincronização do Blueprint não o sobrescreve mais. O guia de deploy também lembra de manter o Supabase e o Render na mesma região.
 
 **2026-12-15 · [#217](https://github.com/caioamral/securo/pull/217) · Medição de tempo: custo do banco na inicialização.** Com `REQUEST_TIMING_ENABLED=true`, o app registra no log, ao iniciar, quanto custa um `SELECT 1` até o banco. Serve para saber se o banco está longe da hospedagem. Nenhum número do app muda.

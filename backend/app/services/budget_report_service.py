@@ -15,6 +15,7 @@ from typing import NamedTuple, Optional
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import raiseload
 
 from app.core.app_clock import app_today
 from app.core.config import get_settings
@@ -161,7 +162,8 @@ async def _done(
     as_of = as_of or app_today()
     reportable = recurring_detector_service.category_parts(workspace_id)
     query = (
-        select(Transaction, reportable.c.amount, reportable.c.category_id).options(without_payload())
+        select(Transaction, reportable.c.amount, reportable.c.category_id)
+        .options(without_payload(), raiseload(Transaction.category_lines))
         .join(reportable, reportable.c.transaction_id == Transaction.id)
         .where(
             Transaction.workspace_id == workspace_id,
