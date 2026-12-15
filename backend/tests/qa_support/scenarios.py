@@ -24,6 +24,7 @@ from app.models.asset import Asset
 from app.models.asset_value import AssetValue
 from app.models.budget import Budget
 from app.models.category import Category
+from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.models.workspace import Workspace
@@ -85,7 +86,7 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
             category_source="manual" if category else None,
             description=description, amount=value, currency=acct.currency, date=date.fromisoformat(when),
             type=kind, source=extra.pop("source", "manual"),
-            status="posted" if when <= "2026-04-28" else "pending",
+            status=extra.pop("status", "posted" if when <= "2026-04-28" else "pending"),
             amount_primary=(value * Decimal(rate)).quantize(Decimal("0.01")), fx_rate_used=Decimal(rate),
             is_read=True, **extra,
         )
@@ -181,7 +182,26 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     installment = tx(checking, "2026-04-15", "Prestação financiamento", "1200.00", "debit", "housing")
     # Split across categories (ADR 0017): the row has no category, its lines do.
     split = tx(checking, "2026-04-08", "Mercado e casa", "200.00", "debit")
+    # Rent received on a recurring record, in a category the budget does not list, while the
+    # month budgets its salary: the April row was generated today and is still pending, May's
+    # comes by the record. Both stay on their day and come off the budgeted income.
+    rent_category = Category(id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name="Aluguel recebido")
+    session.add(rent_category)
+    await session.flush()
+    rent = RecurringTransaction(
+        id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, account_id=checking.id,
+        category_id=rent_category.id, description="Aluguel Maisjlle", amount=Decimal("3720.00"), currency="BRL",
+        type="credit", frequency="monthly", day_of_month=28, start_date=date(2026, 4, 28),
+        next_occurrence=date(2026, 5, 28), is_active=True,
+    )
+    session.add(rent)
+    tx(checking, "2026-04-28", "Aluguel Maisjlle", "3720.00", "credit", status="pending",
+       source="recurring", recurring_transaction_id=rent.id)
     session.add_all(rows)
+    session.add(Budget(
+        user_id=user.id, workspace_id=workspace.id, category_id=cats["salary"].id, amount=Decimal("5000.00"),
+        card_amount=Decimal("0"), month=date(2026, 4, 1), currency="BRL", amount_primary=Decimal("5000.00"),
+    ))
 
     for key, amount in (("groceries", "500.00"), ("food", "300.00")):
         session.add(Budget(
