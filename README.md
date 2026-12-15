@@ -108,6 +108,8 @@ One paragraph per merged pull request, newest first, dated by the day it merged 
 
 **2026-12-15 · [#221](https://github.com/caioamral/securo/pull/221) · Cache: telas recentes prontas depois do deploy.** Logo depois de um deploy, o app passa a recalcular em segundo plano até 24 das telas pesadas que você abriu por último (antes eram 8), começando 20 segundos depois da partida. A primeira visita encontra mais telas prontas; nenhum número muda e nenhuma resposta antiga é servida.
 
+**2026-12-15 · [#220](https://github.com/caioamral/securo/pull/220) · Desempenho: Análise do Patrimônio em sequência.** Os cards da aba Análise passam a carregar um depois do outro, cada um quando o anterior termina, em vez de todos ao mesmo tempo, então o primeiro aparece mais cedo. Nenhum número muda.
+
 **2026-12-15 · [#219](https://github.com/caioamral/securo/pull/219) · Desempenho: Renda × Consumo e Fechamento do mês.** Renda × Consumo, Dívidas, Fechamento do mês e Orçado × realizado fazem menos consultas ao banco na primeira abertura (por exemplo, Dívidas de 102 para 79). Nenhum número muda.
 
 **2026-12-15 · [#218](https://github.com/caioamral/securo/pull/218) · Deploy no Render: nome do bucket pedido no Blueprint.** O `STORAGE_S3_BUCKET` deixa de ser fixo em `securo` no `render.yaml`: o Render pede o nome do bucket que você criou, e uma sincronização do Blueprint não o sobrescreve mais. O guia de deploy também lembra de manter o Supabase e o Render na mesma região.
