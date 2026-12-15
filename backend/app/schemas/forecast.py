@@ -38,6 +38,8 @@ class DetectedRecurringItem(BaseModel):
     first_seen_date: date
     last_seen_date: date
     next_expected_date: date
+    # The day of the month the charges usually fall on (the median of the latest ones).
+    anchor_day: Optional[int] = None
     average_amount: Decimal
     currency: str
     confidence_score: float = Field(..., ge=0.0, le=1.0)

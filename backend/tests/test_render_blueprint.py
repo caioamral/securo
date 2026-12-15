@@ -90,7 +90,9 @@ def test_every_variable_is_a_setting_the_app_reads():
 
 def test_the_fixed_values_are_valid_settings():
     fixed = {k.lower(): e["value"] for k, e in _env().items() if "value" in e and not k.startswith("AGENTS_")}
-    settings = Settings(_env_file=None, database_url="postgresql+asyncpg://u:p@h/db", **fixed)
+    # The bucket's name and the S3 keys are asked for at deploy time (sync: false).
+    asked = {"storage_s3_bucket": "securo", "storage_s3_endpoint_url": "https://x.storage.supabase.co/storage/v1/s3"}
+    settings = Settings(_env_file=None, database_url="postgresql+asyncpg://u:p@h/db", **{**asked, **fixed})
     assert settings.storage_provider == "s3"
     assert settings.registration_enabled is False
     assert settings.trusted_proxy_hops == 1

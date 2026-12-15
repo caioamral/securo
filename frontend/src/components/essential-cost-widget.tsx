@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Failed, WidgetCard } from '@/components/dashboard-widgets'
 import { Skeleton } from '@/components/ui/skeleton'
 import { WorkspaceContext } from '@/contexts/workspace-context'
+import { useAfterPrimary } from '@/hooks/use-after-primary'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { recurring as recurringApi } from '@/lib/api'
@@ -19,10 +20,13 @@ export function EssentialCostWidget() {
   const locale = useDisplayLocale()
   const { mask } = usePrivacyMode()
   const current = useContext(WorkspaceContext)?.current
-  const { data, isLoading, isError, refetch } = useQuery({
+  const afterSummary = useAfterPrimary(['dashboard', 'summary'])
+  const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['income-consumption', current?.id, null],
     queryFn: () => recurringApi.incomeConsumption(),
+    enabled: afterSummary,
   })
+  const isLoading = isPending && !isError
   const st = data?.spending_types ?? null
   const money = (v: string | null) => mask(formatCurrency(Number(v ?? 0), data?.currency ?? 'BRL', locale))
   const typical = st ? (st.essential_average ?? st.essential) : null

@@ -5,6 +5,7 @@ import {
   invalidateCategoryQueries,
   invalidateFinancialQueries,
   invalidateSyncedRecords,
+  patchCachedTransaction,
 } from './invalidate-queries'
 
 describe('invalidateCategoryQueries', () => {
@@ -97,5 +98,25 @@ describe('invalidateSyncedRecords', () => {
     for (const queryKey of keys) {
       expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true)
     }
+  })
+})
+
+describe('patchCachedTransaction', () => {
+  it('replaces the saved row in the open lists and leaves the others alone', () => {
+    const queryClient = new QueryClient()
+    const open = { items: [{ id: 'a', category_id: 'x' }, { id: 'b', category_id: 'x' }], total: 2 }
+    const other = { items: [{ id: 'c', category_id: 'x' }], total: 1 }
+    queryClient.setQueryData(['transactions', 1, 50], open)
+    queryClient.setQueryData(['transactions', 2, 50], other)
+    queryClient.setQueryData(['transactions', 'unread-total', 'w'], 3)
+
+    patchCachedTransaction(queryClient, { id: 'a', category_id: 'y' } as { id: string })
+
+    expect(queryClient.getQueryData(['transactions', 1, 50])).toEqual({
+      items: [{ id: 'a', category_id: 'y' }, { id: 'b', category_id: 'x' }],
+      total: 2,
+    })
+    expect(queryClient.getQueryData(['transactions', 2, 50])).toBe(other)
+    expect(queryClient.getQueryData(['transactions', 'unread-total', 'w'])).toBe(3)
   })
 })

@@ -310,7 +310,7 @@ async def test_monthly_returns_without_holdings_or_benchmarks(session: AsyncSess
     empty = await build_monthly_returns(session, test_workspace.id, test_user.id, "BRL", 24, today=TODAY)
     assert empty.items == [] and empty.months == 24 and empty.start_date == date(2024, 4, 1)
     with pytest.raises(ValueError):
-        await build_monthly_returns(session, test_workspace.id, test_user.id, "BRL", 6, today=TODAY)
+        await build_monthly_returns(session, test_workspace.id, test_user.id, "BRL", 7, today=TODAY)
 
     fund = _asset(test_user, test_workspace, "Fundo", "1000", type="fund")
     session.add(fund)
@@ -333,8 +333,42 @@ async def test_routes(client: AsyncClient, auth_headers: dict):
     monthly = await client.get("/api/assets/analysis/monthly-returns?months=24", headers=auth_headers)
     assert monthly.status_code == 200
     assert monthly.json()["months"] == 24
-    refused = await client.get("/api/assets/analysis/monthly-returns?months=6", headers=auth_headers)
+    refused = await client.get("/api/assets/analysis/monthly-returns?months=7", headers=auth_headers)
     assert refused.status_code == 422
+
+
+async def test_monthly_returns_by_period_holdings_and_method(session: AsyncSession, test_user: User, test_workspace):
+    one = _asset(test_user, test_workspace, "Fundo A", "1000", type="fund")
+    two = _asset(test_user, test_workspace, "Fundo B", "2000", type="fund")
+    session.add_all([one, two])
+    await session.commit()
+    short = await build_monthly_returns(
+        session, test_workspace.id, test_user.id, "BRL", 3, today=TODAY, provider=FakeCdi([])
+    )
+    assert short.months == 3 and len(short.items) == 3 and short.holdings_count == 2
+    picked = await build_monthly_returns(
+        session, test_workspace.id, test_user.id, "BRL", 12, today=TODAY, provider=FakeCdi([]),
+        asset_ids=[one.id],
+    )
+    assert picked.holdings_count == 1
+    stranger = await build_monthly_returns(
+        session, test_workspace.id, test_user.id, "BRL", 12, today=TODAY, provider=FakeCdi([]),
+        asset_ids=[uuid.uuid4()],
+    )
+    assert stranger.holdings_count == 0 and stranger.items == []
+    money = await build_monthly_returns(
+        session, test_workspace.id, test_user.id, "BRL", 12, today=TODAY, provider=FakeCdi([]), method="mwr",
+    )
+    assert money.holdings_count == 2
+
+
+async def test_monthly_returns_route_takes_assets_and_method(client: AsyncClient, auth_headers: dict):
+    ok = await client.get(
+        f"/api/assets/analysis/monthly-returns?months=60&method=mwr&asset_ids={uuid.uuid4()}", headers=auth_headers
+    )
+    assert ok.status_code == 200 and ok.json()["months"] == 60
+    bad = await client.get("/api/assets/analysis/monthly-returns?method=xirr", headers=auth_headers)
+    assert bad.status_code == 422
 
 
 async def test_each_slice_lists_the_holdings_behind_it(session: AsyncSession, test_user: User, test_workspace):
@@ -378,3 +412,9 @@ async def test_exposure_values_what_is_being_paid_off_in_full(
     assert result.exposure.total == result.wealth.total + Decimal("200000")
     assert {s.key: s.value for s in result.exposure.by_liquidity}["illiquid"] == Decimal("700000.00")
     assert result.portfolio.total == Decimal("6500.00")
+
+
+async def test_performance_route_takes_two_years(client: AsyncClient, auth_headers: dict):
+    ok = await client.get("/api/assets/performance?period=2y", headers=auth_headers)
+    assert ok.status_code == 200 and ok.json()["period"] == "2y"
+    assert (await client.get("/api/assets/performance?period=4y", headers=auth_headers)).status_code == 422

@@ -33,6 +33,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
+from app.core.view_cache import shared_result
 from app.core.config import get_settings
 from app.models.account import Account
 from app.models.category import Category
@@ -663,7 +664,23 @@ async def build_cash_plan(
     reference_date: Optional[date] = None,
     with_daily: bool = False,
 ) -> CashPlanResponse:
+    """Kept per data version (ADR 0169): the plan, free to spend, Income ×
+    Consumption's bridge and the cash flow report read the same one."""
     today = reference_date or app_today()
+    return await shared_result(
+        "cash_plan", workspace_id, {"months": months, "today": today, "daily": with_daily},
+        lambda: _build_cash_plan(session, workspace_id, months, today, with_daily),
+    )
+
+
+async def _build_cash_plan(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    months: int,
+    reference_date: date,
+    with_daily: bool,
+) -> CashPlanResponse:
+    today = reference_date
     month_start = today.replace(day=1)
     horizon_end = _month_end(add_months(month_start, months - 1))
     workspace = await session.get(Workspace, workspace_id)
@@ -725,6 +742,24 @@ async def build_cash_plan(
         r.category_id for r in rules if r.type == "credit" and r.category_id is not None
     }
     monthly_income_days: dict[tuple[uuid.UUID, str], list[tuple[int, Decimal]]] = {}
+    # A recurring income whose row was generated but is still pending has not
+    # reached the accounts: it is income still to come, not income done.
+    pending_income_days: dict[uuid.UUID, set[date]] = defaultdict(set)
+    if rules:
+        for rid, tx_date in (
+            await session.execute(
+                select(Transaction.recurring_transaction_id, Transaction.date).where(
+                    Transaction.workspace_id == workspace_id,
+                    Transaction.recurring_transaction_id.in_([r.id for r in rules]),
+                    Transaction.status == "pending",
+                    Transaction.type == "credit",
+                    Transaction.is_ignored.is_(False),
+                    Transaction.date >= month_start,
+                    Transaction.date <= today,
+                )
+            )
+        ).all():
+            pending_income_days[rid].add(tx_date)
     for rule in rules:
         direction = FlowDirectionEnum.INFLOW if rule.type == "credit" else FlowDirectionEnum.OUTFLOW
         amount = await _in(session, Decimal(str(rule.amount)), rule.currency, currency, today)
@@ -794,6 +829,21 @@ async def build_cash_plan(
                 intended_day=intended_day,
                 weekend_adjustment=rule.weekend_adjustment,
             ):
+                if direction == FlowDirectionEnum.INFLOW and day in pending_income_days.get(rule.id, ()):
+                    # Still pending: expected from tomorrow, on the day's own category.
+                    coming = today + timedelta(days=1)
+                    _dated(coming, rule.category_id, amount, direction)
+                    events.append(
+                        CashPlanEvent(
+                            date=coming,
+                            name=rule.description or "",
+                            kind=CashPlanEventKind.INCOME,
+                            direction=direction,
+                            amount=amount,
+                            category_id=rule.category_id,
+                        )
+                    )
+                    continue
                 events.append(
                     CashPlanEvent(
                         date=day,
@@ -1168,6 +1218,22 @@ async def build_cash_plan(
     # whatever category the deposits land in, so it takes the place of the
     # average of what came in outside budgeted categories.
     planned_income: dict[date, Decimal] = defaultdict(Decimal)
+    # Income the person dated themselves (a recurring record, a row booked for
+    # later) in a category the budget does not list: it stays on its day, and
+    # comes off what the budget still spreads, so the month's income is the
+    # budget's, not more. Only a guess from a pattern gives way to the budget.
+    dated_outside: dict[date, Decimal] = defaultdict(Decimal)
+    for e in events:
+        key = e.date.replace(day=1)
+        if (
+            e.direction == FlowDirectionEnum.INFLOW
+            and not e.done
+            and not e.estimated
+            and id(e) not in detected_events
+            and e.date > today
+            and e.category_id not in budget_cats.get(key, set())
+        ):
+            dated_outside[key] += e.amount
     if any(budget.values()):
         month_sides: dict[tuple[uuid.UUID, str], Decimal] = defaultdict(Decimal)
         names, income_cats, month_actual = await budget_history(
@@ -1227,6 +1293,10 @@ async def build_cash_plan(
                     else:
                         already = month_sides.get((category_id, side), ZERO)
                 remaining = max(planned - card_part - covered - already, ZERO) if days else ZERO
+                if income and side == "auto" and remaining > 0 and dated_outside[m] > 0:
+                    taken = min(remaining, dated_outside[m])
+                    remaining -= taken
+                    dated_outside[m] -= taken
                 budget_lines[m].append(
                     CashPlanBudgetLine(
                         category_id=category_id,
@@ -1284,6 +1354,7 @@ async def build_cash_plan(
         or e.direction != FlowDirectionEnum.INFLOW
         or planned_income[e.date.replace(day=1)] <= 0
         or e.category_id in budget_cats.get(e.date.replace(day=1), set())
+        or (id(e) not in detected_events and not e.estimated)
     ]
 
     # 6. The bills themselves.

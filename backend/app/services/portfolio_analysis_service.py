@@ -20,7 +20,7 @@ from app.core.app_clock import app_today
 from app.core.config import get_settings
 from app.models.asset import Asset
 from app.providers.benchmark import DI_B3_SYMBOL, BenchmarkHistoryRouter, BenchmarkProviderError, ipca_monthly
-from app.schemas.asset import AssetRead, PortfolioPerformancePoint
+from app.schemas.asset import AssetRead, PerformanceMethod, PortfolioPerformancePoint
 from app.schemas.portfolio_analysis import (
     AllocationHolding,
     AllocationSlice,
@@ -46,8 +46,8 @@ from app.services.fx_rate_service import convert_or_none
 #: investment.
 NOT_PORTFOLIO = frozenset({"real_estate", "vehicle", "in_payment"})
 
-MONTH_RANGES = (12, 24)
-_PERIOD_FOR = {12: "1y", 24: "2y"}
+MONTH_RANGES = (3, 6, 12, 24, 36, 60)
+_PERIOD_FOR = {3: "3m", 6: "6m", 12: "1y", 24: "2y", 36: "3y", 60: "5y"}
 CDI_PROVIDER = "b3"
 CDI_KEY = f"{CDI_PROVIDER}:{DI_B3_SYMBOL}"
 _CENT = Decimal("0.01")
@@ -313,11 +313,14 @@ async def build_monthly_returns(
     today: Optional[date] = None,
     provider: Optional[BenchmarkHistoryRouter] = None,
     ipca: Optional[Callable[[date, date], Awaitable[dict[date, Decimal]]]] = None,
+    asset_ids: Optional[list[uuid.UUID]] = None,
+    method: PerformanceMethod = "twr",
 ) -> PortfolioMonthlyReturnsRead:
     """The portfolio's return in each of the last ``months`` calendar months,
     the current one up to today, next to the CDI's and the IPCA's (ADR 0142).
 
-    The return is the performance screen's time-weighted one over the
+    The return is the performance screen's time-weighted one (or the money-weighted
+    one with ``method="mwr"``) over the
     portfolio's holdings (no property, vehicle or thing being paid off, and no
     holding valued at what was paid into it), so money put in or taken out
     does not count as gain or loss.
@@ -328,6 +331,10 @@ async def build_monthly_returns(
     starts = _month_starts(today, months)
     reads = await asset_service.get_assets(session, workspace_id)
     in_portfolio = [read for read in reads if read.classification is not None and _in_portfolio(read)]
+    if asset_ids:
+        # The person's own pick of holdings; one that is not in the portfolio is ignored.
+        wanted = set(asset_ids)
+        in_portfolio = [read for read in in_portfolio if read.id in wanted]
     # A holding valued at what was paid into it has no market return: it
     # would read as 0% every month and pull the comparison down (ADR 0142).
     holding_ids = [read.id for read in in_portfolio if read.valuation_method != "contributions"]
@@ -349,6 +356,7 @@ async def build_monthly_returns(
         asset_ids=holding_ids,
         end_date=today,
         provider=provider,
+        method=method,
     )
     # Before every holding had a value the bank or the market reported, the
     # series carries purchase prices flat: those months read 0% and the years

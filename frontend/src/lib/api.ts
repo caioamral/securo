@@ -2137,8 +2137,14 @@ export const assets = {
     const { data } = await api.get<PortfolioAllocation>('/assets/analysis/allocation')
     return data
   },
-  analysisMonthlyReturns: async (months: 12 | 24): Promise<PortfolioMonthlyReturns> => {
-    const { data } = await api.get<PortfolioMonthlyReturns>('/assets/analysis/monthly-returns', { params: { months } })
+  analysisMonthlyReturns: async (
+    months: number,
+    options: { assetIds?: string[]; method?: 'twr' | 'mwr' } = {},
+  ): Promise<PortfolioMonthlyReturns> => {
+    const { data } = await api.get<PortfolioMonthlyReturns>('/assets/analysis/monthly-returns', {
+      params: { months, method: options.method ?? 'twr', asset_ids: options.assetIds?.length ? options.assetIds : undefined },
+      paramsSerializer: { indexes: null },
+    })
     return data
   },
   analysisTargets: async (): Promise<AllocationTargets> => {
@@ -2297,12 +2303,13 @@ export const assets = {
   },
   previewImport: async (
     file: File,
-    options?: { column_mapping?: Record<string, string>; date_format?: string; group_id?: string | null },
+    options?: { column_mapping?: Record<string, string>; date_format?: string; group_id?: string | null; only_held?: boolean },
   ): Promise<AssetImportPreview> => {
     const formData = new FormData()
     formData.append('file', file)
     if (options?.date_format) formData.append('date_format', options.date_format)
     if (options?.group_id) formData.append('group_id', options.group_id)
+    if (options?.only_held) formData.append('only_held', 'true')
     if (options?.column_mapping && Object.keys(options.column_mapping).length > 0) {
       formData.append('column_mapping', JSON.stringify(options.column_mapping))
     }

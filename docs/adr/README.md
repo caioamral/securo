@@ -177,3 +177,13 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0160](0160-a-synced-holding-keeps-its-plain-ticker-until-the-market-confirms-it.md) | A synced holding keeps its plain ticker until the market confirms it |
 | [0161](0161-a-proposal-card-can-apply-by-running-the-tool-again.md) | A proposal card can apply by running the tool again |
 | [0162](0162-money-an-asset-paid-back-that-no-ticker-names.md) | Money an asset paid back that no ticker names |
+| [0163](0163-the-analysis-return-by-period-holdings-and-method.md) | The Analysis return by period, by holdings and by method |
+| [0164](0164-the-return-over-time-in-the-analysis-tab.md) | The return over time in the Analysis tab |
+| [0165](0165-other-indices-on-the-analysis-return-chart.md) | Other indices on the Analysis return chart |
+| [0166](0166-the-performance-tab-folded-into-analysis.md) | The Performance tab folded into Analysis |
+| [0167](0167-the-b3-statement-as-a-source-of-orders.md) | The B3 statement as a source of orders |
+| [0168](0168-first-worker-window-after-the-api-starts.md) | The first worker window waits for the API to start |
+| [0169](0169-heavy-steps-shared-between-views.md) | Heavy steps shared between views |
+| [0170](0170-request-timing.md) | Request timing |
+| [0171](0171-warm-the-recent-views-after-a-deploy.md) | Warm the recent views after a deploy |
+| [0172](0172-windowed-worker-state-in-redis.md) | The windowed worker keeps its state in Redis |

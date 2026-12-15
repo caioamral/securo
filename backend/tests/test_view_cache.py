@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import date
 from decimal import Decimal
@@ -300,6 +301,101 @@ async def test_after_a_change_the_recent_views_are_worked_out_in_the_background(
 
 
 @pytest.mark.asyncio
+async def test_the_pass_can_be_limited_to_the_most_recent_views(
+    cache_on, calls, client, auth_headers, session, test_user, test_account
+):
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await client.get("/api/forecast/card-bills", headers=auth_headers)
+    await _add_transaction(session, test_user, test_account)
+
+    assert await view_cache.warm_once(TestSessionLocal, at_most=1) == 1
+
+
+class _Clock:
+    """A fake clock: each sleep moves it, and the loop ends after ``stop_after`` sleeps."""
+
+    def __init__(self, stop_after: int):
+        self.now = 0.0
+        self.sleeps: list[float] = []
+        self.stop_after = stop_after
+
+    async def sleep(self, seconds):
+        self.sleeps.append(seconds)
+        self.now += seconds
+        if len(self.sleeps) > self.stop_after:
+            raise asyncio.CancelledError
+
+    def monotonic(self):
+        return self.now
+
+
+async def _run_loop(monkeypatch, stop_after: int, versions: list[str]):
+    clock = _Clock(stop_after)
+    passes: list[tuple[float, int]] = []
+
+    async def warm_once(session_maker=None, at_most=view_cache.WARM_AT_MOST):
+        passes.append((clock.now, at_most))
+        return 0
+
+    sequence = iter(versions)
+    last = {"v": versions[0]}
+
+    async def data_version():
+        last["v"] = next(sequence, last["v"])
+        return last["v"]
+
+    monkeypatch.setattr(view_cache.asyncio, "sleep", clock.sleep)
+    monkeypatch.setattr(view_cache.time, "monotonic", clock.monotonic)
+    monkeypatch.setattr(view_cache, "warm_once", warm_once)
+    monkeypatch.setattr(view_cache, "data_version", data_version)
+    with pytest.raises(asyncio.CancelledError):
+        await view_cache.warm_loop()
+    return clock, passes
+
+
+@pytest.mark.asyncio
+async def test_the_first_pass_after_the_start_goes_through_more_views_and_soon(cache_on, monkeypatch):
+    monkeypatch.delenv("SINGLE_WORKER_EVERY_HOURS", raising=False)
+    clock, passes = await _run_loop(monkeypatch, 2, ["a", "b", "c"])
+
+    assert clock.sleeps[0] == view_cache.WARM_AFTER_START_DELAY_SECONDS
+    assert clock.sleeps[1] == view_cache.WARM_EVERY_SECONDS
+    assert passes[0][1] == view_cache.WARM_AFTER_START_AT_MOST
+    assert passes[1][1] == view_cache.WARM_AT_MOST
+
+
+@pytest.mark.asyncio
+async def test_with_a_windowed_worker_the_first_pass_is_small_and_the_rest_waits_for_the_window(
+    cache_on, monkeypatch
+):
+    monkeypatch.setenv("SINGLE_WORKER_EVERY_HOURS", "6")
+    monkeypatch.delenv("SINGLE_WORKER_START_DELAY_SECONDS", raising=False)
+    monkeypatch.delenv("SINGLE_WORKER_WINDOW_MINUTES", raising=False)
+    closes = 300 + 15 * 60 + view_cache.WORKER_WINDOW_MARGIN_SECONDS
+    assert view_cache.worker_window_closes_after() == closes
+
+    # The data never changes, so only the first pass and the one after the window run.
+    clock, passes = await _run_loop(monkeypatch, 30, ["a"])
+
+    assert passes[0] == (view_cache.WARM_AFTER_START_DELAY_SECONDS, view_cache.WARM_AT_MOST)
+    assert len(passes) == 2
+    when, limit = passes[1]
+    assert limit == view_cache.WARM_AFTER_START_AT_MOST
+    assert closes <= when < closes + view_cache.WARM_EVERY_SECONDS + view_cache.WARM_AFTER_START_DELAY_SECONDS
+
+
+def test_the_worker_window_is_read_from_the_entrypoints_settings(monkeypatch):
+    monkeypatch.delenv("SINGLE_WORKER_EVERY_HOURS", raising=False)
+    assert view_cache.worker_window_closes_after() is None
+    monkeypatch.setenv("SINGLE_WORKER_EVERY_HOURS", "nope")
+    assert view_cache.worker_window_closes_after() is None
+    monkeypatch.setenv("SINGLE_WORKER_EVERY_HOURS", "6")
+    monkeypatch.setenv("SINGLE_WORKER_START_DELAY_SECONDS", "0")
+    monkeypatch.setenv("SINGLE_WORKER_WINDOW_MINUTES", "10")
+    assert view_cache.worker_window_closes_after() == 600 + view_cache.WORKER_WINDOW_MARGIN_SECONDS
+
+
+@pytest.mark.asyncio
 async def test_a_view_asked_with_an_access_token_is_not_remembered(cache_on, client, auth_headers, test_account):
     from app.core import shared_scope
 
@@ -430,3 +526,92 @@ def test_the_start_up_line_reaches_the_output_uvicorn_writes(monkeypatch, capsys
     view_cache.install()
 
     assert "view cache: on" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------- shared steps (ADR 0169)
+
+
+@pytest.mark.asyncio
+async def test_a_shared_step_is_worked_out_once_and_handed_out_as_a_copy(cache_on):
+    view_cache.clear_shared()
+    workspace = uuid.uuid4()
+    runs = []
+
+    async def producer():
+        runs.append(1)
+        return {"lines": [1, 2, 3]}
+
+    first = await view_cache.shared_result("step", workspace, {"month": "2026-12"}, producer)
+    first["lines"].append(99)  # the caller may change what it got
+    second = await view_cache.shared_result("step", workspace, {"month": "2026-12"}, producer)
+    assert second == {"lines": [1, 2, 3]}
+    assert len(runs) == 1
+    await view_cache.shared_result("step", workspace, {"month": "2027-01"}, producer)
+    await view_cache.shared_result("step", uuid.uuid4(), {"month": "2026-12"}, producer)
+    assert len(runs) == 3
+
+
+@pytest.mark.asyncio
+async def test_a_change_to_the_data_works_a_shared_step_out_again(cache_on, store):
+    view_cache.clear_shared()
+    workspace = uuid.uuid4()
+    runs = []
+
+    async def producer():
+        runs.append(1)
+        return [len(runs)]
+
+    assert await view_cache.shared_result("step", workspace, {}, producer) == [1]
+    view_cache.bump_version()
+    assert await view_cache.shared_result("step", workspace, {}, producer) == [2]
+
+
+@pytest.mark.asyncio
+async def test_a_shared_step_is_not_kept_with_the_cache_off(monkeypatch):
+    monkeypatch.setattr(get_settings(), "view_cache_enabled", False)
+    view_cache.clear_shared()
+    runs = []
+
+    async def producer():
+        runs.append(1)
+        return 1
+
+    await view_cache.shared_result("step", uuid.uuid4(), {}, producer)
+    await view_cache.shared_result("step", uuid.uuid4(), {}, producer)
+    assert len(runs) == 2
+
+
+@pytest.mark.asyncio
+async def test_a_failing_shared_step_keeps_nothing(cache_on):
+    view_cache.clear_shared()
+    workspace = uuid.uuid4()
+
+    async def broken():
+        raise ValueError("no")
+
+    with pytest.raises(ValueError):
+        await view_cache.shared_result("step", workspace, {}, broken)
+
+    async def fine():
+        return 5
+
+    assert await view_cache.shared_result("step", workspace, {}, fine) == 5
+
+
+@pytest.mark.asyncio
+async def test_a_saved_budget_shows_at_once_though_the_list_is_kept(
+    cache_on, client, auth_headers, test_categories
+):
+    month = "2026-12-01"
+    empty = (await client.get("/api/budgets", headers=auth_headers, params={"month": month})).json()
+    assert (await client.get("/api/budgets", headers=auth_headers, params={"month": month})).json() == empty
+    assert _answers(cache_on)
+
+    created = await client.post(
+        "/api/budgets",
+        headers=auth_headers,
+        json={"category_id": str(test_categories[0].id), "amount": "300.00", "month": month},
+    )
+    assert created.status_code == 201
+    after = (await client.get("/api/budgets", headers=auth_headers, params={"month": month})).json()
+    assert len(after) == len(empty) + 1

@@ -27,6 +27,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
+from app.core.view_cache import shared_result
 from app.models.account import Account
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
@@ -411,7 +412,17 @@ async def budget_installments(
 async def installment_overview(
     session: AsyncSession, workspace_id: uuid.UUID, reference_date: Optional[date] = None
 ) -> InstallmentOverviewResponse:
+    """Kept per data version (ADR 0169): Debts, the budget and the screen share it."""
     today = reference_date or app_today()
+    return await shared_result(
+        "installment_overview", workspace_id, {"today": today},
+        lambda: _installment_overview(session, workspace_id, today),
+    )
+
+
+async def _installment_overview(
+    session: AsyncSession, workspace_id: uuid.UUID, today: date
+) -> InstallmentOverviewResponse:
     workspace = await session.get(Workspace, workspace_id)
     currency = workspace.default_currency if workspace else "BRL"
 
@@ -443,6 +454,7 @@ async def installment_overview(
         # else a month after the previous one, at the latest amount.
         remaining = Decimal("0")
         uncharged = Decimal("0")
+        uncharged_count = 0
         due_next = Decimal("0")
         converted_all = True
         ends_on = _due(latest)
@@ -458,6 +470,7 @@ async def installment_overview(
             remaining += value
             if tx is None or tx.date > today:
                 uncharged += value
+                uncharged_count += 1
             if _month(due) in window:
                 committed[_month(due)] += value
             if _month(due) == first_month:
@@ -477,6 +490,7 @@ async def installment_overview(
                 ends_on=ends_on,
                 remaining_amount=remaining.quantize(Decimal("0.01")) if converted_all else None,
                 uncharged_amount=uncharged.quantize(Decimal("0.01")) if converted_all else None,
+                uncharged_count=uncharged_count,
                 due_next_month=due_next.quantize(Decimal("0.01")),
                 monthly_amount=monthly.quantize(Decimal("0.01")) if monthly is not None else None,
             )

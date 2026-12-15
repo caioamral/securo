@@ -29,7 +29,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import desc, func, select
+from sqlalchemy import and_, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
@@ -569,7 +569,12 @@ async def _existing_holdings(
         select(Asset)
         .where(
             Asset.workspace_id == workspace_id,
-            Asset.valuation_method == 'market_price',
+            # A holding the bank reports, with no price feed of its own (a
+            # broker connection's stock), takes the rows too (ADR 0167).
+            or_(
+                Asset.valuation_method == 'market_price',
+                and_(Asset.valuation_method == 'manual', Asset.connection_id.is_not(None)),
+            ),
             Asset.group_id == group_id,
             Asset.ticker.in_(sorted({t.upper() for t in tickers})),
             Asset.is_archived.is_(False),
@@ -589,6 +594,45 @@ async def _existing_holdings(
         else:
             holdings[ticker] = manual[0] if manual else assets[0]
     return holdings, ambiguous
+
+
+def _closed_out_quotes(
+    ordered: list[AssetOrderImport],
+    skip: set[str],
+) -> dict[str, MarketSymbolQuote]:
+    """A quote for each ticker the file sells out completely and the price
+    provider no longer knows (a company taken over or delisted).
+
+    Such a holding needs no live price: it is worth nothing now and exists for
+    its ledger, the cost, the proceeds and the realised result. So a ticker
+    whose rows all state one currency, with no split among them and exactly as
+    many units sold as bought, is created at its last traded price instead of
+    being refused. A ticker that is still held, or whose currency the file does
+    not say, keeps needing the provider.
+    """
+    by_ticker: dict[str, list[AssetOrderImport]] = {}
+    for order in ordered:
+        if order.ticker not in skip:
+            by_ticker.setdefault(order.ticker, []).append(order)
+    quotes: dict[str, MarketSymbolQuote] = {}
+    for ticker, rows in by_ticker.items():
+        if any(o.kind == 'split' for o in rows):
+            continue
+        currencies = {_order_currency(o.currency) for o in rows}
+        if None in currencies or len(currencies) != 1:
+            continue
+        _source, iso, scale = next(iter(currencies))
+        if scale != 1:
+            continue
+        units = sum((o.quantity if o.kind == 'buy' else -o.quantity for o in rows), Decimal(0))
+        if units != 0 or not any(o.kind == 'sell' for o in rows):
+            continue
+        last = max(rows, key=lambda o: (o.date, o.row))
+        quotes[ticker] = MarketSymbolQuote(
+            symbol=ticker, name=last.name or ticker, currency=iso,
+            price=float(last.price), quote_type='EQUITY',
+        )
+    return quotes
 
 
 async def _holdings_in_other_wallets(
@@ -1141,6 +1185,12 @@ async def import_orders(
 
     missing_tickers = sorted({t for t in tickers if t not in holdings and t not in ambiguous})
     resolvable = await resolve_tickers(missing_tickers, market_provider=market_provider) if missing_tickers else {}
+    # What the provider no longer knows but the file sells out completely is
+    # created from its own ledger (see `_closed_out_quotes`).
+    closed_out = _closed_out_quotes(
+        ordered, {t for t in tickers if t in holdings or t in ambiguous or resolvable.get(t)},
+    )
+    resolvable.update({t: True for t in closed_out})
 
     # The currency each holding is priced in. A holding to be created takes
     # its quote's, so a file that states a currency needs that quote now, in
@@ -1158,6 +1208,9 @@ async def import_orders(
         usable = {t: q for t, q in fetched.items() if q and q.currency}
         quotes.update(usable)
         priced_in.update({t: q.currency.upper() for t, q in usable.items()})
+    for ticker, quote in closed_out.items():
+        quotes.setdefault(ticker, quote)
+        priced_in.setdefault(ticker, quote.currency.upper())
     rates = _OrderRates(session)
     # What the file said for each converted row, kept on its ledger entry.
     origin: dict[int, tuple[str, Decimal]] = {}

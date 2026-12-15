@@ -275,6 +275,13 @@ async def lifespan(app: FastAPI):
 
     if feature_flag("PLUGINS_ENABLED") and runner.configured():
         app.state.plugin_runner_check_task = asyncio.create_task(_check_plugin_runner())
+    if settings.request_timing_enabled:
+        from app.core import request_timing
+        from app.core.database import async_session_maker as _timing_sessions
+
+        # One line at start-up with what a statement costs on this host's
+        # connection to the database (ADR 0170).
+        app.state.round_trip_task = asyncio.create_task(request_timing.measure_round_trip(_timing_sessions))
     if settings.view_cache_enabled:
         from app.core import view_cache
 
@@ -307,6 +314,15 @@ if settings.demo_enabled:
     from app.core.demo_guard import DemoGuardMiddleware
 
     app.add_middleware(DemoGuardMiddleware)
+
+# How long each request takes and how much of it is the database (ADR 0170).
+# Added after the demo guard so it also times what the guard refuses.
+if settings.request_timing_enabled:
+    from app.core import request_timing
+    from app.core.database import engine as _timed_engine
+
+    request_timing.install(_timed_engine.sync_engine)
+    app.add_middleware(request_timing.RequestTimingMiddleware)
 
 app.add_middleware(
     CORSMiddleware,

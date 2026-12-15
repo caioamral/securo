@@ -250,6 +250,7 @@ const PERIOD_MONTHS: Record<Exclude<PortfolioPerformancePeriod, 'ytd'>, number> 
   '3m': 3,
   '6m': 6,
   '1y': 12,
+  '2y': 24,
   '3y': 36,
   '5y': 60,
 }

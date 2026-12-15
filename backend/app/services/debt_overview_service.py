@@ -43,7 +43,7 @@ from app.schemas.debt_overview import DebtCostPart, DebtItem, DebtOverviewRespon
 from app.services import account_service, asset_contribution_service, loan_schedule
 from app.services._query_filters import signed_amount_expr, without_payload
 from app.services.fx_rate_service import convert_or_none
-from app.services.income_consumption_service import build_income_consumption
+from app.services.income_consumption_service import closed_months_income
 from app.services.installment_overview_service import installment_overview
 from app.services.recurring_detector_service import amount_in_currency
 from app.services.text_similarity import normalize_words
@@ -460,7 +460,7 @@ async def build_debt_overview(
                 balance=purchase.uncharged_amount,
                 monthly_payment=purchase.monthly_amount,
                 payoff_date=purchase.ends_on,
-                remaining_installments=purchase.total_installments - purchase.paid_installments,
+                remaining_installments=purchase.uncharged_count,
                 total_installments=purchase.total_installments,
                 interest_rate=ZERO,
             )
@@ -511,16 +511,11 @@ async def build_debt_overview(
     order = {"loans": 0, "contracts": 1, "installments": 2}
     cost_parts.sort(key=lambda p: (order[p.group], -p.amount, p.name))
 
-    income = await build_income_consumption(session, workspace_id, reference_date=today)
-    current_month = today.replace(day=1)
-    closed = sorted(
-        (m for m in income.months if m.month < current_month and not m.before_history and not m.partial),
-        key=lambda m: m.month,
-    )[-INCOME_MONTHS:]
-    to_ws.unconverted.update(income.unconverted_currencies)
-    average_income = (
-        (sum((m.income for m in closed), ZERO) / len(closed)).quantize(CENT) if closed else None
+    closed, income_unconverted = await closed_months_income(
+        session, workspace_id, reference_date=today, months=INCOME_MONTHS
     )
+    to_ws.unconverted.update(income_unconverted)
+    average_income = (sum(closed, ZERO) / len(closed)).quantize(CENT) if closed else None
     income_share = (
         (monthly_cost / average_income).quantize(Decimal("0.0001"))
         if average_income and average_income > 0

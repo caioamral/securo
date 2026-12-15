@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'
 import type { PortfolioAllocation, PortfolioMonthlyReturns } from '@/types'
@@ -7,14 +7,25 @@ const api = vi.hoisted(() => ({
   assets: {
     analysisAllocation: vi.fn(),
     analysisMonthlyReturns: vi.fn(),
+    list: vi.fn(),
+    performance: vi.fn(),
+    benchmarkSearch: vi.fn(),
+    listCustomBenchmarks: vi.fn(),
     analysisCommitments: vi.fn(),
     analysisIlliquidReturns: vi.fn().mockResolvedValue({ currency: 'BRL', cdi_available: false, ipca_available: false, items: [] }),
     analysisTargets: vi.fn(),
     setAnalysisTargets: vi.fn(),
     incomes: vi.fn(),
+    deleteCustomBenchmark: vi.fn(),
   },
+  auth: { me: vi.fn(), updateMe: vi.fn() },
 }))
+const updateUser = vi.hoisted(() => vi.fn())
+let preferences: Record<string, unknown> = {}
 vi.mock('@/lib/api', () => api)
+vi.mock('@/contexts/auth-context', () => ({
+  useAuth: () => ({ user: { preferences }, updateUser }),
+}))
 vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ hasModule: () => true, canWrite: true }) }))
 vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (v: string) => v, privacyMode: false }) }))
@@ -44,7 +55,6 @@ const allocation: PortfolioAllocation = {
   unclassified_count: 1,
 }
 
-const MONTHLY_TITLE = 'Return month by month'
 
 const noTargets = { currency: 'BRL', total: '0.00', tolerance_pp: 5, targets: [], rows: [], out_of_plan_count: 0 }
 
@@ -80,6 +90,24 @@ const monthly = (months: number): PortfolioMonthlyReturns => ({
 })
 
 describe('PortfolioAnalysis', () => {
+  beforeEach(() => {
+    api.assets.performance.mockResolvedValue({
+      benchmark_symbol: 'B3:DI', benchmark_provider: 'b3', method: 'twr', period: '1y',
+      start_date: '2026-01-01', end_date: '2026-01-03', portfolio_return: 1.5, benchmark_return: 1.0,
+      excess_return: 0.5, benchmarks: [],
+      points: [
+        { date: '2026-01-01', portfolio: 0, benchmark: 0, benchmarks: { 'b3:B3:DI': 0 } },
+        { date: '2026-01-02', portfolio: 1, benchmark: 0.5, benchmarks: { 'b3:B3:DI': 0.5 } },
+        { date: '2026-01-03', portfolio: 1.5, benchmark: 1, benchmarks: { 'b3:B3:DI': 1 } },
+      ],
+      risk: { start_date: '2026-01-01', observations: 3, annualized_return: 9, annualized_volatility: 3, max_drawdown: -1, current_drawdown: 0, sharpe: 0.5, sortino: 0.7, calmar: 2 },
+    })
+    api.assets.list.mockResolvedValue([
+      { id: 'a1', name: 'Fund A', valuation_method: 'manual', classification: { asset_class: 'funds' } },
+      { id: 'h1', name: 'House', valuation_method: 'manual', classification: { asset_class: 'real_estate' } },
+    ])
+  })
+
   it('shows the allocation of the portfolio and of all wealth', async () => {
     api.assets.analysisAllocation.mockResolvedValue(allocation)
     api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
@@ -125,6 +153,41 @@ describe('PortfolioAnalysis', () => {
     expect(screen.getByText(/Not net worth/)).toBeInTheDocument()
   })
 
+  it('shows an asset being paid off as one line, with what was paid and what is owed', async () => {
+    const holding = { asset_class: 'in_payment', liquidity: 'illiquid', source: 'type' as const }
+    api.assets.analysisAllocation.mockResolvedValue({
+      ...allocation,
+      contracts_owed: '196310.00',
+      exposure: {
+        total: '200000.00',
+        by_class: [
+          {
+            key: 'in_payment',
+            value: '200000.00',
+            share: 100,
+            count: 1,
+            holdings: [
+              { ...holding, asset_id: 'c1', name: 'Consórcio HS – Cota 1', value: '196310.00', kind: 'contract' },
+              { ...holding, asset_id: 'c1', name: 'Consórcio HS – Cota 1', value: '3690.00', kind: 'holding' },
+            ],
+          },
+        ],
+        by_liquidity: [{ key: 'illiquid', value: '200000.00', share: 100, count: 1 }],
+      },
+    })
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
+    renderWithProviders(<PortfolioAnalysis />)
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Exposure' }))
+    fireEvent.click(screen.getAllByRole('button', { name: /Show what is in/ })[0])
+    expect(screen.getAllByText(/Consórcio HS – Cota 1/)).toHaveLength(1)
+    expect(screen.getByText(/R\$\s?3,690\.00 paid · R\$\s?196,310\.00 still owed/)).toBeInTheDocument()
+    expect(screen.getAllByText(/R\$\s?200,000\.00/).length).toBeGreaterThan(0)
+  })
+
   it('lists each month against the CDI and switches to 24 months', async () => {
     api.assets.analysisAllocation.mockResolvedValue(allocation)
     api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
@@ -144,9 +207,97 @@ describe('PortfolioAnalysis', () => {
     expect(within(rows[2]).getByText(/R\$\s?22\.25/)).toBeInTheDocument()
     expect(screen.getByText(/counts the payouts as gain/)).toBeInTheDocument()
 
-    const ranges = screen.getByRole('tablist', { name: MONTHLY_TITLE })
-    fireEvent.click(within(ranges).getByRole('tab', { name: '24 months' }))
-    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(24)
+    const ranges = screen.getByRole('tablist', { name: 'Period' })
+    fireEvent.click(within(ranges).getByRole('tab', { name: '24M' }))
+    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(24, { assetIds: [], method: 'twr' })
+    fireEvent.click(within(ranges).getByRole('tab', { name: '3Y' }))
+    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(36, { assetIds: [], method: 'twr' })
+  })
+
+  it('draws the return over time with the period, method and holdings of the controls', async () => {
+    api.assets.analysisAllocation.mockResolvedValue(allocation)
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
+    renderWithProviders(<PortfolioAnalysis />)
+
+    expect(await screen.findByText('Return over time')).toBeInTheDocument()
+    await screen.findByText('+1.50%')
+    expect(api.assets.performance).toHaveBeenLastCalledWith(
+      [expect.objectContaining({ symbol: 'B3:DI' })], '1y', null, undefined, [], null, 'twr',
+    )
+    fireEvent.click(within(screen.getByRole('tablist', { name: 'Period' })).getByRole('tab', { name: '24M' }))
+    await screen.findByText('Return over time')
+    expect(api.assets.performance).toHaveBeenLastCalledWith(
+      [expect.objectContaining({ symbol: 'B3:DI' })], '2y', null, undefined, [], null, 'twr',
+    )
+  })
+
+  it('adds another index to the chart from the search', async () => {
+    api.assets.analysisAllocation.mockResolvedValue(allocation)
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
+    api.assets.listCustomBenchmarks.mockResolvedValue([])
+    api.assets.benchmarkSearch.mockResolvedValue([
+      { provider: 'yahoo', symbol: 'IVVB11.SA', name: 'iShares S&P 500', exchange: 'SAO' },
+    ])
+    renderWithProviders(<PortfolioAnalysis />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Other index' }))
+    fireEvent.change(screen.getByPlaceholderText(/Search an index/), { target: { value: 'ivvb' } })
+    fireEvent.click(await screen.findByText('iShares S&P 500', undefined, { timeout: 3000 }))
+    await screen.findByRole('button', { name: /Remove iShares S&P 500/ })
+    expect(api.assets.performance).toHaveBeenLastCalledWith(
+      [expect.objectContaining({ symbol: 'B3:DI' }), expect.objectContaining({ symbol: 'IVVB11.SA' })],
+      '1y', null, undefined, [], null, 'twr',
+    )
+  })
+
+  it('reads only the holdings picked and the money-weighted return', async () => {
+    api.assets.analysisAllocation.mockResolvedValue(allocation)
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
+    renderWithProviders(<PortfolioAnalysis />)
+
+    await screen.findByRole('table')
+    fireEvent.click(screen.getByRole('tab', { name: 'Money-weighted' }))
+    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(12, { assetIds: [], method: 'mwr' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'All holdings' }))
+    // A property is not part of the return, so it cannot be picked.
+    expect(screen.queryByLabelText('House')).not.toBeInTheDocument()
+    fireEvent.click(await screen.findByLabelText('Fund A'))
+    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(12, { assetIds: ['a1'], method: 'mwr' })
+    expect(screen.getByRole('button', { name: '1 of 1 holdings' })).toBeInTheDocument()
+  })
+
+  it('saves the picked holdings as a named view and opens it again', async () => {
+    preferences = {}
+    api.assets.analysisAllocation.mockResolvedValue(allocation)
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
+    api.auth.me.mockResolvedValue({ preferences: {} })
+    api.auth.updateMe.mockImplementation(async (body: { preferences: Record<string, unknown> }) => ({
+      preferences: body.preferences,
+    }))
+    renderWithProviders(<PortfolioAnalysis />)
+
+    await screen.findByRole('table')
+    fireEvent.click(screen.getByRole('button', { name: 'All holdings' }))
+    fireEvent.click(await screen.findByLabelText('Fund A'))
+    fireEvent.change(screen.getByLabelText('Name this selection (e.g. Retirement)'), { target: { value: 'Funds' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save view' }))
+
+    await vi.waitFor(() => expect(api.auth.updateMe).toHaveBeenCalled())
+    const saved = api.auth.updateMe.mock.calls[0][0].preferences.performance_views as Record<string, unknown[]>
+    expect(Object.values(saved)[0]).toMatchObject([{ name: 'Funds', asset_ids: ['a1'], wallet_ids: [] }])
   })
 
   it('compares the same months with the IPCA', async () => {
@@ -170,7 +321,8 @@ describe('PortfolioAnalysis', () => {
 
     await screen.findByRole('table')
     expect(screen.getByText(/Left out of the comparison, valued at what was paid into them/)).toBeInTheDocument()
-    fireEvent.click(within(screen.getByRole('tablist', { name: 'Compare with' })).getByRole('tab', { name: 'IPCA' }))
+    // With the CDI off, the table reads the IPCA.
+    fireEvent.click(within(screen.getByRole('group', { name: 'Compare with' })).getByRole('button', { name: 'CDI' }))
     expect(screen.getByText('Above inflation')).toBeInTheDocument()
     expect(screen.getByText('0 / 1')).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'IPCA' })).toBeInTheDocument()

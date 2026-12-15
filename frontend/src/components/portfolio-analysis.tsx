@@ -3,7 +3,7 @@
 // assets being paid off ask for against the liquid reserve (ADR 0134), and the
 // distance from the person's target allocation (ADR 0135), and what the holdings
 // paid out (ADR 0139), counted in the return.
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -15,13 +15,22 @@ import { axisMonthLabel } from '@/lib/date-utils'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Button } from '@/components/ui/button'
+import { Hint } from '@/components/ui/tooltip'
 import { Segmented } from '@/components/segmented'
+import { LoadInSequence } from '@/components/load-in-sequence'
 import { InvestmentCommitmentsCard } from '@/components/investment-commitments'
 import { AllocationTargetsCard } from '@/components/allocation-targets'
 import { AssetIncomesCard } from '@/components/asset-incomes'
 import { IlliquidReturnsCard } from '@/components/illiquid-returns'
+import { EvolutionCard } from '@/components/portfolio-evolution'
+import { BenchmarkPicker } from '@/components/benchmark-picker'
+import { SavedViews } from '@/components/portfolio-saved-views'
+import { useWorkspace } from '@/contexts/workspace-context'
+import { readBenchmarkSelections, writeBenchmarkSelections } from '@/lib/portfolio-performance-utils'
 import { ScrollableChart } from '@/components/scrollable-chart'
-import type { AllocationHolding, AllocationSlice, AllocationView, MonthlyReturn } from '@/types'
+import type { AllocationHolding, AllocationSlice, AllocationView, BenchmarkMatch, MonthlyReturn } from '@/types'
 
 // The performance screen's own colors: the portfolio green, the first index indigo.
 const PORTFOLIO_COLOR = '#10B981'
@@ -30,7 +39,43 @@ const IPCA_COLOR = '#F59E0B'
 const RETURNS_AXIS_WIDTH = 44
 const RETURNS_MARGIN = { top: 4, right: 0, bottom: 0, left: 0 }
 
+const PERIODS = [3, 6, 12, 24, 36, 60]
+type Method = 'twr' | 'mwr'
+
 type Scope = 'portfolio' | 'wealth' | 'exposure'
+
+type HoldingLine = { key: string; holding: AllocationHolding; total: string; paid?: string; owed?: string }
+
+// One line per asset: an asset being paid off comes as two rows (what was paid
+// and what its contract still owes, ADR 0141) that are shown as one, its total
+// with the two parts under it.
+function linesOf(items: AllocationHolding[]): HoldingLine[] {
+  const lines: HoldingLine[] = []
+  const owing = new Map<string, HoldingLine>()
+  for (const [i, h] of items.entries()) {
+    const key = `${h.asset_id ?? h.kind}-${i}`
+    const merged = h.asset_id ? owing.get(h.asset_id) : undefined
+    if (h.kind === 'contract') {
+      if (merged) {
+        merged.owed = h.value
+        merged.total = (Number(merged.total) + Number(h.value)).toFixed(2)
+      } else {
+        const line: HoldingLine = { key, holding: h, total: h.value, owed: h.value }
+        lines.push(line)
+        if (h.asset_id) owing.set(h.asset_id, line)
+      }
+    } else if (merged) {
+      merged.paid = h.value
+      merged.holding = h
+      merged.total = (Number(merged.total) + Number(h.value)).toFixed(2)
+    } else {
+      const line: HoldingLine = { key, holding: h, total: h.value }
+      lines.push(line)
+      if (h.asset_id) owing.set(h.asset_id, line)
+    }
+  }
+  return lines.sort((a, b) => Number(b.total) - Number(a.total) || a.holding.name.localeCompare(b.holding.name))
+}
 
 function SliceList({
   title,
@@ -47,14 +92,21 @@ function SliceList({
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState<string | null>(null)
-  const detailOf = (h: AllocationHolding) => {
-    const parts = [
-      t(`assets.classes.${h.asset_class}`),
-      t(`assets.analysis.liquidity.${h.liquidity}`),
-    ]
+  // The contracted rate, when there is one: the only part of a row that the
+  // group it sits in does not already say.
+  const rateOf = (h: AllocationHolding) => {
     if (h.indexer && h.indexer_pct != null)
-      parts.push(t('assets.analysis.rate', { pct: h.indexer_pct, indexer: h.indexer.toUpperCase() }))
-    else if (h.fixed_rate != null) parts.push(t('assets.analysis.fixedRate', { pct: h.fixed_rate }))
+      return t('assets.analysis.rate', { pct: h.indexer_pct, indexer: h.indexer.toUpperCase() })
+    if (h.fixed_rate != null) return t('assets.analysis.fixedRate', { pct: h.fixed_rate })
+    return null
+  }
+  // The full reading of a row (class, liquidity, rate and where it came from),
+  // kept in the hint so the list itself stays short.
+  const detailOf = (h: AllocationHolding) => {
+    if (h.kind === 'cash') return t('assets.analysis.cash')
+    const parts = [t(`assets.classes.${h.asset_class}`), t(`assets.analysis.liquidity.${h.liquidity}`)]
+    const rate = rateOf(h)
+    if (rate) parts.push(rate)
     if (h.source) parts.push(t(`assets.analysis.source.${h.source}`))
     return parts.join(' · ')
   }
@@ -89,21 +141,27 @@ function SliceList({
               </div>
               {isOpen && (
                 <ul className="space-y-1 pl-5 pt-1 text-xs">
-                  {items.map((h, i) => (
-                    <Fragment key={`${h.asset_id ?? h.kind}-${h.kind}-${i}`}>
-                      <li className="flex items-baseline justify-between gap-3">
-                        <span className="min-w-0 truncate text-foreground">
-                          {h.kind === 'cash' ? t('assets.analysis.cash') : h.name}
-                          {h.kind === 'contract' && (
-                            <span className="text-muted-foreground"> · {t('assets.analysis.contractOwed')}</span>
-                          )}
-                          {h.kind !== 'cash' && (
-                            <span className="text-muted-foreground"> · {detailOf(h)}</span>
-                          )}
-                        </span>
-                        <span className="shrink-0 tabular-nums text-foreground">{money(h.value)}</span>
-                      </li>
-                    </Fragment>
+                  {linesOf(items).map(line => (
+                    <li key={line.key} className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 flex-1">
+                        <Hint label={detailOf(line.holding)}>
+                          <span className="block truncate text-foreground">
+                            {line.holding.kind === 'cash' ? t('assets.analysis.cash') : line.holding.name}
+                            {rateOf(line.holding) && (
+                              <span className="text-muted-foreground"> · {rateOf(line.holding)}</span>
+                            )}
+                          </span>
+                        </Hint>
+                        {line.owed != null && (
+                          <span className="block truncate text-muted-foreground">
+                            {line.paid != null
+                              ? t('assets.analysis.paidAndOwed', { paid: money(line.paid), owed: money(line.owed) })
+                              : t('assets.analysis.owedOnly', { owed: money(line.owed) })}
+                          </span>
+                        )}
+                      </span>
+                      <span className="shrink-0 tabular-nums text-foreground">{money(line.total)}</span>
+                    </li>
                   ))}
                 </ul>
               )}
@@ -199,16 +257,144 @@ function dayLabel(iso: string, locale: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-function MonthlyReturnsCard() {
+function ReturnsControls({
+  months,
+  setMonths,
+  method,
+  setMethod,
+  picked,
+  setPicked,
+  showCdi,
+  setShowCdi,
+  showIpca,
+  setShowIpca,
+  extras,
+  setExtras,
+  workspaceId,
+}: {
+  extras: BenchmarkMatch[]
+  setExtras: (value: BenchmarkMatch[]) => void
+  workspaceId: string
+  months: number
+  setMonths: (value: number) => void
+  method: Method
+  setMethod: (value: Method) => void
+  picked: string[]
+  setPicked: (value: string[] | ((current: string[]) => string[])) => void
+  showCdi: boolean
+  setShowCdi: (value: boolean) => void
+  showIpca: boolean
+  setShowIpca: (value: boolean) => void
+}) {
+  const { t } = useTranslation()
+
+  // The holdings that can be picked: what the return reads (no property, vehicle,
+  // thing being paid off, nor a holding valued at what was paid into it).
+  const inventory = useQuery({ queryKey: ['assets', 'list'], queryFn: () => assets.list() })
+  const pickable = (inventory.data ?? []).filter(
+    asset =>
+      asset.valuation_method !== 'contributions' &&
+      !['real_estate', 'vehicle', 'in_payment', 'other'].includes(asset.classification?.asset_class ?? 'other'),
+  )
+  const chip = (on: boolean, toggle: () => void, label: string, color: string) => (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={toggle}
+      className={`inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors ${on ? 'border-primary/40 bg-accent text-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`}
+    >
+      <span className="size-2.5 rounded-full" style={{ backgroundColor: on ? color : 'var(--chart-muted)' }} />
+      {label}
+    </button>
+  )
+  return (
+    <section className="space-y-3 rounded-xl border border-border bg-card p-5">
+      <h2 className="text-base font-semibold text-foreground">{t('assets.analysis.controlsTitle')}</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented
+            label={t('assets.analysis.methodLabel')}
+            value={method}
+            onChange={setMethod}
+            options={[
+              { value: 'twr', label: t('assets.analysis.methodTwr') },
+              { value: 'mwr', label: t('assets.analysis.methodMwr') },
+            ]}
+          />
+          <Segmented
+            label={t('assets.analysis.periodLabel')}
+            value={months}
+            onChange={setMonths}
+            options={PERIODS.map(value => ({
+              value,
+              label: value % 12 === 0 && value >= 36
+                ? t('assets.analysis.periodYears', { count: value / 12 })
+                : t('assets.analysis.periodMonths', { count: value }),
+            }))}
+          />
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="h-8 text-xs">
+                {picked.length === 0
+                  ? t('assets.analysis.holdingsAll')
+                  : t('assets.analysis.holdingsSome', { count: picked.length, total: pickable.length })}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 space-y-2 p-3" aria-label={t('assets.analysis.holdingsLabel')}>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-foreground">{t('assets.analysis.holdingsLabel')}</p>
+                {picked.length > 0 && (
+                  <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => setPicked([])}>
+                    {t('assets.analysis.holdingsClear')}
+                  </Button>
+                )}
+              </div>
+              <SavedViews workspaceId={workspaceId} pickable={pickable} picked={picked} setPicked={setPicked} />
+              {pickable.length === 0 && (
+                <p className="text-xs text-muted-foreground">{t('assets.analysis.holdingsNone')}</p>
+              )}
+              <ul className="max-h-64 space-y-1 overflow-y-auto">
+                {pickable.map(asset => (
+                  <li key={asset.id}>
+                    <label className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-muted/60">
+                      <input
+                        type="checkbox"
+                        checked={picked.includes(asset.id)}
+                        onChange={event =>
+                          setPicked(current =>
+                            event.target.checked ? [...current, asset.id] : current.filter(id => id !== asset.id),
+                          )
+                        }
+                      />
+                      <span className="truncate">{asset.name}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        <div className="flex items-center gap-2" role="group" aria-label={t('assets.analysis.compareWith')}>
+          {chip(showCdi, () => setShowCdi(!showCdi), 'CDI', CDI_COLOR)}
+          {chip(showIpca, () => setShowIpca(!showIpca), 'IPCA', IPCA_COLOR)}
+        </div>
+        <BenchmarkPicker workspaceId={workspaceId} selected={extras} onChange={setExtras} />
+    </section>
+  )
+}
+
+function useMonthlyReturns(months: number, method: Method, picked: string[]) {
+  return useQuery({
+    queryKey: ['assets', 'analysis', 'monthly-returns', months, method, [...picked].sort()],
+    queryFn: () => assets.analysisMonthlyReturns(months, { assetIds: picked, method }),
+  })
+}
+
+function MonthlyReturnsCard({ months, method, picked, index }: { months: number; method: Method; picked: string[]; index: 'cdi' | 'ipca' }) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const { mask } = usePrivacyMode()
-  const [months, setMonths] = useState<12 | 24>(12)
-  const [index, setIndex] = useState<'cdi' | 'ipca'>('cdi')
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['assets', 'analysis', 'monthly-returns', months],
-    queryFn: () => assets.analysisMonthlyReturns(months),
-  })
+  const { data, isLoading, isError } = useMonthlyReturns(months, method, picked)
   const measured = (data?.items ?? []).filter(item => item.portfolio != null)
   const ipca = index === 'ipca'
   const indexName = ipca ? 'IPCA' : 'CDI'
@@ -239,26 +425,6 @@ function MonthlyReturnsCard() {
         <div>
           <h2 className="text-base font-semibold text-foreground">{t('assets.analysis.monthlyTitle')}</h2>
           <p className="text-sm text-muted-foreground">{t('assets.analysis.monthlyHint')}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Segmented
-            label={t('assets.analysis.compareWith')}
-            value={index}
-            onChange={setIndex}
-            options={[
-              { value: 'cdi', label: 'CDI' },
-              { value: 'ipca', label: 'IPCA' },
-            ]}
-          />
-          <Segmented
-            label={t('assets.analysis.monthlyTitle')}
-            value={months}
-            onChange={setMonths}
-            options={[
-              { value: 12, label: t('assets.analysis.months', { count: 12 }) },
-              { value: 24, label: t('assets.analysis.months', { count: 24 }) },
-            ]}
-          />
         </div>
       </div>
       {isLoading && <Skeleton className="h-56 w-full" />}
@@ -422,15 +588,59 @@ function MonthlyReturnsCard() {
   )
 }
 
+function ReturnsSection() {
+  const [months, setMonths] = useState<number>(12)
+  const [method, setMethod] = useState<Method>('twr')
+  const [picked, setPicked] = useState<string[]>([])
+  const [showCdi, setShowCdi] = useState(true)
+  const [showIpca, setShowIpca] = useState(true)
+  const workspaceId = useWorkspace().current?.id ?? ''
+  // The CDI has its own switch: it is not one of the extra indices.
+  const [extras, setExtrasState] = useState<BenchmarkMatch[]>(() =>
+    readBenchmarkSelections(workspaceId).filter(item => item.symbol !== 'B3:DI').slice(0, 4),
+  )
+  const setExtras = (next: BenchmarkMatch[]) => {
+    setExtrasState(next)
+    writeBenchmarkSelections(workspaceId, next)
+  }
+  // The monthly table reads one index at a time: the IPCA only when it is the only one on.
+  const index = showIpca && !showCdi ? 'ipca' : 'cdi'
+  return (
+    <>
+      <ReturnsControls
+        months={months}
+        setMonths={setMonths}
+        method={method}
+        setMethod={setMethod}
+        picked={picked}
+        setPicked={setPicked}
+        showCdi={showCdi}
+        setShowCdi={setShowCdi}
+        showIpca={showIpca}
+        setShowIpca={setShowIpca}
+        extras={extras}
+        setExtras={setExtras}
+        workspaceId={workspaceId}
+      />
+      <EvolutionCard months={months} method={method} picked={picked} showCdi={showCdi} showIpca={showIpca} extras={extras} />
+      <MonthlyReturnsCard months={months} method={method} picked={picked} index={index} />
+    </>
+  )
+}
+
 export function PortfolioAnalysis() {
   return (
     <div className="space-y-4">
       <AllocationCard />
-      <AllocationTargetsCard />
-      <MonthlyReturnsCard />
-      <IlliquidReturnsCard />
-      <AssetIncomesCard />
-      <InvestmentCommitmentsCard />
+      <LoadInSequence keys={[['assets', 'analysis'], ['assets', 'incomes']]}>
+        {[
+          <AllocationTargetsCard key="targets" />,
+          <ReturnsSection key="returns" />,
+          <IlliquidReturnsCard key="illiquid" />,
+          <AssetIncomesCard key="incomes" />,
+          <InvestmentCommitmentsCard key="commitments" />,
+        ]}
+      </LoadInSequence>
     </div>
   )
 }

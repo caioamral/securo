@@ -14,6 +14,7 @@ from app.core.app_clock import app_today
 from app.core.auth import current_active_user
 from app.core.config import get_settings
 from app.core.database import get_async_session
+from app.core.view_cache import cached_view
 from app.core.money import MoneyOutOfRange
 from app.core.workspace_context import (
     WorkspaceContext,
@@ -71,6 +72,7 @@ from app.schemas.asset import (
 from app.services import (
     asset_contribution_service,
     asset_import_service,
+    b3_statement,
     asset_income_service,
     asset_service,
     allocation_target_service,
@@ -317,10 +319,11 @@ async def enable_holding_trade_import(
 
 
 @router.get("/performance", response_model=PortfolioPerformanceRead)
+@cached_view
 async def portfolio_performance(
     provider: list[str] | None = Query(None),
     benchmark: list[str] | None = Query(None),
-    period: str = Query("1y", pattern="^(3m|6m|ytd|1y|3y|5y)$"),
+    period: str = Query("1y", pattern="^(3m|6m|ytd|1y|2y|3y|5y)$"),
     method: PerformanceMethod = Query("twr"),
     asset_group_ids: list[uuid.UUID] | None = Query(None),
     selected_asset_group_ids: list[uuid.UUID] | None = Query(None),
@@ -386,6 +389,7 @@ async def portfolio_performance(
 
 
 @router.get("/analysis/allocation", response_model=PortfolioAllocationRead)
+@cached_view
 async def portfolio_allocation(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
@@ -397,8 +401,11 @@ async def portfolio_allocation(
 
 
 @router.get("/analysis/monthly-returns", response_model=PortfolioMonthlyReturnsRead)
+@cached_view
 async def portfolio_monthly_returns(
     months: int = Query(12),
+    asset_ids: list[uuid.UUID] = Query(default=[]),
+    method: PerformanceMethod = Query("twr"),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ) -> PortfolioMonthlyReturnsRead:
@@ -406,14 +413,16 @@ async def portfolio_monthly_returns(
     if months not in portfolio_analysis_service.MONTH_RANGES:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="months must be 12 or 24",
+            detail="months must be one of 3, 6, 12, 24, 36 or 60",
         )
     return await portfolio_analysis_service.build_monthly_returns(
-        session, ctx.workspace.id, ctx.user_id, ctx.workspace.default_currency, months
+        session, ctx.workspace.id, ctx.user_id, ctx.workspace.default_currency, months,
+        asset_ids=asset_ids or None, method=method,
     )
 
 
 @router.get("/analysis/illiquid-returns", response_model=IlliquidReturnsRead)
+@cached_view
 async def illiquid_returns(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
@@ -426,6 +435,7 @@ async def illiquid_returns(
 
 
 @router.get("/analysis/commitments", response_model=InvestmentCommitmentsRead)
+@cached_view
 async def investment_commitments(
     months: int = Query(36),
     ctx: WorkspaceContext = Depends(current_workspace),
@@ -444,6 +454,7 @@ async def investment_commitments(
 
 
 @router.get("/analysis/targets", response_model=AllocationTargetsRead)
+@cached_view
 async def allocation_targets(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
@@ -456,6 +467,7 @@ async def allocation_targets(
 
 
 @router.get("/incomes", response_model=AssetIncomesRead)
+@cached_view
 async def asset_incomes(
     start_date: Optional[date] = Query(None),
     end_date: Optional[date] = Query(None),
@@ -632,6 +644,7 @@ async def archived_asset_counts(
 
 
 @router.get("/portfolio-trend")
+@cached_view
 async def portfolio_trend(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
@@ -644,6 +657,7 @@ async def portfolio_trend(
 
 
 @router.get("/portfolio-invested", response_model=list[PortfolioInvestedPoint])
+@cached_view
 async def portfolio_invested(
     asset_group_ids: list[uuid.UUID] | None = Query(None),
     ctx: WorkspaceContext = Depends(current_workspace),
@@ -695,6 +709,7 @@ async def preview_asset_import(
     column_mapping: str | None = Form(None),
     date_format: str | None = Form(None),
     group_id: uuid.UUID | None = Form(None),
+    only_held: bool = Form(False),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
@@ -712,9 +727,13 @@ async def preview_asset_import(
             raise HTTPException(status_code=400, detail="column_mapping must be valid JSON")
 
     try:
-        orders, errors, columns = asset_import_service.parse_orders_csv(
-            content, column_mapping=mapping, date_format=date_format
-        )
+        if b3_statement.is_xlsx(content):
+            # The B3 investor's statement (ADR 0167): read as it is, no mapping.
+            orders, errors, columns = b3_statement.parse_b3_movements(content, only_held=only_held)
+        else:
+            orders, errors, columns = asset_import_service.parse_orders_csv(
+                content, column_mapping=mapping, date_format=date_format
+            )
     except ValueError as exc:
         # Soft failure: hand back the headers so the UI can offer the mapping
         # dropdowns instead of a dead end.

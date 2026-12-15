@@ -56,7 +56,7 @@ Não precisa criar tabelas nem ligar extensões: o app faz isso sozinho no prime
 ### 1.3 Criar o lugar dos anexos (Storage)
 
 1. No menu da esquerda, abra **Storage** e clique em **New bucket**.
-2. **Name:** `securo` (exatamente assim, minúsculo). Deixe **Public bucket desligado** (privado).
+2. **Name:** `securo` (sugestão; se já existir um bucket com esse nome, use outro, em minúsculo, e anote: o Render vai pedir esse nome como `STORAGE_S3_BUCKET`). Deixe **Public bucket desligado** (privado).
 3. Clique em **Create bucket**.
 
 ### 1.4 Copiar as chaves dos anexos
@@ -69,11 +69,12 @@ Não precisa criar tabelas nem ligar extensões: o app faz isso sozinho no prime
    - **Access key ID**: é o **`STORAGE_S3_ACCESS_KEY`**;
    - **Secret access key**: é o **`STORAGE_S3_SECRET_KEY`**.
 
-Agora você tem os cinco valores que o Render vai pedir:
+Agora você tem os valores que o Render vai pedir (o nome do bucket do passo 1.3 é o `STORAGE_S3_BUCKET`):
 
 | Nome no Render | De onde veio |
 |---|---|
 | `DATABASE_URL` | passo 1.2 |
+| `STORAGE_S3_BUCKET` | passo 1.3, o nome do bucket (por exemplo `securo`) |
 | `STORAGE_S3_ENDPOINT_URL` | passo 1.4, Endpoint |
 | `STORAGE_S3_REGION` | passo 1.4, Region |
 | `STORAGE_S3_ACCESS_KEY` | passo 1.4, Access key ID |
@@ -83,7 +84,7 @@ Agora você tem os cinco valores que o Render vai pedir:
 
 ## Parte 2: Render (o app)
 
-O repositório já traz o arquivo `render.yaml`, que diz ao Render o que criar: o serviço do app e o Redis, os dois no plano grátis. Você só cola os cinco valores.
+O repositório já traz o arquivo `render.yaml`, que diz ao Render o que criar: o serviço do app e o Redis, os dois no plano grátis. Você só cola os valores da tabela do passo 1.4.
 
 ### 2.1 Criar a conta e ligar ao GitHub
 
@@ -97,11 +98,13 @@ O repositório já traz o arquivo `render.yaml`, que diz ao Render o que criar: 
 3. Dê um nome ao Blueprint (por exemplo `securo`). O Render mostra o que vai criar:
    - **securo** (web service, Free);
    - **securo-redis** (Key Value, Free).
-4. O Render pede os valores marcados como secretos. Cole os cinco da tabela acima, cada um no campo de mesmo nome.
+4. O Render pede os valores marcados como secretos. Cole os da tabela acima, cada um no campo de mesmo nome.
    `RESEND_API_KEY` e `EMAIL_FROM` também aparecem: são dos e-mails de aviso, opcionais. Pode deixar em branco (veja [E-mails de aviso](#e-mails-de-aviso-opcional)).
 5. Clique em **Deploy Blueprint** (ou **Apply**).
 
 ### 2.3 Esperar o primeiro deploy
+
+> **Região:** o Supabase e o Render devem estar na mesma região (East US / N. Virginia, `virginia`). Em outra região cada consulta ao banco leva dezenas de milissegundos e as telas ficam lentas. Com `REQUEST_TIMING_ENABLED` ligado (o `render.yaml` liga), o log mostra `timing database round trip: ... median=2ms`; acima de uns 10 ms, confira as regiões.
 
 - O Render monta a imagem (de 10 a 15 minutos) e depois liga o app. No primeiro start, o app cria as tabelas no Supabase, o que leva mais alguns minutos no plano grátis.
 - Acompanhe em **securo** > **Logs**. Está pronto quando aparecer `starting the API on port` e o status virar **Live**.

@@ -34,14 +34,17 @@ that after the data changes the API works them out again in the background
 from __future__ import annotations
 
 import asyncio
+import pickle
 import functools
 import hashlib
 import inspect
 import json
 import logging
+import os
 import time
 import uuid
 import zlib
+from collections import OrderedDict
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any, get_type_hints
@@ -66,7 +69,19 @@ RECENT_FOR_SECONDS = 7 * 24 * 3600
 # How often the background loop looks for a new data version, and how many
 # views it works out each time.
 WARM_EVERY_SECONDS = 60
-WARM_AT_MOST = 30
+WARM_AT_MOST = 8
+# The first pass after the process starts (a deploy changes ``code_version``, so
+# no answer kept before it is read) comes soon, so the first visit after a deploy
+# finds the screens ready, and goes through more views than later passes
+# (ADR 0171). Where the single container runs its worker in windows, the
+# worker's first window is the memory peak: the first pass then keeps to the
+# usual few views and a second one, of ``WARM_AFTER_START_AT_MOST``, waits for
+# the window to close.
+WARM_AFTER_START_AT_MOST = 24
+WARM_AFTER_START_DELAY_SECONDS = 20
+WORKER_WINDOW_MARGIN_SECONDS = 60
+# The background pass waits while requests are being answered (see ``busy``).
+WARM_BUSY_WAIT_SECONDS = 2
 
 # Tables whose rows no view reads: writing them does not change the data
 # version. Anything not listed counts, a new table included.
@@ -93,6 +108,8 @@ _inflight: dict[str, asyncio.Future] = {}
 _async_redis = None
 _sync_redis = None
 _SESSION_KEY = "view_cache_changed"
+# Views a person is waiting for right now; the background pass lets them finish.
+_waited_on = 0
 
 
 # The files whose change can change an answer: the code and the data it reads.
@@ -308,6 +325,9 @@ async def _answer(view: str, func: Callable, ctx, question: dict, kwargs: dict, 
         return await asyncio.shield(running)
     future = asyncio.get_running_loop().create_future()
     _inflight[key] = future
+    global _waited_on
+    if remember:
+        _waited_on += 1
     try:
         result = await func(**kwargs)
         future.set_result(result)
@@ -317,8 +337,79 @@ async def _answer(view: str, func: Callable, ctx, question: dict, kwargs: dict, 
         raise
     finally:
         _inflight.pop(key, None)
+        if remember:
+            _waited_on -= 1
     if _keepable(result):
         await _keep(key, result)
+    return result
+
+
+# ---------------------------------------------------------------- shared steps
+
+# A step many views repeat (every card's bills, the report of seven months) is
+# kept in this process under the same sort of key as a view's answer, so that
+# opening another card, bill or category finds it ready (ADR 0169).
+SHARED_TTL_SECONDS = 900
+SHARED_MAX_ENTRIES = 48
+_shared: OrderedDict[str, tuple[float, bytes]] = OrderedDict()
+_shared_inflight: dict[str, asyncio.Future] = {}
+
+
+def clear_shared() -> None:
+    _shared.clear()
+
+
+async def shared_result(
+    name: str,
+    workspace_id: uuid.UUID,
+    args: dict[str, Any],
+    producer: Callable[[], Awaitable[Any]],
+) -> Any:
+    """The result of ``producer``, kept until the data changes.
+
+    For a step that depends only on the workspace, the day and ``args`` (never
+    on who reads it): the key holds the code version, the data version, the
+    workspace, the shared-workspace binding, the day and the timezone, so it
+    follows the same invalidation rules as a view's answer. What it returns is
+    a copy, so a caller may change it. With the cache off, or Redis down, it
+    simply calls ``producer``."""
+    if not enabled():
+        return await producer()
+    from app.core.app_clock import app_timezone, app_today
+    from app.core.shared_scope import bound_workspace_id
+
+    try:
+        version = await data_version()
+        spec = json.dumps(
+            [name, str(workspace_id), str(bound_workspace_id()), jsonable_encoder(args), str(app_today()), str(app_timezone())],
+            sort_keys=True,
+            default=str,
+        )
+    except Exception:
+        return await producer()
+    key = f"{code_version()}:{version}:{hashlib.sha256(spec.encode()).hexdigest()}"
+    now = time.monotonic()
+    hit = _shared.get(key)
+    if hit is not None and now - hit[0] < SHARED_TTL_SECONDS:
+        _shared.move_to_end(key)
+        return pickle.loads(hit[1])
+    running = _shared_inflight.get(key)
+    if running is not None:
+        return pickle.loads(pickle.dumps(await asyncio.shield(running), pickle.HIGHEST_PROTOCOL))
+    future = asyncio.get_running_loop().create_future()
+    _shared_inflight[key] = future
+    try:
+        result = await producer()
+        future.set_result(result)
+    except BaseException as error:
+        future.set_exception(error)
+        future.exception()
+        raise
+    finally:
+        _shared_inflight.pop(key, None)
+    _shared[key] = (time.monotonic(), pickle.dumps(result, pickle.HIGHEST_PROTOCOL))
+    while len(_shared) > SHARED_MAX_ENTRIES:
+        _shared.popitem(last=False)
     return result
 
 
@@ -359,9 +450,10 @@ def _arguments(func: Callable, question: dict) -> dict[str, Any]:
     return arguments
 
 
-async def warm_once(session_maker=None) -> int:
+async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
     """Work out again the recent views that have no answer for the current
-    data version. Returns how many views it went through."""
+    data version, the ``at_most`` most recent ones. Returns how many views it
+    went through."""
     from app.core.app_clock import use_resolved_timezone, workspace_timezone
     from app.core.row_security import bind_workspace
     from app.core.workspace_context import resolve_workspace
@@ -382,7 +474,13 @@ async def warm_once(session_maker=None) -> int:
     entries.sort(reverse=True)
 
     worked = 0
-    for _seen, raw in entries[:WARM_AT_MOST]:
+    for _seen, raw in entries[:at_most]:
+        # A person waiting on a view comes first: work in the background
+        # only while nobody is.
+        for _ in range(15):
+            if not _waited_on:
+                break
+            await asyncio.sleep(WARM_BUSY_WAIT_SECONDS)
         try:
             entry = json.loads(raw)
             func = _views.get(entry["view"])
@@ -413,18 +511,56 @@ async def warm_once(session_maker=None) -> int:
     return worked
 
 
+def worker_window_closes_after() -> float | None:
+    """Seconds after the start at which the single container's first worker
+    window has closed, or None where the worker does not run in windows. Read
+    from the entrypoint's own settings (``deploy/single/entrypoint.sh``)."""
+    every = os.environ.get("SINGLE_WORKER_EVERY_HOURS", "")
+    if not every.isdigit() or int(every) <= 0:
+        return None
+
+    def number(name: str, default: int) -> int:
+        value = os.environ.get(name, "")
+        return int(value) if value.isdigit() else default
+
+    delay = number("SINGLE_WORKER_START_DELAY_SECONDS", 300)
+    window = number("SINGLE_WORKER_WINDOW_MINUTES", 15) * 60
+    return float(delay + window + WORKER_WINDOW_MARGIN_SECONDS)
+
+
 async def warm_loop() -> None:
-    """Every minute, if the data version changed, work out the recent views
-    again, one at a time."""
+    """If the data version changed, work out the recent views again, one at a
+    time. The first pass, a little after the process starts, goes through more
+    views than the later ones: a deploy changes the code version, so the first
+    visit would otherwise find nothing kept. Where the worker runs in windows, it
+    works out the usual few views at first and the rest once its window has
+    closed, so the two do not peak together."""
+    started = time.monotonic()
+    after_window = worker_window_closes_after()
+    first_limit = WARM_AT_MOST if after_window is not None else WARM_AFTER_START_AT_MOST
     last = None
+    first = True
+    second_pending = after_window is not None
     while True:
-        await asyncio.sleep(WARM_EVERY_SECONDS)
+        await asyncio.sleep(WARM_AFTER_START_DELAY_SECONDS if first else WARM_EVERY_SECONDS)
         try:
             version = await data_version()
-            if version == last:
+            if second_pending and not first and time.monotonic() - started >= (after_window or 0):
+                second_pending = False
+                limit, reason = WARM_AFTER_START_AT_MOST, "after the worker window"
+            elif first:
+                limit, reason = first_limit, "after start"
+            elif version == last:
                 continue
-            await warm_once()
+            else:
+                limit, reason = WARM_AT_MOST, "data changed"
+            began = time.monotonic()
+            worked = await warm_once(at_most=limit)
+            logging.getLogger("uvicorn.error").info(
+                "view cache: worked out %d recent views in %.1fs (%s)", worked, time.monotonic() - began, reason
+            )
             last = version
+            first = False
         except asyncio.CancelledError:
             raise
         except Exception:
