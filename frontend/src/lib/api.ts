@@ -1329,6 +1329,7 @@ export interface GroupMemberPayload {
   linked_user_id?: string | null
   email?: string | null
   is_self?: boolean
+  pays_on_day?: number | null
 }
 
 export interface GroupSettlementPayload {

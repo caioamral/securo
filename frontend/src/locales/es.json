@@ -3488,7 +3488,10 @@
     "amount": "Amount",
     "register": "Record",
     "settled": "Payment recorded",
-    "settleInvalid": "Enter an amount above zero"
+    "settleInvalid": "Enter an amount above zero",
+    "paysOnDay": "Paga el día",
+    "paysOnDayNone": "Sin día fijo",
+    "paysOnDayEvery": "Día {{day}} del mes"
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",
@@ -5824,7 +5827,8 @@
       "goals": "Reservado para metas",
       "footnote": "Una factura cuenta en el mes en que vence, no en el de la compra.",
       "incoming": "Sin contar {{amount}} que aún deben entrar hasta el {{date}} ({{items}}). Con eso: {{total}}",
-      "openCash": "Ver en Caja"
+      "openCash": "Ver en Caja",
+      "awaiting": "No contado, sin fecha: {{items}}"
     },
     "trend": {
       "title": "Trend and top spending",
@@ -6425,7 +6429,9 @@
     "past": "Pasado",
     "ahead": "Adelante",
     "none": "Ninguno",
-    "doneMonth": "Realizado"
+    "doneMonth": "Realizado",
+    "awaitingTitle": "Por cobrar, sin fecha",
+    "awaitingHint": "Personas que te deben y no tienen día de pago. Quedan fuera de la proyección: el plan no adivina cuándo llega."
   },
   "splits": {
     "tabPeople": "Con personas",

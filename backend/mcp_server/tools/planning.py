@@ -194,7 +194,9 @@ async def get_debt_overview(*, session: AsyncSession, ctx: CallContext) -> dict[
         "it), so a negative `free` can be read next to what is expected to arrive. `spent_so_far` is the "
         "month's spending up to today (card bills paid and spending categories); money moved to investments "
         "or between one's own accounts is not in it, and what was paid into an asset (a consortium, a "
-        "property's installments) is `committed_so_far`, apart."
+        "property's installments) is `committed_so_far`, apart. What people you split with owe you counts as "
+        "income to come only when the person has a day they pay (`incoming`); a person with no day is in "
+        "`awaiting`, outside every number."
     ),
     parameters={"type": "object", "properties": {}, "additionalProperties": False},
     tags=["read", "forecast", "reports"],
@@ -208,7 +210,9 @@ async def get_free_to_spend(*, session: AsyncSession, ctx: CallContext) -> dict[
     name="get_cash_plan",
     description=(
         "The money in the accounts day by day and month by month for the coming months, card bills on their "
-        "due dates, with what is expected in and out."
+        "due dates, with what is expected in and out. A person you split with who owes you and has a day they "
+        "pay (`pays_on_day` in list_groups) is an income on the next such day for all they owe; one with no "
+        "day is in `receivables_without_date`, outside the projection."
     ),
     parameters={
         "type": "object",

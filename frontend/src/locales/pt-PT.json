@@ -3487,7 +3487,10 @@
     "amount": "Valor",
     "register": "Registrar",
     "settled": "Pagamento registrado",
-    "settleInvalid": "Informe um valor maior que zero"
+    "settleInvalid": "Informe um valor maior que zero",
+    "paysOnDay": "Paga no dia",
+    "paysOnDayNone": "Sem dia fixo",
+    "paysOnDayEvery": "Dia {{day}} do mês"
   },
   "recurringOverview": {
     "unconverted": "Sem cotação para {{currencies}}: essas parcelas ficaram fora dos totais.",
@@ -5823,7 +5826,8 @@
       "goals": "Reserva para metas",
       "footnote": "A fatura conta no mês em que vence, não no da compra.",
       "incoming": "Não contado: {{amount}} que ainda devem entrar até {{date}} ({{items}}). Com isso: {{total}}",
-      "openCash": "Ver em Caixa"
+      "openCash": "Ver em Caixa",
+      "awaiting": "Não contado, sem data: {{items}}"
     },
     "trend": {
       "title": "Evolução e maiores gastos",
@@ -6424,7 +6428,9 @@
     "past": "Passado",
     "ahead": "Em frente",
     "none": "Nenhum",
-    "doneMonth": "Realizado"
+    "doneMonth": "Realizado",
+    "awaitingTitle": "A receber, sem data",
+    "awaitingHint": "Pessoas que lhe devem e não têm dia para pagar. Ficam fora da projeção: o plano não adivinha quando chega."
   },
   "splits": {
     "tabPeople": "Com pessoas",

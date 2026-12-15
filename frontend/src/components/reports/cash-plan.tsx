@@ -147,6 +147,21 @@ export function CashPlanView() {
         )}
       </div>
 
+      {(data.receivables_without_date ?? []).length > 0 && (
+        <div className="rounded-xl border border-dashed border-border p-4 text-sm" data-testid="cash-plan-awaiting">
+          <p className="font-medium">{t('cashPlan.awaitingTitle')}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{t('cashPlan.awaitingHint')}</p>
+          <ul className="mt-2 space-y-1">
+            {(data.receivables_without_date ?? []).map((r) => (
+              <li key={r.name} className="flex items-center justify-between gap-3">
+                <span>{r.name}</span>
+                <span className="font-semibold tabular-nums">{money(r.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {data.cards_without_cycle.length > 0 && (
         <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
           {t('cashPlan.cardsWithoutCycle', { cards: data.cards_without_cycle.join(', ') })}

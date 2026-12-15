@@ -387,6 +387,14 @@ class CashPlanMonth(BaseModel):
     sheet: list[CashPlanSheetLine] = []
 
 
+class CashPlanReceivable(BaseModel):
+    """What a person owes you and has no fixed day to pay (ADR 0175): listed,
+    never projected, never in the balance."""
+
+    name: str
+    amount: Decimal
+
+
 class CashPlanResponse(BaseModel):
     workspace_id: uuid.UUID
     currency: str
@@ -414,6 +422,8 @@ class CashPlanResponse(BaseModel):
     one_off_lines: list[CashPlanCategoryAmount] = Field(default_factory=list)
     cards_without_cycle: list[str] = Field(default_factory=list)
     unconverted_currencies: list[str] = Field(default_factory=list)
+    # People who owe you and have no day to pay: outside the projection.
+    receivables_without_date: list[CashPlanReceivable] = Field(default_factory=list)
 
 
 class CashPlanHistoryMonth(BaseModel):

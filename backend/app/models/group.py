@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Optional, cast
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, SmallInteger, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -91,6 +91,10 @@ class GroupMember(Base):
     # compute "you owe / owes you" balances without scanning user_id on
     # every read.
     is_self: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # The day of the month this person pays what they owe (1 to 31), for the
+    # cash plan (ADR 0175). Null: no fixed day, so what they owe is listed
+    # apart and never projected.
+    pays_on_day: Mapped[Optional[int]] = mapped_column(SmallInteger, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )

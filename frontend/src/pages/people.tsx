@@ -52,6 +52,19 @@ export default function PeoplePage() {
     },
   })
 
+  // The day of the month a person pays what they owe (ADR 0175): the cash plan
+  // counts it on that day; with none, it is listed apart and never projected.
+  const setPaysOnDay = useMutation({
+    mutationFn: ({ person, day }: { person: GroupMember; day: number | null }) =>
+      groupsApi.members.update(group!.id, person.id, { pays_on_day: day }),
+    onSuccess: () => {
+      for (const key of ['people-group', 'cash-plan', 'forecast', 'dashboard', 'reports']) {
+        queryClient.invalidateQueries({ queryKey: [key] })
+      }
+    },
+    onError: () => toast.error(t('common.error')),
+  })
+
   const { data: balances } = useQuery({
     queryKey: ['people-balances', group?.id],
     queryFn: () => groupsApi.balances(group!.id),
@@ -179,6 +192,24 @@ export default function PeoplePage() {
                         </button>
                       )}
                     </div>
+                    <label className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span>{t('people.paysOnDay')}</span>
+                      <select
+                        className="rounded-md border border-border bg-card px-2 py-1 text-sm text-foreground disabled:opacity-60"
+                        value={person.pays_on_day ?? ''}
+                        disabled={!canWrite || setPaysOnDay.isPending}
+                        onChange={(e) =>
+                          setPaysOnDay.mutate({ person, day: e.target.value === '' ? null : Number(e.target.value) })
+                        }
+                      >
+                        <option value="">{t('people.paysOnDayNone')}</option>
+                        {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                          <option key={d} value={d}>
+                            {t('people.paysOnDayEvery', { day: d })}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                     {lines.length === 0 ? (
                       <div className="mt-2 text-sm text-muted-foreground">{t('people.even', 'Quites')}</div>
                     ) : (

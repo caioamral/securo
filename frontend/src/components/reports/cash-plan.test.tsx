@@ -101,6 +101,21 @@ describe('CashPlanView', () => {
     expect(undated).toHaveTextContent('R$600.00')
   })
 
+  it('lists what people with no day to pay owe apart from the projection, and nothing when none does', async () => {
+    api.recurring.cashPlan.mockResolvedValue(plan({ receivables_without_date: [{ name: 'Avaaz', amount: '1240.00' }] }))
+    renderWithProviders(<CashPlanView />)
+    const block = await screen.findByTestId('cash-plan-awaiting')
+    expect(block).toHaveTextContent(t('cashPlan.awaitingTitle'))
+    expect(block).toHaveTextContent('Avaaz')
+    expect(block).toHaveTextContent('R$1,240.00')
+  })
+
+  it('shows no awaiting block when nobody owes without a day', async () => {
+    renderWithProviders(<CashPlanView />)
+    await screen.findByTestId('cash-plan-available')
+    expect(screen.queryByTestId('cash-plan-awaiting')).not.toBeInTheDocument()
+  })
+
   it('opens on the month under way: what is due in and out, its tightest day and what is left', async () => {
     renderWithProviders(<CashPlanView />)
 

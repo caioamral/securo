@@ -3480,7 +3480,10 @@
     "amount": "Amount",
     "register": "Record",
     "settled": "Payment recorded",
-    "settleInvalid": "Enter an amount above zero"
+    "settleInvalid": "Enter an amount above zero",
+    "paysOnDay": "Zahlt am",
+    "paysOnDayNone": "Kein fester Tag",
+    "paysOnDayEvery": "Tag {{day}} des Monats"
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",
@@ -5810,7 +5813,8 @@
       "goals": "Für Ziele zurückgelegt",
       "footnote": "Eine Kartenabrechnung zählt im Monat der Fälligkeit, nicht im Monat des Kaufs.",
       "incoming": "Nicht eingerechnet: {{amount}}, die bis {{date}} noch eingehen ({{items}}). Damit: {{total}}",
-      "openCash": "Kasse öffnen"
+      "openCash": "Kasse öffnen",
+      "awaiting": "Nicht gezählt, ohne Datum: {{items}}"
     },
     "trend": {
       "title": "Trend and top spending",
@@ -6400,7 +6404,9 @@
     "past": "Vergangenheit",
     "ahead": "Voraus",
     "none": "Keine",
-    "doneMonth": "Erledigt"
+    "doneMonth": "Erledigt",
+    "awaitingTitle": "Ausstehend, ohne Datum",
+    "awaitingHint": "Personen, die dir Geld schulden und keinen Zahltag haben. Außerhalb der Prognose: Der Plan rät nicht, wann es eintrifft."
   },
   "splits": {
     "tabPeople": "Mit Personen",

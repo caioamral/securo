@@ -38,6 +38,7 @@ class GroupMemberBase(BaseModel):
     linked_user_id: Optional[uuid.UUID] = None
     email: Optional[EmailStr] = None
     is_self: bool = False
+    pays_on_day: Optional[int] = Field(default=None, ge=1, le=31)
 
 
 class GroupMemberCreate(GroupMemberBase):
@@ -49,6 +50,7 @@ class GroupMemberUpdate(BaseModel):
     linked_user_id: Optional[uuid.UUID] = None
     email: Optional[EmailStr] = None
     is_self: Optional[bool] = None
+    pays_on_day: Optional[int] = Field(default=None, ge=1, le=31)
 
 
 class GroupMemberRead(GroupMemberBase):

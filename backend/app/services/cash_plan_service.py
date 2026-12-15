@@ -54,13 +54,14 @@ from app.schemas.forecast import (
     CashPlanEvent,
     CashPlanEventKind,
     CashPlanMonth,
+    CashPlanReceivable,
     CashPlanResponse,
     DetectedRecurringItem,
     FlowDirectionEnum,
     SubscriptionStatusEnum,
 )
 from app.services._query_filters import counts_as_done, without_payload
-from app.services import account_service, budget_service, recurring_detector_service
+from app.services import account_service, budget_service, person_receivable_service, recurring_detector_service
 from app.services.card_recurring_service import brand_key, detect_card_recurring
 from app.services.cashflow_forecast_service import (
     _FREQUENCY_TO_CADENCE,
@@ -1060,10 +1061,15 @@ async def _build_cash_plan(
     ).all()
     earned = ZERO
     earned_by_cat: dict[Optional[uuid.UUID], Decimal] = defaultdict(Decimal)
+    # Paid back by a person with a day: projected on its own below (ADR 0175).
+    paid_back = await person_receivable_service.paid_back_by_dated_people(session, workspace_id, window_start)
     for tx, amount in earned_rows:
         name = tx.payee or tx.description
         if tx.recurring_transaction_id in manual_ids:
             continue
+        settled = paid_back.get(tx.id)
+        if settled is not None and tx.amount:
+            amount = Decimal(str(amount)) * max(Decimal(str(tx.amount)) - settled, ZERO) / Decimal(str(tx.amount))
         if recurring_detector_service.merchant_key(name) in detected_inflow_keys:
             continue
         value = await recurring_detector_service.amount_in_currency(session, tx, currency, Decimal(str(amount)))
@@ -1432,6 +1438,28 @@ async def _build_cash_plan(
                 nxt = add_months(due, 1)
                 due = _clamp(nxt.year, nxt.month, card.due_day)
 
+    # 6b. What the people you split with owe you (ADR 0175): all of it on the
+    # next day they pay, income with a date; those with no day are listed
+    # apart and stay out of the projection.
+    owed_by_people, people_unconverted = await person_receivable_service.receivables(
+        session, workspace_id, currency, today
+    )
+    unconverted.update(people_unconverted)
+    receivables_without_date: list[CashPlanReceivable] = []
+    for owed in owed_by_people:
+        if owed.date is None:
+            receivables_without_date.append(CashPlanReceivable(name=owed.name, amount=owed.amount))
+        elif owed.date <= horizon_end:
+            events.append(
+                CashPlanEvent(
+                    date=owed.date,
+                    name=owed.name,
+                    kind=CashPlanEventKind.INCOME,
+                    direction=FlowDirectionEnum.INFLOW,
+                    amount=owed.amount,
+                )
+            )
+
     # 7. Day by day from tomorrow, from the money there today.
     future = [e for e in events if not e.done and today < e.date <= horizon_end]
     by_day: dict[date, list[CashPlanEvent]] = defaultdict(list)
@@ -1673,4 +1701,5 @@ async def _build_cash_plan(
         one_off_lines=_named(one_off_amounts),
         cards_without_cycle=sorted(c.name for c in cards.values() if c.assumed),
         unconverted_currencies=sorted(unconverted),
+        receivables_without_date=receivables_without_date,
     )
