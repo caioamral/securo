@@ -6,11 +6,12 @@ import { toast } from 'sonner'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePeople } from '@/hooks/use-people'
 import { formatCurrency } from '@/lib/format'
-import { buildQuickSplit, rowsFromSplit, shareOf, type QuickSplitRow } from '@/lib/quick-split'
+import { buildQuickSplit, remainingPercent, rowsFromSplit, shareOf, type QuickSplitRow } from '@/lib/quick-split'
 import { cn } from '@/lib/utils'
 import type { TransactionSplitsInput } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { TransactionReceivedFromPerson } from '@/components/transaction-received-from-person'
 import { TransactionSplitsSection, type TransactionSettleInput } from '@/components/transaction-splits-section'
 
 interface Props {
@@ -52,13 +53,52 @@ export function TransactionPeopleSplit(props: Props) {
     setMode(quick ? 'quick' : 'group')
   }
 
-  // An incoming transaction is recorded as a payback, which needs the group form.
+  // An incoming transaction is recorded as a payback: by default from one
+  // person of the list, or through the group form for anything else.
+  const [creditGroup, setCreditGroup] = useState<boolean | null>(null)
+  if (!isDebit && creditGroup === null && !isLoading) {
+    const people = group?.id
+    const others = (props.settledBy ?? []).some((s) => s.group_id !== people) ||
+      new Set((props.settledBy ?? []).map((s) => s.from_member_id)).size > 1
+    setCreditGroup(!props.onSettle || !!value || others)
+  }
+  if (!isDebit && creditGroup === null) return null
+  if (!isDebit && creditGroup === false && props.onSettle) {
+    return (
+      <TransactionReceivedFromPerson
+        amount={props.amount}
+        currency={props.currency}
+        onSettle={props.onSettle}
+        onValidityChange={props.onValidityChange}
+        settledBy={props.settledBy}
+        onUseGroup={() => {
+          props.onSettle?.(null)
+          props.onValidityChange?.(true)
+          setCreditGroup(true)
+        }}
+      />
+    )
+  }
+
   if (isDebit && mode === null) return null
 
   if (!isDebit || mode === 'group') {
     return (
       <div className="space-y-2">
         <TransactionSplitsSection {...props} />
+        {!isDebit && props.onSettle && (
+          <button
+            type="button"
+            className="text-xs text-primary hover:underline"
+            onClick={() => {
+              props.onChange(null)
+              props.onSettle?.(null)
+              setCreditGroup(false)
+            }}
+          >
+            {t('people.backToReceived', 'Voltar para recebido de pessoa')}
+          </button>
+        )}
         {isDebit && (
           <button
             type="button"
@@ -117,13 +157,15 @@ function QuickSplit({
   }, [rows, selfMember?.id])
 
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? ''
+  const free = remainingPercent(rows)
   const available = people.filter((p) => !rows.some((r) => r.memberId === p.id))
 
   const setPercent = (memberId: string, percent: string) =>
     setRows((prev) => prev.map((r) => (r.memberId === memberId ? { ...r, percent } : r)))
 
   const addRow = (memberId: string) => {
-    setRows((prev) => [...prev, { memberId, percent: '50' }])
+    // Half by default, or whatever is left when less than half is free.
+    setRows((prev) => [...prev, { memberId, percent: String(Math.min(50, remainingPercent(prev))) }])
     setPicking(false)
     setNewName('')
   }
@@ -170,6 +212,8 @@ function QuickSplit({
       {rows.map((row) => {
         const isCustom = custom.has(row.memberId) || !PRESETS.includes(row.percent)
         const name = nameOf(row.memberId)
+        // What this row can take: what nobody else holds.
+        const room = remainingPercent(rows, row.memberId)
         return (
           <div key={row.memberId} className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
@@ -193,6 +237,7 @@ function QuickSplit({
                 type="button"
                 size="sm"
                 variant={!isCustom && row.percent === '50' ? 'default' : 'outline'}
+                disabled={room < 50}
                 onClick={() => {
                   setCustom((s) => new Set([...s].filter((id) => id !== row.memberId)))
                   setPercent(row.memberId, '50')
@@ -204,6 +249,7 @@ function QuickSplit({
                 type="button"
                 size="sm"
                 variant={!isCustom && row.percent === '100' ? 'default' : 'outline'}
+                disabled={room < 100}
                 onClick={() => {
                   setCustom((s) => new Set([...s].filter((id) => id !== row.memberId)))
                   setPercent(row.memberId, '100')
@@ -230,11 +276,15 @@ function QuickSplit({
                   inputMode="decimal"
                   step="0.01"
                   min="0"
-                  max="100"
+                  max={room}
                   className="w-24 h-8 text-sm"
                   aria-label={t('people.percentOf', 'Porcentagem de {{name}}', { name })}
                   value={row.percent}
-                  onChange={(e) => setPercent(row.memberId, e.target.value)}
+                  onChange={(e) => {
+                    // Typing past what is free stops at what is free.
+                    const typed = Number(e.target.value.replace(',', '.'))
+                    setPercent(row.memberId, Number.isFinite(typed) && typed > room ? String(room) : e.target.value)
+                  }}
                   autoFocus
                 />
                 <span className="text-xs text-muted-foreground">%</span>
@@ -283,7 +333,7 @@ function QuickSplit({
           </div>
         </div>
       ) : (
-        <Button type="button" size="sm" variant="outline" onClick={() => setPicking(true)}>
+        <Button type="button" size="sm" variant="outline" disabled={free <= 0} onClick={() => setPicking(true)}>
           <Plus className="h-4 w-4 me-1" />
           {rows.length === 0
             ? t('people.pick', 'Escolher ou adicionar pessoa')
