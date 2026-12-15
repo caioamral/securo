@@ -189,3 +189,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0172](0172-windowed-worker-state-in-redis.md) | The windowed worker keeps its state in Redis |
 | [0173](0173-planning-screens-read-the-persons-own-part.md) | The planning screens read the person's own part |
 | [0174](0174-rule-actions-put-a-row-with-a-person.md) | Rule actions put a row's money with a person |
+| [0175](0175-what-people-owe-you-in-the-cash-plan.md) | What people owe you, in the cash plan |

@@ -3488,7 +3488,13 @@
     "amount": "Amount",
     "register": "Record",
     "settled": "Payment recorded",
-    "settleInvalid": "Enter an amount above zero"
+    "settleInvalid": "Enter an amount above zero",
+    "paysOnDay": "Paga il giorno",
+    "paysOnDayNone": "Nessun giorno fisso",
+    "paysOnDayEvery": "Giorno {{day}} del mese",
+    "chargesUntil": "Conta quanto datato fino al",
+    "chargesUntilNone": "Il giorno del pagamento",
+    "chargesUntilHint": "Il piano di cassa conta quanto è datato fino a questo giorno (ad esempio la chiusura del suo estratto); le rate dei mesi successivi non sono ancora dovute."
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",
@@ -5824,7 +5830,8 @@
       "goals": "Messo da parte per gli obiettivi",
       "footnote": "Un estratto conto conta nel mese della scadenza, non in quello dell'acquisto.",
       "incoming": "Non conteggiato: {{amount}} ancora in arrivo entro il {{date}} ({{items}}). Con questi: {{total}}",
-      "openCash": "Apri Cassa"
+      "openCash": "Apri Cassa",
+      "awaiting": "Non conteggiato, senza data: {{items}}"
     },
     "trend": {
       "title": "Trend and top spending",
@@ -6425,7 +6432,9 @@
     "past": "Passato",
     "ahead": "Avanti",
     "none": "Nessuno",
-    "doneMonth": "Realizzato"
+    "doneMonth": "Realizzato",
+    "awaitingTitle": "Da ricevere, senza data",
+    "awaitingHint": "Persone che ti devono denaro e non hanno un giorno di pagamento. Fuori dalla proiezione: il piano non indovina quando arriva."
   },
   "splits": {
     "tabPeople": "Con persone",

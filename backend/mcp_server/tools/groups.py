@@ -23,7 +23,7 @@ from mcp_server.tools._helpers import num, parse_uuid, resolve_workspace_id
     description=(
         "List the user's expense-sharing groups (Splitwise-style: 'Amigos', "
         "'Roommates', etc.) along with their members. Returns each group "
-        "with `members: [{id, name, is_self}]` so a single call gives the "
+        "with `members: [{id, name, is_self, pays_on_day, charges_until_day}]` so a single call gives the "
         "model everything it needs to propose a transaction with equal/"
         "exact/percent splits. The `is_self` flag marks the member that "
         "represents the user (used to compute who-owes-who balances)."
@@ -61,6 +61,9 @@ async def list_groups(
                         "id": str(m.id),
                         "name": m.name,
                         "is_self": bool(m.is_self),
+                        # The day of the month they pay what they owe, if any (ADR 0175).
+                        "pays_on_day": m.pays_on_day,
+                        "charges_until_day": m.charges_until_day,
                     }
                     for m in (g.members or [])
                 ],

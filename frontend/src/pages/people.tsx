@@ -52,6 +52,22 @@ export default function PeoplePage() {
     },
   })
 
+  // The day of the month a person pays what they owe (ADR 0175): the cash plan
+  // counts it on that day; with none, it is listed apart and never projected.
+  const setPaysOnDay = useMutation({
+    mutationFn: ({ person, ...fields }: { person: GroupMember; day?: number | null; until?: number | null }) =>
+      groupsApi.members.update(group!.id, person.id, {
+        ...('day' in fields ? { pays_on_day: fields.day } : {}),
+        ...('until' in fields ? { charges_until_day: fields.until } : {}),
+      }),
+    onSuccess: () => {
+      for (const key of ['people-group', 'cash-plan', 'forecast', 'dashboard', 'reports']) {
+        queryClient.invalidateQueries({ queryKey: [key] })
+      }
+    },
+    onError: () => toast.error(t('common.error')),
+  })
+
   const { data: balances } = useQuery({
     queryKey: ['people-balances', group?.id],
     queryFn: () => groupsApi.balances(group!.id),
@@ -179,6 +195,47 @@ export default function PeoplePage() {
                         </button>
                       )}
                     </div>
+                    <label className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span>{t('people.paysOnDay')}</span>
+                      <select
+                        className="rounded-md border border-border bg-card px-2 py-1 text-sm text-foreground disabled:opacity-60"
+                        value={person.pays_on_day ?? ''}
+                        disabled={!canWrite || setPaysOnDay.isPending}
+                        onChange={(e) =>
+                          setPaysOnDay.mutate({ person, day: e.target.value === '' ? null : Number(e.target.value) })
+                        }
+                      >
+                        <option value="">{t('people.paysOnDayNone')}</option>
+                        {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                          <option key={d} value={d}>
+                            {t('people.paysOnDayEvery', { day: d })}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {person.pays_on_day != null && (
+                      <label className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                        <span>{t('people.chargesUntil')}</span>
+                        <select
+                          className="rounded-md border border-border bg-card px-2 py-1 text-sm text-foreground disabled:opacity-60"
+                          value={person.charges_until_day ?? ''}
+                          disabled={!canWrite || setPaysOnDay.isPending}
+                          onChange={(e) =>
+                            setPaysOnDay.mutate({ person, until: e.target.value === '' ? null : Number(e.target.value) })
+                          }
+                        >
+                          <option value="">{t('people.chargesUntilNone')}</option>
+                          {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                            <option key={d} value={d}>
+                              {t('people.paysOnDayEvery', { day: d })}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    {person.pays_on_day != null && (
+                      <p className="mt-1 text-[11px] text-muted-foreground">{t('people.chargesUntilHint')}</p>
+                    )}
                     {lines.length === 0 ? (
                       <div className="mt-2 text-sm text-muted-foreground">{t('people.even', 'Quites')}</div>
                     ) : (

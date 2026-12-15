@@ -873,6 +873,10 @@ export interface GroupMember {
   linked_user_id: string | null
   email: string | null
   is_self: boolean
+  /** The day of the month the person pays what they owe, if any (ADR 0175). */
+  pays_on_day?: number | null
+  /** The day their bill closes: they pay what was dated up to it (ADR 0175). */
+  charges_until_day?: number | null
   created_at: string
 }
 
@@ -3811,6 +3815,8 @@ export interface FreeToSpend {
   incoming: { name: string; date: string; amount: string }[]
   incoming_total: string
   free_with_incoming: string | null
+  /** People who owe you and have no day to pay: listed, never counted (ADR 0175). */
+  awaiting?: { name: string; amount: string }[]
   per_day: string | null
   spent_so_far: string
   committed_so_far?: string
@@ -3839,6 +3845,8 @@ export interface CashPlan {
   one_off_lines?: CashPlanCategoryAmount[]
   cards_without_cycle: string[]
   unconverted_currencies: string[]
+  /** People who owe you and have no day to pay: outside the projection (ADR 0175). */
+  receivables_without_date?: { name: string; amount: string }[]
 }
 
 /** Budgeted against actual, split between the accounts and the cards (ADR 0081). */

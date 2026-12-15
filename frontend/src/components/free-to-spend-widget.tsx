@@ -150,6 +150,14 @@ export function FreeToSpendWidget() {
             </p>
           )}
 
+          {(data.awaiting ?? []).length > 0 && (
+            <p className="rounded-lg border border-dashed border-border px-3 py-2 text-sm text-muted-foreground" data-testid="free-to-spend-awaiting">
+              {t('widgets.freeToSpend.awaiting', {
+                items: (data.awaiting ?? []).map((a) => `${a.name} ${m(Number(a.amount))}`).join(' · '),
+              })}
+            </p>
+          )}
+
           {nextCycle > 0 && (
             <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
               <span className="font-semibold">{t('widgets.freeToSpend.nextCycle', { amount: m(nextCycle), month: nextMonthName })}</span>

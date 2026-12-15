@@ -3488,7 +3488,13 @@
     "amount": "Amount",
     "register": "Record",
     "settled": "Payment recorded",
-    "settleInvalid": "Enter an amount above zero"
+    "settleInvalid": "Enter an amount above zero",
+    "paysOnDay": "Paie le",
+    "paysOnDayNone": "Pas de jour fixe",
+    "paysOnDayEvery": "Le {{day}} du mois",
+    "chargesUntil": "Compte ce qui est daté jusqu'au",
+    "chargesUntilNone": "Le jour du paiement",
+    "chargesUntilHint": "Le plan de trésorerie compte ce qui est daté jusqu'à ce jour (par exemple la clôture de sa facture) ; les échéances des mois suivants ne sont pas encore dues."
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",
@@ -5824,7 +5830,8 @@
       "goals": "Mis de côté pour les objectifs",
       "footnote": "Un relevé de carte compte le mois de son échéance, pas celui de l'achat.",
       "incoming": "Non compté : {{amount}} encore attendus d'ici le {{date}} ({{items}}). Avec : {{total}}",
-      "openCash": "Ouvrir Trésorerie"
+      "openCash": "Ouvrir Trésorerie",
+      "awaiting": "Non compté, sans date : {{items}}"
     },
     "trend": {
       "title": "Trend and top spending",
@@ -6425,7 +6432,9 @@
     "past": "Passé",
     "ahead": "À venir",
     "none": "Aucun",
-    "doneMonth": "Réalisé"
+    "doneMonth": "Réalisé",
+    "awaitingTitle": "À recevoir, sans date",
+    "awaitingHint": "Personnes qui vous doivent de l'argent sans jour de paiement. Hors projection : le plan ne devine pas quand cela arrive."
   },
   "splits": {
     "tabPeople": "Avec des personnes",

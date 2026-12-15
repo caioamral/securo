@@ -53,6 +53,13 @@ describe('FreeToSpendWidget', () => {
     expect(screen.queryByText('Set aside for goals')).not.toBeInTheDocument()
   })
 
+  it('lists, apart and uncounted, what people with no day to pay owe', async () => {
+    api.recurring.freeToSpend.mockResolvedValue({ ...base, awaiting: [{ name: 'Avaaz', amount: '1240.00' }] })
+    renderWithProviders(<FreeToSpendWidget />)
+    expect(await screen.findByTestId('free-to-spend-awaiting')).toHaveTextContent(/Avaaz \$1,240\.00/)
+    expect(screen.getByText('$4,800.00', { selector: 'p.text-4xl' })).toBeInTheDocument()
+  })
+
   it('says how much is short, with no daily figure, when the month owes more than the accounts hold', async () => {
     api.recurring.freeToSpend.mockResolvedValue({ ...base, free: '-1500.00', per_day: null, next_cycle_card: '0.00' })
     renderWithProviders(<FreeToSpendWidget />)
