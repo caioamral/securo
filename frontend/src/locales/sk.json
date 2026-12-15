@@ -3414,7 +3414,9 @@
       "mine": "Only mine",
       "all": "Everything",
       "others": "Only others'"
-    }
+    },
+    "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
   },
   "payees": {
     "noPayeeFound": "Príjemca sa nenašiel.",

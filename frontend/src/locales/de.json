@@ -3277,7 +3277,9 @@
       "mine": "Nur meiner",
       "all": "Alles",
       "others": "Nur der anderen"
-    }
+    },
+    "statementScopeAllNote": "Alles zählt die ganze Zeile, daher vermischt sich, was andere zurückgezahlt haben oder Ihnen schulden, und Zeilen werden nach dem Gesamtwert eingeordnet.",
+    "statementScopeOthersNote": "Nur der Anteil anderer Personen, als Ausgaben: keine Einnahmen. Es ist, was Sie für andere vorgestreckt haben."
   },
   "payees": {
     "noPayeeFound": "Kein Zahlungsempfänger gefunden.",

@@ -22,6 +22,7 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useAuth } from '@/contexts/auth-context'
 import { CategoryIcon } from '@/components/category-icon'
 import { MonthStepper } from '@/components/month-stepper'
+import { ScopeSelect, type Scope } from '@/components/reports/scope-select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
@@ -170,12 +171,13 @@ export function IncomeExpenseStatement({ accountIds, month, settings }: IncomeEx
   const { user } = useAuth()
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
   const [drillDown, setDrillDown] = useState<DrillDownFilter | null>(null)
+  const [scope, setScope] = useState<Scope>('mine')
 
   // One extra month so the oldest visible column still has a change to show.
   const fetchMonths = settings.columns + 1
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['reports', 'category_statement', month, fetchMonths, accountIds ?? null],
-    queryFn: () => reports.categoryStatement(month, fetchMonths, accountIds),
+    queryKey: ['reports', 'category_statement', month, fetchMonths, accountIds ?? null, scope],
+    queryFn: () => reports.categoryStatement(month, fetchMonths, accountIds, scope),
     placeholderData: keepPreviousData,
   })
 
@@ -345,6 +347,14 @@ export function IncomeExpenseStatement({ accountIds, month, settings }: IncomeEx
 
   return (
     <div>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <ScopeSelect value={scope} onChange={setScope} />
+        {scope !== 'mine' && (
+          <p className="rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200" data-testid="statement-scope-note">
+            {t(scope === 'all' ? 'reports.statementScopeAllNote' : 'reports.statementScopeOthersNote')}
+          </p>
+        )}
+      </div>
       {isError ? (
         <div className="flex items-center justify-between gap-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-lg px-4 py-2.5">
           <div className="flex items-center gap-2.5 min-w-0">

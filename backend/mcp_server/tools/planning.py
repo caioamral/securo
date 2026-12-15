@@ -462,21 +462,26 @@ async def get_month_close(*, session: AsyncSession, ctx: CallContext, month: str
     name="get_category_statement",
     description=(
         "Net income and expenses per category group for a month and the months before it, like an income "
-        "statement. `month` is YYYY-MM, default the current month."
+        "statement. `month` is YYYY-MM, default the current month. `scope` says whose part is read: `mine` "
+        "(default, the person's own part after splits with people and reimbursements), `all` (the whole rows) "
+        "or `others` (what is someone else's, as expenses only)."
     ),
     parameters={
         "type": "object",
         "properties": {
             "month": {"type": "string", "pattern": r"^\d{4}-(0[1-9]|1[0-2])$"},
             "months": {"type": "integer", "minimum": 1, "maximum": 12, "default": 3},
+            "scope": {"type": "string", "enum": ["mine", "all", "others"], "default": "mine"},
         },
         "additionalProperties": False,
     },
     tags=["read", "reports"],
 )
 async def get_category_statement(
-    *, session: AsyncSession, ctx: CallContext, month: str | None = None, months: int = 3
+    *, session: AsyncSession, ctx: CallContext, month: str | None = None, months: int = 3, scope: str = "mine"
 ) -> dict[str, Any]:
+    if scope not in ("mine", "all", "others"):
+        raise ToolInputError("scope must be mine, all or others")
     from datetime import date
 
     from app.core.app_clock import app_today
@@ -490,6 +495,7 @@ async def get_category_statement(
     rep = await category_statement_service.get_category_statement(
         session, ws_id, ctx.user_id, selected, int(months),
         primary_currency=user.primary_currency if user else "USD",
+        scope=scope,
     )
     return _out(rep)
 

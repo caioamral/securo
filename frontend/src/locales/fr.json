@@ -3285,7 +3285,9 @@
       "mine": "Seulement la mienne",
       "all": "Tout",
       "others": "Seulement celle des autres"
-    }
+    },
+    "statementScopeAllNote": "Tout compte la ligne entière : ce que les autres ont remboursé ou vous doivent se mêle, et les lignes sont placées selon le total.",
+    "statementScopeOthersNote": "Seulement la part qui revient à d'autres, en dépenses : pas de revenu. C'est ce que vous avez avancé pour les autres."
   },
   "payees": {
     "noPayeeFound": "Aucun bénéficiaire trouvé.",

@@ -1,6 +1,7 @@
 """Whose part Income × Consumption reads: mine, all or the others' (ADR 0178)."""
 from decimal import Decimal
 
+import uuid
 import pytest
 
 from app.services.income_consumption_service import build_income_consumption
@@ -72,5 +73,19 @@ async def test_the_assistant_reads_the_same_scopes(session, test_user, test_work
     assert result["scope"] == "others"
     from mcp_server.registry import ToolInputError
 
+    with pytest.raises(ToolInputError):
+        await tool.handler(session=session, ctx=ctx, scope="nobody")
+
+
+@pytest.mark.asyncio
+async def test_mcp_category_statement_takes_scope(session, test_user, test_workspace):
+    import mcp_server.tools  # noqa: F401
+    from mcp_server.auth import CallContext
+    from mcp_server.registry import REGISTRY, ToolInputError
+
+    ctx = CallContext(user_id=test_user.id, workspace_id=test_workspace.id, conversation_id=uuid.uuid4())
+    tool = REGISTRY["get_category_statement"]
+    assert tool.parameters["properties"]["scope"]["enum"] == ["mine", "all", "others"]
+    assert (await tool.handler(session=session, ctx=ctx, scope="all"))["scope"] == "all"
     with pytest.raises(ToolInputError):
         await tool.handler(session=session, ctx=ctx, scope="nobody")

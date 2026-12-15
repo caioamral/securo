@@ -3285,7 +3285,9 @@
       "mine": "Solo mia",
       "all": "Tutto",
       "others": "Solo degli altri"
-    }
+    },
+    "statementScopeAllNote": "Tutto conta la riga intera, quindi ciò che gli altri hanno restituito o ti devono si mescola e le righe sono collocate per il valore intero.",
+    "statementScopeOthersNote": "Solo la parte che è di altre persone, come spese: nessuna entrata. È ciò che hai anticipato per gli altri."
   },
   "payees": {
     "noPayeeFound": "Nessun beneficiario trovato.",

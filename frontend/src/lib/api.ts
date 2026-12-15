@@ -2438,9 +2438,9 @@ export const reports = {
     return data
   },
   // `month` is "YYYY-MM"; the response covers it and the `months - 1` before it.
-  categoryStatement: async (month: string, months: number, accountIds?: string[]): Promise<CategoryStatementResponse> => {
+  categoryStatement: async (month: string, months: number, accountIds?: string[], scope: 'mine' | 'all' | 'others' = 'mine'): Promise<CategoryStatementResponse> => {
     const extra = acctIdsParam(accountIds)
-    const { data } = await api.get('/reports/category-statement', { params: { month, months, ...(extra.params ?? {}) }, ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}) })
+    const { data } = await api.get('/reports/category-statement', { params: { month, months, scope, ...(extra.params ?? {}) }, ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}) })
     return data
   },
   // Oldest and newest transaction dates in the workspace (opening

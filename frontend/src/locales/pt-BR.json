@@ -3285,7 +3285,9 @@
       "mine": "Só meu",
       "all": "Tudo",
       "others": "Só dos outros"
-    }
+    },
+    "statementScopeAllNote": "Tudo conta a linha inteira, então o que os outros devolveram ou te devem entra misturado e as linhas são colocadas pelo valor inteiro.",
+    "statementScopeOthersNote": "Só a parte que é de outras pessoas, como despesa: não há renda. É o que você adiantou para os outros."
   },
   "payees": {
     "noPayeeFound": "Nenhuma pessoa encontrada.",

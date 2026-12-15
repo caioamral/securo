@@ -3285,7 +3285,9 @@
       "mine": "Solo mío",
       "all": "Todo",
       "others": "Solo de otros"
-    }
+    },
+    "statementScopeAllNote": "Todo cuenta la fila entera, así que lo que otros devolvieron o te deben se mezcla y las filas se colocan por el valor entero.",
+    "statementScopeOthersNote": "Solo la parte que es de otras personas, como gasto: no hay ingresos. Es lo que adelantaste a otros."
   },
   "payees": {
     "noPayeeFound": "No se encontró ningún beneficiario.",
