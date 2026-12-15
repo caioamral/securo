@@ -504,8 +504,11 @@ async def get_accounts(session: AsyncSession, workspace_id: uuid.UUID, include_c
         workspace_id, account_ids, app_today()
     ).order_by(Account.name)
     rows = (await session.execute(query)).all()
-    links_by_account = await _load_active_connection_links(
-        session, workspace_id, [acc.id for acc, *_ in rows]
+    # The accounts come with their links loaded: with none, there is nothing
+    # to ask for (the query that adds the connection's name and status).
+    linked = [acc.id for acc, *_ in rows if acc.connection_links]
+    links_by_account = (
+        await _load_active_connection_links(session, workspace_id, linked) if linked else {}
     )
     current_bills = await get_current_settlements(session, [row[0] for row in rows])
     return [

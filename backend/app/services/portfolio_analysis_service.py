@@ -149,6 +149,27 @@ async def build_allocation(
 ) -> PortfolioAllocationRead:
     """What the holdings are made of today, in the primary currency.
 
+    The allocation screen and the targets screen both read it, so it is
+    worked out once per data version and shared (ADR 0169)."""
+    from app.core.view_cache import shared_result
+
+    today = today or app_today()
+    return await shared_result(
+        "portfolio-allocation",
+        workspace_id,
+        {"currency": primary_currency, "today": today},
+        lambda: _compute_allocation(session, workspace_id, primary_currency, today),
+    )
+
+
+async def _compute_allocation(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    primary_currency: str,
+    today: date,
+) -> PortfolioAllocationRead:
+    """The work behind `build_allocation`.
+
     Sold holdings are out (they are worth nothing now). A holding whose
     currency has no rate is listed apart instead of counted 1:1 (#574).
     """

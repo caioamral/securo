@@ -615,3 +615,25 @@ async def test_a_saved_budget_shows_at_once_though_the_list_is_kept(
     assert created.status_code == 201
     after = (await client.get("/api/budgets", headers=auth_headers, params={"month": month})).json()
     assert len(after) == len(empty) + 1
+
+
+@pytest.mark.asyncio
+async def test_the_allocation_and_the_targets_share_one_calculation(cache_on, session, test_workspace, monkeypatch):
+    from app.services import allocation_target_service, portfolio_analysis_service
+
+    view_cache.clear_shared()
+    runs = []
+    real = portfolio_analysis_service._compute_allocation
+
+    async def counting(*args, **kwargs):
+        runs.append(1)
+        return await real(*args, **kwargs)
+
+    monkeypatch.setattr(portfolio_analysis_service, "_compute_allocation", counting)
+    first = await portfolio_analysis_service.build_allocation(session, test_workspace.id, "USD")
+    await allocation_target_service.build_targets(session, test_workspace.id, "USD")
+    again = await portfolio_analysis_service.build_allocation(session, test_workspace.id, "USD")
+    assert len(runs) == 1
+    assert again == first
+    await portfolio_analysis_service.build_allocation(session, test_workspace.id, "BRL")
+    assert len(runs) == 2
