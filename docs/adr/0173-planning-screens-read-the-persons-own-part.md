@@ -12,6 +12,7 @@ Money passes through the person's accounts that is not theirs: a market run paid
 
 - One place says how much of a row is the person's own: `app/services/own_share_service.py` (`my_share_fractions`). It reads the fractions the forecasts already use (`forecast_owner_share_fractions`: splits with people and reimbursement allocations) and adds what a settlement takes off a credit: a Pix of 800 with 600 registered as a person paying back is 25% income.
 - The fraction is the row owner's, not the viewer's: these screens are kept per workspace (ADR 0169), so they cannot depend on who looks.
+- Only the rows that can have anything to take off are asked about: `rows_with_others_share` reads, in four small queries, the ids of the workspace's transactions that have a split, a settlement or a reimbursement allocation, kept until the data changes (ADR 0169), and `_done` crosses its rows with that set in memory. The queries that follow carry only those ids, not every row read.
 - `_done` applies it to every row it returns, so Income × Consumption, budget against actual, the opened category and the month's closing read the same own part. A row that is all someone else's is left out.
 - `scoped(value, fraction, scope)` is the same arithmetic for a scope of `all`, `mine` or `others`, ready for the reports' filter (not exposed yet).
 - The cash plan and Free to spend keep the whole amounts: the money that leaves the account is the total, not the person's part. That is a later step.

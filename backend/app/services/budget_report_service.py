@@ -188,7 +188,9 @@ async def _done(
     undone = await _refunded_on_cards(session, workspace_id, card_ids, start, end, as_of)
     found = (await session.execute(query)).all()
     # Only the person's own part is consumed or earned (ADR 0173).
-    mine = await own_share_service.my_share_fractions(session, {tx.id: tx for tx, _, _ in found}.values())
+    mine = await own_share_service.my_share_fractions(
+        session, {tx.id: tx for tx, _, _ in found}.values(), workspace_id
+    )
     for tx, amount, part_category in found:
         if tx.id in undone:
             continue

@@ -20,16 +20,45 @@ from typing import Iterable, Literal
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.view_cache import shared_result
 from app.models.group_settlement import GroupSettlement
+from app.models.reimbursement_allocation import ReimbursementAllocation
 from app.models.transaction import Transaction
+from app.models.transaction_split import TransactionSplit
 
 Scope = Literal["all", "mine", "others"]
 ONE = Decimal("1")
 ZERO = Decimal("0")
 
 
+async def rows_with_others_share(session: AsyncSession, workspace_id: uuid.UUID) -> frozenset[uuid.UUID]:
+    """The workspace's transactions that can have a part that is not the
+    person's: split with someone, a credit settled by a payback, or on either
+    side of a reimbursement. Few rows among many, kept until the data changes
+    (ADR 0169), so reading many rows asks about these only, not about every id."""
+
+    async def read() -> frozenset[uuid.UUID]:
+        split = select(TransactionSplit.transaction_id).where(TransactionSplit.workspace_id == workspace_id)
+        settled = select(GroupSettlement.receiver_transaction_id).where(
+            GroupSettlement.workspace_id == workspace_id,
+            GroupSettlement.receiver_transaction_id.is_not(None),
+        )
+        anchors = select(ReimbursementAllocation.anchor_id).where(ReimbursementAllocation.workspace_id == workspace_id)
+        counterparts = select(ReimbursementAllocation.counterpart_id).where(
+            ReimbursementAllocation.workspace_id == workspace_id
+        )
+        ids: set[uuid.UUID] = set()
+        for query in (split, settled, anchors, counterparts):
+            ids.update((await session.execute(query)).scalars().all())
+        return frozenset(ids)
+
+    return await shared_result("rows_with_others_share", workspace_id, {}, read)
+
+
 async def my_share_fractions(
-    session: AsyncSession, transactions: Iterable[Transaction]
+    session: AsyncSession,
+    transactions: Iterable[Transaction],
+    workspace_id: uuid.UUID | None = None,
 ) -> dict[uuid.UUID, Decimal]:
     """The fraction of each row that is its owner's own, 0 to 1 (a missing id
     is 1: nothing to take off). Splits and reimbursement allocations come

@@ -103,3 +103,21 @@ def test_the_scope_picks_my_part_the_others_or_everything():
     assert scoped(Decimal("100"), half, "others") == Decimal("50.0")
     assert scoped(Decimal("100"), Decimal("0.3"), "others") == Decimal("70.0")
     assert scoped(Decimal("100"), half, "all") == Decimal("100")
+
+
+@pytest.mark.asyncio
+async def test_only_the_rows_with_something_to_take_off_are_asked_about(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    plain = _tx(user_id, ws, checking, "PLAIN", "10.00", MONTH)
+    shared = _tx(user_id, ws, checking, "SHARED", "100.00", MONTH)
+    session.add_all([plain, shared])
+    _, me, shay = await _people(session, user_id, ws)
+    await session.flush()
+    session.add_all([_split(shared, ws, me, "25.00"), _split(shared, ws, shay, "75.00")])
+    await session.commit()
+
+    from app.services.own_share_service import rows_with_others_share
+
+    assert await rows_with_others_share(session, ws.id) == frozenset({shared.id})
+    fractions = await my_share_fractions(session, [plain, shared], ws.id)
+    assert fractions == {shared.id: Decimal("0.25")}
