@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import date
 from decimal import Decimal
@@ -297,6 +298,47 @@ async def test_after_a_change_the_recent_views_are_worked_out_in_the_background(
 
     await client.get("/api/forecast/installments", headers=auth_headers)
     assert len(calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_the_pass_can_be_limited_to_the_most_recent_views(
+    cache_on, calls, client, auth_headers, session, test_user, test_account
+):
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await client.get("/api/forecast/card-bills", headers=auth_headers)
+    await _add_transaction(session, test_user, test_account)
+
+    assert await view_cache.warm_once(TestSessionLocal, at_most=1) == 1
+
+
+@pytest.mark.asyncio
+async def test_the_first_pass_after_the_start_goes_through_more_views_and_soon(cache_on, monkeypatch):
+    seen: list[tuple[float, int]] = []
+
+    async def sleep(seconds):
+        seen.append((seconds, 0))
+        if len(seen) >= 3:
+            raise asyncio.CancelledError
+
+    async def warm_once(session_maker=None, at_most=view_cache.WARM_AT_MOST):
+        seen.append((-1, at_most))
+        return 0
+
+    versions = iter(["a", "b", "c"])
+
+    async def data_version():
+        return next(versions)
+
+    monkeypatch.setattr(view_cache.asyncio, "sleep", sleep)
+    monkeypatch.setattr(view_cache, "warm_once", warm_once)
+    monkeypatch.setattr(view_cache, "data_version", data_version)
+
+    with pytest.raises(asyncio.CancelledError):
+        await view_cache.warm_loop()
+
+    assert seen[0] == (view_cache.WARM_AFTER_START_DELAY_SECONDS, 0)
+    assert seen[1] == (-1, view_cache.WARM_AFTER_START_AT_MOST)
+    assert seen[2] == (view_cache.WARM_EVERY_SECONDS, 0)
 
 
 @pytest.mark.asyncio

@@ -69,6 +69,12 @@ RECENT_FOR_SECONDS = 7 * 24 * 3600
 # views it works out each time.
 WARM_EVERY_SECONDS = 60
 WARM_AT_MOST = 8
+# The first pass after the process starts (a deploy changes ``code_version``, so
+# no answer kept before it is read): the screens of the last visit, not only the
+# eight most recent views, and soon, so the first visit after a deploy finds
+# them ready (ADR 0171).
+WARM_AFTER_START_AT_MOST = 24
+WARM_AFTER_START_DELAY_SECONDS = 20
 # The background pass waits while requests are being answered (see ``busy``).
 WARM_BUSY_WAIT_SECONDS = 2
 
@@ -439,9 +445,10 @@ def _arguments(func: Callable, question: dict) -> dict[str, Any]:
     return arguments
 
 
-async def warm_once(session_maker=None) -> int:
+async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
     """Work out again the recent views that have no answer for the current
-    data version. Returns how many views it went through."""
+    data version, the ``at_most`` most recent ones. Returns how many views it
+    went through."""
     from app.core.app_clock import use_resolved_timezone, workspace_timezone
     from app.core.row_security import bind_workspace
     from app.core.workspace_context import resolve_workspace
@@ -462,7 +469,7 @@ async def warm_once(session_maker=None) -> int:
     entries.sort(reverse=True)
 
     worked = 0
-    for _seen, raw in entries[:WARM_AT_MOST]:
+    for _seen, raw in entries[:at_most]:
         # A person waiting on a view comes first: work in the background
         # only while nobody is.
         for _ in range(15):
@@ -500,17 +507,26 @@ async def warm_once(session_maker=None) -> int:
 
 
 async def warm_loop() -> None:
-    """Every minute, if the data version changed, work out the recent views
-    again, one at a time."""
+    """If the data version changed, work out the recent views again, one at a
+    time. The first pass, a little after the process starts, goes through more
+    views than the later ones: a deploy changes the code version, so the first
+    visit would otherwise find nothing kept."""
     last = None
+    first = True
     while True:
-        await asyncio.sleep(WARM_EVERY_SECONDS)
+        await asyncio.sleep(WARM_AFTER_START_DELAY_SECONDS if first else WARM_EVERY_SECONDS)
         try:
             version = await data_version()
             if version == last:
                 continue
-            await warm_once()
+            started = time.monotonic()
+            worked = await warm_once(at_most=WARM_AFTER_START_AT_MOST if first else WARM_AT_MOST)
+            logging.getLogger("uvicorn.error").info(
+                "view cache: worked out %d recent views in %.1fs (%s)",
+                worked, time.monotonic() - started, "after start" if first else "data changed",
+            )
             last = version
+            first = False
         except asyncio.CancelledError:
             raise
         except Exception:
