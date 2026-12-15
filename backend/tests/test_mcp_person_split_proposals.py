@@ -171,3 +171,40 @@ async def test_no_group_means_a_clear_message(session, test_user, test_workspace
     for name in ("propose_split_with_person", "propose_receive_from_person"):
         out = await REGISTRY[name].handler(session=session, ctx=ctx, person="Shay", items=[{"transaction_id": str(uuid.uuid4())}])
         assert "propose_add_person" in out["error"]
+
+
+async def test_replace_swaps_a_split_among_people_but_never_a_payback(session, test_user, test_workspace):
+    account, _, me, shay = await _world(session, test_user, test_workspace)
+    trip = _tx(test_user, test_workspace, account, "UBER", amount="100.00")
+    plain = _tx(test_user, test_workspace, account, "PLAIN", amount="40.00", day=11)
+    session.add_all([trip, plain])
+    await session.commit()
+    ctx = _ctx(test_user, test_workspace)
+    propose = REGISTRY["propose_split_with_person"].handler
+    await propose(
+        session=session, ctx=ctx, person="Shay", items=[{"transaction_id": str(trip.id), "percent": 79.46}], apply=True
+    )
+    assert await _splits(session, trip.id) == {shay.id: Decimal("79.46"), me.id: Decimal("20.54")}
+
+    without = await propose(session=session, ctx=ctx, person="Shay", items=[{"transaction_id": str(trip.id)}])
+    assert "clear that first" in without["problems"][0]["problem"]
+
+    items = [{"transaction_id": str(trip.id)}, {"transaction_id": str(plain.id), "percent": 50}]
+    preview = await propose(session=session, ctx=ctx, person="Shay", items=items, replace=True)
+    by_id = {line["transaction_id"]: line for line in preview["transactions"]}
+    assert by_id[str(trip.id)]["replaces_split"] is True and "replaces_split" not in by_id[str(plain.id)]
+    assert await _splits(session, trip.id) == {shay.id: Decimal("79.46"), me.id: Decimal("20.54")}
+
+    done = await propose(session=session, ctx=ctx, person="Shay", items=items, replace=True, apply=True)
+    assert done["applied"] is True
+    assert await _splits(session, trip.id) == {shay.id: Decimal("100.00")}
+    assert await _splits(session, plain.id) == {shay.id: Decimal("20.00"), me.id: Decimal("20.00")}
+
+    pix = _tx(test_user, test_workspace, account, "PIX", kind="credit", amount="100.00", day=12)
+    session.add(pix)
+    await session.commit()
+    await REGISTRY["propose_receive_from_person"].handler(
+        session=session, ctx=ctx, person="Shay", items=[{"transaction_id": str(pix.id)}], apply=True
+    )
+    again = await propose(session=session, ctx=ctx, person="Shay", items=[{"transaction_id": str(pix.id)}], replace=True)
+    assert "only an expense" in again["problems"][0]["problem"]

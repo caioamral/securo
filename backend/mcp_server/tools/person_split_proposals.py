@@ -22,11 +22,14 @@ import uuid
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.group import GroupMember
+from app.models.group_settlement import GroupSettlement
+from app.models.reimbursement_allocation import ReimbursementAllocation
 from app.models.transaction import Transaction
+from app.models.transaction_split import TransactionSplit
 from app.models.user import User
 from app.schemas.group import GroupCreate, GroupMemberCreate
 from app.schemas.transaction import TransactionPaybackInput, TransactionPaybackPayer
@@ -107,7 +110,29 @@ def _item_ids(items: Any) -> list[uuid.UUID]:
     return ids
 
 
-def _why_not(tx: Transaction | None, want: str, taken: frozenset[uuid.UUID]) -> str | None:
+async def _tied_up(session: AsyncSession, ws_id: uuid.UUID, ids: list[uuid.UUID]) -> frozenset[uuid.UUID]:
+    """Of these rows, the ones with a payback or a reimbursement: what `replace` never overwrites."""
+    settled = select(GroupSettlement.receiver_transaction_id).where(
+        GroupSettlement.workspace_id == ws_id, GroupSettlement.receiver_transaction_id.in_(ids)
+    )
+    anchors = select(ReimbursementAllocation.anchor_id).where(
+        ReimbursementAllocation.workspace_id == ws_id, ReimbursementAllocation.anchor_id.in_(ids)
+    )
+    counterparts = select(ReimbursementAllocation.counterpart_id).where(
+        ReimbursementAllocation.workspace_id == ws_id, ReimbursementAllocation.counterpart_id.in_(ids)
+    )
+    found = union_all(settled, anchors, counterparts).subquery()
+    return frozenset((await session.execute(select(found.c[0]).distinct())).scalars().all())
+
+
+async def _already_split(session: AsyncSession, ws_id: uuid.UUID, ids: list[uuid.UUID]) -> frozenset[uuid.UUID]:
+    rows = select(TransactionSplit.transaction_id).where(
+        TransactionSplit.workspace_id == ws_id, TransactionSplit.transaction_id.in_(ids)
+    )
+    return frozenset((await session.execute(rows.distinct())).scalars().all())
+
+
+def _why_not(tx: Transaction | None, want: str, taken: frozenset[uuid.UUID], replace: bool = False) -> str | None:
     if tx is None:
         return "transaction not found"
     if tx.transfer_pair_id is not None or tx.has_category_lines or tx.source == "settlement":
@@ -115,6 +140,8 @@ def _why_not(tx: Transaction | None, want: str, taken: frozenset[uuid.UUID]) -> 
     if tx.type != want:
         return "only an expense can be split with a person" if want == "debit" else "only a credit can be a payback"
     if tx.id in taken:
+        if replace:
+            return "it has a payback or a reimbursement, which `replace` never overwrites; clear that first"
         return "it already has a split, a payback or a reimbursement; clear that first"
     return None
 
@@ -211,8 +238,11 @@ async def propose_add_person(
         "(what is the person's, in the row's own currency), nothing meaning the whole row, as the rule action "
         "`split_with_person` does. `person` is a member id or name from list_groups (`is_people_group`). Only "
         "an expense with no split, payback or reimbursement yet; a transfer, a settlement or a row split across "
-        "categories is refused. All or nothing: if any item cannot be written, none is and each problem is "
-        "listed. Up to 100 items. The planning screens then count only your part (`scope` mine)."
+        "categories is refused. Send `replace: true` to change a split among people a row already has (say "
+        "79.46% to 100%): the old split is swapped for the new one, shown as `replaces_split` in the preview; a "
+        "row with a payback or a reimbursement is still refused. All or nothing: if any item cannot be written, "
+        "none is and each problem is listed. Up to 100 items. The planning screens then count only your part "
+        "(`scope` mine)."
     ),
     parameters={
         "type": "object",
@@ -233,6 +263,11 @@ async def propose_add_person(
                     "additionalProperties": False,
                 },
             },
+            "replace": {
+                "type": "boolean",
+                "default": False,
+                "description": "Swap a split among people the row already has for this one.",
+            },
             "apply": _APPLY_FIELD,
         },
         "required": ["person", "items"],
@@ -242,7 +277,13 @@ async def propose_add_person(
     tags=["propose", "groups"],
 )
 async def propose_split_with_person(
-    *, session: AsyncSession, ctx: CallContext, person: str, items: list[dict[str, Any]], apply: bool = False
+    *,
+    session: AsyncSession,
+    ctx: CallContext,
+    person: str,
+    items: list[dict[str, Any]],
+    replace: bool = False,
+    apply: bool = False,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
     group, members = await _people(session, ws_id)
@@ -257,13 +298,18 @@ async def propose_split_with_person(
     if me is None:
         return {"error": "the people group has no member for you"}
     rows = await _rows(session, ws_id, ids)
-    taken = await own_share_service.rows_with_others_share(session, ws_id)
+    if replace:
+        taken = await _tied_up(session, ws_id, ids)
+        had_split = await _already_split(session, ws_id, ids)
+    else:
+        taken = await own_share_service.rows_with_others_share(session, ws_id)
+        had_split = frozenset()
 
     plan: list[tuple[Transaction, TransactionSplitsInput, Decimal]] = []
     problems: list[dict[str, str]] = []
     for item, tx_id in zip(items, ids):
         tx = rows.get(tx_id)
-        reason = _why_not(tx, "debit", taken)
+        reason = _why_not(tx, "debit", taken, replace)
         if reason is None and tx is not None:
             total = Decimal(str(tx.amount)).copy_abs()
             try:
@@ -309,6 +355,7 @@ async def propose_split_with_person(
             "amount": str(Decimal(str(tx.amount)).copy_abs()),
             "person_part": str(theirs),
             "your_part": str(Decimal(str(tx.amount)).copy_abs() - theirs),
+            **({"replaces_split": True} if tx.id in had_split else {}),
         }
         for tx, _, theirs in plan
     ]
