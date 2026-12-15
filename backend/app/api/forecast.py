@@ -38,9 +38,11 @@ from app.services import (
     income_consumption_service,
     installment_overview_service,
     recurring_detector_service,
+    recurring_scope_service,
 )
 
 from app.core.view_cache import cached_view
+from app.services.own_share_service import Scope
 
 router = APIRouter(prefix="/api/forecast", tags=["forecast"])
 
@@ -65,17 +67,20 @@ async def get_detected_recurring_transactions(
 @router.get("/card-recurring", response_model=CardRecurringResponse)
 @cached_view
 async def get_card_recurring(
+    scope: Scope = Query("all", description="Whose part is read (ADR 0179): all, mine or others."),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
     """Subscriptions and habits on credit cards over the last 12 months."""
-    return await card_recurring_service.detect_card_recurring(session=session, workspace_id=ctx.workspace.id)
+    found = await card_recurring_service.detect_card_recurring(session=session, workspace_id=ctx.workspace.id)
+    return await recurring_scope_service.scope_card_recurring(session, ctx.workspace.id, found, scope)
 
 
 @router.get("/card-recurring/charges", response_model=CardRecurringChargesResponse)
 @cached_view
 async def get_card_recurring_charges(
     key: str = Query(..., min_length=1, max_length=255, description="The item's key, as card-recurring returns it"),
+    scope: Scope = Query("all", description="Whose part is read (ADR 0179): all, mine or others."),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
@@ -84,6 +89,7 @@ async def get_card_recurring_charges(
     if found is None:
         raise HTTPException(status_code=404, detail="Item not found")
     currency, charges = found
+    charges = await recurring_scope_service.scope_charges(session, ctx.workspace.id, charges, scope)
     return CardRecurringChargesResponse(
         key=key,
         currency=currency,
@@ -99,11 +105,13 @@ async def get_card_recurring_charges(
 @router.get("/installments", response_model=InstallmentOverviewResponse)
 @cached_view
 async def get_installments(
+    scope: Scope = Query("all", description="Whose part is read (ADR 0179): all, mine or others."),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
     """Purchases paid in installments, what they commit in the next months, and loans."""
-    return await installment_overview_service.installment_overview(session=session, workspace_id=ctx.workspace.id)
+    found = await installment_overview_service.installment_overview(session=session, workspace_id=ctx.workspace.id)
+    return await recurring_scope_service.scope_installments(session, ctx.workspace.id, found, scope)
 
 
 @router.get("/card-bills", response_model=CardBillsResponse)
@@ -111,6 +119,7 @@ async def get_installments(
 async def get_card_bills(
     account_id: Optional[uuid.UUID] = Query(None, description="The card opened; default: the first one"),
     due_date: Optional[date] = Query(None, description="The bill opened, by due date; default: the open one"),
+    scope: Scope = Query("all", description="Whose part is read (ADR 0179): all, mine or others."),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
@@ -118,7 +127,7 @@ async def get_card_bills(
     one-off purchases by category, charged and still expected."""
     try:
         return await card_bill_report_service.build_card_bills(
-            session=session, workspace_id=ctx.workspace.id, account_id=account_id, due_date=due_date
+            session=session, workspace_id=ctx.workspace.id, account_id=account_id, due_date=due_date, scope=scope
         )
     except card_bill_report_service.CardNotFound:
         raise HTTPException(status_code=404, detail="Card not found")

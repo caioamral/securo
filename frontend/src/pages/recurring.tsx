@@ -53,6 +53,7 @@ import { HabitsOverview } from '@/components/habits-overview'
 import { SubscriptionsOverview } from '@/components/subscriptions-overview'
 import { InstallmentsOverview } from '@/components/installments-overview'
 import { CardBillsOverview } from '@/components/card-bills-overview'
+import { ScopeSelect, type Scope } from '@/components/reports/scope-select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CategorySelect } from '@/components/category-select'
 import { DatePickerInput } from '@/components/ui/date-picker-input'
@@ -158,6 +159,8 @@ export default function RecurringPage() {
   // notification) opens that list's tab.
   const fallback = searchParams.has('source') ? 'scheduled' : 'subscriptions'
   const tab = RECURRING_TABS.includes(requested) ? requested : fallback
+  // Whose part the card tabs read (ADR 0179); everything by default.
+  const [scope, setScope] = useState<Scope>('all')
 
   return (
     <div>
@@ -174,23 +177,33 @@ export default function RecurringPage() {
           <TabsTrigger value="bills" className="sm:px-4">{t('recurringOverview.tabBills')}</TabsTrigger>
           <TabsTrigger value="scheduled" className="sm:px-4">{t('recurringOverview.tabScheduled')}</TabsTrigger>
         </TabsList>
+        {tab !== 'scheduled' && (
+          <div className="flex flex-wrap items-center gap-3">
+            <ScopeSelect value={scope} onChange={setScope} />
+            {scope !== 'all' && (
+              <p className="rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200" data-testid="recurring-scope-note">
+                {t(scope === 'mine' ? 'recurringOverview.scopeMineNote' : 'recurringOverview.scopeOthersNote')}
+              </p>
+            )}
+          </div>
+        )}
         <TabsContent value="subscriptions" className="space-y-4">
           <div className="max-w-2xl">
-            <SubscriptionsOverview />
+            <SubscriptionsOverview scope={scope} />
           </div>
           <CardRecurringSection />
         </TabsContent>
         <TabsContent value="habits">
-          <HabitsOverview />
+          <HabitsOverview scope={scope} />
         </TabsContent>
         <TabsContent value="installments">
           <div className="max-w-2xl">
-            <InstallmentsOverview />
+            <InstallmentsOverview scope={scope} />
           </div>
         </TabsContent>
         <TabsContent value="bills">
           <div className="max-w-4xl">
-            <CardBillsOverview />
+            <CardBillsOverview scope={scope} />
           </div>
         </TabsContent>
         <TabsContent value="scheduled">

@@ -456,6 +456,7 @@ async def _installment_overview(
         uncharged = Decimal("0")
         uncharged_count = 0
         due_next = Decimal("0")
+        own_months: dict[date, Decimal] = {}
         converted_all = True
         ends_on = _due(latest)
         for number in range(paid + 1, total + 1):
@@ -473,6 +474,7 @@ async def _installment_overview(
                 uncharged_count += 1
             if _month(due) in window:
                 committed[_month(due)] += value
+                own_months[_month(due)] = own_months.get(_month(due), Decimal("0")) + value
             if _month(due) == first_month:
                 due_next += value
 
@@ -493,6 +495,8 @@ async def _installment_overview(
                 uncharged_count=uncharged_count,
                 due_next_month=due_next.quantize(Decimal("0.01")),
                 monthly_amount=monthly.quantize(Decimal("0.01")) if monthly is not None else None,
+                source_id=latest.id,
+                committed=own_months,
             )
         )
 

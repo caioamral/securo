@@ -135,7 +135,7 @@ describe('HabitsOverview', () => {
     const list = await screen.findByTestId('habit-purchases')
     expect(await within(list).findByText('UBER TRIP SAO PAULO')).toBeInTheDocument()
     expect(within(list).getByText('UBER EATS')).toBeInTheDocument()
-    expect(api.recurring.cardCharges).toHaveBeenCalledWith('uber:habit')
+    expect(api.recurring.cardCharges).toHaveBeenCalledWith('uber:habit', 'all')
 
     fireEvent.click(within(uber).getByRole('button', { name: t('habits.hidePurchases') }))
     expect(screen.queryByTestId('habit-purchases')).not.toBeInTheDocument()

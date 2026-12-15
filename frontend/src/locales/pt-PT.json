@@ -3545,7 +3545,9 @@
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
     "nameError": "Could not save the name.",
-    "tabHabits": "Hábitos"
+    "tabHabits": "Hábitos",
+    "scopeMineNote": "Só a sua parte do que foi dividido com pessoas. No separador de faturas o total do banco é a fatura inteira, por isso fica de fora.",
+    "scopeOthersNote": "Só a parte que é de outras pessoas, do que foi dividido ou adiantado para elas. No separador de faturas o total do banco fica de fora."
   },
   "splitGroups": {
     "searchPlaceholder": "Pesquisar grupos...",

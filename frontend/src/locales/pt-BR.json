@@ -3546,7 +3546,9 @@
     "leftToPay": "Falta pagar no total",
     "editName": "Renomear",
     "nameError": "Não foi possível salvar o nome.",
-    "tabHabits": "Hábitos"
+    "tabHabits": "Hábitos",
+    "scopeMineNote": "Só a sua parte do que foi dividido com pessoas. Na aba de faturas o total do banco é a fatura inteira, então fica de fora.",
+    "scopeOthersNote": "Só a parte que é de outras pessoas, do que foi dividido ou adiantado para elas. Na aba de faturas o total do banco fica de fora."
   },
   "splitGroups": {
     "searchPlaceholder": "Buscar grupos...",

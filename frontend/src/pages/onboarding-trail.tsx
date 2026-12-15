@@ -112,7 +112,7 @@ function usePrefetchNext(step: TrailStep | null, progress: GettingStartedProgres
     const next = stepAfter(step)
     if (next === 'rules') void queryClient.prefetchQuery({ queryKey: ['onboarding', 'trail', 'uncategorized'], queryFn: onboardingApi.trailUncategorized })
     if (next === 'budget') void queryClient.prefetchQuery({ queryKey: ['onboarding', 'trail', 'budget'], queryFn: onboardingApi.trailBudget })
-    if (next === 'insight') void queryClient.prefetchQuery({ queryKey: ['recurring', 'card-detected'], queryFn: recurringApi.cardDetected })
+    if (next === 'insight') void queryClient.prefetchQuery({ queryKey: ['recurring', 'card-detected'], queryFn: () => recurringApi.cardDetected() })
   }, [step, progress?.transactions, queryClient])
 }
 
@@ -662,7 +662,7 @@ function StepInsight() {
   const queryClient = useQueryClient()
   const locale = useDisplayLocale()
   const { money } = useMoney()
-  const { data: detected, isLoading } = useQuery({ queryKey: ['recurring', 'card-detected'], queryFn: recurringApi.cardDetected })
+  const { data: detected, isLoading } = useQuery({ queryKey: ['recurring', 'card-detected'], queryFn: () => recurringApi.cardDetected() })
   const { data: scheduled = [] } = useQuery({ queryKey: ['recurring'], queryFn: recurringApi.list })
   const { data: flow } = useQuery({ queryKey: ['forecast', 'income-consumption'], queryFn: () => recurringApi.incomeConsumption() })
 
