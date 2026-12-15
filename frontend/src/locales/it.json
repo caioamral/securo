@@ -6540,6 +6540,19 @@
       "title": "Per tipo di spesa",
       "group": "Raggruppa le spese per tipo",
       "ownNote": "Transazioni con un tipo proprio questo mese: {{count}}. Qui contano secondo il tipo della loro categoria, come il budget."
+    },
+    "settlements": {
+      "title": "Conti con le persone",
+      "hint": "Quanto le persone con cui dividi ti devono ancora. Previsto è la somma delle divisioni della loro finestra (la proiezione del piano di cassa quando il loro giorno di pagamento non è ancora arrivato); ricevuto è ciò che è stato registrato come restituito.",
+      "person": "Persona",
+      "expected": "Previsto",
+      "received": "Ricevuto",
+      "missing": "Manca ancora",
+      "paysOn": "paga il giorno {{day}}",
+      "noForecast": "da ricevere, senza previsione",
+      "ahead": "non ancora ricevuto",
+      "receivedOf": "ricevuto {{amount}}",
+      "upToDate": "In pari"
     }
   },
   "incomeConsumption": {

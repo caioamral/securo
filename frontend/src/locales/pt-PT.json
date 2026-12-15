@@ -6539,6 +6539,19 @@
       "title": "Por tipo de despesa",
       "group": "Agrupar despesas por tipo",
       "ownNote": "Transações com tipo próprio neste mês: {{count}}. Aqui contam pelo tipo da categoria, como o orçamento."
+    },
+    "settlements": {
+      "title": "Acertos com pessoas",
+      "hint": "O que as pessoas com quem divide ainda lhe devem. Previsto é a soma das divisões da janela delas (a projeção do plano de caixa quando o dia de pagar ainda não chegou); recebido é o que foi registado como pago de volta.",
+      "person": "Pessoa",
+      "expected": "Previsto",
+      "received": "Recebido",
+      "missing": "Ainda falta",
+      "paysOn": "paga no dia {{day}}",
+      "noForecast": "a receber, sem previsão",
+      "ahead": "ainda não recebido",
+      "receivedOf": "recebido {{amount}}",
+      "upToDate": "Em dia"
     }
   },
   "incomeConsumption": {

@@ -55,7 +55,11 @@ def _out(value: Any) -> dict[str, Any]:
         "`own_spending_types` counts the month's spending with a type of its own, which they do not read. "
         "Use `months` for a longer "
         "window ending in `month`. Only the person's own part counts: what was split with someone, or paid "
-        "back by them, is left out (ADR 0173). For one category's detail use get_budget_category_detail."
+        "back by them, is left out (ADR 0173). `settlements` is the block \"Settlements with people\" over the same "
+        "months (ADR 0177): per person `months` with `expected` (what the splits of their window add up to; the "
+        "cash plan's projection when the pay day is ahead; null for a person with no pay day), `received` (what "
+        "they paid back that month; null in a month ahead) and, at the period's end, `still_missing` (all they "
+        "owed through then less all they paid). For one category's detail use get_budget_category_detail."
     ),
     parameters={
         "type": "object",

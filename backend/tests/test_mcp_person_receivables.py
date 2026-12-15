@@ -98,3 +98,22 @@ async def test_a_person_s_days_refuse_what_makes_no_sense(session, test_user, te
     assert "applied" not in refused
     await session.refresh(shay)
     assert shay.pays_on_day is None
+
+
+async def test_the_budget_report_carries_the_settlements_with_people(session, test_user, test_workspace, monkeypatch):
+    from tests.test_budget_report_settlements import TODAY as REPORT_TODAY
+    from tests.test_budget_report_settlements import _shay
+
+    await _shay(session, test_user, test_workspace)
+    await session.commit()
+    ctx = CallContext(user_id=test_user.id, workspace_id=test_workspace.id, external=True)
+    monkeypatch.setattr("app.services.budget_report_service.app_today", lambda: REPORT_TODAY)
+
+    report = await REGISTRY["get_budget_report"].handler(session=session, ctx=ctx, month="2026-12-01", months=3)
+
+    shay = next(p for p in report["settlements"] if p["name"] == "Shay")
+    assert shay["pays_on_day"] == 5
+    assert [m["month"] for m in shay["months"]] == ["2026-10-01", "2026-11-01", "2026-12-01"]
+    assert float(shay["months"][1]["received"]) == 200.0
+    assert float(shay["still_missing"]) == 400.0
+    assert "settlements" in REGISTRY["get_budget_report"].description
