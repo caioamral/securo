@@ -40,6 +40,7 @@ import hashlib
 import inspect
 import json
 import logging
+import os
 import time
 import uuid
 import zlib
@@ -70,11 +71,15 @@ RECENT_FOR_SECONDS = 7 * 24 * 3600
 WARM_EVERY_SECONDS = 60
 WARM_AT_MOST = 8
 # The first pass after the process starts (a deploy changes ``code_version``, so
-# no answer kept before it is read): the screens of the last visit, not only the
-# eight most recent views, and soon, so the first visit after a deploy finds
-# them ready (ADR 0171).
+# no answer kept before it is read) comes soon, so the first visit after a deploy
+# finds the screens ready, and goes through more views than later passes
+# (ADR 0171). Where the single container runs its worker in windows, the
+# worker's first window is the memory peak: the first pass then keeps to the
+# usual few views and a second one, of ``WARM_AFTER_START_AT_MOST``, waits for
+# the window to close.
 WARM_AFTER_START_AT_MOST = 24
 WARM_AFTER_START_DELAY_SECONDS = 20
+WORKER_WINDOW_MARGIN_SECONDS = 60
 # The background pass waits while requests are being answered (see ``busy``).
 WARM_BUSY_WAIT_SECONDS = 2
 
@@ -506,24 +511,53 @@ async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
     return worked
 
 
+def worker_window_closes_after() -> float | None:
+    """Seconds after the start at which the single container's first worker
+    window has closed, or None where the worker does not run in windows. Read
+    from the entrypoint's own settings (``deploy/single/entrypoint.sh``)."""
+    every = os.environ.get("SINGLE_WORKER_EVERY_HOURS", "")
+    if not every.isdigit() or int(every) <= 0:
+        return None
+
+    def number(name: str, default: int) -> int:
+        value = os.environ.get(name, "")
+        return int(value) if value.isdigit() else default
+
+    delay = number("SINGLE_WORKER_START_DELAY_SECONDS", 300)
+    window = number("SINGLE_WORKER_WINDOW_MINUTES", 15) * 60
+    return float(delay + window + WORKER_WINDOW_MARGIN_SECONDS)
+
+
 async def warm_loop() -> None:
     """If the data version changed, work out the recent views again, one at a
     time. The first pass, a little after the process starts, goes through more
     views than the later ones: a deploy changes the code version, so the first
-    visit would otherwise find nothing kept."""
+    visit would otherwise find nothing kept. Where the worker runs in windows, it
+    works out the usual few views at first and the rest once its window has
+    closed, so the two do not peak together."""
+    started = time.monotonic()
+    after_window = worker_window_closes_after()
+    first_limit = WARM_AT_MOST if after_window is not None else WARM_AFTER_START_AT_MOST
     last = None
     first = True
+    second_pending = after_window is not None
     while True:
         await asyncio.sleep(WARM_AFTER_START_DELAY_SECONDS if first else WARM_EVERY_SECONDS)
         try:
             version = await data_version()
-            if version == last:
+            if second_pending and not first and time.monotonic() - started >= (after_window or 0):
+                second_pending = False
+                limit, reason = WARM_AFTER_START_AT_MOST, "after the worker window"
+            elif first:
+                limit, reason = first_limit, "after start"
+            elif version == last:
                 continue
-            started = time.monotonic()
-            worked = await warm_once(at_most=WARM_AFTER_START_AT_MOST if first else WARM_AT_MOST)
+            else:
+                limit, reason = WARM_AT_MOST, "data changed"
+            began = time.monotonic()
+            worked = await warm_once(at_most=limit)
             logging.getLogger("uvicorn.error").info(
-                "view cache: worked out %d recent views in %.1fs (%s)",
-                worked, time.monotonic() - started, "after start" if first else "data changed",
+                "view cache: worked out %d recent views in %.1fs (%s)", worked, time.monotonic() - began, reason
             )
             last = version
             first = False
