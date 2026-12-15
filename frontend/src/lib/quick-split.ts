@@ -65,3 +65,14 @@ export function rowsFromSplit(
     .filter((s) => s.group_member_id !== selfMemberId)
     .map((s) => ({ memberId: s.group_member_id, percent: String(Number(s.share_pct ?? 0)) }))
 }
+
+/**
+ * What is still free to hand out, in percent (0 to 100), leaving out one
+ * row (the one being edited) so its own value does not count against it.
+ */
+export function remainingPercent(rows: QuickSplitRow[], exceptMemberId?: string): number {
+  const used = rows
+    .filter((r) => r.memberId !== exceptMemberId)
+    .reduce((sum, r) => sum + toBasisPoints(r.percent), 0)
+  return Math.max(10000 - used, 0) / 100
+}
