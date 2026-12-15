@@ -1,0 +1,173 @@
+"""The assistant adds people, splits a part of an expense and records a part of a Pix (ADR 0181)."""
+import uuid
+from decimal import Decimal
+
+from sqlalchemy import func, select
+
+import mcp_server.tools  # noqa: F401
+from app.agents.api.proposals import APPLIED_BY_THE_TOOL
+from app.models.group import Group, GroupMember
+from app.models.group_settlement import GroupSettlement
+from app.models.transaction_split import TransactionSplit
+from app.services.own_share_service import my_share_fractions
+from app.services.rule_people_service import PEOPLE_GROUP_NOTE
+from mcp_server.auth import CallContext
+from mcp_server.registry import REGISTRY
+from tests.test_rule_people_actions import _tx, _world
+
+TOOLS = ("propose_add_person", "propose_split_with_person", "propose_receive_from_person")
+
+
+def _ctx(test_user, test_workspace):
+    return CallContext(user_id=test_user.id, workspace_id=test_workspace.id, external=True)
+
+
+async def _splits(session, tx_id):
+    rows = (await session.execute(select(TransactionSplit).where(TransactionSplit.transaction_id == tx_id))).scalars()
+    return {r.group_member_id: r.share_amount for r in rows}
+
+
+def test_the_tools_are_proposals_and_their_cards_run_the_tool():
+    for name in TOOLS:
+        assert REGISTRY[name].is_proposal
+        assert name in APPLIED_BY_THE_TOOL
+
+
+async def test_a_person_is_added_and_the_group_made_the_first_time(session, test_user, test_workspace):
+    ctx = _ctx(test_user, test_workspace)
+    propose = REGISTRY["propose_add_person"].handler
+
+    preview = await propose(session=session, ctx=ctx, name="Shay", pays_on_day=5)
+    assert preview["kind"] == "add_person" and preview["creates_group"] is True
+    assert (await session.execute(select(func.count()).select_from(Group))).scalar_one() == 0
+
+    done = await propose(session=session, ctx=ctx, name="Shay", pays_on_day=5, apply=True)
+    assert done["applied"] is True
+    group = (await session.execute(select(Group).where(Group.notes == PEOPLE_GROUP_NOTE))).scalar_one()
+    members = {m.name: m for m in (await session.execute(select(GroupMember).where(GroupMember.group_id == group.id))).scalars()}
+    assert members["Me"].is_self and members["Shay"].pays_on_day == 5
+
+    again = await propose(session=session, ctx=ctx, name="avaaz", apply=True)
+    assert again["applied"] is True and again["creates_group"] is False
+    clash = await propose(session=session, ctx=ctx, name="Shay", apply=True)
+    assert "already" in clash["error"]
+    assert "pays_on_day" in (await propose(session=session, ctx=ctx, name="X", charges_until_day=3))["error"]
+
+
+async def test_a_part_of_an_expense_goes_to_the_person_and_only_with_apply(session, test_user, test_workspace):
+    account, _, me, shay = await _world(session, test_user, test_workspace)
+    trip = _tx(test_user, test_workspace, account, "HEARTH", amount="1104.24")
+    tip = _tx(test_user, test_workspace, account, "RAMEN", amount="100.00", day=11)
+    whole = _tx(test_user, test_workspace, account, "UBER", amount="50.00", day=12)
+    session.add_all([trip, tip, whole])
+    await session.commit()
+    ctx = _ctx(test_user, test_workspace)
+    propose = REGISTRY["propose_split_with_person"].handler
+    items = [
+        {"transaction_id": str(trip.id), "percent": 79.46},
+        {"transaction_id": str(tip.id), "amount": 80},
+        {"transaction_id": str(whole.id)},
+    ]
+
+    preview = await propose(session=session, ctx=ctx, person="Shay", items=items)
+    assert preview["kind"] == "split_with_person" and preview["count"] == 3 and "applied" not in preview
+    by_id = {line["transaction_id"]: line for line in preview["transactions"]}
+    assert by_id[str(trip.id)]["person_part"] == "877.43" and by_id[str(trip.id)]["your_part"] == "226.81"
+    assert by_id[str(tip.id)]["your_part"] == "20.00"
+    assert await _splits(session, trip.id) == {}
+
+    done = await propose(session=session, ctx=ctx, person="Shay", items=items, apply=True)
+    assert done["applied"] is True
+    assert await _splits(session, tip.id) == {shay.id: Decimal("80.00"), me.id: Decimal("20.00")}
+    assert await _splits(session, whole.id) == {shay.id: Decimal("50.00")}
+    fractions = await my_share_fractions(session, [trip, tip, whole], test_workspace.id)
+    assert fractions[tip.id] == Decimal("0.2") and fractions[whole.id] == Decimal("0")
+    assert fractions[trip.id] == Decimal("0.2054") or round(fractions[trip.id], 2) == Decimal("0.21")
+
+
+async def test_a_split_is_all_or_nothing_and_never_overwrites(session, test_user, test_workspace):
+    account, _, _, shay = await _world(session, test_user, test_workspace)
+    fine = _tx(test_user, test_workspace, account, "FINE", amount="100.00")
+    taken = _tx(test_user, test_workspace, account, "TAKEN", amount="100.00", day=11)
+    credit = _tx(test_user, test_workspace, account, "PIX", kind="credit", amount="100.00", day=12)
+    session.add_all([fine, taken, credit])
+    await session.commit()
+    ctx = _ctx(test_user, test_workspace)
+    propose = REGISTRY["propose_split_with_person"].handler
+    first = await propose(
+        session=session, ctx=ctx, person="shay", items=[{"transaction_id": str(taken.id), "percent": 50}], apply=True
+    )
+    assert first["applied"] is True
+
+    result = await propose(
+        session=session,
+        ctx=ctx,
+        person="Shay",
+        items=[
+            {"transaction_id": str(fine.id), "percent": 50},
+            {"transaction_id": str(taken.id), "percent": 10},
+            {"transaction_id": str(credit.id)},
+            {"transaction_id": str(uuid.uuid4())},
+            {"transaction_id": str(fine.id)},
+        ],
+        apply=True,
+    )
+    assert "applied" not in result
+    assert await _splits(session, fine.id) == {}
+
+    too_much = await propose(
+        session=session, ctx=ctx, person="Shay", items=[{"transaction_id": str(fine.id), "amount": 150}], apply=True
+    )
+    assert too_much["problems"][0]["problem"].startswith("the person's part must be")
+    both = await propose(
+        session=session,
+        ctx=ctx,
+        person="Shay",
+        items=[{"transaction_id": str(fine.id), "amount": 10, "percent": 10}],
+        apply=True,
+    )
+    assert "not both" in both["problems"][0]["problem"]
+    nobody = await propose(session=session, ctx=ctx, person="Ghost", items=[{"transaction_id": str(fine.id)}])
+    assert "person not found" in nobody["error"]
+
+
+async def test_only_a_part_of_a_pix_is_a_payback(session, test_user, test_workspace):
+    account, group, me, shay = await _world(session, test_user, test_workspace)
+    mixed = _tx(test_user, test_workspace, account, "PIX MISTO", kind="credit", amount="38292.31")
+    whole = _tx(test_user, test_workspace, account, "PIX INTEIRO", kind="credit", amount="877.46", day=11)
+    expense = _tx(test_user, test_workspace, account, "GASTO", amount="10.00", day=12)
+    session.add_all([mixed, whole, expense])
+    await session.commit()
+    ctx = _ctx(test_user, test_workspace)
+    propose = REGISTRY["propose_receive_from_person"].handler
+    items = [{"transaction_id": str(mixed.id), "amount": 6933.27}, {"transaction_id": str(whole.id)}]
+
+    preview = await propose(session=session, ctx=ctx, person="Shay", items=items)
+    lines = {line["transaction_id"]: line for line in preview["transactions"]}
+    assert lines[str(mixed.id)]["payback"] == "6933.27" and lines[str(mixed.id)]["stays_income"] == "31359.04"
+    assert lines[str(whole.id)]["stays_income"] == "0.00"
+    assert (await session.execute(select(func.count()).select_from(GroupSettlement))).scalar_one() == 0
+
+    done = await propose(session=session, ctx=ctx, person="Shay", items=items, apply=True)
+    assert done["applied"] is True
+    paid = {
+        s.receiver_transaction_id: s.amount
+        for s in (await session.execute(select(GroupSettlement))).scalars()
+    }
+    assert paid == {mixed.id: Decimal("6933.27"), whole.id: Decimal("877.46")}
+
+    again = await propose(session=session, ctx=ctx, person="Shay", items=items[:1], apply=True)
+    assert "already has" in again["problems"][0]["problem"]
+    debit = await propose(session=session, ctx=ctx, person="Shay", items=[{"transaction_id": str(expense.id)}])
+    assert "only a credit" in debit["problems"][0]["problem"]
+    over = await propose(
+        session=session, ctx=ctx, person="Shay", items=[{"transaction_id": str(expense.id), "amount": 5}]
+    )
+    assert over["problems"]
+
+
+async def test_no_group_means_a_clear_message(session, test_user, test_workspace):
+    ctx = _ctx(test_user, test_workspace)
+    for name in ("propose_split_with_person", "propose_receive_from_person"):
+        out = await REGISTRY[name].handler(session=session, ctx=ctx, person="Shay", items=[{"transaction_id": str(uuid.uuid4())}])
+        assert "propose_add_person" in out["error"]

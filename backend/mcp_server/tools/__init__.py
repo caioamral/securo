@@ -37,4 +37,5 @@ from mcp_server.tools import (  # noqa: F401
     reconciliation,
     import_proposals,
     person_proposals,
+    person_split_proposals,
 )
