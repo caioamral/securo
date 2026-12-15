@@ -1,0 +1,59 @@
+"""A seller one bank prints as one word ("PETFOODSFS SAO FRANCISCO BRA") and
+another line prints in words ("CAPPTA *PET FOOD SFS", "PetFoodSfs") is one
+brand, on whichever card it is billed. The 85% similarity of brand keys never
+saw it: the second one's key is "pet"."""
+import uuid
+from datetime import date
+from decimal import Decimal
+
+import pytest
+
+from app.models.account import Account
+from app.services.card_recurring_service import _glued_names, brand_key, detect_card_recurring
+from app.models.transaction import Transaction
+from tests.test_card_recurring import _card_workspace, _tx
+
+TODAY = date(2026, 12, 15)
+
+
+def test_the_words_of_a_line_written_as_one_name():
+    rows = [(Transaction(description="CAPPTA *PET FOOD SFS", payee="PetFoodSfs"), Decimal("1"))]
+    assert {"petfood", "petfoodsfs"} <= _glued_names(rows)
+    assert brand_key("PETFOODSFS             SAO FRANCISCO BRA") == "petfoodsfs"
+    assert brand_key("CAPPTA *PET FOOD SFS") == "pet"
+
+
+@pytest.mark.asyncio
+async def test_the_same_seller_on_another_card_and_spelling_is_one_brand(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    other = Account(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Other card",
+        type="credit_card", balance=Decimal("0"), currency="BRL",
+    )
+    session.add(other)
+    await session.flush()
+    for month in range(4, 11):
+        session.add(_tx(user_id, ws, card, "PETFOODSFS             SAO FRANCISCO BRA", "312.00", date(2026, month, 4)))
+    session.add(_tx(user_id, ws, other, "CAPPTA *PET FOOD SFS", "290.00", date(2026, 12, 3), payee="PetFoodSfs"))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=TODAY)
+
+    pet = [i for i in result.items if i.brand in {"pet", "petfoodsfs"}]
+    assert [i.brand for i in pet] == ["petfoodsfs"]
+    assert pet[0].is_active
+    assert pet[0].last_seen_date == date(2026, 12, 3)
+    assert pet[0].occurrence_count == 8
+
+
+@pytest.mark.asyncio
+async def test_two_different_sellers_sharing_a_first_word_stay_apart(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for month in range(1, 8):
+        session.add(_tx(user_id, ws, card, "PET LOVE", "50.00", date(2026, month, 5)))
+        session.add(_tx(user_id, ws, card, "PETSHOP BELLA", "80.00", date(2026, month, 9)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=TODAY)
+
+    assert {i.brand for i in result.items} >= {"pet", "petshop"}
