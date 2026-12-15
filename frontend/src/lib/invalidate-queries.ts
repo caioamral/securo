@@ -16,6 +16,18 @@ export function invalidateCategoryQueries(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: ['category-groups'] })
 }
 
+// A saved transaction shows in the lists already open at once, from the answer
+// the save returned, instead of after the list is fetched again. The lists are
+// still refreshed right after (invalidateFinancialQueries), which settles
+// anything the save changed besides the row itself, such as the totals.
+export function patchCachedTransaction(queryClient: QueryClient, updated: { id: string }) {
+  type Page = { items?: { id: string }[] }
+  queryClient.setQueriesData<Page>({ queryKey: ['transactions'] }, (page) => {
+    if (!page || !Array.isArray(page.items) || !page.items.some((row) => row.id === updated.id)) return page
+    return { ...page, items: page.items.map((row) => (row.id === updated.id ? { ...row, ...updated } : row)) }
+  })
+}
+
 export function invalidateFinancialQueries(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: ['transactions'] })
   queryClient.invalidateQueries({ queryKey: ['dashboard'] })
