@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-15 · [#216](https://github.com/caioamral/securo/pull/216) · Desempenho: painel, Orçamento e medição de tempo.** No painel e no Orçamento, as leituras mais pesadas (Livre para gastar, previsão de caixa, custo essencial, sugestões e histórico dos meses) passam a pedir depois dos números principais, para o que aparece primeiro chegar antes. Com `REQUEST_TIMING_ENABLED=true` cada resposta da API traz um cabeçalho `Server-Timing` (total, banco e número de consultas) e uma linha no log, para ver os tempos reais na hospedagem; no Render ela já vem ligada. Nenhum número muda.
+
 **2026-12-15 · [#215](https://github.com/caioamral/securo/pull/215) · Desempenho: salvar uma transação.** Ao editar uma transação na lista (por exemplo, trocar a categoria), a linha já mostra o valor novo assim que o servidor responde, sem esperar a lista ser buscada de novo. Nenhum número muda.
 
 **2026-12-14 · [#214](https://github.com/caioamral/securo/pull/214) · Desempenho: Patrimônio e Análise.** A lista de ativos e a aba Análise (alocação, compromissos, retorno de ilíquidos, alocação-alvo) leem os valores de todos os ativos de uma vez, em vez de dois acessos ao banco por ativo: com 40 ativos a lista abre cerca de 77% mais rápido e a Análise entre 45% e 76%. Os números não mudam.
