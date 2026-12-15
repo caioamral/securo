@@ -139,14 +139,8 @@ _GENERIC_WORDS = {
     "supermercado",
 }
 
-def brand_key(description: str) -> str:
-    """The first significant word of a card line, lowercased."""
-    if _DELIVERY_PREFIX.match(description):
-        # The club's fee is a subscription among the orders, not another order.
-        return "ifood club" if _IFOOD_CLUB.match(description) else "ifood"
-    alias = _PLATFORM_ALIAS.match(description)
-    if alias:
-        return _PLATFORM_ALIAS_BRANDS[alias.group(1).lower()]
+def _line_words(description: str) -> tuple[list[str], list[str]]:
+    """The words of a card line, and the significant ones among them."""
     text = _ACQUIRER_PREFIX.sub("", description.strip())
     # A seller code repeated after the "*" adds nothing: MERCADO*MERCADOLIVRE.
     before, star, after = text.partition("*")
@@ -155,7 +149,18 @@ def brand_key(description: str) -> str:
     text = _CAMEL.sub(" ", text)  # "UberRides" -> "Uber Rides"
     text = _NOISE.sub(" ", text).lower()
     words = [w for w in re.split(r"[\W_]+", text) if w]
-    significant = [w for w in words if len(w) >= 3 and w not in _STOP_WORDS]
+    return words, [w for w in words if len(w) >= 3 and w not in _STOP_WORDS]
+
+
+def brand_key(description: str) -> str:
+    """The first significant word of a card line, lowercased."""
+    if _DELIVERY_PREFIX.match(description):
+        # The club's fee is a subscription among the orders, not another order.
+        return "ifood club" if _IFOOD_CLUB.match(description) else "ifood"
+    alias = _PLATFORM_ALIAS.match(description)
+    if alias:
+        return _PLATFORM_ALIAS_BRANDS[alias.group(1).lower()]
+    words, significant = _line_words(description)
     if significant:
         if significant[0] == "google":
             # Google bills many separate products under one name (YouTube Premium,
@@ -528,6 +533,43 @@ def _can_merge(a: str, b: str) -> bool:
     return _mergeable(a) and _mergeable(b) and _alike(SequenceMatcher(None, a, b))
 
 
+def _glued_names(rows: list[tuple[Transaction, Decimal]]) -> set[str]:
+    """The first two and three words of each line written as one word:
+    "CAPPTA *PET FOOD SFS" and "PetFoodSfs" -> petfood, petfoodsfs."""
+    names: set[str] = set()
+    for tx, _ in rows:
+        for text in (tx.payee, tx.description):
+            if not text or _DELIVERY_PREFIX.match(text) or _PLATFORM_ALIAS.match(text):
+                continue
+            _, words = _line_words(text)
+            names.update("".join(words[:k]) for k in (2, 3) if len(words) >= k)
+    return names
+
+
+def _join_glued_brands(
+    by_brand: dict[str, list[tuple[Transaction, Decimal]]],
+) -> dict[str, list[tuple[Transaction, Decimal]]]:
+    """A seller whose name one line prints in words and another in one word is
+    one brand, whichever card it was billed on: "PET FOOD SFS" (first word
+    "pet") and "PETFOODSFS SAO FRANCISCO" (first word "petfoodsfs"). The
+    similarity of the brand keys alone never sees it: "pet" is 3 letters.
+    The bigger brand keeps its key, so a row hidden or renamed by it stays so."""
+    for brand in sorted(by_brand, key=lambda b: (len(by_brand[b]), b)):
+        rows = by_brand.get(brand)
+        if rows is None:
+            continue
+        targets = [
+            other
+            for other in _glued_names(rows)
+            if other != brand and other in by_brand and _mergeable(other)
+        ]
+        if not targets:
+            continue
+        target = max(targets, key=lambda b: (len(by_brand[b]), b))
+        by_brand[target].extend(by_brand.pop(brand))
+    return by_brand
+
+
 def _merge_similar_brands(
     by_brand: dict[str, list[tuple[Transaction, Decimal]]],
 ) -> dict[str, list[tuple[Transaction, Decimal]]]:
@@ -838,7 +880,7 @@ async def _detect_card_recurring(
         by_brand[_brand_of(tx)].append((tx, amount))
 
     items: list[CardRecurringItem] = []
-    for brand, rows in _merge_similar_brands(by_brand).items():
+    for brand, rows in _merge_similar_brands(_join_glued_brands(by_brand)).items():
         habit_rows = rows
         if len(rows) / _months(rows) <= HABIT_ONLY_ABOVE_PER_MONTH:
             bands = amount_bands(rows, amount=lambda r: r[1])
