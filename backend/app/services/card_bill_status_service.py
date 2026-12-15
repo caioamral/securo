@@ -19,7 +19,7 @@ from typing import Literal, Optional
 
 from sqlalchemy import and_, func, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, raiseload
 
 from app.core.app_clock import app_today
 from app.models.account import Account
@@ -263,6 +263,7 @@ async def _payment_credits(
     rows = await session.execute(
         select(Transaction, Category, posted_leg)
         .outerjoin(Category, Transaction.category_id == Category.id)
+        .options(raiseload(Transaction.category_lines))
         .where(
             Transaction.account_id.in_(accounts),
             Transaction.type == "credit",
