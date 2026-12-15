@@ -193,13 +193,18 @@ async def get_free_to_spend(
 @cached_view
 async def get_income_consumption(
     month: Optional[date] = Query(None, description="The month to show (any day in it); the last closed month by default."),
+    scope: Literal["mine", "all", "others"] = Query(
+        "mine", description="Whose part: the person's own, the whole rows, or what is someone else's (ADR 0178)."
+    ),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
     """Income against consumption (ADR 0082): the savings rate, the month
     against the average, the net's trend, the months that weigh, and what
     the cards still owe from what was consumed."""
-    return await income_consumption_service.build_income_consumption(session, ctx.workspace.id, month=month)
+    return await income_consumption_service.build_income_consumption(
+        session, ctx.workspace.id, month=month, scope=scope
+    )
 
 
 @router.get("/budget-report", response_model=BudgetReportResponse)

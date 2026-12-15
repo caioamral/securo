@@ -3270,7 +3270,13 @@
     "intervalHintMonthly": "मासिक",
     "intervalHintYearly": "वार्षिक",
     "cashPlan": "Cash",
-    "budgetReport": "बजट बनाम वास्तविक"
+    "budgetReport": "बजट बनाम वास्तविक",
+    "scope": {
+      "label": "Whose part",
+      "mine": "Only mine",
+      "all": "Everything",
+      "others": "Only others'"
+    }
   },
   "payees": {
     "noPayeeFound": "कोई प्राप्तकर्ता नहीं मिला।",
@@ -6629,7 +6635,9 @@
       "later": "अगले महीनों के लिए बाकी",
       "item": "{{amount}} की {{n}} किस्तें",
       "more": "और {{n}}"
-    }
+    },
+    "scopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed into income and consumption and the savings rate is not reliable.",
+    "scopeOthersNote": "Only the part that is someone else's: no income, and nothing is set aside from it. It is what you advanced for others."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",

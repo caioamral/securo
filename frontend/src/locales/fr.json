@@ -3279,7 +3279,13 @@
     "intervalHintMonthly": "Mensuel",
     "intervalHintYearly": "Annuel",
     "cashPlan": "Trésorerie",
-    "budgetReport": "Budget vs réel"
+    "budgetReport": "Budget vs réel",
+    "scope": {
+      "label": "La part de qui",
+      "mine": "Seulement la mienne",
+      "all": "Tout",
+      "others": "Seulement celle des autres"
+    }
   },
   "payees": {
     "noPayeeFound": "Aucun bénéficiaire trouvé.",
@@ -6655,7 +6661,9 @@
       "later": "restent pour les mois suivants",
       "item": "{{n}} échéances de {{amount}}",
       "more": "et {{n}} de plus"
-    }
+    },
+    "scopeAllNote": "Tout compte la ligne entière : ce que les autres ont remboursé ou vous doivent se mêle aux revenus et à la consommation, et le taux d'épargne n'est pas fiable.",
+    "scopeOthersNote": "Seulement la part qui revient à d'autres personnes : pas de revenu, et rien n'est mis de côté. C'est ce que vous avez avancé pour les autres."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",

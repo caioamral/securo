@@ -1733,8 +1733,8 @@ export const recurring = {
     return data
   },
   /** Income against consumption for one month (the last closed one by default). */
-  incomeConsumption: async (month?: string): Promise<IncomeConsumption> => {
-    const { data } = await api.get('/forecast/income-consumption', { params: { month } })
+  incomeConsumption: async (month?: string, scope: 'mine' | 'all' | 'others' = 'mine'): Promise<IncomeConsumption> => {
+    const { data } = await api.get('/forecast/income-consumption', { params: { month, scope } })
     return data
   },
   /** Everything owed: debts with interest apart from bills and installments (ADR 0126). */

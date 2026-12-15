@@ -3271,7 +3271,13 @@
     "intervalHintMonthly": "Monatlich",
     "intervalHintYearly": "Jährlich",
     "cashPlan": "Liquidität",
-    "budgetReport": "Budget vs. Ist"
+    "budgetReport": "Budget vs. Ist",
+    "scope": {
+      "label": "Wessen Anteil",
+      "mine": "Nur meiner",
+      "all": "Alles",
+      "others": "Nur der anderen"
+    }
   },
   "payees": {
     "noPayeeFound": "Kein Zahlungsempfänger gefunden.",
@@ -6630,7 +6636,9 @@
       "later": "für die folgenden Monate",
       "item": "{{n}} Raten zu {{amount}}",
       "more": "und {{n}} weitere"
-    }
+    },
+    "scopeAllNote": "Alles zählt die ganze Zeile, daher vermischt sich, was andere zurückgezahlt haben oder Ihnen schulden, mit Einnahmen und Verbrauch, und die Sparquote ist nicht verlässlich.",
+    "scopeOthersNote": "Nur der Anteil anderer Personen: keine Einnahmen und nichts wird davon zurückgelegt. Es ist, was Sie für andere vorgestreckt haben."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",

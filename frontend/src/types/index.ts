@@ -4081,6 +4081,8 @@ export interface IncomeConsumptionSeasonalMonth {
 
 export interface IncomeConsumption {
   workspace_id: string
+  /** Whose part the figures read (ADR 0178). */
+  scope?: 'mine' | 'all' | 'others'
   currency: string
   today: string
   month: string

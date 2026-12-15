@@ -3,7 +3,7 @@ import uuid
 from datetime import date
 from decimal import Decimal
 from enum import Enum
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -238,6 +238,9 @@ class NewInstallments(BaseModel):
 
 class IncomeConsumptionResponse(BaseModel):
     workspace_id: uuid.UUID
+    # Whose part the figures read (ADR 0178): `mine` (the person's own, the
+    # default), `all` (the whole rows) or `others` (what is someone else's).
+    scope: Literal["mine", "all", "others"] = "mine"
     currency: str
     today: date
     month: date

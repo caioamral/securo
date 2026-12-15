@@ -3381,7 +3381,13 @@
     "intervalHintMonthly": "Miesięcznie",
     "intervalHintYearly": "Rocznie",
     "cashPlan": "Cash",
-    "budgetReport": "Budżet a wykonanie"
+    "budgetReport": "Budżet a wykonanie",
+    "scope": {
+      "label": "Whose part",
+      "mine": "Only mine",
+      "all": "Everything",
+      "others": "Only others'"
+    }
   },
   "payees": {
     "noPayeeFound": "Nie znaleziono odbiorcy.",
@@ -6815,7 +6821,9 @@
       "later": "na kolejne miesiące",
       "item": "Raty: {{n}} × {{amount}}",
       "more": "i jeszcze {{n}}"
-    }
+    },
+    "scopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed into income and consumption and the savings rate is not reliable.",
+    "scopeOthersNote": "Only the part that is someone else's: no income, and nothing is set aside from it. It is what you advanced for others."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",

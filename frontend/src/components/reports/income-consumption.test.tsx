@@ -111,6 +111,21 @@ describe('IncomeConsumptionView', () => {
     )
   })
 
+  it('reads my part by default and asks for the others\' or the whole when told to', async () => {
+    const { user } = renderWithProviders(<IncomeConsumptionView />)
+    await screen.findByTestId('income-consumption-month')
+    expect(api.recurring.incomeConsumption).toHaveBeenLastCalledWith(undefined, 'mine')
+    expect(screen.queryByTestId('income-consumption-scope-note')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: t('reports.scope.all') }))
+    expect(api.recurring.incomeConsumption).toHaveBeenLastCalledWith(undefined, 'all')
+    expect(await screen.findByTestId('income-consumption-scope-note')).toHaveTextContent(t('incomeConsumption.scopeAllNote'))
+
+    await user.click(screen.getByRole('button', { name: t('reports.scope.others') }))
+    expect(api.recurring.incomeConsumption).toHaveBeenLastCalledWith(undefined, 'others')
+    expect(await screen.findByTestId('income-consumption-scope-note')).toHaveTextContent(t('incomeConsumption.scopeOthersNote'))
+  })
+
   it('says a rising net and a month below the average, and shows the months that weighed', async () => {
     api.recurring.incomeConsumption.mockResolvedValue({
       ...base,

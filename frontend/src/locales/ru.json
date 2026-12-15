@@ -3313,7 +3313,13 @@
     "intervalHintMonthly": "По месяцам",
     "intervalHintYearly": "По годам",
     "cashPlan": "Cash",
-    "budgetReport": "План и факт"
+    "budgetReport": "План и факт",
+    "scope": {
+      "label": "Whose part",
+      "mine": "Only mine",
+      "all": "Everything",
+      "others": "Only others'"
+    }
   },
   "payees": {
     "noPayeeFound": "Получатель не найден.",
@@ -6726,7 +6732,9 @@
       "later": "на следующие месяцы",
       "item": "Платежей: {{n}} × {{amount}}",
       "more": "и ещё {{n}}"
-    }
+    },
+    "scopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed into income and consumption and the savings rate is not reliable.",
+    "scopeOthersNote": "Only the part that is someone else's: no income, and nothing is set aside from it. It is what you advanced for others."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",
