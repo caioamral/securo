@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-15 · [#226](https://github.com/caioamral/securo/pull/226) · Worker em janelas: estado no Redis.** Depois de um deploy, o worker deixa de rodar as 17 tarefas agendadas de uma vez e roda só as que de fato venceram, porque o registro do que já rodou passa do `/tmp` para o Redis. A primeira janela depois do deploy fica leve e o app não reinicia por falta de memória. Uma transação nova do banco pode aparecer só na próxima janela, e não logo depois do deploy.
+
 **2026-12-15 · [#225](https://github.com/caioamral/securo/pull/225) · Hábitos: os parados ficam separados dos ativos.** Na aba Hábitos, o que não teve compra há mais de 45 dias sai da lista principal e vai para uma seção própria, fechada por padrão, "N hábitos parados". O botão "Só ativos" deixou de ser necessário ali. Os totais continuam os mesmos.
 
 **2026-12-15 · [#224](https://github.com/caioamral/securo/pull/224) · Plano de caixa: receita recorrente como entrada futura.** O aluguel e qualquer receita recorrente ou agendada voltam a aparecer como entrada a receber no Plano de caixa, no Livre pra gastar e no relatório de Fluxo de caixa, no dia certo, também em meses com renda no orçamento (o valor é abatido do orçamento de renda, sem contar em dobro). Uma receita recorrente gerada hoje que ainda está pendente conta como a receber até o banco confirmar.
