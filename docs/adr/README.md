@@ -184,3 +184,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0167](0167-the-b3-statement-as-a-source-of-orders.md) | The B3 statement as a source of orders |
 | [0168](0168-first-worker-window-after-the-api-starts.md) | The first worker window waits for the API to start |
 | [0169](0169-heavy-steps-shared-between-views.md) | Heavy steps shared between views |
+| [0170](0170-request-timing.md) | Request timing |

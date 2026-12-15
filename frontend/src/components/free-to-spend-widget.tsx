@@ -7,6 +7,7 @@ import { formatCurrency } from '@/lib/format'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useHasModule } from '@/contexts/workspace-context'
+import { useAfterPrimary } from '@/hooks/use-after-primary'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CardLink, Failed, WidgetCard } from '@/components/dashboard-widgets'
 
@@ -26,10 +27,14 @@ export function FreeToSpendWidget() {
   const { mask } = usePrivacyMode()
   const hasModule = useHasModule()
   const [open, setOpen] = useState(true)
-  const { data, isLoading, isError, refetch } = useQuery({
+  // After the page's main figures: this read is one of the heavy ones.
+  const afterSummary = useAfterPrimary(['dashboard', 'summary'])
+  const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['forecast', 'free-to-spend'],
     queryFn: () => recurring.freeToSpend(),
+    enabled: afterSummary,
   })
+  const isLoading = isPending && !isError
 
   const money = (value: number, currency: string) => mask(formatCurrency(value, currency, locale))
   const shortDay = (iso: string) => day(iso).toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })

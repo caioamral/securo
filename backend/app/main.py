@@ -308,6 +308,15 @@ if settings.demo_enabled:
 
     app.add_middleware(DemoGuardMiddleware)
 
+# How long each request takes and how much of it is the database (ADR 0170).
+# Added after the demo guard so it also times what the guard refuses.
+if settings.request_timing_enabled:
+    from app.core import request_timing
+    from app.core.database import engine as _timed_engine
+
+    request_timing.install(_timed_engine.sync_engine)
+    app.add_middleware(request_timing.RequestTimingMiddleware)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_url],

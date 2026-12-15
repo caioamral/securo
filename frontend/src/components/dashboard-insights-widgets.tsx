@@ -10,6 +10,7 @@ import { monthLabel, shiftMonth } from '@/lib/month-utils'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { usePeople } from '@/hooks/use-people'
+import { useAfterPrimary } from '@/hooks/use-after-primary'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   CardLink,
@@ -276,10 +277,13 @@ export function CashflowForecastWidget({ scope }: { scope: DashboardScope }) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const money = useMoney(scope)
-  const { data, isLoading, isError, refetch } = useQuery({
+  const afterSummary = useAfterPrimary(['dashboard', 'summary'])
+  const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['cash-plan', 'dashboard', 6],
     queryFn: () => recurring.cashPlan(6),
+    enabled: afterSummary,
   })
+  const isLoading = isPending && !isError
   const lastMonth = data?.months[data.months.length - 1]
   const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(locale, { day: '2-digit', month: 'short' })
   // Days from today to the end of the last month the plan covers.
