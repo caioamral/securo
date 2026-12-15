@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, ChevronRight, EyeOff, RotateCcw, TrendingDown, TrendingUp } from 'lucide-react'
+import { ChevronDown, ChevronRight, ChevronUp, EyeOff, RotateCcw, TrendingDown, TrendingUp } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { CategoryBreakdownCard } from '@/components/category-breakdown-card'
@@ -114,7 +114,7 @@ export function HabitsOverview() {
   const { current } = useWorkspace()
   const { hidden, toggle } = useHiddenCardRecurring(current?.id)
   const [showHidden, setShowHidden] = useState(false)
-  const [onlyActive, setOnlyActive] = useState(false)
+  const [showStopped, setShowStopped] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('value')
   const [category, setCategory] = useState<string>('')
@@ -188,7 +188,6 @@ export function HabitsOverview() {
     const rows = habits.filter(
       (i) =>
         (showHidden || !hidden.has(i.key)) &&
-        (!onlyActive || i.is_active) &&
         (filter === 'all' || i.maturity === filter) &&
         (!category || inCategory(i) != null),
     )
@@ -201,7 +200,11 @@ export function HabitsOverview() {
           : Number(b.monthly_cost) - Number(a.monthly_cost),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [habits, hidden, showHidden, onlyActive, filter, sort, category])
+  }, [habits, hidden, showHidden, filter, sort, category])
+
+  // Habits with no recent purchase are kept apart, below the active ones.
+  const activeRows = visible.filter((i) => i.is_active)
+  const stoppedRows = visible.filter((i) => !i.is_active)
 
   const onToggle = (item: CardRecurringItem) => {
     toggle(item.key)
@@ -441,14 +444,6 @@ export function HabitsOverview() {
                     {f.label}
                   </Button>
                 ))}
-                <Button
-                  size="sm"
-                  variant={onlyActive ? 'default' : 'outline'}
-                  aria-pressed={onlyActive}
-                  onClick={() => setOnlyActive((v) => !v)}
-                >
-                  {t('cardRecurring.onlyActive')}
-                </Button>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {filterCategories.length > 0 && (
@@ -487,10 +482,27 @@ export function HabitsOverview() {
                 )}
               </div>
             </div>
-            {visible.length > 0 ? (
-              <ul>{visible.map(row)}</ul>
+            {activeRows.length > 0 ? (
+              <ul>{activeRows.map(row)}</ul>
             ) : (
               <p className="px-5 py-3 text-sm text-muted-foreground">{t('cardRecurring.none')}</p>
+            )}
+            {stoppedRows.length > 0 && (
+              <div className="border-t border-border" data-testid="habits-stopped">
+                <button
+                  type="button"
+                  onClick={() => setShowStopped((v) => !v)}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/40 sm:px-5"
+                  aria-expanded={showStopped}
+                >
+                  <span>
+                    <span className="block text-sm font-medium">{t('habits.stopped', { count: stoppedRows.length })}</span>
+                    <span className="block text-xs text-muted-foreground">{t('habits.stoppedHint')}</span>
+                  </span>
+                  {showStopped ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
+                </button>
+                {showStopped && <ul className="border-t border-border">{stoppedRows.map(row)}</ul>}
+              </div>
             )}
           </section>
 

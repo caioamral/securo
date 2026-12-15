@@ -73,6 +73,35 @@ describe('HabitsOverview', () => {
     expect(badges).toContain(t('habits.confirmed'))
   })
 
+  it('keeps the habits with no recent purchase apart from the active ones', async () => {
+    api.recurring.cardDetected.mockResolvedValue(response([
+      habit({}),
+      habit({
+        key: 'petfood:habit', brand: 'petfood', merchant_names: ['PET FOOD OLD'], is_active: false,
+        last_seen_date: '2026-03-27', maturity: 'emerging', occurrence_count: 3, months_with_charges: 2,
+      }),
+    ]))
+    renderWithProviders(<HabitsOverview />)
+    await screen.findByText('UBER TRIP')
+
+    // The stopped habit is not among the active rows: it sits in a section closed by default.
+    expect(screen.getAllByTestId('habit-row')).toHaveLength(1)
+    expect(screen.queryByText('PET FOOD OLD')).not.toBeInTheDocument()
+    const section = screen.getByTestId('habits-stopped')
+    expect(within(section).getByText(t('habits.stopped', { count: 1 }))).toBeInTheDocument()
+
+    fireEvent.click(within(section).getByRole('button', { name: new RegExp(t('habits.stopped', { count: 1 })) }))
+    expect(within(section).getByText('PET FOOD OLD')).toBeInTheDocument()
+    expect(screen.getAllByTestId('habit-row')).toHaveLength(2)
+  })
+
+  it('shows no stopped section when every habit is active', async () => {
+    renderWithProviders(<HabitsOverview />)
+    await screen.findByText('UBER TRIP')
+
+    expect(screen.queryByTestId('habits-stopped')).not.toBeInTheDocument()
+  })
+
   it('shows every category of a platform with its value, and not the other names it was seen under', async () => {
     renderWithProviders(<HabitsOverview />)
     await screen.findByText('UBER TRIP')
