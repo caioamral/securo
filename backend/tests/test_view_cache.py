@@ -311,34 +311,88 @@ async def test_the_pass_can_be_limited_to_the_most_recent_views(
     assert await view_cache.warm_once(TestSessionLocal, at_most=1) == 1
 
 
-@pytest.mark.asyncio
-async def test_the_first_pass_after_the_start_goes_through_more_views_and_soon(cache_on, monkeypatch):
-    seen: list[tuple[float, int]] = []
+class _Clock:
+    """A fake clock: each sleep moves it, and the loop ends after ``stop_after`` sleeps."""
 
-    async def sleep(seconds):
-        seen.append((seconds, 0))
-        if len(seen) >= 3:
+    def __init__(self, stop_after: int):
+        self.now = 0.0
+        self.sleeps: list[float] = []
+        self.stop_after = stop_after
+
+    async def sleep(self, seconds):
+        self.sleeps.append(seconds)
+        self.now += seconds
+        if len(self.sleeps) > self.stop_after:
             raise asyncio.CancelledError
 
+    def monotonic(self):
+        return self.now
+
+
+async def _run_loop(monkeypatch, stop_after: int, versions: list[str]):
+    clock = _Clock(stop_after)
+    passes: list[tuple[float, int]] = []
+
     async def warm_once(session_maker=None, at_most=view_cache.WARM_AT_MOST):
-        seen.append((-1, at_most))
+        passes.append((clock.now, at_most))
         return 0
 
-    versions = iter(["a", "b", "c"])
+    sequence = iter(versions)
+    last = {"v": versions[0]}
 
     async def data_version():
-        return next(versions)
+        last["v"] = next(sequence, last["v"])
+        return last["v"]
 
-    monkeypatch.setattr(view_cache.asyncio, "sleep", sleep)
+    monkeypatch.setattr(view_cache.asyncio, "sleep", clock.sleep)
+    monkeypatch.setattr(view_cache.time, "monotonic", clock.monotonic)
     monkeypatch.setattr(view_cache, "warm_once", warm_once)
     monkeypatch.setattr(view_cache, "data_version", data_version)
-
     with pytest.raises(asyncio.CancelledError):
         await view_cache.warm_loop()
+    return clock, passes
 
-    assert seen[0] == (view_cache.WARM_AFTER_START_DELAY_SECONDS, 0)
-    assert seen[1] == (-1, view_cache.WARM_AFTER_START_AT_MOST)
-    assert seen[2] == (view_cache.WARM_EVERY_SECONDS, 0)
+
+@pytest.mark.asyncio
+async def test_the_first_pass_after_the_start_goes_through_more_views_and_soon(cache_on, monkeypatch):
+    monkeypatch.delenv("SINGLE_WORKER_EVERY_HOURS", raising=False)
+    clock, passes = await _run_loop(monkeypatch, 2, ["a", "b", "c"])
+
+    assert clock.sleeps[0] == view_cache.WARM_AFTER_START_DELAY_SECONDS
+    assert clock.sleeps[1] == view_cache.WARM_EVERY_SECONDS
+    assert passes[0][1] == view_cache.WARM_AFTER_START_AT_MOST
+    assert passes[1][1] == view_cache.WARM_AT_MOST
+
+
+@pytest.mark.asyncio
+async def test_with_a_windowed_worker_the_first_pass_is_small_and_the_rest_waits_for_the_window(
+    cache_on, monkeypatch
+):
+    monkeypatch.setenv("SINGLE_WORKER_EVERY_HOURS", "6")
+    monkeypatch.delenv("SINGLE_WORKER_START_DELAY_SECONDS", raising=False)
+    monkeypatch.delenv("SINGLE_WORKER_WINDOW_MINUTES", raising=False)
+    closes = 300 + 15 * 60 + view_cache.WORKER_WINDOW_MARGIN_SECONDS
+    assert view_cache.worker_window_closes_after() == closes
+
+    # The data never changes, so only the first pass and the one after the window run.
+    clock, passes = await _run_loop(monkeypatch, 30, ["a"])
+
+    assert passes[0] == (view_cache.WARM_AFTER_START_DELAY_SECONDS, view_cache.WARM_AT_MOST)
+    assert len(passes) == 2
+    when, limit = passes[1]
+    assert limit == view_cache.WARM_AFTER_START_AT_MOST
+    assert closes <= when < closes + view_cache.WARM_EVERY_SECONDS + view_cache.WARM_AFTER_START_DELAY_SECONDS
+
+
+def test_the_worker_window_is_read_from_the_entrypoints_settings(monkeypatch):
+    monkeypatch.delenv("SINGLE_WORKER_EVERY_HOURS", raising=False)
+    assert view_cache.worker_window_closes_after() is None
+    monkeypatch.setenv("SINGLE_WORKER_EVERY_HOURS", "nope")
+    assert view_cache.worker_window_closes_after() is None
+    monkeypatch.setenv("SINGLE_WORKER_EVERY_HOURS", "6")
+    monkeypatch.setenv("SINGLE_WORKER_START_DELAY_SECONDS", "0")
+    monkeypatch.setenv("SINGLE_WORKER_WINDOW_MINUTES", "10")
+    assert view_cache.worker_window_closes_after() == 600 + view_cache.WORKER_WINDOW_MARGIN_SECONDS
 
 
 @pytest.mark.asyncio

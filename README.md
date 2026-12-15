@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-15 · [#222](https://github.com/caioamral/securo/pull/222) · Cache: aquecimento em duas passadas.** Depois de um deploy, o app calcula primeiro as 8 telas mais recentes e só depois que a janela do worker fecha as outras (até 24), para a memória da instância não bater no limite e reiniciar. Nenhum número muda.
+
 **2026-12-15 · [#221](https://github.com/caioamral/securo/pull/221) · Cache: telas recentes prontas depois do deploy.** Logo depois de um deploy, o app passa a recalcular em segundo plano até 24 das telas pesadas que você abriu por último (antes eram 8), começando 20 segundos depois da partida. A primeira visita encontra mais telas prontas; nenhum número muda e nenhuma resposta antiga é servida.
 
 **2026-12-15 · [#220](https://github.com/caioamral/securo/pull/220) · Desempenho: Análise do Patrimônio em sequência.** Os cards da aba Análise passam a carregar um depois do outro, cada um quando o anterior termina, em vez de todos ao mesmo tempo, então o primeiro aparece mais cedo. Nenhum número muda.
