@@ -3969,12 +3969,31 @@ export interface BudgetReportCategoryDetail {
   history: { month: string; planned: string | null; actual: string }[]
 }
 
+/** One person's month in the settlements block (ADR 0177). */
+export interface PersonSettlementMonth {
+  month: string
+  pay_date: string | null
+  /** What their window of splits adds up to; null for a person with no pay day. */
+  expected: string | null
+  /** What they paid back that month; null in a month still ahead. */
+  received: string | null
+}
+
+export interface PersonSettlement {
+  member_id: string
+  name: string
+  pays_on_day: number | null
+  months: PersonSettlementMonth[]
+  still_missing: string
+}
+
 export interface BudgetReport {
   workspace_id: string
   currency: string
   today: string
   months: BudgetReportMonth[]
   payment_mix: BudgetPaymentMix[]
+  settlements?: PersonSettlement[]
 }
 
 /** Income against consumption (ADR 0082): a card purchase on the day it was

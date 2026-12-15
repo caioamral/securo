@@ -50,6 +50,7 @@ from app.services import (
     budget_service,
     category_line_service,
     own_share_service,
+    person_settlement_service,
     recurring_detector_service,
 )
 from app.services.recurring_transaction_service import get_occurrences_in_range
@@ -442,8 +443,16 @@ async def _build_budget_report(
             )
         )
 
+    settlements, _ = await person_settlement_service.build_settlements(
+        session, workspace_id, currency, month_keys, today
+    )
     return BudgetReportResponse(
-        workspace_id=workspace_id, currency=currency, today=today, months=month_list, payment_mix=payment_mix
+        workspace_id=workspace_id,
+        currency=currency,
+        today=today,
+        months=month_list,
+        payment_mix=payment_mix,
+        settlements=settlements,
     )
 
 

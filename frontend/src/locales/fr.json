@@ -6540,6 +6540,19 @@
       "title": "Par type de dépense",
       "group": "Regrouper les dépenses par type",
       "ownNote": "Transactions avec un type propre ce mois-ci : {{count}}. Ici, elles comptent selon le type de leur catégorie, comme le budget."
+    },
+    "settlements": {
+      "title": "Comptes avec les personnes",
+      "hint": "Ce que les personnes avec qui vous partagez vous doivent encore. Prévu est la somme des partages de leur fenêtre (la projection du plan de trésorerie quand leur jour de paiement n'est pas arrivé) ; reçu est ce qui a été enregistré comme remboursé.",
+      "person": "Personne",
+      "expected": "Prévu",
+      "received": "Reçu",
+      "missing": "Reste à recevoir",
+      "paysOn": "paie le {{day}}",
+      "noForecast": "à recevoir, sans prévision",
+      "ahead": "pas encore reçu",
+      "receivedOf": "reçu {{amount}}",
+      "upToDate": "À jour"
     }
   },
   "incomeConsumption": {

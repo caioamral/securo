@@ -620,9 +620,35 @@ class BudgetReportCategoryDetail(BaseModel):
     history: list[BudgetDetailMonth] = []
 
 
+class PersonSettlementMonth(BaseModel):
+    """One person's month in the settlements block (ADR 0177): ``expected`` is
+    what the splits of their window add up to (what the cash plan projects when
+    the pay day is still ahead; None for a person with no pay day), ``received``
+    what was registered as paid back in the month (None in a month still ahead)."""
+
+    month: date
+    pay_date: Optional[date] = None
+    expected: Optional[Decimal] = None
+    received: Optional[Decimal] = None
+
+
+class PersonSettlement(BaseModel):
+    """What one person of the people group owes you, over the report's months.
+    ``still_missing`` is what they owed through the period's end less what they
+    had paid by then (all they owe now when they have no pay day)."""
+
+    member_id: uuid.UUID
+    name: str
+    pays_on_day: Optional[int] = None
+    months: list[PersonSettlementMonth] = []
+    still_missing: Decimal = Decimal("0")
+
+
 class BudgetReportResponse(BaseModel):
     workspace_id: uuid.UUID
     currency: str
     today: date
     months: list[BudgetReportMonth]
     payment_mix: list[BudgetPaymentMix] = []
+    # The settlements with people over the same months (ADR 0177).
+    settlements: list[PersonSettlement] = []

@@ -113,6 +113,22 @@ describe('Budget vs. actual', () => {
     expect(within(groceries).getByTestId('budget-report-average')).toHaveTextContent('$1,050.00')
   })
 
+  it('adds the settlements with people after the categories, over the months the screen shows', async () => {
+    api.recurring.budgetReport.mockResolvedValue({
+      ...report([month('2026-12-01', { partial: true })]),
+      settlements: [
+        {
+          member_id: 'm1', name: 'Shay', pays_on_day: 5, still_missing: '400.00',
+          months: [{ month: '2026-12-01', pay_date: '2026-12-05', expected: '200.00', received: '0.00' }],
+        },
+      ],
+    })
+    renderWithProviders(<BudgetReportView />)
+    const block = await screen.findByTestId('budget-report-settlements')
+    expect(within(block).getByText('Shay')).toBeInTheDocument()
+    expect(within(block).getByTestId('budget-report-settlement-missing')).toHaveTextContent('$400.00')
+  })
+
   it('reads the month under way and a closed one alike, with no projection', async () => {
     for (const m of [month('2026-12-01', { partial: true }), month('2026-11-01')]) {
       api.recurring.budgetReport.mockResolvedValue(report([m]))

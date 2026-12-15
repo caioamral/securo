@@ -6700,6 +6700,19 @@
       "title": "Według typu wydatku",
       "group": "Grupuj wydatki według typu",
       "ownNote": "Transakcje z własnym typem w tym miesiącu: {{count}}. Tutaj liczą się według typu swojej kategorii, tak jak budżet."
+    },
+    "settlements": {
+      "title": "Settlements with people",
+      "hint": "What the people you split with owe you. Expected is what the splits of their window add up to (the cash plan's projection when their pay day is ahead); received is what was registered as paid back.",
+      "person": "Person",
+      "expected": "Expected",
+      "received": "Received",
+      "missing": "Still missing",
+      "paysOn": "pays on day {{day}}",
+      "noForecast": "to receive, no forecast",
+      "ahead": "not received yet",
+      "receivedOf": "received {{amount}}",
+      "upToDate": "Up to date"
     }
   },
   "incomeConsumption": {

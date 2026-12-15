@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { BudgetCategoryDetailDialog } from '@/components/reports/budget-category-detail'
+import { BudgetReportSettlements } from '@/components/reports/budget-report-settlements'
 import { WorkspaceContext } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -109,6 +110,14 @@ export function BudgetReportView() {
         <MonthView month={data.months[data.months.length - 1]} money={money} today={data.today} dateLocale={dateLocale} onOpen={open} />
       ) : (
         <MonthsView months={data.months} money={money} monthOf={(iso) => monthOf(iso, { month: 'short' })} onOpen={open} />
+      )}
+      {data && !isLoading && !isError && (
+        <BudgetReportSettlements
+          settlements={data.settlements ?? []}
+          money={money}
+          monthOf={(iso) => monthOf(iso, { month: 'short' })}
+          dayOf={(iso) => asDate(iso).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' })}
+        />
       )}
       {opened && (
         <BudgetCategoryDetailDialog

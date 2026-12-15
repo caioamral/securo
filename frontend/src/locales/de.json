@@ -6515,6 +6515,19 @@
       "title": "Nach Ausgabentyp",
       "group": "Ausgaben nach Typ gruppieren",
       "ownNote": "Transaktionen mit eigenem Typ in diesem Monat: {{count}}. Hier zählen sie nach dem Typ ihrer Kategorie, wie das Budget."
+    },
+    "settlements": {
+      "title": "Abrechnung mit Personen",
+      "hint": "Was Ihnen die Personen, mit denen Sie teilen, noch schulden. Erwartet ist die Summe der Aufteilungen ihres Zeitfensters (die Prognose des Liquiditätsplans, wenn ihr Zahltag noch aussteht); erhalten ist, was als zurückgezahlt erfasst wurde.",
+      "person": "Person",
+      "expected": "Erwartet",
+      "received": "Erhalten",
+      "missing": "Noch offen",
+      "paysOn": "zahlt am {{day}}.",
+      "noForecast": "offen, ohne Prognose",
+      "ahead": "noch nicht erhalten",
+      "receivedOf": "erhalten {{amount}}",
+      "upToDate": "Ausgeglichen"
     }
   },
   "incomeConsumption": {
