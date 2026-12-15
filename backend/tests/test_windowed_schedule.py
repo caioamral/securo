@@ -62,3 +62,49 @@ def test_a_lost_or_broken_state_file_queues_everything_again(tmp_path):
     state = tmp_path / "state.json"
     state.write_text("not json")
     assert sorted(queue_due(app, state, now=5.0)) == sorted(SCHEDULE)
+
+
+class FakeRedis:
+    """What the state needs of Redis: a hash."""
+
+    def __init__(self, broken=False):
+        self.hashes: dict[str, dict] = {}
+        self.broken = broken
+
+    def hgetall(self, key):
+        if self.broken:
+            raise ConnectionError("down")
+        return {k.encode(): v.encode() for k, v in self.hashes.get(key, {}).items()}
+
+    def hset(self, key, mapping):
+        if self.broken:
+            raise ConnectionError("down")
+        self.hashes.setdefault(key, {}).update(mapping)
+
+
+def test_a_deploy_does_not_make_everything_due_when_the_state_is_in_redis(tmp_path):
+    from app.tasks.windowed_schedule import RedisState
+
+    redis = FakeRedis()
+    first = FakeApp(SCHEDULE)
+    assert sorted(queue_due(first, tmp_path / "a.json", now=0.0, redis_state=RedisState(redis))) == sorted(SCHEDULE)
+
+    # A new container: no file, the same Redis. Only what has come due is queued.
+    second = FakeApp(SCHEDULE)
+    assert sorted(queue_due(second, tmp_path / "other.json", now=6 * HOUR, redis_state=RedisState(redis))) == [
+        "hourly",
+        "minute",
+    ]
+
+
+def test_with_redis_out_of_reach_the_file_is_used(tmp_path):
+    from app.tasks.windowed_schedule import RedisState
+
+    redis = FakeRedis(broken=True)
+    app = FakeApp(SCHEDULE)
+    state = tmp_path / "state.json"
+    assert sorted(queue_due(app, state, now=0.0, redis_state=RedisState(redis))) == sorted(SCHEDULE)
+    assert sorted(queue_due(FakeApp(SCHEDULE), state, now=6 * HOUR, redis_state=RedisState(redis))) == [
+        "hourly",
+        "minute",
+    ]

@@ -186,3 +186,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0169](0169-heavy-steps-shared-between-views.md) | Heavy steps shared between views |
 | [0170](0170-request-timing.md) | Request timing |
 | [0171](0171-warm-the-recent-views-after-a-deploy.md) | Warm the recent views after a deploy |
+| [0172](0172-windowed-worker-state-in-redis.md) | The windowed worker keeps its state in Redis |
