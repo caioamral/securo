@@ -24,6 +24,7 @@ export const REPLAY_KINDS = [
   'set_allocation_targets',
   'set_holding_cost',
   'set_person_schedule',
+  'settle_with_person',
   'split_loan_payments',
   'split_with_person',
   'unlink_asset_recurring',
@@ -109,6 +110,8 @@ export function replaySummaryParams(kind: ReplayKind, d: ProposalData): Record<s
     case 'split_with_person':
     case 'receive_from_person':
       return { name: text(obj(x.person).name), count: Number(x.count ?? list(x.transactions).length) }
+    case 'settle_with_person':
+      return { name: text(obj(x.person).name), amount: text(obj(x.settlement).amount) }
     case 'set_person_schedule':
       return {
         name: text(obj(x.person).name),

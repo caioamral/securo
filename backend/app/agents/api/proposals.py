@@ -50,6 +50,7 @@ APPLIED_BY_THE_TOOL = frozenset(
         "propose_set_allocation_targets",
         "propose_set_holding_cost",
         "propose_set_person_schedule",
+        "propose_settle_with_person",
         "propose_split_loan_payments",
         "propose_split_with_person",
         "propose_unlink_asset_recurring",

@@ -58,6 +58,7 @@ export const PROPOSAL_KINDS = [
   'set_allocation_targets',
   'set_holding_cost',
   'set_person_schedule',
+  'settle_with_person',
   'split_loan_payments',
   'split_with_person',
   'unlink_asset_recurring',
