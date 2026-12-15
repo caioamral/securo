@@ -99,3 +99,47 @@ async def test_purchases_spread_over_the_year_are_no_habit(session):
 def test_two_groups_are_two_sellers():
     assert brand_key("GRUPO MADERO SAO PAULO BRA") == "grupo madero"
     assert brand_key("GRUPO QMAIS - CWB CAMPO LARGO BRA") == "grupo qmais"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "months, maturity",
+    [
+        ((7, 9, 11), "confirmed"),  # every other month for half a year
+        ((6, 8, 9, 11), "confirmed"),  # skipped months here and there
+        ((7, 8), "emerging"),  # two back-to-back months
+        ((1, 3, 11), None),  # spread over the year
+    ],
+)
+async def test_how_close_the_months_must_be_for_a_habit(session, months, maturity):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for month in range(1, 13):  # a card with purchases every month: no month is missing from the statements
+        for n in range(4):
+            session.add(_tx(user_id, ws, card, f"LOJA {n} CENTRO", f"{15 + n * 11 + month}.00", date(2026, month, 3 + n)))
+    for month in months:
+        session.add(_tx(user_id, ws, card, "PADARIA ESQUINA", f"{20 + month * 7}.00", date(2026, month, 6)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=TODAY)
+
+    found = [i for i in result.items if i.brand == "padaria esquina"]
+    assert (found[0].maturity.value if found else None) == maturity
+
+
+@pytest.mark.asyncio
+async def test_a_plan_that_changes_price_must_bill_every_month(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for month in range(1, 13):
+        for n in range(4):
+            session.add(_tx(user_id, ws, card, f"LOJA {n} CENTRO", f"{15 + n * 11 + month}.00", date(2026, month, 3 + n)))
+    for month, price in ((1, "29.90"), (2, "29.90"), (3, "49.90"), (4, "49.90"), (5, "39.90"), (6, "39.90"), (7, "39.90"), (8, "39.90")):
+        session.add(_tx(user_id, ws, card, "STREAMPLUS", price, date(2026, month, 9)))
+    for month, price in ((1, "20.00"), (3, "35.00"), (5, "60.00"), (7, "42.00")):
+        session.add(_tx(user_id, ws, card, "OFICINA DUDU", price, date(2026, month, 9)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=TODAY)
+
+    subs = {i.brand for i in result.items if i.kind.value == "subscription"}
+    assert "streamplus" in subs  # cheaper and dearer, but every month
+    assert "oficina" not in subs and "oficina dudu" not in subs  # every other month

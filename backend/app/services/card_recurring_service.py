@@ -61,7 +61,7 @@ HABIT_MIN_MONTHS = 6  # months to tell a habit from the shape of a brand's plans
 STEPPED_PLAN_MIN_MONTHS = 4  # a monthly brand whose price only stepped (29, 65, 38) is a plan from here
 HABIT_EMERGING_MONTHS = 2  # a brand bought in this many months already shows, as an emerging habit
 HABIT_CONFIRMED_MONTHS = 3  # from here the habit is confirmed
-HABIT_CONFIRMED_WITHIN = 4  # ...when that many months fall inside a stretch of this many calendar months
+HABIT_CONFIRMED_WITHIN = 6  # ...when that many months fall inside a stretch of this many calendar months
 HABIT_YOUNG_DAYS = 183  # a habit first seen less than this ago shows its monthly average, not a year
 # Platforms sell for many sellers: the platform is the brand, and each purchase keeps its own category.
 PLATFORM_NAMES = {
@@ -299,7 +299,23 @@ def _gap_days(a: Transaction, b: Transaction, thin: frozenset) -> int:
     return days - 30 * holes if holes else days
 
 
-def _billed_monthly(rows: list[tuple[Transaction, Decimal]], thin: frozenset = frozenset()) -> bool:
+def _no_month_missing(rows: list[tuple[Transaction, Decimal]], thin: frozenset) -> bool:
+    """Every calendar month from the first to the last charge has one, or the
+    card has nothing at all that month (the statement is missing, not the brand)."""
+    accounts = {tx.account_id for tx, _ in rows}
+    held = {(tx.account_id, tx.date.year, tx.date.month) for tx, _ in rows}
+    ordered = sorted(rows, key=lambda r: r[0].date)
+    y, m = ordered[0][0].date.year, ordered[0][0].date.month
+    while (y, m) < (ordered[-1][0].date.year, ordered[-1][0].date.month):
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+        if not any((acc, y, m) in held or (acc, y, m) in thin for acc in accounts):
+            return False
+    return True
+
+
+def _billed_monthly(
+    rows: list[tuple[Transaction, Decimal]], thin: frozenset = frozenset(), every_month: bool = False
+) -> bool:
     """Charged about once a month, by one seller.
 
     Most gaps fall in SUBSCRIPTION_GAP_DAYS (a skipped month may be left)
@@ -312,6 +328,8 @@ def _billed_monthly(rows: list[tuple[Transaction, Decimal]], thin: frozenset = f
     if len(_sellers(rows)) > 1:
         return False
     rows = sorted(rows, key=lambda r: r[0].date)
+    if every_month and not _no_month_missing(rows, thin):
+        return False
     gaps = [_gap_days(rows[i - 1][0], rows[i][0], thin) for i in range(1, len(rows))]
     low, high = SUBSCRIPTION_GAP_DAYS
     if min(gaps) < SUBSCRIPTION_MIN_GAP_DAYS:
@@ -929,7 +947,7 @@ async def _detect_card_recurring(
             if (
                 len(bill_bands) > 1
                 and _months(bill_rows) >= _months_to_tell_a_plan(bill_rows, bill_bands)
-                and _billed_monthly(bill_rows, thin)
+                and _billed_monthly(bill_rows, thin, every_month=True)
             ):
                 items.append(
                     _item(
