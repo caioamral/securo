@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-15 · [#228](https://github.com/caioamral/securo/pull/228) · Notificações: a avaliação agendada pula as demonstrações.** A tarefa que confere os alertas de cada workspace deixa de visitar os workspaces da demo pública, que duram horas e têm dados inventados. Nada muda para quem usa o app; o servidor gasta menos tempo e memória na janela do worker.
+
 **2026-12-15 · [#227](https://github.com/caioamral/securo/pull/227) · Hábitos e assinaturas do cartão: a cidade não é a loja e só conta o que é regular.** Um posto e uma padaria da mesma cidade ("SAO FRANCISCO") deixam de virar um hábito só, e "GRUPO MADERO" e "GRUPO QMAIS" são lojas diferentes. Um hábito precisa de meses próximos (surgindo com 2 meses seguidos, confirmado com 3 meses dentro de 6), então compras espalhadas pelo ano não aparecem. Uma assinatura de valor variável precisa cobrar todo mês: pode subir ou cair de preço, mas um mês sem a cobrança, com o cartão em uso, a tira da lista.
 
 **2026-12-15 · [#226](https://github.com/caioamral/securo/pull/226) · Worker em janelas: estado no Redis.** Depois de um deploy, o worker deixa de rodar as 17 tarefas agendadas de uma vez e roda só as que de fato venceram, porque o registro do que já rodou passa do `/tmp` para o Redis. A primeira janela depois do deploy fica leve e o app não reinicia por falta de memória. Uma transação nova do banco pode aparecer só na próxima janela, e não logo depois do deploy.
