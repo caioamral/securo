@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-15 · [#232](https://github.com/caioamral/securo/pull/232) · AGENTS.md: performance e capturas de tela.** Os agentes passam a considerar consultas por tela, tempo de resposta, cache, aquecimento e memória do worker em cada mudança, e toda PR que muda a interface precisa de capturas de tela (podem ser da demo). Nada muda no app.
+
 **2026-12-15 · [#230](https://github.com/caioamral/securo/pull/230) · Análise do Patrimônio: alocação calculada uma vez; contas e transações mais enxutas.** Abrir a Análise deixa de refazer a alocação da carteira para as metas e para os compromissos: o cálculo é compartilhado enquanto os dados não mudam. Também enxuga a lista de contas (menos duas consultas) e a de transações (menos três): deixam de carregar dados que a lista não usa. Os números não mudam; as aberturas frias ficam um pouco mais leves.
 
 **2026-12-15 · [#229](https://github.com/caioamral/securo/pull/229) · Split with people: never past 100%, and a Pix received from a person.** In the quick split, a new person takes what is left (half at most), the 50% and 100% buttons and the free field stop at what is left, and nobody can be added once everything is handed out. An incoming Pix now opens "Received from a person" in the transaction dialog: pick who paid, the amount follows the Pix, and the person's balance shows before and after; it records the same settlement the group form always did, which still stays one click away.
