@@ -10,7 +10,9 @@ The answers kept by the view cache are keyed by the code version and the data ve
 
 ## Decision
 
-- The first background pass after the process starts runs after 20 seconds and goes through the 24 most recent views (`WARM_AFTER_START_AT_MOST`). Later passes, after a change to the data, keep working out the 8 most recent (`WARM_AT_MOST`).
+- The first background pass after the process starts runs after 20 seconds. Later passes, after a change to the data, work out the 8 most recent views (`WARM_AT_MOST`).
+- Where the single container runs its worker in windows (`SINGLE_WORKER_EVERY_HOURS` set, ADR 0097), the first pass also keeps to the 8 most recent views, and a second pass, of the 24 most recent (`WARM_AFTER_START_AT_MOST`), waits until the worker's first window has closed (`worker_window_closes_after`: its start delay, its length and a minute). The window is the memory peak of a 512 MB host: after a deploy all its scheduled jobs are due at once, and the container was seen to reach the limit and restart with 24 views warmed before it opened.
+- Where the worker does not run in windows, the first pass goes through the 24 at once.
 - Nothing else changes: it waits while a person's request is being answered, works one view at a time, reads only what the views remembered, and an answer is still kept under the current code and data version, so no answer worked out under an earlier code is ever served.
 - The pass logs one line, `view cache: worked out N recent views in Xs (after start | data changed)`, so the effect can be read in the host's logs.
 
