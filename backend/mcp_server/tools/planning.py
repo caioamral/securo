@@ -54,7 +54,8 @@ def _out(value: Any) -> dict[str, Any]:
         "add up to the month's outflow totals. They follow the category, as the budget does; "
         "`own_spending_types` counts the month's spending with a type of its own, which they do not read. "
         "Use `months` for a longer "
-        "window ending in `month`. For one category's detail use get_budget_category_detail."
+        "window ending in `month`. Only the person's own part counts: what was split with someone, or paid "
+        "back by them, is left out (ADR 0173). For one category's detail use get_budget_category_detail."
     ),
     parameters={
         "type": "object",
@@ -126,7 +127,9 @@ async def get_budget_category_detail(
     name="get_income_consumption",
     description=(
         "Income against consumption: the savings rate, the month against the average, the net's trend, the "
-        "months that weigh most, and the card bills still to pay from what was consumed. A purchase in "
+        "months that weigh most, and the card bills still to pay from what was consumed. Only the person's own "
+        "part counts: the share of a purchase split with someone, and the part of a Pix that paid someone back, "
+        "are left out (ADR 0173). A purchase in "
         "installments counts one installment in each month, in that installment's spending type; "
         "`new_installments` lists the month's new installment purchases with what they commit whole and what "
         "is left for the months after. A category that keeps money in and out apart counts its inflows as "

@@ -315,3 +315,43 @@ async def test_cash_plan_daily_gives_rows_and_refuses_a_bad_range(session, ctx):
         await handler(session=session, ctx=ctx, date_from="2026-05-02", date_to="2026-05-01")
     with pytest.raises(ToolInputError):
         await handler(session=session, ctx=ctx, date_from="2026-01-01", date_to="2028-01-01")
+
+
+@pytest.mark.asyncio
+async def test_the_planning_reads_count_only_the_persons_own_part(session, ctx, test_user, test_workspace, test_account, test_categories):
+    """get_budget_report and get_income_consumption run the same services as
+    the screens, so a purchase split with a person counts half (ADR 0173)."""
+    from decimal import Decimal
+
+    from app.models.group import Group, GroupMember
+    from app.models.transaction import Transaction
+    from app.models.transaction_split import TransactionSplit
+    from app.core.app_clock import app_today
+
+    today = app_today()
+    tx = Transaction(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, account_id=test_account.id,
+        category_id=test_categories[0].id, description="MARKET", amount=Decimal("100.00"), currency="BRL",
+        date=today.replace(day=1), type="debit", source="manual", status="posted",
+        amount_primary=Decimal("100.00"), effective_date=today.replace(day=1),
+    )
+    group = Group(id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="People")
+    session.add_all([tx, group])
+    await session.flush()
+    me = GroupMember(id=uuid.uuid4(), group_id=group.id, workspace_id=test_workspace.id, name="Me", is_self=True)
+    shay = GroupMember(id=uuid.uuid4(), group_id=group.id, workspace_id=test_workspace.id, name="Shay")
+    session.add_all([me, shay])
+    await session.flush()
+    session.add_all([
+        TransactionSplit(id=uuid.uuid4(), transaction_id=tx.id, workspace_id=test_workspace.id,
+                         group_member_id=member.id, share_amount=Decimal("50.00"))
+        for member in (me, shay)
+    ])
+    await session.commit()
+
+    report = await REGISTRY["get_budget_report"].handler(session=session, ctx=ctx)
+    actuals = [
+        Decimal(str(line["actual"])) for month in report["months"] for line in month["lines"]
+        if line["category_name"] == test_categories[0].name
+    ]
+    assert actuals and actuals[-1] == Decimal("50.00")

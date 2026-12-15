@@ -45,7 +45,13 @@ from app.services._query_filters import (
     is_pending_card_purchase,
     without_payload,
 )
-from app.services import account_service, budget_service, category_line_service, recurring_detector_service
+from app.services import (
+    account_service,
+    budget_service,
+    category_line_service,
+    own_share_service,
+    recurring_detector_service,
+)
 from app.services.recurring_transaction_service import get_occurrences_in_range
 from app.services.text_similarity import token_overlap
 from app.services.cash_plan_service import (
@@ -180,12 +186,19 @@ async def _done(
         query = query.where(reportable.c.category_id == category_id)
     out: list[tuple[Transaction, Decimal, bool, uuid.UUID]] = []
     undone = await _refunded_on_cards(session, workspace_id, card_ids, start, end, as_of)
-    for tx, amount, part_category in (await session.execute(query)).all():
+    found = (await session.execute(query)).all()
+    # Only the person's own part is consumed or earned (ADR 0173).
+    mine = await own_share_service.my_share_fractions(session, {tx.id: tx for tx, _, _ in found}.values())
+    for tx, amount, part_category in found:
         if tx.id in undone:
             continue
         if _is_bill_payment(tx.payee or tx.description):
             continue
-        value = await recurring_detector_service.amount_in_currency(session, tx, currency, Decimal(str(amount)))
+        if mine.get(tx.id, Decimal("1")) == 0:
+            continue  # all of it was someone else's
+        value = await recurring_detector_service.amount_in_currency(
+            session, tx, currency, Decimal(str(amount)) * mine.get(tx.id, Decimal("1"))
+        )
         if value is None:
             unconverted.add(tx.currency)
             continue

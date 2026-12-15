@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-15 · [#230](https://github.com/caioamral/securo/pull/230) · Planning screens read only your own part.** Income × Consumption, Budget vs. actual and the month's closing used to count a purchase split with someone, or advanced for them, at its full amount, and the Pix that paid them back as income. They now count only your part, like the dashboard and the reports: a 100 purchase with half to Shay is 50 in Groceries, and a Pix of 800 with 600 registered as a payback is 200 of income. The cash plan and Free to spend still use the full amounts.
+
 **2026-12-15 · [#229](https://github.com/caioamral/securo/pull/229) · Split with people: never past 100%, and a Pix received from a person.** In the quick split, a new person takes what is left (half at most), the 50% and 100% buttons and the free field stop at what is left, and nobody can be added once everything is handed out. An incoming Pix now opens "Received from a person" in the transaction dialog: pick who paid, the amount follows the Pix, and the person's balance shows before and after; it records the same settlement the group form always did, which still stays one click away.
 
 **2026-12-15 · [#228](https://github.com/caioamral/securo/pull/228) · Notificações: a avaliação agendada pula as demonstrações.** A tarefa que confere os alertas de cada workspace deixa de visitar os workspaces da demo pública, que duram horas e têm dados inventados. Nada muda para quem usa o app; o servidor gasta menos tempo e memória na janela do worker.
