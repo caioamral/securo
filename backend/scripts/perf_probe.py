@@ -96,6 +96,33 @@ def compare(before: Path, after: Path) -> None:
             a = old["assets_visit"].get(name)
             if a:
                 print(f"| {name} ({b['status']}) | {a['ms']} | {b['ms']} | {pct(a['ms'], b['ms'])} | {a['queries']} → {b['queries']} |")
+    if new.get("dashboard_visit") and old.get("dashboard_visit"):
+        print("\n| Painel logo depois de um salvar | Antes (ms) | Depois (ms) | Var. | Queries antes → depois |")
+        print("|---|---:|---:|---:|---|")
+        for name, b in new["dashboard_visit"].items():
+            a = old["dashboard_visit"].get(name)
+            if a:
+                print(f"| {name} ({b['status']}) | {a['ms']} | {b['ms']} | {pct(a['ms'], b['ms'])} | {a['queries']} → {b['queries']} |")
+        ta = sum(v["ms"] for v in old["dashboard_visit"].values())
+        tb = sum(v["ms"] for v in new["dashboard_visit"].values())
+        print(f"| **Total** | {ta:.0f} | {tb:.0f} | {pct(ta, tb)} | |")
+    if new.get("budget_visit") and old.get("budget_visit"):
+        print("\n| Orçamento logo depois de um salvar | Antes (ms) | Depois (ms) | Var. | Queries antes → depois |")
+        print("|---|---:|---:|---:|---|")
+        for name, b in new["budget_visit"].items():
+            a = old["budget_visit"].get(name)
+            if a:
+                print(f"| {name} ({b['status']}) | {a['ms']} | {b['ms']} | {pct(a['ms'], b['ms'])} | {a['queries']} → {b['queries']} |")
+        ta = sum(v["ms"] for v in old["budget_visit"].values())
+        tb = sum(v["ms"] for v in new["budget_visit"].values())
+        print(f"| **Total** | {ta:.0f} | {tb:.0f} | {pct(ta, tb)} | |")
+    if new.get("saves") and old.get("saves"):
+        print("\n| Salvar | Antes (ms) | Depois (ms) | Var. | Queries antes → depois |")
+        print("|---|---:|---:|---:|---|")
+        for name, b in new["saves"].items():
+            a = old["saves"].get(name)
+            if a:
+                print(f"| {name} ({b['status']}) | {a['ms']} | {b['ms']} | {pct(a['ms'], b['ms'])} | {a['queries']} → {b['queries']} |")
     print("\n| Clique dentro da tela | 1º antes (ms) | 1º depois (ms) | Demais antes (ms) | Demais depois (ms) | Var. dos demais | Queries dos demais |")
     print("|---|---:|---:|---:|---:|---:|---|")
     for name, b in new["switch"].items():

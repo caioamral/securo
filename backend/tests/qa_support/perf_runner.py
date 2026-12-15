@@ -267,6 +267,69 @@ async def test_time_the_reads(cache_on, session, client, test_user, test_workspa
         if response.status_code == 200:
             result["journey"][name] = {"ms": round(ms, 1), "queries": count}
 
+    # Saving: the write itself, and the first screen that is read after it.
+    result["saves"] = {}
+    listing = (await client.get("/api/transactions", params={"limit": 50}, headers=auth_headers)).json()
+    items = listing["items"] if isinstance(listing, dict) else listing
+    target = next(t for t in items if t.get("category_id") and not t.get("transfer_pair_id") and not t.get("total_installments"))
+    other = next(c["id"] for c in categories if c["id"] != target["category_id"] and not c.get("is_system"))
+    for name, path, body in (
+        ("transação: trocar a categoria", f"/api/transactions/{target['id']}", {"category_id": other}),
+        ("transação: trocar a categoria de volta", f"/api/transactions/{target['id']}", {"category_id": target["category_id"]}),
+    ):
+        change_data()
+        queries["n"] = 0
+        queries["log"] = []
+        start = time.perf_counter()
+        response = await client.patch(path, json=body, headers=auth_headers)
+        result["saves"][name] = {
+            "ms": round((time.perf_counter() - start) * 1000, 1), "queries": queries["n"], "status": response.status_code,
+        }
+        if os.environ.get("PERF_SQL"):
+            from collections import Counter
+            top = Counter(re.sub(r"\s+", " ", q)[:110] for q in queries["log"]).most_common(12)
+            print("SAVE", name, queries["n"], top)
+
+    # The main page, opened right after a save: every card asks at once.
+    change_data()
+    result["dashboard_visit"] = {}
+    for name, path, query in (
+        ("dashboard.summary", "/api/dashboard/summary", {"month": MONTH}),
+        ("dashboard.spending", "/api/dashboard/spending-by-category", {"month": MONTH}),
+        ("dashboard.monthly-trend", "/api/dashboard/monthly-trend", {"months": 6}),
+        ("dashboard.balance-history", "/api/dashboard/balance-history", {"month": MONTH}),
+        ("dashboard.projected", "/api/dashboard/projected-transactions", {"month": MONTH}),
+        ("budgets.comparison", "/api/budgets/comparison", {"month": MONTH}),
+        ("reports.net-worth", "/api/reports/net-worth", {"months": 6, "interval": "monthly"}),
+        ("forecast.free-to-spend", "/api/forecast/free-to-spend", {}),
+        ("forecast.cash-plan", "/api/forecast/cash-plan", {"months": 6}),
+        ("forecast.card-recurring", "/api/forecast/card-recurring", {}),
+        ("forecast.installments", "/api/forecast/installments", {}),
+        ("accounts", "/api/accounts", {}),
+    ):
+        response, ms, count = await read(path, query)
+        result["dashboard_visit"][name] = {"ms": round(ms, 1), "queries": count, "status": response.status_code}
+
+    # The budget page, opened after a save: its list, the series, the suggestions and the
+    # six months it compares against, each one a request of its own.
+    change_data()
+    result["budget_visit"] = {}
+    prior = ["2025-10-01", "2025-11-01", "2025-12-01", "2026-01-01", "2026-02-01", "2026-03-01"]
+    for name, path, query in (
+        ("budgets", "/api/budgets", {"month": MONTH}),
+        ("budgets.series", "/api/budgets", {}),
+        ("forecast.budget-report.mix", "/api/forecast/budget-report", {"months": 1}),
+        ("budgets.suggestions", "/api/budgets/suggestions", {"month": MONTH}),
+        ("budgets.close-pending", "/api/budgets/close/pending", {}),
+        *(("budgets.comparison " + day[:7], "/api/budgets/comparison", {"month": day}) for day in prior),
+    ):
+        response, ms, count = await read(path, query)
+        if os.environ.get("PERF_SQL") and name.startswith("budgets.comparison 2025-10"):
+            from collections import Counter
+            top = Counter(re.sub(r"\s+", " ", q)[:150] for q in queries["log"][-count:]).most_common(14)
+            print("BSQL", count, top)
+        result["budget_visit"][name] = {"ms": round(ms, 1), "queries": count, "status": response.status_code}
+
     # Opening Assets and then its Analysis tab, after one change.
     change_data()
     result["assets_visit"] = {}
