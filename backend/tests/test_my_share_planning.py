@@ -121,3 +121,20 @@ async def test_only_the_rows_with_something_to_take_off_are_asked_about(session)
     assert await rows_with_others_share(session, ws.id) == frozenset({shared.id})
     fractions = await my_share_fractions(session, [plain, shared], ws.id)
     assert fractions == {shared.id: Decimal("0.25")}
+
+
+@pytest.mark.asyncio
+async def test_rows_with_nothing_to_take_off_cost_no_further_query(session, monkeypatch):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    plain = _tx(user_id, ws, checking, "PLAIN", "10.00", MONTH)
+    session.add(plain)
+    await session.commit()
+
+    from app.services import _query_filters
+
+    async def never(*args, **kwargs):
+        raise AssertionError("asked about a row with nothing to take off")
+
+    monkeypatch.setattr(_query_filters, "forecast_owner_share_fractions", never)
+
+    assert await my_share_fractions(session, [plain], ws.id) == {}

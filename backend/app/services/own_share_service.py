@@ -17,7 +17,7 @@ from collections import defaultdict
 from decimal import Decimal
 from typing import Iterable, Literal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.view_cache import shared_result
@@ -47,10 +47,9 @@ async def rows_with_others_share(session: AsyncSession, workspace_id: uuid.UUID)
         counterparts = select(ReimbursementAllocation.counterpart_id).where(
             ReimbursementAllocation.workspace_id == workspace_id
         )
-        ids: set[uuid.UUID] = set()
-        for query in (split, settled, anchors, counterparts):
-            ids.update((await session.execute(query)).scalars().all())
-        return frozenset(ids)
+        # One round trip: the four kinds of row, side by side.
+        found = union_all(split, settled, anchors, counterparts).subquery()
+        return frozenset((await session.execute(select(found.c[0]).distinct())).scalars().all())
 
     return await shared_result("rows_with_others_share", workspace_id, {}, read)
 
@@ -64,10 +63,14 @@ async def my_share_fractions(
     is 1: nothing to take off). Splits and reimbursement allocations come
     from `forecast_owner_share_fractions`; a credit settled by people paying
     back stops counting as income for the settled part, and any remainder
-    stays."""
+    stays. With a ``workspace_id`` only the rows that have anything to take
+    off are asked about (:func:`rows_with_others_share`)."""
     from app.services._query_filters import forecast_owner_share_fractions
 
     rows = list(transactions)
+    if workspace_id is not None and rows:
+        touched = await rows_with_others_share(session, workspace_id)
+        rows = [tx for tx in rows if tx.id in touched]
     if not rows:
         return {}
     by_owner: dict[uuid.UUID, list[Transaction]] = defaultdict(list)
