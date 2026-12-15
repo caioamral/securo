@@ -1551,6 +1551,17 @@ async def test_the_notification_evaluation_job(
     assert (still_there is None) is bool(ran)
 
 
+async def test_the_notification_evaluation_job_skips_demo_workspaces(session, test_user, test_workspace):
+    """A demo's workspace is not evaluated: it lives for hours and holds made-up data."""
+    test_workspace.is_demo = True
+    await session.commit()
+
+    with patch.object(notification_tasks, "_make_session_maker", lambda: (_Engine(), lambda: session)):
+        evaluated = await notification_tasks._evaluate_all()
+
+    assert evaluated == 0
+
+
 async def test_evaluate_workspace_skips_suspended_and_stops_mid_run(
     session, test_user, test_workspace, test_account, monkeypatch
 ):

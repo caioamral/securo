@@ -26,8 +26,11 @@ async def _evaluate_all() -> int:
         evaluated = 0
         for maker in await workspace_makers(session_maker):
             async with maker() as session:
+                # A demo's visitor is there for hours and its data is made up: the
+                # evaluation would only spend time and memory on it (ADR 0101).
                 query = select(Workspace.id).where(
                     Workspace.is_archived.is_(False),
+                    Workspace.is_demo.is_(False),
                     in_active_workspace(Workspace.id),
                 )
                 # `workspaces` itself has no policy: a bound run takes only its own (ADR 0043).
