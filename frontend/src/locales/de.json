@@ -2110,6 +2110,12 @@
     "setSpendingType": "Ausgabentyp festlegen",
     "selectSpendingType": "Typ wählen",
     "setSpendingTypeHint": "Nur Ausgänge ohne eigenen Typ; ein von Hand gewählter Typ bleibt.",
+    "splitWithPerson": "Mit einer Person teilen",
+    "receiveFromPerson": "Als Rückzahlung einer Person erfassen",
+    "selectPerson": "Person wählen",
+    "splitWithPersonHint": "Nur Ausgaben, alles gehört dieser Person (100 % Aufteilung). Zählt im Konto, nicht in dem, was Sie verbraucht haben. Eine bereits geteilte Zeile bleibt.",
+    "receiveFromPersonHint": "Nur Gutschriften, der ganze Betrag als Rückzahlung dieser Person, zählt also nicht mehr als Einnahme. Eine bereits ausgeglichene Zeile bleibt.",
+    "noPeopleYet": "Noch niemand. Fügen Sie beim Teilen einer Buchung eine Person hinzu.",
     "selectAsset": "Vermögenswert wählen",
     "linkedRuleMissing": "Diese Regel gibt es nicht mehr."
   },

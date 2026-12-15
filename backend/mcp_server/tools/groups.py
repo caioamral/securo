@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services import balance_service, group_service, settlement_service
+from app.services.rule_people_service import PEOPLE_GROUP_NOTE
 from mcp_server.auth import CallContext
 from mcp_server.registry import tool
 from mcp_server.tools._helpers import num, parse_uuid, resolve_workspace_id
@@ -52,6 +53,9 @@ async def list_groups(
                 "kind": g.kind,
                 "default_currency": g.default_currency,
                 "is_archived": bool(g.is_archived),
+                # The one group of the people you split with: rule actions
+                # that name a person take a member of this group (ADR 0174).
+                "is_people_group": g.notes == PEOPLE_GROUP_NOTE,
                 "members": [
                     {
                         "id": str(m.id),

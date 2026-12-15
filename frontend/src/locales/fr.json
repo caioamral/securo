@@ -2115,6 +2115,12 @@
     "setSpendingType": "Définir le type de dépense",
     "selectSpendingType": "Choisissez le type",
     "setSpendingTypeHint": "Seulement les sorties sans type propre ; un type choisi à la main est conservé.",
+    "splitWithPerson": "Partager avec une personne",
+    "receiveFromPerson": "Enregistrer comme remboursement d'une personne",
+    "selectPerson": "Choisir la personne",
+    "splitWithPersonHint": "Dépenses seulement, tout à cette personne (partage à 100 %). Compte sur le compte, pas dans ce que vous avez consommé. Une ligne déjà partagée reste telle quelle.",
+    "receiveFromPersonHint": "Crédits seulement, le montant entier comme remboursement de cette personne, donc il ne compte plus comme revenu. Une ligne déjà réglée reste telle quelle.",
+    "noPeopleYet": "Personne pour l'instant. Ajoutez une personne en partageant une transaction.",
     "selectAsset": "Choisir un actif",
     "linkedRuleMissing": "Cette règle n’existe plus."
   },
