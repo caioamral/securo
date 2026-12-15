@@ -19,6 +19,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Button } from '@/components/ui/button'
 import { Hint } from '@/components/ui/tooltip'
 import { Segmented } from '@/components/segmented'
+import { LoadInSequence } from '@/components/load-in-sequence'
 import { InvestmentCommitmentsCard } from '@/components/investment-commitments'
 import { AllocationTargetsCard } from '@/components/allocation-targets'
 import { AssetIncomesCard } from '@/components/asset-incomes'
@@ -631,11 +632,15 @@ export function PortfolioAnalysis() {
   return (
     <div className="space-y-4">
       <AllocationCard />
-      <AllocationTargetsCard />
-      <ReturnsSection />
-      <IlliquidReturnsCard />
-      <AssetIncomesCard />
-      <InvestmentCommitmentsCard />
+      <LoadInSequence keys={[['assets', 'analysis'], ['assets', 'incomes']]}>
+        {[
+          <AllocationTargetsCard key="targets" />,
+          <ReturnsSection key="returns" />,
+          <IlliquidReturnsCard key="illiquid" />,
+          <AssetIncomesCard key="incomes" />,
+          <InvestmentCommitmentsCard key="commitments" />,
+        ]}
+      </LoadInSequence>
     </div>
   )
 }
