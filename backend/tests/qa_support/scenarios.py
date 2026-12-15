@@ -24,8 +24,11 @@ from app.models.asset import Asset
 from app.models.asset_value import AssetValue
 from app.models.budget import Budget
 from app.models.category import Category
+from app.models.group import Group, GroupMember
+from app.models.group_settlement import GroupSettlement
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
+from app.models.transaction_split import TransactionSplit
 from app.models.user import User
 from app.models.workspace import Workspace
 from app.schemas.transaction_category_line import (
@@ -197,6 +200,10 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     session.add(rent)
     tx(checking, "2026-04-28", "Aluguel Maisjlle", "3720.00", "credit", status="pending",
        source="recurring", recurring_transaction_id=rent.id)
+    # Money advanced for a person (ADR 0173): half of a market run is Shay's, and
+    # her Pix pays 200 of it back, the other 100 being the person's own income.
+    shared_market = tx(checking, "2026-04-18", "Mercado com a Shay", "100.00", "debit", "groceries")
+    shay_pix = tx(checking, "2026-04-20", "Pix da Shay", "300.00", "credit", "salary")
     session.add_all(rows)
     session.add(Budget(
         user_id=user.id, workspace_id=workspace.id, category_id=cats["salary"].id, amount=Decimal("5000.00"),
@@ -215,6 +222,23 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         card_amount=Decimal("0"), month=date(2026, 4, 1), currency="BRL", amount_primary=Decimal("250.00"),
         direction="outflow",
     ))
+    await session.commit()
+    people = Group(id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name="Pessoas")
+    session.add(people)
+    await session.flush()
+    me = GroupMember(id=uuid.uuid4(), group_id=people.id, workspace_id=workspace.id, name="Eu", is_self=True)
+    shay = GroupMember(id=uuid.uuid4(), group_id=people.id, workspace_id=workspace.id, name="Shay")
+    session.add_all([me, shay])
+    await session.flush()
+    session.add_all([
+        TransactionSplit(id=uuid.uuid4(), transaction_id=shared_market.id, workspace_id=workspace.id,
+                         group_member_id=me.id, share_amount=Decimal("50.00")),
+        TransactionSplit(id=uuid.uuid4(), transaction_id=shared_market.id, workspace_id=workspace.id,
+                         group_member_id=shay.id, share_amount=Decimal("50.00")),
+        GroupSettlement(id=uuid.uuid4(), group_id=people.id, workspace_id=workspace.id, from_member_id=shay.id,
+                        to_member_id=me.id, amount=Decimal("200.00"), currency="BRL", date=date(2026, 4, 20),
+                        receiver_transaction_id=shay_pix.id),
+    ])
     await session.commit()
     await category_line_service.replace_lines(session, split, CategoryLines(share_type="exact", lines=[
         CategoryLine(category_id=cats["groceries"].id, amount=Decimal("120.00")),

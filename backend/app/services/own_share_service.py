@@ -1,0 +1,102 @@
+"""What part of a row is the person's own (ADR 0173).
+
+A row can be partly someone else's money: an expense split with people, a
+refund or reimbursement netted against it (ADR 0033), or a credit that is a
+person paying back what was advanced (a settlement). The planning screens
+(Income × Consumption, budget against actual, the month's closing) read what
+the person consumed or earned, so they take the others' part off before they
+add a row up. This is the one place that says how much stays.
+
+The fraction is the row owner's: the screens are kept per workspace, so it
+cannot depend on who is looking. The reports and the dashboard take the same
+parts off as totals (`owner_split_offset_*` in `_query_filters.py`); this
+reads them row by row, which is what a planning screen needs.
+"""
+import uuid
+from collections import defaultdict
+from decimal import Decimal
+from typing import Iterable, Literal
+
+from sqlalchemy import func, select, union_all
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.view_cache import shared_result
+from app.models.group_settlement import GroupSettlement
+from app.models.reimbursement_allocation import ReimbursementAllocation
+from app.models.transaction import Transaction
+from app.models.transaction_split import TransactionSplit
+
+Scope = Literal["all", "mine", "others"]
+ONE = Decimal("1")
+ZERO = Decimal("0")
+
+
+async def rows_with_others_share(session: AsyncSession, workspace_id: uuid.UUID) -> frozenset[uuid.UUID]:
+    """The workspace's transactions that can have a part that is not the
+    person's: split with someone, a credit settled by a payback, or on either
+    side of a reimbursement. Few rows among many, kept until the data changes
+    (ADR 0169), so reading many rows asks about these only, not about every id."""
+
+    async def read() -> frozenset[uuid.UUID]:
+        split = select(TransactionSplit.transaction_id).where(TransactionSplit.workspace_id == workspace_id)
+        settled = select(GroupSettlement.receiver_transaction_id).where(
+            GroupSettlement.workspace_id == workspace_id,
+            GroupSettlement.receiver_transaction_id.is_not(None),
+        )
+        anchors = select(ReimbursementAllocation.anchor_id).where(ReimbursementAllocation.workspace_id == workspace_id)
+        counterparts = select(ReimbursementAllocation.counterpart_id).where(
+            ReimbursementAllocation.workspace_id == workspace_id
+        )
+        # One round trip: the four kinds of row, side by side.
+        found = union_all(split, settled, anchors, counterparts).subquery()
+        return frozenset((await session.execute(select(found.c[0]).distinct())).scalars().all())
+
+    return await shared_result("rows_with_others_share", workspace_id, {}, read)
+
+
+async def my_share_fractions(
+    session: AsyncSession,
+    transactions: Iterable[Transaction],
+    workspace_id: uuid.UUID | None = None,
+) -> dict[uuid.UUID, Decimal]:
+    """The fraction of each row that is its owner's own, 0 to 1 (a missing id
+    is 1: nothing to take off). Splits and reimbursement allocations come
+    from `forecast_owner_share_fractions`; a credit settled by people paying
+    back stops counting as income for the settled part, and any remainder
+    stays. With a ``workspace_id`` only the rows that have anything to take
+    off are asked about (:func:`rows_with_others_share`)."""
+    from app.services._query_filters import forecast_owner_share_fractions
+
+    rows = list(transactions)
+    if workspace_id is not None and rows:
+        touched = await rows_with_others_share(session, workspace_id)
+        rows = [tx for tx in rows if tx.id in touched]
+    if not rows:
+        return {}
+    by_owner: dict[uuid.UUID, list[Transaction]] = defaultdict(list)
+    for tx in rows:
+        by_owner[tx.user_id].append(tx)
+
+    fractions: dict[uuid.UUID, Decimal] = {}
+    for user_id, owned in by_owner.items():
+        fractions.update(await forecast_owner_share_fractions(session, user_id, owned))
+
+    credits = {tx.id: tx for tx in rows if tx.type == "credit"}
+    if credits:
+        settled = await session.execute(
+            select(GroupSettlement.receiver_transaction_id, func.sum(GroupSettlement.amount))
+            .where(GroupSettlement.receiver_transaction_id.in_(list(credits)))
+            .group_by(GroupSettlement.receiver_transaction_id)
+        )
+        for tx_id, total in settled.all():
+            full = abs(Decimal(str(credits[tx_id].amount)))
+            if full and total:
+                fractions[tx_id] = fractions.get(tx_id, ONE) - Decimal(str(total)) / full
+    return {tx_id: min(max(f, ZERO), ONE) for tx_id, f in fractions.items() if f != ONE}
+
+
+def scoped(value: Decimal, fraction: Decimal, scope: Scope = "mine") -> Decimal:
+    """`value` for a scope: the person's part, the others' part, or all of it."""
+    if scope == "all":
+        return value
+    return value * fraction if scope == "mine" else value * (ONE - fraction)
