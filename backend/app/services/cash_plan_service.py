@@ -742,6 +742,24 @@ async def _build_cash_plan(
         r.category_id for r in rules if r.type == "credit" and r.category_id is not None
     }
     monthly_income_days: dict[tuple[uuid.UUID, str], list[tuple[int, Decimal]]] = {}
+    # A recurring income whose row was generated but is still pending has not
+    # reached the accounts: it is income still to come, not income done.
+    pending_income_days: dict[uuid.UUID, set[date]] = defaultdict(set)
+    if rules:
+        for rid, tx_date in (
+            await session.execute(
+                select(Transaction.recurring_transaction_id, Transaction.date).where(
+                    Transaction.workspace_id == workspace_id,
+                    Transaction.recurring_transaction_id.in_([r.id for r in rules]),
+                    Transaction.status == "pending",
+                    Transaction.type == "credit",
+                    Transaction.is_ignored.is_(False),
+                    Transaction.date >= month_start,
+                    Transaction.date <= today,
+                )
+            )
+        ).all():
+            pending_income_days[rid].add(tx_date)
     for rule in rules:
         direction = FlowDirectionEnum.INFLOW if rule.type == "credit" else FlowDirectionEnum.OUTFLOW
         amount = await _in(session, Decimal(str(rule.amount)), rule.currency, currency, today)
@@ -811,6 +829,21 @@ async def _build_cash_plan(
                 intended_day=intended_day,
                 weekend_adjustment=rule.weekend_adjustment,
             ):
+                if direction == FlowDirectionEnum.INFLOW and day in pending_income_days.get(rule.id, ()):
+                    # Still pending: expected from tomorrow, on the day's own category.
+                    coming = today + timedelta(days=1)
+                    _dated(coming, rule.category_id, amount, direction)
+                    events.append(
+                        CashPlanEvent(
+                            date=coming,
+                            name=rule.description or "",
+                            kind=CashPlanEventKind.INCOME,
+                            direction=direction,
+                            amount=amount,
+                            category_id=rule.category_id,
+                        )
+                    )
+                    continue
                 events.append(
                     CashPlanEvent(
                         date=day,
