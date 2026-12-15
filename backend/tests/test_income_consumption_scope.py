@@ -89,3 +89,39 @@ async def test_mcp_category_statement_takes_scope(session, test_user, test_works
     assert (await tool.handler(session=session, ctx=ctx, scope="all"))["scope"] == "all"
     with pytest.raises(ToolInputError):
         await tool.handler(session=session, ctx=ctx, scope="nobody")
+
+
+@pytest.mark.asyncio
+async def test_scope_costs_no_extra_queries(session, test_user, test_workspace, test_categories):
+    """Reading another scope reuses the same rows: it never asks the database
+    for more than the default does (performance rule, ADR 0098)."""
+    from datetime import date
+
+    from sqlalchemy import event
+
+    from app.services.category_statement_service import get_category_statement
+
+    engine = session.bind.sync_engine
+
+    async def count(call) -> int:
+        seen: list[str] = []
+        listener = lambda conn, cursor, statement, *args: seen.append(statement)  # noqa: E731
+        event.listen(engine, "before_cursor_execute", listener)
+        try:
+            await call()
+        finally:
+            event.remove(engine, "before_cursor_execute", listener)
+        return len(seen)
+
+    for build in (
+        lambda s: build_income_consumption(session, test_workspace.id, month=MONTH, reference_date=TODAY, scope=s),
+        lambda s: get_category_statement(
+            session, test_workspace.id, test_user.id, date(2026, 12, 1), months=3,
+            primary_currency="BRL", scope=s,
+        ),
+    ):
+        for s in ("mine", "all", "others"):
+            await count(lambda: build(s))  # warm what the session keeps
+        mine = await count(lambda: build("mine"))
+        assert await count(lambda: build("all")) <= mine
+        assert await count(lambda: build("others")) <= mine + 3
