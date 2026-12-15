@@ -35,6 +35,11 @@ class InstallmentPurchase(BaseModel):
     # What this purchase charges in the first month of committed_by_month, in
     # the workspace currency (the part of that month's total it makes up).
     due_next_month: Optional[Decimal] = None
+    # Internal, never sent: the installment whose split tells whose part this
+    # purchase is, and what it charges in each month of the committed window
+    # (ADR 0179), so a scope can be applied afterwards.
+    source_id: Optional[uuid.UUID] = Field(default=None, exclude=True)
+    committed: dict[date, Decimal] = Field(default_factory=dict, exclude=True)
 
 
 class InstallmentCategory(BaseModel):

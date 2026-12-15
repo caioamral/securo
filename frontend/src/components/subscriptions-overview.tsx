@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { type Scope } from '@/components/reports/scope-select'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ArrowUpRight, ChevronDown, ChevronUp } from 'lucide-react'
@@ -20,7 +21,7 @@ const monthYear = (iso: string, locale: string) =>
 /** Card subscriptions at a glance: what they cost a month and a year, by
  *  category, which got dearer, and which stopped. Habits are left to the
  *  detailed list below it. */
-export function SubscriptionsOverview() {
+export function SubscriptionsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const dateLocale = useDateLocale()
@@ -29,8 +30,8 @@ export function SubscriptionsOverview() {
   const [showStopped, setShowStopped] = useState(false)
 
   const { data, isPending } = useQuery({
-    queryKey: ['card-recurring', current?.id],
-    queryFn: () => recurringApi.cardDetected(),
+    queryKey: ['card-recurring', current?.id, scope],
+    queryFn: () => recurringApi.cardDetected(scope),
   })
   const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: categoriesApi.list })
 

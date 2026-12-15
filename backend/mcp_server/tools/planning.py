@@ -25,6 +25,7 @@ from app.services import (
     cash_plan_history_service,
     cash_plan_service,
     category_statement_service,
+    recurring_scope_service,
     debt_overview_service,
     free_to_spend_service,
     getting_started_service,
@@ -330,43 +331,57 @@ async def get_cash_plan_daily(
     }
 
 
+def _scope(scope: str) -> Any:
+    if scope not in ("all", "mine", "others"):
+        raise ToolInputError("scope must be all, mine or others")
+    return scope
+
+
 @tool(
     name="get_installments",
     description=(
         "Purchases paid in installments, what they commit in the next months, the total still to pay by "
-        "category, and the loans."
+        "category, and the loans. `scope` says whose part: all (default), mine or others."
     ),
-    parameters={"type": "object", "properties": {}, "additionalProperties": False},
+    parameters={"type": "object", "properties": {"scope": {"type": "string", "enum": ["all", "mine", "others"], "default": "all", "description": "Whose part: all (the whole rows, default), mine (the person's own part after splits with people) or others (what is someone else's)"},}, "additionalProperties": False},
     tags=["read", "forecast"],
 )
-async def get_installments(*, session: AsyncSession, ctx: CallContext) -> dict[str, Any]:
+async def get_installments(*, session: AsyncSession, ctx: CallContext, scope: str = "all") -> dict[str, Any]:
+    scope = _scope(scope)
     ws_id = await resolve_workspace_id(session, ctx)
-    return _out(await installment_overview_service.installment_overview(session, ws_id))
+    found = await installment_overview_service.installment_overview(session, ws_id)
+    return _out(await recurring_scope_service.scope_installments(session, ws_id, found, scope))
 
 
 @tool(
     name="get_card_bills",
     description=(
         "Each credit card's bills, and one bill opened: installments, subscriptions and one-off purchases by "
-        "category, charged and still expected. Without arguments it opens the first card's open bill."
+        "category, charged and still expected. Without arguments it opens the first card's open bill. `scope` "
+        "says whose part: all (default), mine or others; the bank's own total is the whole bill and is left out "
+        "of a scoped read."
     ),
     parameters={
         "type": "object",
         "properties": {
             "account_id": {"type": "string", "format": "uuid", "description": "The card to open"},
             "due_date": {"type": "string", "format": "date", "description": "The bill to open, by due date"},
+            "scope": {"type": "string", "enum": ["all", "mine", "others"], "default": "all", "description": "Whose part: all (the whole rows, default), mine (the person's own part after splits with people) or others (what is someone else's)"},
         },
         "additionalProperties": False,
     },
     tags=["read", "forecast", "accounts"],
 )
 async def get_card_bills(
-    *, session: AsyncSession, ctx: CallContext, account_id: str | None = None, due_date: str | None = None
+    *, session: AsyncSession, ctx: CallContext, account_id: str | None = None, due_date: str | None = None,
+    scope: str = "all",
 ) -> dict[str, Any]:
+    scope = _scope(scope)
     ws_id = await resolve_workspace_id(session, ctx)
     try:
         rep = await card_bill_report_service.build_card_bills(
-            session, ws_id, account_id=parse_uuid(account_id), due_date=parse_date(due_date)
+            session, ws_id, account_id=parse_uuid(account_id), due_date=parse_date(due_date),
+            scope=scope,
         )
     except card_bill_report_service.CardNotFound:
         return {"error": "card not found"}
@@ -375,13 +390,18 @@ async def get_card_bills(
 
 @tool(
     name="get_card_recurring",
-    description="Subscriptions and habits detected on credit cards over the last 12 months.",
-    parameters={"type": "object", "properties": {}, "additionalProperties": False},
+    description=(
+        "Subscriptions and habits detected on credit cards over the last 12 months. `scope` says whose part: "
+        "all (default), mine (the person's own part of a purchase split with people) or others."
+    ),
+    parameters={"type": "object", "properties": {"scope": {"type": "string", "enum": ["all", "mine", "others"], "default": "all", "description": "Whose part: all (the whole rows, default), mine (the person's own part after splits with people) or others (what is someone else's)"},}, "additionalProperties": False},
     tags=["read", "forecast", "recurring"],
 )
-async def get_card_recurring(*, session: AsyncSession, ctx: CallContext) -> dict[str, Any]:
+async def get_card_recurring(*, session: AsyncSession, ctx: CallContext, scope: str = "all") -> dict[str, Any]:
+    scope = _scope(scope)
     ws_id = await resolve_workspace_id(session, ctx)
-    return _out(await card_recurring_service.detect_card_recurring(session, ws_id))
+    found = await card_recurring_service.detect_card_recurring(session, ws_id)
+    return _out(await recurring_scope_service.scope_card_recurring(session, ws_id, found, scope))
 
 
 @tool(

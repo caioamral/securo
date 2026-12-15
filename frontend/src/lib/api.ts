@@ -1681,23 +1681,23 @@ export const recurring = {
     return data
   },
   /** Subscriptions and habits found on card charges over the last 12 months. */
-  cardDetected: async (): Promise<CardRecurringResponse> => {
-    const { data } = await api.get('/forecast/card-recurring')
+  cardDetected: async (scope: 'all' | 'mine' | 'others' = 'all'): Promise<CardRecurringResponse> => {
+    const { data } = await api.get('/forecast/card-recurring', { params: { scope } })
     return data
   },
   /** The purchases one habit or subscription of cardDetected was read from. */
-  cardCharges: async (key: string): Promise<CardRecurringChargesResponse> => {
-    const { data } = await api.get('/forecast/card-recurring/charges', { params: { key } })
+  cardCharges: async (key: string, scope: 'all' | 'mine' | 'others' = 'all'): Promise<CardRecurringChargesResponse> => {
+    const { data } = await api.get('/forecast/card-recurring/charges', { params: { key, scope } })
     return data
   },
   /** Installment purchases still being paid, months ahead, and loans. */
-  installments: async (): Promise<InstallmentOverviewResponse> => {
-    const { data } = await api.get('/forecast/installments')
+  installments: async (scope: 'all' | 'mine' | 'others' = 'all'): Promise<InstallmentOverviewResponse> => {
+    const { data } = await api.get('/forecast/installments', { params: { scope } })
     return data
   },
   /** Each card's bills, and one opened (by card and due date; default: the open bill of the first card). */
-  cardBills: async (accountId?: string, dueDate?: string): Promise<CardBillsResponse> => {
-    const { data } = await api.get('/forecast/card-bills', { params: { account_id: accountId, due_date: dueDate } })
+  cardBills: async (accountId?: string, dueDate?: string, scope: 'all' | 'mine' | 'others' = 'all'): Promise<CardBillsResponse> => {
+    const { data } = await api.get('/forecast/card-bills', { params: { account_id: accountId, due_date: dueDate, scope } })
     return data
   },
   /** From this card purchase on, the ones the bank has not linked to a bill go to the next bill. */

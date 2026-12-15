@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { type Scope } from '@/components/reports/scope-select'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
@@ -20,7 +21,7 @@ const asDate = (iso: string) => new Date(iso.slice(0, 10) + 'T00:00:00')
 
 /** Purchases paid in installments: what they already take from the coming
  *  months, each purchase's progress, and loans. */
-export function InstallmentsOverview() {
+export function InstallmentsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const dateLocale = useDateLocale()
@@ -29,8 +30,8 @@ export function InstallmentsOverview() {
   const [sortBy, setSortBy] = useState<SortBy>('largest')
 
   const { data, isPending } = useQuery({
-    queryKey: ['installments-overview', current?.id],
-    queryFn: () => recurringApi.installments(),
+    queryKey: ['installments-overview', current?.id, scope],
+    queryFn: () => recurringApi.installments(scope),
   })
 
   const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: categoriesApi.list })

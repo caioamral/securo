@@ -95,6 +95,37 @@ async def my_share_fractions(
     return {tx_id: min(max(f, ZERO), ONE) for tx_id, f in fractions.items() if f != ONE}
 
 
+async def fractions_for_ids(
+    session: AsyncSession, workspace_id: uuid.UUID, ids: Iterable[uuid.UUID]
+) -> dict[uuid.UUID, Decimal]:
+    """:func:`my_share_fractions` for transactions known by id, loading only
+    the ones that have anything to take off (ADR 0169's `rows_with_others_share`),
+    so a screen with thousands of rows asks about a handful: a few queries
+    whatever the size, none when nothing is split. A missing id is 1."""
+    touched = await rows_with_others_share(session, workspace_id)
+    wanted = [i for i in set(ids) if i in touched]
+    if not wanted:
+        return {}
+    from app.services._query_filters import without_payload
+
+    rows = (
+        await session.execute(
+            select(Transaction).options(without_payload()).where(Transaction.id.in_(wanted))
+        )
+    ).scalars().all()
+    return await my_share_fractions(session, rows)
+
+
+def average_fraction(ids: Iterable[uuid.UUID], fractions: dict[uuid.UUID, Decimal]) -> Decimal:
+    """The own fraction of a group of rows read as one (a subscription, a
+    habit, an installment purchase): the rows count the same, so a purchase
+    split the same way on every charge keeps its split."""
+    ids = list(ids)
+    if not ids or not fractions:
+        return ONE
+    return sum((fractions.get(i, ONE) for i in ids), ZERO) / len(ids)
+
+
 def scoped(value: Decimal, fraction: Decimal, scope: Scope = "mine") -> Decimal:
     """`value` for a scope: the person's part, the others' part, or all of it."""
     if scope == "all":

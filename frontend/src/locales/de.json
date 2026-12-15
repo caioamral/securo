@@ -3538,7 +3538,9 @@
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
     "nameError": "Could not save the name.",
-    "tabHabits": "Gewohnheiten"
+    "tabHabits": "Gewohnheiten",
+    "scopeMineNote": "Nur Ihr Anteil an dem, was mit Personen geteilt wurde. Im Rechnungs-Tab ist die Summe der Bank die ganze Rechnung und entfällt.",
+    "scopeOthersNote": "Nur der Anteil anderer Personen an dem, was geteilt oder für sie vorgestreckt wurde. Im Rechnungs-Tab entfällt die Summe der Bank."
   },
   "splitGroups": {
     "searchPlaceholder": "Gruppen suchen...",

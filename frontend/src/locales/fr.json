@@ -3546,7 +3546,9 @@
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
     "nameError": "Could not save the name.",
-    "tabHabits": "Habitudes"
+    "tabHabits": "Habitudes",
+    "scopeMineNote": "Seulement votre part de ce qui a été partagé avec des personnes. Dans l'onglet des factures, le total de la banque est la facture entière : il est omis.",
+    "scopeOthersNote": "Seulement la part qui revient à d'autres, de ce qui a été partagé ou avancé pour eux. Dans l'onglet des factures, le total de la banque est omis."
   },
   "splitGroups": {
     "searchPlaceholder": "Rechercher des groupes...",
