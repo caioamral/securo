@@ -4,7 +4,9 @@ Each person in the people group (ADR 0174) has a balance: what they owe you
 after the splits and the payments registered (the same number as "Saldo de X"
 in the "Received from a person" dialog). A person with a ``pays_on_day`` is
 expected to pay all of it on the next such day, so the cash plan counts it as
-a dated income. A person with no day is listed apart as "to receive, no date"
+a dated income, for what was dated up to their cutoff (a card that closes on the
+30th, paid on the 5th: what was bought up to the 30th; an installment of a later
+month is not owed yet). A person with no day is listed apart as "to receive, no date"
 and never projected: the plan does not guess when they will pay.
 
 Only a person who owes you counts. A negative balance (you owe them) is not an
@@ -50,16 +52,51 @@ def next_pay_day(pays_on_day: int, today: date) -> date:
         year, month = (year + 1, 1) if month == 12 else (year, month + 1)
 
 
+def cutoff_before(pay_date: date, closing_day: int) -> date:
+    """The last date strictly before ``pay_date`` that falls on ``closing_day``
+    of a month (a short month closes on its last day)."""
+    year, month = pay_date.year, pay_date.month
+    while True:
+        candidate = date(year, month, min(closing_day, calendar.monthrange(year, month)[1]))
+        if candidate < pay_date:
+            return candidate
+        year, month = (year - 1, 12) if month == 1 else (year, month - 1)
+
+
+def owed_until(pay_date: date, charges_until_day: Optional[int]) -> date:
+    """What a person pays on ``pay_date`` is what was dated up to this date:
+    the last closing of their bill before it, or the day they pay itself when
+    they have no closing day."""
+    return cutoff_before(pay_date, charges_until_day) if charges_until_day else pay_date
+
+
 async def receivables(
     session: AsyncSession, workspace_id: uuid.UUID, currency: str, today: date
 ) -> tuple[list[PersonReceivable], list[str]]:
     """Who owes you something, in ``currency``, and the currencies left out for
-    want of a rate. Nothing is read beyond the group lookup when the workspace
-    has no people group."""
+    want of a rate. A person with a day owes what was dated up to their cutoff
+    for that day (later installments are not owed yet); one with none owes all
+    of it, listed apart. Nothing is read beyond the group lookup when the
+    workspace has no people group."""
     group = await rule_people_service.people_group(session, workspace_id)
     if group is None:
         return [], []
-    balances = await balance_service.compute_balances(session, group.id, workspace_id, group.user_id)
+    members = list(
+        (
+            await session.execute(
+                select(GroupMember).where(GroupMember.group_id == group.id, GroupMember.is_self.is_(False))
+            )
+        ).scalars()
+    )
+    if not members:
+        return [], []
+    pay_dates = {m.id: next_pay_day(m.pays_on_day, today) for m in members if m.pays_on_day}
+    cutoffs = {
+        m.id: owed_until(pay_dates[m.id], m.charges_until_day) for m in members if m.id in pay_dates
+    }
+    balances = await balance_service.compute_balances(
+        session, group.id, workspace_id, group.user_id, split_cutoffs=cutoffs
+    )
     if not balances or not balances["lines"]:
         return [], []
 
@@ -77,20 +114,11 @@ async def receivables(
             amount = converted
         owed[line["member_id"]] = owed.get(line["member_id"], Decimal("0")) + amount
 
-    owed = {m: a for m, a in owed.items() if a.quantize(CENT) > 0}
-    if not owed:
-        return [], sorted(unconverted)
-    members = (
-        await session.execute(select(GroupMember).where(GroupMember.id.in_(owed), GroupMember.is_self.is_(False)))
-    ).scalars().all()
+    by_id = {m.id: m for m in members}
     out = [
-        PersonReceivable(
-            member_id=m.id,
-            name=m.name,
-            amount=owed[m.id].quantize(CENT),
-            date=next_pay_day(m.pays_on_day, today) if m.pays_on_day else None,
-        )
-        for m in members
+        PersonReceivable(member_id=m_id, name=by_id[m_id].name, amount=a.quantize(CENT), date=pay_dates.get(m_id))
+        for m_id, a in owed.items()
+        if m_id in by_id and a.quantize(CENT) > 0
     ]
     out.sort(key=lambda r: (r.date is None, r.date or today, r.name.lower()))
     return out, sorted(unconverted)

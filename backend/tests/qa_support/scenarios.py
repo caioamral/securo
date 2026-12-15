@@ -255,13 +255,15 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     bruno = GroupMember(id=uuid.uuid4(), group_id=debtors.id, workspace_id=workspace.id, name="Bruno")
     if hasattr(GroupMember, "pays_on_day"):
         ana.pays_on_day = 29
+        ana.charges_until_day = 25
     session.add_all([my_self, ana, bruno])
     await session.flush()
-    for who, amount in ((ana, "120.00"), (bruno, "80.00")):
+    # Ana also has an installment dated in June: after her cutoff, not owed yet.
+    for who, amount, when in ((ana, "120.00", "2026-04-22"), (bruno, "80.00", "2026-04-22"), (ana, "60.00", "2026-06-10")):
         owed = Transaction(
             id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, account_id=checking.id,
             description=f"Compra da {who.name}", amount=Decimal(amount), currency="BRL",
-            date=date(2026, 4, 22), type="debit", source="manual", status="posted",
+            date=date.fromisoformat(when), type="debit", source="manual", status="posted" if when <= "2026-04-28" else "pending",
             amount_primary=Decimal(amount), fx_rate_used=Decimal("1"), is_read=True,
         )
         session.add(owed)

@@ -3,7 +3,7 @@ from datetime import date
 from decimal import Decimal
 
 from app.services import cash_plan_service, free_to_spend_service
-from app.services.person_receivable_service import next_pay_day, receivables
+from app.services.person_receivable_service import cutoff_before, next_pay_day, owed_until, receivables
 from tests.test_rule_people_actions import _tx, _world
 from app.schemas.transaction_split import TransactionSplitInput, TransactionSplitsInput
 from app.services import split_service
@@ -150,3 +150,66 @@ async def test_the_pix_a_person_paid_back_is_not_counted_again_as_typical_income
     assert after.receivables_without_date == []
     assert (await receivables(session, test_workspace.id, "BRL", TODAY))[0] == []
     assert after.daily_typical_income == before.daily_typical_income
+
+
+def test_the_cutoff_is_the_last_closing_before_the_pay_day():
+    assert cutoff_before(date(2027, 1, 5), 30) == date(2026, 12, 30)
+    assert cutoff_before(date(2026, 12, 5), 3) == date(2026, 12, 3)
+    assert cutoff_before(date(2026, 12, 5), 5) == date(2026, 11, 5)
+    assert cutoff_before(date(2026, 3, 5), 31) == date(2026, 2, 28)
+    assert owed_until(date(2027, 1, 5), None) == date(2027, 1, 5)
+    assert owed_until(date(2027, 1, 5), 30) == date(2026, 12, 30)
+
+
+async def test_a_future_installment_is_not_owed_yet(session, test_user, test_workspace):
+    """A purchase in 3 installments: the first dated, the other two ahead."""
+    account, _, _, shay = await _world(session, test_user, test_workspace)
+    shay.pays_on_day = 5
+    for day_offset, when in enumerate((date(2026, 11, 10), date(2026, 12, 10), date(2027, 1, 10))):
+        tx = _tx(test_user, test_workspace, account, f"Parcela {day_offset + 1}/3", amount="200.00", day=10)
+        tx.date = when
+        session.add(tx)
+        await session.flush()
+        await split_service.replace_splits(
+            session, tx,
+            TransactionSplitsInput(
+                share_type="percent",
+                splits=[TransactionSplitInput(group_member_id=shay.id, share_pct=Decimal("100"))],
+            ),
+            test_user.id,
+        )
+
+    rows, _ = await receivables(session, test_workspace.id, "BRL", TODAY)
+    # Pays on 5 Dec: what was dated up to that day; the 10 Dec and 10 Jan ones come later.
+    assert [(r.date, r.amount) for r in rows] == [(date(2026, 12, 5), Decimal("200.00"))]
+
+    shay.charges_until_day = 30
+    await session.flush()
+    rows, _ = await receivables(session, test_workspace.id, "BRL", TODAY)
+    # Cutoff on 30 Nov: the 10 Nov installment only, same here; the next payment (5 Jan)
+    # will take the one of 10 Dec, never the one of 10 Jan.
+    assert [(r.date, r.amount) for r in rows] == [(date(2026, 12, 5), Decimal("200.00"))]
+
+
+async def test_a_purchase_after_the_closing_waits_for_the_next_payment(session, test_user, test_workspace):
+    account, _, _, shay = await _world(session, test_user, test_workspace)
+    shay.pays_on_day = 5
+    shay.charges_until_day = 30
+    for amount, when in (("300.00", date(2026, 11, 28)), ("150.00", date(2026, 12, 3))):
+        tx = _tx(test_user, test_workspace, account, "Compra", amount=amount, day=1)
+        tx.date = when
+        session.add(tx)
+        await session.flush()
+        await split_service.replace_splits(
+            session, tx,
+            TransactionSplitsInput(
+                share_type="percent",
+                splits=[TransactionSplitInput(group_member_id=shay.id, share_pct=Decimal("100"))],
+            ),
+            test_user.id,
+        )
+
+    rows, _ = await receivables(session, test_workspace.id, "BRL", TODAY)
+
+    # Pays on 5 Dec what closed on 30 Nov: the 28 Nov purchase; the 3 Dec one goes on 5 Jan.
+    assert [(r.date, r.amount) for r in rows] == [(date(2026, 12, 5), Decimal("300.00"))]

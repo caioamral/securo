@@ -19,6 +19,7 @@ amount in the group's default currency).
 
 import uuid
 from collections import defaultdict
+from datetime import date
 from decimal import Decimal
 from typing import Optional
 
@@ -39,6 +40,7 @@ async def compute_balances(
     group_id: uuid.UUID,
     workspace_id: uuid.UUID,
     user_id: uuid.UUID,
+    split_cutoffs: Optional[dict[uuid.UUID, date]] = None,
 ) -> Optional[dict]:
     # Visible to anyone with read access to the group — workspace members
     # plus cross-workspace linked members. They all see the same
@@ -94,12 +96,16 @@ async def compute_balances(
     # Splits: each member's share of a transaction someone else paid is
     # what they owe the payer.
     splits_result = await session.execute(
-        select(TransactionSplit, Transaction.currency, Transaction.user_id, Transaction.type)
+        select(TransactionSplit, Transaction.currency, Transaction.user_id, Transaction.type, Transaction.date)
         .join(Transaction, TransactionSplit.transaction_id == Transaction.id)
         .join(GroupMember, TransactionSplit.group_member_id == GroupMember.id)
         .where(GroupMember.group_id == group_id)
     )
-    for split, currency, recorder_id, tx_type in splits_result.all():
+    for split, currency, recorder_id, tx_type, tx_date in splits_result.all():
+        # A member's share dated after their cutoff is not owed yet (ADR 0175).
+        cutoff = (split_cutoffs or {}).get(split.group_member_id)
+        if cutoff is not None and tx_date > cutoff:
+            continue
         recorder = member_by_user.get(recorder_id, default_payer)
         if split.group_member_id == recorder:
             continue

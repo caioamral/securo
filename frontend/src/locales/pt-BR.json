@@ -3491,7 +3491,10 @@
     "settleInvalid": "Informe um valor maior que zero",
     "paysOnDay": "Paga no dia",
     "paysOnDayNone": "Sem dia fixo",
-    "paysOnDayEvery": "Dia {{day}} do mês"
+    "paysOnDayEvery": "Dia {{day}} do mês",
+    "chargesUntil": "Cobra o que foi lançado até",
+    "chargesUntilNone": "O dia do pagamento",
+    "chargesUntilHint": "O plano de caixa conta o que está lançado até esse dia (por exemplo, o fechamento da fatura dela); parcelas de meses seguintes ainda não são devidas."
   },
   "recurringOverview": {
     "unconverted": "Sem cotação para {{currencies}}: essas parcelas ficaram fora dos totais.",

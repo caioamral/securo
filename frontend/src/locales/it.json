@@ -3491,7 +3491,10 @@
     "settleInvalid": "Enter an amount above zero",
     "paysOnDay": "Paga il giorno",
     "paysOnDayNone": "Nessun giorno fisso",
-    "paysOnDayEvery": "Giorno {{day}} del mese"
+    "paysOnDayEvery": "Giorno {{day}} del mese",
+    "chargesUntil": "Conta quanto datato fino al",
+    "chargesUntilNone": "Il giorno del pagamento",
+    "chargesUntilHint": "Il piano di cassa conta quanto è datato fino a questo giorno (ad esempio la chiusura del suo estratto); le rate dei mesi successivi non sono ancora dovute."
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",

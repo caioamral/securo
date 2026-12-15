@@ -35,8 +35,8 @@ async def test_list_groups_serializes_group_with_members(session, test_user, mon
         is_archived=False,
         notes=None,
         members=[
-            SimpleNamespace(id=mid1, name="Tássio", is_self=True, pays_on_day=None),
-            SimpleNamespace(id=mid2, name="Bia", is_self=False, pays_on_day=5),
+            SimpleNamespace(id=mid1, name="Tássio", is_self=True, pays_on_day=None, charges_until_day=None),
+            SimpleNamespace(id=mid2, name="Bia", is_self=False, pays_on_day=5, charges_until_day=30),
         ],
     )
 
@@ -61,6 +61,7 @@ async def test_list_groups_serializes_group_with_members(session, test_user, mon
     assert {m["name"] for m in g["members"]} == {"Tássio", "Bia"}
     assert next(m for m in g["members"] if m["name"] == "Tássio")["is_self"] is True
     assert next(m for m in g["members"] if m["name"] == "Bia")["pays_on_day"] == 5
+    assert next(m for m in g["members"] if m["name"] == "Bia")["charges_until_day"] == 30
 
 
 @pytest.mark.asyncio

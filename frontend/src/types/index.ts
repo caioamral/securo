@@ -875,6 +875,8 @@ export interface GroupMember {
   is_self: boolean
   /** The day of the month the person pays what they owe, if any (ADR 0175). */
   pays_on_day?: number | null
+  /** The day their bill closes: they pay what was dated up to it (ADR 0175). */
+  charges_until_day?: number | null
   created_at: string
 }
 

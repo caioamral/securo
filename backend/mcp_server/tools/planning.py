@@ -211,7 +211,9 @@ async def get_free_to_spend(*, session: AsyncSession, ctx: CallContext) -> dict[
     description=(
         "The money in the accounts day by day and month by month for the coming months, card bills on their "
         "due dates, with what is expected in and out. A person you split with who owes you and has a day they "
-        "pay (`pays_on_day` in list_groups) is an income on the next such day for all they owe; one with no "
+        "pay (`pays_on_day` in list_groups) is an income on the next such day for what they owe up to their "
+        "cutoff (`charges_until_day`, the day their bill closes; without it, what is dated up to the day "
+        "they pay), later installments not yet; one with no "
         "day is in `receivables_without_date`, outside the projection."
     ),
     parameters={

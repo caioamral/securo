@@ -3491,7 +3491,10 @@
     "settleInvalid": "Enter an amount above zero",
     "paysOnDay": "Paga el día",
     "paysOnDayNone": "Sin día fijo",
-    "paysOnDayEvery": "Día {{day}} del mes"
+    "paysOnDayEvery": "Día {{day}} del mes",
+    "chargesUntil": "Cobra lo registrado hasta",
+    "chargesUntilNone": "El día de pago",
+    "chargesUntilHint": "El plan de caja cuenta lo registrado hasta ese día (por ejemplo, el cierre de su factura); las cuotas de meses posteriores aún no se deben."
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",

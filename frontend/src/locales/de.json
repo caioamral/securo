@@ -3483,7 +3483,10 @@
     "settleInvalid": "Enter an amount above zero",
     "paysOnDay": "Zahlt am",
     "paysOnDayNone": "Kein fester Tag",
-    "paysOnDayEvery": "Tag {{day}} des Monats"
+    "paysOnDayEvery": "Tag {{day}} des Monats",
+    "chargesUntil": "Zählt, was datiert ist bis",
+    "chargesUntilNone": "Der Zahltag",
+    "chargesUntilHint": "Der Cash-Plan zählt, was bis zu diesem Tag datiert ist (zum Beispiel der Abschluss der Kartenabrechnung); Raten späterer Monate sind noch nicht fällig."
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",

@@ -17,7 +17,9 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     op.add_column("group_members", sa.Column("pays_on_day", sa.SmallInteger(), nullable=True))
+    op.add_column("group_members", sa.Column("charges_until_day", sa.SmallInteger(), nullable=True))
 
 
 def downgrade() -> None:
+    op.drop_column("group_members", "charges_until_day")
     op.drop_column("group_members", "pays_on_day")

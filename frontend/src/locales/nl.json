@@ -3484,7 +3484,10 @@
     "settleInvalid": "Enter an amount above zero",
     "paysOnDay": "Pays on day",
     "paysOnDayNone": "No fixed day",
-    "paysOnDayEvery": "Day {{day}} of the month"
+    "paysOnDayEvery": "Day {{day}} of the month",
+    "chargesUntil": "Counts what was dated up to",
+    "chargesUntilNone": "The day they pay",
+    "chargesUntilHint": "The cash plan counts what is dated up to this day (for example when their card bill closes); installments of later months are not owed yet."
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",

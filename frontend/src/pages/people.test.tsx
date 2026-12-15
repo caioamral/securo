@@ -44,12 +44,21 @@ describe('People page, the day a person pays', () => {
   it('shows each person day and saves a new one or none', async () => {
     renderWithProviders(<PeoplePage />)
     const selects = (await screen.findAllByRole('combobox')) as HTMLSelectElement[]
-    expect(selects.map((s) => s.value)).toEqual(['5', ''])
+    expect(selects.map((s) => s.value)).toEqual(['5', '', ''])
 
     await userEvent.selectOptions(selects[0], '')
     await waitFor(() => expect(mocks.update).toHaveBeenCalledWith('g1', 'shay', { pays_on_day: null }))
-    await userEvent.selectOptions(selects[1], '12')
+    await userEvent.selectOptions(selects[2], '12')
     await waitFor(() => expect(mocks.update).toHaveBeenCalledWith('g1', 'avaaz', { pays_on_day: 12 }))
     expect(t('people.paysOnDayNone')).toBeTruthy()
+  })
+
+  it('offers the cutoff day only for a person with a pay day, and saves it', async () => {
+    renderWithProviders(<PeoplePage />)
+    const selects = (await screen.findAllByRole('combobox')) as HTMLSelectElement[]
+    // Shay (day 5) has two selects, Avaaz (no day) one.
+    expect(selects).toHaveLength(3)
+    await userEvent.selectOptions(selects[1], '30')
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith('g1', 'shay', { charges_until_day: 30 }))
   })
 })

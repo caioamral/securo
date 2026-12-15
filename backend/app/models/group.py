@@ -95,6 +95,10 @@ class GroupMember(Base):
     # cash plan (ADR 0175). Null: no fixed day, so what they owe is listed
     # apart and never projected.
     pays_on_day: Mapped[Optional[int]] = mapped_column(SmallInteger, nullable=True)
+    # The day of the month the bill they pay closes (1 to 31): what they pay on
+    # `pays_on_day` is what was dated up to the last such day before it (a card
+    # that closes on the 30th, paid on the 5th). Null: up to the day they pay.
+    charges_until_day: Mapped[Optional[int]] = mapped_column(SmallInteger, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )
