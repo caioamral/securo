@@ -2115,6 +2115,12 @@
     "setSpendingType": "Imposta tipo di spesa",
     "selectSpendingType": "Scegli il tipo",
     "setSpendingTypeHint": "Solo uscite senza un tipo proprio; un tipo scelto a mano resta.",
+    "splitWithPerson": "Dividi con una persona",
+    "receiveFromPerson": "Registra come rimborso di una persona",
+    "selectPerson": "Scegli la persona",
+    "splitWithPersonHint": "Solo spese, tutto di quella persona (divisione al 100%). Conta nel conto, non in ciò che hai consumato. Una riga già divisa resta com'è.",
+    "receiveFromPersonHint": "Solo accrediti, l'intero importo come rimborso di quella persona, quindi non conta più come entrata. Una riga già saldata resta com'è.",
+    "noPeopleYet": "Ancora nessuno. Aggiungi una persona quando dividi una transazione.",
     "selectAsset": "Seleziona un bene",
     "linkedRuleMissing": "Questa regola non esiste più."
   },

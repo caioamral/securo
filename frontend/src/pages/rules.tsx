@@ -34,6 +34,7 @@ import { PageHeader } from '@/components/page-header'
 import { PageRefreshButton } from '@/components/page-refresh-button'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { RuleDialog } from '@/components/rule-dialog'
+import { usePeopleGroup } from '@/hooks/use-people'
 import { CategoryFallbackRow } from '@/components/category-fallback-row'
 import { CategorySuggestionsQueue } from '@/components/category-suggestions-queue'
 import { useCategorySuggestions } from '@/hooks/use-category-suggestions'
@@ -77,7 +78,7 @@ function SectionHeader({
   )
 }
 
-function actionSummary(actions: RuleAction[], categories: Category[], payeesList: Payee[], t: (key: string) => string): string {
+function actionSummary(actions: RuleAction[], categories: Category[], payeesList: Payee[], people: { id: string; name: string }[], t: (key: string) => string): string {
   const arrow = forwardArrow()
   return actions.map(a => {
     if (a.op === 'set_category') {
@@ -94,6 +95,11 @@ function actionSummary(actions: RuleAction[], categories: Category[], payeesList
     if (a.op === 'append_notes') return `${arrow} ${t('rules.fieldNotes')}: ${a.value}`
     if (a.op === 'ignore') return `${arrow} ${t('rules.ignoreAction')}`
     if (a.op === 'link_asset') return `${arrow} ${t('rules.linkAsset')}`
+    if (a.op === 'split_with_person' || a.op === 'receive_from_person') {
+      const person = people.find((m) => m.id === a.value)
+      const label = t(a.op === 'split_with_person' ? 'rules.splitWithPerson' : 'rules.receiveFromPerson')
+      return `${arrow} ${label}${person ? `: ${person.name}` : ''}`
+    }
     if (a.op === 'set_spending_type') {
       const key = SPENDING_TYPE_KEY[a.value as SpendingType]
       return `${arrow} ${t('rules.setSpendingType')}${key ? `: ${t(`spendingType.${key}`)}` : ''}`
@@ -110,6 +116,8 @@ const ACTION_FILTERS = [
   { value: 'ignore', label: 'rules.ignoreAction' },
   { value: 'link_asset', label: 'rules.linkAsset' },
   { value: 'set_spending_type', label: 'rules.setSpendingType' },
+  { value: 'split_with_person', label: 'rules.splitWithPerson' },
+  { value: 'receive_from_person', label: 'rules.receiveFromPerson' },
 ] as const
 
 const FILTER_CONTROL_CLASS = 'h-7 rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus-visible:ring-ring/30 focus-visible:ring-[2px]'
@@ -167,6 +175,14 @@ export default function RulesPage() {
     queryKey: ['accounts'],
     queryFn: () => accountsApi.list(),
   })
+
+  // The people group is read only when a rule names a person, to show who.
+  const { group: peopleGroup } = usePeopleGroup({
+    enabled: (rulesList ?? []).some((r) =>
+      r.actions.some((a) => a.op === 'split_with_person' || a.op === 'receive_from_person'),
+    ),
+  })
+  const people = peopleGroup?.members ?? []
 
   const { data: payeesList } = useQuery({
     queryKey: ['payees'],
@@ -725,7 +741,7 @@ export default function RulesPage() {
                       {conditionSummary(rule.conditions, rule.conditions_op, t, (c) => c.field === 'payee_id' ? (payees.find(p => p.id === c.value)?.name ?? String(c.value)) : undefined)}
                     </p>
                     <p className="text-xs text-emerald-600 font-medium mt-0.5">
-                      {actionSummary(rule.actions, displayCategories, payees, t)}
+                      {actionSummary(rule.actions, displayCategories, payees, people, t)}
                     </p>
                   </div>
                   {canWrite && (

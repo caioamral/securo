@@ -2142,6 +2142,12 @@
     "setSpendingType": "Задати тип витрати",
     "selectSpendingType": "Оберіть тип",
     "setSpendingTypeHint": "Лише витрати без власного типу; обраний вручну тип зберігається.",
+    "splitWithPerson": "Split with a person",
+    "receiveFromPerson": "Register as paid back by a person",
+    "selectPerson": "Choose the person",
+    "splitWithPersonHint": "Expenses only, all of it that person's (a 100% split). Counts in the account, not in what you consumed. A row already split stays.",
+    "receiveFromPersonHint": "Credits only, the whole amount as that person paying back, so it stops counting as income. A row already settled stays.",
+    "noPeopleYet": "No one yet. Add a person when splitting a transaction.",
     "selectAsset": "Виберіть актив",
     "linkedRuleMissing": "Цього правила більше немає."
   },

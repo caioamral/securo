@@ -2114,6 +2114,12 @@
     "setSpendingType": "Definir tipo de gasto",
     "selectSpendingType": "Escolha o tipo",
     "setSpendingTypeHint": "Só em saídas sem tipo próprio; um tipo escolhido à mão é mantido.",
+    "splitWithPerson": "Dividir com uma pessoa",
+    "receiveFromPerson": "Registar como acerto de uma pessoa",
+    "selectPerson": "Escolha a pessoa",
+    "splitWithPersonHint": "Só despesas, tudo dessa pessoa (divisão de 100%). Conta na conta, não no que consumiu. Linha já dividida fica como está.",
+    "receiveFromPersonHint": "Só créditos, o valor todo como essa pessoa a pagar de volta, pelo que deixa de contar como rendimento. Linha já acertada fica como está.",
+    "noPeopleYet": "Ninguém ainda. Adicione uma pessoa ao dividir uma transação.",
     "selectAsset": "Selecione um ativo",
     "linkedRuleMissing": "Essa regra já não existe."
   },
