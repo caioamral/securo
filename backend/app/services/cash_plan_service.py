@@ -1438,11 +1438,11 @@ async def _build_cash_plan(
                 nxt = add_months(due, 1)
                 due = _clamp(nxt.year, nxt.month, card.due_day)
 
-    # 6b. What the people you split with owe you (ADR 0175): all of it on the
-    # next day they pay, income with a date; those with no day are listed
-    # apart and stay out of the projection.
+    # 6b. What the people you split with owe you (ADR 0175, ADR 0176): on each
+    # day they pay up to the horizon, what was dated up to their cutoff, income
+    # with a date; those with no day are listed apart and stay out.
     owed_by_people, people_unconverted = await person_receivable_service.receivables(
-        session, workspace_id, currency, today
+        session, workspace_id, currency, today, horizon_end
     )
     unconverted.update(people_unconverted)
     receivables_without_date: list[CashPlanReceivable] = []
@@ -1457,6 +1457,7 @@ async def _build_cash_plan(
                     kind=CashPlanEventKind.INCOME,
                     direction=FlowDirectionEnum.INFLOW,
                     amount=owed.amount,
+                    from_person=True,
                 )
             )
 
@@ -1495,6 +1496,8 @@ async def _build_cash_plan(
             if e.direction == FlowDirectionEnum.INFLOW:
                 balance += e.amount
                 row["inflow"] += e.amount
+                if e.from_person:
+                    row["people"] += e.amount
             else:
                 balance -= e.amount
                 row["outflow"] += e.amount
@@ -1633,6 +1636,7 @@ async def _build_cash_plan(
                 bills=Decimal(row.get("bills", ZERO)).quantize(CENT),
                 typical_spending=Decimal(row.get("typical", ZERO)).quantize(CENT),
                 typical_income=Decimal(row.get("typical_income", ZERO)).quantize(CENT),
+                from_people=Decimal(row.get("people", ZERO)).quantize(CENT),
                 typical_lines=_lines(spent_by_cat, m, int(row.get("days", 0))),
                 budget_income=Decimal(row.get("budget_income", ZERO)).quantize(CENT),
                 budget_spending=Decimal(row.get("budget_spending", ZERO)).quantize(CENT),

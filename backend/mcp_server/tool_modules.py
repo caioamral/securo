@@ -48,6 +48,7 @@ TOOL_MODULES: dict[str, ModuleId] = {
     "propose_accept_category_suggestions": ModuleId.RULES,
     # Shared expense groups
     "list_groups": ModuleId.SPLIT_GROUPS,
+    "propose_set_person_schedule": ModuleId.SPLIT_GROUPS,
     "get_group_balances": ModuleId.SPLIT_GROUPS,
     "list_group_settlements": ModuleId.SPLIT_GROUPS,
     # Assets

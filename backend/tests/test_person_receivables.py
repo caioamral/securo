@@ -213,3 +213,128 @@ async def test_a_purchase_after_the_closing_waits_for_the_next_payment(session, 
 
     # Pays on 5 Dec what closed on 30 Nov: the 28 Nov purchase; the 3 Dec one goes on 5 Jan.
     assert [(r.date, r.amount) for r in rows] == [(date(2026, 12, 5), Decimal("300.00"))]
+
+
+async def _installments(session, test_user, test_workspace, account, shay, dates, amount="200.00"):
+    for i, when in enumerate(dates):
+        tx = _tx(test_user, test_workspace, account, f"Parcela {i + 1}/{len(dates)}", amount=amount, day=10)
+        tx.date = when
+        session.add(tx)
+        await session.flush()
+        await split_service.replace_splits(
+            session, tx,
+            TransactionSplitsInput(
+                share_type="percent",
+                splits=[TransactionSplitInput(group_member_id=shay.id, share_pct=Decimal("100"))],
+            ),
+            test_user.id,
+        )
+
+
+def test_what_was_paid_goes_to_the_oldest_window_and_an_overpayment_carries_on():
+    from app.services.person_receivable_service import due_by_window
+
+    gross = [Decimal("200"), Decimal("300"), Decimal("100")]
+    assert due_by_window(gross, Decimal("0")) == [Decimal("200"), Decimal("300"), Decimal("100")]
+    assert due_by_window(gross, Decimal("150")) == [Decimal("50"), Decimal("300"), Decimal("100")]
+    assert due_by_window(gross, Decimal("200")) == [Decimal("0"), Decimal("300"), Decimal("100")]
+    assert due_by_window(gross, Decimal("350")) == [Decimal("0"), Decimal("150"), Decimal("100")]
+    assert due_by_window(gross, Decimal("900")) == [Decimal("0"), Decimal("0"), Decimal("0")]
+
+
+async def test_each_pay_day_ahead_owes_what_was_dated_in_its_own_window(session, test_user, test_workspace):
+    account, _, _, shay = await _world(session, test_user, test_workspace)
+    shay.pays_on_day = 5
+    shay.charges_until_day = 30
+    await _installments(
+        session, test_user, test_workspace, account, shay,
+        (date(2026, 11, 10), date(2026, 12, 10), date(2027, 1, 10), date(2027, 2, 10)),
+    )
+
+    rows, _ = await receivables(session, test_workspace.id, "BRL", TODAY, date(2027, 2, 28))
+
+    # 5 Dec closes 30 Nov (the 10 Nov one), 5 Jan closes 30 Dec (the 10 Dec one),
+    # 5 Feb closes 30 Jan (the 10 Jan one); the 10 Feb one is not owed within the horizon.
+    assert [(r.date, r.amount) for r in rows] == [
+        (date(2026, 12, 5), Decimal("200.00")),
+        (date(2027, 1, 5), Decimal("200.00")),
+        (date(2027, 2, 5), Decimal("200.00")),
+    ]
+    # Without a horizon only the next one is read, as before.
+    rows, _ = await receivables(session, test_workspace.id, "BRL", TODAY)
+    assert [(r.date, r.amount) for r in rows] == [(date(2026, 12, 5), Decimal("200.00"))]
+
+
+async def test_a_payment_already_registered_takes_the_oldest_window_first(session, test_user, test_workspace):
+    from app.services import rule_people_service
+
+    account, _, _, shay = await _world(session, test_user, test_workspace)
+    shay.pays_on_day = 5
+    shay.charges_until_day = 30
+    await _installments(
+        session, test_user, test_workspace, account, shay,
+        (date(2026, 11, 10), date(2026, 12, 10)),
+    )
+    pix = _tx(test_user, test_workspace, account, "Pix Shay", kind="credit", amount="200.00", day=15)
+    session.add(pix)
+    await session.flush()
+    assert await rule_people_service.apply(
+        session, pix, [{"op": "receive_from_person", "value": str(shay.id)}]
+    )
+
+    rows, _ = await receivables(session, test_workspace.id, "BRL", TODAY, date(2027, 1, 31))
+
+    # The Pix settles the November installment, so 5 Dec owes nothing and 5 Jan keeps its own.
+    assert [(r.date, r.amount) for r in rows] == [(date(2027, 1, 5), Decimal("200.00"))]
+
+
+async def test_the_plan_projects_the_person_on_every_pay_day_in_the_horizon(session, test_user, test_workspace):
+    account, _, _, shay = await _world(session, test_user, test_workspace)
+    shay.pays_on_day = 5
+    shay.charges_until_day = 30
+    await _installments(
+        session, test_user, test_workspace, account, shay,
+        (date(2026, 11, 10), date(2026, 12, 10), date(2027, 1, 10)),
+    )
+
+    plan = await cash_plan_service.build_cash_plan(session, test_workspace.id, months=4, reference_date=TODAY)
+
+    shay_days = [
+        (i.date, i.amount)
+        for month in plan.months
+        for line in month.sheet
+        if line.name == "Shay"
+        for i in line.dated
+    ]
+    assert shay_days == [
+        (date(2026, 12, 5), Decimal("200.00")),
+        (date(2027, 1, 5), Decimal("200.00")),
+        (date(2027, 2, 5), Decimal("200.00")),
+    ]
+    assert plan.receivables_without_date == []
+
+
+async def test_the_queries_stay_flat_as_the_horizon_grows(session, test_user, test_workspace):
+    from sqlalchemy import event
+
+    account, _, _, shay = await _world(session, test_user, test_workspace)
+    shay.pays_on_day = 5
+    shay.charges_until_day = 30
+    await _installments(
+        session, test_user, test_workspace, account, shay,
+        (date(2026, 11, 10), date(2026, 12, 10), date(2027, 1, 10)),
+    )
+
+    async def count(horizon_end) -> int:
+        seen: list[str] = []
+        engine = session.bind.sync_engine
+        listener = lambda conn, cursor, statement, *args: seen.append(statement)  # noqa: E731
+        event.listen(engine, "before_cursor_execute", listener)
+        try:
+            await receivables(session, test_workspace.id, "BRL", TODAY, horizon_end)
+        finally:
+            event.remove(engine, "before_cursor_execute", listener)
+        return len(seen)
+
+    await count(None)  # the first read warms what the session keeps
+    assert await count(date(2027, 1, 31)) == await count(date(2029, 12, 31)) == await count(None)

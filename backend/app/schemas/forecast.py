@@ -336,6 +336,8 @@ class CashPlanEvent(BaseModel):
     bill: Optional[CashPlanBill] = None
     # The category of a dated flow, when it has one.
     category_id: Optional[uuid.UUID] = None
+    # What a person you split with owes you on the day they pay (ADR 0176).
+    from_person: bool = False
 
 
 class CashPlanDay(BaseModel):
@@ -362,6 +364,9 @@ class CashPlanMonth(BaseModel):
     # Part of ``inflow`` that is an average of what came in without a clean
     # cadence, not a dated entry.
     typical_income: Decimal = Decimal("0")
+    # Part of ``inflow`` that people you split with owe you on the day they pay
+    # (ADR 0176).
+    from_people: Decimal = Decimal("0")
     # What the budget adds for its categories, beyond what has a date.
     budget_income: Decimal = Decimal("0")
     budget_spending: Decimal = Decimal("0")

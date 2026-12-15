@@ -162,6 +162,20 @@ describe('CashPlanView', () => {
     expect(await screen.findByTestId('cash-plan-verdict')).toHaveTextContent(t('cashPlan.goesNegative', { date: 'Jan 31' }))
   })
 
+  it('says how much of a month\'s money in is what people owe, on the months that have it', async () => {
+    const base = plan()
+    api.recurring.cashPlan.mockResolvedValue(
+      plan({ months: base.months.map((m, i) => (i === 1 ? { ...m, from_people: '1240.00' } : m)) }),
+    )
+    const { user } = renderWithProviders(<CashPlanView />)
+    await screen.findByTestId('cash-plan')
+    await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
+
+    const shown = screen.getAllByTestId('cash-plan-from-people')
+    expect(shown).toHaveLength(1)
+    expect(shown[0]).toHaveTextContent(t('cashPlan.includesPeople', { amount: 'R$1,240.00' }))
+  })
+
   it('opens a month into its card bills and what each one is made of', async () => {
     const { user } = renderWithProviders(<CashPlanView />)
     await screen.findByTestId('cash-plan')

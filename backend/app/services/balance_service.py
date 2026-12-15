@@ -40,7 +40,7 @@ async def compute_balances(
     group_id: uuid.UUID,
     workspace_id: uuid.UUID,
     user_id: uuid.UUID,
-    split_cutoffs: Optional[dict[uuid.UUID, date]] = None,
+    split_windows: Optional[dict[uuid.UUID, list[date]]] = None,
 ) -> Optional[dict]:
     # Visible to anyone with read access to the group — workspace members
     # plus cross-workspace linked members. They all see the same
@@ -88,6 +88,16 @@ async def compute_balances(
         # are owed to the owner, who sees them as before.
         default_payer = _GROUP_OWNER
 
+    caller = self_member.id if self_member is not None else _GROUP_OWNER
+
+    # Per-person windows (ADR 0176): for a member with sorted cutoff dates, what
+    # their splits add up to in each window, window k holding what was dated
+    # after the cutoff k-1 up to the cutoff k, and what was settled in all.
+    # Splits dated after the last cutoff are left out: not owed yet.
+    windows = split_windows or {}
+    window_gross: dict[tuple[uuid.UUID, str], list[Decimal]] = {}
+    window_settled: dict[tuple[uuid.UUID, str], Decimal] = defaultdict(lambda: Decimal("0"))
+
     # (debtor, creditor) -> currency -> Decimal
     owed: dict[tuple[uuid.UUID, uuid.UUID], dict[str, Decimal]] = defaultdict(
         lambda: defaultdict(lambda: Decimal("0"))
@@ -102,14 +112,22 @@ async def compute_balances(
         .where(GroupMember.group_id == group_id)
     )
     for split, currency, recorder_id, tx_type, tx_date in splits_result.all():
-        # A member's share dated after their cutoff is not owed yet (ADR 0175).
-        cutoff = (split_cutoffs or {}).get(split.group_member_id)
-        if cutoff is not None and tx_date > cutoff:
-            continue
         recorder = member_by_user.get(recorder_id, default_payer)
         if split.group_member_id == recorder:
             continue
         share = Decimal(str(split.share_amount))
+        member_windows = windows.get(split.group_member_id)
+        if member_windows:
+            # Only the pairs that involve the caller count: an expense the
+            # caller paid (the member owes it), or an income the caller received
+            # (the caller owes the member its share).
+            sign = (-1 if tx_type == "credit" else 1) if recorder == caller else 0
+            idx = next((i for i, end in enumerate(member_windows) if tx_date <= end), None)
+            if sign and idx is not None:
+                series = window_gross.setdefault(
+                    (split.group_member_id, currency), [Decimal("0")] * len(member_windows)
+                )
+                series[idx] += sign * share
         if tx_type == "credit":
             # Income: the recorder received the money, so they owe each
             # other member that member's share.
@@ -123,12 +141,15 @@ async def compute_balances(
     )
     for s in settlements_result.scalars().all():
         owed[(s.from_member_id, s.to_member_id)][s.currency] -= Decimal(str(s.amount))
+        if s.to_member_id == caller and s.from_member_id in windows:
+            window_settled[(s.from_member_id, s.currency)] += Decimal(str(s.amount))
+        elif s.from_member_id == caller and s.to_member_id in windows:
+            window_settled[(s.to_member_id, s.currency)] -= Decimal(str(s.amount))
 
     # Project onto the caller: member_id -> currency -> what they owe the caller.
     totals: dict[uuid.UUID, dict[str, Decimal]] = defaultdict(
         lambda: defaultdict(lambda: Decimal("0"))
     )
-    caller = self_member.id if self_member is not None else _GROUP_OWNER
     for (debtor, creditor), by_currency in owed.items():
         # A member can't be shown a debt to or from an owner who has no
         # member row: there is no name or GroupMember id to show it under.
@@ -173,4 +194,8 @@ async def compute_balances(
         "self_member_id": self_member.id if self_member else None,
         "default_currency": default_currency,
         "lines": lines,
+        "windows": {
+            key: {"gross": gross, "settled": window_settled.get(key, Decimal("0"))}
+            for key, gross in window_gross.items()
+        },
     }

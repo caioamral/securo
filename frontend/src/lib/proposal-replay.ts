@@ -21,6 +21,7 @@ export const REPLAY_KINDS = [
   'move_to_next_bill',
   'set_allocation_targets',
   'set_holding_cost',
+  'set_person_schedule',
   'split_loan_payments',
   'unlink_asset_recurring',
   'unlink_asset_transactions',
@@ -100,6 +101,11 @@ export function replaySummaryParams(kind: ReplayKind, d: ProposalData): Record<s
       return { count: list(x.after).length }
     case 'set_holding_cost':
       return { count: list(x.holdings).length }
+    case 'set_person_schedule':
+      return {
+        name: text(obj(x.person).name),
+        changes: Object.keys(obj(x.changes)).join(', ') || '—',
+      }
     case 'split_loan_payments':
       return { loan: text(obj(x.loan).name), count: list(x.payments).length }
     case 'update_category':

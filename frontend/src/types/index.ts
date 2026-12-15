@@ -3666,6 +3666,7 @@ export interface CashPlanMonth {
   bills: string
   typical_spending: string
   typical_income: string
+  from_people?: string
   budget_income?: string
   budget_spending?: string
   budget_lines?: CashPlanBudgetLine[]
