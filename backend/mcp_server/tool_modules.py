@@ -49,6 +49,9 @@ TOOL_MODULES: dict[str, ModuleId] = {
     # Shared expense groups
     "list_groups": ModuleId.SPLIT_GROUPS,
     "propose_set_person_schedule": ModuleId.SPLIT_GROUPS,
+    "propose_add_person": ModuleId.SPLIT_GROUPS,
+    "propose_split_with_person": ModuleId.SPLIT_GROUPS,
+    "propose_receive_from_person": ModuleId.SPLIT_GROUPS,
     "get_group_balances": ModuleId.SPLIT_GROUPS,
     "list_group_settlements": ModuleId.SPLIT_GROUPS,
     # Assets
