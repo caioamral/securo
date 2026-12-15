@@ -1438,11 +1438,11 @@ async def _build_cash_plan(
                 nxt = add_months(due, 1)
                 due = _clamp(nxt.year, nxt.month, card.due_day)
 
-    # 6b. What the people you split with owe you (ADR 0175): all of it on the
-    # next day they pay, income with a date; those with no day are listed
-    # apart and stay out of the projection.
+    # 6b. What the people you split with owe you (ADR 0175, ADR 0176): on each
+    # day they pay up to the horizon, what was dated up to their cutoff, income
+    # with a date; those with no day are listed apart and stay out.
     owed_by_people, people_unconverted = await person_receivable_service.receivables(
-        session, workspace_id, currency, today
+        session, workspace_id, currency, today, horizon_end
     )
     unconverted.update(people_unconverted)
     receivables_without_date: list[CashPlanReceivable] = []
@@ -1457,6 +1457,7 @@ async def _build_cash_plan(
                     kind=CashPlanEventKind.INCOME,
                     direction=FlowDirectionEnum.INFLOW,
                     amount=owed.amount,
+                    from_person=True,
                 )
             )
 
@@ -1485,6 +1486,10 @@ async def _build_cash_plan(
             if e.kind == CashPlanEventKind.BILL and e.bill is not None:
                 key: tuple = ("bill", e.bill.account_id, e.direction)
                 sheet_bills[(m, e.bill.account_id)] = e.bill
+            elif e.from_person:
+                # What a person owes you on the day they pay: a line per person (ADR 0176).
+                key = ("person", e.name, e.direction)
+                sheet_dated[m][key].append(CashPlanSheetItem(date=e.date, name=e.name, amount=e.amount.quantize(CENT)))
             elif e.category_id is not None and e.category_id in budget_cats.get(m, set()):
                 key = ("budget", e.category_id, e.direction)
                 sheet_dated[m][key].append(CashPlanSheetItem(date=e.date, name=e.name, amount=e.amount.quantize(CENT)))
@@ -1495,6 +1500,8 @@ async def _build_cash_plan(
             if e.direction == FlowDirectionEnum.INFLOW:
                 balance += e.amount
                 row["inflow"] += e.amount
+                if e.from_person:
+                    row["people"] += e.amount
             else:
                 balance -= e.amount
                 row["outflow"] += e.amount
@@ -1589,6 +1596,13 @@ async def _build_cash_plan(
                         due=Decimal(value).quantize(CENT), bill=bill,
                     )
                 )
+            elif kind == "person":
+                out.append(
+                    CashPlanSheetLine(
+                        key=f"person:{ident}", kind="person", name=ident, direction=direction,
+                        due=Decimal(value).quantize(CENT), dated=sheet_dated[m].get((kind, ident, direction), []),
+                    )
+                )
             elif kind == "dated":
                 out.append(
                     CashPlanSheetLine(
@@ -1617,7 +1631,7 @@ async def _build_cash_plan(
                             planned=ZERO, done=done_line.amount, due=ZERO,
                         )
                     )
-        order = {"bill": 0, "budget": 1, "dated": 2, "outside": 3, "unplanned": 4}
+        order = {"bill": 0, "budget": 1, "dated": 2, "person": 3, "outside": 4, "unplanned": 5}
         return sorted(out, key=lambda line: (order[line.kind], -line.due, line.name or ""))
 
     month_list: list[CashPlanMonth] = []
@@ -1633,6 +1647,7 @@ async def _build_cash_plan(
                 bills=Decimal(row.get("bills", ZERO)).quantize(CENT),
                 typical_spending=Decimal(row.get("typical", ZERO)).quantize(CENT),
                 typical_income=Decimal(row.get("typical_income", ZERO)).quantize(CENT),
+                from_people=Decimal(row.get("people", ZERO)).quantize(CENT),
                 typical_lines=_lines(spent_by_cat, m, int(row.get("days", 0))),
                 budget_income=Decimal(row.get("budget_income", ZERO)).quantize(CENT),
                 budget_spending=Decimal(row.get("budget_spending", ZERO)).quantize(CENT),

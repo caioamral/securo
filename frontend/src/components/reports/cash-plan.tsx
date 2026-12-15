@@ -348,6 +348,11 @@ export function CashPlanView() {
                         {m.partial && Number(m.done_inflow ?? 0) > 0 && (
                           <span className="block text-[11px] font-normal text-muted-foreground">{t('cashPlan.alreadyIn', { amount: money(m.done_inflow ?? '0') })}</span>
                         )}
+                        {Number(m.from_people ?? 0) > 0 && (
+                          <span className="block text-[11px] font-normal text-muted-foreground" data-testid="cash-plan-from-people">
+                            {t('cashPlan.includesPeople', { amount: money(m.from_people ?? '0') })}
+                          </span>
+                        )}
                       </td>
                       <td className="py-2 text-end tabular-nums">
                         ~{money(m.outflow)}

@@ -3666,6 +3666,7 @@ export interface CashPlanMonth {
   bills: string
   typical_spending: string
   typical_income: string
+  from_people?: string
   budget_income?: string
   budget_spending?: string
   budget_lines?: CashPlanBudgetLine[]
@@ -3706,7 +3707,7 @@ export interface CashPlanSheetItem {
 
 export interface CashPlanSheetLine {
   key: string
-  kind: 'budget' | 'bill' | 'dated' | 'outside' | 'unplanned'
+  kind: 'budget' | 'bill' | 'dated' | 'person' | 'outside' | 'unplanned'
   name: string | null
   direction: 'inflow' | 'outflow'
   planned: string | null

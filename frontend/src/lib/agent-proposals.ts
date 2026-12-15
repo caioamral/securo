@@ -55,6 +55,7 @@ export const PROPOSAL_KINDS = [
   'move_to_next_bill',
   'set_allocation_targets',
   'set_holding_cost',
+  'set_person_schedule',
   'split_loan_payments',
   'unlink_asset_recurring',
   'unlink_asset_transactions',

@@ -47,6 +47,7 @@ APPLIED_BY_THE_TOOL = frozenset(
         "propose_move_to_next_bill",
         "propose_set_allocation_targets",
         "propose_set_holding_cost",
+        "propose_set_person_schedule",
         "propose_split_loan_payments",
         "propose_unlink_asset_recurring",
         "propose_unlink_asset_transactions",
