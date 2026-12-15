@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildQuickSplit, rowsFromSplit, shareOf } from './quick-split'
+import { buildQuickSplit, remainingPercent, rowsFromSplit, shareOf } from './quick-split'
 
 const ME = 'me'
 
@@ -117,5 +117,24 @@ describe('rowsFromSplit', () => {
       ME,
     )
     expect(rows).toEqual([{ memberId: 'ana', percent: '50' }])
+  })
+})
+
+describe('remainingPercent', () => {
+  it('is 100 with nobody picked', () => {
+    expect(remainingPercent([])).toBe(100)
+  })
+
+  it('subtracts what the others hold', () => {
+    const rows = [
+      { memberId: 'ana', percent: '50' },
+      { memberId: 'bia', percent: '30' },
+    ]
+    expect(remainingPercent(rows)).toBe(20)
+    expect(remainingPercent(rows, 'ana')).toBe(70)
+  })
+
+  it('never goes below zero', () => {
+    expect(remainingPercent([{ memberId: 'ana', percent: '120' }])).toBe(0)
   })
 })

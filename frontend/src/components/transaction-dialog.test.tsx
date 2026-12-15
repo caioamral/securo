@@ -512,6 +512,7 @@ it('records an incoming transaction as a payback from the members picked', async
     />,
   )
 
+  await user.click(await screen.findByRole('button', { name: t('people.useGroup') }))
   await user.click(screen.getByRole('checkbox', { name: t('splitGroups.splitTransaction') }))
   await user.selectOptions(await screen.findByDisplayValue(t('splitGroups.shareEqual')), 'settlement')
   await user.click(await screen.findByRole('checkbox', { name: 'Jara' }))
@@ -554,7 +555,7 @@ it('reopens a payback with its payers, and replaces it only when it changes', as
     />,
   )
 
-  expect(screen.getByRole('checkbox', { name: t('splitGroups.splitTransaction') })).toBeChecked()
+  expect(await screen.findByRole('checkbox', { name: t('splitGroups.splitTransaction') })).toBeChecked()
   expect(await screen.findByRole('checkbox', { name: 'Jara' })).toBeChecked()
   expect(screen.getByDisplayValue(t('splitGroups.shareSettlement'))).toBeInTheDocument()
   // Saving it unchanged leaves the settlement as it is.
@@ -598,6 +599,7 @@ function renderPayback(transaction: Partial<Transaction>) {
 it('records a payback with its own amount for each payer, the rest shared equally', async () => {
   const { user, onSave } = renderPayback({})
 
+  await user.click(await screen.findByRole('button', { name: t('people.useGroup') }))
   await user.click(screen.getByRole('checkbox', { name: t('splitGroups.splitTransaction') }))
   await user.selectOptions(await screen.findByDisplayValue(t('splitGroups.shareEqual')), 'settlement')
   await user.click(await screen.findByRole('checkbox', { name: 'Jara' }))
@@ -616,6 +618,7 @@ it('records a payback with its own amount for each payer, the rest shared equall
 it('does not save a payback larger than the credit', async () => {
   const { user, onSave } = renderPayback({})
 
+  await user.click(await screen.findByRole('button', { name: t('people.useGroup') }))
   await user.click(screen.getByRole('checkbox', { name: t('splitGroups.splitTransaction') }))
   await user.selectOptions(await screen.findByDisplayValue(t('splitGroups.shareEqual')), 'settlement')
   await user.click(await screen.findByRole('checkbox', { name: 'Jara' }))
