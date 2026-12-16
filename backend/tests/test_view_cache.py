@@ -735,8 +735,8 @@ def test_a_miss_after_the_warm_up_says_which_part_of_the_key_differs(caplog):
     asked = {"data version": "aaaa", "timezone": "America/Sao_Paulo", "role": "owner"}
 
     view_cache._note_warmed("app.api.dashboard.get_summary", {"month": "2026-12-01"}, warmed)
-    view_cache._report_miss_after_warm("app.api.dashboard.get_summary", {"month": "2026-12-01"}, asked)
-    view_cache._report_miss_after_warm("app.api.dashboard.get_summary", {"month": "2026-12-01"}, asked)
+    view_cache._report_miss("app.api.dashboard.get_summary", {"month": "2026-12-01"}, asked)
+    view_cache._report_miss("app.api.dashboard.get_summary", {"month": "2026-12-01"}, asked)
 
     lines = [r.getMessage() for r in caplog.records if "a request missed" in r.getMessage()]
     assert len(lines) == 1  # said once per question
@@ -745,7 +745,7 @@ def test_a_miss_after_the_warm_up_says_which_part_of_the_key_differs(caplog):
 
     # A question the background pass never worked out says nothing.
     caplog.clear()
-    view_cache._report_miss_after_warm("app.api.dashboard.other", {}, asked)
+    view_cache._report_miss("app.api.dashboard.other", {}, asked)
     assert not [r for r in caplog.records if "a request missed" in r.getMessage()]
 
 
@@ -763,3 +763,53 @@ async def test_the_warm_line_says_how_long_each_view_took(
     import re
 
     assert re.search(r"\(\d+\.\ds\)", line)
+
+
+def test_a_dashboard_miss_says_why_it_was_not_worked_out_ahead(caplog):
+    caplog.set_level("INFO", logger="uvicorn.error")
+    view_cache._warmed_parts.clear()
+    view_cache._reported_misses.clear()
+    parts = {"data version": "aaaa"}
+
+    view_cache._report_miss("app.api.dashboard.get_summary", {"month": "2020-01-01"}, parts)
+    view_cache._report_miss("app.api.dashboard.get_summary", {"month": "2020-01-01"}, parts)  # once
+    view_cache._report_miss("app.api.dashboard.get_summary", {"month": None}, parts)
+    view_cache._report_miss("app.api.forecast.get_cash_plan", {}, parts)  # not the dashboard: silent
+
+    lines = [r.getMessage() for r in caplog.records if "a dashboard request missed" in r.getMessage()]
+    assert len(lines) == 2
+    assert "not the current month" in lines[0]
+    assert "not among the views worked out ahead of time" in lines[1]
+    assert not [r for r in caplog.records if "get_cash_plan" in r.getMessage()]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("zone", [None, "America/Sao_Paulo", "Pacific/Auckland"])
+async def test_a_request_finds_what_the_background_pass_worked_out(
+    cache_on, calls, client, auth_headers, session, test_user, test_account, test_workspace, zone
+):
+    """The background pass and a request must file an answer under the same
+    key, whatever the workspace's timezone."""
+    test_workspace.timezone = zone
+    await session.commit()
+
+    await client.get("/api/forecast/installments", headers=auth_headers)  # remembered
+    await _add_transaction(session, test_user, test_account)  # the data version changes
+    before = len(calls)
+    assert await view_cache.warm_once(TestSessionLocal) == 1
+    assert len(calls) == before + 1  # the pass worked it out
+
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    assert len(calls) == before + 1  # the request found it kept
+
+
+@pytest.mark.asyncio
+async def test_a_viewer_finds_what_the_background_pass_worked_out(
+    cache_on, calls, client, viewer_auth_headers, session, test_user, test_account
+):
+    await client.get("/api/forecast/installments", headers=viewer_auth_headers)
+    await _add_transaction(session, test_user, test_account)
+    before = len(calls)
+    assert await view_cache.warm_once(TestSessionLocal) == 1
+    await client.get("/api/forecast/installments", headers=viewer_auth_headers)
+    assert len(calls) == before + 1

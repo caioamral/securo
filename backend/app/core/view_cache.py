@@ -122,6 +122,7 @@ _seen_version: str | None = None
 # that misses the same question can say which part of its key differs.
 _warmed_parts: OrderedDict[str, dict[str, str]] = OrderedDict()
 _WARMED_PARTS_MAX = 64
+_REPORTED_MISSES_MAX = 256
 _reported_misses: set[str] = set()
 # Whether the answer the last call of `_answer` gave was already kept.
 _answer_was_kept: ContextVar[bool] = ContextVar("view_cache_answer_was_kept", default=False)
@@ -340,16 +341,31 @@ def _note_warmed(view: str, question: dict, parts: dict[str, str]) -> None:
         _warmed_parts.popitem(last=False)
 
 
-def _report_miss_after_warm(view: str, question: dict, parts: dict[str, str]) -> None:
-    """A request found nothing kept for a question the background pass worked
-    out in this process: say once which parts of the key differ, if any."""
+def _report_miss(view: str, question: dict, parts: dict[str, str]) -> None:
+    """A request found nothing kept. For a question the background pass worked
+    out in this process, say which parts of the key differ; for a dashboard
+    question it did not work out, say why. Once per question and data version."""
+    from app.core.app_clock import app_today
+
     key = _describe(view, question)
     warmed = _warmed_parts.get(key)
-    if warmed is None or key in _reported_misses:
+    dashboard = view.startswith(DASHBOARD_PREFIX)
+    if warmed is None and not dashboard:
         return
-    if len(_reported_misses) >= _WARMED_PARTS_MAX:
+    marker = f"{parts.get('data version')}:{key}"
+    if marker in _reported_misses:
+        return
+    if len(_reported_misses) >= _REPORTED_MISSES_MAX:
         _reported_misses.clear()
-    _reported_misses.add(key)
+    _reported_misses.add(marker)
+    if warmed is None:
+        reason = (
+            "not the current month, so not worked out ahead of time"
+            if not _is_current(question, app_today())
+            else "not among the views worked out ahead of time"
+        )
+        _say("view cache: a dashboard request missed %s: %s", key, reason)
+        return
     differ = [f"{name}: {warmed.get(name)} -> {parts.get(name)}" for name in parts if warmed.get(name) != parts.get(name)]
     _say(
         "view cache: a request missed %s, worked out ahead of time; %s",
@@ -407,11 +423,12 @@ async def _answer(view: str, func: Callable, ctx, question: dict, kwargs: dict, 
     if bound is None and remember:
         await _remember(view, ctx, question)
     _answer_was_kept.set(kept is not None)
-    parts = _key_parts(version, view, ctx, bound, question)
     if kept is not None:
         return json.loads(zlib.decompress(kept))
+    # Only a miss, or the background pass, looks at what the key is made of.
+    parts = _key_parts(version, view, ctx, bound, question)
     if remember:
-        _report_miss_after_warm(view, question, parts)
+        _report_miss(view, question, parts)
     else:
         _note_warmed(view, question, parts)
 
