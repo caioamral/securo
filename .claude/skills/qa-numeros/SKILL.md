@@ -42,6 +42,11 @@ Não precisa quando a mudança só mexe em texto, estilo ou rota sem número.
    - *Desempenho*: se mexeu em consulta pesada, compare o tempo da leitura nos dois checkouts e o número de queries.
 7. **Registre na PR** a seção "Verificação de números": previsão, cenários rodados, a tabela das diferenças (ou o trecho relevante do relatório) com a explicação de cada linha, e "Nenhuma diferença" quando for o caso, dizendo quais cenários rodaram.
 8. **Limpe**: `git worktree remove ../securo-qa-main` (você o criou) e apague os arquivos de /tmp/qa.
+9. **Depois do deploy, confira na produção** (PR que mexe em número que a produção mostra; no deploy do Render ainda é preciso disparar à mão, ver o AGENTS.md). Os mundos `demo` e `edge` só cobrem os casos que alguém lembrou de montar; os dados reais mostram o resto. O roteiro:
+   - **Antes do merge**: leia pelo MCP do Securo as telas que a mudança pode mexer, com o "hoje" do servidor anotado, e guarde um resumo (números e a **previsão** do que deve mudar, número a número). Inclua os **controles**: telas que NÃO devem mudar (parcelas, dívidas, assinaturas e hábitos, agendadas, painel, saldos das contas, `get_cashflow_forecast`). Pergunte-se o que mais lê o mesmo serviço (plano de caixa, fatura, livre para gastar, Renda × Consumo, relatório de fluxo de caixa, orçamento, fechamento, notificações) e leia também.
+   - **Depois do deploy `live`**: leia as mesmas telas e compare com o resumo e com a previsão. Separe o que não vem do código: lançamentos novos do sync (liste as transações novas entre as duas leituras), o "hoje" andando e dados que o sync pode reescrever (ex.: dia de fechamento do cartão).
+   - **Explique cada diferença com um cálculo independente**; uma que a previsão não cobria (como a folga de orçamento que some quando a parcela entra na mesma categoria) precisa de causa achada, não só de "faz sentido". Diga na PR ou ao mantenedor o que ficou sem conferir.
+   - Leituras grandes (`get_cash_plan`) vão para disco; compare com `jq`, não de memória.
 
 ## Limites da ferramenta (diga na PR se importarem)
 
