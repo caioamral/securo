@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-16 · [#247](https://github.com/caioamral/securo/pull/247) · Cache das telas: o log diz o que o invalidou e o que foi aquecido.** O servidor passa a registrar, a cada mudança nos dados, a tabela que apagou o cache e, a cada passada de aquecimento, as telas preparadas com seus filtros. Nada muda na tela; serve para entender por que o painel às vezes abre frio depois de um deploy.
+
 **2026-12-16 · [#246](https://github.com/caioamral/securo/pull/246) · Aquecimento do cache: só o mês atual, painel primeiro.** Depois de um deploy ou de uma mudança nos dados, o painel do mês atual é preparado antes das outras telas, e meses antigos deixam de ocupar as vagas do aquecimento. O painel deve abrir mais rápido logo após o login.
 
 **2026-12-16 · [#245](https://github.com/caioamral/securo/pull/245) · Backlog: critério para registrar cards.** O `AGENTS.md` passa a dizer o que vira card no quadro de backlog: uma mudança que se percebe no uso do app, um card por mudança e não por PR, com as PRs como link nas notas. Nada muda no app.
