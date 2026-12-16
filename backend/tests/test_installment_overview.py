@@ -7,7 +7,8 @@ import pytest
 from httpx import AsyncClient
 
 from app.core.app_clock import app_today
-from app.services.installment_overview_service import installment_overview, projected_installment_charges
+from app.services.cash_plan_service import _Card, projected_card_installments
+from app.services.installment_overview_service import installment_overview
 from app.services.loan_schedule import add_months
 from tests.test_card_recurring import _card_workspace, _tx
 
@@ -161,8 +162,8 @@ async def test_a_purchase_whose_installments_stopped_coming_was_paid_off(session
     assert [p.description for p in result.purchases] == ["SOFA"]
     assert result.remaining_total == Decimal("500.00")
     # The card bills ahead (the cash plan) no longer wait for the TV's installments.
-    ahead = await projected_installment_charges(session, ws.id, reference_date=TODAY)
-    assert [(row.description, on) for _, on, row in ahead] == [("SOFA 05/6", date(2027, 1, 8))]
+    ahead = await projected_card_installments(session, ws.id, {card.id: _Card(card)}, TODAY)
+    assert [(i.row.description, i.number) for i in ahead] == [("SOFA 05/6", 6)]
 
 
 @pytest.mark.asyncio
@@ -336,3 +337,93 @@ async def test_an_installment_charged_in_december_that_is_due_in_january_is_stil
     committed = {m.month: m.amount for m in result.committed_by_month}
     assert committed[date(2027, 1, 1)] == Decimal("416.66")
     assert result.last_ends_on == date(2027, 1, 7)
+
+
+def _closing_on_28(card):
+    card.statement_close_day = 28
+    card.payment_due_day = 10
+    return {card.id: _Card(card)}
+
+
+def _on_bill(tx, due):
+    tx.effective_date = due
+    return tx
+
+
+@pytest.mark.asyncio
+async def test_a_late_installment_stays_on_the_open_bill_and_the_rest_follow(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    cards = _closing_on_28(card)
+    bought = date(2026, 7, 11)
+    # Vivara 2/7 billed on 11/10 (bill due 10/11); 3/7 should have come on
+    # 11/11 for the bill due 10/12, which is closed, and did not. The card kept
+    # charging, so it was not paid off.
+    for n, charged, due in ((1, date(2026, 9, 11), date(2026, 10, 10)), (2, date(2026, 10, 11), date(2026, 11, 10))):
+        session.add(_on_bill(_parcel(user_id, ws, card, f"VIVARA {n:02d}/7", "109.28", n, 7, charged, bought), due))
+    session.add(_tx(user_id, ws, card, "MERCADO", "50.00", date(2026, 12, 5)))
+    await session.commit()
+
+    ahead = await projected_card_installments(session, ws.id, cards, TODAY)
+
+    # TODAY is 10/12 with close 28: the open bill is due 10/01. 3/7 is late
+    # and waits there; the next ones take one bill each after it.
+    assert [(i.number, i.bill_due, i.late) for i in ahead] == [
+        (3, date(2027, 1, 10), True),
+        (4, date(2027, 2, 10), False),
+        (5, date(2027, 3, 10), False),
+        (6, date(2027, 4, 10), False),
+        (7, date(2027, 5, 10), False),
+    ]
+    assert len({i.bill_due for i in ahead}) == len(ahead)
+
+
+@pytest.mark.asyncio
+async def test_the_next_installment_follows_the_bill_of_the_previous_one(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    cards = _closing_on_28(card)
+    # Chronos 7/12 was billed on 30/11, past the close, so the bank put it on
+    # the bill due 10/01. 8/12 follows on the bill due 10/02, not on the same
+    # one the purchase date would give.
+    session.add(_on_bill(
+        _parcel(user_id, ws, card, "CHRONOS 07/12", "1118.86", 7, 12, date(2026, 11, 30), date(2026, 5, 30)),
+        date(2027, 1, 10),
+    ))
+    session.add(_tx(user_id, ws, card, "MERCADO", "50.00", date(2026, 12, 5)))
+    await session.commit()
+
+    ahead = await projected_card_installments(session, ws.id, cards, TODAY)
+
+    assert [(i.number, i.bill_due) for i in ahead[:3]] == [
+        (8, date(2027, 2, 10)),
+        (9, date(2027, 3, 10)),
+        (10, date(2027, 4, 10)),
+    ]
+    assert not any(i.late for i in ahead)
+
+
+@pytest.mark.asyncio
+async def test_a_refunded_purchase_stops_projecting(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    cards = _closing_on_28(card)
+    session.add(_on_bill(
+        _parcel(user_id, ws, card, "FONE LOJA 02/6", "200.00", 2, 6, date(2026, 11, 11), date(2026, 10, 11)),
+        date(2026, 12, 10),
+    ))
+    session.add(_tx(user_id, ws, card, "ESTORNO FONE LOJA", "200.00", date(2026, 12, 2), type="credit"))
+    await session.commit()
+
+    assert await projected_card_installments(session, ws.id, cards, TODAY) == []
+
+
+@pytest.mark.asyncio
+async def test_a_credit_smaller_than_the_installment_does_not_cancel_it(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    cards = _closing_on_28(card)
+    session.add(_on_bill(
+        _parcel(user_id, ws, card, "FONE LOJA 02/6", "200.00", 2, 6, date(2026, 11, 11), date(2026, 10, 11)),
+        date(2026, 12, 10),
+    ))
+    session.add(_tx(user_id, ws, card, "DESCONTO FONE LOJA", "20.00", date(2026, 12, 2), type="credit"))
+    await session.commit()
+
+    assert len(await projected_card_installments(session, ws.id, cards, TODAY)) == 4

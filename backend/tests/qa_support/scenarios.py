@@ -175,6 +175,15 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     # in April, the rest in the months after, listed apart as the month's new purchase.
     tx(card, "2026-04-08", "Geladeira 01/06", "300.00", "debit", "shopping",
        installment_number=1, total_installments=6, installment_purchase_date=date(2026, 4, 8))
+    # Installments the card projects (ADR 0185). A purchase whose 4th installment
+    # was due on a bill already closed and did not come: still owed, it waits on the
+    # open bill. And one whose latest row the bank put on the 10/05 bill although it
+    # was bought on the 1st: the next installment goes on the bill after it, not on it.
+    tx(card, "2026-02-20", "Notebook 03/04", "800.00", "debit", "shopping", source="sync",
+       installment_number=3, total_installments=4, installment_purchase_date=date(2025, 12, 20))
+    tx(card, "2026-04-01", "Curso 03/10", "150.00", "debit", "shopping", source="sync",
+       installment_number=3, total_installments=10, installment_purchase_date=date(2026, 2, 1),
+       effective_bill_date=date(2026, 5, 10))
     # A subscription on the card, never registered as recurring, dearer from March.
     for when, price in (("2025-10-17", "39.90"), ("2025-11-17", "39.90"), ("2025-12-17", "39.90"),
                         ("2026-01-17", "39.90"), ("2026-02-17", "39.90"), ("2026-03-17", "44.90"),
