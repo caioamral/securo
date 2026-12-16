@@ -55,11 +55,16 @@ from app.services.card_recurring_service import (
     detect_card_recurring,
     refund_pairs,
 )
-from app.services.cash_plan_service import _Card, _is_bill_payment, _payee_names, _shown_name
+from app.services.cash_plan_service import (
+    _Card,
+    _is_bill_payment,
+    _payee_names,
+    _shown_name,
+    projected_card_installments,
+)
 from app.services.installment_overview_service import (
     _clean_description,
     _installment,
-    projected_installment_charges,
 )
 from app.services import own_share_service, recurring_scope_service
 from app.services.own_share_service import Scope
@@ -352,8 +357,9 @@ async def _everything(session: AsyncSession, workspace_id: uuid.UUID, today: dat
             charged_subscriptions.add((tx.account_id, due, sub.key))
         lines[(tx.account_id, due)].append(line)
 
-    for cid, charged_on, latest in await projected_installment_charges(session, workspace_id, today):
-        if cid not in cards or charged_on > horizon:
+    for item in await projected_card_installments(session, workspace_id, cards, today):
+        cid, latest, charged_on = item.account_id, item.row, item.charged_on
+        if charged_on > horizon:
             continue
         value = await _amount_billed(
             session, latest, cards[cid].account.currency, currency, abs(Decimal(str(latest.amount)))
@@ -361,9 +367,7 @@ async def _everything(session: AsyncSession, workspace_id: uuid.UUID, today: dat
         if value is None:
             unconverted.add(latest.currency)
             continue
-        number, total = _installment(latest) or (0, 0)
-        months_on = (charged_on.year - latest.date.year) * 12 + charged_on.month - latest.date.month
-        lines[(cid, cards[cid].due_for(charged_on))].append(
+        lines[(cid, item.bill_due)].append(
             CardBillLine(
                 kind="installment",
                 status="upcoming",
@@ -371,8 +375,8 @@ async def _everything(session: AsyncSession, workspace_id: uuid.UUID, today: dat
                 description=_clean_description(_shown_name(latest, payee_names)),
                 category_id=latest.category_id,
                 amount=value.quantize(CENT),
-                installment_number=number + months_on,
-                total_installments=total,
+                installment_number=item.number,
+                total_installments=item.total,
                 basis_ids=[latest.id],
             )
         )

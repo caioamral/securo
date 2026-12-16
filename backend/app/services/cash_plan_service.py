@@ -74,7 +74,7 @@ from app.services.cashflow_forecast_service import (
 )
 from app.services.credit_card_service import close_date_for_bill, compute_effective_date
 from app.services.fx_rate_service import convert_or_none
-from app.services.installment_overview_service import _installment, projected_installment_charges
+from app.services.installment_overview_service import _installment, pending_installments
 from app.services.loan_schedule import add_months
 from app.services.recurring_transaction_service import get_occurrences_in_range
 
@@ -160,6 +160,63 @@ class _Card:
 
     def close_of(self, due: date) -> date:
         return close_date_for_bill(due, self.close_day)
+
+
+@dataclass(frozen=True)
+class ProjectedInstallment:
+    """An installment still to come and the bill it lands on."""
+
+    account_id: uuid.UUID
+    bill_due: date  # the due date of that bill, on the card's own calendar
+    charged_on: date  # a day inside that bill's cycle
+    number: int
+    total: int
+    row: Transaction  # the latest row seen: its amount and currency repeat
+    late: bool  # its expected bill is already closed and it did not come
+
+
+async def projected_card_installments(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    cards: dict[uuid.UUID, "_Card"],
+    today: date,
+) -> list[ProjectedInstallment]:
+    """Where each installment still to come lands, one per bill.
+
+    The first one lands on the bill after the bill the latest row sits on,
+    whatever the closing day says about its purchase date; each next one on
+    the bill after that, so a purchase never charges twice on one bill. An
+    installment whose bill already closed without it is late, not gone: it
+    waits on the first bill still open, and the ones after it follow.
+    """
+    projected: list[ProjectedInstallment] = []
+    chain: dict[tuple[uuid.UUID, uuid.UUID], date] = {}  # (card, latest row) -> bill of the previous installment
+    for item in await pending_installments(session, workspace_id, today):
+        card = cards.get(item.account_id)
+        if card is None:
+            continue
+        key = (item.account_id, item.latest.id)
+        previous = chain.get(key) or card.bill_of(item.latest)
+        bill = card.due_for(card.close_of(previous))
+        open_bill = card.due_for(today)
+        late = bill < open_bill
+        if late:
+            bill = open_bill
+        chain[key] = bill
+        inside = card.close_of(bill) - timedelta(days=1)
+        charged_on = item.expected_on if item.expected_on > today and card.due_for(item.expected_on) == bill else inside
+        projected.append(
+            ProjectedInstallment(
+                account_id=item.account_id,
+                bill_due=bill,
+                charged_on=charged_on,
+                number=item.number,
+                total=item.total,
+                row=item.latest,
+                late=late,
+            )
+        )
+    return projected
 
 
 async def budget_by_month(
@@ -1095,13 +1152,14 @@ async def _build_cash_plan(
     # What was bought on the cards this month, by category.
     card_month_spent: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
     if cards:
-        for account_id, charged_on, row in await projected_installment_charges(session, workspace_id, today):
-            if account_id in cards and charged_on <= horizon_end + timedelta(days=45):
+        for item in await projected_card_installments(session, workspace_id, cards, today):
+            row, charged_on = item.row, item.charged_on
+            if charged_on <= horizon_end + timedelta(days=45):
                 value = await recurring_detector_service.amount_in_currency(session, row, currency)
                 if value is None:
                     unconverted.add(row.currency)
                     continue
-                card_charges[account_id]["installments"].append((charged_on, value))
+                card_charges[item.account_id]["installments"].append((charged_on, value))
                 _card_dated(charged_on, row.category_id, value)
 
         subscription_brands: dict[uuid.UUID, set[str]] = defaultdict(set)

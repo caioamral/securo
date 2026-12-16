@@ -403,3 +403,23 @@ async def test_a_fee_and_its_reversal_both_stay_on_the_bill_even_when_the_refund
 
     amounts = sorted(ln.amount for ln in _bill(report).lines)
     assert amounts == [Decimal("-98.00"), Decimal("98.00")]
+
+
+@pytest.mark.asyncio
+async def test_a_late_installment_waits_on_the_open_bill_and_the_next_follows_it(session):
+    user_id, ws, [card] = await _workspace(session)
+    # 3/4 should have been charged on Oct 19, for the Nov bill, and did not come.
+    session.add(_card_tx(user_id, ws, card, "FONE LOJA 1/4", "200.00", date(2026, 8, 19)))
+    session.add(_card_tx(user_id, ws, card, "FONE LOJA 2/4", "200.00", date(2026, 9, 19)))
+    await session.commit()
+
+    report = await build_card_bills(session, ws.id, reference_date=TODAY)
+
+    [late] = [ln for ln in _bill(report).lines if ln.kind == "installment"]
+    assert (late.status, late.installment_number, late.total_installments) == ("upcoming", 3, 4)
+    assert late.date > TODAY and late.amount == Decimal("200.00")
+    [next_bill] = [b for b in report.cards[0].bills if b.due_date == date(2027, 1, 10)]
+    assert next_bill.upcoming_total == Decimal("200.00")
+    future = await build_card_bills(session, ws.id, card.id, date(2027, 1, 10), reference_date=TODAY)
+    [last] = [ln for ln in _bill(future).lines if ln.kind == "installment"]
+    assert last.installment_number == 4

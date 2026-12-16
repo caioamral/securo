@@ -199,3 +199,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0182](0182-a-rule-gives-a-person-part-of-a-row.md) | A rule gives a person a part of a row |
 | [0183](0183-settle-the-past-with-a-person.md) | Settle the past with a person |
 | [0184](0184-one-balance-per-person.md) | One balance per person on the People page |
+| [0185](0185-installments-late-stay-and-follow-the-bill.md) | A late installment stays, and each one follows the bill of the one before |
