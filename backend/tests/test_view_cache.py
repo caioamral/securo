@@ -813,3 +813,47 @@ async def test_a_viewer_finds_what_the_background_pass_worked_out(
     assert await view_cache.warm_once(TestSessionLocal) == 1
     await client.get("/api/forecast/installments", headers=viewer_auth_headers)
     assert len(calls) == before + 1
+
+
+@pytest.mark.asyncio
+async def test_the_background_pass_files_its_answers_under_the_application_timezone(
+    cache_on, calls, client, auth_headers, session, test_user, test_account, monkeypatch
+):
+    """The application's saved timezone differs from the server's: a request
+    has the saved one, so the pass must work under it, or its answers are
+    never found."""
+    from zoneinfo import ZoneInfo
+
+    from app.core import app_clock
+    from app.models.app_settings import AppSetting
+
+    monkeypatch.setattr(app_clock, "environment_timezone", lambda: ZoneInfo("UTC"))
+    session.add(AppSetting(key="timezone", value="Pacific/Auckland"))
+    await session.commit()
+    app_clock.invalidate_timezone_cache()
+
+    await client.get("/api/forecast/installments", headers=auth_headers)  # remembered
+    await _add_transaction(session, test_user, test_account)  # the data version changes
+    before = len(calls)
+    assert await view_cache.warm_once(TestSessionLocal) == 1
+    assert len(calls) == before + 1
+
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    assert len(calls) == before + 1  # found what the pass worked out
+
+
+def test_the_same_question_asked_by_two_people_is_not_mistaken_for_one(caplog):
+    caplog.set_level("INFO", logger="uvicorn.error")
+    view_cache._warmed_parts.clear()
+    view_cache._reported_misses.clear()
+    question = {"month": "2026-12-01"}
+    other = {"data version": "aaaa", "user": "u1", "workspace": "w1", "timezone": "UTC"}
+    mine = {"data version": "aaaa", "user": "u2", "workspace": "w2", "timezone": "UTC"}
+
+    view_cache._note_warmed("app.api.dashboard.get_summary", question, other)
+    view_cache._report_miss("app.api.dashboard.get_summary", question, mine)
+
+    lines = [r.getMessage() for r in caplog.records if "missed" in r.getMessage()]
+    # Warmed for the other person only: for this one it is a question nobody worked out.
+    assert len(lines) == 1 and "a dashboard request missed" in lines[0]
+    assert "the key differs" not in lines[0]

@@ -333,8 +333,14 @@ def _key_parts(version: str, view: str, ctx, bound, question: dict) -> dict[str,
     }
 
 
+def _miss_key(view: str, question: dict, parts: dict[str, str]) -> str:
+    """A question as one person's workspace asks it: the same view and filters
+    asked by two people are two questions."""
+    return f"{parts.get('user')}/{parts.get('workspace')} {_describe(view, question)}"
+
+
 def _note_warmed(view: str, question: dict, parts: dict[str, str]) -> None:
-    key = _describe(view, question)
+    key = _miss_key(view, question, parts)
     _warmed_parts[key] = parts
     _warmed_parts.move_to_end(key)
     while len(_warmed_parts) > _WARMED_PARTS_MAX:
@@ -347,7 +353,7 @@ def _report_miss(view: str, question: dict, parts: dict[str, str]) -> None:
     question it did not work out, say why. Once per question and data version."""
     from app.core.app_clock import app_today
 
-    key = _describe(view, question)
+    key = _miss_key(view, question, parts)
     warmed = _warmed_parts.get(key)
     dashboard = view.startswith(DASHBOARD_PREFIX)
     if warmed is None and not dashboard:
@@ -364,12 +370,12 @@ def _report_miss(view: str, question: dict, parts: dict[str, str]) -> None:
             if not _is_current(question, app_today())
             else "not among the views worked out ahead of time"
         )
-        _say("view cache: a dashboard request missed %s: %s", key, reason)
+        _say("view cache: a dashboard request missed %s: %s", _describe(view, question), reason)
         return
     differ = [f"{name}: {warmed.get(name)} -> {parts.get(name)}" for name in parts if warmed.get(name) != parts.get(name)]
     _say(
         "view cache: a request missed %s, worked out ahead of time; %s",
-        key,
+        _describe(view, question),
         "the key differs in " + "; ".join(differ) if differ else "the key is the same, so the answer was replaced or expired",
     )
 
@@ -596,7 +602,7 @@ async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
     """Work out again the recent views that have no answer for the current
     data version, the ``at_most`` most recent ones. Returns how many views it
     went through."""
-    from app.core.app_clock import use_resolved_timezone, workspace_timezone
+    from app.core.app_clock import use_resolved_timezone, use_timezone, workspace_timezone
     from app.core.row_security import bind_workspace
     from app.core.workspace_context import resolve_workspace
     from app.models.user import User
@@ -652,17 +658,22 @@ async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
                     continue
                 ctx = await resolve_workspace(entry["workspace"], user, session)
                 await bind_workspace(session, ctx.id, user.id)
-                with use_resolved_timezone(workspace_timezone(ctx.workspace.timezone)):
-                    arguments = _arguments(func, entry["question"])
-                    view_began = time.monotonic()
-                    await _answer(
-                        entry["view"], func, ctx, entry["question"],
-                        {**arguments, "ctx": ctx, "session": session}, remember=False,
-                    )
-                    worked += 1
-                    # How long each took, and whether it was already kept.
-                    took = f"{time.monotonic() - view_began:.1f}s" + (", kept" if _answer_was_kept.get() else "")
-                    warmed.append(f"{_describe(entry['view'], entry['question'])} ({took})")
+                # The timezone a request has: the application's saved one first
+                # (what `get_async_session` captures), then the workspace's own
+                # on top. Without the first, the pass files its answers under
+                # the server's timezone and no request ever finds them.
+                async with use_timezone(session):
+                    with use_resolved_timezone(workspace_timezone(ctx.workspace.timezone)):
+                        arguments = _arguments(func, entry["question"])
+                        view_began = time.monotonic()
+                        await _answer(
+                            entry["view"], func, ctx, entry["question"],
+                            {**arguments, "ctx": ctx, "session": session}, remember=False,
+                        )
+                        worked += 1
+                        # How long each took, and whether it was already kept.
+                        took = f"{time.monotonic() - view_began:.1f}s" + (", kept" if _answer_was_kept.get() else "")
+                        warmed.append(f"{_describe(entry['view'], entry['question'])} ({took})")
         except Exception:
             # A view that can no longer be worked out (workspace gone, access
             # lost, a parameter renamed) is forgotten.
