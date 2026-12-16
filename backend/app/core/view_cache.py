@@ -450,6 +450,27 @@ def _arguments(func: Callable, question: dict) -> dict[str, Any]:
     return arguments
 
 
+DASHBOARD_PREFIX = "app.api.dashboard."
+_MONTH_PARAMETERS = ("month", "primary_month")
+_END_PARAMETERS = ("end_date", "to_date")
+
+
+def _is_current(question: dict, today) -> bool:
+    """Whether a remembered question is about the current month or no month at
+    all: a month it names is the current one, and a period it names does not
+    end before this month began."""
+    this_month = f"{today.year:04d}-{today.month:02d}"
+    for name in _MONTH_PARAMETERS:
+        value = question.get(name)
+        if value and str(value)[:7] != this_month:
+            return False
+    for name in _END_PARAMETERS:
+        value = question.get(name)
+        if value and str(value)[:7] < this_month:
+            return False
+    return True
+
+
 async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
     """Work out again the recent views that have no answer for the current
     data version, the ``at_most`` most recent ones. Returns how many views it
@@ -462,19 +483,34 @@ async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
     if session_maker is None:
         from app.core.database import async_session_maker as session_maker
 
+    from app.core.app_clock import app_today
+
     client = _redis()
     recent = await client.hgetall(RECENT_KEY)
     now = time.time()
+    today = app_today()
     entries = []
     for raw, seen in recent.items():
         if now - float(seen) > RECENT_FOR_SECONDS:
             await client.hdel(RECENT_KEY, raw)
             continue
-        entries.append((float(seen), raw))
+        try:
+            entry = json.loads(raw)
+        except ValueError:
+            await client.hdel(RECENT_KEY, raw)
+            continue
+        # Only the current month is worked out ahead of time: an older month
+        # opened once would take a place from the screens opened every day.
+        # It stays remembered, and is answered when someone asks.
+        if not _is_current(entry.get("question") or {}, today):
+            continue
+        # The dashboard is the first screen after signing in: it goes first.
+        first = str(entry.get("view", "")).startswith(DASHBOARD_PREFIX)
+        entries.append((first, float(seen), raw))
     entries.sort(reverse=True)
 
     worked = 0
-    for _seen, raw in entries[:at_most]:
+    for _first, _seen, raw in entries[:at_most]:
         # A person waiting on a view comes first: work in the background
         # only while nobody is.
         for _ in range(15):
