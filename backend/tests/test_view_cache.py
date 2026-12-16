@@ -637,3 +637,49 @@ async def test_the_allocation_and_the_targets_share_one_calculation(cache_on, se
     assert again == first
     await portfolio_analysis_service.build_allocation(session, test_workspace.id, "BRL")
     assert len(runs) == 2
+
+
+def test_only_a_question_about_the_current_month_is_worked_out_ahead():
+    from datetime import date
+
+    today = date(2026, 12, 16)
+    current = view_cache._is_current
+    assert current({}, today)
+    assert current({"month": None}, today)
+    assert current({"month": "2026-12-01"}, today)
+    assert not current({"month": "2026-11-01"}, today)
+    assert not current({"primary_month": "2026-11-01"}, today)
+    assert current({"start_date": "2026-01-01", "end_date": "2026-12-31"}, today)
+    assert not current({"start_date": "2026-01-01", "end_date": "2026-11-30"}, today)
+    assert current({"months": 12}, today)
+
+
+@pytest.mark.asyncio
+async def test_a_past_month_is_not_worked_out_in_the_background(
+    cache_on, calls, client, auth_headers, session, test_user, test_account
+):
+    await client.get("/api/forecast/budget-report", params={"month": "2020-01-01"}, headers=auth_headers)
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await _add_transaction(session, test_user, test_account)
+
+    assert await view_cache.warm_once(TestSessionLocal) == 1
+
+
+@pytest.mark.asyncio
+async def test_the_dashboard_is_worked_out_before_the_other_views(
+    cache_on, client, auth_headers, session, test_user, test_account, monkeypatch
+):
+    await client.get("/api/dashboard/summary", headers=auth_headers)
+    await client.get("/api/forecast/installments", headers=auth_headers)  # the most recent
+    await _add_transaction(session, test_user, test_account)
+
+    worked = []
+    real = view_cache._answer
+
+    async def spy(view, *args, **kwargs):
+        worked.append(view)
+        return await real(view, *args, **kwargs)
+
+    monkeypatch.setattr(view_cache, "_answer", spy)
+    assert await view_cache.warm_once(TestSessionLocal, at_most=1) == 1
+    assert worked[0].startswith("app.api.dashboard.")
