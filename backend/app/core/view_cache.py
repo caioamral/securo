@@ -41,11 +41,13 @@ import inspect
 import json
 import logging
 import os
+import sys
 import time
 import uuid
 import zlib
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, get_type_hints
 
@@ -113,6 +115,17 @@ _SESSION_KEY = "view_cache_changed"
 _TABLES_KEY = "view_cache_tables"
 # Views a person is waiting for right now; the background pass lets them finish.
 _waited_on = 0
+# The last data version this process read or wrote: a different one, read later,
+# was replaced by another process (the worker, say), and the log says so.
+_seen_version: str | None = None
+# What the background pass used for each view it worked out, so that a request
+# that misses the same question can say which part of its key differs.
+_warmed_parts: OrderedDict[str, dict[str, str]] = OrderedDict()
+_WARMED_PARTS_MAX = 64
+_REPORTED_MISSES_MAX = 256
+_reported_misses: set[str] = set()
+# Whether the answer the last call of `_answer` gave was already kept.
+_answer_was_kept: ContextVar[bool] = ContextVar("view_cache_answer_was_kept", default=False)
 
 
 # The files whose change can change an answer: the code and the data it reads.
@@ -170,16 +183,35 @@ async def data_version() -> str:
     if current is None:
         await client.set(VERSION_KEY, uuid.uuid4().hex, nx=True)
         current = await client.get(VERSION_KEY)
-    return current.decode() if isinstance(current, bytes) else str(current)
+    current = current.decode() if isinstance(current, bytes) else str(current)
+    global _seen_version
+    if _seen_version is not None and current != _seen_version:
+        _say("view cache: the data version was replaced by another process (%s)", _process_name())
+    _seen_version = current
+    return current
 
 
 def bump_version() -> None:
     """Replace the data version, so every kept answer stops being served."""
+    global _seen_version
     try:
-        _redis_sync().set(VERSION_KEY, uuid.uuid4().hex)
+        new = uuid.uuid4().hex
+        _redis_sync().set(VERSION_KEY, new)
+        _seen_version = new
     except Exception:
         # The kept answers still expire on their own (ANSWER_TTL_SECONDS).
         logger.warning("view cache: could not replace the data version", exc_info=True)
+
+
+def _process_name() -> str:
+    """Which process a log line comes from: the worker or the API."""
+    return "worker" if "celery" in os.path.basename(sys.argv[0] if sys.argv else "").lower() else "api"
+
+
+def _say(message: str, *args: Any) -> None:
+    """One INFO line through uvicorn's logger: the app sets no level of its
+    own, so an INFO line from `logger` never reaches the output."""
+    logging.getLogger("uvicorn.error").info(message, *args)
 
 
 # ---------------------------------------------------------------- changes
@@ -222,8 +254,10 @@ def _committed(session) -> None:
         bump_version()
         # One line per commit that replaced the version, so the host's logs
         # say what made the kept answers stop being served.
-        logging.getLogger("uvicorn.error").info(
-            "view cache: data version replaced by a change to %s", ", ".join(sorted(tables or {"?"}))
+        _say(
+            "view cache: data version replaced by a change to %s (by the %s)",
+            ", ".join(sorted(tables or {"?"})),
+            _process_name(),
         )
 
 
@@ -252,7 +286,7 @@ def install() -> None:
     # One line at start-up, so the host's logs say whether the cache is on. It goes
     # through uvicorn's logger: the app sets no level of its own, so an INFO line
     # from `logger` never reaches the output.
-    logging.getLogger("uvicorn.error").info("view cache: on (answers kept until a commit changes the data)")
+    _say("view cache: on (answers kept until a commit changes the data)")
 
 
 # ---------------------------------------------------------------- views
@@ -280,6 +314,64 @@ def _answer_key(version: str, view: str, user_id, workspace_id, role, bound, que
         default=str,
     )
     return f"{PREFIX}:answer:{code_version()}:{version}:{hashlib.sha256(spec.encode()).hexdigest()}"
+
+
+def _key_parts(version: str, view: str, ctx, bound, question: dict) -> dict[str, str]:
+    """What an answer's key is made of, readable, to compare a request's with
+    the background pass's when one misses what the other worked out."""
+    from app.core.app_clock import app_timezone, app_today
+
+    return {
+        "data version": version[:8],
+        "code": code_version()[:8],
+        "user": str(ctx.user_id)[:8],
+        "workspace": str(ctx.id)[:8],
+        "role": str(ctx.role),
+        "bound workspace": str(bound)[:8],
+        "day": str(app_today()),
+        "timezone": str(app_timezone()),
+    }
+
+
+def _note_warmed(view: str, question: dict, parts: dict[str, str]) -> None:
+    key = _describe(view, question)
+    _warmed_parts[key] = parts
+    _warmed_parts.move_to_end(key)
+    while len(_warmed_parts) > _WARMED_PARTS_MAX:
+        _warmed_parts.popitem(last=False)
+
+
+def _report_miss(view: str, question: dict, parts: dict[str, str]) -> None:
+    """A request found nothing kept. For a question the background pass worked
+    out in this process, say which parts of the key differ; for a dashboard
+    question it did not work out, say why. Once per question and data version."""
+    from app.core.app_clock import app_today
+
+    key = _describe(view, question)
+    warmed = _warmed_parts.get(key)
+    dashboard = view.startswith(DASHBOARD_PREFIX)
+    if warmed is None and not dashboard:
+        return
+    marker = f"{parts.get('data version')}:{key}"
+    if marker in _reported_misses:
+        return
+    if len(_reported_misses) >= _REPORTED_MISSES_MAX:
+        _reported_misses.clear()
+    _reported_misses.add(marker)
+    if warmed is None:
+        reason = (
+            "not the current month, so not worked out ahead of time"
+            if not _is_current(question, app_today())
+            else "not among the views worked out ahead of time"
+        )
+        _say("view cache: a dashboard request missed %s: %s", key, reason)
+        return
+    differ = [f"{name}: {warmed.get(name)} -> {parts.get(name)}" for name in parts if warmed.get(name) != parts.get(name)]
+    _say(
+        "view cache: a request missed %s, worked out ahead of time; %s",
+        key,
+        "the key differs in " + "; ".join(differ) if differ else "the key is the same, so the answer was replaced or expired",
+    )
 
 
 def _keepable(result: Any) -> bool:
@@ -330,8 +422,15 @@ async def _answer(view: str, func: Callable, ctx, question: dict, kwargs: dict, 
 
     if bound is None and remember:
         await _remember(view, ctx, question)
+    _answer_was_kept.set(kept is not None)
     if kept is not None:
         return json.loads(zlib.decompress(kept))
+    # Only a miss, or the background pass, looks at what the key is made of.
+    parts = _key_parts(version, view, ctx, bound, question)
+    if remember:
+        _report_miss(view, question, parts)
+    else:
+        _note_warmed(view, question, parts)
 
     # One calculation per key at a time in this process: a second request
     # for the same view waits for the first.
@@ -555,12 +654,15 @@ async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
                 await bind_workspace(session, ctx.id, user.id)
                 with use_resolved_timezone(workspace_timezone(ctx.workspace.timezone)):
                     arguments = _arguments(func, entry["question"])
+                    view_began = time.monotonic()
                     await _answer(
                         entry["view"], func, ctx, entry["question"],
                         {**arguments, "ctx": ctx, "session": session}, remember=False,
                     )
                     worked += 1
-                    warmed.append(_describe(entry["view"], entry["question"]))
+                    # How long each took, and whether it was already kept.
+                    took = f"{time.monotonic() - view_began:.1f}s" + (", kept" if _answer_was_kept.get() else "")
+                    warmed.append(f"{_describe(entry['view'], entry['question'])} ({took})")
         except Exception:
             # A view that can no longer be worked out (workspace gone, access
             # lost, a parameter renamed) is forgotten.
@@ -569,7 +671,7 @@ async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
         # Let the requests in between.
         await asyncio.sleep(0)
     if warmed:
-        logging.getLogger("uvicorn.error").info("view cache: warmed %s", " | ".join(warmed))
+        _say("view cache: warmed %s", " | ".join(warmed))
     return worked
 
 
@@ -618,9 +720,7 @@ async def warm_loop() -> None:
                 limit, reason = WARM_AT_MOST, "data changed"
             began = time.monotonic()
             worked = await warm_once(at_most=limit)
-            logging.getLogger("uvicorn.error").info(
-                "view cache: worked out %d recent views in %.1fs (%s)", worked, time.monotonic() - began, reason
-            )
+            _say("view cache: worked out %d recent views in %.1fs (%s)", worked, time.monotonic() - began, reason)
             last = version
             first = False
         except asyncio.CancelledError:

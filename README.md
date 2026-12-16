@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-16 · [#249](https://github.com/caioamral/securo/pull/249) · Cache de telas: log de diagnóstico.** O log do servidor passa a dizer quando outro processo (o worker) troca a versão dos dados, quanto cada tela aquecida levou e, quando uma abertura vem fria depois do aquecimento, qual parte da chave da resposta é diferente. Nada muda na tela nem nos números; serve para achar o que esfria o painel depois de um deploy.
+
 **2026-12-16 · [#248](https://github.com/caioamral/securo/pull/248) · Demo: sem aviso de atualização.** A demo pública deixa de mostrar o banner "Atualização disponível" e o diálogo com o comando de atualização, e também deixa de consultar as releases no GitHub. Instalações próprias continuam sendo avisadas.
 
 **2026-12-16 · [#247](https://github.com/caioamral/securo/pull/247) · Cache das telas: o log diz o que o invalidou e o que foi aquecido.** O servidor passa a registrar, a cada mudança nos dados, a tabela que apagou o cache e, a cada passada de aquecimento, as telas preparadas com seus filtros. Nada muda na tela; serve para entender por que o painel às vezes abre frio depois de um deploy.
