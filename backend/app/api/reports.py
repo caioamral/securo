@@ -205,6 +205,7 @@ async def get_category_statement(
     month: str | None = Query(None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
     months: int = Query(3, ge=1, le=12),
     account_ids: Optional[list[uuid.UUID]] = Query(None),
+    scope: Literal["mine", "all", "others"] = Query("mine", description="Whose part is read (ADR 0178)."),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
@@ -216,6 +217,7 @@ async def get_category_statement(
     return await category_statement_service.get_category_statement(
         session, ctx.workspace.id, ctx.user_id, selected, months,
         primary_currency=ctx.user.primary_currency, account_ids=account_ids,
+        scope=scope,
     )
 
 

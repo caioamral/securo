@@ -45,7 +45,14 @@ from app.services._query_filters import (
     is_pending_card_purchase,
     without_payload,
 )
-from app.services import account_service, budget_service, category_line_service, recurring_detector_service
+from app.services import (
+    account_service,
+    budget_service,
+    category_line_service,
+    own_share_service,
+    person_settlement_service,
+    recurring_detector_service,
+)
 from app.services.recurring_transaction_service import get_occurrences_in_range
 from app.services.text_similarity import token_overlap
 from app.services.cash_plan_service import (
@@ -148,6 +155,7 @@ async def _done(
     unconverted: set[str],
     category_id: Optional[uuid.UUID] = None,
     as_of: Optional[date] = None,
+    scope: own_share_service.Scope = "mine",
 ) -> list[tuple[Transaction, Decimal, bool, uuid.UUID]]:
     """What was done between ``start`` and ``end``: each part of a
     transaction that counts, signed (in minus out) in ``currency``, whether
@@ -156,7 +164,9 @@ async def _done(
     payments are left out, and so is what has no rate. A transaction counts
     on its reporting period (see :func:`_period`). It counts what
     :func:`counts_as_done` counts on ``as_of`` (today by default): posted
-    rows, and card purchases already made that are still pending (ADR 0131)."""
+    rows, and card purchases already made that are still pending (ADR 0131).
+    ``scope`` says whose part is read (ADR 0178): the person's own (the default),
+    the others', or the whole row."""
     if not (liquid_ids or card_ids) or start > end:
         return []
     as_of = as_of or app_today()
@@ -180,12 +190,20 @@ async def _done(
         query = query.where(reportable.c.category_id == category_id)
     out: list[tuple[Transaction, Decimal, bool, uuid.UUID]] = []
     undone = await _refunded_on_cards(session, workspace_id, card_ids, start, end, as_of)
-    for tx, amount, part_category in (await session.execute(query)).all():
+    found = (await session.execute(query)).all()
+    # Only the person's own part is consumed or earned (ADR 0173).
+    mine = await own_share_service.my_share_fractions(
+        session, {tx.id: tx for tx, _, _ in found}.values(), workspace_id
+    )
+    for tx, amount, part_category in found:
         if tx.id in undone:
             continue
         if _is_bill_payment(tx.payee or tx.description):
             continue
-        value = await recurring_detector_service.amount_in_currency(session, tx, currency, Decimal(str(amount)))
+        share = own_share_service.scoped(Decimal(str(amount)), mine.get(tx.id, Decimal("1")), scope)
+        if share == 0:
+            continue  # nothing of it in this scope
+        value = await recurring_detector_service.amount_in_currency(session, tx, currency, share)
         if value is None:
             unconverted.add(tx.currency)
             continue
@@ -427,8 +445,16 @@ async def _build_budget_report(
             )
         )
 
+    settlements, _ = await person_settlement_service.build_settlements(
+        session, workspace_id, currency, month_keys, today
+    )
     return BudgetReportResponse(
-        workspace_id=workspace_id, currency=currency, today=today, months=month_list, payment_mix=payment_mix
+        workspace_id=workspace_id,
+        currency=currency,
+        today=today,
+        months=month_list,
+        payment_mix=payment_mix,
+        settlements=settlements,
     )
 
 

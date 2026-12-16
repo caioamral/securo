@@ -6,7 +6,7 @@ Two kinds of rows carry installments:
   future ones included;
 - a bank sync stores each installment as it is charged, tagged with its
   number, the total and the purchase date, so the ones still to come are
-  projected a month apart from the latest one seen.
+  projected, one per bill, after the bill of the latest one seen.
 
 Rows of one purchase are grouped by series, or else by card, brand, installment
 count and the date the first installment was charged. A purchase whose installments are all
@@ -294,30 +294,91 @@ def _stopped_short(group: list[Transaction], today: date, last_charge: dict[uuid
     return missed_by < today and card_seen is not None and card_seen > missed_by
 
 
-async def projected_installment_charges(
+@dataclass(frozen=True)
+class PendingInstallment:
+    """One installment of a synced purchase that has no row yet.
+
+    ``latest`` is the newest row seen of the purchase, whose amount and
+    currency the installment repeats; ``expected_on`` is the month-for-month
+    date from that row's own date, which says nothing about the bill.
+    """
+
+    account_id: uuid.UUID
+    number: int
+    total: int
+    latest: Transaction
+    expected_on: date
+
+
+def _refunded(group: list[Transaction], latest: Transaction, credits: list) -> bool:
+    """A credit on the card, after the latest installment, that names the
+    purchase and is at least one installment: it was refunded or cancelled."""
+    name = _clean_description(group[0].description or "").lower()
+    if len(name) < 4:
+        return False
+    price = abs(Decimal(str(latest.amount))) - ROUNDING_CENTS
+    for on, amount, currency, text in credits:
+        if on >= latest.date and currency == latest.currency and abs(Decimal(str(amount))) >= price and name in text:
+            return True
+    return False
+
+
+async def pending_installments(
     session: AsyncSession, workspace_id: uuid.UUID, reference_date: Optional[date] = None
-) -> list[tuple[uuid.UUID, date, Transaction]]:
-    """Installments still to come that have no row yet: (account, charge date,
-    the latest row seen, whose amount and currency they repeat).
+) -> list[PendingInstallment]:
+    """Installments still to come that have no row yet, in order per purchase.
 
     A manual series already has a row for each future installment, so it adds
-    nothing here; a synced purchase is projected a month apart from its latest
-    installment, as the overview does.
+    nothing here. A synced purchase keeps every installment it has not shown,
+    late ones included: one that was due and did not come yet is still owed,
+    and where it lands is the card's to say (``projected_card_installments``).
+    It leaves only when a credit on the card refunds it, or when the old
+    ``_stopped_short`` rule finds it paid off at once.
     """
     today = reference_date or app_today()
-    charges: list[tuple[uuid.UUID, date, Transaction]] = []
-    for group in await _purchase_groups(session, workspace_id, today):
+    groups = await _purchase_groups(session, workspace_id, today)
+    synced = [g for g in groups if not any(tx.installment_series_id for tx in g)]
+    credits: dict[uuid.UUID, list] = defaultdict(list)
+    if synced:
+        since = min(max(tx.date for tx in g) for g in synced)
+        for account_id, on, amount, currency, description, payee in (
+            await session.execute(
+                select(
+                    Transaction.account_id, Transaction.date, Transaction.amount, Transaction.currency,
+                    Transaction.description, Transaction.payee,
+                ).where(
+                    Transaction.workspace_id == workspace_id,
+                    Transaction.account_id.in_({g[0].account_id for g in synced}),
+                    Transaction.type == "credit",
+                    Transaction.is_ignored.is_(False),
+                    Transaction.date >= since,
+                )
+            )
+        ).all():
+            credits[account_id].append((on, amount, currency, f"{description or ''} {payee or ''}".lower()))
+    pending: list[PendingInstallment] = []
+    for group in groups:
         by_number: dict[int, Transaction] = {
             (_installment(tx) or (0, 0))[0]: tx for tx in sorted(group, key=lambda t: t.date)
         }
         total = max((_installment(tx) or (0, 0))[1] for tx in group)
         latest_number = max(by_number)
         latest = by_number[latest_number]
+        if latest_number >= total:
+            continue
+        if not latest.installment_series_id and _refunded(group, latest, credits.get(latest.account_id, [])):
+            continue
         for number in range(latest_number + 1, total + 1):
-            due = add_months(latest.date, number - latest_number)
-            if due > today:
-                charges.append((latest.account_id, due, latest))
-    return charges
+            pending.append(
+                PendingInstallment(
+                    account_id=latest.account_id,
+                    number=number,
+                    total=total,
+                    latest=latest,
+                    expected_on=add_months(latest.date, number - latest_number),
+                )
+            )
+    return pending
 
 
 @dataclass
@@ -456,6 +517,7 @@ async def _installment_overview(
         uncharged = Decimal("0")
         uncharged_count = 0
         due_next = Decimal("0")
+        own_months: dict[date, Decimal] = {}
         converted_all = True
         ends_on = _due(latest)
         for number in range(paid + 1, total + 1):
@@ -473,6 +535,7 @@ async def _installment_overview(
                 uncharged_count += 1
             if _month(due) in window:
                 committed[_month(due)] += value
+                own_months[_month(due)] = own_months.get(_month(due), Decimal("0")) + value
             if _month(due) == first_month:
                 due_next += value
 
@@ -493,6 +556,8 @@ async def _installment_overview(
                 uncharged_count=uncharged_count,
                 due_next_month=due_next.quantize(Decimal("0.01")),
                 monthly_amount=monthly.quantize(Decimal("0.01")) if monthly is not None else None,
+                source_id=latest.id,
+                committed=own_months,
             )
         )
 

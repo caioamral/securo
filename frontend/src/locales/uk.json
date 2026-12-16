@@ -2142,6 +2142,12 @@
     "setSpendingType": "Задати тип витрати",
     "selectSpendingType": "Оберіть тип",
     "setSpendingTypeHint": "Лише витрати без власного типу; обраний вручну тип зберігається.",
+    "splitWithPerson": "Split with a person",
+    "receiveFromPerson": "Register as paid back by a person",
+    "selectPerson": "Choose the person",
+    "splitWithPersonHint": "Expenses only, all of it that person's (a 100% split). Counts in the account, not in what you consumed. A row already split stays.",
+    "receiveFromPersonHint": "Credits only, the whole amount as that person paying back, so it stops counting as income. A row already settled stays.",
+    "noPeopleYet": "No one yet. Add a person when splitting a transaction.",
     "selectAsset": "Виберіть актив",
     "linkedRuleMissing": "Цього правила більше немає."
   },
@@ -3307,7 +3313,15 @@
     "intervalHintMonthly": "По місяцях",
     "intervalHintYearly": "По роках",
     "cashPlan": "Cash",
-    "budgetReport": "План і факт"
+    "budgetReport": "План і факт",
+    "scope": {
+      "label": "Whose part",
+      "mine": "Only mine",
+      "all": "Everything",
+      "others": "Only others'"
+    },
+    "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
   },
   "payees": {
     "noPayeeFound": "Отримувача не знайдено.",
@@ -3516,7 +3530,13 @@
     "amount": "Amount",
     "register": "Record",
     "settled": "Payment recorded",
-    "settleInvalid": "Enter an amount above zero"
+    "settleInvalid": "Enter an amount above zero",
+    "paysOnDay": "Pays on day",
+    "paysOnDayNone": "No fixed day",
+    "paysOnDayEvery": "Day {{day}} of the month",
+    "chargesUntil": "Counts what was dated up to",
+    "chargesUntilNone": "The day they pay",
+    "chargesUntilHint": "The cash plan counts what is dated up to this day (for example when their card bill closes); installments of later months are not owed yet."
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",
@@ -3560,7 +3580,9 @@
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
     "nameError": "Could not save the name.",
-    "tabHabits": "Звички"
+    "tabHabits": "Звички",
+    "scopeMineNote": "Only your part of what was split with people. On the bills tab the bank's total is the whole bill, so it is left out.",
+    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out."
   },
   "splitGroups": {
     "searchPlaceholder": "Пошук груп...",
@@ -4556,6 +4578,11 @@
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
         "set_holding_cost": "Set the cost of holdings",
+        "set_person_schedule": "Set when a person pays you back",
+        "settle_with_person": "Закрити минуле з людиною",
+        "add_person": "Додати людину для поділу витрат",
+        "split_with_person": "Поділити витрати з людиною",
+        "receive_from_person": "Записати повернення від людини",
         "split_loan_payments": "Split loan payments",
         "unlink_asset_recurring": "Unlink bill from an asset",
         "unlink_asset_transactions": "Unlink payments from an asset",
@@ -4638,6 +4665,11 @@
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",
         "set_holding_cost": "Cost for {{count}} holding(s)",
+        "set_person_schedule": "{{name}}'s pay day ({{changes}})",
+        "settle_with_person": "Розрахунок з {{name}}: {{amount}}",
+        "add_person": "Додати {{name}} до людей",
+        "split_with_person": "Витрат поділено з {{name}}: {{count}}",
+        "receive_from_person": "Повернень від {{name}}: {{count}}",
         "split_loan_payments": "{{count}} payment(s) of {{loan}} into principal and interest",
         "unlink_asset_recurring": "“{{bill}}” stops paying into {{asset}}",
         "unlink_asset_transactions": "{{count}} transaction(s) leave {{asset}}",
@@ -5876,7 +5908,8 @@
       "goals": "Відкладено на цілі",
       "footnote": "Рахунок за карткою враховується в місяці оплати, а не покупки.",
       "incoming": "Не враховано: {{amount}}, які ще надійдуть до {{date}} ({{items}}). З ними: {{total}}",
-      "openCash": "Відкрити «Гроші»"
+      "openCash": "Відкрити «Гроші»",
+      "awaiting": "Not counted, no date: {{items}}"
     },
     "trend": {
       "title": "Trend and top spending",
@@ -6458,6 +6491,8 @@
     "undatedHintOut": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} goes out a day.",
     "undatedHintIn": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} comes in a day.",
     "alreadyIn": "{{amount}} already in",
+    "includesPeople": "includes {{amount}} from people",
+    "fromPeopleTitle": "Owed by people",
     "alreadyOut": "{{amount}} already out",
     "soFar": "Already happened this month (up to today)",
     "billPaid": "{{card}} bill paid",
@@ -6490,7 +6525,9 @@
     "past": "Past",
     "ahead": "Ahead",
     "none": "None",
-    "doneMonth": "Done"
+    "doneMonth": "Done",
+    "awaitingTitle": "To receive, no date",
+    "awaitingHint": "People who owe you and have no day to pay. Outside the projection: the plan does not guess when it arrives."
   },
   "splits": {
     "tabPeople": "З людьми",
@@ -6592,6 +6629,19 @@
       "title": "За типом витрати",
       "group": "Групувати витрати за типом",
       "ownNote": "Операцій із власним типом цього місяця: {{count}}. Тут вони враховуються за типом своєї категорії, як і бюджет."
+    },
+    "settlements": {
+      "title": "Settlements with people",
+      "hint": "What the people you split with owe you. Expected is what the splits of their window add up to (the cash plan's projection when their pay day is ahead); received is what was registered as paid back.",
+      "person": "Person",
+      "expected": "Expected",
+      "received": "Received",
+      "missing": "Still missing",
+      "paysOn": "pays on day {{day}}",
+      "noForecast": "to receive, no forecast",
+      "ahead": "not received yet",
+      "receivedOf": "received {{amount}}",
+      "upToDate": "Up to date"
     }
   },
   "incomeConsumption": {
@@ -6694,7 +6744,9 @@
       "later": "на наступні місяці",
       "item": "Платежів: {{n}} × {{amount}}",
       "more": "і ще {{n}}"
-    }
+    },
+    "scopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed into income and consumption and the savings rate is not reliable.",
+    "scopeOthersNote": "Only the part that is someone else's: no income, and nothing is set aside from it. It is what you advanced for others."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",
@@ -6954,6 +7006,9 @@
       "contracts": "Contracts being paid off",
       "installments": "Card installments next month"
     },
-    "costTotal": "Total"
+    "costTotal": "Total",
+    "scopeMineNote": "Your own part of the installment purchases split with people. Loans, cards and contracts are yours and stay in. The monthly cost against income always reads your own part.",
+    "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
+    "splitParts": "Yours {{mine}} · {{names}} {{others}}"
   }
 }

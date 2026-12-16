@@ -58,6 +58,7 @@ from app.services import account_service
 from app.services._query_filters import counts_as_done, without_payload
 from app.services import recurring_detector_service
 from app.services.budget_report_service import _done, _period, _period_col
+from app.services.own_share_service import Scope
 from app.services.cash_plan_service import _payee_names, _shown_name, build_cash_plan
 from app.services.cashflow_forecast_service import _LIQUID_ACCOUNT_TYPES, liquid_and_card_balances
 from app.services.installment_overview_service import (
@@ -133,14 +134,15 @@ async def _items(
     start: date,
     today: date,
     unconverted: set[str],
+    scope: Scope = "mine",
 ) -> tuple[list[_Item], list[_Purchase]]:
     """What was consumed or earned, each installment in its own month, and the
     purchases in installments the installments belong to. Kept per data
     version (ADR 0169): Debts, the screen and the month's closing read the
     same."""
     items, purchases, missing = await shared_result(
-        "income_consumption_items", workspace_id, {"currency": currency, "start": start, "today": today},
-        lambda: _read_items(session, workspace_id, currency, start, today),
+        "income_consumption_items", workspace_id, {"currency": currency, "start": start, "today": today, "scope": scope},
+        lambda: _read_items(session, workspace_id, currency, start, today, scope),
     )
     unconverted.update(missing)
     return items, purchases
@@ -152,6 +154,7 @@ async def _read_items(
     currency: str,
     start: date,
     today: date,
+    scope: Scope = "mine",
 ) -> tuple[list[_Item], list[_Purchase], list[str]]:
     unconverted: set[str] = set()
     accounts = await account_service.get_accounts(session, workspace_id)
@@ -163,7 +166,7 @@ async def _read_items(
     installment_rows: list[Transaction] = []
     items_of: dict[uuid.UUID, list[int]] = defaultdict(list)
     for tx, signed, on_card, category_id in await _done(
-        session, workspace_id, currency, liquid_ids, card_ids, start, today, unconverted, as_of=today
+        session, workspace_id, currency, liquid_ids, card_ids, start, today, unconverted, as_of=today, scope=scope
     ):
         name = _shown_name(tx, payee_names)
         marker = _installment(tx) if _is_installment(tx, on_card) else None
@@ -361,14 +364,17 @@ async def build_income_consumption(
     workspace_id: uuid.UUID,
     month: Optional[date] = None,
     reference_date: Optional[date] = None,
+    scope: Scope = "mine",
 ) -> IncomeConsumptionResponse:
     """Kept per data version (ADR 0169): the screen, Debts and the month's
-    closing read the same one."""
+    closing read the same one. ``scope`` is whose part is read (ADR 0178): the
+    person's own (the default, which is what the closing and Debts read), the
+    others' or all of it."""
     today = reference_date or app_today()
     shown = (month or add_months(today.replace(day=1), -1)).replace(day=1)
     return await shared_result(
-        "income_consumption", workspace_id, {"month": shown, "today": today},
-        lambda: _build_income_consumption(session, workspace_id, shown, today),
+        "income_consumption", workspace_id, {"month": shown, "today": today, "scope": scope},
+        lambda: _build_income_consumption(session, workspace_id, shown, today, scope),
     )
 
 
@@ -442,6 +448,7 @@ async def _build_income_consumption(
     workspace_id: uuid.UUID,
     month: date,
     reference_date: date,
+    scope: Scope = "mine",
 ) -> IncomeConsumptionResponse:
     today = reference_date
     current = today.replace(day=1)
@@ -452,7 +459,7 @@ async def _build_income_consumption(
     unconverted: set[str] = set()
 
     start = add_months(min(shown, last_closed), -(SEASON_YEARS_FROM - 1))
-    items, purchases = await _items(session, workspace_id, currency, start, today, unconverted)
+    items, purchases = await _items(session, workspace_id, currency, start, today, unconverted, scope)
     two_sided, income_categories, is_income = await _income_rule(session, workspace_id, items)
 
     type_of = {
@@ -472,7 +479,10 @@ async def _build_income_consumption(
     for item in items:
         m = item.on.replace(day=1)
         if is_income(item):
-            income[m] += item.signed
+            # What the others paid back is not income, in any scope; in theirs
+            # there is none at all (ADR 0178).
+            if scope != "others":
+                income[m] += item.signed
             continue
         consumed[m] += -item.signed
         kind = item.spending_type or type_of.get(item.category_id)
@@ -483,7 +493,11 @@ async def _build_income_consumption(
         if m == shown:
             shown_items[item.category_id].append(item)
 
-    saved, into_assets, into_loans = await _saved(session, workspace_id, currency, start, today, unconverted)
+    if scope == "others":
+        # Nothing is set aside from what is someone else's.
+        saved, into_assets, into_loans = defaultdict(Decimal), defaultdict(Decimal), defaultdict(Decimal)
+    else:
+        saved, into_assets, into_loans = await _saved(session, workspace_id, currency, start, today, unconverted)
 
     first_month = min((item.on.replace(day=1) for item in items), default=None)
 
@@ -663,6 +677,7 @@ async def _build_income_consumption(
 
     return IncomeConsumptionResponse(
         workspace_id=workspace_id,
+        scope=scope,
         currency=currency,
         today=today,
         month=shown,

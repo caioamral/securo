@@ -2115,6 +2115,12 @@
     "setSpendingType": "Imposta tipo di spesa",
     "selectSpendingType": "Scegli il tipo",
     "setSpendingTypeHint": "Solo uscite senza un tipo proprio; un tipo scelto a mano resta.",
+    "splitWithPerson": "Dividi con una persona",
+    "receiveFromPerson": "Registra come rimborso di una persona",
+    "selectPerson": "Scegli la persona",
+    "splitWithPersonHint": "Solo spese, tutto di quella persona (divisione al 100%). Conta nel conto, non in ciò che hai consumato. Una riga già divisa resta com'è.",
+    "receiveFromPersonHint": "Solo accrediti, l'intero importo come rimborso di quella persona, quindi non conta più come entrata. Una riga già saldata resta com'è.",
+    "noPeopleYet": "Ancora nessuno. Aggiungi una persona quando dividi una transazione.",
     "selectAsset": "Seleziona un bene",
     "linkedRuleMissing": "Questa regola non esiste più."
   },
@@ -3273,7 +3279,15 @@
     "intervalHintMonthly": "Mensile",
     "intervalHintYearly": "Annuale",
     "cashPlan": "Liquidità",
-    "budgetReport": "Previsto vs. effettivo"
+    "budgetReport": "Previsto vs. effettivo",
+    "scope": {
+      "label": "La parte di chi",
+      "mine": "Solo mia",
+      "all": "Tutto",
+      "others": "Solo degli altri"
+    },
+    "statementScopeAllNote": "Tutto conta la riga intera, quindi ciò che gli altri hanno restituito o ti devono si mescola e le righe sono collocate per il valore intero.",
+    "statementScopeOthersNote": "Solo la parte che è di altre persone, come spese: nessuna entrata. È ciò che hai anticipato per gli altri."
   },
   "payees": {
     "noPayeeFound": "Nessun beneficiario trovato.",
@@ -3482,7 +3496,13 @@
     "amount": "Amount",
     "register": "Record",
     "settled": "Payment recorded",
-    "settleInvalid": "Enter an amount above zero"
+    "settleInvalid": "Enter an amount above zero",
+    "paysOnDay": "Paga il giorno",
+    "paysOnDayNone": "Nessun giorno fisso",
+    "paysOnDayEvery": "Giorno {{day}} del mese",
+    "chargesUntil": "Conta quanto datato fino al",
+    "chargesUntilNone": "Il giorno del pagamento",
+    "chargesUntilHint": "Il piano di cassa conta quanto è datato fino a questo giorno (ad esempio la chiusura del suo estratto); le rate dei mesi successivi non sono ancora dovute."
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",
@@ -3526,7 +3546,9 @@
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
     "nameError": "Could not save the name.",
-    "tabHabits": "Abitudini"
+    "tabHabits": "Abitudini",
+    "scopeMineNote": "Solo la tua parte di ciò che è stato diviso con altre persone. Nella scheda delle fatture il totale della banca è l'intera fattura, quindi è omesso.",
+    "scopeOthersNote": "Solo la parte che è di altre persone, di ciò che è stato diviso o anticipato per loro. Nella scheda delle fatture il totale della banca è omesso."
   },
   "splitGroups": {
     "searchPlaceholder": "Cerca gruppi...",
@@ -4490,6 +4512,11 @@
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
         "set_holding_cost": "Set the cost of holdings",
+        "set_person_schedule": "Imposta il giorno di pagamento di una persona",
+        "settle_with_person": "Chiudere il passato con una persona",
+        "add_person": "Aggiungere una persona con cui dividere",
+        "split_with_person": "Dividere le spese con una persona",
+        "receive_from_person": "Registrare un rimborso da una persona",
         "split_loan_payments": "Split loan payments",
         "unlink_asset_recurring": "Unlink bill from an asset",
         "unlink_asset_transactions": "Unlink payments from an asset",
@@ -4572,6 +4599,11 @@
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",
         "set_holding_cost": "Cost for {{count}} holding(s)",
+        "set_person_schedule": "Giorno di pagamento di {{name}} ({{changes}})",
+        "settle_with_person": "Saldo con {{name}}: {{amount}}",
+        "add_person": "Aggiungi {{name}} alle persone",
+        "split_with_person": "{{count}} spesa/e divisa/e con {{name}}",
+        "receive_from_person": "{{count}} rimborso/i da {{name}}",
         "split_loan_payments": "{{count}} payment(s) of {{loan}} into principal and interest",
         "unlink_asset_recurring": "“{{bill}}” stops paying into {{asset}}",
         "unlink_asset_transactions": "{{count}} transaction(s) leave {{asset}}",
@@ -5818,7 +5850,8 @@
       "goals": "Messo da parte per gli obiettivi",
       "footnote": "Un estratto conto conta nel mese della scadenza, non in quello dell'acquisto.",
       "incoming": "Non conteggiato: {{amount}} ancora in arrivo entro il {{date}} ({{items}}). Con questi: {{total}}",
-      "openCash": "Apri Cassa"
+      "openCash": "Apri Cassa",
+      "awaiting": "Non conteggiato, senza data: {{items}}"
     },
     "trend": {
       "title": "Trend and top spending",
@@ -6387,6 +6420,8 @@
     "undatedHintOut": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} goes out a day.",
     "undatedHintIn": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} comes in a day.",
     "alreadyIn": "{{amount}} already in",
+    "includesPeople": "include {{amount}} da persone",
+    "fromPeopleTitle": "Da ricevere da persone",
     "alreadyOut": "{{amount}} already out",
     "soFar": "Already happened this month (up to today)",
     "billPaid": "{{card}} bill paid",
@@ -6419,7 +6454,9 @@
     "past": "Passato",
     "ahead": "Avanti",
     "none": "Nessuno",
-    "doneMonth": "Realizzato"
+    "doneMonth": "Realizzato",
+    "awaitingTitle": "Da ricevere, senza data",
+    "awaitingHint": "Persone che ti devono denaro e non hanno un giorno di pagamento. Fuori dalla proiezione: il piano non indovina quando arriva."
   },
   "splits": {
     "tabPeople": "Con persone",
@@ -6521,6 +6558,19 @@
       "title": "Per tipo di spesa",
       "group": "Raggruppa le spese per tipo",
       "ownNote": "Transazioni con un tipo proprio questo mese: {{count}}. Qui contano secondo il tipo della loro categoria, come il budget."
+    },
+    "settlements": {
+      "title": "Conti con le persone",
+      "hint": "Quanto le persone con cui dividi ti devono ancora. Previsto è la somma delle divisioni della loro finestra (la proiezione del piano di cassa quando il loro giorno di pagamento non è ancora arrivato); ricevuto è ciò che è stato registrato come restituito.",
+      "person": "Persona",
+      "expected": "Previsto",
+      "received": "Ricevuto",
+      "missing": "Manca ancora",
+      "paysOn": "paga il giorno {{day}}",
+      "noForecast": "da ricevere, senza previsione",
+      "ahead": "non ancora ricevuto",
+      "receivedOf": "ricevuto {{amount}}",
+      "upToDate": "In pari"
     }
   },
   "incomeConsumption": {
@@ -6623,7 +6673,9 @@
       "later": "restano per i mesi successivi",
       "item": "{{n}} rate da {{amount}}",
       "more": "e altri {{n}}"
-    }
+    },
+    "scopeAllNote": "Tutto conta la riga intera, quindi ciò che gli altri hanno restituito o ti devono si mescola a entrate e consumi e il tasso di risparmio non è affidabile.",
+    "scopeOthersNote": "Solo la parte che è di altre persone: nessuna entrata e nulla viene messo da parte. È ciò che hai anticipato per gli altri."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",
@@ -6883,6 +6935,9 @@
       "contracts": "Contracts being paid off",
       "installments": "Card installments next month"
     },
-    "costTotal": "Total"
+    "costTotal": "Total",
+    "scopeMineNote": "Solo la tua parte degli acquisti rateali divisi con altre persone. Prestiti, carte e contratti sono tuoi e restano. Il costo mensile rispetto al reddito legge sempre la tua parte.",
+    "scopeOthersNote": "Solo ciò che è di altre persone: acquisti rateali divisi con loro. Prestiti, carte e contratti sono tuoi, quindi non compaiono qui.",
+    "splitParts": "Tuo {{mine}} · {{names}} {{others}}"
   }
 }

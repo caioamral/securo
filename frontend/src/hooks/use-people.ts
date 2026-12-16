@@ -12,6 +12,21 @@ export const PEOPLE_GROUP_NOTE = 'securo:people'
 
 const PEOPLE_KEY = ['people-group'] as const
 
+/** Only the people group, read without creating it. Needs no sign-in context,
+ *  so a screen that merely shows names (the rules list) can read it, and can
+ *  leave it off until it has a person to name. */
+export function usePeopleGroup({ enabled = true }: { enabled?: boolean } = {}) {
+  const { data: group = null, isLoading } = useQuery<Group | null>({
+    queryKey: PEOPLE_KEY,
+    queryFn: async () => {
+      const all = await groupsApi.list(true)
+      return all.find((g) => g.notes === PEOPLE_GROUP_NOTE) ?? null
+    },
+    enabled,
+  })
+  return { group, isLoading }
+}
+
 /** People you split with are members of one ordinary group, created the
  *  first time you add someone, so splitting needs no group set up. */
 export function usePeople() {
@@ -20,13 +35,7 @@ export function usePeople() {
   const queryClient = useQueryClient()
   const currency = user?.preferences?.currency_display ?? 'USD'
 
-  const { data: group = null, isLoading } = useQuery<Group | null>({
-    queryKey: PEOPLE_KEY,
-    queryFn: async () => {
-      const all = await groupsApi.list(true)
-      return all.find((g) => g.notes === PEOPLE_GROUP_NOTE) ?? null
-    },
-  })
+  const { group, isLoading } = usePeopleGroup()
 
   /** The group, created with you as its own member when it does not exist. */
   const ensureGroup = useCallback(async (): Promise<Group> => {

@@ -5,6 +5,7 @@ import type { ProposalData } from '@/lib/agent-proposals'
  *  The backend keeps the same list in `APPLIED_BY_THE_TOOL`; a test compares them. */
 export const REPLAY_KINDS = [
   'accept_category_suggestions',
+  'add_person',
   'classify_assets',
   'clear_loan_payment_splits',
   'close_month',
@@ -19,9 +20,13 @@ export const REPLAY_KINDS = [
   'mark_asset_received',
   'merge_categories',
   'move_to_next_bill',
+  'receive_from_person',
   'set_allocation_targets',
   'set_holding_cost',
+  'set_person_schedule',
+  'settle_with_person',
   'split_loan_payments',
+  'split_with_person',
   'unlink_asset_recurring',
   'unlink_asset_transactions',
   'unlink_recurring_transaction',
@@ -100,6 +105,18 @@ export function replaySummaryParams(kind: ReplayKind, d: ProposalData): Record<s
       return { count: list(x.after).length }
     case 'set_holding_cost':
       return { count: list(x.holdings).length }
+    case 'add_person':
+      return { name: text(obj(x.person).name) }
+    case 'split_with_person':
+    case 'receive_from_person':
+      return { name: text(obj(x.person).name), count: Number(x.count ?? list(x.transactions).length) }
+    case 'settle_with_person':
+      return { name: text(obj(x.person).name), amount: text(obj(x.settlement).amount) }
+    case 'set_person_schedule':
+      return {
+        name: text(obj(x.person).name),
+        changes: Object.keys(obj(x.changes)).join(', ') || '—',
+      }
     case 'split_loan_payments':
       return { loan: text(obj(x.loan).name), count: list(x.payments).length }
     case 'update_category':
@@ -132,6 +149,9 @@ export function replayItems(kind: ReplayKind, d: ProposalData): string[] {
     case 'clear_loan_payment_splits':
     case 'split_loan_payments':
       return rows(x.payments)
+    case 'split_with_person':
+    case 'receive_from_person':
+      return rows(x.transactions)
     case 'close_month':
       return rows(x.budget_changes)
     case 'enable_holding_trade_import':

@@ -147,6 +147,21 @@ export function CashPlanView() {
         )}
       </div>
 
+      {(data.receivables_without_date ?? []).length > 0 && (
+        <div className="rounded-xl border border-dashed border-border p-4 text-sm" data-testid="cash-plan-awaiting">
+          <p className="font-medium">{t('cashPlan.awaitingTitle')}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{t('cashPlan.awaitingHint')}</p>
+          <ul className="mt-2 space-y-1">
+            {(data.receivables_without_date ?? []).map((r) => (
+              <li key={r.name} className="flex items-center justify-between gap-3">
+                <span>{r.name}</span>
+                <span className="font-semibold tabular-nums">{money(r.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {data.cards_without_cycle.length > 0 && (
         <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
           {t('cashPlan.cardsWithoutCycle', { cards: data.cards_without_cycle.join(', ') })}
@@ -332,6 +347,11 @@ export function CashPlanView() {
                         {Number(m.typical_income) > 0 && '~'}{money(m.inflow)}
                         {m.partial && Number(m.done_inflow ?? 0) > 0 && (
                           <span className="block text-[11px] font-normal text-muted-foreground">{t('cashPlan.alreadyIn', { amount: money(m.done_inflow ?? '0') })}</span>
+                        )}
+                        {Number(m.from_people ?? 0) > 0 && (
+                          <span className="block text-[11px] font-normal text-muted-foreground" data-testid="cash-plan-from-people">
+                            {t('cashPlan.includesPeople', { amount: money(m.from_people ?? '0') })}
+                          </span>
                         )}
                       </td>
                       <td className="py-2 text-end tabular-nums">

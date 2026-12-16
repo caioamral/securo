@@ -24,8 +24,11 @@ from app.models.asset import Asset
 from app.models.asset_value import AssetValue
 from app.models.budget import Budget
 from app.models.category import Category
+from app.models.group import Group, GroupMember
+from app.models.group_settlement import GroupSettlement
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
+from app.models.transaction_split import TransactionSplit
 from app.models.user import User
 from app.models.workspace import Workspace
 from app.schemas.transaction_category_line import (
@@ -172,6 +175,15 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     # in April, the rest in the months after, listed apart as the month's new purchase.
     tx(card, "2026-04-08", "Geladeira 01/06", "300.00", "debit", "shopping",
        installment_number=1, total_installments=6, installment_purchase_date=date(2026, 4, 8))
+    # Installments the card projects (ADR 0185). A purchase whose 4th installment
+    # was due on a bill already closed and did not come: still owed, it waits on the
+    # open bill. And one whose latest row the bank put on the 10/05 bill although it
+    # was bought on the 1st: the next installment goes on the bill after it, not on it.
+    tx(card, "2026-02-20", "Notebook 03/04", "800.00", "debit", "shopping", source="sync",
+       installment_number=3, total_installments=4, installment_purchase_date=date(2025, 12, 20))
+    tx(card, "2026-04-01", "Curso 03/10", "150.00", "debit", "shopping", source="sync",
+       installment_number=3, total_installments=10, installment_purchase_date=date(2026, 2, 1),
+       effective_bill_date=date(2026, 5, 10))
     # A subscription on the card, never registered as recurring, dearer from March.
     for when, price in (("2025-10-17", "39.90"), ("2025-11-17", "39.90"), ("2025-12-17", "39.90"),
                         ("2026-01-17", "39.90"), ("2026-02-17", "39.90"), ("2026-03-17", "44.90"),
@@ -197,6 +209,10 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     session.add(rent)
     tx(checking, "2026-04-28", "Aluguel Maisjlle", "3720.00", "credit", status="pending",
        source="recurring", recurring_transaction_id=rent.id)
+    # Money advanced for a person (ADR 0173): half of a market run is Shay's, and
+    # her Pix pays 200 of it back, the other 100 being the person's own income.
+    shared_market = tx(checking, "2026-04-18", "Mercado com a Shay", "100.00", "debit", "groceries")
+    shay_pix = tx(checking, "2026-04-20", "Pix da Shay", "300.00", "credit", "salary")
     session.add_all(rows)
     session.add(Budget(
         user_id=user.id, workspace_id=workspace.id, category_id=cats["salary"].id, amount=Decimal("5000.00"),
@@ -215,6 +231,54 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         card_amount=Decimal("0"), month=date(2026, 4, 1), currency="BRL", amount_primary=Decimal("250.00"),
         direction="outflow",
     ))
+    await session.commit()
+    people = Group(id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name="Pessoas")
+    session.add(people)
+    await session.flush()
+    me = GroupMember(id=uuid.uuid4(), group_id=people.id, workspace_id=workspace.id, name="Eu", is_self=True)
+    shay = GroupMember(id=uuid.uuid4(), group_id=people.id, workspace_id=workspace.id, name="Shay")
+    session.add_all([me, shay])
+    await session.flush()
+    session.add_all([
+        TransactionSplit(id=uuid.uuid4(), transaction_id=shared_market.id, workspace_id=workspace.id,
+                         group_member_id=me.id, share_amount=Decimal("50.00")),
+        TransactionSplit(id=uuid.uuid4(), transaction_id=shared_market.id, workspace_id=workspace.id,
+                         group_member_id=shay.id, share_amount=Decimal("50.00")),
+        GroupSettlement(id=uuid.uuid4(), group_id=people.id, workspace_id=workspace.id, from_member_id=shay.id,
+                        to_member_id=me.id, amount=Decimal("200.00"), currency="BRL", date=date(2026, 4, 20),
+                        receiver_transaction_id=shay_pix.id),
+    ])
+    await session.commit()
+
+    # What people owe you in the cash plan (ADR 0175): Ana pays all she owes on the 29th,
+    # Bruno has no day so what he owes is listed apart. The main branch has no such
+    # column, so the day is set only where the model knows it.
+    from app.services.rule_people_service import PEOPLE_GROUP_NOTE
+
+    debtors = Group(id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name="Quem me deve",
+                    notes=PEOPLE_GROUP_NOTE)
+    session.add(debtors)
+    await session.flush()
+    my_self = GroupMember(id=uuid.uuid4(), group_id=debtors.id, workspace_id=workspace.id, name="Eu", is_self=True)
+    ana = GroupMember(id=uuid.uuid4(), group_id=debtors.id, workspace_id=workspace.id, name="Ana")
+    bruno = GroupMember(id=uuid.uuid4(), group_id=debtors.id, workspace_id=workspace.id, name="Bruno")
+    if hasattr(GroupMember, "pays_on_day"):
+        ana.pays_on_day = 29
+        ana.charges_until_day = 25
+    session.add_all([my_self, ana, bruno])
+    await session.flush()
+    # Ana also has an installment dated in June: after her cutoff, not owed yet.
+    for who, amount, when in ((ana, "120.00", "2026-04-22"), (bruno, "80.00", "2026-04-22"), (ana, "60.00", "2026-06-10")):
+        owed = Transaction(
+            id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, account_id=checking.id,
+            description=f"Compra da {who.name}", amount=Decimal(amount), currency="BRL",
+            date=date.fromisoformat(when), type="debit", source="manual", status="posted" if when <= "2026-04-28" else "pending",
+            amount_primary=Decimal(amount), fx_rate_used=Decimal("1"), is_read=True,
+        )
+        session.add(owed)
+        await session.flush()
+        session.add(TransactionSplit(id=uuid.uuid4(), transaction_id=owed.id, workspace_id=workspace.id,
+                                     group_member_id=who.id, share_amount=Decimal(amount)))
     await session.commit()
     await category_line_service.replace_lines(session, split, CategoryLines(share_type="exact", lines=[
         CategoryLine(category_id=cats["groceries"].id, amount=Decimal("120.00")),

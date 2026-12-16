@@ -31,6 +31,7 @@ router = APIRouter(prefix="/api/agents/proposals", tags=["agents"])
 APPLIED_BY_THE_TOOL = frozenset(
     {
         "propose_accept_category_suggestions",
+        "propose_add_person",
         "propose_classify_assets",
         "propose_clear_loan_payment_splits",
         "propose_close_month",
@@ -45,9 +46,13 @@ APPLIED_BY_THE_TOOL = frozenset(
         "propose_mark_asset_received",
         "propose_merge_categories",
         "propose_move_to_next_bill",
+        "propose_receive_from_person",
         "propose_set_allocation_targets",
         "propose_set_holding_cost",
+        "propose_set_person_schedule",
+        "propose_settle_with_person",
         "propose_split_loan_payments",
+        "propose_split_with_person",
         "propose_unlink_asset_recurring",
         "propose_unlink_asset_transactions",
         "propose_unlink_recurring_transaction",

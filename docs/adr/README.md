@@ -187,4 +187,17 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0170](0170-request-timing.md) | Request timing |
 | [0171](0171-warm-the-recent-views-after-a-deploy.md) | Warm the recent views after a deploy |
 | [0172](0172-windowed-worker-state-in-redis.md) | The windowed worker keeps its state in Redis |
-| [0173](0173-warm-only-the-current-month-dashboard-first.md) | Warm only the current month, the dashboard first |
+| [0173](0173-planning-screens-read-the-persons-own-part.md) | The planning screens read the person's own part |
+| [0174](0174-rule-actions-put-a-row-with-a-person.md) | Rule actions put a row's money with a person |
+| [0175](0175-what-people-owe-you-in-the-cash-plan.md) | What people owe you, in the cash plan |
+| [0176](0176-each-pay-day-ahead-in-the-cash-plan.md) | Each pay day ahead, in the cash plan |
+| [0177](0177-settlements-with-people-in-budget-vs-actual.md) | Settlements with people, in Budget vs. actual |
+| [0178](0178-whose-part-a-report-reads.md) | Whose part a report reads: mine, all or the others' |
+| [0179](0179-whose-part-the-recurring-screens-read.md) | Whose part the Recorrentes screens read |
+| [0180](0180-whose-part-debts-read.md) | Whose part Debts reads |
+| [0181](0181-the-assistant-puts-money-with-people.md) | The assistant puts money with the people you split with |
+| [0182](0182-a-rule-gives-a-person-part-of-a-row.md) | A rule gives a person a part of a row |
+| [0183](0183-settle-the-past-with-a-person.md) | Settle the past with a person |
+| [0184](0184-one-balance-per-person.md) | One balance per person on the People page |
+| [0185](0185-installments-late-stay-and-follow-the-bill.md) | A late installment stays, and each one follows the bill of the one before |
+| [0186](0186-warm-only-the-current-month-dashboard-first.md) | Warm only the current month, the dashboard first |

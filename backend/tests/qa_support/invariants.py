@@ -176,6 +176,31 @@ def cut_adds_up(reads: dict) -> tuple[bool, str]:
     return ok, f"categories gave {taken}, reached {cut['reached']}, short {cut['short']} of {cut['asked']}"
 
 
+def shared_purchase_reads_the_same_own_part(reads: dict) -> tuple[bool, str]:
+    """A purchase split with a person counts only the person's part, and the
+    dashboard, budget against actual and income × consumption agree on it (ADR 0173)."""
+    dashboard = _body(reads, "dashboard.spending-by-category")
+    budget = _body(reads, "forecast.budget-report")
+    consumption = _body(reads, "forecast.income-consumption")
+    if not (dashboard and budget and consumption):
+        return True, "not on this version"
+    name = "Mercado"
+    seen: dict[str, Decimal] = {}
+    for row in dashboard:
+        if row.get("category_name") == name:
+            seen["dashboard"] = num(row.get("total"))
+    for line in budget["months"][-1]["lines"]:
+        if line.get("category_name") == name and line.get("direction", "outflow") != "inflow":
+            seen["budget"] = num(line.get("actual"))
+    for driver in (consumption.get("comparison") or {}).get("drivers", []):
+        if driver.get("name") == name or driver.get("category_name") == name:
+            seen["consumption"] = num(driver.get("actual"))
+    if len(seen) < 2:
+        return True, f"only {sorted(seen)} read it"
+    values = set(seen.values())
+    return len(values) == 1, ", ".join(f"{k} {v}" for k, v in sorted(seen.items()))
+
+
 CHECKS: list[tuple[str, Callable[[dict], tuple[bool, str]]]] = [
     ("every read answers 200", reads_succeed),
     ("transactions: net = income - expense", summary_net_is_income_minus_expense),
@@ -190,6 +215,7 @@ CHECKS: list[tuple[str, Callable[[dict], tuple[bool, str]]]] = [
     ("income × consumption: spending types add up to the consumption", spending_types_add_up_to_consumption),
     ("budget vs. actual: spending types add up to the month", budget_types_add_up_to_the_month),
     ("tighter suggestion: the categories' cuts add up to the cut", cut_adds_up),
+    ("a purchase split with a person: dashboard, budget and consumption read the same part", shared_purchase_reads_the_same_own_part),
 ]
 
 

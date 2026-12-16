@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { type Scope } from '@/components/reports/scope-select'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronRight, ChevronUp, EyeOff, RotateCcw, TrendingDown, TrendingUp } from 'lucide-react'
@@ -61,12 +62,14 @@ const dayMonth = (iso: string, locale: string) =>
 /** The purchases behind one habit, read when its row is opened. */
 function HabitPurchases({
   itemKey,
+  scope,
   only,
   categoryName,
   money,
   dateLocale,
 }: {
   itemKey: string
+  scope: Scope
   /** Show only the purchases of this category (NO_CATEGORY: none). */
   only: string
   categoryName: (id: string | null | undefined) => string
@@ -76,8 +79,8 @@ function HabitPurchases({
   const { t } = useTranslation()
   const { current } = useWorkspace()
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['card-recurring-charges', current?.id, itemKey],
-    queryFn: () => recurringApi.cardCharges(itemKey),
+    queryKey: ['card-recurring-charges', current?.id, itemKey, scope],
+    queryFn: () => recurringApi.cardCharges(itemKey, scope),
   })
   const rows = (data?.charges ?? []).filter(
     (c) => !only || (only === NO_CATEGORY ? !c.category_id : c.category_id === only),
@@ -106,7 +109,7 @@ function HabitPurchases({
 /** Card habits at a glance: what they cost a month and in the last twelve,
  *  by category, and each one in a list. A habit shows from two months of
  *  purchases (emerging) and is confirmed from three. */
-export function HabitsOverview() {
+export function HabitsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const dateLocale = useDateLocale()
@@ -121,8 +124,8 @@ export function HabitsOverview() {
   const [openKey, setOpenKey] = useState<string | null>(null)
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['card-recurring', current?.id],
-    queryFn: () => recurringApi.cardDetected(),
+    queryKey: ['card-recurring', current?.id, scope],
+    queryFn: () => recurringApi.cardDetected(scope),
   })
   const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: categoriesApi.list })
 
@@ -352,6 +355,7 @@ export function HabitsOverview() {
           <div className="basis-full">
             <HabitPurchases
               itemKey={item.key}
+                scope={scope}
               only={category}
               categoryName={categoryName}
               money={money}

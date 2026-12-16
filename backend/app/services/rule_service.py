@@ -31,6 +31,7 @@ from app.services.category_defaults import (
     localized_name,
     name_variants,
 )
+from app.services import own_share_service, rule_people_service
 from app.services.category_service import get_assignable_category_ids
 from app.services.rule_engine import (
     apply_rule_actions,
@@ -58,7 +59,7 @@ _ALLOWED_CONDITION_OPS = {
 }
 _ALLOWED_ACTION_OPS = {
     "set_category", "set_payee", "set_description", "append_notes", "ignore",
-    "link_asset", "set_spending_type",
+    "link_asset", "set_spending_type", "split_with_person", "receive_from_person",
 }
 # The provider category is free text, so a numeric comparison would read the
 # label as 0 and match every row, including those without provider data.
@@ -163,6 +164,8 @@ async def validate_rule_definition(
                 raise ValueError(
                     "Invalid action: set_spending_type takes fixed, essential_variable, reducible or cuttable"
                 )
+        elif op in rule_people_service.PERSON_OPS:
+            await rule_people_service.check_member(session, workspace_id, value, op)
         elif op == "set_description":
             if not isinstance(value, str) or not value.strip():
                 raise ValueError("Description cannot be blank")
@@ -1127,10 +1130,12 @@ async def apply_rules_to_transaction(
     )
 
     asset_before = getattr(transaction, "asset_id", None)
+    matched_actions: list = []
     for rule in rules:
         conditions = rule.conditions or []
         actions = rule.actions or []
         if evaluate_conditions(rule.conditions_op, conditions, transaction):
+            matched_actions.extend(actions)
             category_set = apply_rule_actions(
                 actions,
                 transaction,
@@ -1143,6 +1148,10 @@ async def apply_rules_to_transaction(
                 linkable_asset_ids=linkable_assets,
                 rule_id=rule.id,
             )
+    if rule_people_service.person_actions(matched_actions):
+        # Splits and paybacks are rows of their own, so the row needs its id.
+        await session.flush()
+        await rule_people_service.apply(session, transaction, matched_actions)
     # The row is still being written; the asset is recounted after the commit.
     asset_after = getattr(transaction, "asset_id", None)
     if asset_after is not None and asset_after != asset_before and workspace_id is not None:
@@ -1282,6 +1291,14 @@ async def preview_rule(
         session, workspace_id, [{"actions": action_dicts}]
     )
 
+    # A person action writes on a row that has no split or payback yet.
+    person = rule_people_service.person_actions(action_dicts)
+    taken = (
+        await own_share_service.rows_with_others_share(session, workspace_id)
+        if person
+        else frozenset()
+    )
+
     matched = 0
     changed = 0
     sample: list[RulePreviewItem] = []
@@ -1315,6 +1332,12 @@ async def preview_rule(
                 linkable_asset_ids=linkable_assets,
             )
             will_change = _rule_effect_state(draft) != before
+            if (
+                not will_change
+                and tx.id not in taken
+                and any(rule_people_service.eligible(tx, op) for op, *_ in person)
+            ):
+                will_change = True
             if will_change:
                 changed += 1
         # `matched` has just counted this row, so `matched - 1` is its index
@@ -1383,6 +1406,12 @@ async def apply_single_rule(
     )
     linkable_assets = await get_linkable_rule_asset_ids(session, workspace_id, [rule])
     linked_assets: set[uuid.UUID] = set()
+    person = rule_people_service.person_actions(actions)
+    taken = (
+        await own_share_service.rows_with_others_share(session, workspace_id)
+        if person
+        else frozenset()
+    )
     count = 0
     for tx in transactions:
         matches = evaluate_conditions(rule.conditions_op, conditions, tx)
@@ -1432,7 +1461,10 @@ async def apply_single_rule(
             tx.spending_type_override,
             tx.asset_id,
         )
-        if before != after:
+        person_written = bool(person) and await rule_people_service.apply(
+            session, tx, actions, taken=taken
+        )
+        if before != after or person_written:
             count += 1
 
     await _refresh_linked_assets(session, workspace_id, linked_assets)

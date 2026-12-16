@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { type Scope } from '@/components/reports/scope-select'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ArrowRightToLine } from 'lucide-react'
@@ -39,7 +40,7 @@ const STATUS_STYLE: Record<CardBillStatus, string> = {
 
 /** Each credit card bill opened: installments and subscriptions charged and
  *  still to come, one-off purchases and refunds, by category, card by card. */
-export function CardBillsOverview() {
+export function CardBillsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const dateLocale = useDateLocale()
@@ -49,8 +50,8 @@ export function CardBillsOverview() {
   const [dueDate, setDueDate] = useState<string | undefined>()
 
   const { data, isPending } = useQuery({
-    queryKey: ['card-bills', current?.id, accountId, dueDate],
-    queryFn: () => recurringApi.cardBills(accountId, dueDate),
+    queryKey: ['card-bills', current?.id, accountId, dueDate, scope],
+    queryFn: () => recurringApi.cardBills(accountId, dueDate, scope),
     placeholderData: keepPreviousData,
   })
   const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: categoriesApi.list })

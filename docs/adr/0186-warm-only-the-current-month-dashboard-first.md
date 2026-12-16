@@ -1,4 +1,4 @@
-# 0173. Warm only the current month, the dashboard first
+# 0186. Warm only the current month, the dashboard first
 
 - Status: Accepted
 - Date: 2026-12-16

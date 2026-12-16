@@ -873,6 +873,10 @@ export interface GroupMember {
   linked_user_id: string | null
   email: string | null
   is_self: boolean
+  /** The day of the month the person pays what they owe, if any (ADR 0175). */
+  pays_on_day?: number | null
+  /** The day their bill closes: they pay what was dated up to it (ADR 0175). */
+  charges_until_day?: number | null
   created_at: string
 }
 
@@ -993,9 +997,15 @@ export interface RuleConditionGroup {
 /** An entry of a rule's condition list: a leaf condition or one group. */
 export type RuleConditionNode = RuleCondition | RuleConditionGroup
 
+/** A person action's value when it gives only part of the row (ADR 0182). */
+export interface RulePersonValue {
+  member_id: string
+  percent?: number
+}
+
 export interface RuleAction {
   op: string
-  value: string
+  value: string | RulePersonValue
 }
 
 export interface Rule {
@@ -3662,6 +3672,7 @@ export interface CashPlanMonth {
   bills: string
   typical_spending: string
   typical_income: string
+  from_people?: string
   budget_income?: string
   budget_spending?: string
   budget_lines?: CashPlanBudgetLine[]
@@ -3702,7 +3713,7 @@ export interface CashPlanSheetItem {
 
 export interface CashPlanSheetLine {
   key: string
-  kind: 'budget' | 'bill' | 'dated' | 'outside' | 'unplanned'
+  kind: 'budget' | 'bill' | 'dated' | 'person' | 'outside' | 'unplanned'
   name: string | null
   direction: 'inflow' | 'outflow'
   planned: string | null
@@ -3758,6 +3769,10 @@ export interface DebtItem {
   unscheduled?: string | null
   open_ended?: boolean
   balance_unknown?: boolean
+  /** An installments purchase split with people (ADR 0180): each part of the whole, and who the others are. */
+  mine_balance?: string | null
+  others_balance?: string | null
+  others?: string[]
 }
 
 /** One item's share of the monthly cost (`/api/forecast/debts`); the parts add up to it. */
@@ -3770,6 +3785,8 @@ export interface DebtCostPart {
 
 export interface DebtOverview {
   workspace_id: string
+  /** Whose part the figures read (ADR 0180). */
+  scope?: 'all' | 'mine' | 'others'
   currency: string
   today: string
   summary: {
@@ -3811,6 +3828,8 @@ export interface FreeToSpend {
   incoming: { name: string; date: string; amount: string }[]
   incoming_total: string
   free_with_incoming: string | null
+  /** People who owe you and have no day to pay: listed, never counted (ADR 0175). */
+  awaiting?: { name: string; amount: string }[]
   per_day: string | null
   spent_so_far: string
   committed_so_far?: string
@@ -3839,6 +3858,8 @@ export interface CashPlan {
   one_off_lines?: CashPlanCategoryAmount[]
   cards_without_cycle: string[]
   unconverted_currencies: string[]
+  /** People who owe you and have no day to pay: outside the projection (ADR 0175). */
+  receivables_without_date?: { name: string; amount: string }[]
 }
 
 /** Budgeted against actual, split between the accounts and the cards (ADR 0081). */
@@ -3960,12 +3981,31 @@ export interface BudgetReportCategoryDetail {
   history: { month: string; planned: string | null; actual: string }[]
 }
 
+/** One person's month in the settlements block (ADR 0177). */
+export interface PersonSettlementMonth {
+  month: string
+  pay_date: string | null
+  /** What their window of splits adds up to; null for a person with no pay day. */
+  expected: string | null
+  /** What they paid back that month; null in a month still ahead. */
+  received: string | null
+}
+
+export interface PersonSettlement {
+  member_id: string
+  name: string
+  pays_on_day: number | null
+  months: PersonSettlementMonth[]
+  still_missing: string
+}
+
 export interface BudgetReport {
   workspace_id: string
   currency: string
   today: string
   months: BudgetReportMonth[]
   payment_mix: BudgetPaymentMix[]
+  settlements?: PersonSettlement[]
 }
 
 /** Income against consumption (ADR 0082): a card purchase on the day it was
@@ -4053,6 +4093,8 @@ export interface IncomeConsumptionSeasonalMonth {
 
 export interface IncomeConsumption {
   workspace_id: string
+  /** Whose part the figures read (ADR 0178). */
+  scope?: 'mine' | 'all' | 'others'
   currency: string
   today: string
   month: string

@@ -2109,6 +2109,12 @@
     "setSpendingType": "设置支出类型",
     "selectSpendingType": "选择类型",
     "setSpendingTypeHint": "仅适用于没有自身类型的支出；手动选择的类型会保留。",
+    "splitWithPerson": "Split with a person",
+    "receiveFromPerson": "Register as paid back by a person",
+    "selectPerson": "Choose the person",
+    "splitWithPersonHint": "Expenses only, all of it that person's (a 100% split). Counts in the account, not in what you consumed. A row already split stays.",
+    "receiveFromPersonHint": "Credits only, the whole amount as that person paying back, so it stops counting as income. A row already settled stays.",
+    "noPeopleYet": "No one yet. Add a person when splitting a transaction.",
     "selectAsset": "选择资产",
     "linkedRuleMissing": "该规则已不存在。"
   },
@@ -3264,7 +3270,15 @@
     "intervalHintMonthly": "按月",
     "intervalHintYearly": "按年",
     "cashPlan": "Cash",
-    "budgetReport": "预算与实际"
+    "budgetReport": "预算与实际",
+    "scope": {
+      "label": "Whose part",
+      "mine": "Only mine",
+      "all": "Everything",
+      "others": "Only others'"
+    },
+    "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
   },
   "payees": {
     "noPayeeFound": "未找到交易對象。",
@@ -4270,6 +4284,11 @@
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
         "set_holding_cost": "Set the cost of holdings",
+        "set_person_schedule": "Set when a person pays you back",
+        "settle_with_person": "與某人結清過往賬目",
+        "add_person": "新增分擔對象",
+        "split_with_person": "與某人分擔支出",
+        "receive_from_person": "記錄某人的還款",
         "split_loan_payments": "Split loan payments",
         "unlink_asset_recurring": "Unlink bill from an asset",
         "unlink_asset_transactions": "Unlink payments from an asset",
@@ -4352,6 +4371,11 @@
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",
         "set_holding_cost": "Cost for {{count}} holding(s)",
+        "set_person_schedule": "{{name}}'s pay day ({{changes}})",
+        "settle_with_person": "與{{name}}結算：{{amount}}",
+        "add_person": "將 {{name}} 新增到人員",
+        "split_with_person": "與 {{name}} 分擔的支出：{{count}} 筆",
+        "receive_from_person": "{{name}} 的還款：{{count}} 筆",
         "split_loan_payments": "{{count}} payment(s) of {{loan}} into principal and interest",
         "unlink_asset_recurring": "“{{bill}}” stops paying into {{asset}}",
         "unlink_asset_transactions": "{{count}} transaction(s) leave {{asset}}",
@@ -5572,7 +5596,8 @@
       "goals": "为目标预留",
       "footnote": "信用卡账单按到期月份计入，而不是消费月份。",
       "incoming": "未计入：{{date}}前预计还会入账的 {{amount}}（{{items}}）。计入后：{{total}}",
-      "openCash": "打开现金"
+      "openCash": "打开现金",
+      "awaiting": "Not counted, no date: {{items}}"
     },
     "trend": {
       "title": "Trend and top spending",
@@ -6123,7 +6148,13 @@
     "amount": "Amount",
     "register": "Record",
     "settled": "Payment recorded",
-    "settleInvalid": "Enter an amount above zero"
+    "settleInvalid": "Enter an amount above zero",
+    "paysOnDay": "Pays on day",
+    "paysOnDayNone": "No fixed day",
+    "paysOnDayEvery": "Day {{day}} of the month",
+    "chargesUntil": "Counts what was dated up to",
+    "chargesUntilNone": "The day they pay",
+    "chargesUntilHint": "The cash plan counts what is dated up to this day (for example when their card bill closes); installments of later months are not owed yet."
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",
@@ -6167,7 +6198,9 @@
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
     "nameError": "Could not save the name.",
-    "tabHabits": "习惯"
+    "tabHabits": "习惯",
+    "scopeMineNote": "Only your part of what was split with people. On the bills tab the bank's total is the whole bill, so it is left out.",
+    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out."
   },
   "trail": {
     "stepsLabel": "入门步骤",
@@ -6361,6 +6394,8 @@
     "undatedHintOut": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} goes out a day.",
     "undatedHintIn": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} comes in a day.",
     "alreadyIn": "{{amount}} already in",
+    "includesPeople": "includes {{amount}} from people",
+    "fromPeopleTitle": "Owed by people",
     "alreadyOut": "{{amount}} already out",
     "soFar": "Already happened this month (up to today)",
     "billPaid": "{{card}} bill paid",
@@ -6393,7 +6428,9 @@
     "past": "Past",
     "ahead": "Ahead",
     "none": "None",
-    "doneMonth": "Done"
+    "doneMonth": "Done",
+    "awaitingTitle": "To receive, no date",
+    "awaitingHint": "People who owe you and have no day to pay. Outside the projection: the plan does not guess when it arrives."
   },
   "splits": {
     "tabPeople": "与个人",
@@ -6495,6 +6532,19 @@
       "title": "按支出类型",
       "group": "按类型分组支出",
       "ownNote": "本月有自有类型的交易：{{count}}。这里与预算一样，按其分类的类型计算。"
+    },
+    "settlements": {
+      "title": "Settlements with people",
+      "hint": "What the people you split with owe you. Expected is what the splits of their window add up to (the cash plan's projection when their pay day is ahead); received is what was registered as paid back.",
+      "person": "Person",
+      "expected": "Expected",
+      "received": "Received",
+      "missing": "Still missing",
+      "paysOn": "pays on day {{day}}",
+      "noForecast": "to receive, no forecast",
+      "ahead": "not received yet",
+      "receivedOf": "received {{amount}}",
+      "upToDate": "Up to date"
     }
   },
   "incomeConsumption": {
@@ -6597,7 +6647,9 @@
       "later": "留待之后的月份",
       "item": "{{n}} 期，每期 {{amount}}",
       "more": "还有 {{n}} 笔"
-    }
+    },
+    "scopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed into income and consumption and the savings rate is not reliable.",
+    "scopeOthersNote": "Only the part that is someone else's: no income, and nothing is set aside from it. It is what you advanced for others."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",
@@ -6857,6 +6909,9 @@
       "contracts": "Contracts being paid off",
       "installments": "Card installments next month"
     },
-    "costTotal": "Total"
+    "costTotal": "Total",
+    "scopeMineNote": "Your own part of the installment purchases split with people. Loans, cards and contracts are yours and stay in. The monthly cost against income always reads your own part.",
+    "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
+    "splitParts": "Yours {{mine}} · {{names}} {{others}}"
   }
 }

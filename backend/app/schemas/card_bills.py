@@ -3,7 +3,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 # What a line of a bill is: an installment of a purchase, a subscription's
 # charge, any other purchase (one-off), or money back on the card (a refund).
@@ -28,6 +28,10 @@ class CardBillLine(BaseModel):
     total_installments: Optional[int] = None
     # The transaction behind a charged line; None for an expected one.
     transaction_id: Optional[uuid.UUID] = None
+    # Internal, never sent: the transactions whose split tells whose part this
+    # line is (the row itself, the latest installment, or a subscription's
+    # charges), for the scope (ADR 0179).
+    basis_ids: list[uuid.UUID] = Field(default_factory=list, exclude=True)
 
 
 class CardBillKinds(BaseModel):

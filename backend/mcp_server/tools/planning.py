@@ -25,6 +25,7 @@ from app.services import (
     cash_plan_history_service,
     cash_plan_service,
     category_statement_service,
+    recurring_scope_service,
     debt_overview_service,
     free_to_spend_service,
     getting_started_service,
@@ -54,7 +55,12 @@ def _out(value: Any) -> dict[str, Any]:
         "add up to the month's outflow totals. They follow the category, as the budget does; "
         "`own_spending_types` counts the month's spending with a type of its own, which they do not read. "
         "Use `months` for a longer "
-        "window ending in `month`. For one category's detail use get_budget_category_detail."
+        "window ending in `month`. Only the person's own part counts: what was split with someone, or paid "
+        "back by them, is left out (ADR 0173). `settlements` is the block \"Settlements with people\" over the same "
+        "months (ADR 0177): per person `months` with `expected` (what the splits of their window add up to; the "
+        "cash plan's projection when the pay day is ahead; null for a person with no pay day), `received` (what "
+        "they paid back that month; null in a month ahead) and, at the period's end, `still_missing` (all they "
+        "owed through then less all they paid). For one category's detail use get_budget_category_detail."
     ),
     parameters={
         "type": "object",
@@ -126,7 +132,9 @@ async def get_budget_category_detail(
     name="get_income_consumption",
     description=(
         "Income against consumption: the savings rate, the month against the average, the net's trend, the "
-        "months that weigh most, and the card bills still to pay from what was consumed. A purchase in "
+        "months that weigh most, and the card bills still to pay from what was consumed. Only the person's own "
+        "part counts: the share of a purchase split with someone, and the part of a Pix that paid someone back, "
+        "are left out (ADR 0173). A purchase in "
         "installments counts one installment in each month, in that installment's spending type; "
         "`new_installments` lists the month's new installment purchases with what they commit whole and what "
         "is left for the months after. A category that keeps money in and out apart counts its inflows as "
@@ -141,16 +149,28 @@ async def get_budget_category_detail(
         "essential variable), the cut potential (reducible plus cuttable), their averages over the closed "
         "months before, the untyped share, and `emergency_months`: how many months of the average essential "
         "cost the liquid accounts cover today. `saved` sums what was set aside (`into_assets` and `into_loans` are parts of it). Default month is the last "
-        "closed one."
+        "closed one. `scope` says whose part is read (ADR 0178): `mine` (default), `all` (the whole rows, "
+        "so the savings rate mixes what others paid back) or `others` (only what is someone else's: no income "
+        "and nothing saved)."
     ),
-    parameters={"type": "object", "properties": {"month": _MONTH}, "additionalProperties": False},
+    parameters={
+        "type": "object",
+        "properties": {"month": _MONTH, "scope": {"type": "string", "enum": ["mine", "all", "others"], "default": "mine"}},
+        "additionalProperties": False,
+    },
     tags=["read", "reports"],
 )
 async def get_income_consumption(
-    *, session: AsyncSession, ctx: CallContext, month: str | None = None
+    *, session: AsyncSession, ctx: CallContext, month: str | None = None, scope: str = "mine"
 ) -> dict[str, Any]:
+    if scope not in ("mine", "all", "others"):
+        raise ToolInputError("scope must be mine, all or others")
     ws_id = await resolve_workspace_id(session, ctx)
-    return _out(await income_consumption_service.build_income_consumption(session, ws_id, month=parse_date(month)))
+    return _out(
+        await income_consumption_service.build_income_consumption(
+            session, ws_id, month=parse_date(month), scope=scope  # type: ignore[arg-type]
+        )
+    )
 
 
 @tool(
@@ -172,14 +192,24 @@ async def get_income_consumption(
         "card installments; `monthly_cost_parts` lists it item by item, by group loans, contracts or installments, "
         "and adds up to it), income_share (monthly_cost over the average income of "
         "the last closed months), interest paid in the last 12 months and expected in the next 12, and "
-        "debt_free_on. Card and overdraft interest is read from charge descriptions, so it is an estimate."
+        "debt_free_on. Card and overdraft interest is read from charge descriptions, so it is an estimate. "
+        "`scope` says whose part: all (default), mine or others. Only installment purchases split with people "
+        "have an owner (`mine_balance`, `others_balance` and `others` on them, whatever the scope); loans, cards, "
+        "overdrafts and contracts are the person's own, so `others` shows none of them. `income_share` always "
+        "reads the person's own part of the cost."
     ),
-    parameters={"type": "object", "properties": {}, "additionalProperties": False},
+    parameters={
+        "type": "object",
+        "properties": {
+            "scope": {"type": "string", "enum": ["all", "mine", "others"], "default": "all"},
+        },
+        "additionalProperties": False,
+    },
     tags=["read", "forecast", "reports", "accounts"],
 )
-async def get_debt_overview(*, session: AsyncSession, ctx: CallContext) -> dict[str, Any]:
+async def get_debt_overview(*, session: AsyncSession, ctx: CallContext, scope: str = "all") -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
-    return _out(await debt_overview_service.build_debt_overview(session, ws_id))
+    return _out(await debt_overview_service.build_debt_overview(session, ws_id, scope=_scope(scope)))
 
 
 @tool(
@@ -191,7 +221,9 @@ async def get_debt_overview(*, session: AsyncSession, ctx: CallContext) -> dict[
         "it), so a negative `free` can be read next to what is expected to arrive. `spent_so_far` is the "
         "month's spending up to today (card bills paid and spending categories); money moved to investments "
         "or between one's own accounts is not in it, and what was paid into an asset (a consortium, a "
-        "property's installments) is `committed_so_far`, apart."
+        "property's installments) is `committed_so_far`, apart. What people you split with owe you counts as "
+        "income to come only when the person has a day they pay (`incoming`); a person with no day is in "
+        "`awaiting`, outside every number."
     ),
     parameters={"type": "object", "properties": {}, "additionalProperties": False},
     tags=["read", "forecast", "reports"],
@@ -205,7 +237,12 @@ async def get_free_to_spend(*, session: AsyncSession, ctx: CallContext) -> dict[
     name="get_cash_plan",
     description=(
         "The money in the accounts day by day and month by month for the coming months, card bills on their "
-        "due dates, with what is expected in and out."
+        "due dates, with what is expected in and out. A person you split with who owes you and has a day they "
+        "pay (`pays_on_day` in list_groups) is an income on every such day in the period, one per month: what "
+        "was dated between their previous cutoff and this one (`charges_until_day`, the day their bill "
+        "closes; without it, up to the day they pay), less what they already paid, so the installments "
+        "already registered fall on their own months and a purchase not yet registered is not projected; one with no "
+        "day is in `receivables_without_date`, outside the projection."
     ),
     parameters={
         "type": "object",
@@ -304,43 +341,57 @@ async def get_cash_plan_daily(
     }
 
 
+def _scope(scope: str) -> Any:
+    if scope not in ("all", "mine", "others"):
+        raise ToolInputError("scope must be all, mine or others")
+    return scope
+
+
 @tool(
     name="get_installments",
     description=(
         "Purchases paid in installments, what they commit in the next months, the total still to pay by "
-        "category, and the loans."
+        "category, and the loans. `scope` says whose part: all (default), mine or others."
     ),
-    parameters={"type": "object", "properties": {}, "additionalProperties": False},
+    parameters={"type": "object", "properties": {"scope": {"type": "string", "enum": ["all", "mine", "others"], "default": "all", "description": "Whose part: all (the whole rows, default), mine (the person's own part after splits with people) or others (what is someone else's)"},}, "additionalProperties": False},
     tags=["read", "forecast"],
 )
-async def get_installments(*, session: AsyncSession, ctx: CallContext) -> dict[str, Any]:
+async def get_installments(*, session: AsyncSession, ctx: CallContext, scope: str = "all") -> dict[str, Any]:
+    scope = _scope(scope)
     ws_id = await resolve_workspace_id(session, ctx)
-    return _out(await installment_overview_service.installment_overview(session, ws_id))
+    found = await installment_overview_service.installment_overview(session, ws_id)
+    return _out(await recurring_scope_service.scope_installments(session, ws_id, found, scope))
 
 
 @tool(
     name="get_card_bills",
     description=(
         "Each credit card's bills, and one bill opened: installments, subscriptions and one-off purchases by "
-        "category, charged and still expected. Without arguments it opens the first card's open bill."
+        "category, charged and still expected. Without arguments it opens the first card's open bill. `scope` "
+        "says whose part: all (default), mine or others; the bank's own total is the whole bill and is left out "
+        "of a scoped read."
     ),
     parameters={
         "type": "object",
         "properties": {
             "account_id": {"type": "string", "format": "uuid", "description": "The card to open"},
             "due_date": {"type": "string", "format": "date", "description": "The bill to open, by due date"},
+            "scope": {"type": "string", "enum": ["all", "mine", "others"], "default": "all", "description": "Whose part: all (the whole rows, default), mine (the person's own part after splits with people) or others (what is someone else's)"},
         },
         "additionalProperties": False,
     },
     tags=["read", "forecast", "accounts"],
 )
 async def get_card_bills(
-    *, session: AsyncSession, ctx: CallContext, account_id: str | None = None, due_date: str | None = None
+    *, session: AsyncSession, ctx: CallContext, account_id: str | None = None, due_date: str | None = None,
+    scope: str = "all",
 ) -> dict[str, Any]:
+    scope = _scope(scope)
     ws_id = await resolve_workspace_id(session, ctx)
     try:
         rep = await card_bill_report_service.build_card_bills(
-            session, ws_id, account_id=parse_uuid(account_id), due_date=parse_date(due_date)
+            session, ws_id, account_id=parse_uuid(account_id), due_date=parse_date(due_date),
+            scope=scope,
         )
     except card_bill_report_service.CardNotFound:
         return {"error": "card not found"}
@@ -349,13 +400,18 @@ async def get_card_bills(
 
 @tool(
     name="get_card_recurring",
-    description="Subscriptions and habits detected on credit cards over the last 12 months.",
-    parameters={"type": "object", "properties": {}, "additionalProperties": False},
+    description=(
+        "Subscriptions and habits detected on credit cards over the last 12 months. `scope` says whose part: "
+        "all (default), mine (the person's own part of a purchase split with people) or others."
+    ),
+    parameters={"type": "object", "properties": {"scope": {"type": "string", "enum": ["all", "mine", "others"], "default": "all", "description": "Whose part: all (the whole rows, default), mine (the person's own part after splits with people) or others (what is someone else's)"},}, "additionalProperties": False},
     tags=["read", "forecast", "recurring"],
 )
-async def get_card_recurring(*, session: AsyncSession, ctx: CallContext) -> dict[str, Any]:
+async def get_card_recurring(*, session: AsyncSession, ctx: CallContext, scope: str = "all") -> dict[str, Any]:
+    scope = _scope(scope)
     ws_id = await resolve_workspace_id(session, ctx)
-    return _out(await card_recurring_service.detect_card_recurring(session, ws_id))
+    found = await card_recurring_service.detect_card_recurring(session, ws_id)
+    return _out(await recurring_scope_service.scope_card_recurring(session, ws_id, found, scope))
 
 
 @tool(
@@ -436,21 +492,26 @@ async def get_month_close(*, session: AsyncSession, ctx: CallContext, month: str
     name="get_category_statement",
     description=(
         "Net income and expenses per category group for a month and the months before it, like an income "
-        "statement. `month` is YYYY-MM, default the current month."
+        "statement. `month` is YYYY-MM, default the current month. `scope` says whose part is read: `mine` "
+        "(default, the person's own part after splits with people and reimbursements), `all` (the whole rows) "
+        "or `others` (what is someone else's, as expenses only)."
     ),
     parameters={
         "type": "object",
         "properties": {
             "month": {"type": "string", "pattern": r"^\d{4}-(0[1-9]|1[0-2])$"},
             "months": {"type": "integer", "minimum": 1, "maximum": 12, "default": 3},
+            "scope": {"type": "string", "enum": ["mine", "all", "others"], "default": "mine"},
         },
         "additionalProperties": False,
     },
     tags=["read", "reports"],
 )
 async def get_category_statement(
-    *, session: AsyncSession, ctx: CallContext, month: str | None = None, months: int = 3
+    *, session: AsyncSession, ctx: CallContext, month: str | None = None, months: int = 3, scope: str = "mine"
 ) -> dict[str, Any]:
+    if scope not in ("mine", "all", "others"):
+        raise ToolInputError("scope must be mine, all or others")
     from datetime import date
 
     from app.core.app_clock import app_today
@@ -464,6 +525,7 @@ async def get_category_statement(
     rep = await category_statement_service.get_category_statement(
         session, ws_id, ctx.user_id, selected, int(months),
         primary_currency=user.primary_currency if user else "USD",
+        scope=scope,
     )
     return _out(rep)
 

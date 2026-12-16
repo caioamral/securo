@@ -730,3 +730,55 @@ async def test_payer_in_someone_elses_group_counts_their_own_share(
     [row] = statement.expenses.rows
     assert row.values == [-30.0]
     assert await _panel_total(client, auth_headers, test_user.id, food.id) == -30.0
+
+
+@pytest.mark.asyncio
+async def test_statement_scope_reads_each_part_of_a_split(
+    session: AsyncSession, test_user, test_workspace, test_categories
+):
+    """A 100 expense split 50/50 with a friend: mine reads -50, all reads the
+    whole -100, and others reads -50 as an expense (never income)."""
+    food = test_categories[0]
+    group = Group(id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Home")
+    session.add(group)
+    await session.flush()
+    me = GroupMember(id=uuid.uuid4(), group_id=group.id, workspace_id=test_workspace.id, name="Me", is_self=True)
+    friend = GroupMember(id=uuid.uuid4(), group_id=group.id, workspace_id=test_workspace.id, name="Friend")
+    session.add_all([me, friend])
+    account = await _account(session, test_user.id)
+    tx = _txn(test_user.id, account, "100", date(2025, 2, 10), "debit", food.id)
+    session.add(tx)
+    await session.flush()
+    session.add_all([
+        TransactionSplit(id=uuid.uuid4(), transaction_id=tx.id, workspace_id=test_workspace.id,
+                         group_member_id=me.id, share_amount=Decimal("50")),
+        TransactionSplit(id=uuid.uuid4(), transaction_id=tx.id, workspace_id=test_workspace.id,
+                         group_member_id=friend.id, share_amount=Decimal("50")),
+    ])
+    await session.commit()
+
+    async def read(scope):
+        st = await get_category_statement(
+            session, test_workspace.id, test_user.id, date(2025, 2, 1), months=1,
+            primary_currency="BRL", scope=scope,
+        )
+        assert st.scope == scope
+        return st
+
+    assert (await read("mine")).expenses.rows[0].values == [-50.0]
+    assert (await read("all")).expenses.rows[0].values == [-100.0]
+    others = await read("others")
+    assert others.expenses.rows[0].values == [-50.0]
+    assert others.income.rows == []
+
+
+@pytest.mark.asyncio
+async def test_category_statement_endpoint_scope(client, auth_headers, statement_data):
+    ok = await client.get(
+        "/api/reports/category-statement", params={"month": "2025-02", "scope": "all"}, headers=auth_headers,
+    )
+    assert ok.status_code == 200 and ok.json()["scope"] == "all"
+    bad = await client.get(
+        "/api/reports/category-statement", params={"scope": "nope"}, headers=auth_headers,
+    )
+    assert bad.status_code == 422

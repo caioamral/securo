@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.app_clock import app_today
 from app.schemas.forecast import CashPlanEventKind, FlowDirectionEnum
 from app.schemas.free_to_spend import (
+    FreeToSpendAwaiting,
     FreeToSpendBill,
     FreeToSpendCommitment,
     FreeToSpendGoal,
@@ -149,6 +150,7 @@ async def build_free_to_spend(
         incoming=incoming,
         incoming_total=incoming_total.quantize(CENT),
         free_with_incoming=(free + incoming_total).quantize(CENT) if incoming else None,
+        awaiting=[FreeToSpendAwaiting(name=r.name, amount=r.amount) for r in plan.receivables_without_date],
         per_day=per_day,
         spent_so_far=(current.done_spending if current else ZERO).quantize(CENT),
         committed_so_far=(current.done_committed if current else ZERO).quantize(CENT),
