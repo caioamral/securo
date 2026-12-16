@@ -4,9 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { UpdateAvailableBanner } from '@/components/update-available-banner'
 import { renderWithProviders, t } from '@/test/utils'
 
-const flags = vi.hoisted(() => ({ managedInstance: false }))
+const flags = vi.hoisted(() => ({ managedInstance: false, isDemo: false }))
 vi.mock('@/hooks/use-feature-flags', () => ({
-  useFeatureFlags: () => ({ isKnown: true, isError: false, managedInstance: flags.managedInstance }),
+  useFeatureFlags: () => ({ isKnown: true, isError: false, managedInstance: flags.managedInstance, isDemo: flags.isDemo }),
 }))
 vi.mock('@/lib/build-info', () => ({ APP_VERSION: '1.0.0' }))
 
@@ -25,6 +25,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   fetchMock.mockReset()
   flags.managedInstance = false
+  flags.isDemo = false
 })
 
 it('tells a self-hoster that a newer release is out', async () => {
@@ -43,4 +44,13 @@ it('neither shows the banner nor asks for releases on a hosted instance', async 
 
   expect(fetchMock).not.toHaveBeenCalled()
   expect(screen.queryByText(t('app.updateAvailable'))).not.toBeInTheDocument()
+})
+
+it('neither shows the banner nor asks for releases in the public demo', async () => {
+  flags.isDemo = true
+  const { container } = renderWithProviders(<UpdateAvailableBanner onOpen={vi.fn()} />)
+
+  await waitFor(() => expect(container).toBeEmptyDOMElement())
+
+  expect(fetchMock).not.toHaveBeenCalled()
 })
