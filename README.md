@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-16 · [#245](https://github.com/caioamral/securo/pull/245) · Backlog: critério para registrar cards.** O `AGENTS.md` passa a dizer o que vira card no quadro de backlog: uma mudança que se percebe no uso do app, um card por mudança e não por PR, com as PRs como link nas notas. Nada muda no app.
+
 **2026-12-16 · [#244](https://github.com/caioamral/securo/pull/244) · QA de números: conferência na produção depois do deploy.** Toda mudança que mexe em número passa a ser conferida também com os dados reais depois do deploy: leitura das telas pelo MCP antes do merge, com previsão e controles, e a mesma leitura depois, com cada diferença explicada. Só documentação, sem mudança no app.
 
 **2026-12-16 · [#243](https://github.com/caioamral/securo/pull/243) · A late card installment no longer disappears, and each one follows the bill of the one before.** An installment that was due and has not arrived yet stays in the future card bills, the cash plan and free to spend, on the first bill still open, instead of vanishing; the next installment lands on the bill after the previous one's real bill, so a purchase never charges twice on one bill. A credit on the same card that refunds the purchase ends its projection. Installments, debts, subscriptions and budgets are unchanged.
