@@ -28,12 +28,13 @@ async function fetchLatestRelease(): Promise<LatestRelease | null> {
 export function useLatestRelease() {
   const { enabled } = useAutoUpdateCheck()
   // A hosted instance is updated by its operator: its customers never ask
-  // GitHub for releases. Wait for the flags so the first render can't.
-  const { isKnown, isError, managedInstance } = useFeatureFlags()
+  // GitHub for releases. Wait for the flags so the first render can't. The
+  // public demo is not an install anyone updates, so it never asks either.
+  const { isKnown, isError, managedInstance, isDemo } = useFeatureFlags()
   return useQuery<LatestRelease | null>({
     queryKey: ['latest-release', 'securo-finance/securo'],
     queryFn: fetchLatestRelease,
-    enabled: enabled && (isKnown || isError) && !managedInstance,
+    enabled: enabled && (isKnown || isError) && !managedInstance && !isDemo,
     staleTime: SIX_HOURS,
     gcTime: SIX_HOURS,
     retry: 1,

@@ -13,10 +13,10 @@ interface UpdateAvailableBannerProps {
 export function UpdateAvailableBanner({ onOpen }: UpdateAvailableBannerProps) {
   const { t } = useTranslation()
   const { enabled } = useAutoUpdateCheck()
-  const { managedInstance } = useFeatureFlags()
+  const { managedInstance, isDemo } = useFeatureFlags()
   const { data } = useLatestRelease()
 
-  if (managedInstance) return null
+  if (managedInstance || isDemo) return null
   if (!enabled) return null
   if (!data) return null
   if (!isUpdateAvailable(APP_VERSION, data.tagName)) return null
