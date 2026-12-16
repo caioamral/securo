@@ -108,6 +108,9 @@ _inflight: dict[str, asyncio.Future] = {}
 _async_redis = None
 _sync_redis = None
 _SESSION_KEY = "view_cache_changed"
+# The tables a session changed before its commit, named in the log line that
+# says what replaced the data version.
+_TABLES_KEY = "view_cache_tables"
 # Views a person is waiting for right now; the background pass lets them finish.
 _waited_on = 0
 
@@ -182,6 +185,11 @@ def bump_version() -> None:
 # ---------------------------------------------------------------- changes
 
 
+def _note_change(session, table: str | None) -> None:
+    session.info[_SESSION_KEY] = True
+    session.info.setdefault(_TABLES_KEY, set()).add(table or "?")
+
+
 def _changes_data(session, flush_context, instances) -> None:
     for obj in (*session.new, *session.deleted, *session.dirty):
         table = getattr(getattr(obj, "__table__", None), "name", None)
@@ -189,7 +197,7 @@ def _changes_data(session, flush_context, instances) -> None:
             continue
         if obj in session.dirty and not session.is_modified(obj, include_collections=False):
             continue
-        session.info[_SESSION_KEY] = True
+        _note_change(session, table)
         return
 
 
@@ -201,20 +209,27 @@ def _statement_changes_data(orm_execute_state) -> None:
         table = getattr(getattr(statement, "table", None), "name", None)
         if table in IGNORED_TABLES:
             return
-        orm_execute_state.session.info[_SESSION_KEY] = True
+        _note_change(orm_execute_state.session, table)
         return
     text = str(getattr(statement, "text", "")).lstrip().upper()
     if text.startswith(("INSERT", "UPDATE", "DELETE", "TRUNCATE")):
-        orm_execute_state.session.info[_SESSION_KEY] = True
+        _note_change(orm_execute_state.session, "(raw sql)")
 
 
 def _committed(session) -> None:
+    tables = session.info.pop(_TABLES_KEY, None)
     if session.info.pop(_SESSION_KEY, False):
         bump_version()
+        # One line per commit that replaced the version, so the host's logs
+        # say what made the kept answers stop being served.
+        logging.getLogger("uvicorn.error").info(
+            "view cache: data version replaced by a change to %s", ", ".join(sorted(tables or {"?"}))
+        )
 
 
 def _rolled_back(session) -> None:
     session.info.pop(_SESSION_KEY, None)
+    session.info.pop(_TABLES_KEY, None)
 
 
 _installed = False
@@ -455,6 +470,13 @@ _MONTH_PARAMETERS = ("month", "primary_month")
 _END_PARAMETERS = ("end_date", "to_date")
 
 
+def _describe(view: str, question: dict) -> str:
+    """A view and its question in a few words, for the log."""
+    name = ".".join(view.split(".")[-2:])
+    filters = json.dumps(question, sort_keys=True, separators=(",", ":"), default=str)
+    return f"{name} {filters[:120]}"
+
+
 def _is_current(question: dict, today) -> bool:
     """Whether a remembered question is about the current month or no month at
     all: a month it names is the current one, and a period it names does not
@@ -510,6 +532,7 @@ async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
     entries.sort(reverse=True)
 
     worked = 0
+    warmed: list[str] = []
     for _first, _seen, raw in entries[:at_most]:
         # A person waiting on a view comes first: work in the background
         # only while nobody is.
@@ -537,6 +560,7 @@ async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
                         {**arguments, "ctx": ctx, "session": session}, remember=False,
                     )
                     worked += 1
+                    warmed.append(_describe(entry["view"], entry["question"]))
         except Exception:
             # A view that can no longer be worked out (workspace gone, access
             # lost, a parameter renamed) is forgotten.
@@ -544,6 +568,8 @@ async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
             await client.hdel(RECENT_KEY, raw)
         # Let the requests in between.
         await asyncio.sleep(0)
+    if warmed:
+        logging.getLogger("uvicorn.error").info("view cache: warmed %s", " | ".join(warmed))
     return worked
 
 
