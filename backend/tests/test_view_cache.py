@@ -683,3 +683,27 @@ async def test_the_dashboard_is_worked_out_before_the_other_views(
     monkeypatch.setattr(view_cache, "_answer", spy)
     assert await view_cache.warm_once(TestSessionLocal, at_most=1) == 1
     assert worked[0].startswith("app.api.dashboard.")
+
+
+@pytest.mark.asyncio
+async def test_the_log_names_the_table_that_replaced_the_data_version(
+    cache_on, session, test_user, test_account, caplog
+):
+    caplog.set_level("INFO", logger="uvicorn.error")
+    await _add_transaction(session, test_user, test_account)
+    lines = [r.getMessage() for r in caplog.records if "data version replaced" in r.getMessage()]
+    assert lines and "transactions" in lines[-1]
+
+
+@pytest.mark.asyncio
+async def test_the_log_lists_the_views_that_were_warmed_with_their_filters(
+    cache_on, calls, client, auth_headers, session, test_user, test_account, caplog
+):
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await _add_transaction(session, test_user, test_account)
+    caplog.set_level("INFO", logger="uvicorn.error")
+    caplog.clear()
+
+    assert await view_cache.warm_once(TestSessionLocal) == 1
+    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("view cache: warmed")]
+    assert len(lines) == 1 and "forecast" in lines[0]
