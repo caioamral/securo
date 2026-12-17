@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import uuid
 from datetime import date
 from decimal import Decimal
@@ -728,6 +729,76 @@ async def test_the_dashboard_month_before_is_worked_out_past_the_limit(
     monkeypatch.setattr(view_cache, "_answer", spy)
     assert await view_cache.warm_once(TestSessionLocal, at_most=1) == 2
     assert previous.isoformat() in worked
+
+
+@pytest.fixture
+def counted_reads(monkeypatch):
+    """Count how many times the accounts and the transactions are read."""
+    from app.services import account_service, transaction_service
+
+    counted = {"accounts": 0, "transactions": 0}
+    accounts, transactions = account_service.get_accounts, transaction_service.get_transactions
+
+    async def counting_accounts(*args, **kwargs):
+        counted["accounts"] += 1
+        return await accounts(*args, **kwargs)
+
+    async def counting_transactions(*args, **kwargs):
+        counted["transactions"] += 1
+        return await transactions(*args, **kwargs)
+
+    monkeypatch.setattr(account_service, "get_accounts", counting_accounts)
+    monkeypatch.setattr(transaction_service, "get_transactions", counting_transactions)
+    return counted
+
+
+@pytest.mark.asyncio
+async def test_the_accounts_are_kept_until_the_data_changes(
+    cache_on, counted_reads, client, auth_headers, session, test_user, test_account
+):
+    first = await client.get("/api/accounts", headers=auth_headers)
+    second = await client.get("/api/accounts", headers=auth_headers)
+    assert first.status_code == second.status_code == 200
+    assert second.json() == first.json()
+    assert counted_reads["accounts"] == 1
+
+    await _add_transaction(session, test_user, test_account)
+    third = await client.get("/api/accounts", headers=auth_headers)
+    assert counted_reads["accounts"] == 2
+    assert third.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_a_transaction_list_is_kept_but_a_search_never_is(
+    cache_on, counted_reads, client, auth_headers, session, test_user, test_account
+):
+    await _add_transaction(session, test_user, test_account)
+    first = await client.get("/api/transactions", params={"limit": 50}, headers=auth_headers)
+    second = await client.get("/api/transactions", params={"limit": 50}, headers=auth_headers)
+    assert first.status_code == second.status_code == 200
+    assert second.json() == first.json() and first.json()["items"]
+    assert counted_reads["transactions"] == 1
+
+    await client.get("/api/transactions", params={"q": "Coff"}, headers=auth_headers)
+    await client.get("/api/transactions", params={"q": "Coff"}, headers=auth_headers)
+    assert counted_reads["transactions"] == 3
+
+    await _add_transaction(session, test_user, test_account, "Tea")
+    changed = await client.get("/api/transactions", params={"limit": 50}, headers=auth_headers)
+    assert counted_reads["transactions"] == 4
+    assert len(changed.json()["items"]) == len(first.json()["items"]) + 1
+
+
+@pytest.mark.asyncio
+async def test_the_transaction_lists_are_not_remembered_for_the_background_pass(
+    cache_on, counted_reads, client, auth_headers, test_account
+):
+    await client.get("/api/transactions", params={"limit": 50}, headers=auth_headers)
+    await client.get("/api/accounts", headers=auth_headers)
+    remembered = [entry for entry in await view_cache._redis().hgetall(view_cache.RECENT_KEY)]
+    views = {json.loads(entry)["view"] for entry in remembered}
+    assert "app.api.accounts.list_accounts" in views
+    assert "app.api.transactions.list_transactions" not in views
 
 
 @pytest.mark.asyncio

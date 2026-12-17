@@ -107,6 +107,8 @@ IGNORED_TABLES = frozenset(
 _DEPENDENCY_PARAMETERS = frozenset({"ctx", "session"})
 
 _views: dict[str, Callable[..., Awaitable[Any]]] = {}
+# Views whose questions the background pass does not remember (see ``cached_view``).
+_not_remembered: set[str] = set()
 _inflight: dict[str, asyncio.Future] = {}
 _async_redis = None
 _sync_redis = None
@@ -385,12 +387,27 @@ def _keepable(result: Any) -> bool:
     return isinstance(result, (BaseModel, dict, list))
 
 
-def cached_view(func: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
+def cached_view(
+    func: Callable[..., Awaitable[Any]] | None = None,
+    *,
+    skip: Callable[[dict[str, Any]], bool] | None = None,
+    remember: bool = True,
+) -> Callable[..., Awaitable[Any]]:
     """Keep the route's answer until the data changes. The route takes its
     workspace as ``ctx`` and its session as ``session``; every other
-    parameter is part of the question."""
+    parameter is part of the question.
+
+    A list a person filters at will (the transactions, ADR 0191) says what is
+    not kept: ``skip`` gets the question and returns True for one that is not
+    (free text, which has no end of variations), and ``remember=False`` keeps
+    its questions out of the background pass, which works out only the usual
+    few."""
+    if func is None:
+        return lambda f: cached_view(f, skip=skip, remember=remember)
     view = _view_id(func)
     _views[view] = func
+    if not remember:
+        _not_remembered.add(view)
 
     @functools.wraps(func)
     async def wrapper(*args, **kwargs):
@@ -398,7 +415,7 @@ def cached_view(func: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[
             return await func(*args, **kwargs)
         ctx = kwargs.get("ctx")
         question = _question(func, kwargs)
-        if ctx is None or question is None:
+        if ctx is None or question is None or (skip is not None and skip(question)):
             return await func(**kwargs)
         try:
             return await _answer(view, func, ctx, question, kwargs)
@@ -427,7 +444,7 @@ async def _answer(view: str, func: Callable, ctx, question: dict, kwargs: dict, 
         logger.warning("view cache: Redis unavailable, working the view out", exc_info=True)
         raise _RedisUnavailable from None
 
-    if bound is None and remember:
+    if bound is None and remember and view not in _not_remembered:
         await _remember(view, ctx, question)
     _answer_was_kept.set(kept is not None)
     if kept is not None:
