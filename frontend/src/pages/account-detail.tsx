@@ -3,7 +3,7 @@ import { getAccountName } from '@/lib/account-utils'
 import { useParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useDisplayLocale, useDateLocale } from '@/hooks/use-display-locale'
-import { useQuery, useQueries, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, keepPreviousData, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { format, addDays, addMonths, parseISO } from 'date-fns'
 import { accounts, dashboard, transactions, categories as categoriesApi, categoryGroups as categoryGroupsApi } from '@/lib/api'
 import { localDateString } from '@/lib/date-utils'
@@ -512,23 +512,27 @@ export default function AccountDetailPage() {
     return cycles
   }, [account, billsAsc, isMobile])
 
-  const timelineQueries = useQueries({
-    queries: timelineCycles.map(c => ({
-      // Bill-anchored cycles send bill_id AND the cycle window so the
-      // backend includes both Pluggy-linked txs and any unlinked txs
-      // (manual / recurring) the user placed in this cycle. The trailing
-      // in-progress cycle (no bill) sets unbilled_only so prior-bill txs
-      // that fall in the window aren't double-counted in the bar.
-      queryKey: c.bill
-        ? ['accounts', id, 'summary', { bill_id: c.bill.id, from: c.start, to: c.end }]
-        : ['accounts', id, 'summary', c.start, c.end, { unbilled_only: billsAsc.length > 0 }],
-      queryFn: () => accounts.summary(
-        id!, c.start, c.end, c.bill?.id,
-        c.bill ? undefined : (billsAsc.length > 0 || undefined),
-      ),
-      enabled: !!id,
-    })),
+  // One request for every cycle of the strip: the page asked one request per
+  // bill, all at once, each holding a database connection. Bill-anchored
+  // cycles send bill_id AND the cycle window so the backend includes both
+  // Pluggy-linked txs and any unlinked txs (manual / recurring) the user placed
+  // in this cycle. The trailing in-progress cycle (no bill) sets unbilled_only
+  // so prior-bill txs that fall in the window aren't double-counted in the bar.
+  const { data: timelineSummaries, isLoading: timelineLoading } = useQuery({
+    queryKey: ['accounts', id, 'summaries', timelineCycles.map(c => [c.start, c.end, c.bill?.id ?? null]), billsAsc.length > 0],
+    queryFn: () => accounts.summaries(id!, timelineCycles.map(c => ({
+      start: c.start,
+      end: c.end,
+      billId: c.bill?.id,
+      unbilledOnly: c.bill ? undefined : (billsAsc.length > 0 || undefined),
+    }))),
+    enabled: !!id && timelineCycles.length > 0,
+    placeholderData: keepPreviousData,
   })
+  const timelineQueries = timelineCycles.map((_, i) => ({
+    data: timelineSummaries?.[i],
+    isLoading: timelineLoading,
+  }))
 
   // A credit-card cycle is bounded by its bill, so the card needs every row
   // of the cycle rather than the first page (#1202). Each row carries the

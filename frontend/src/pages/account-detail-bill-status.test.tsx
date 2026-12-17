@@ -7,9 +7,10 @@ import AccountDetailPage from '@/pages/account-detail'
 import { formatCurrency } from '@/lib/format'
 import { renderWithProviders, t } from '@/test/utils'
 import type { BillSettlement } from '@/types'
+import { mirrorSummaries } from '@/test/mirror-summaries'
 
 const api = vi.hoisted(() => ({
-  accounts: { get: vi.fn(), bills: vi.fn(), summary: vi.fn(), list: vi.fn(), update: vi.fn() },
+  accounts: { get: vi.fn(), bills: vi.fn(), summary: vi.fn(), summaries: vi.fn(), list: vi.fn(), update: vi.fn() },
   transactions: { list: vi.fn(), update: vi.fn(), delete: vi.fn(), create: vi.fn() },
   dashboard: { projectedTransactions: vi.fn() },
   categories: { list: vi.fn() },
@@ -54,6 +55,7 @@ function renderCard(
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mirrorSummaries(api as never)
   vi.setSystemTime(new Date('2026-05-08T12:00:00'))
   api.accounts.summary.mockResolvedValue({
     monthly_income: 0, monthly_expenses: 0, projected_income: 0, projected_expenses: 0,

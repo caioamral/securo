@@ -60,6 +60,9 @@ logger = logging.getLogger(__name__)
 
 PREFIX = "securo:view-cache"
 VERSION_KEY = f"{PREFIX}:version"
+# Replaced when only a transaction's "new" marker changed (ADR 0195): read by the
+# views that show the marker, so opening a row does not drop every kept answer.
+READ_VERSION_KEY = f"{PREFIX}:read-version"
 RECENT_KEY = f"{PREFIX}:recent"
 # An answer is kept this long at most, changed data or not.
 ANSWER_TTL_SECONDS = 12 * 3600
@@ -116,6 +119,9 @@ _SESSION_KEY = "view_cache_changed"
 # The tables a session changed before its commit, named in the log line that
 # says what replaced the data version.
 _TABLES_KEY = "view_cache_tables"
+_READ_KEY = "view_cache_read_changed"
+# Views whose answer carries a transaction's "new" marker (``is_read``).
+_shows_read_state: set[str] = set()
 # Views a person is waiting for right now; the background pass lets them finish.
 _waited_on = 0
 # The last data version this process read or wrote: a different one, read later,
@@ -225,12 +231,26 @@ def _note_change(session, table: str | None) -> None:
     session.info.setdefault(_TABLES_KEY, set()).add(table or "?")
 
 
+def _only_the_read_marker_changed(obj) -> bool:
+    """A transaction whose one changed column is ``is_read``: opening a row
+    clears its "new" marker, which no report or total reads (ADR 0195)."""
+    from sqlalchemy import inspect
+
+    if getattr(getattr(obj, "__table__", None), "name", None) != "transactions":
+        return False
+    changed = {attr.key for attr in inspect(obj).attrs if attr.history.has_changes()}
+    return changed == {"is_read"}
+
+
 def _changes_data(session, flush_context, instances) -> None:
     for obj in (*session.new, *session.deleted, *session.dirty):
         table = getattr(getattr(obj, "__table__", None), "name", None)
         if table in IGNORED_TABLES:
             continue
         if obj in session.dirty and not session.is_modified(obj, include_collections=False):
+            continue
+        if obj in session.dirty and _only_the_read_marker_changed(obj):
+            session.info[_READ_KEY] = True
             continue
         _note_change(session, table)
         return
@@ -251,8 +271,24 @@ def _statement_changes_data(orm_execute_state) -> None:
         _note_change(orm_execute_state.session, "(raw sql)")
 
 
+def _bump_read_version() -> None:
+    try:
+        _redis_sync().set(READ_VERSION_KEY, uuid.uuid4().hex)
+    except Exception:
+        logger.warning("view cache: could not replace the read version", exc_info=True)
+
+
+async def _read_version() -> str:
+    value = await _redis().get(READ_VERSION_KEY)
+    if value is None:
+        return "0"
+    return value.decode() if isinstance(value, bytes) else str(value)
+
+
 def _committed(session) -> None:
     tables = session.info.pop(_TABLES_KEY, None)
+    if session.info.pop(_READ_KEY, False):
+        _bump_read_version()
     if session.info.pop(_SESSION_KEY, False):
         bump_version()
         # One line per commit that replaced the version, so the host's logs
@@ -266,6 +302,7 @@ def _committed(session) -> None:
 
 def _rolled_back(session) -> None:
     session.info.pop(_SESSION_KEY, None)
+    session.info.pop(_READ_KEY, None)
     session.info.pop(_TABLES_KEY, None)
 
 
@@ -392,6 +429,7 @@ def cached_view(
     *,
     skip: Callable[[dict[str, Any]], bool] | None = None,
     remember: bool = True,
+    shows_read_state: bool = False,
 ) -> Callable[..., Awaitable[Any]]:
     """Keep the route's answer until the data changes. The route takes its
     workspace as ``ctx`` and its session as ``session``; every other
@@ -401,13 +439,19 @@ def cached_view(
     not kept: ``skip`` gets the question and returns True for one that is not
     (free text, which has no end of variations), and ``remember=False`` keeps
     its questions out of the background pass, which works out only the usual
-    few."""
+    few.
+
+    ``shows_read_state`` marks a view that carries a transaction's "new" marker:
+    its answer is also kept per read version, which opening a row replaces
+    (ADR 0195) while every other view stays kept."""
     if func is None:
-        return lambda f: cached_view(f, skip=skip, remember=remember)
+        return lambda f: cached_view(f, skip=skip, remember=remember, shows_read_state=shows_read_state)
     view = _view_id(func)
     _views[view] = func
     if not remember:
         _not_remembered.add(view)
+    if shows_read_state:
+        _shows_read_state.add(view)
 
     @functools.wraps(func)
     async def wrapper(*args, **kwargs):
@@ -436,8 +480,9 @@ async def _answer(view: str, func: Callable, ctx, question: dict, kwargs: dict, 
     bound = bound_workspace_id()
     try:
         version = await data_version()
+        key_version = f"{version}.{await _read_version()}" if view in _shows_read_state else version
         key = _answer_key(
-            version, view, ctx.user_id, ctx.id, ctx.role, bound, question, app_today(), app_timezone()
+            key_version, view, ctx.user_id, ctx.id, ctx.role, bound, question, app_today(), app_timezone()
         )
         kept = await _redis().get(key)
     except Exception:

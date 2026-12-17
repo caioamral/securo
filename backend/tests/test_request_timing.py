@@ -173,3 +173,18 @@ async def test_no_statements_are_listed_unless_the_switch_is_on(caplog):
     from app.core.config import Settings
 
     assert Settings.model_fields["request_timing_statements"].default is False
+
+
+async def test_the_slowest_statements_are_listed_by_shape_and_never_by_value(caplog, monkeypatch):
+    monkeypatch.setattr(request_timing, "SLOW_STATEMENT_SECONDS", 0.0)
+    await _run_many_statements(True, caplog)
+    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("timing slowest")]
+    assert 1 <= len(lines) <= request_timing.SLOWEST_LISTED
+    assert all(line.startswith("timing slowest GET /api/many ") and "ms " in line for line in lines)
+    assert not any("secret-name" in line for line in lines)
+
+
+async def test_no_slowest_statements_are_listed_unless_the_switch_is_on(caplog, monkeypatch):
+    monkeypatch.setattr(request_timing, "SLOW_STATEMENT_SECONDS", 0.0)
+    await _run_many_statements(False, caplog)
+    assert not [r for r in caplog.records if r.getMessage().startswith("timing slowest")]

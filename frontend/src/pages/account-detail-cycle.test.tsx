@@ -14,12 +14,14 @@ import { screen, waitFor } from '@testing-library/react'
 
 import AccountDetailPage from '@/pages/account-detail'
 import { renderWithProviders } from '@/test/utils'
+import { mirrorSummaries } from '@/test/mirror-summaries'
 
 const api = vi.hoisted(() => ({
   accounts: {
     get: vi.fn(),
     bills: vi.fn(),
     summary: vi.fn(),
+    summaries: vi.fn(),
     list: vi.fn(),
     update: vi.fn(),
   },
@@ -88,6 +90,7 @@ function txCalls() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mirrorSummaries(api as never)
   vi.setSystemTime(new Date('2026-09-08T12:00:00'))
   api.accounts.get.mockResolvedValue(account)
   api.accounts.bills.mockResolvedValue(bills)
@@ -111,6 +114,16 @@ async function renderPage() {
 }
 
 describe('credit card cycle window', () => {
+  it('asks for the whole bill strip in one request, not one per bill', async () => {
+    await renderPage()
+
+    await waitFor(() => expect(api.accounts.summaries).toHaveBeenCalled())
+    // Once with the cycles from the account, again when its bills arrive: never one per bill.
+    expect(api.accounts.summaries.mock.calls.length).toBeLessThanOrEqual(2)
+    const [, cycles] = api.accounts.summaries.mock.calls.at(-1)!
+    expect(cycles.length).toBeGreaterThan(1)
+  })
+
   it('asks for unbilled transactions only on the cycle that is still open', async () => {
     await renderPage()
 

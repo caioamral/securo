@@ -56,12 +56,13 @@ async def daily_balances(
     ``date_from`` to today, ending on today's balance (as the month so far
     does on the Cash screen)."""
     actual: dict[date, Decimal] = defaultdict(Decimal)
-    for acc in accounts:
-        if acc["type"] not in _LIQUID_ACCOUNT_TYPES:
-            continue
+    liquid = [acc for acc in accounts if acc["type"] in _LIQUID_ACCOUNT_TYPES]
+    loaded = await account_service.get_accounts_by_id(session, [acc["id"] for acc in liquid], workspace_id)
+    for acc in liquid:
         series = (
             await account_service.get_account_balance_history(
-                session, acc["id"], workspace_id, date_from=date_from, date_to=today
+                session, acc["id"], workspace_id, date_from=date_from, date_to=today,
+                account=loaded.get(acc["id"]),
             )
             or []
         )

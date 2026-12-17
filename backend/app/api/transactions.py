@@ -263,7 +263,7 @@ def _merge_id_filters(
 
 
 @router.get("", response_model=PaginatedTransactions)
-@cached_view(skip=lambda question: bool(question.get("q")), remember=False)
+@cached_view(skip=lambda question: bool(question.get("q")), remember=False, shows_read_state=True)
 async def list_transactions(
     account_id: Optional[uuid.UUID] = Query(None),
     account_ids: Optional[List[uuid.UUID]] = Query(None),

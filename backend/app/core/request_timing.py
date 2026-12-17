@@ -33,6 +33,9 @@ _pool_use: ContextVar[dict | None] = ContextVar("request_timing_pool", default=N
 # With ``REQUEST_TIMING_STATEMENTS``: how many times each statement ran in the
 # request in progress, keyed by its shape and a hash of its parameters.
 _shapes: ContextVar[Counter | None] = ContextVar("request_timing_shapes", default=None)
+# With ``REQUEST_TIMING_STATEMENTS``: the slowest statements of the request in
+# progress, as (seconds, shape).
+_slowest: ContextVar[list | None] = ContextVar("request_timing_slowest", default=None)
 _record_statements = False
 _installed = False
 
@@ -41,6 +44,10 @@ STATEMENTS_LISTED_FROM = 20
 #: Statements that ran at least this many times are listed.
 REPEATED_AT_LEAST = 3
 LISTED_AT_MOST = 12
+#: A statement that took at least this many seconds is a candidate for the
+#: "slowest" lines, and at most this many are listed per request.
+SLOW_STATEMENT_SECONDS = 0.25
+SLOWEST_LISTED = 3
 SHAPE_LENGTH = 150
 
 _IN_LIST = re.compile(r"\bIN \(([^()]*)\)", re.IGNORECASE)
@@ -83,19 +90,26 @@ def install(sync_engine, statements: bool = False) -> None:
         return
     _record_statements = statements
     started: ContextVar[float] = ContextVar("request_timing_statement", default=0.0)
+    last_shape: ContextVar[str] = ContextVar("request_timing_last_shape", default="")
 
     @event.listens_for(sync_engine, "before_cursor_execute")
     def _before(_conn, _cursor, statement, parameters, *_rest):
         started.set(time.perf_counter())
         shapes = _shapes.get()
         if shapes is not None:
-            shapes[(statement_shape(statement), hash(repr(parameters)))] += 1
+            shape = statement_shape(statement)
+            shapes[(shape, hash(repr(parameters)))] += 1
+            last_shape.set(shape)
 
     @event.listens_for(sync_engine, "after_cursor_execute")
     def _after(*_args):
         taken = _db_seconds.get()
         if taken is not None:
-            taken.append(time.perf_counter() - started.get())
+            elapsed = time.perf_counter() - started.get()
+            taken.append(elapsed)
+            slowest = _slowest.get()
+            if slowest is not None and elapsed >= SLOW_STATEMENT_SECONDS:
+                slowest.append((elapsed, last_shape.get()))
 
     pool = sync_engine.pool
     connect = pool.connect
@@ -143,6 +157,8 @@ class RequestTimingMiddleware:
         pool_token = _pool_use.set(pool_use)
         shapes: Counter | None = Counter() if _record_statements else None
         shapes_token = _shapes.set(shapes)
+        slowest: list | None = [] if _record_statements else None
+        slowest_token = _slowest.set(slowest)
         start = time.perf_counter()
         status = {"code": 500}
 
@@ -170,6 +186,7 @@ class RequestTimingMiddleware:
             _db_seconds.reset(token)
             _pool_use.reset(pool_token)
             _shapes.reset(shapes_token)
+            _slowest.reset(slowest_token)
             log.info(
                 "timing %s %s %s %.0fms db=%.0fms queries=%d pool=%.0fms checkouts=%d in_use=%d",
                 scope.get("method", ""), path, status["code"],
@@ -179,6 +196,8 @@ class RequestTimingMiddleware:
             if shapes is not None and len(statements) >= STATEMENTS_LISTED_FROM:
                 for line in repeated_statements(shapes):
                     log.info("timing statements %s %s %s", scope.get("method", ""), path, line)
+            for elapsed, shape in sorted(slowest or [], reverse=True)[:SLOWEST_LISTED]:
+                log.info("timing slowest %s %s %.0fms %s", scope.get("method", ""), path, elapsed * 1000, shape)
 
 
 async def measure_round_trip(session_maker, samples: int = 8) -> str | None:
