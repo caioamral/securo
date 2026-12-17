@@ -10,6 +10,7 @@ from typing import Callable, Optional, TypeVar
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import session_memo
 from app.core.app_clock import app_today
 from app.core.config import get_settings
 from app.models.account import Account
@@ -340,6 +341,21 @@ def category_parts(workspace_id: uuid.UUID, *, pnl: bool = True):
     return stmt.group_by(Transaction.id, category).subquery()
 
 
+async def _account_currency(session: AsyncSession, account_id: uuid.UUID) -> str | None:
+    """The currency of an account, read once per session: a report asks it for
+    every foreign-currency row, and the session's identity map lets go of the
+    account between two asks, so each one was a query and the account's
+    reserved balances and connection links with it (ADR 0194)."""
+    kept = session_memo.memo(session, "account_currency")
+    if kept is not None and account_id in kept:
+        return kept[account_id]
+    account = await session.get(Account, account_id)
+    found = account.currency if account is not None else None
+    if kept is not None:
+        kept[account_id] = found
+    return found
+
+
 async def amount_in_currency(
     session: AsyncSession, tx: Transaction, currency: str, amount: Optional[Decimal] = None
 ) -> Optional[Decimal]:
@@ -361,8 +377,7 @@ async def amount_in_currency(
     charged = getattr(tx, "amount_account", None)
     account_id = getattr(tx, "account_id", None)
     if charged is not None and account_id is not None and tx.currency != currency:
-        account = await session.get(Account, account_id)
-        if account is not None and account.currency == currency:
+        if await _account_currency(session, account_id) == currency:
             charged = abs(Decimal(str(charged)))
             native = abs(Decimal(str(tx.amount)))
             if amount is None or not native:

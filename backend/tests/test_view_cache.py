@@ -870,6 +870,33 @@ async def test_the_dashboards_many_questions_do_not_take_the_places_of_its_pages
     worked.clear()
     await view_cache.warm_once(TestSessionLocal, at_most=1)
     assert worked and all(v.startswith("app.api.dashboard.") for v in worked)
+async def test_an_accounts_summary_is_kept_until_the_data_changes(
+    cache_on, monkeypatch, client, auth_headers, session, test_user, test_account
+):
+    from app.services import account_service
+
+    reads = []
+    real = account_service.get_account_summary
+
+    async def counting(*args, **kwargs):
+        reads.append(1)
+        return await real(*args, **kwargs)
+
+    monkeypatch.setattr(account_service, "get_account_summary", counting)
+    url = f"/api/accounts/{test_account.id}/summary"
+    first = await client.get(url, headers=auth_headers)
+    second = await client.get(url, headers=auth_headers)
+    assert first.status_code == second.status_code == 200
+    assert second.json() == first.json()
+    assert len(reads) == 1
+
+    await _add_transaction(session, test_user, test_account)
+    await client.get(url, headers=auth_headers)
+    assert len(reads) == 2
+
+    # Never remembered for the background pass: its dates vary without bound.
+    remembered = {json.loads(e)["view"] for e in await view_cache._redis().hgetall(view_cache.RECENT_KEY)}
+    assert "app.api.accounts.get_account_summary" not in remembered
 
 
 @pytest.mark.asyncio

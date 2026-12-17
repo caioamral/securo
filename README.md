@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-17 · [#258](https://github.com/caioamral/securo/pull/258) · Menos leituras repetidas nos relatórios pesados.** Orçado × realizado, a categoria aberta, Renda × Consumo e o plano de caixa deixam de reler dezenas de vezes a mesma conta e as mesmas categorias, e o resumo de cada conta passa a ficar guardado; os números não mudam, as telas seguram a conexão com o banco por menos tempo.
+
 **2026-12-17 · [#257](https://github.com/caioamral/securo/pull/257) · Aquecimento do painel: as telas que o painel também pede ganham vaga.** Depois de um deploy, a primeira abertura do painel passa a encontrar prontas o plano de caixa, o livre para gastar e a comparação do orçamento; antes o aquecimento gastava todas as vagas nas perguntas do próprio painel e essas telas levavam de 9 a 15 s na primeira vez.
 
 

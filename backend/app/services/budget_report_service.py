@@ -214,15 +214,7 @@ async def _done(
 async def separate_direction_categories(session: AsyncSession, workspace_id: uuid.UUID) -> set[uuid.UUID]:
     """The workspace's categories that show what came in and what went out
     apart (ADR 0107)."""
-    return set(
-        (
-            await session.execute(
-                select(Category.id).where(
-                    Category.workspace_id == workspace_id, Category.separate_directions.is_(True)
-                )
-            )
-        ).scalars()
-    )
+    return set(await budget_service.separate_direction_ids(session, workspace_id))
 
 
 def _month_last(first: date) -> date:

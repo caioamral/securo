@@ -54,7 +54,7 @@ from app.schemas.income_consumption import (
     SpendingTypeSummary,
     TrendDirection,
 )
-from app.services import account_service
+from app.services import account_service, budget_service
 from app.services._query_filters import counts_as_done, without_payload
 from app.services import recurring_detector_service
 from app.services.budget_report_service import _done, _period, _period_col
@@ -382,15 +382,7 @@ async def _income_rule(session: AsyncSession, workspace_id: uuid.UUID, items: li
     """What counts as income among the items read."""
     # A category that keeps money in and out apart (ADR 0107): what came in is
     # income and what went out is consumption, never netted.
-    two_sided = set(
-        (
-            await session.execute(
-                select(Category.id).where(
-                    Category.workspace_id == workspace_id, Category.separate_directions.is_(True)
-                )
-            )
-        ).scalars()
-    )
+    two_sided = set(await budget_service.separate_direction_ids(session, workspace_id))
     # Any other category is income when it brought in more than went out over
     # the months read; its refunds net against it.
     net_by_category: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
