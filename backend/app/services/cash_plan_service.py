@@ -1151,9 +1151,12 @@ async def _build_cash_plan(
     typical_by_cat: dict[uuid.UUID, dict[Optional[uuid.UUID], Decimal]] = defaultdict(lambda: defaultdict(Decimal))
     # What was bought on the cards this month, by category.
     card_month_spent: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
+    # The installments to come that have no row yet, for what people owe on them.
+    projected_rows: list[tuple[date, Transaction]] = []
     if cards:
         for item in await projected_card_installments(session, workspace_id, cards, today):
             row, charged_on = item.row, item.charged_on
+            projected_rows.append((charged_on, row))
             if charged_on <= horizon_end + timedelta(days=45):
                 value = await recurring_detector_service.amount_in_currency(session, row, currency)
                 if value is None:
@@ -1500,7 +1503,7 @@ async def _build_cash_plan(
     # day they pay up to the horizon, what was dated up to their cutoff, income
     # with a date; those with no day are listed apart and stay out.
     owed_by_people, people_unconverted = await person_receivable_service.receivables(
-        session, workspace_id, currency, today, horizon_end
+        session, workspace_id, currency, today, horizon_end, projected_rows=projected_rows
     )
     unconverted.update(people_unconverted)
     receivables_without_date: list[CashPlanReceivable] = []
