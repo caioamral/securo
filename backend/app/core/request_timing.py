@@ -36,8 +36,16 @@ _shapes: ContextVar[Counter | None] = ContextVar("request_timing_shapes", defaul
 # With ``REQUEST_TIMING_STATEMENTS``: the slowest statements of the request in
 # progress, as (seconds, shape).
 _slowest: ContextVar[list | None] = ContextVar("request_timing_slowest", default=None)
+# With ``REQUEST_TIMING_STATEMENTS``: the statements of the request in progress
+# that took long enough to ask the planner about, as (shape, statement, parameters).
+_to_explain: ContextVar[list | None] = ContextVar("request_timing_to_explain", default=None)
 _record_statements = False
 _installed = False
+_sync_engine = None
+# Shapes already explained by this process, so a slow statement that comes back
+# on every request is explained once. Bounded: it never grows past EXPLAINED_AT_MOST.
+_explained: set[str] = set()
+_pending_plans: set = set()
 
 #: A request that ran fewer statements than this is not worth listing.
 STATEMENTS_LISTED_FROM = 20
@@ -49,6 +57,12 @@ LISTED_AT_MOST = 12
 SLOW_STATEMENT_SECONDS = 0.25
 SLOWEST_LISTED = 3
 SHAPE_LENGTH = 150
+#: A statement that took at least this many seconds gets its plan logged, once
+#: per shape, at most this many per request and this many shapes per process.
+EXPLAIN_SLOWER_THAN = 1.0
+EXPLAIN_PER_REQUEST = 2
+EXPLAINED_AT_MOST = 40
+PLAN_LENGTH = 2500
 
 _IN_LIST = re.compile(r"\bIN \(([^()]*)\)", re.IGNORECASE)
 _QUOTED = re.compile(r"'(?:[^']|'')*'")
@@ -69,6 +83,38 @@ def statement_shape(statement: str) -> str:
     return f"{table.group(1)} | {where}"[:SHAPE_LENGTH]
 
 
+def plan_shape(lines: list[str]) -> str:
+    """The planner's plan for a statement, without its values: how each table is
+    read (an index or the whole table), the joins and the conditions, on one
+    line. A value the planner wrote into a condition is dropped, as in
+    :func:`statement_shape`."""
+    flat = " ; ".join(re.sub(r"\s+", " ", line).strip() for line in lines)
+    return _QUOTED.sub("?", flat)[:PLAN_LENGTH]
+
+
+async def explain_plan(sync_engine, statement: str, parameters) -> str | None:
+    """Ask PostgreSQL how it would run ``statement`` (``EXPLAIN``, which does
+    not run it again) and return the plan without its values. ``None`` on any
+    other database or when the planner could not be asked."""
+    if sync_engine is None or sync_engine.dialect.name != "postgresql":
+        return None
+    from sqlalchemy.ext.asyncio import AsyncEngine
+
+    try:
+        async with AsyncEngine(sync_engine).connect() as conn:
+            result = await conn.exec_driver_sql("EXPLAIN " + statement, parameters)
+            return plan_shape([row[0] for row in result])
+    except Exception:
+        log.warning("timing plan: could not be asked", exc_info=True)
+        return None
+
+
+async def _log_plan(method: str, path: str, taken: float, shape: str, statement: str, parameters) -> None:
+    plan = await explain_plan(_sync_engine, statement, parameters)
+    if plan:
+        log.info("timing plan %s %s %.0fms %s :: %s", method, path, taken * 1000, shape, plan)
+
+
 def repeated_statements(counts: Counter) -> list[str]:
     """The statements a request ran again and again: ``xN`` times in all, and
     ``same`` of them with the very same parameters (the ones a memo would
@@ -85,12 +131,14 @@ def repeated_statements(counts: Counter) -> list[str]:
 
 def install(sync_engine, statements: bool = False) -> None:
     """Time every statement on the engine. Called once, and only with the switch on."""
-    global _installed, _record_statements
+    global _installed, _record_statements, _sync_engine
     if _installed:
         return
     _record_statements = statements
+    _sync_engine = sync_engine
     started: ContextVar[float] = ContextVar("request_timing_statement", default=0.0)
     last_shape: ContextVar[str] = ContextVar("request_timing_last_shape", default="")
+    last_call: ContextVar[tuple | None] = ContextVar("request_timing_last_call", default=None)
 
     @event.listens_for(sync_engine, "before_cursor_execute")
     def _before(_conn, _cursor, statement, parameters, *_rest):
@@ -100,6 +148,7 @@ def install(sync_engine, statements: bool = False) -> None:
             shape = statement_shape(statement)
             shapes[(shape, hash(repr(parameters)))] += 1
             last_shape.set(shape)
+            last_call.set((statement, parameters))
 
     @event.listens_for(sync_engine, "after_cursor_execute")
     def _after(*_args):
@@ -110,6 +159,16 @@ def install(sync_engine, statements: bool = False) -> None:
             slowest = _slowest.get()
             if slowest is not None and elapsed >= SLOW_STATEMENT_SECONDS:
                 slowest.append((elapsed, last_shape.get()))
+            to_explain = _to_explain.get()
+            call = last_call.get()
+            shape = last_shape.get()
+            if (
+                to_explain is not None and call is not None and elapsed >= EXPLAIN_SLOWER_THAN
+                and len(to_explain) < EXPLAIN_PER_REQUEST and shape not in _explained
+                and len(_explained) < EXPLAINED_AT_MOST
+            ):
+                _explained.add(shape)
+                to_explain.append((elapsed, shape, *call))
 
     pool = sync_engine.pool
     connect = pool.connect
@@ -159,6 +218,8 @@ class RequestTimingMiddleware:
         shapes_token = _shapes.set(shapes)
         slowest: list | None = [] if _record_statements else None
         slowest_token = _slowest.set(slowest)
+        to_explain: list | None = [] if _record_statements else None
+        explain_token = _to_explain.set(to_explain)
         start = time.perf_counter()
         status = {"code": 500}
 
@@ -187,6 +248,7 @@ class RequestTimingMiddleware:
             _pool_use.reset(pool_token)
             _shapes.reset(shapes_token)
             _slowest.reset(slowest_token)
+            _to_explain.reset(explain_token)
             log.info(
                 "timing %s %s %s %.0fms db=%.0fms queries=%d pool=%.0fms checkouts=%d in_use=%d",
                 scope.get("method", ""), path, status["code"],
@@ -198,6 +260,13 @@ class RequestTimingMiddleware:
                     log.info("timing statements %s %s %s", scope.get("method", ""), path, line)
             for elapsed, shape in sorted(slowest or [], reverse=True)[:SLOWEST_LISTED]:
                 log.info("timing slowest %s %s %.0fms %s", scope.get("method", ""), path, elapsed * 1000, shape)
+            # The plan is asked for after the answer went out, on its own connection.
+            for taken, shape, statement, parameters in to_explain or []:
+                task = asyncio.create_task(
+                    _log_plan(scope.get("method", ""), path, taken, shape, statement, parameters)
+                )
+                _pending_plans.add(task)
+                task.add_done_callback(_pending_plans.discard)
 
 
 async def measure_round_trip(session_maker, samples: int = 8) -> str | None:

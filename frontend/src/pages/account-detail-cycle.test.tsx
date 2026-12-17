@@ -124,6 +124,22 @@ describe('credit card cycle window', () => {
     expect(cycles.length).toBeGreaterThan(1)
   })
 
+  it('waits for the bills before asking for the numbers of a cycle the bills will change', async () => {
+    let release: (value: typeof bills) => void = () => {}
+    api.accounts.bills.mockReturnValue(new Promise((resolve) => { release = resolve }))
+    renderWithProviders(<AccountDetailPage />, { route: '/accounts/acc-1', path: '/accounts/:id' })
+    await waitFor(() => expect(api.accounts.bills).toHaveBeenCalled())
+
+    // The account is known, the bills are not: nothing keyed on the window may go out yet.
+    expect(api.accounts.summary).not.toHaveBeenCalled()
+    expect(api.accounts.summaries).not.toHaveBeenCalled()
+
+    release(bills)
+    await waitFor(() => expect(api.accounts.summaries).toHaveBeenCalled())
+    // One strip request for the whole page load, not one before the bills and one after.
+    expect(api.accounts.summaries).toHaveBeenCalledTimes(1)
+  })
+
   it('asks for unbilled transactions only on the cycle that is still open', async () => {
     await renderPage()
 

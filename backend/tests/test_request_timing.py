@@ -1,4 +1,5 @@
 """ADR 0170: the request timing header and log line, and nothing when it is off."""
+import asyncio
 import logging
 
 import pytest
@@ -188,3 +189,43 @@ async def test_no_slowest_statements_are_listed_unless_the_switch_is_on(caplog, 
     monkeypatch.setattr(request_timing, "SLOW_STATEMENT_SECONDS", 0.0)
     await _run_many_statements(False, caplog)
     assert not [r for r in caplog.records if r.getMessage().startswith("timing slowest")]
+
+
+def test_a_plan_is_written_without_its_values():
+    plan = request_timing.plan_shape([
+        "Seq Scan on transactions  (cost=0.00..10.00 rows=1 width=4)",
+        "  Filter: ((workspace_id = '5b0c0000-aaaa'::uuid) AND (date >= '2026-12-01'::date))",
+    ])
+    assert "Seq Scan on transactions" in plan
+    assert "5b0c" not in plan and "2026" not in plan and "?" in plan
+
+
+async def test_the_planner_is_not_asked_on_another_database():
+    assert await request_timing.explain_plan(engine.sync_engine, "select 1", ()) is None
+
+
+async def test_a_slow_statement_is_explained_once_per_shape(monkeypatch):
+    monkeypatch.setattr(request_timing, "_record_statements", True)
+    monkeypatch.setattr(request_timing, "EXPLAIN_SLOWER_THAN", 0.0)
+    monkeypatch.setattr(request_timing, "_explained", set())
+    asked: list[str] = []
+
+    async def fake(method, path, taken, shape, statement, parameters):
+        asked.append(shape)
+
+    monkeypatch.setattr(request_timing, "_log_plan", fake)
+    app = FastAPI()
+    app.add_middleware(request_timing.RequestTimingMiddleware)
+
+    @app.get("/api/twice")
+    async def twice():
+        async with TestSessionLocal() as session:
+            await session.execute(text("select 1 from accounts where id = :i"), {"i": "a"})
+            await session.execute(text("select 1 from accounts where id = :i"), {"i": "b"})
+        return {"ok": True}
+
+    request_timing.install(engine.sync_engine, statements=True)
+    await get(app, "/api/twice")
+    await get(app, "/api/twice")
+    await asyncio.sleep(0.05)
+    assert len(asked) == 1 and "accounts" in asked[0]

@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-17 · [#260](https://github.com/caioamral/securo/pull/260) · Conta de cartão sem recarregar duas vezes.** Abrir um cartão deixa de pedir duas vezes o resumo do ciclo e a faixa de faturas: a página espera as faturas chegarem e pede os números uma vez só, sem mudar nenhum valor.
+
 **2026-12-17 · [#259](https://github.com/caioamral/securo/pull/259) · Navegar custa menos ao servidor.** Abrir uma transação nova deixa de apagar o cache de tudo (só a lista de transações é atualizada), a página da conta pede a faixa de faturas em uma chamada só em vez de cerca de dez, o histórico do Orçamento pede dois meses por vez e o Caixa e o Fluxo de caixa carregam as contas de uma vez; os números não mudam.
 
 **2026-12-17 · [#258](https://github.com/caioamral/securo/pull/258) · Menos leituras repetidas nos relatórios pesados.** Orçado × realizado, a categoria aberta, Renda × Consumo e o plano de caixa deixam de reler dezenas de vezes a mesma conta e as mesmas categorias, e o resumo de cada conta passa a ficar guardado; os números não mudam, as telas seguram a conexão com o banco por menos tempo.
