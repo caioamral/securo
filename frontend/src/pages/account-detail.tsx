@@ -312,11 +312,17 @@ export default function AccountDetailPage() {
   // for CC accounts; non-CC and CC-without-bills both return [] so the UI
   // falls back to local cycle math wherever bills aren't available.
   // Declared before the initial cycle selection and navigation helpers.
-  const { data: bills } = useQuery({
+  const { data: bills, isFetched: billsFetched } = useQuery({
     queryKey: ['accounts', id, 'bills'],
     queryFn: () => accounts.bills(id!, 24),
     enabled: !!id && account?.type === 'credit_card',
   })
+  // The cycle a card shows depends on its bills: the page starts on the cycle
+  // its math gives and moves to the bill's own window once the bills arrive.
+  // Asking for the numbers before that asks twice, for a window that is
+  // dropped a moment later. So everything keyed on the window waits for the
+  // bills (or for their answer, an empty list and an error alike).
+  const cycleSettled = !!account && (account.type !== 'credit_card' || billsFetched)
   const linkedCardsQuery = useQuery({
     queryKey: ['accounts', id, 'linked-cards'],
     queryFn: () => accounts.linkedCards(id!),
@@ -445,7 +451,7 @@ export default function AccountDetailPage() {
       activeBill?.id,
       isInProgressCycle || undefined,
     ),
-    enabled: !!id,
+    enabled: !!id && cycleSettled,
   })
 
   // Previous cycle (for the Total da fatura comparison subtitle).
@@ -459,7 +465,7 @@ export default function AccountDetailPage() {
   const { data: previousCycleSummary } = useQuery({
     queryKey: ['accounts', id, 'summary', previousCycle?.start, previousCycle?.end],
     queryFn: () => accounts.summary(id!, previousCycle!.start, previousCycle!.end),
-    enabled: !!id && !!previousCycle,
+    enabled: !!id && !!previousCycle && cycleSettled,
   })
 
   // Last 6 cycles (oldest → newest) for the bill timeline strip.
@@ -526,7 +532,7 @@ export default function AccountDetailPage() {
       billId: c.bill?.id,
       unbilledOnly: c.bill ? undefined : (billsAsc.length > 0 || undefined),
     }))),
-    enabled: !!id && timelineCycles.length > 0,
+    enabled: !!id && cycleSettled && timelineCycles.length > 0,
     placeholderData: keepPreviousData,
   })
   const timelineQueries = timelineCycles.map((_, i) => ({
@@ -951,7 +957,7 @@ export default function AccountDetailPage() {
     return groups
   }, [displayRows, dateLocale])
 
-  const isLoading = accountLoading || summaryLoading
+  const isLoading = accountLoading || (!!account && !cycleSettled) || summaryLoading
 
   if (isLoading) {
     return (
