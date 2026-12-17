@@ -13,6 +13,8 @@ Each file here records one decision about how Securo is built: what we chose, wh
 
 ## Index
 
+By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where things live") list the ADRs each area follows.
+
 | ADR | Decision |
 |-----|----------|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions |
