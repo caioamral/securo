@@ -195,7 +195,11 @@ async def compute_balances(
         "default_currency": default_currency,
         "lines": lines,
         "windows": {
-            key: {"gross": gross, "settled": window_settled.get(key, Decimal("0"))}
-            for key, gross in window_gross.items()
+            key: {
+                "gross": window_gross.get(key, [Decimal("0")] * len(windows[key[0]])),
+                "settled": window_settled.get(key, Decimal("0")),
+            }
+            for key in {*window_gross, *window_settled}
+            if key[0] in windows
         },
     }
