@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import statistics
 import time
+from collections import Counter
 from contextvars import ContextVar
 
 from sqlalchemy import event, text
@@ -28,19 +30,66 @@ _db_seconds: ContextVar[list[float] | None] = ContextVar("request_timing_db", de
 # What the request in progress got from the pool: the seconds each checkout
 # took, and the most connections in use at once when it got one.
 _pool_use: ContextVar[dict | None] = ContextVar("request_timing_pool", default=None)
+# With ``REQUEST_TIMING_STATEMENTS``: how many times each statement ran in the
+# request in progress, keyed by its shape and a hash of its parameters.
+_shapes: ContextVar[Counter | None] = ContextVar("request_timing_shapes", default=None)
+_record_statements = False
 _installed = False
 
+#: A request that ran fewer statements than this is not worth listing.
+STATEMENTS_LISTED_FROM = 20
+#: Statements that ran at least this many times are listed.
+REPEATED_AT_LEAST = 3
+LISTED_AT_MOST = 12
+SHAPE_LENGTH = 150
 
-def install(sync_engine) -> None:
+_IN_LIST = re.compile(r"\bIN \(([^()]*)\)", re.IGNORECASE)
+_QUOTED = re.compile(r"'(?:[^']|'')*'")
+
+
+def statement_shape(statement: str) -> str:
+    """A statement without its values: the table it reads and its conditions,
+    with the lists of an ``IN (...)`` folded to one mark. The text of a
+    statement holds only placeholders, never what a person stored."""
+    flat = re.sub(r"\s+", " ", statement).strip()
+    # A value written into the text (a literal) is a value too: drop it.
+    flat = _QUOTED.sub("?", flat)
+    flat = _IN_LIST.sub("IN (...)", flat)
+    table = re.search(r"\bFROM (\w+)", flat)
+    if not table:
+        return flat[:SHAPE_LENGTH]
+    where = flat.split(" WHERE ", 1)[1] if " WHERE " in flat else ""
+    return f"{table.group(1)} | {where}"[:SHAPE_LENGTH]
+
+
+def repeated_statements(counts: Counter) -> list[str]:
+    """The statements a request ran again and again: ``xN`` times in all, and
+    ``same`` of them with the very same parameters (the ones a memo would
+    answer). Parameters are compared by hash and never written anywhere."""
+    by_shape: dict[str, list[int]] = {}
+    for (shape, _params), n in counts.items():
+        total_and_same = by_shape.setdefault(shape, [0, 0])
+        total_and_same[0] += n
+        total_and_same[1] = max(total_and_same[1], n)
+    rows = [(total, same, shape) for shape, (total, same) in by_shape.items() if total >= REPEATED_AT_LEAST]
+    rows.sort(reverse=True)
+    return [f"x{total} same={same} {shape}" for total, same, shape in rows[:LISTED_AT_MOST]]
+
+
+def install(sync_engine, statements: bool = False) -> None:
     """Time every statement on the engine. Called once, and only with the switch on."""
-    global _installed
+    global _installed, _record_statements
     if _installed:
         return
+    _record_statements = statements
     started: ContextVar[float] = ContextVar("request_timing_statement", default=0.0)
 
     @event.listens_for(sync_engine, "before_cursor_execute")
-    def _before(*_args):
+    def _before(_conn, _cursor, statement, parameters, *_rest):
         started.set(time.perf_counter())
+        shapes = _shapes.get()
+        if shapes is not None:
+            shapes[(statement_shape(statement), hash(repr(parameters)))] += 1
 
     @event.listens_for(sync_engine, "after_cursor_execute")
     def _after(*_args):
@@ -92,6 +141,8 @@ class RequestTimingMiddleware:
         token = _db_seconds.set(statements)
         pool_use = {"waits": [], "peak": 0}
         pool_token = _pool_use.set(pool_use)
+        shapes: Counter | None = Counter() if _record_statements else None
+        shapes_token = _shapes.set(shapes)
         start = time.perf_counter()
         status = {"code": 500}
 
@@ -118,12 +169,16 @@ class RequestTimingMiddleware:
         finally:
             _db_seconds.reset(token)
             _pool_use.reset(pool_token)
+            _shapes.reset(shapes_token)
             log.info(
                 "timing %s %s %s %.0fms db=%.0fms queries=%d pool=%.0fms checkouts=%d in_use=%d",
                 scope.get("method", ""), path, status["code"],
                 (time.perf_counter() - start) * 1000, sum(statements) * 1000, len(statements),
                 sum(pool_use["waits"]) * 1000, len(pool_use["waits"]), pool_use["peak"],
             )
+            if shapes is not None and len(statements) >= STATEMENTS_LISTED_FROM:
+                for line in repeated_statements(shapes):
+                    log.info("timing statements %s %s %s", scope.get("method", ""), path, line)
 
 
 async def measure_round_trip(session_maker, samples: int = 8) -> str | None:

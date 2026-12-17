@@ -325,7 +325,7 @@ if settings.request_timing_enabled:
     from app.core import request_timing
     from app.core.database import engine as _timed_engine
 
-    request_timing.install(_timed_engine.sync_engine)
+    request_timing.install(_timed_engine.sync_engine, statements=settings.request_timing_statements)
     app.add_middleware(request_timing.RequestTimingMiddleware)
 
 app.add_middleware(
