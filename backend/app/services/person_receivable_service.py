@@ -26,6 +26,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.group import GroupMember
 from app.models.group_settlement import GroupSettlement
+from app.models.transaction import Transaction
+from app.models.transaction_split import TransactionSplit
 from app.services import balance_service, rule_people_service
 from app.services.fx_rate_service import convert_or_none
 
@@ -110,13 +112,18 @@ async def receivables(
     currency: str,
     today: date,
     horizon_end: Optional[date] = None,
+    projected_rows: Optional[list[tuple[date, Transaction]]] = None,
 ) -> tuple[list[PersonReceivable], list[str]]:
     """Who owes you something, in ``currency``, and the currencies left out for
     want of a rate. A person with a day owes, on each day they pay up to
     ``horizon_end`` (the next one only without it), what was dated between their
     previous cutoff and this one (ADR 0176); one with none owes all of it,
     listed apart. Nothing is read beyond the group lookup when the workspace has
-    no people group, and the splits are read once whatever the horizon."""
+    no people group, and the splits are read once whatever the horizon.
+
+    ``projected_rows`` are the installments still to come that have no row yet,
+    each as (the day it is charged, the latest row of its purchase): they are
+    owed in the shares of that row's splits, as a row dated that day would be."""
     group = await rule_people_service.people_group(session, workspace_id)
     if group is None:
         return [], []
@@ -140,6 +147,8 @@ async def receivables(
         return [], []
 
     by_id = {m.id: m for m in members}
+    if projected_rows and dated:
+        await _add_projected(session, balances["windows"], cutoffs, projected_rows)
     unconverted: set[str] = set()
     out: list[PersonReceivable] = []
 
@@ -188,6 +197,38 @@ async def receivables(
             )
     out.sort(key=lambda r: (r.date is None, r.date or today, r.name.lower()))
     return out, sorted(unconverted)
+
+
+async def _add_projected(
+    session: AsyncSession,
+    windows: dict,
+    cutoffs: dict[uuid.UUID, list[date]],
+    projected_rows: list[tuple[date, Transaction]],
+) -> None:
+    """Add the installments not charged yet to each dated person's windows: an
+    installment repeats its purchase's latest row, so it is split the same way.
+    One query for every row, whatever how many installments are ahead."""
+    by_row: dict[uuid.UUID, list[date]] = {}
+    for charged_on, row in projected_rows:
+        by_row.setdefault(row.id, []).append(charged_on)
+    splits = await session.execute(
+        select(TransactionSplit.transaction_id, TransactionSplit.group_member_id, TransactionSplit.share_amount)
+        .where(
+            TransactionSplit.transaction_id.in_(list(by_row)),
+            TransactionSplit.group_member_id.in_(list(cutoffs)),
+        )
+    )
+    currency_of = {row.id: row.currency for _, row in projected_rows}
+    for tx_id, member_id, share in splits.all():
+        for charged_on in by_row[tx_id]:
+            idx = next((i for i, end in enumerate(cutoffs[member_id]) if charged_on <= end), None)
+            if idx is None:
+                continue
+            series = windows.setdefault(
+                (member_id, currency_of[tx_id]),
+                {"gross": [Decimal("0")] * len(cutoffs[member_id]), "settled": Decimal("0")},
+            )
+            series["gross"][idx] += Decimal(str(share))
 
 
 async def paid_back_by_dated_people(

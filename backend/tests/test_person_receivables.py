@@ -338,3 +338,29 @@ async def test_the_queries_stay_flat_as_the_horizon_grows(session, test_user, te
 
     await count(None)  # the first read warms what the session keeps
     assert await count(date(2027, 1, 31)) == await count(date(2029, 12, 31)) == await count(None)
+
+
+async def test_installments_not_charged_yet_are_owed_on_their_own_pay_days(session, test_user, test_workspace):
+    """A synced purchase has no row for the installments to come: they are owed
+    in the shares of its latest row, on the pay day of the window they fall in."""
+    from sqlalchemy import select
+
+    from app.models.transaction import Transaction
+
+    account, _, _, shay = await _world(session, test_user, test_workspace)
+    shay.pays_on_day = 5
+    shay.charges_until_day = 30
+    await _installments(session, test_user, test_workspace, account, shay, (date(2026, 11, 10),))
+    row = (await session.execute(select(Transaction).where(Transaction.workspace_id == test_workspace.id))).scalars().first()
+
+    projected = [(date(2026, 12, 10), row), (date(2027, 1, 10), row), (date(2027, 2, 10), row)]
+    rows, _ = await receivables(
+        session, test_workspace.id, "BRL", TODAY, date(2027, 3, 31), projected_rows=projected
+    )
+
+    assert [(r.date, r.amount) for r in rows] == [
+        (date(2026, 12, 5), Decimal("200.00")),
+        (date(2027, 1, 5), Decimal("200.00")),
+        (date(2027, 2, 5), Decimal("200.00")),
+        (date(2027, 3, 5), Decimal("200.00")),
+    ]

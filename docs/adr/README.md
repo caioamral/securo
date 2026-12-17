@@ -201,4 +201,5 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0184](0184-one-balance-per-person.md) | One balance per person on the People page |
 | [0185](0185-installments-late-stay-and-follow-the-bill.md) | A late installment stays, and each one follows the bill of the one before |
 | [0186](0186-warm-only-the-current-month-dashboard-first.md) | Warm only the current month, the dashboard first |
-| [0187](0187-warm-the-dashboards-month-before.md) | Warm the dashboard's month before |
+| [0187](0187-future-installments-owed-by-people-in-the-cash-plan.md) | Future installments owed by people, in the cash plan |
+| [0188](0188-warm-the-dashboards-month-before.md) | Warm the dashboard's month before |

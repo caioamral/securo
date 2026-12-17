@@ -1,4 +1,4 @@
-# 0187. Warm the dashboard's month before
+# 0188. Warm the dashboard's month before
 
 - Status: Accepted
 - Date: 2026-12-17

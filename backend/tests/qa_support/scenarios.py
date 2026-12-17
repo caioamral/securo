@@ -181,7 +181,7 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     # was bought on the 1st: the next installment goes on the bill after it, not on it.
     tx(card, "2026-02-20", "Notebook 03/04", "800.00", "debit", "shopping", source="sync",
        installment_number=3, total_installments=4, installment_purchase_date=date(2025, 12, 20))
-    tx(card, "2026-04-01", "Curso 03/10", "150.00", "debit", "shopping", source="sync",
+    curso = tx(card, "2026-04-01", "Curso 03/10", "150.00", "debit", "shopping", source="sync",
        installment_number=3, total_installments=10, installment_purchase_date=date(2026, 2, 1),
        effective_bill_date=date(2026, 5, 10))
     # A subscription on the card, never registered as recurring, dearer from March.
@@ -279,6 +279,10 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         await session.flush()
         session.add(TransactionSplit(id=uuid.uuid4(), transaction_id=owed.id, workspace_id=workspace.id,
                                      group_member_id=who.id, share_amount=Decimal(amount)))
+    # The course's installments still to come have no row: they are Ana's too (the fix of
+    # the cash plan's later pay days), so the rest of her installments is owed from May on.
+    session.add(TransactionSplit(id=uuid.uuid4(), transaction_id=curso.id, workspace_id=workspace.id,
+                                 group_member_id=ana.id, share_amount=Decimal("150.00")))
     await session.commit()
     await category_line_service.replace_lines(session, split, CategoryLines(share_type="exact", lines=[
         CategoryLine(category_id=cats["groceries"].id, amount=Decimal("120.00")),
