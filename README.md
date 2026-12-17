@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-17 · [#258](https://github.com/caioamral/securo/pull/258) · Menos leituras repetidas nos relatórios pesados.** Orçado × realizado, a categoria aberta, Renda × Consumo e o plano de caixa deixam de reler dezenas de vezes a mesma conta e as mesmas categorias, e o resumo de cada conta passa a ficar guardado; os números não mudam, as telas seguram a conexão com o banco por menos tempo.
+
 
 
 **2026-12-17 · [#256](https://github.com/caioamral/securo/pull/256) · Medição: o log lista as queries repetidas.** Com `REQUEST_TIMING_STATEMENTS=true` (e a medição de tempo ligada), o log mostra, para cada requisição com muitas queries, quais se repetiram e quantas vezes, sem os valores. Serve para achar na hospedagem o que dá para ler uma vez só. Desligada por padrão; nenhum número muda.
