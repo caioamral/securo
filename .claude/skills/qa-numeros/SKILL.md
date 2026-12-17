@@ -13,6 +13,14 @@ Qualquer mudança em: `app/services/_query_filters.py`; serviços de relatório,
 
 Não precisa quando a mudança só mexe em texto, estilo ou rota sem número.
 
+### Qual prova pesa mais
+
+`demo` e `edge` são mundos fixos e fictícios: só pegam o que alguém lembrou de montar, e numa mudança que não toca esses casos dão "Nenhuma diferença" por construção. Por isso:
+
+- **Mudança que só muda como se calcula** (cache, desempenho, refatoração, ordem de leitura): a prova principal é o snapshot de produção antes e depois (passo 9). `demo` e `edge` entram como complemento barato, e "Nenhuma diferença" neles não vale como evidência sozinha.
+- **Mudança que muda a regra de um número** (o que conta como receita, despesa, saldo, período, categoria): `demo` e `edge` continuam obrigatórios, com um cenário novo no `edge` que exercite a regra (moeda estrangeira, estorno, divisão com pessoa etc.); sem esse cenário a execução não testa nada. O snapshot de produção confirma depois.
+- Na PR, diga o que o cenário cobre e o que não cobre.
+
 ## Roteiro
 
 1. **Preveja.** Antes de rodar, escreva em uma linha: "espero que mude X em Y, e nada mais". Sem previsão não há como saber se o resultado surpreendeu.
