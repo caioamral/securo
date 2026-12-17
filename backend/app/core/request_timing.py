@@ -25,6 +25,9 @@ SKIPPED_PATHS = ("/api/health",)
 
 # Seconds the statements of the request in progress took, and how many ran.
 _db_seconds: ContextVar[list[float] | None] = ContextVar("request_timing_db", default=None)
+# What the request in progress got from the pool: the seconds each checkout
+# took, and the most connections in use at once when it got one.
+_pool_use: ContextVar[dict | None] = ContextVar("request_timing_pool", default=None)
 _installed = False
 
 
@@ -45,7 +48,34 @@ def install(sync_engine) -> None:
         if taken is not None:
             taken.append(time.perf_counter() - started.get())
 
+    pool = sync_engine.pool
+    connect = pool.connect
+
+    def timed_connect(*args, **kwargs):
+        use = _pool_use.get()
+        if use is None:
+            return connect(*args, **kwargs)
+        began = time.perf_counter()
+        try:
+            return connect(*args, **kwargs)
+        finally:
+            use["waits"].append(time.perf_counter() - began)
+            checked_out = getattr(pool, "checkedout", None)
+            if callable(checked_out):
+                use["peak"] = max(use["peak"], checked_out())
+
+    pool.connect = timed_connect
     _installed = True
+
+
+def pool_line(sync_engine) -> str:
+    """What the engine's pool allows, for the log at start-up: a request that
+    needs a connection when all are in use waits for one."""
+    pool = sync_engine.pool
+    size = pool.size() if hasattr(pool, "size") else None
+    overflow = getattr(pool, "_max_overflow", None)
+    timeout = pool.timeout() if hasattr(pool, "timeout") else None
+    return f"timing database pool: size={size} overflow={overflow} timeout={timeout}s"
 
 
 class RequestTimingMiddleware:
@@ -60,6 +90,8 @@ class RequestTimingMiddleware:
 
         statements: list[float] = []
         token = _db_seconds.set(statements)
+        pool_use = {"waits": [], "peak": 0}
+        pool_token = _pool_use.set(pool_use)
         start = time.perf_counter()
         status = {"code": 500}
 
@@ -72,7 +104,10 @@ class RequestTimingMiddleware:
                 headers.append(
                     (
                         b"server-timing",
-                        f'total;dur={total:.0f}, db;dur={db:.0f}, queries;desc="{len(statements)}"'.encode(),
+                        (
+                            f'total;dur={total:.0f}, db;dur={db:.0f}, queries;desc="{len(statements)}", '
+                            f"pool;dur={sum(pool_use['waits']) * 1000:.0f}"
+                        ).encode(),
                     )
                 )
                 message = {**message, "headers": headers}
@@ -82,10 +117,12 @@ class RequestTimingMiddleware:
             await self.app(scope, receive, timed_send)
         finally:
             _db_seconds.reset(token)
+            _pool_use.reset(pool_token)
             log.info(
-                "timing %s %s %s %.0fms db=%.0fms queries=%d",
+                "timing %s %s %s %.0fms db=%.0fms queries=%d pool=%.0fms checkouts=%d in_use=%d",
                 scope.get("method", ""), path, status["code"],
                 (time.perf_counter() - start) * 1000, sum(statements) * 1000, len(statements),
+                sum(pool_use["waits"]) * 1000, len(pool_use["waits"]), pool_use["peak"],
             )
 
 

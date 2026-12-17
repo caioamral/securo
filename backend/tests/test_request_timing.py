@@ -77,3 +77,54 @@ async def test_a_database_that_cannot_be_reached_is_reported_not_raised(caplog):
     with caplog.at_level(logging.WARNING, logger="uvicorn.error"):
         assert await request_timing.measure_round_trip(broken) is None
     assert any("could not be measured" in r.getMessage() for r in caplog.records)
+
+
+async def test_the_line_and_header_say_how_long_the_connection_took(timed_app, caplog):
+    with caplog.at_level(logging.INFO, logger="uvicorn.error"):
+        response = await get(timed_app, "/api/slow")
+    assert "pool;dur=" in response.headers["server-timing"]
+    [line] = [r.getMessage() for r in caplog.records if r.getMessage().startswith("timing GET")]
+    assert " pool=" in line and "checkouts=1" in line and "in_use=" in line
+
+
+async def test_a_request_that_waits_for_a_free_connection_shows_the_wait(caplog):
+    import asyncio
+
+    from sqlalchemy.ext.asyncio import create_async_engine
+    from sqlalchemy.pool import AsyncAdaptedQueuePool
+
+    pooled = create_async_engine("sqlite+aiosqlite://", poolclass=AsyncAdaptedQueuePool, pool_size=1, max_overflow=0)
+    request_timing._installed = False
+    try:
+        request_timing.install(pooled.sync_engine)
+        app = FastAPI()
+        app.add_middleware(request_timing.RequestTimingMiddleware)
+
+        @app.get("/api/hold")
+        async def hold():
+            async with pooled.connect() as connection:
+                await connection.execute(text("select 1"))
+                await asyncio.sleep(0.3)
+            return {"ok": True}
+
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            with caplog.at_level(logging.INFO, logger="uvicorn.error"):
+                await asyncio.gather(client.get("/api/hold"), client.get("/api/hold"))
+    finally:
+        request_timing._installed = False
+        request_timing.install(engine.sync_engine)
+        await pooled.dispose()
+    waits = sorted(
+        float(r.getMessage().split(" pool=")[1].split("ms")[0])
+        for r in caplog.records
+        if r.getMessage().startswith("timing GET /api/hold")
+    )
+    assert waits[0] < 100 and waits[1] >= 200
+
+
+def test_the_pool_line_says_what_the_pool_allows():
+    from sqlalchemy.pool import QueuePool
+    from sqlalchemy import create_engine
+
+    sync = create_engine("sqlite://", poolclass=QueuePool, pool_size=3, max_overflow=2)
+    assert request_timing.pool_line(sync) == "timing database pool: size=3 overflow=2 timeout=30.0s"
