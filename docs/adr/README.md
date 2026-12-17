@@ -206,3 +206,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0189](0189-time-spent-getting-a-connection.md) | The time a request spends getting a connection |
 | [0190](0190-warm-what-the-dashboard-page-asks-for.md) | Warm what the dashboard page asks for |
 | [0191](0191-keep-the-accounts-and-the-transaction-list.md) | Keep the accounts and the transaction list until the data changes |
+| [0192](0192-list-the-statements-a-request-repeated.md) | List the statements a request ran again and again |

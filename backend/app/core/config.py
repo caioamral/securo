@@ -372,6 +372,9 @@ class Settings(BaseSettings):
     # Time every /api request and its database statements: a Server-Timing
     # header and one line in the log (ADR 0170). Off by default.
     request_timing_enabled: bool = False
+    # With request timing on, also log the statements a request ran again and
+    # again (their shape, never their values): ADR 0192.
+    request_timing_statements: bool = False
     # Minimum age of a successful sync before automatic polling retries it.
     # Set to 6 for banks limiting unattended account access to four times/day.
     bank_sync_min_interval_hours: float = 4

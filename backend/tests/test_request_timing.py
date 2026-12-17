@@ -128,3 +128,48 @@ def test_the_pool_line_says_what_the_pool_allows():
 
     sync = create_engine("sqlite://", poolclass=QueuePool, pool_size=3, max_overflow=2)
     assert request_timing.pool_line(sync) == "timing database pool: size=3 overflow=2 timeout=30.0s"
+
+
+async def _run_many_statements(statements: bool, caplog):
+    from sqlalchemy.ext.asyncio import create_async_engine
+
+    fresh = create_async_engine("sqlite+aiosqlite://")
+    request_timing._installed = False
+    try:
+        request_timing.install(fresh.sync_engine, statements=statements)
+        app = FastAPI()
+        app.add_middleware(request_timing.RequestTimingMiddleware)
+
+        @app.get("/api/many")
+        async def many():
+            async with fresh.connect() as connection:
+                for _ in range(22):
+                    await connection.execute(text("select 1 from (select 'secret-name' as v) where v = :v"), {"v": "secret-name"})
+                for i in range(4):
+                    await connection.execute(text("select 1 from (select 1 as v) where v in (:a, :b)"), {"a": i, "b": i + 1})
+            return {"ok": True}
+
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            with caplog.at_level(logging.INFO, logger="uvicorn.error"):
+                await client.get("/api/many")
+    finally:
+        request_timing._installed = False
+        request_timing._record_statements = False
+        request_timing.install(engine.sync_engine)
+        await fresh.dispose()
+    return [r.getMessage() for r in caplog.records if r.getMessage().startswith("timing statements")]
+
+
+async def test_the_statements_a_request_repeated_are_listed_without_their_values(caplog):
+    lines = await _run_many_statements(True, caplog)
+    assert any(line.startswith("timing statements GET /api/many x22 same=22 ") for line in lines)
+    # Four statements with four different parameters: counted together, none the same.
+    assert any(" x4 same=1 " in line and "IN (...)" in line for line in lines)
+    assert not any("secret-name" in line for line in lines)
+
+
+async def test_no_statements_are_listed_unless_the_switch_is_on(caplog):
+    assert await _run_many_statements(False, caplog) == []
+    from app.core.config import Settings
+
+    assert Settings.model_fields["request_timing_statements"].default is False
