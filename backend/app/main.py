@@ -278,6 +278,10 @@ async def lifespan(app: FastAPI):
     if settings.request_timing_enabled:
         from app.core import request_timing
         from app.core.database import async_session_maker as _timing_sessions
+        from app.core.database import engine as _pool_engine
+
+        # What the pool allows (ADR 0189): a request waits when all are in use.
+        request_timing.log.info(request_timing.pool_line(_pool_engine.sync_engine))
 
         # One line at start-up with what a statement costs on this host's
         # connection to the database (ADR 0170).

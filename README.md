@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-17 · [#253](https://github.com/caioamral/securo/pull/253) · Medição: o log de tempo mostra a espera por conexão do banco.** Com a medição de requisições ligada, a linha de cada requisição e o cabeçalho `Server-Timing` passam a dizer quanto tempo ela esperou por uma conexão do pool, quantas pediu e quantas estavam em uso, e na subida o log diz o tamanho do pool. Serve para separar fila de conexão de CPU lenta quando uma tela demora. Nenhum número muda.
+
 **2026-12-17 · [#251](https://github.com/caioamral/securo/pull/251) · Cache de telas: o painel aquece também o mês anterior.** O painel compara o mês atual com o anterior, e as duas leituras do mês anterior eram as únicas calculadas na hora depois de um deploy, atrasando o resto da tela. Agora o aquecimento em segundo plano as inclui, e todas as perguntas do painel (até 12) são aquecidas. Nenhum número muda.
 **2026-12-17 · [#252](https://github.com/caioamral/securo/pull/252) · Plano de caixa: parcelas futuras que as pessoas devem.** O "A receber de pessoas" do plano de caixa só aparecia no primeiro mês: as parcelas de cartão ainda não cobradas não têm lançamento e ficavam sem a divisão com a pessoa. Agora cada parcela por vir repete a divisão da compra e entra no dia de pagamento certo, mês a mês, no plano, no fluxo de caixa e no card de previsão do painel; os valores caem conforme as parcelas acabam.
 
