@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-17 · [#251](https://github.com/caioamral/securo/pull/251) · Cache de telas: o painel aquece também o mês anterior.** O painel compara o mês atual com o anterior, e as duas leituras do mês anterior eram as únicas calculadas na hora depois de um deploy, atrasando o resto da tela. Agora o aquecimento em segundo plano as inclui, e todas as perguntas do painel (até 12) são aquecidas. Nenhum número muda.
+
 **2026-12-16 · [#250](https://github.com/caioamral/securo/pull/250) · Cache de telas: o aquecimento usa o fuso do aplicativo.** O aquecimento em segundo plano guardava as respostas do painel sob o fuso do servidor (UTC), enquanto quem abre a tela usa o fuso salvo do aplicativo; as duas chaves nunca batiam e o painel abria frio depois de cada deploy. Agora o aquecimento usa o mesmo fuso da requisição, e o painel abre pronto quando ele já rodou. Nenhum número muda.
 
 **2026-12-16 · [#249](https://github.com/caioamral/securo/pull/249) · Cache de telas: log de diagnóstico.** O log do servidor passa a dizer quando outro processo (o worker) troca a versão dos dados, quanto cada tela aquecida levou e, quando uma abertura vem fria depois do aquecimento, qual parte da chave da resposta é diferente. Nada muda na tela nem nos números; serve para achar o que esfria o painel depois de um deploy.
