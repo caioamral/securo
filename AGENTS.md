@@ -68,7 +68,7 @@ Run lint, type check and the tests you touched, plus those that cover the same n
 
 ## Where things live
 
-Each line names the area, its first file, the ADRs that explain it and the map file with every router, service, model, task and test. Paths are under `backend/` unless noted. Every path cited here, in `docs/` and in `docs/adr/` is checked by `.github/ci/check_doc_paths.py` in CI: when you rename or move a file, update the map in the same pull request.
+Each line names the area, its first file, the ADRs that explain it and the map file with every router, service, model, task and test. Paths are under `backend/` unless noted. Every path cited here, in `docs/` and in `docs/adr/` is checked by `.github/ci/check_doc_paths.py` in CI: when you rename or move a file, update its entry in `docs/map/` (and this index, if the area's first file moved) in the same pull request.
 
 ### Backend, platform: `docs/map/backend-platform.md`
 
@@ -108,6 +108,16 @@ Each line names the area, its first file, the ADRs that explain it and the map f
 ### Frontend: `docs/map/frontend.md`
 
 - Routes in `frontend/src/App.tsx`; shell `components/app-layout.tsx`; API client `lib/api.ts`; queries and `lib/invalidate-queries.ts`; formatting `lib/format.ts`; i18n `lib/i18n.ts` and `locales/`; UI kit `components/ui/` and `docs/DESIGN.md` (ADR 0075); pages in `pages/`, each with its components in `components/`.
+
+## Keeping this file small
+
+This file is read in full at the start of every session, so it stays short on purpose (under about 20 KB). Where new text goes:
+
+- **Here**: only a rule that holds for every change (one line, with its ADR) and, for a new area, one line in "Where things live".
+- **A feature's detail** (router, service, model, task, tests, ADRs): the entry of its area in `docs/map/`. No file for the area yet? Create one there and add its line to the index.
+- **A performance lesson or cache rule**: `docs/performance.md`. **A rule about pull requests, merge, labels, README or deploy**: `docs/pr-guide.md`. This file gets a line only when the rule changes what every contributor does.
+- **The reason for a decision**: an ADR, never a paragraph here.
+- Past the limit, move text into `docs/` instead of adding to this file, and keep every moved path checked by `.github/ci/check_doc_paths.py`.
 
 ## Pull requests neste fork
 
