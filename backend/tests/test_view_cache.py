@@ -836,6 +836,36 @@ async def test_what_the_dashboard_page_also_asks_for_is_worked_out_after_a_start
 
 
 @pytest.mark.asyncio
+async def test_an_accounts_summary_is_kept_until_the_data_changes(
+    cache_on, monkeypatch, client, auth_headers, session, test_user, test_account
+):
+    from app.services import account_service
+
+    reads = []
+    real = account_service.get_account_summary
+
+    async def counting(*args, **kwargs):
+        reads.append(1)
+        return await real(*args, **kwargs)
+
+    monkeypatch.setattr(account_service, "get_account_summary", counting)
+    url = f"/api/accounts/{test_account.id}/summary"
+    first = await client.get(url, headers=auth_headers)
+    second = await client.get(url, headers=auth_headers)
+    assert first.status_code == second.status_code == 200
+    assert second.json() == first.json()
+    assert len(reads) == 1
+
+    await _add_transaction(session, test_user, test_account)
+    await client.get(url, headers=auth_headers)
+    assert len(reads) == 2
+
+    # Never remembered for the background pass: its dates vary without bound.
+    remembered = {json.loads(e)["view"] for e in await view_cache._redis().hgetall(view_cache.RECENT_KEY)}
+    assert "app.api.accounts.get_account_summary" not in remembered
+
+
+@pytest.mark.asyncio
 async def test_the_log_names_the_table_that_replaced_the_data_version(
     cache_on, session, test_user, test_account, caplog
 ):

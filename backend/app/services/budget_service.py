@@ -133,6 +133,28 @@ async def resolved_budgets(
     }
 
 
+async def separate_direction_ids(session: AsyncSession, workspace_id: uuid.UUID) -> frozenset[uuid.UUID]:
+    """The workspace's categories that show what came in and what went out
+    apart (ADR 0107), read once per session: the cash plan, the budget report
+    and Income x Consumption each asked it dozens of times in one request
+    (ADR 0194)."""
+    kept = session_memo.memo(session, "separate_directions")
+    if kept is not None and workspace_id in kept:
+        return kept[workspace_id]
+    found = frozenset(
+        (
+            await session.execute(
+                select(Category.id).where(
+                    Category.workspace_id == workspace_id, Category.separate_directions.is_(True)
+                )
+            )
+        ).scalars()
+    )
+    if kept is not None:
+        kept[workspace_id] = found
+    return found
+
+
 async def budgets_in_effect(
     session: AsyncSession, workspace_id: uuid.UUID, month_start: date
 ) -> dict[tuple[str, str], Budget]:
@@ -144,16 +166,7 @@ async def budgets_in_effect(
     by_side = await resolved_budgets_by_side(session, workspace_id, month_start)
     if not by_side:
         return {}
-    separate = {
-        str(c)
-        for c in (
-            await session.execute(
-                select(Category.id).where(
-                    Category.workspace_id == workspace_id, Category.separate_directions.is_(True)
-                )
-            )
-        ).scalars()
-    }
+    separate = {str(c) for c in await separate_direction_ids(session, workspace_id)}
     return {
         (category_id, direction): b
         for (category_id, direction), b in by_side.items()

@@ -255,3 +255,59 @@ async def test_a_session_memo_is_forgotten_on_flush_and_skipped_with_pending_cha
     await session.flush()
     assert session_memo.memo(session, "test") == {}
     assert session_memo.memo(SimpleNamespace(), "test") is None  # a stand-in session
+
+
+# ---------------------------------------------------------------- one read per request (ADR 0194)
+
+
+def _count_statements(session):
+    seen: list[str] = []
+    from sqlalchemy import event
+
+    def before(conn, cursor, statement, *_args):
+        seen.append(statement)
+
+    event.listen(session.bind.sync_engine, "before_cursor_execute", before)
+    return seen, lambda: event.remove(session.bind.sync_engine, "before_cursor_execute", before)
+
+
+@pytest.mark.asyncio
+async def test_the_accounts_currency_is_read_once_for_many_rows(session, test_account):
+    from app.services.recurring_detector_service import _account_currency
+
+    session.expunge_all()
+    seen, stop = _count_statements(session)
+    try:
+        for _ in range(30):
+            assert await _account_currency(session, test_account.id) == "BRL"
+            session.expunge_all()  # the identity map lets go of the account between asks
+    finally:
+        stop()
+    assert len([s for s in seen if "FROM accounts" in s]) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_changed_account_currency_is_seen_after_a_write(session, test_account):
+    from app.services.recurring_detector_service import _account_currency
+
+    assert await _account_currency(session, test_account.id) == "BRL"
+    test_account.currency = "USD"
+    await session.commit()
+    assert await _account_currency(session, test_account.id) == "USD"
+
+
+@pytest.mark.asyncio
+async def test_the_separate_direction_categories_are_read_once_and_follow_a_write(
+    session, test_workspace, test_categories
+):
+    seen, stop = _count_statements(session)
+    try:
+        for _ in range(10):
+            assert await budget_service.separate_direction_ids(session, test_workspace.id) == frozenset()
+    finally:
+        stop()
+    assert len([s for s in seen if "FROM categories" in s]) == 1
+
+    test_categories[0].separate_directions = True
+    await session.commit()
+    assert await budget_service.separate_direction_ids(session, test_workspace.id) == frozenset({test_categories[0].id})

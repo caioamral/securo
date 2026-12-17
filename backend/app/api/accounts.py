@@ -83,6 +83,7 @@ async def list_linked_cards(
 
 
 @router.get("/{account_id}/summary", response_model=AccountSummary)
+@cached_view(remember=False)
 async def get_account_summary(
     account_id: uuid.UUID,
     date_from: Optional[str] = Query(None, alias="from", description="YYYY-MM-DD"),
