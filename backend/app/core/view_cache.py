@@ -80,7 +80,7 @@ WARM_AT_MOST = 8
 # usual few views and a second one, of ``WARM_AFTER_START_AT_MOST``, waits for
 # the window to close.
 WARM_AFTER_START_AT_MOST = 24
-DASHBOARD_WARM_AT_MOST = 12
+DASHBOARD_WARM_AT_MOST = 30
 WARM_AFTER_START_DELAY_SECONDS = 20
 WORKER_WINDOW_MARGIN_SECONDS = 60
 # The background pass waits while requests are being answered (see ``busy``).
@@ -572,6 +572,23 @@ def _arguments(func: Callable, question: dict) -> dict[str, Any]:
 
 
 DASHBOARD_PREFIX = "app.api.dashboard."
+# The other reads the dashboard page asks for on every open (the cash plan and
+# free to spend cards, installments and card subscriptions, the budget
+# comparison, net worth, and the accounts and transaction lists, ADR 0190).
+# Worked out after a start, with the dashboard's own, so a first visit finds
+# them kept.
+DASHBOARD_PAGE_VIEWS = frozenset(
+    {
+        "app.api.forecast.get_cash_plan",
+        "app.api.forecast.get_free_to_spend",
+        "app.api.forecast.get_installments",
+        "app.api.forecast.get_card_recurring",
+        "app.api.budgets.budget_comparison",
+        "app.api.reports.get_net_worth",
+        "app.api.accounts.list_accounts",
+        "app.api.transactions.list_transactions",
+    }
+)
 _MONTH_PARAMETERS = ("month", "primary_month")
 _END_PARAMETERS = ("end_date", "to_date")
 
@@ -619,7 +636,7 @@ def _worth_warming(view: str, question: dict, today) -> bool:
     )
 
 
-async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
+async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST, with_page_views: bool = False) -> int:
     """Work out again the recent views that have no answer for the current
     data version, the ``at_most`` most recent ones. Returns how many views it
     went through."""
@@ -652,13 +669,16 @@ async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
         # It stays remembered, and is answered when someone asks.
         if not _worth_warming(str(entry.get("view", "")), entry.get("question") or {}, today):
             continue
-        # The dashboard is the first screen after signing in: it goes first.
-        first = str(entry.get("view", "")).startswith(DASHBOARD_PREFIX)
-        entries.append((first, float(seen), raw))
+        # The dashboard is the first screen after signing in: it goes first,
+        # then, in the passes after a start, what its page also asks for.
+        view = str(entry.get("view", ""))
+        rank = 2 if view.startswith(DASHBOARD_PREFIX) else 1 if with_page_views and view in DASHBOARD_PAGE_VIEWS else 0
+        entries.append((rank, float(seen), raw))
     entries.sort(reverse=True)
-    # The dashboard asks about a dozen questions on one open: all of them are
-    # worked out, up to DASHBOARD_WARM_AT_MOST, even past ``at_most``.
-    dashboard_count = sum(1 for first, _seen, _raw in entries if first)
+    # The dashboard asks about a dozen questions on one open, and its page
+    # about as many more: all of them are worked out, up to
+    # DASHBOARD_WARM_AT_MOST, even past ``at_most``.
+    dashboard_count = sum(1 for rank, _seen, _raw in entries if rank)
     at_most = max(at_most, min(dashboard_count, DASHBOARD_WARM_AT_MOST))
 
     worked = 0
@@ -755,7 +775,7 @@ async def warm_loop() -> None:
             else:
                 limit, reason = WARM_AT_MOST, "data changed"
             began = time.monotonic()
-            worked = await warm_once(at_most=limit)
+            worked = await warm_once(at_most=limit, with_page_views=reason != "data changed")
             _say("view cache: worked out %d recent views in %.1fs (%s)", worked, time.monotonic() - began, reason)
             last = version
             first = False
