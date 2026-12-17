@@ -108,6 +108,8 @@ One paragraph per merged pull request, newest first, dated by the day it merged 
 
 **2026-12-17 · [#258](https://github.com/caioamral/securo/pull/258) · Menos leituras repetidas nos relatórios pesados.** Orçado × realizado, a categoria aberta, Renda × Consumo e o plano de caixa deixam de reler dezenas de vezes a mesma conta e as mesmas categorias, e o resumo de cada conta passa a ficar guardado; os números não mudam, as telas seguram a conexão com o banco por menos tempo.
 
+**2026-12-17 · [#257](https://github.com/caioamral/securo/pull/257) · Aquecimento do painel: as telas que o painel também pede ganham vaga.** Depois de um deploy, a primeira abertura do painel passa a encontrar prontas o plano de caixa, o livre para gastar e a comparação do orçamento; antes o aquecimento gastava todas as vagas nas perguntas do próprio painel e essas telas levavam de 9 a 15 s na primeira vez.
+
 
 
 **2026-12-17 · [#256](https://github.com/caioamral/securo/pull/256) · Medição: o log lista as queries repetidas.** Com `REQUEST_TIMING_STATEMENTS=true` (e a medição de tempo ligada), o log mostra, para cada requisição com muitas queries, quais se repetiram e quantas vezes, sem os valores. Serve para achar na hospedagem o que dá para ler uma vez só. Desligada por padrão; nenhum número muda.
