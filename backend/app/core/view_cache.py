@@ -691,15 +691,20 @@ async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST, with_page_v
         rank = 2 if view.startswith(DASHBOARD_PREFIX) else 1 if with_page_views and view in DASHBOARD_PAGE_VIEWS else 0
         entries.append((rank, float(seen), raw))
     entries.sort(reverse=True)
-    # The dashboard asks about a dozen questions on one open, and its page
-    # about as many more: all of them are worked out, up to
-    # DASHBOARD_WARM_AT_MOST, even past ``at_most``.
-    dashboard_count = sum(1 for rank, _seen, _raw in entries if rank)
-    at_most = max(at_most, min(dashboard_count, DASHBOARD_WARM_AT_MOST))
+    # The dashboard asks a couple of dozen questions on one open (this month's
+    # and the last's, one per account), and its page a handful of other reads:
+    # the dashboard's own are worked out up to DASHBOARD_WARM_AT_MOST, past
+    # ``at_most``, and the page's reads get their places on top of those, not
+    # out of them (ADR 0193). The rest fills ``at_most``.
+    dashboard = [item for item in entries if item[0] == 2][:DASHBOARD_WARM_AT_MOST]
+    page = [item for item in entries if item[0] == 1]
+    rest = [item for item in entries if item[0] == 0]
+    chosen = dashboard + page
+    chosen += rest[: max(at_most - len(chosen), 0)]
 
     worked = 0
     warmed: list[str] = []
-    for _first, _seen, raw in entries[:at_most]:
+    for _first, _seen, raw in chosen:
         # A person waiting on a view comes first: work in the background
         # only while nobody is.
         for _ in range(15):

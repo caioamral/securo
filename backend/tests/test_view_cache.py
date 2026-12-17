@@ -836,6 +836,43 @@ async def test_what_the_dashboard_page_also_asks_for_is_worked_out_after_a_start
 
 
 @pytest.mark.asyncio
+async def test_the_dashboards_many_questions_do_not_take_the_places_of_its_pages_reads(
+    cache_on, client, auth_headers, session, test_user, test_account, monkeypatch
+):
+    # In production the dashboard alone asks a couple of dozen questions; the
+    # reads its page also asks for must still get their places (ADR 0193).
+    monkeypatch.setattr(view_cache, "DASHBOARD_WARM_AT_MOST", 3)
+    for day in range(1, 6):
+        await client.get("/api/dashboard/summary", params={"balance_date": f"2020-01-0{day}"}, headers=auth_headers)
+    await client.get("/api/forecast/cash-plan", headers=auth_headers)
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await client.get("/api/reports/net-worth", headers=auth_headers)
+    await _add_transaction(session, test_user, test_account)
+
+    worked = []
+    real = view_cache._answer
+
+    async def spy(view, *args, **kwargs):
+        worked.append(view)
+        return await real(view, *args, **kwargs)
+
+    monkeypatch.setattr(view_cache, "_answer", spy)
+    assert await view_cache.warm_once(TestSessionLocal, at_most=1, with_page_views=True) == 6
+    assert [v for v in worked if v.startswith("app.api.dashboard.")] == ["app.api.dashboard.get_summary"] * 3
+    assert {
+        "app.api.forecast.get_cash_plan",
+        "app.api.forecast.get_installments",
+        "app.api.reports.get_net_worth",
+    } <= set(worked)
+
+    # A pass after a change still works out the dashboard's own only.
+    await _add_transaction(session, test_user, test_account)
+    worked.clear()
+    await view_cache.warm_once(TestSessionLocal, at_most=1)
+    assert worked and all(v.startswith("app.api.dashboard.") for v in worked)
+
+
+@pytest.mark.asyncio
 async def test_the_log_names_the_table_that_replaced_the_data_version(
     cache_on, session, test_user, test_account, caplog
 ):
