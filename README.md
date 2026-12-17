@@ -107,6 +107,9 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
 
+
+**2026-12-17 · [#256](https://github.com/caioamral/securo/pull/256) · Medição: o log lista as queries repetidas.** Com `REQUEST_TIMING_STATEMENTS=true` (e a medição de tempo ligada), o log mostra, para cada requisição com muitas queries, quais se repetiram e quantas vezes, sem os valores. Serve para achar na hospedagem o que dá para ler uma vez só. Desligada por padrão; nenhum número muda.
+
 **2026-12-17 · [#255](https://github.com/caioamral/securo/pull/255) · Cache de contas e transações: a lista de contas e a lista de transações ficam guardadas até os dados mudarem, então abrir o painel de novo não ocupa o banco; a busca por texto nunca é guardada.**
 **2026-12-17 · [#254](https://github.com/caioamral/securo/pull/254) · Cache de telas: depois de um deploy, o painel já encontra o plano de caixa e o resto prontos.** Além das leituras do próprio painel, o aquecimento depois da subida passa a incluir o plano de caixa, o livre para gastar, as parcelas, as assinaturas do cartão, a comparação de orçamento e o patrimônio, que eram as chamadas de 10 a 20 s na primeira abertura. Nenhum número muda.
 
