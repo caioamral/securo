@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-17 · [#261](https://github.com/caioamral/securo/pull/261) · Regras de performance no AGENTS.md.** Só documentação: as lições das PRs de performance (medir no host real, ler o plano antes de criar índice, abertura fria após deploy e virada do dia, marcador de leitura que não troca a versão dos dados, consulta que espera a dependência, aquecimento só onde a pessoa chega primeiro, parar no 80/20) viram regras para as próximas mudanças. Nada muda no app.
+
 **2026-12-17 · [#260](https://github.com/caioamral/securo/pull/260) · Conta de cartão sem recarregar duas vezes.** Abrir um cartão deixa de pedir duas vezes o resumo do ciclo e a faixa de faturas: a página espera as faturas chegarem e pede os números uma vez só, sem mudar nenhum valor.
 
 **2026-12-17 · [#259](https://github.com/caioamral/securo/pull/259) · Navegar custa menos ao servidor.** Abrir uma transação nova deixa de apagar o cache de tudo (só a lista de transações é atualizada), a página da conta pede a faixa de faturas em uma chamada só em vez de cerca de dez, o histórico do Orçamento pede dois meses por vez e o Caixa e o Fluxo de caixa carregam as contas de uma vez; os números não mudam.
