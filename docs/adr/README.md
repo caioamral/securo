@@ -204,3 +204,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0187](0187-future-installments-owed-by-people-in-the-cash-plan.md) | Future installments owed by people, in the cash plan |
 | [0188](0188-warm-the-dashboards-month-before.md) | Warm the dashboard's month before |
 | [0189](0189-time-spent-getting-a-connection.md) | The time a request spends getting a connection |
+| [0191](0191-keep-the-accounts-and-the-transaction-list.md) | Keep the accounts and the transaction list until the data changes |

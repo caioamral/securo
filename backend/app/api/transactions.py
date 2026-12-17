@@ -16,6 +16,7 @@ from app.core.currency import UnsupportedCurrency, normalize_currency_code
 from app.core.database import get_async_session
 from app.core.module_gate import require_module_write
 from app.core.money import MoneyOutOfRange
+from app.core.view_cache import cached_view
 from app.core.workspace_context import (
     WorkspaceContext,
     current_workspace,
@@ -262,6 +263,7 @@ def _merge_id_filters(
 
 
 @router.get("", response_model=PaginatedTransactions)
+@cached_view(skip=lambda question: bool(question.get("q")), remember=False)
 async def list_transactions(
     account_id: Optional[uuid.UUID] = Query(None),
     account_ids: Optional[List[uuid.UUID]] = Query(None),

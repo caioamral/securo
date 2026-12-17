@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.reports import _add_years
 from app.core.app_clock import app_today
 from app.core.database import get_async_session
+from app.core.view_cache import cached_view
 from app.core.workspace_context import (
     WorkspaceContext,
     current_workspace,
@@ -39,6 +40,7 @@ _MAX_RUNNING_BALANCE_YEARS = 10
 
 
 @router.get("", response_model=list[AccountRead])
+@cached_view
 async def list_accounts(
     include_closed: bool = False,
     ctx: WorkspaceContext = Depends(current_workspace),
@@ -47,7 +49,10 @@ async def list_accounts(
     accounts = await account_service.get_accounts(session, ctx.workspace.id, include_closed=include_closed)
     for acc in accounts:
         await _convert_to_primary(session, acc, ctx.user.primary_currency)
-    return accounts
+    # Models, not dicts: a kept answer is stored as JSON, and a model writes an
+    # amount as the exact text ("1500.00"), where a dict's Decimal would be kept
+    # as a float and come back as "1500.0".
+    return [AccountRead.model_validate(acc) for acc in accounts]
 
 
 async def _convert_to_primary(session: AsyncSession, acc: dict, primary_currency: str) -> None:
