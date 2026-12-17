@@ -334,9 +334,11 @@ class _Clock:
 async def _run_loop(monkeypatch, stop_after: int, versions: list[str]):
     clock = _Clock(stop_after)
     passes: list[tuple[float, int]] = []
+    page_views: list[bool] = []
 
-    async def warm_once(session_maker=None, at_most=view_cache.WARM_AT_MOST):
+    async def warm_once(session_maker=None, at_most=view_cache.WARM_AT_MOST, with_page_views=False):
         passes.append((clock.now, at_most))
+        page_views.append(with_page_views)
         return 0
 
     sequence = iter(versions)
@@ -352,6 +354,7 @@ async def _run_loop(monkeypatch, stop_after: int, versions: list[str]):
     monkeypatch.setattr(view_cache, "data_version", data_version)
     with pytest.raises(asyncio.CancelledError):
         await view_cache.warm_loop()
+    clock.page_views = page_views
     return clock, passes
 
 
@@ -364,6 +367,8 @@ async def test_the_first_pass_after_the_start_goes_through_more_views_and_soon(c
     assert clock.sleeps[1] == view_cache.WARM_EVERY_SECONDS
     assert passes[0][1] == view_cache.WARM_AFTER_START_AT_MOST
     assert passes[1][1] == view_cache.WARM_AT_MOST
+    # The dashboard page's other reads are worked out after a start, not after every change.
+    assert clock.page_views[:2] == [True, False]
 
 
 @pytest.mark.asyncio
@@ -794,6 +799,40 @@ async def test_the_transaction_lists_are_not_remembered_for_the_background_pass(
     views = {json.loads(entry)["view"] for entry in remembered}
     assert "app.api.accounts.list_accounts" in views
     assert "app.api.transactions.list_transactions" not in views
+
+
+@pytest.mark.asyncio
+async def test_what_the_dashboard_page_also_asks_for_is_worked_out_after_a_start(
+    cache_on, client, auth_headers, session, test_user, test_account, monkeypatch
+):
+    await client.get("/api/dashboard/summary", headers=auth_headers)
+    await client.get("/api/forecast/cash-plan", headers=auth_headers)
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await client.get("/api/reports/net-worth", headers=auth_headers)
+    await client.get("/api/forecast/income-consumption", headers=auth_headers)  # not on the dashboard page
+    await _add_transaction(session, test_user, test_account)
+
+    worked = []
+    real = view_cache._answer
+
+    async def spy(view, *args, **kwargs):
+        worked.append(view)
+        return await real(view, *args, **kwargs)
+
+    monkeypatch.setattr(view_cache, "_answer", spy)
+    # Without the page's views (a pass after a change) only the dashboard's own come first.
+    assert await view_cache.warm_once(TestSessionLocal, at_most=1) == 1
+    assert worked == ["app.api.dashboard.get_summary"]
+
+    await _add_transaction(session, test_user, test_account)
+    worked.clear()
+    assert await view_cache.warm_once(TestSessionLocal, at_most=1, with_page_views=True) == 4
+    assert worked[0].startswith("app.api.dashboard.")
+    assert set(worked[1:]) == {
+        "app.api.forecast.get_cash_plan",
+        "app.api.forecast.get_installments",
+        "app.api.reports.get_net_worth",
+    }
 
 
 @pytest.mark.asyncio
