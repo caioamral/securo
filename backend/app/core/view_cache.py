@@ -574,7 +574,7 @@ def _arguments(func: Callable, question: dict) -> dict[str, Any]:
 DASHBOARD_PREFIX = "app.api.dashboard."
 # The other reads the dashboard page asks for on every open (the cash plan and
 # free to spend cards, installments and card subscriptions, the budget
-# comparison, net worth, and the accounts and transaction lists, ADR 0190).
+# comparison, net worth and the accounts list, ADR 0190).
 # Worked out after a start, with the dashboard's own, so a first visit finds
 # them kept.
 DASHBOARD_PAGE_VIEWS = frozenset(
@@ -586,7 +586,6 @@ DASHBOARD_PAGE_VIEWS = frozenset(
         "app.api.budgets.budget_comparison",
         "app.api.reports.get_net_worth",
         "app.api.accounts.list_accounts",
-        "app.api.transactions.list_transactions",
     }
 )
 _MONTH_PARAMETERS = ("month", "primary_month")

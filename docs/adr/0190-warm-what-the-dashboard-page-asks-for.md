@@ -10,7 +10,7 @@ The dashboard page asks for more than its own `app.api.dashboard.*` views: the c
 
 ## Decision
 
-- `DASHBOARD_PAGE_VIEWS` in `app/core/view_cache.py` names those reads, and the accounts and transactions lists the page also asks for.
+- `DASHBOARD_PAGE_VIEWS` in `app/core/view_cache.py` names those reads, and the accounts list the page also asks for.
 - In the passes after a start (the first and the one after the worker window) they are worked out after the dashboard's own views, and, with them, all go through up to `DASHBOARD_WARM_AT_MOST` (30), past the usual 8.
 - In the pass after a change to the data nothing changes: only the dashboard's own views, as before. A pass that repeated the page's heavy reads after every edit would compete with the person who is editing.
 
