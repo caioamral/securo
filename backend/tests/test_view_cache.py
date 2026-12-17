@@ -655,6 +655,21 @@ def test_only_a_question_about_the_current_month_is_worked_out_ahead():
     assert current({"months": 12}, today)
 
 
+def test_the_dashboard_also_works_out_the_month_before():
+    from datetime import date
+
+    today = date(2026, 12, 16)
+    worth = view_cache._worth_warming
+    dash = "app.api.dashboard.get_summary"
+    assert worth(dash, {"month": "2026-12-01"}, today)
+    assert worth(dash, {"month": "2026-11-01"}, today)
+    assert not worth(dash, {"month": "2026-10-01"}, today)
+    assert not worth("app.api.forecast.get_budget_report", {"month": "2026-11-01"}, today)
+    assert worth(dash, {"month": "2026-12-01"}, date(2027, 1, 5))
+    assert not worth(dash, {"month": "2026-11-01"}, date(2027, 1, 5))
+    assert view_cache._previous_month(date(2027, 1, 5)) == "2026-12"
+
+
 @pytest.mark.asyncio
 async def test_a_past_month_is_not_worked_out_in_the_background(
     cache_on, calls, client, auth_headers, session, test_user, test_account
@@ -684,6 +699,30 @@ async def test_the_dashboard_is_worked_out_before_the_other_views(
     monkeypatch.setattr(view_cache, "_answer", spy)
     assert await view_cache.warm_once(TestSessionLocal, at_most=1) == 1
     assert worked[0].startswith("app.api.dashboard.")
+
+
+@pytest.mark.asyncio
+async def test_the_dashboard_month_before_is_worked_out_past_the_limit(
+    cache_on, client, auth_headers, session, test_user, test_account, monkeypatch
+):
+    from app.core.app_clock import app_today
+
+    today = app_today()
+    previous = (today.replace(day=1) - __import__("datetime").timedelta(days=1)).replace(day=1)
+    await client.get("/api/dashboard/summary", headers=auth_headers)
+    await client.get("/api/dashboard/summary", params={"month": previous.isoformat()}, headers=auth_headers)
+    await _add_transaction(session, test_user, test_account)
+
+    worked = []
+    real = view_cache._answer
+
+    async def spy(view, func, ctx, question, *args, **kwargs):
+        worked.append(question.get("month"))
+        return await real(view, func, ctx, question, *args, **kwargs)
+
+    monkeypatch.setattr(view_cache, "_answer", spy)
+    assert await view_cache.warm_once(TestSessionLocal, at_most=1) == 2
+    assert previous.isoformat() in worked
 
 
 @pytest.mark.asyncio

@@ -80,6 +80,7 @@ WARM_AT_MOST = 8
 # usual few views and a second one, of ``WARM_AFTER_START_AT_MOST``, waits for
 # the window to close.
 WARM_AFTER_START_AT_MOST = 24
+DASHBOARD_WARM_AT_MOST = 12
 WARM_AFTER_START_DELAY_SECONDS = 20
 WORKER_WINDOW_MARGIN_SECONDS = 60
 # The background pass waits while requests are being answered (see ``busy``).
@@ -367,7 +368,7 @@ def _report_miss(view: str, question: dict, parts: dict[str, str]) -> None:
     if warmed is None:
         reason = (
             "not the current month, so not worked out ahead of time"
-            if not _is_current(question, app_today())
+            if not _worth_warming(view, question, app_today())
             else "not among the views worked out ahead of time"
         )
         _say("view cache: a dashboard request missed %s: %s", _describe(view, question), reason)
@@ -598,6 +599,26 @@ def _is_current(question: dict, today) -> bool:
     return True
 
 
+def _previous_month(today) -> str:
+    year, month = (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
+    return f"{year:04d}-{month:02d}"
+
+
+def _worth_warming(view: str, question: dict, today) -> bool:
+    """The current month, or no month, for every view; for the dashboard also
+    the month before, which its cards read to compare (the summary and the
+    spending by category ask for it on every open)."""
+    if _is_current(question, today):
+        return True
+    if not view.startswith(DASHBOARD_PREFIX):
+        return False
+    previous = _previous_month(today)
+    months = [str(question[name])[:7] for name in _MONTH_PARAMETERS if question.get(name)]
+    return bool(months) and all(month == previous for month in months) and not any(
+        question.get(name) and str(question[name])[:7] < previous for name in _END_PARAMETERS
+    )
+
+
 async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
     """Work out again the recent views that have no answer for the current
     data version, the ``at_most`` most recent ones. Returns how many views it
@@ -629,12 +650,16 @@ async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST) -> int:
         # Only the current month is worked out ahead of time: an older month
         # opened once would take a place from the screens opened every day.
         # It stays remembered, and is answered when someone asks.
-        if not _is_current(entry.get("question") or {}, today):
+        if not _worth_warming(str(entry.get("view", "")), entry.get("question") or {}, today):
             continue
         # The dashboard is the first screen after signing in: it goes first.
         first = str(entry.get("view", "")).startswith(DASHBOARD_PREFIX)
         entries.append((first, float(seen), raw))
     entries.sort(reverse=True)
+    # The dashboard asks about a dozen questions on one open: all of them are
+    # worked out, up to DASHBOARD_WARM_AT_MOST, even past ``at_most``.
+    dashboard_count = sum(1 for first, _seen, _raw in entries if first)
+    at_most = max(at_most, min(dashboard_count, DASHBOARD_WARM_AT_MOST))
 
     worked = 0
     warmed: list[str] = []
