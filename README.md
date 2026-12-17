@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-17 · [#257](https://github.com/caioamral/securo/pull/257) · Aquecimento do painel: as telas que o painel também pede ganham vaga.** Depois de um deploy, a primeira abertura do painel passa a encontrar prontas o plano de caixa, o livre para gastar e a comparação do orçamento; antes o aquecimento gastava todas as vagas nas perguntas do próprio painel e essas telas levavam de 9 a 15 s na primeira vez.
+
 
 
 **2026-12-17 · [#256](https://github.com/caioamral/securo/pull/256) · Medição: o log lista as queries repetidas.** Com `REQUEST_TIMING_STATEMENTS=true` (e a medição de tempo ligada), o log mostra, para cada requisição com muitas queries, quais se repetiram e quantas vezes, sem os valores. Serve para achar na hospedagem o que dá para ler uma vez só. Desligada por padrão; nenhum número muda.
