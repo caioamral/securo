@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCUMENTS = [
     ROOT / "AGENTS.md",
     ROOT / "docs" / "DESIGN.md",
+    ROOT / "docs" / "change-checks.md",
     ROOT / "docs" / "performance.md",
     ROOT / "docs" / "pr-guide.md",
     *sorted((ROOT / "docs" / "map").glob("*.md")),
