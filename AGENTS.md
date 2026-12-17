@@ -38,6 +38,7 @@ FastAPI, SQLAlchemy (async), Alembic and Celery on Redis in `backend/`; React 19
     - **A query keyed by something another query is about to change fires twice.** Gate it with `enabled` on that dependency (the card page waits for its bills before asking for the cycle's numbers, #260) instead of letting it run and run again.
     - **Parallel requests on load are paid in connections.** Ask once for what a screen needs (`/accounts/{id}/summaries`) or cap the concurrency (`mapWithLimit`). A batch that runs the same statements saves connections and round trips, not queries: never write that it makes fewer queries.
     - **The warm-up buys time only where a person goes first.** The dashboard's questions come first, with the page's reads, and only for the current month; the heavy views left cold on purpose (old months of the budget, the cash flow, the first category of Budget vs. actual, the Analysis tabs) cost memory and CPU out of the one process. Do not add one to the pass because it is slow when cold.
+    - **Every change that adds a query, a heavy read or a screen shows its cost in the pull request.** Before the merge, always: the number of queries of the route or screen it touches, pinned by a test (`tests/test_view_performance.py`), and `backend/scripts/perf_probe.py --compare` against main, which ranks the cost and never promises a time. After the deploy, only for a route or screen that got heavier: read `Server-Timing` and the `timing` lines with the cache warm (at least 5 minutes after the start) and compare with the value of main taken before the merge, since only the real host shows the real cost. A change to text, style or a route with no query is exempt; say "Não se aplica" in the section.
     - **Stop at 80/20.** Fix what a measurement shows and the cause is known (one PR per cause); when the plans say the cost belongs to the host, record that and stop, and write down what was not delivered (for example, the order of the budget history and the internals of the budget comparison read).
 - **A new architecture decision, or a change to one, comes with an ADR** (`docs/adr/README.md`).
 - **Conventional commits** (`feat:`, `fix:`, `docs:`, `refactor:`), one feature or fix per pull request, backend tests for new behavior.
@@ -199,6 +200,9 @@ Obrigatória quando a mudança pode alterar um valor que o app mostra ou grava (
 A previsão do que devia mudar, os cenários rodados (`demo`, `edge`, outros) e a tabela antes/depois do
 `qa_diff.py` com a explicação de cada diferença; "Nenhuma diferença" (com os cenários) quando nada mudou;
 "Não se aplica" quando a mudança não toca cálculo.
+
+## Verificação de performance
+Obrigatória quando a mudança acrescenta consulta, leitura pesada ou tela (regra de performance acima). Antes do merge: consultas por rota ou tela, antes e depois, e o teste que as fixa; resultado do `perf_probe.py --compare`. Depois do deploy, só se a rota ficou mais pesada: `Server-Timing` com o cache quente contra o valor da main medido antes do merge, registrado em comentário na PR. "Não se aplica" quando a mudança não toca consulta nem rota.
 
 ## Detalhes técnicos
 Arquivos e serviços principais, migrations, endpoints novos ou alterados, decisões (ADR).
