@@ -737,6 +737,29 @@ async def get_account(session: AsyncSession, account_id: uuid.UUID, workspace_id
     return result.scalar_one_or_none()
 
 
+async def get_accounts_by_id(
+    session: AsyncSession, account_ids: list[uuid.UUID], workspace_id: uuid.UUID
+) -> dict[uuid.UUID, Account]:
+    """``get_account`` for several accounts in one query. A screen that asks
+    each account's balance history loads them here once, instead of an account
+    and its reserved balances and connection links per account (ADR 0195)."""
+    if not account_ids:
+        return {}
+    result = await session.execute(
+        select(Account)
+        .outerjoin(BankConnection)
+        .options(contains_eager(Account.connection))
+        .where(
+            Account.id.in_(account_ids),
+            or_(
+                Account.workspace_id == workspace_id,
+                BankConnection.workspace_id == workspace_id,
+            ),
+        )
+    )
+    return {account.id: account for account in result.scalars().unique()}
+
+
 async def create_account(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -2074,8 +2097,11 @@ async def _account_daily_balance_series(
 async def get_account_balance_history(
     session: AsyncSession, account_id: uuid.UUID, workspace_id: uuid.UUID,
     date_from: Optional[_Date] = None, date_to: Optional[_Date] = None,
+    account: Optional[Account] = None,
 ) -> Optional[list[dict]]:
-    account = await get_account(session, account_id, workspace_id)
+    # A caller that already loaded the account (several at once) passes it.
+    if account is None:
+        account = await get_account(session, account_id, workspace_id)
     if not account:
         return None
 

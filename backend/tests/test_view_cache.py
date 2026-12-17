@@ -1070,3 +1070,39 @@ def test_the_same_question_asked_by_two_people_is_not_mistaken_for_one(caplog):
     # Warmed for the other person only: for this one it is a question nobody worked out.
     assert len(lines) == 1 and "a dashboard request missed" in lines[0]
     assert "the key differs" not in lines[0]
+
+
+@pytest.mark.asyncio
+async def test_opening_a_new_row_keeps_every_view_but_the_list_that_shows_the_marker(
+    cache_on, counted_reads, client, auth_headers, session, test_user, test_account
+):
+    # A synced row starts unread; opening it clears the marker (ADR 0195).
+    row = Transaction(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_account.workspace_id,
+        account_id=test_account.id, description="Synced", amount=Decimal("10.00"), currency="BRL",
+        date=date(2026, 12, 1), type="debit", source="sync", is_read=False,
+    )
+    session.add(row)
+    await session.commit()
+
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await client.get("/api/accounts", headers=auth_headers)
+    first = await client.get("/api/transactions", params={"limit": 50}, headers=auth_headers)
+    assert [r["is_read"] for r in first.json()["items"]] == [False]
+    assert counted_reads["accounts"] == 1 and counted_reads["transactions"] == 1
+    version = await view_cache.data_version()
+
+    opened = await client.patch(f"/api/transactions/{row.id}/read", headers=auth_headers)
+    assert opened.status_code == 200
+
+    # Nothing but the list is worked out again, and the list shows the marker cleared.
+    assert await view_cache.data_version() == version
+    await client.get("/api/accounts", headers=auth_headers)
+    assert counted_reads["accounts"] == 1
+    again = await client.get("/api/transactions", params={"limit": 50}, headers=auth_headers)
+    assert [r["is_read"] for r in again.json()["items"]] == [True]
+    assert counted_reads["transactions"] == 2
+
+    # A real edit still drops everything.
+    await client.patch(f"/api/transactions/{row.id}", json={"description": "Renamed"}, headers=auth_headers)
+    assert await view_cache.data_version() != version

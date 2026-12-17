@@ -7,6 +7,7 @@ import AccountDetailPage from '@/pages/account-detail'
 import { MobileTransactionRow } from '@/components/mobile-transaction-row'
 import { i18n, renderWithProviders } from '@/test/utils'
 import type { Transaction } from '@/types'
+import { mirrorSummaries } from '@/test/mirror-summaries'
 
 type AsgiFixture = {
   account: { id: string; name: string; type: string; currency: string; balance: string | number }
@@ -19,7 +20,7 @@ const asgiFixture = asgiFixturePath
   : null
 
 const api = vi.hoisted(() => ({
-  accounts: { get: vi.fn(), bills: vi.fn(), summary: vi.fn(), list: vi.fn(), update: vi.fn(), runningBalance: vi.fn() },
+  accounts: { get: vi.fn(), bills: vi.fn(), summary: vi.fn(), summaries: vi.fn(), list: vi.fn(), update: vi.fn(), runningBalance: vi.fn() },
   transactions: { list: vi.fn(), update: vi.fn(), delete: vi.fn(), create: vi.fn() },
   dashboard: { projectedTransactions: vi.fn() },
   categories: { list: vi.fn() },
@@ -86,6 +87,7 @@ function captureAsgiRender(locale: string) {
 
 beforeEach(async () => {
   vi.clearAllMocks()
+  mirrorSummaries(api as never)
   viewport.mobile = false
   await i18n.changeLanguage('en')
   api.accounts.get.mockResolvedValue(account)

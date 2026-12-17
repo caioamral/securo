@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.reports import _add_years
@@ -82,6 +83,52 @@ async def list_linked_cards(
     return await account_service.get_workspace_linked_cards(session, ctx.workspace.id)
 
 
+_SUMMARY_MONEY_FIELDS = (
+    "current_balance", "opening_balance", "monthly_income",
+    "monthly_expenses", "projected_income", "projected_expenses",
+)
+# One page asks for a bill's worth of cycles at once; more is not a page.
+_MAX_SUMMARY_CYCLES = 12
+
+
+class SummaryCycle(BaseModel):
+    """One window of ``GET /{id}/summaries``, with the meaning the single
+    summary's parameters have."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    from_: Optional[date] = Field(default=None, alias="from")
+    to: Optional[date] = None
+    bill_id: Optional[uuid.UUID] = None
+    unbilled_only: bool = False
+
+
+async def _summary_in_primary(
+    session: AsyncSession,
+    ctx: WorkspaceContext,
+    account_id: uuid.UUID,
+    account,
+    rate,
+    cycle: SummaryCycle,
+) -> Optional[dict]:
+    summary = await account_service.get_account_summary(
+        session, account_id, ctx.workspace.id, date_from=cycle.from_, date_to=cycle.to,
+        bill_id=cycle.bill_id, unbilled_only=cycle.unbilled_only,
+    )
+    if not summary:
+        return None
+    if account and account.currency != ctx.user.primary_currency:
+        # Same rule as list_accounts: without a real rate, leave the *_primary
+        # fields unset instead of returning 1:1 values as if converted (#1165).
+        if rate is None:
+            summary["fx_fallback"] = True
+        else:
+            for field in _SUMMARY_MONEY_FIELDS:
+                converted = Decimal(str(summary[field])) * rate
+                summary[f"{field}_primary"] = float(converted.quantize(Decimal("0.01")))
+    return summary
+
+
 @router.get("/{account_id}/summary", response_model=AccountSummary)
 @cached_view(remember=False)
 async def get_account_summary(
@@ -93,32 +140,52 @@ async def get_account_summary(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
-    from_date = date.fromisoformat(date_from) if date_from else None
-    to_date = date.fromisoformat(date_to) if date_to else None
-    summary = await account_service.get_account_summary(
-        session, account_id, ctx.workspace.id, date_from=from_date, date_to=to_date,
-        bill_id=bill_id, unbilled_only=unbilled_only,
+    cycle = SummaryCycle(
+        from_=date.fromisoformat(date_from) if date_from else None,
+        to=date.fromisoformat(date_to) if date_to else None,
+        bill_id=bill_id,
+        unbilled_only=unbilled_only,
     )
+    account = await account_service.get_account(session, account_id, ctx.workspace.id)
+    rate = None
+    if account and account.currency != ctx.user.primary_currency:
+        rate = await _resolve_rate(session, account.currency, ctx.user.primary_currency)
+    summary = await _summary_in_primary(session, ctx, account_id, account, rate, cycle)
     if not summary:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
-
-    account = await account_service.get_account(session, account_id, ctx.workspace.id)
-    primary_currency = ctx.user.primary_currency
-    if account and account.currency != primary_currency:
-        # Same rule as list_accounts: without a real rate, leave the *_primary
-        # fields unset instead of returning 1:1 values as if converted (#1165).
-        rate = await _resolve_rate(session, account.currency, primary_currency)
-        if rate is None:
-            summary["fx_fallback"] = True
-        else:
-            for field in (
-                "current_balance", "opening_balance", "monthly_income",
-                "monthly_expenses", "projected_income", "projected_expenses",
-            ):
-                converted = Decimal(str(summary[field])) * rate
-                summary[f"{field}_primary"] = float(converted.quantize(Decimal("0.01")))
-
     return summary
+
+
+@router.get("/{account_id}/summaries", response_model=list[AccountSummary])
+@cached_view(remember=False)
+async def get_account_summaries(
+    account_id: uuid.UUID,
+    cycles: str = Query(..., description='JSON list of {"from","to","bill_id","unbilled_only"}, in order'),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """The summaries of several windows of one account in one request, in the
+    order asked (ADR 0195). The account page asked one request per bill, ten
+    of them at once, each holding a database connection."""
+    try:
+        parsed = TypeAdapter(list[SummaryCycle]).validate_json(cycles)
+    except ValidationError:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid cycles")
+    if len(parsed) > _MAX_SUMMARY_CYCLES:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Too many cycles")
+    account = await account_service.get_account(session, account_id, ctx.workspace.id)
+    if account is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
+    rate = None
+    if account.currency != ctx.user.primary_currency:
+        rate = await _resolve_rate(session, account.currency, ctx.user.primary_currency)
+    summaries = []
+    for cycle in parsed:
+        summary = await _summary_in_primary(session, ctx, account_id, account, rate, cycle)
+        if summary is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
+        summaries.append(summary)
+    return summaries
 
 
 @router.get("/{account_id}/balance-history")

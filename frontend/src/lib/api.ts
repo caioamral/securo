@@ -760,6 +760,17 @@ export const accounts = {
     const { data } = await api.get(`/accounts/${id}/summary`, { params: { from, to, bill_id: billId, unbilled_only: unbilledOnly || undefined } })
     return data
   },
+  // Several windows of one account in one request, in the order asked.
+  summaries: async (
+    id: string,
+    cycles: { start: string; end: string; billId?: string; unbilledOnly?: boolean }[],
+  ): Promise<AccountSummary[]> => {
+    const body = cycles.map(c => ({
+      from: c.start, to: c.end, bill_id: c.billId, unbilled_only: c.unbilledOnly || undefined,
+    }))
+    const { data } = await api.get(`/accounts/${id}/summaries`, { params: { cycles: JSON.stringify(body) } })
+    return data
+  },
   balanceHistory: async (id: string, from?: string, to?: string): Promise<{ date: string; balance: number; balance_primary?: number; fx_fallback?: boolean }[]> => {
     const { data } = await api.get(`/accounts/${id}/balance-history`, { params: { from, to } })
     return data

@@ -1,3 +1,4 @@
+import { mapWithLimit } from '@/lib/concurrency'
 import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -231,7 +232,8 @@ export default function BudgetsPage() {
   // Same query as the budget overview's history, so the two pages share the cache.
   const { data: history } = useQuery({
     queryKey: ['budgets', 'history', selectedMonth],
-    queryFn: async () => Promise.all(historyMonthKeys.map((key) => budgetsApi.comparison(`${key}-01`))),
+    // Two months at a time: six heavy reads at once held every connection of a small host.
+    queryFn: async () => mapWithLimit(historyMonthKeys, 2, (key) => budgetsApi.comparison(`${key}-01`)),
     enabled: primaryLoaded,
   })
 

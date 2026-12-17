@@ -3,9 +3,10 @@ import { screen } from '@testing-library/react'
 
 import AccountDetailPage from '@/pages/account-detail'
 import { i18n, renderWithProviders } from '@/test/utils'
+import { mirrorSummaries } from '@/test/mirror-summaries'
 
 const api = vi.hoisted(() => ({
-  accounts: { get: vi.fn(), bills: vi.fn(), summary: vi.fn(), list: vi.fn(), update: vi.fn() },
+  accounts: { get: vi.fn(), bills: vi.fn(), summary: vi.fn(), summaries: vi.fn(), list: vi.fn(), update: vi.fn() },
   transactions: { list: vi.fn(), update: vi.fn(), delete: vi.fn(), create: vi.fn() },
   dashboard: { projectedTransactions: vi.fn() },
   categories: { list: vi.fn() },
@@ -75,6 +76,7 @@ const summary = {
 
 beforeEach(async () => {
   vi.clearAllMocks()
+  mirrorSummaries(api as never)
   await i18n.changeLanguage('en')
   api.accounts.get.mockResolvedValue(reservedAccount)
   api.accounts.list.mockResolvedValue([reservedAccount])

@@ -1728,10 +1728,12 @@ async def _build_cash_plan(
 
     # The month so far, from the accounts' own history, ending on today's balance.
     actual: dict[date, Decimal] = defaultdict(Decimal)
+    loaded = await account_service.get_accounts_by_id(session, list(liquid_ids), workspace_id)
     for account_id in liquid_ids:
         acc = next(a for a in accounts if a["id"] == account_id)
         series = await account_service.get_account_balance_history(
-            session, account_id, workspace_id, date_from=month_start, date_to=today
+            session, account_id, workspace_id, date_from=month_start, date_to=today,
+            account=loaded.get(account_id),
         ) or []
         for point in series:
             value = await _in(session, Decimal(str(point["balance"])), acc["currency"], currency, today)

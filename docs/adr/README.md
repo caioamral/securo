@@ -209,3 +209,4 @@ Each file here records one decision about how Securo is built: what we chose, wh
 | [0192](0192-list-the-statements-a-request-repeated.md) | List the statements a request ran again and again |
 | [0193](0193-warm-the-dashboards-pages-reads-on-top-of-its-questions.md) | Warm the dashboard page's reads on top of the dashboard's questions |
 | [0194](0194-read-the-accounts-currency-and-the-two-sided-categories-once.md) | Read an account's currency and the two-sided categories once per request |
+| [0195](0195-navigating-asks-less-of-the-host.md) | Navigating the app asks less of the host |
