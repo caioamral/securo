@@ -24,6 +24,7 @@ from fastapi.responses import JSONResponse
 
 from app.agents.config import get_agent_settings
 from app.agents.mcp.keys import UnsafeMCPSecret, resolve_mcp_jwt_secret
+from app.core import request_timing
 from app.core.database import async_session_maker
 from mcp_server import protocol as p
 from mcp_server import tools as _tools_pkg  # noqa: F401  triggers tool registration
@@ -305,7 +306,10 @@ async def _call_tool(
 
     try:
         async with async_session_maker() as session:
-            result = await call_tool(session, ctx, name, arguments)
+            with request_timing.measure() as read:
+                result = await call_tool(session, ctx, name, arguments)
+        if request_timing.counting():
+            logger.info("timing mcp tool %s %s", name, read)
         # MCP wraps tool output in `content` blocks. Structured content is
         # returned too, with its JSON serialization as text for clients that
         # only read text, as the spec recommends.

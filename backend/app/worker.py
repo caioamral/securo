@@ -152,3 +152,32 @@ celery_app.conf.include = [
 ]
 if get_settings().demo_enabled:
     celery_app.conf.include.append("app.tasks.demo_tasks")
+
+
+if settings.request_timing_enabled:
+    # ADR 0197: what each task reads from the database, one `timing task` line
+    # per run, so a task's share of the egress can be told from a screen's.
+    import logging
+
+    from celery.signals import task_postrun, task_prerun
+
+    from app.core import request_timing
+
+    _task_reads: dict[str | None, request_timing.Fetched] = {}
+    _task_log = logging.getLogger("uvicorn.error")
+
+    @task_prerun.connect(weak=False)
+    def _count_task_reads(task_id=None, task=None, **_):
+        request_timing.count_fetches()
+        # Tasks run their coroutines with ``asyncio.run``, which copies the
+        # context, so the counter is a list the copy shares with this one.
+        fetched = request_timing.Fetched()
+        request_timing._fetched.set(fetched._counts)
+        _task_reads[task_id] = fetched
+
+    @task_postrun.connect(weak=False)
+    def _log_task_reads(task_id=None, task=None, **_):
+        fetched = _task_reads.pop(task_id, None)
+        if fetched is not None:
+            request_timing._fetched.set(None)
+            _task_log.info("timing task %s %s", getattr(task, "name", "?"), fetched)

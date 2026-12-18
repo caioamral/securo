@@ -975,7 +975,8 @@ async def test_the_warm_line_says_how_long_each_view_took(
     line = next(r.getMessage() for r in caplog.records if r.getMessage().startswith("view cache: warmed"))
     import re
 
-    assert re.search(r"\(\d+\.\ds\)", line)
+    # With the timing switch on (ADR 0197) it also says what the view read.
+    assert re.search(r"\(\d+\.\ds(, rows=\d+ kb=\d+\.\d)?\)", line)
 
 
 def test_a_dashboard_miss_says_why_it_was_not_worked_out_ahead(caplog):

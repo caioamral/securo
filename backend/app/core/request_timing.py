@@ -14,6 +14,7 @@ import re
 import statistics
 import time
 from collections import Counter
+from contextlib import contextmanager
 from contextvars import ContextVar
 
 from sqlalchemy import event, text
@@ -39,6 +40,10 @@ _slowest: ContextVar[list | None] = ContextVar("request_timing_slowest", default
 # With ``REQUEST_TIMING_STATEMENTS``: the statements of the request in progress
 # that took long enough to ask the planner about, as (shape, statement, parameters).
 _to_explain: ContextVar[list | None] = ContextVar("request_timing_to_explain", default=None)
+# What the request (or the task, or the view) in progress got back from the
+# database: ``[rows, bytes]``, summed as the result rows are read (ADR 0197).
+_fetched: ContextVar[list | None] = ContextVar("request_timing_fetched", default=None)
+_counting_fetches = False
 _record_statements = False
 _installed = False
 _sync_engine = None
@@ -66,6 +71,112 @@ PLAN_LENGTH = 2500
 
 _IN_LIST = re.compile(r"\bIN \(([^()]*)\)", re.IGNORECASE)
 _QUOTED = re.compile(r"'(?:[^']|'')*'")
+
+
+def row_size(row) -> int:
+    """About how many bytes a result row takes on the wire: its text and bytes
+    at their length, a number or a date at a fixed few, a null at none, and a
+    small header for each column. An estimate, meant to tell a read of a
+    thousand wide rows from a read of ten narrow ones, not to match the
+    protocol to the byte."""
+    size = 4 * len(row)
+    for value in row:
+        if value is None:
+            continue
+        if isinstance(value, (str, bytes, bytearray)):
+            size += len(value)
+        elif isinstance(value, (dict, list)):
+            size += len(str(value))
+        else:
+            size += 8
+    return size
+
+
+def _count_rows(rows) -> None:
+    seen = _fetched.get()
+    if seen is None:
+        return
+    for row in rows:
+        seen[0] += 1
+        seen[1] += row_size(row)
+
+
+def count_fetches() -> None:
+    """Count the rows and bytes every statement's result hands the application
+    (ADR 0197), by wrapping how SQLAlchemy reads a result. Done once per process.
+    Costs a pass over each row read, so it is only ever called with the timing
+    switch on, and a read outside a :func:`measure` or a request adds nothing."""
+    global _counting_fetches
+    if _counting_fetches:
+        return
+    from sqlalchemy.engine import cursor as sa_cursor
+
+    for strategy in (
+        sa_cursor.CursorFetchStrategy,
+        sa_cursor.BufferedRowCursorFetchStrategy,
+        sa_cursor.FullyBufferedCursorFetchStrategy,
+    ):
+        fetchone, fetchmany, fetchall = strategy.fetchone, strategy.fetchmany, strategy.fetchall
+
+        def one(self, result, dbapi_cursor, *args, _original=fetchone, **kwargs):
+            row = _original(self, result, dbapi_cursor, *args, **kwargs)
+            if row is not None:
+                _count_rows((row,))
+            return row
+
+        def many(self, result, dbapi_cursor, *args, _original=fetchmany, **kwargs):
+            rows = _original(self, result, dbapi_cursor, *args, **kwargs)
+            _count_rows(rows)
+            return rows
+
+        def every(self, result, dbapi_cursor, *args, _original=fetchall, **kwargs):
+            rows = _original(self, result, dbapi_cursor, *args, **kwargs)
+            _count_rows(rows)
+            return rows
+
+        strategy.fetchone, strategy.fetchmany, strategy.fetchall = one, many, every
+    _counting_fetches = True
+
+
+class Fetched:
+    """The rows and bytes read from the database inside a :func:`measure`."""
+
+    def __init__(self) -> None:
+        self._counts = [0, 0]
+
+    @property
+    def rows(self) -> int:
+        return self._counts[0]
+
+    @property
+    def kb(self) -> float:
+        return self._counts[1] / 1024
+
+    def __str__(self) -> str:
+        return f"rows={self.rows} kb={self.kb:.1f}"
+
+
+@contextmanager
+def measure():
+    """What the code inside reads from the database, as rows and KB, for the
+    origins that are not a request: a view the background pass works out, a
+    Celery task, an MCP tool. Without ``count_fetches`` it reads zero."""
+    fetched = Fetched()
+    outer = _fetched.get()
+    token = _fetched.set(fetched._counts)
+    try:
+        yield fetched
+    finally:
+        _fetched.reset(token)
+        # What a block read is part of what the request around it read.
+        if outer is not None:
+            outer[0] += fetched._counts[0]
+            outer[1] += fetched._counts[1]
+
+
+def counting() -> bool:
+    """Whether reads are being counted in this process (the timing switch is on)."""
+    return _counting_fetches
 
 
 def statement_shape(statement: str) -> str:
@@ -134,6 +245,7 @@ def install(sync_engine, statements: bool = False) -> None:
     global _installed, _record_statements, _sync_engine
     if _installed:
         return
+    count_fetches()
     _record_statements = statements
     _sync_engine = sync_engine
     started: ContextVar[float] = ContextVar("request_timing_statement", default=0.0)
@@ -206,7 +318,7 @@ class RequestTimingMiddleware:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         path = scope.get("path", "")
-        if scope["type"] != "http" or not path.startswith("/api/") or path in SKIPPED_PATHS:
+        if scope["type"] != "http" or not (path.startswith("/api/") or path == "/mcp") or path in SKIPPED_PATHS:
             await self.app(scope, receive, send)
             return
 
@@ -214,6 +326,8 @@ class RequestTimingMiddleware:
         token = _db_seconds.set(statements)
         pool_use = {"waits": [], "peak": 0}
         pool_token = _pool_use.set(pool_use)
+        fetched = Fetched()
+        fetched_token = _fetched.set(fetched._counts)
         shapes: Counter | None = Counter() if _record_statements else None
         shapes_token = _shapes.set(shapes)
         slowest: list | None = [] if _record_statements else None
@@ -234,7 +348,8 @@ class RequestTimingMiddleware:
                         b"server-timing",
                         (
                             f'total;dur={total:.0f}, db;dur={db:.0f}, queries;desc="{len(statements)}", '
-                            f"pool;dur={sum(pool_use['waits']) * 1000:.0f}"
+                            f"pool;dur={sum(pool_use['waits']) * 1000:.0f}, "
+                            f'rows;desc="{fetched.rows}", kb;desc="{fetched.kb:.1f}"'
                         ).encode(),
                     )
                 )
@@ -245,15 +360,17 @@ class RequestTimingMiddleware:
             await self.app(scope, receive, timed_send)
         finally:
             _db_seconds.reset(token)
+            _fetched.reset(fetched_token)
             _pool_use.reset(pool_token)
             _shapes.reset(shapes_token)
             _slowest.reset(slowest_token)
             _to_explain.reset(explain_token)
             log.info(
-                "timing %s %s %s %.0fms db=%.0fms queries=%d pool=%.0fms checkouts=%d in_use=%d",
+                "timing %s %s %s %.0fms db=%.0fms queries=%d pool=%.0fms checkouts=%d in_use=%d rows=%d kb=%.1f",
                 scope.get("method", ""), path, status["code"],
                 (time.perf_counter() - start) * 1000, sum(statements) * 1000, len(statements),
                 sum(pool_use["waits"]) * 1000, len(pool_use["waits"]), pool_use["peak"],
+                fetched.rows, fetched.kb,
             )
             if shapes is not None and len(statements) >= STATEMENTS_LISTED_FROM:
                 for line in repeated_statements(shapes):

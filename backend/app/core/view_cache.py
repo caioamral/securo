@@ -54,6 +54,7 @@ from typing import Any, get_type_hints
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, TypeAdapter
 
+from app.core import request_timing
 from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -777,13 +778,17 @@ async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST, with_page_v
                     with use_resolved_timezone(workspace_timezone(ctx.workspace.timezone)):
                         arguments = _arguments(func, entry["question"])
                         view_began = time.monotonic()
-                        await _answer(
-                            entry["view"], func, ctx, entry["question"],
-                            {**arguments, "ctx": ctx, "session": session}, remember=False,
-                        )
+                        with request_timing.measure() as read:
+                            await _answer(
+                                entry["view"], func, ctx, entry["question"],
+                                {**arguments, "ctx": ctx, "session": session}, remember=False,
+                            )
                         worked += 1
-                        # How long each took, and whether it was already kept.
+                        # How long each took, whether it was already kept, and
+                        # how much it read from the database (ADR 0197).
                         took = f"{time.monotonic() - view_began:.1f}s" + (", kept" if _answer_was_kept.get() else "")
+                        if request_timing.counting():
+                            took += f", {read}"
                         warmed.append(f"{_describe(entry['view'], entry['question'])} ({took})")
         except Exception:
             # A view that can no longer be worked out (workspace gone, access
