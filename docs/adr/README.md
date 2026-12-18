@@ -213,3 +213,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0194](0194-read-the-accounts-currency-and-the-two-sided-categories-once.md) | Read an account's currency and the two-sided categories once per request |
 | [0195](0195-navigating-asks-less-of-the-host.md) | Navigating the app asks less of the host |
 | [0196](0196-the-plan-of-a-slow-statement.md) | The plan of a slow statement |
+| [0197](0197-measure-the-rows-each-origin-reads.md) | Measure the rows each origin reads from the database |

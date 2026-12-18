@@ -229,3 +229,53 @@ async def test_a_slow_statement_is_explained_once_per_shape(monkeypatch):
     await get(app, "/api/twice")
     await asyncio.sleep(0.05)
     assert len(asked) == 1 and "accounts" in asked[0]
+
+
+async def test_the_rows_and_kb_read_are_in_the_header_and_the_log_line(caplog):
+    """ADR 0197: what the database sent back, summed as the rows are read."""
+    request_timing.install(engine.sync_engine)
+    app = FastAPI()
+    app.add_middleware(request_timing.RequestTimingMiddleware)
+
+    @app.get("/api/rows")
+    async def rows():
+        async with TestSessionLocal() as session:
+            result = await session.execute(text("select 1 as a union select 2 union select 3"))
+            result.all()
+        return {"ok": True}
+
+    with caplog.at_level(logging.INFO, logger="uvicorn.error"):
+        response = await get(app, "/api/rows")
+    assert 'rows;desc="3"' in response.headers["server-timing"]
+    [line] = [r.getMessage() for r in caplog.records if r.getMessage().startswith("timing ")]
+    assert " rows=3 kb=" in line
+
+
+async def test_mcp_is_measured_too(caplog):
+    request_timing.install(engine.sync_engine)
+    app = FastAPI()
+    app.add_middleware(request_timing.RequestTimingMiddleware)
+
+    @app.post("/mcp")
+    async def mcp():
+        return {"ok": True}
+
+    with caplog.at_level(logging.INFO, logger="uvicorn.error"):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            await client.post("/mcp")
+    assert any(r.getMessage().startswith("timing POST /mcp 200") for r in caplog.records)
+
+
+async def test_measure_counts_what_a_block_reads_and_nothing_outside():
+    request_timing.install(engine.sync_engine)
+    async with TestSessionLocal() as session:
+        with request_timing.measure() as inside:
+            (await session.execute(text("select 'abcd' as a union select 'efgh'"))).all()
+        before = (inside.rows, inside.kb)
+        (await session.execute(text("select 1"))).all()
+    assert inside.rows == 2 and (inside.rows, inside.kb) == before
+    assert inside.kb * 1024 == 2 * (4 + 4)  # two rows of one four-byte text and its header
+
+
+def test_row_size_is_the_text_and_a_header_per_column():
+    assert request_timing.row_size(("abc", None, 7)) == 3 * 4 + 3 + 8
