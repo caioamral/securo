@@ -839,3 +839,67 @@ async def test_projected_transactions_from_to_must_be_pair(client, auth_headers,
         headers=auth_headers,
     )
     assert inverted.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_projected_transactions_and_spending_exclude_early_or_late_linked_occurrence(
+    client, auth_headers, session, test_user, test_workspace, test_account,
+    test_categories,
+):
+    """A linked pending sync row 1 day early replaces the projection everywhere."""
+    next_month_first = date.fromisoformat(_next_month_str())
+    occ_date = next_month_first.replace(day=23)
+    tx_date = next_month_first.replace(day=22)
+
+    rec_resp = await client.post(
+        "/api/recurring-transactions",
+        json={
+            "description": "ITAU UNIBANCO S.A.",
+            "amount": 4855.16,
+            "currency": "BRL",
+            "type": "debit",
+            "frequency": "monthly",
+            "start_date": occ_date.isoformat(),
+            "category_id": str(test_categories[0].id),
+            "account_id": str(test_account.id),
+        },
+        headers=auth_headers,
+    )
+    assert rec_resp.status_code == 201
+    recurring_id = uuid.UUID(rec_resp.json()["id"])
+
+    session.add(Transaction(
+        user_id=test_user.id,
+        workspace_id=test_workspace.id,
+        account_id=test_account.id,
+        category_id=test_categories[0].id,
+        description="Saída FINANC IMOBILIARIO 039/2",
+        amount=Decimal("4855.16"),
+        currency="BRL",
+        date=tx_date,
+        effective_date=tx_date,
+        type="debit",
+        source="sync",
+        status="pending",
+        recurring_transaction_id=recurring_id,
+    ))
+    await session.commit()
+
+    month_param = next_month_first.isoformat()
+    proj_resp = await client.get(
+        "/api/dashboard/projected-transactions",
+        params={"month": month_param, "account_id": str(test_account.id)},
+        headers=auth_headers,
+    )
+    assert proj_resp.status_code == 200
+    assert proj_resp.json() == []
+
+    spending_resp = await client.get(
+        "/api/dashboard/spending-by-category",
+        params={"month": month_param, "account_ids": [str(test_account.id)]},
+        headers=auth_headers,
+    )
+    assert spending_resp.status_code == 200
+    rows = [r for r in spending_resp.json() if r["category_id"] == str(test_categories[0].id)]
+    assert len(rows) == 1
+    assert rows[0]["projected_total"] == pytest.approx(4855.16)

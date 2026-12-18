@@ -49,6 +49,7 @@ from app.services.recurring_transaction_service import (
     MAX_EFFECTIVE_SHIFT_DAYS,
     get_occurrences_in_range,
     occurrence_rules,
+    suppressed_recurring_occurrences,
 )
 from app.services import asset_contribution_service
 from app.services.asset_service import get_asset_values_at
@@ -75,32 +76,6 @@ def _month_range(month: date) -> tuple[date, date]:
     else:
         month_end = month.replace(month=month.month + 1, day=1)
     return month_start, month_end
-
-
-async def _materialized_recurring_occurrences(
-    session: AsyncSession,
-    workspace_id: uuid.UUID,
-    recurring_ids: set[uuid.UUID],
-    range_start: date,
-    range_end: date,
-) -> set[tuple[uuid.UUID, date]]:
-    """Return linked recurring occurrences already represented by real rows."""
-    if not recurring_ids:
-        return set()
-
-    result = await session.execute(
-        select(Transaction.recurring_transaction_id, Transaction.date).where(
-            Transaction.workspace_id == workspace_id,
-            Transaction.recurring_transaction_id.in_(recurring_ids),
-            Transaction.date >= range_start,
-            Transaction.date < range_end,
-        )
-    )
-    return {
-        (recurring_id, transaction_date)
-        for recurring_id, transaction_date in result.all()
-        if recurring_id is not None
-    }
 
 
 # A card purchase is due at most a month after it (the next close) plus
@@ -223,13 +198,20 @@ async def _get_recurring_projections(
     )
 
     # A recurrence may already have been materialized without its nominal
-    # pointer being advanced yet (for example by generate-ahead workflows).
-    # Suppress the matching virtual row so clients never render or total the
-    # same occurrence twice.
-    materialized_occurrences = await _materialized_recurring_occurrences(
+    # pointer being advanced yet (for example by generate-ahead workflows or an
+    # early/late bank debit). Suppress the matching virtual row so clients
+    # never render or total the same occurrence twice.
+    occurrences_by_rec = {
+        rec.id: _dated_occurrences(
+            rec, month_start, month_end, card_cycles.get(rec.account_id)
+        )
+        for rec in recurring_list
+    }
+    materialized_occurrences = await suppressed_recurring_occurrences(
         session,
         workspace_id,
-        {rec.id for rec in recurring_list},
+        recurring_list,
+        {rec_id: [occ for occ, _ in occs] for rec_id, occs in occurrences_by_rec.items()},
         month_start - _MAX_BILL_LAG if card_cycles else month_start,
         month_end,
     )
@@ -238,9 +220,7 @@ async def _get_recurring_projections(
     for rec in recurring_list:
         # Compute occurrences from the nominal pointer; linked rows are
         # filtered explicitly below because the pointer can lag materialization.
-        occurrences = _dated_occurrences(
-            rec, month_start, month_end, card_cycles.get(rec.account_id)
-        )
+        occurrences = occurrences_by_rec[rec.id]
         # A split template projects one row per part, in its own category,
         # so totals by category read the parts; every other total adds the
         # parts back up to the template amount.
@@ -1410,10 +1390,17 @@ async def get_projected_transactions(
         else {}
     )
 
-    materialized_occurrences = await _materialized_recurring_occurrences(
+    occurrences_by_rec = {
+        rec.id: _dated_occurrences(
+            rec, range_start, range_end, card_cycles.get(rec.account_id)
+        )
+        for rec in recurring_list
+    }
+    materialized_occurrences = await suppressed_recurring_occurrences(
         session,
         workspace_id,
-        {rec.id for rec in recurring_list},
+        recurring_list,
+        {rec_id: [occ for occ, _ in occs] for rec_id, occs in occurrences_by_rec.items()},
         range_start - _MAX_BILL_LAG if card_cycles else range_start,
         range_end,
     )
@@ -1437,9 +1424,7 @@ async def get_projected_transactions(
 
     projections: list[ProjectedTransaction] = []
     for rec in recurring_list:
-        occurrences = _dated_occurrences(
-            rec, range_start, range_end, card_cycles.get(rec.account_id)
-        )
+        occurrences = occurrences_by_rec[rec.id]
         cat_name, cat_icon, cat_color, cat_is_transfer = (
             cat_map.get(rec.category_id, (None, None, None, False))
             if rec.category_id

@@ -1120,3 +1120,73 @@ async def test_generate_pending_weekend_adjustment_respects_nominal_end_date(
     await session.refresh(rec)
     assert rec.next_occurrence == date(2026, 9, 1)
     assert rec.is_active is False
+
+
+@pytest.mark.asyncio
+async def test_link_transaction_early_occurrence_advances_pointer(
+    session: AsyncSession, test_user, test_workspace, test_account, test_categories,
+):
+    """Linking a transaction a few days early advances next_occurrence; a months-old one does not."""
+    from datetime import date
+    from decimal import Decimal
+    from app.models.transaction import Transaction
+    from app.schemas.recurring_transaction import RecurringTransactionCreate
+    from app.services.recurring_transaction_service import (
+        create_recurring_transaction,
+        link_transaction,
+    )
+
+    rec = await create_recurring_transaction(
+        session,
+        test_workspace.id,
+        test_user.id,
+        RecurringTransactionCreate(
+            description="ITAU UNIBANCO S.A.",
+            amount=Decimal("4855.16"),
+            currency="BRL",
+            type="debit",
+            frequency="monthly",
+            start_date=date(2026, 12, 23),
+            account_id=test_account.id,
+            category_id=test_categories[0].id,
+        ),
+    )
+
+    old_tx = Transaction(
+        user_id=test_user.id,
+        workspace_id=test_workspace.id,
+        account_id=test_account.id,
+        category_id=test_categories[0].id,
+        description="Old charge",
+        amount=Decimal("4855.16"),
+        currency="BRL",
+        date=date(2026, 10, 22),
+        effective_date=date(2026, 10, 22),
+        type="debit",
+        source="sync",
+        status="posted",
+    )
+    early_tx = Transaction(
+        user_id=test_user.id,
+        workspace_id=test_workspace.id,
+        account_id=test_account.id,
+        category_id=test_categories[0].id,
+        description="Saída FINANC IMOBILIARIO 039/2",
+        amount=Decimal("4855.16"),
+        currency="BRL",
+        date=date(2026, 12, 22),
+        effective_date=date(2026, 12, 22),
+        type="debit",
+        source="sync",
+        status="pending",
+    )
+    session.add_all([old_tx, early_tx])
+    await session.commit()
+
+    unchanged = await link_transaction(session, rec.id, test_workspace.id, old_tx.id)
+    assert unchanged is not None
+    assert unchanged.next_occurrence == date(2026, 12, 23)
+
+    advanced = await link_transaction(session, rec.id, test_workspace.id, early_tx.id)
+    assert advanced is not None
+    assert advanced.next_occurrence == date(2027, 1, 23)
