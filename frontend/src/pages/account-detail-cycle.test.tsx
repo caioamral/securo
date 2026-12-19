@@ -14,12 +14,14 @@ import { screen, waitFor } from '@testing-library/react'
 
 import AccountDetailPage from '@/pages/account-detail'
 import { renderWithProviders } from '@/test/utils'
+import { mirrorSummaries } from '@/test/mirror-summaries'
 
 const api = vi.hoisted(() => ({
   accounts: {
     get: vi.fn(),
     bills: vi.fn(),
     summary: vi.fn(),
+    summaries: vi.fn(),
     list: vi.fn(),
     update: vi.fn(),
   },
@@ -88,6 +90,7 @@ function txCalls() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mirrorSummaries(api as never)
   vi.setSystemTime(new Date('2026-09-08T12:00:00'))
   api.accounts.get.mockResolvedValue(account)
   api.accounts.bills.mockResolvedValue(bills)
@@ -111,6 +114,32 @@ async function renderPage() {
 }
 
 describe('credit card cycle window', () => {
+  it('asks for the whole bill strip in one request, not one per bill', async () => {
+    await renderPage()
+
+    await waitFor(() => expect(api.accounts.summaries).toHaveBeenCalled())
+    // Once with the cycles from the account, again when its bills arrive: never one per bill.
+    expect(api.accounts.summaries.mock.calls.length).toBeLessThanOrEqual(2)
+    const [, cycles] = api.accounts.summaries.mock.calls.at(-1)!
+    expect(cycles.length).toBeGreaterThan(1)
+  })
+
+  it('waits for the bills before asking for the numbers of a cycle the bills will change', async () => {
+    let release: (value: typeof bills) => void = () => {}
+    api.accounts.bills.mockReturnValue(new Promise((resolve) => { release = resolve }))
+    renderWithProviders(<AccountDetailPage />, { route: '/accounts/acc-1', path: '/accounts/:id' })
+    await waitFor(() => expect(api.accounts.bills).toHaveBeenCalled())
+
+    // The account is known, the bills are not: nothing keyed on the window may go out yet.
+    expect(api.accounts.summary).not.toHaveBeenCalled()
+    expect(api.accounts.summaries).not.toHaveBeenCalled()
+
+    release(bills)
+    await waitFor(() => expect(api.accounts.summaries).toHaveBeenCalled())
+    // One strip request for the whole page load, not one before the bills and one after.
+    expect(api.accounts.summaries).toHaveBeenCalledTimes(1)
+  })
+
   it('asks for unbilled transactions only on the cycle that is still open', async () => {
     await renderPage()
 

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 import { BudgetCategoryDetailDialog } from '@/components/reports/budget-category-detail'
+import { ScopeSelect, type Scope } from '@/components/reports/scope-select'
 import { WorkspaceContext } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -45,10 +46,11 @@ export function IncomeConsumptionView() {
   const current = useContext(WorkspaceContext)?.current
   const [month, setMonth] = useState<string | null>(null)
   const [opened, setOpened] = useState<string | null>(null)
+  const [scope, setScope] = useState<Scope>('mine')
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['income-consumption', current?.id, month],
-    queryFn: () => recurringApi.incomeConsumption(month ?? undefined),
+    queryKey: ['income-consumption', current?.id, month, scope],
+    queryFn: () => recurringApi.incomeConsumption(month ?? undefined, scope),
     placeholderData: (previous) => previous,
   })
 
@@ -68,6 +70,8 @@ export function IncomeConsumptionView() {
             {t('incomeConsumption.seeCashPlan')}
           </Link>
         </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <ScopeSelect value={scope} onChange={setScope} />
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -91,7 +95,13 @@ export function IncomeConsumptionView() {
             ›
           </button>
         </div>
+        </div>
       </div>
+      {scope !== 'mine' && (
+        <p className="rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200" data-testid="income-consumption-scope-note">
+          {t(scope === 'all' ? 'incomeConsumption.scopeAllNote' : 'incomeConsumption.scopeOthersNote')}
+        </p>
+      )}
 
       {isLoading ? (
         (

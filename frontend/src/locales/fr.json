@@ -1280,6 +1280,7 @@
       "customRange": "Plage personnalisée…",
       "pickRange": "Choisissez une date de début et de fin",
       "noOptions": "Rien ici pour l'instant",
+      "person": "Personne",
       "nSelected": "{{count}} sélectionné(s)",
       "clearSelection": "Effacer la sélection",
       "fromLabel": "De",
@@ -2115,6 +2116,12 @@
     "setSpendingType": "Définir le type de dépense",
     "selectSpendingType": "Choisissez le type",
     "setSpendingTypeHint": "Seulement les sorties sans type propre ; un type choisi à la main est conservé.",
+    "splitWithPerson": "Partager avec une personne",
+    "receiveFromPerson": "Enregistrer comme remboursement d'une personne",
+    "selectPerson": "Choisir la personne",
+    "splitWithPersonHint": "Dépenses seulement, tout à cette personne (partage à 100 %). Compte sur le compte, pas dans ce que vous avez consommé. Une ligne déjà partagée reste telle quelle.",
+    "receiveFromPersonHint": "Crédits seulement, le montant entier comme remboursement de cette personne, donc il ne compte plus comme revenu. Une ligne déjà réglée reste telle quelle.",
+    "noPeopleYet": "Personne pour l'instant. Ajoutez une personne en partageant une transaction.",
     "selectAsset": "Choisir un actif",
     "linkedRuleMissing": "Cette règle n’existe plus."
   },
@@ -3057,7 +3064,8 @@
       },
       "holdingsToggle": "Show what is in {{name}}",
       "holdingsHide": "Hide what is in {{name}}",
-      "contractOwed": "still owed on contract",
+      "paidAndOwed": "{{paid}} paid · {{owed}} still owed",
+      "owedOnly": "{{owed}} still owed on contract",
       "source": {
         "manual": "set by you",
         "provider": "from the bank",
@@ -3272,7 +3280,15 @@
     "intervalHintMonthly": "Mensuel",
     "intervalHintYearly": "Annuel",
     "cashPlan": "Trésorerie",
-    "budgetReport": "Budget vs réel"
+    "budgetReport": "Budget vs réel",
+    "scope": {
+      "label": "La part de qui",
+      "mine": "Seulement la mienne",
+      "all": "Tout",
+      "others": "Seulement celle des autres"
+    },
+    "statementScopeAllNote": "Tout compte la ligne entière : ce que les autres ont remboursé ou vous doivent se mêle, et les lignes sont placées selon le total.",
+    "statementScopeOthersNote": "Seulement la part qui revient à d'autres, en dépenses : pas de revenu. C'est ce que vous avez avancé pour les autres."
   },
   "payees": {
     "noPayeeFound": "Aucun bénéficiaire trouvé.",
@@ -3462,6 +3478,12 @@
     "pick": "Pick or add a person",
     "addAnother": "Add another person",
     "useGroup": "Split in a group (trip, event)",
+    "receivedTitle": "Reçu d'une personne",
+    "receivedWho": "Qui a payé",
+    "receivedAmount": "Montant (suit le virement)",
+    "receivedTooMuch": "Plus que le montant reçu ({{amount}})",
+    "receivedBalance": "Solde de {{name}} : {{before}} → {{after}}",
+    "backToReceived": "Retour à reçu d'une personne",
     "owedToYou": "Owed to you",
     "youOwe": "You owe",
     "empty": "Nobody yet. Add someone here or split a transaction with them.",
@@ -3475,7 +3497,13 @@
     "amount": "Amount",
     "register": "Record",
     "settled": "Payment recorded",
-    "settleInvalid": "Enter an amount above zero"
+    "settleInvalid": "Enter an amount above zero",
+    "paysOnDay": "Paie le",
+    "paysOnDayNone": "Pas de jour fixe",
+    "paysOnDayEvery": "Le {{day}} du mois",
+    "chargesUntil": "Compte ce qui est daté jusqu'au",
+    "chargesUntilNone": "Le jour du paiement",
+    "chargesUntilHint": "Le plan de trésorerie compte ce qui est daté jusqu'à ce jour (par exemple la clôture de sa facture) ; les échéances des mois suivants ne sont pas encore dues."
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",
@@ -3519,7 +3547,9 @@
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
     "nameError": "Could not save the name.",
-    "tabHabits": "Habitudes"
+    "tabHabits": "Habitudes",
+    "scopeMineNote": "Seulement votre part de ce qui a été partagé avec des personnes. Dans l'onglet des factures, le total de la banque est la facture entière : il est omis.",
+    "scopeOthersNote": "Seulement la part qui revient à d'autres, de ce qui a été partagé ou avancé pour eux. Dans l'onglet des factures, le total de la banque est omis."
   },
   "splitGroups": {
     "searchPlaceholder": "Rechercher des groupes...",
@@ -4496,6 +4526,7 @@
         "clear_loan_payment_splits": "Clear loan payment splits",
         "close_month": "Close the month",
         "create_loan_account": "Create loan account",
+        "delete_category": "Supprimer la catégorie",
         "enable_holding_trade_import": "Turn on trade import",
         "import_transactions": "Import transactions",
         "import_b3_statement": "Importer le relevé B3",
@@ -4504,9 +4535,15 @@
         "link_asset_recurring": "Link bills to an asset",
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
+        "merge_categories": "Fusionner des catégories",
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
         "set_holding_cost": "Set the cost of holdings",
+        "set_person_schedule": "Définir le jour de paiement d'une personne",
+        "settle_with_person": "Solder le passé avec une personne",
+        "add_person": "Ajouter une personne avec qui partager",
+        "split_with_person": "Partager des dépenses avec une personne",
+        "receive_from_person": "Enregistrer un remboursement d'une personne",
         "split_loan_payments": "Split loan payments",
         "unlink_asset_recurring": "Unlink bill from an asset",
         "unlink_asset_transactions": "Unlink payments from an asset",
@@ -4576,6 +4613,7 @@
         "clear_loan_payment_splits": "Remove the principal/interest split of {{count}} payment(s)",
         "close_month": "Close {{month}} and set next month's budget ({{count}} change(s))",
         "create_loan_account": "Loan “{{name}}”",
+        "delete_category": "Supprimer {{name}}",
         "enable_holding_trade_import": "Import the trades of the holdings of {{count}} connection(s)",
         "import_transactions": "{{count}} transaction(s) from {{file}} into {{account}}",
         "import_b3_statement": "{{count}} ordre(s) de {{file}}",
@@ -4584,9 +4622,15 @@
         "link_asset_recurring": "{{count}} recurring bill(s) → {{asset}}",
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
+        "merge_categories": "{{count}} catégorie(s) → {{target}}",
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",
         "set_holding_cost": "Cost for {{count}} holding(s)",
+        "set_person_schedule": "Jour de paiement de {{name}} ({{changes}})",
+        "settle_with_person": "Règlement avec {{name}} : {{amount}}",
+        "add_person": "Ajouter {{name}} aux personnes",
+        "split_with_person": "{{count}} dépense(s) partagée(s) avec {{name}}",
+        "receive_from_person": "{{count}} remboursement(s) de {{name}}",
         "split_loan_payments": "{{count}} payment(s) of {{loan}} into principal and interest",
         "unlink_asset_recurring": "“{{bill}}” stops paying into {{asset}}",
         "unlink_asset_transactions": "{{count}} transaction(s) leave {{asset}}",
@@ -5807,7 +5851,8 @@
       "goals": "Mis de côté pour les objectifs",
       "footnote": "Un relevé de carte compte le mois de son échéance, pas celui de l'achat.",
       "incoming": "Non compté : {{amount}} encore attendus d'ici le {{date}} ({{items}}). Avec : {{total}}",
-      "openCash": "Ouvrir Trésorerie"
+      "openCash": "Ouvrir Trésorerie",
+      "awaiting": "Non compté, sans date : {{items}}"
     },
     "trend": {
       "title": "Trend and top spending",
@@ -6376,6 +6421,8 @@
     "undatedHintOut": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} goes out a day.",
     "undatedHintIn": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} comes in a day.",
     "alreadyIn": "{{amount}} already in",
+    "includesPeople": "dont {{amount}} de personnes",
+    "fromPeopleTitle": "À recevoir de personnes",
     "alreadyOut": "{{amount}} already out",
     "soFar": "Already happened this month (up to today)",
     "billPaid": "{{card}} bill paid",
@@ -6408,7 +6455,9 @@
     "past": "Passé",
     "ahead": "À venir",
     "none": "Aucun",
-    "doneMonth": "Réalisé"
+    "doneMonth": "Réalisé",
+    "awaitingTitle": "À recevoir, sans date",
+    "awaitingHint": "Personnes qui vous doivent de l'argent sans jour de paiement. Hors projection : le plan ne devine pas quand cela arrive."
   },
   "splits": {
     "tabPeople": "Avec des personnes",
@@ -6510,6 +6559,19 @@
       "title": "Par type de dépense",
       "group": "Regrouper les dépenses par type",
       "ownNote": "Transactions avec un type propre ce mois-ci : {{count}}. Ici, elles comptent selon le type de leur catégorie, comme le budget."
+    },
+    "settlements": {
+      "title": "Comptes avec les personnes",
+      "hint": "Ce que les personnes avec qui vous partagez vous doivent encore. Prévu est la somme des partages de leur fenêtre (la projection du plan de trésorerie quand leur jour de paiement n'est pas arrivé) ; reçu est ce qui a été enregistré comme remboursé.",
+      "person": "Personne",
+      "expected": "Prévu",
+      "received": "Reçu",
+      "missing": "Reste à recevoir",
+      "paysOn": "paie le {{day}}",
+      "noForecast": "à recevoir, sans prévision",
+      "ahead": "pas encore reçu",
+      "receivedOf": "reçu {{amount}}",
+      "upToDate": "À jour"
     }
   },
   "incomeConsumption": {
@@ -6612,7 +6674,9 @@
       "later": "restent pour les mois suivants",
       "item": "{{n}} échéances de {{amount}}",
       "more": "et {{n}} de plus"
-    }
+    },
+    "scopeAllNote": "Tout compte la ligne entière : ce que les autres ont remboursé ou vous doivent se mêle aux revenus et à la consommation, et le taux d'épargne n'est pas fiable.",
+    "scopeOthersNote": "Seulement la part qui revient à d'autres personnes : pas de revenu, et rien n'est mis de côté. C'est ce que vous avez avancé pour les autres."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",
@@ -6750,6 +6814,9 @@
     "sortLast": "Dernier achat",
     "notThis": "Pas ça",
     "hiddenNote": "Les lignes masquées ne sont conservées que dans ce navigateur.",
+    "stopped_one": "{{count}} habitude arrêtée",
+    "stopped_other": "{{count}} habitudes arrêtées",
+    "stoppedHint": "Aucun achat récent. Hors du total mensuel.",
     "trendUp": "+{{pct}} % en 3 mois",
     "trendDown": "−{{pct}} % en 3 mois",
     "trendFlat": "Stable",
@@ -6869,6 +6936,9 @@
       "contracts": "Contracts being paid off",
       "installments": "Card installments next month"
     },
-    "costTotal": "Total"
+    "costTotal": "Total",
+    "scopeMineNote": "Seulement votre part des achats en plusieurs fois partagés avec des personnes. Prêts, cartes et contrats sont à vous et restent. Le coût mensuel face au revenu lit toujours votre part.",
+    "scopeOthersNote": "Seulement ce qui revient à d'autres : achats en plusieurs fois partagés avec eux. Prêts, cartes et contrats sont à vous, ils ne figurent donc pas ici.",
+    "splitParts": "À vous {{mine}} · {{names}} {{others}}"
   }
 }

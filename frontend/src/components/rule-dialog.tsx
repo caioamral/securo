@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { personTarget, personValue } from '@/lib/rule-person'
 import { Hint } from '@/components/ui/tooltip'
 import { iconDanger } from '@/lib/icon-action'
 import { useTranslation } from 'react-i18next'
@@ -17,6 +18,7 @@ import { takesContributions } from '@/lib/asset-contributions'
 import { formatSignedAmount } from '@/lib/format'
 import { useDisplayLocale, useDateLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
+import { usePeople } from '@/hooks/use-people'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
@@ -445,6 +447,41 @@ export interface RuleDialogInitialData {
   overwriteExistingCategories?: boolean
 }
 
+/** The people you split with, picked for a rule's action. Mounted only while an
+ *  action names a person, so a rule without one never reads the people group. */
+function PersonSelect({
+  value,
+  onChange,
+  testId,
+}: {
+  value: string
+  onChange: (value: string) => void
+  testId: string
+}) {
+  const { t } = useTranslation()
+  const { people, isLoading } = usePeople()
+  return (
+    <div className="w-full min-w-0 sm:w-0 sm:flex-1">
+      <select
+        className={`${SELECT_CLASS} w-full`}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={t('rules.selectPerson')}
+        data-testid={testId}
+        required
+      >
+        <option value="">{t('rules.selectPerson')}</option>
+        {people.map((person) => (
+          <option key={person.id} value={person.id}>{person.name}</option>
+        ))}
+      </select>
+      {!isLoading && people.length === 0 && (
+        <p className="mt-1 text-xs text-muted-foreground">{t('rules.noPeopleYet')}</p>
+      )}
+    </div>
+  )
+}
+
 export function RuleDialog({
   open, onClose, rule, existingRules, categories, categoryGroups, currentCategories = [], accounts, payees, onSave, loading, initialData,
 }: {
@@ -617,7 +654,7 @@ export function RuleDialog({
     }))
   }
 
-  function updateAction(i: number, field: keyof RuleAction, val: string) {
+  function updateAction(i: number, field: keyof RuleAction, val: RuleAction['value']) {
     setActions(prev => prev.map((a, idx) => {
       if (idx !== i) return a
       const next = { ...a, [field]: val }
@@ -812,6 +849,7 @@ export function RuleDialog({
             <div className="space-y-2">
               {actions.map((action, i) => {
                 const invalidDescription = isInvalidDescriptionAction(action)
+                const textValue = typeof action.value === 'string' ? action.value : ''
                 return (
                   <div key={i} className="space-y-1">
                     <div className="relative grid min-w-0 gap-2 pe-7 sm:flex sm:items-center sm:pe-0">
@@ -829,6 +867,8 @@ export function RuleDialog({
                           <option value="link_asset">{t('rules.linkAsset')}</option>
                         )}
                         <option value="set_spending_type">{t('rules.setSpendingType')}</option>
+                        <option value="split_with_person">{t('rules.splitWithPerson')}</option>
+                        <option value="receive_from_person">{t('rules.receiveFromPerson')}</option>
                       </select>
                       {action.op === 'ignore' ? (
                         <span className="min-w-0 text-sm italic text-muted-foreground sm:w-0 sm:flex-1">
@@ -837,7 +877,7 @@ export function RuleDialog({
                       ) : action.op === 'set_category' ? (
                         <div className="w-full min-w-0 sm:w-0 sm:flex-1">
                           <CategorySelect
-                            value={action.value}
+                            value={textValue}
                             onChange={(val) => updateAction(i, 'value', val)}
                             categories={categories}
                             groups={categoryGroups}
@@ -852,7 +892,7 @@ export function RuleDialog({
                       ) : action.op === 'link_asset' ? (
                         <select
                           className={`${SELECT_CLASS} w-full min-w-0 sm:w-0 sm:flex-1`}
-                          value={action.value}
+                          value={textValue}
                           onChange={(e) => updateAction(i, 'value', e.target.value)}
                           aria-label={t('rules.selectAsset')}
                           required
@@ -865,7 +905,7 @@ export function RuleDialog({
                       ) : action.op === 'set_spending_type' ? (
                         <select
                           className={`${SELECT_CLASS} w-full min-w-0 sm:w-0 sm:flex-1`}
-                          value={action.value}
+                          value={textValue}
                           onChange={(e) => updateAction(i, 'value', e.target.value)}
                           aria-label={t('rules.selectSpendingType')}
                           data-testid={`rule-action-spending-type-${i}`}
@@ -876,10 +916,41 @@ export function RuleDialog({
                             <option key={type} value={type}>{t(`spendingType.${SPENDING_TYPE_KEY[type]}`)}</option>
                           ))}
                         </select>
+                      ) : action.op === 'split_with_person' || action.op === 'receive_from_person' ? (
+                        <div className="flex w-full min-w-0 items-start gap-2 sm:w-0 sm:flex-1">
+                          <PersonSelect
+                            value={personTarget(action.value).memberId}
+                            onChange={(val) => updateAction(i, 'value', personValue(val, personTarget(action.value).percent))}
+                            testId={`rule-action-person-${i}`}
+                          />
+                          {action.op === 'split_with_person' && (
+                            <Input
+                              type="number"
+                              min={1}
+                              max={100}
+                              step="0.01"
+                              className="h-8 w-20 shrink-0 text-sm"
+                              placeholder="%"
+                              aria-label={t('rules.splitWithPerson')}
+                              data-testid={`rule-action-percent-${i}`}
+                              value={personTarget(action.value).percent ?? ''}
+                              onChange={(e) =>
+                                updateAction(
+                                  i,
+                                  'value',
+                                  personValue(
+                                    personTarget(action.value).memberId,
+                                    e.target.value === '' ? null : Number(e.target.value),
+                                  ),
+                                )
+                              }
+                            />
+                          )}
+                        </div>
                       ) : action.op === 'set_payee' ? (
                         <select
                           className={`${SELECT_CLASS} w-full min-w-0 sm:w-0 sm:flex-1`}
-                          value={action.value}
+                          value={textValue}
                           onChange={(e) => updateAction(i, 'value', e.target.value)}
                           required
                         >
@@ -891,7 +962,7 @@ export function RuleDialog({
                       ) : (
                         <Input
                           className="h-8 w-full min-w-0 text-sm aria-invalid:border-input aria-invalid:ring-0 dark:aria-invalid:ring-0 sm:w-0 sm:flex-1"
-                          value={action.value}
+                          value={textValue}
                           onChange={(e) => updateAction(i, 'value', e.target.value)}
                           placeholder={
                             action.op === 'set_description'
@@ -919,6 +990,12 @@ export function RuleDialog({
                     )}
                     {action.op === 'set_spending_type' && (
                       <p className="text-xs text-muted-foreground">{t('rules.setSpendingTypeHint')}</p>
+                    )}
+                    {action.op === 'split_with_person' && (
+                      <p className="text-xs text-muted-foreground">{t('rules.splitWithPersonHint')}</p>
+                    )}
+                    {action.op === 'receive_from_person' && (
+                      <p className="text-xs text-muted-foreground">{t('rules.receiveFromPersonHint')}</p>
                     )}
                   </div>
                 )

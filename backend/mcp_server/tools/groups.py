@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services import balance_service, group_service, settlement_service
+from app.services.rule_people_service import PEOPLE_GROUP_NOTE
 from mcp_server.auth import CallContext
 from mcp_server.registry import tool
 from mcp_server.tools._helpers import num, parse_uuid, resolve_workspace_id
@@ -22,7 +23,7 @@ from mcp_server.tools._helpers import num, parse_uuid, resolve_workspace_id
     description=(
         "List the user's expense-sharing groups (Splitwise-style: 'Amigos', "
         "'Roommates', etc.) along with their members. Returns each group "
-        "with `members: [{id, name, is_self}]` so a single call gives the "
+        "with `members: [{id, name, is_self, pays_on_day, charges_until_day}]` so a single call gives the "
         "model everything it needs to propose a transaction with equal/"
         "exact/percent splits. The `is_self` flag marks the member that "
         "represents the user (used to compute who-owes-who balances)."
@@ -52,11 +53,17 @@ async def list_groups(
                 "kind": g.kind,
                 "default_currency": g.default_currency,
                 "is_archived": bool(g.is_archived),
+                # The one group of the people you split with: rule actions
+                # that name a person take a member of this group (ADR 0174).
+                "is_people_group": g.notes == PEOPLE_GROUP_NOTE,
                 "members": [
                     {
                         "id": str(m.id),
                         "name": m.name,
                         "is_self": bool(m.is_self),
+                        # The day of the month they pay what they owe, if any (ADR 0175).
+                        "pays_on_day": m.pays_on_day,
+                        "charges_until_day": m.charges_until_day,
                     }
                     for m in (g.members or [])
                 ],

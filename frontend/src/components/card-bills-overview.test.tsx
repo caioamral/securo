@@ -68,7 +68,7 @@ describe('CardBillsOverview', () => {
 
     await user.click(screen.getByRole('button', { name: 'Black' }))
     expect(await screen.findByText(t('cardBills.assumedCycle'))).toBeInTheDocument()
-    expect(api.recurring.cardBills).toHaveBeenLastCalledWith('black', undefined)
+    expect(api.recurring.cardBills).toHaveBeenLastCalledWith('black', undefined, 'all')
   })
 
   it('moves a purchase and the later ones to the next bill after asking', async () => {

@@ -296,12 +296,12 @@ jobs:
 
     steps:
       # Runs on every pull request, whatever it touches: a frontend-only rename
-      # can break the map in AGENTS.md just as well as a backend one.
+      # can break the map in docs/map/ just as well as a backend one.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Check the paths AGENTS.md and the ADRs cite
+      - name: Check the paths AGENTS.md, the docs and the ADRs cite
         run: python3 .github/ci/check_doc_paths.py
 
   installer:

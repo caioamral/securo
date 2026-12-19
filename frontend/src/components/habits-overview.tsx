@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
+import { type Scope } from '@/components/reports/scope-select'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, ChevronRight, EyeOff, RotateCcw, TrendingDown, TrendingUp } from 'lucide-react'
+import { ChevronDown, ChevronRight, ChevronUp, EyeOff, RotateCcw, TrendingDown, TrendingUp } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { CategoryBreakdownCard } from '@/components/category-breakdown-card'
@@ -61,12 +62,14 @@ const dayMonth = (iso: string, locale: string) =>
 /** The purchases behind one habit, read when its row is opened. */
 function HabitPurchases({
   itemKey,
+  scope,
   only,
   categoryName,
   money,
   dateLocale,
 }: {
   itemKey: string
+  scope: Scope
   /** Show only the purchases of this category (NO_CATEGORY: none). */
   only: string
   categoryName: (id: string | null | undefined) => string
@@ -76,8 +79,8 @@ function HabitPurchases({
   const { t } = useTranslation()
   const { current } = useWorkspace()
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['card-recurring-charges', current?.id, itemKey],
-    queryFn: () => recurringApi.cardCharges(itemKey),
+    queryKey: ['card-recurring-charges', current?.id, itemKey, scope],
+    queryFn: () => recurringApi.cardCharges(itemKey, scope),
   })
   const rows = (data?.charges ?? []).filter(
     (c) => !only || (only === NO_CATEGORY ? !c.category_id : c.category_id === only),
@@ -106,7 +109,7 @@ function HabitPurchases({
 /** Card habits at a glance: what they cost a month and in the last twelve,
  *  by category, and each one in a list. A habit shows from two months of
  *  purchases (emerging) and is confirmed from three. */
-export function HabitsOverview() {
+export function HabitsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const dateLocale = useDateLocale()
@@ -114,15 +117,15 @@ export function HabitsOverview() {
   const { current } = useWorkspace()
   const { hidden, toggle } = useHiddenCardRecurring(current?.id)
   const [showHidden, setShowHidden] = useState(false)
-  const [onlyActive, setOnlyActive] = useState(false)
+  const [showStopped, setShowStopped] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('value')
   const [category, setCategory] = useState<string>('')
   const [openKey, setOpenKey] = useState<string | null>(null)
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['card-recurring', current?.id],
-    queryFn: () => recurringApi.cardDetected(),
+    queryKey: ['card-recurring', current?.id, scope],
+    queryFn: () => recurringApi.cardDetected(scope),
   })
   const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: categoriesApi.list })
 
@@ -188,7 +191,6 @@ export function HabitsOverview() {
     const rows = habits.filter(
       (i) =>
         (showHidden || !hidden.has(i.key)) &&
-        (!onlyActive || i.is_active) &&
         (filter === 'all' || i.maturity === filter) &&
         (!category || inCategory(i) != null),
     )
@@ -201,7 +203,11 @@ export function HabitsOverview() {
           : Number(b.monthly_cost) - Number(a.monthly_cost),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [habits, hidden, showHidden, onlyActive, filter, sort, category])
+  }, [habits, hidden, showHidden, filter, sort, category])
+
+  // Habits with no recent purchase are kept apart, below the active ones.
+  const activeRows = visible.filter((i) => i.is_active)
+  const stoppedRows = visible.filter((i) => !i.is_active)
 
   const onToggle = (item: CardRecurringItem) => {
     toggle(item.key)
@@ -349,6 +355,7 @@ export function HabitsOverview() {
           <div className="basis-full">
             <HabitPurchases
               itemKey={item.key}
+                scope={scope}
               only={category}
               categoryName={categoryName}
               money={money}
@@ -441,14 +448,6 @@ export function HabitsOverview() {
                     {f.label}
                   </Button>
                 ))}
-                <Button
-                  size="sm"
-                  variant={onlyActive ? 'default' : 'outline'}
-                  aria-pressed={onlyActive}
-                  onClick={() => setOnlyActive((v) => !v)}
-                >
-                  {t('cardRecurring.onlyActive')}
-                </Button>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {filterCategories.length > 0 && (
@@ -487,10 +486,27 @@ export function HabitsOverview() {
                 )}
               </div>
             </div>
-            {visible.length > 0 ? (
-              <ul>{visible.map(row)}</ul>
+            {activeRows.length > 0 ? (
+              <ul>{activeRows.map(row)}</ul>
             ) : (
               <p className="px-5 py-3 text-sm text-muted-foreground">{t('cardRecurring.none')}</p>
+            )}
+            {stoppedRows.length > 0 && (
+              <div className="border-t border-border" data-testid="habits-stopped">
+                <button
+                  type="button"
+                  onClick={() => setShowStopped((v) => !v)}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/40 sm:px-5"
+                  aria-expanded={showStopped}
+                >
+                  <span>
+                    <span className="block text-sm font-medium">{t('habits.stopped', { count: stoppedRows.length })}</span>
+                    <span className="block text-xs text-muted-foreground">{t('habits.stoppedHint')}</span>
+                  </span>
+                  {showStopped ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
+                </button>
+                {showStopped && <ul className="border-t border-border">{stoppedRows.map(row)}</ul>}
+              </div>
             )}
           </section>
 

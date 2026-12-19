@@ -1277,6 +1277,7 @@
       "customRange": "कस्टम सीमा…",
       "pickRange": "शुरू और अंत की तिथि चुनें",
       "noOptions": "यहाँ अभी कुछ नहीं",
+      "person": "व्यक्ति",
       "nSelected": "{{count}} चयनित",
       "clearSelection": "चयन हटाएँ",
       "fromLabel": "से",
@@ -2109,6 +2110,12 @@
     "setSpendingType": "खर्च का प्रकार तय करें",
     "selectSpendingType": "प्रकार चुनें",
     "setSpendingTypeHint": "केवल बिना अपने प्रकार वाले खर्चों पर; हाथ से चुना प्रकार बना रहता है।",
+    "splitWithPerson": "Split with a person",
+    "receiveFromPerson": "Register as paid back by a person",
+    "selectPerson": "Choose the person",
+    "splitWithPersonHint": "Expenses only, all of it that person's (a 100% split). Counts in the account, not in what you consumed. A row already split stays.",
+    "receiveFromPersonHint": "Credits only, the whole amount as that person paying back, so it stops counting as income. A row already settled stays.",
+    "noPeopleYet": "No one yet. Add a person when splitting a transaction.",
     "selectAsset": "संपत्ति चुनें",
     "linkedRuleMissing": "यह नियम अब मौजूद नहीं है।"
   },
@@ -3048,7 +3055,8 @@
       },
       "holdingsToggle": "Show what is in {{name}}",
       "holdingsHide": "Hide what is in {{name}}",
-      "contractOwed": "still owed on contract",
+      "paidAndOwed": "{{paid}} paid · {{owed}} still owed",
+      "owedOnly": "{{owed}} still owed on contract",
       "source": {
         "manual": "set by you",
         "provider": "from the bank",
@@ -3263,7 +3271,15 @@
     "intervalHintMonthly": "मासिक",
     "intervalHintYearly": "वार्षिक",
     "cashPlan": "Cash",
-    "budgetReport": "बजट बनाम वास्तविक"
+    "budgetReport": "बजट बनाम वास्तविक",
+    "scope": {
+      "label": "Whose part",
+      "mine": "Only mine",
+      "all": "Everything",
+      "others": "Only others'"
+    },
+    "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
   },
   "payees": {
     "noPayeeFound": "कोई प्राप्तकर्ता नहीं मिला।",
@@ -3453,6 +3469,12 @@
     "pick": "Pick or add a person",
     "addAnother": "Add another person",
     "useGroup": "Split in a group (trip, event)",
+    "receivedTitle": "Received from a person",
+    "receivedWho": "Who paid",
+    "receivedAmount": "Amount (follows the Pix)",
+    "receivedTooMuch": "More than the amount received ({{amount}})",
+    "receivedBalance": "{{name}}'s balance: {{before}} → {{after}}",
+    "backToReceived": "Back to received from a person",
     "owedToYou": "Owed to you",
     "youOwe": "You owe",
     "empty": "Nobody yet. Add someone here or split a transaction with them.",
@@ -3466,7 +3488,13 @@
     "amount": "Amount",
     "register": "Record",
     "settled": "Payment recorded",
-    "settleInvalid": "Enter an amount above zero"
+    "settleInvalid": "Enter an amount above zero",
+    "paysOnDay": "Pays on day",
+    "paysOnDayNone": "No fixed day",
+    "paysOnDayEvery": "Day {{day}} of the month",
+    "chargesUntil": "Counts what was dated up to",
+    "chargesUntilNone": "The day they pay",
+    "chargesUntilHint": "The cash plan counts what is dated up to this day (for example when their card bill closes); installments of later months are not owed yet."
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",
@@ -3510,7 +3538,9 @@
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
     "nameError": "Could not save the name.",
-    "tabHabits": "आदतें"
+    "tabHabits": "आदतें",
+    "scopeMineNote": "Only your part of what was split with people. On the bills tab the bank's total is the whole bill, so it is left out.",
+    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out."
   },
   "splitGroups": {
     "searchPlaceholder": "समूह खोजें...",
@@ -4481,6 +4511,7 @@
         "clear_loan_payment_splits": "Clear loan payment splits",
         "close_month": "Close the month",
         "create_loan_account": "Create loan account",
+        "delete_category": "श्रेणी हटाएँ",
         "enable_holding_trade_import": "Turn on trade import",
         "import_transactions": "Import transactions",
         "import_b3_statement": "B3 स्टेटमेंट आयात करें",
@@ -4489,9 +4520,15 @@
         "link_asset_recurring": "Link bills to an asset",
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
+        "merge_categories": "श्रेणियाँ मर्ज करें",
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
         "set_holding_cost": "Set the cost of holdings",
+        "set_person_schedule": "Set when a person pays you back",
+        "settle_with_person": "किसी व्यक्ति के साथ पिछला हिसाब चुकता करें",
+        "add_person": "खर्च बाँटने के लिए व्यक्ति जोड़ें",
+        "split_with_person": "किसी व्यक्ति के साथ खर्च बाँटें",
+        "receive_from_person": "किसी व्यक्ति से वापसी दर्ज करें",
         "split_loan_payments": "Split loan payments",
         "unlink_asset_recurring": "Unlink bill from an asset",
         "unlink_asset_transactions": "Unlink payments from an asset",
@@ -4561,6 +4598,7 @@
         "clear_loan_payment_splits": "Remove the principal/interest split of {{count}} payment(s)",
         "close_month": "Close {{month}} and set next month's budget ({{count}} change(s))",
         "create_loan_account": "Loan “{{name}}”",
+        "delete_category": "{{name}} हटाएँ",
         "enable_holding_trade_import": "Import the trades of the holdings of {{count}} connection(s)",
         "import_transactions": "{{count}} transaction(s) from {{file}} into {{account}}",
         "import_b3_statement": "{{file}} से {{count}} ऑर्डर",
@@ -4569,9 +4607,15 @@
         "link_asset_recurring": "{{count}} recurring bill(s) → {{asset}}",
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
+        "merge_categories": "{{count}} श्रेणी → {{target}}",
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",
         "set_holding_cost": "Cost for {{count}} holding(s)",
+        "set_person_schedule": "{{name}}'s pay day ({{changes}})",
+        "settle_with_person": "{{name}} के साथ हिसाब: {{amount}}",
+        "add_person": "{{name}} को लोगों में जोड़ें",
+        "split_with_person": "{{name}} के साथ बाँटे गए खर्च: {{count}}",
+        "receive_from_person": "{{name}} से वापसी: {{count}}",
         "split_loan_payments": "{{count}} payment(s) of {{loan}} into principal and interest",
         "unlink_asset_recurring": "“{{bill}}” stops paying into {{asset}}",
         "unlink_asset_transactions": "{{count}} transaction(s) leave {{asset}}",
@@ -5792,7 +5836,8 @@
       "goals": "लक्ष्यों के लिए अलग रखा",
       "footnote": "कार्ड बिल उस महीने गिना जाता है जब वह देय होता है, खरीद के महीने में नहीं।",
       "incoming": "शामिल नहीं: {{date}} तक आने वाले {{amount}} ({{items}})। इन्हें जोड़ने पर: {{total}}",
-      "openCash": "नकद खोलें"
+      "openCash": "नकद खोलें",
+      "awaiting": "Not counted, no date: {{items}}"
     },
     "trend": {
       "title": "Trend and top spending",
@@ -6350,6 +6395,8 @@
     "undatedHintOut": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} goes out a day.",
     "undatedHintIn": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} comes in a day.",
     "alreadyIn": "{{amount}} already in",
+    "includesPeople": "includes {{amount}} from people",
+    "fromPeopleTitle": "Owed by people",
     "alreadyOut": "{{amount}} already out",
     "soFar": "Already happened this month (up to today)",
     "billPaid": "{{card}} bill paid",
@@ -6382,7 +6429,9 @@
     "past": "Past",
     "ahead": "Ahead",
     "none": "None",
-    "doneMonth": "Done"
+    "doneMonth": "Done",
+    "awaitingTitle": "To receive, no date",
+    "awaitingHint": "People who owe you and have no day to pay. Outside the projection: the plan does not guess when it arrives."
   },
   "splits": {
     "tabPeople": "लोगों के साथ",
@@ -6484,6 +6533,19 @@
       "title": "खर्च-प्रकार के अनुसार",
       "group": "खर्च को प्रकार के अनुसार समूहित करें",
       "ownNote": "इस महीने अपने प्रकार वाले लेनदेन: {{count}}। यहाँ वे अपनी श्रेणी के प्रकार से गिने जाते हैं, जैसे बजट में।"
+    },
+    "settlements": {
+      "title": "Settlements with people",
+      "hint": "What the people you split with owe you. Expected is what the splits of their window add up to (the cash plan's projection when their pay day is ahead); received is what was registered as paid back.",
+      "person": "Person",
+      "expected": "Expected",
+      "received": "Received",
+      "missing": "Still missing",
+      "paysOn": "pays on day {{day}}",
+      "noForecast": "to receive, no forecast",
+      "ahead": "not received yet",
+      "receivedOf": "received {{amount}}",
+      "upToDate": "Up to date"
     }
   },
   "incomeConsumption": {
@@ -6586,7 +6648,9 @@
       "later": "अगले महीनों के लिए बाकी",
       "item": "{{amount}} की {{n}} किस्तें",
       "more": "और {{n}}"
-    }
+    },
+    "scopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed into income and consumption and the savings rate is not reliable.",
+    "scopeOthersNote": "Only the part that is someone else's: no income, and nothing is set aside from it. It is what you advanced for others."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",
@@ -6724,6 +6788,9 @@
     "sortLast": "आखिरी खरीद",
     "notThis": "यह नहीं",
     "hiddenNote": "छिपी हुई पंक्तियाँ सिर्फ़ इसी ब्राउज़र में सहेजी जाती हैं।",
+    "stopped_one": "{{count}} stopped habit",
+    "stopped_other": "{{count}} stopped habits",
+    "stoppedHint": "No recent purchases. Not counted in the monthly total.",
     "trendUp": "3 महीनों में +{{pct}}%",
     "trendDown": "3 महीनों में −{{pct}}%",
     "trendFlat": "स्थिर",
@@ -6843,6 +6910,9 @@
       "contracts": "Contracts being paid off",
       "installments": "Card installments next month"
     },
-    "costTotal": "Total"
+    "costTotal": "Total",
+    "scopeMineNote": "Your own part of the installment purchases split with people. Loans, cards and contracts are yours and stay in. The monthly cost against income always reads your own part.",
+    "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
+    "splitParts": "Yours {{mine}} · {{names}} {{others}}"
   }
 }

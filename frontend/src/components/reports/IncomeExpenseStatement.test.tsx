@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { useState } from 'react'
 import { IncomeExpenseStatement, StatementControls } from '@/components/reports/IncomeExpenseStatement'
@@ -137,11 +137,20 @@ describe('sortStatementRows', () => {
 })
 
 describe('IncomeExpenseStatement', () => {
+  it('reads the chosen scope and explains the non-default ones', async () => {
+    renderWithProviders(<Statement />)
+    await waitFor(() => expect(api.reports.categoryStatement).toHaveBeenCalledWith('2026-09', 4, undefined, 'mine'))
+    expect(screen.queryByTestId('statement-scope-note')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: t('reports.scope.others') }))
+    await waitFor(() => expect(api.reports.categoryStatement).toHaveBeenLastCalledWith('2026-09', 4, undefined, 'others'))
+    expect(screen.getByTestId('statement-scope-note')).toHaveTextContent(t('reports.statementScopeOthersNote'))
+  })
+
   it('requests one month beyond the visible columns and renders the totals', async () => {
     renderWithProviders(<Statement accountIds={['acc-1']} />)
 
     await waitFor(() =>
-      expect(api.reports.categoryStatement).toHaveBeenCalledWith('2026-09', 4, ['acc-1']),
+      expect(api.reports.categoryStatement).toHaveBeenCalledWith('2026-09', 4, ['acc-1'], 'mine'),
     )
     expect(await screen.findByText(t('reports.statementExpenseTotal'))).toBeInTheDocument()
     // One header per section; June is only fetched for July's change.
@@ -236,7 +245,7 @@ describe('IncomeExpenseStatement', () => {
     await user.click(screen.getByRole('button', { name: '5' }))
 
     await waitFor(() =>
-      expect(api.reports.categoryStatement).toHaveBeenLastCalledWith('2026-09', 6, undefined),
+      expect(api.reports.categoryStatement).toHaveBeenLastCalledWith('2026-09', 6, undefined, 'mine'),
     )
     expect(JSON.parse(localStorage.getItem(STATEMENT_SETTINGS_KEY)!)).toMatchObject({ columns: 5 })
   })
@@ -249,7 +258,7 @@ describe('IncomeExpenseStatement', () => {
     await user.click(screen.getByRole('button', { name: '1' }))
 
     await waitFor(() =>
-      expect(api.reports.categoryStatement).toHaveBeenLastCalledWith('2026-09', 2, undefined),
+      expect(api.reports.categoryStatement).toHaveBeenLastCalledWith('2026-09', 2, undefined, 'mine'),
     )
     await waitFor(() =>
       expect(screen.queryByRole('columnheader', { name: 'August 2026' })).not.toBeInTheDocument(),

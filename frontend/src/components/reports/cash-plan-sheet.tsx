@@ -131,6 +131,9 @@ function Section({
   typicalLines?: CashPlanCategoryAmount[]
 }) {
   const { t } = useTranslation()
+  // What people owe you comes as one block with a line per person (ADR 0176).
+  const people = lines.filter((l) => l.kind === 'person')
+  const rest = lines.filter((l) => l.kind !== 'person')
   return (
     <div>
       <div className="grid grid-cols-[1fr_6.5rem_6.5rem_6.5rem] gap-2 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
@@ -143,7 +146,7 @@ function Section({
         <p className="ps-3 text-muted-foreground">{t('cashPlan.nothingDue')}</p>
       ) : (
         <ul className="divide-y divide-dashed divide-border">
-          {lines.map((line) => (
+          {rest.map((line) => (
             <li key={line.key} className="grid grid-cols-[1fr_6.5rem_6.5rem_6.5rem] items-start gap-2 py-1.5">
               <LineName line={line} money={money} dayOf={dayOf} plan={plan} typicalLines={typicalLines} />
               <span className="text-end tabular-nums">{line.planned != null ? money(line.planned) : ''}</span>
@@ -153,6 +156,31 @@ function Section({
               </span>
             </li>
           ))}
+          {people.length > 0 && (
+            <li className="py-1.5" data-testid="cash-plan-people">
+              <p className="grid grid-cols-[1fr_6.5rem_6.5rem_6.5rem] items-start gap-2 font-medium">
+                <span>{t('cashPlan.fromPeopleTitle')}</span>
+                <span />
+                <span />
+                <span className="text-end font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                  {money(people.reduce((sum, l) => sum + Number(l.due), 0))}
+                </span>
+              </p>
+              <ul className="mt-0.5 space-y-0.5 ps-3 text-[11px] text-muted-foreground">
+                {people.map((line) => (
+                  <li key={line.key} className="grid grid-cols-[1fr_6.5rem_6.5rem_6.5rem] gap-2" data-testid="cash-plan-person">
+                    <span>
+                      {line.name}
+                      {(line.dated ?? []).map((d) => ` · ${dayOf(d.date)}`).join('')}
+                    </span>
+                    <span />
+                    <span />
+                    <span className="text-end tabular-nums">{money(line.due)}</span>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          )}
         </ul>
       )}
     </div>
@@ -182,7 +210,7 @@ function LineName({
           ? t('cashPlan.outsideIn')
           : t('cashPlan.outsideOut')
         : (line.name ?? t('cashPlan.uncategorized'))
-  const tag = { budget: t('cashPlan.tagBudget'), bill: t('cashPlan.tagBill'), dated: t('cashPlan.tagDated'), outside: t('cashPlan.tagAverage'), unplanned: t('cashPlan.tagUnplanned') }[line.kind]
+  const tag = { budget: t('cashPlan.tagBudget'), bill: t('cashPlan.tagBill'), dated: t('cashPlan.tagDated'), person: t('cashPlan.tagDated'), outside: t('cashPlan.tagAverage'), unplanned: t('cashPlan.tagUnplanned') }[line.kind]
   return (
     <div>
       <p className="font-medium">

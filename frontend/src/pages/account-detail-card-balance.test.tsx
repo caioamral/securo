@@ -14,12 +14,14 @@ import { screen } from '@testing-library/react'
 import AccountDetailPage from '@/pages/account-detail'
 import { renderWithProviders } from '@/test/utils'
 import type { Transaction } from '@/types'
+import { mirrorSummaries } from '@/test/mirror-summaries'
 
 const api = vi.hoisted(() => ({
   accounts: {
     get: vi.fn(),
     bills: vi.fn(),
     summary: vi.fn(),
+    summaries: vi.fn(),
     list: vi.fn(),
     update: vi.fn(),
     runningBalance: vi.fn(),
@@ -92,6 +94,7 @@ function balanceCell(description: string) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mirrorSummaries(api as never)
   vi.setSystemTime(new Date('2026-09-15T12:00:00'))
   api.accounts.get.mockResolvedValue(card)
   api.accounts.bills.mockResolvedValue([])

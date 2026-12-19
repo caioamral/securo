@@ -1277,6 +1277,7 @@
       "customRange": "Benutzerdefinierter Zeitraum…",
       "pickRange": "Wähle ein Start- und Enddatum",
       "noOptions": "Hier gibt es noch nichts",
+      "person": "Person",
       "nSelected": "{{count}} ausgewählt",
       "clearSelection": "Auswahl aufheben",
       "fromLabel": "Von",
@@ -2110,6 +2111,12 @@
     "setSpendingType": "Ausgabentyp festlegen",
     "selectSpendingType": "Typ wählen",
     "setSpendingTypeHint": "Nur Ausgänge ohne eigenen Typ; ein von Hand gewählter Typ bleibt.",
+    "splitWithPerson": "Mit einer Person teilen",
+    "receiveFromPerson": "Als Rückzahlung einer Person erfassen",
+    "selectPerson": "Person wählen",
+    "splitWithPersonHint": "Nur Ausgaben, alles gehört dieser Person (100 % Aufteilung). Zählt im Konto, nicht in dem, was Sie verbraucht haben. Eine bereits geteilte Zeile bleibt.",
+    "receiveFromPersonHint": "Nur Gutschriften, der ganze Betrag als Rückzahlung dieser Person, zählt also nicht mehr als Einnahme. Eine bereits ausgeglichene Zeile bleibt.",
+    "noPeopleYet": "Noch niemand. Fügen Sie beim Teilen einer Buchung eine Person hinzu.",
     "selectAsset": "Vermögenswert wählen",
     "linkedRuleMissing": "Diese Regel gibt es nicht mehr."
   },
@@ -3049,7 +3056,8 @@
       },
       "holdingsToggle": "Show what is in {{name}}",
       "holdingsHide": "Hide what is in {{name}}",
-      "contractOwed": "still owed on contract",
+      "paidAndOwed": "{{paid}} paid · {{owed}} still owed",
+      "owedOnly": "{{owed}} still owed on contract",
       "source": {
         "manual": "set by you",
         "provider": "from the bank",
@@ -3264,7 +3272,15 @@
     "intervalHintMonthly": "Monatlich",
     "intervalHintYearly": "Jährlich",
     "cashPlan": "Liquidität",
-    "budgetReport": "Budget vs. Ist"
+    "budgetReport": "Budget vs. Ist",
+    "scope": {
+      "label": "Wessen Anteil",
+      "mine": "Nur meiner",
+      "all": "Alles",
+      "others": "Nur der anderen"
+    },
+    "statementScopeAllNote": "Alles zählt die ganze Zeile, daher vermischt sich, was andere zurückgezahlt haben oder Ihnen schulden, und Zeilen werden nach dem Gesamtwert eingeordnet.",
+    "statementScopeOthersNote": "Nur der Anteil anderer Personen, als Ausgaben: keine Einnahmen. Es ist, was Sie für andere vorgestreckt haben."
   },
   "payees": {
     "noPayeeFound": "Kein Zahlungsempfänger gefunden.",
@@ -3454,6 +3470,12 @@
     "pick": "Pick or add a person",
     "addAnother": "Add another person",
     "useGroup": "Split in a group (trip, event)",
+    "receivedTitle": "Von einer Person erhalten",
+    "receivedWho": "Wer hat gezahlt",
+    "receivedAmount": "Betrag (folgt der Überweisung)",
+    "receivedTooMuch": "Mehr als der erhaltene Betrag ({{amount}})",
+    "receivedBalance": "Saldo von {{name}}: {{before}} → {{after}}",
+    "backToReceived": "Zurück zu von einer Person erhalten",
     "owedToYou": "Owed to you",
     "youOwe": "You owe",
     "empty": "Nobody yet. Add someone here or split a transaction with them.",
@@ -3467,7 +3489,13 @@
     "amount": "Amount",
     "register": "Record",
     "settled": "Payment recorded",
-    "settleInvalid": "Enter an amount above zero"
+    "settleInvalid": "Enter an amount above zero",
+    "paysOnDay": "Zahlt am",
+    "paysOnDayNone": "Kein fester Tag",
+    "paysOnDayEvery": "Tag {{day}} des Monats",
+    "chargesUntil": "Zählt, was datiert ist bis",
+    "chargesUntilNone": "Der Zahltag",
+    "chargesUntilHint": "Der Cash-Plan zählt, was bis zu diesem Tag datiert ist (zum Beispiel der Abschluss der Kartenabrechnung); Raten späterer Monate sind noch nicht fällig."
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",
@@ -3511,7 +3539,9 @@
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
     "nameError": "Could not save the name.",
-    "tabHabits": "Gewohnheiten"
+    "tabHabits": "Gewohnheiten",
+    "scopeMineNote": "Nur Ihr Anteil an dem, was mit Personen geteilt wurde. Im Rechnungs-Tab ist die Summe der Bank die ganze Rechnung und entfällt.",
+    "scopeOthersNote": "Nur der Anteil anderer Personen an dem, was geteilt oder für sie vorgestreckt wurde. Im Rechnungs-Tab entfällt die Summe der Bank."
   },
   "splitGroups": {
     "searchPlaceholder": "Gruppen suchen...",
@@ -4482,6 +4512,7 @@
         "clear_loan_payment_splits": "Clear loan payment splits",
         "close_month": "Close the month",
         "create_loan_account": "Create loan account",
+        "delete_category": "Kategorie löschen",
         "enable_holding_trade_import": "Turn on trade import",
         "import_transactions": "Import transactions",
         "import_b3_statement": "B3-Auszug importieren",
@@ -4490,9 +4521,15 @@
         "link_asset_recurring": "Link bills to an asset",
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
+        "merge_categories": "Kategorien zusammenführen",
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
         "set_holding_cost": "Set the cost of holdings",
+        "set_person_schedule": "Zahltag einer Person festlegen",
+        "settle_with_person": "Altes mit einer Person ausgleichen",
+        "add_person": "Eine Person zum Teilen hinzufügen",
+        "split_with_person": "Ausgaben mit einer Person teilen",
+        "receive_from_person": "Eine Rückzahlung einer Person erfassen",
         "split_loan_payments": "Split loan payments",
         "unlink_asset_recurring": "Unlink bill from an asset",
         "unlink_asset_transactions": "Unlink payments from an asset",
@@ -4562,6 +4599,7 @@
         "clear_loan_payment_splits": "Remove the principal/interest split of {{count}} payment(s)",
         "close_month": "Close {{month}} and set next month's budget ({{count}} change(s))",
         "create_loan_account": "Loan “{{name}}”",
+        "delete_category": "{{name}} löschen",
         "enable_holding_trade_import": "Import the trades of the holdings of {{count}} connection(s)",
         "import_transactions": "{{count}} transaction(s) from {{file}} into {{account}}",
         "import_b3_statement": "{{count}} Order(s) aus {{file}}",
@@ -4570,9 +4608,15 @@
         "link_asset_recurring": "{{count}} recurring bill(s) → {{asset}}",
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
+        "merge_categories": "{{count}} Kategorie(n) → {{target}}",
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",
         "set_holding_cost": "Cost for {{count}} holding(s)",
+        "set_person_schedule": "Zahltag von {{name}} ({{changes}})",
+        "settle_with_person": "Ausgleich mit {{name}}: {{amount}}",
+        "add_person": "{{name}} zu den Personen hinzufügen",
+        "split_with_person": "{{count}} Ausgabe(n) mit {{name}} geteilt",
+        "receive_from_person": "{{count}} Rückzahlung(en) von {{name}}",
         "split_loan_payments": "{{count}} payment(s) of {{loan}} into principal and interest",
         "unlink_asset_recurring": "“{{bill}}” stops paying into {{asset}}",
         "unlink_asset_transactions": "{{count}} transaction(s) leave {{asset}}",
@@ -5793,7 +5837,8 @@
       "goals": "Für Ziele zurückgelegt",
       "footnote": "Eine Kartenabrechnung zählt im Monat der Fälligkeit, nicht im Monat des Kaufs.",
       "incoming": "Nicht eingerechnet: {{amount}}, die bis {{date}} noch eingehen ({{items}}). Damit: {{total}}",
-      "openCash": "Kasse öffnen"
+      "openCash": "Kasse öffnen",
+      "awaiting": "Nicht gezählt, ohne Datum: {{items}}"
     },
     "trend": {
       "title": "Trend and top spending",
@@ -6351,6 +6396,8 @@
     "undatedHintOut": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} goes out a day.",
     "undatedHintIn": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} comes in a day.",
     "alreadyIn": "{{amount}} already in",
+    "includesPeople": "enthält {{amount}} von Personen",
+    "fromPeopleTitle": "Von Personen zu erhalten",
     "alreadyOut": "{{amount}} already out",
     "soFar": "Already happened this month (up to today)",
     "billPaid": "{{card}} bill paid",
@@ -6383,7 +6430,9 @@
     "past": "Vergangenheit",
     "ahead": "Voraus",
     "none": "Keine",
-    "doneMonth": "Erledigt"
+    "doneMonth": "Erledigt",
+    "awaitingTitle": "Ausstehend, ohne Datum",
+    "awaitingHint": "Personen, die dir Geld schulden und keinen Zahltag haben. Außerhalb der Prognose: Der Plan rät nicht, wann es eintrifft."
   },
   "splits": {
     "tabPeople": "Mit Personen",
@@ -6485,6 +6534,19 @@
       "title": "Nach Ausgabentyp",
       "group": "Ausgaben nach Typ gruppieren",
       "ownNote": "Transaktionen mit eigenem Typ in diesem Monat: {{count}}. Hier zählen sie nach dem Typ ihrer Kategorie, wie das Budget."
+    },
+    "settlements": {
+      "title": "Abrechnung mit Personen",
+      "hint": "Was Ihnen die Personen, mit denen Sie teilen, noch schulden. Erwartet ist die Summe der Aufteilungen ihres Zeitfensters (die Prognose des Liquiditätsplans, wenn ihr Zahltag noch aussteht); erhalten ist, was als zurückgezahlt erfasst wurde.",
+      "person": "Person",
+      "expected": "Erwartet",
+      "received": "Erhalten",
+      "missing": "Noch offen",
+      "paysOn": "zahlt am {{day}}.",
+      "noForecast": "offen, ohne Prognose",
+      "ahead": "noch nicht erhalten",
+      "receivedOf": "erhalten {{amount}}",
+      "upToDate": "Ausgeglichen"
     }
   },
   "incomeConsumption": {
@@ -6587,7 +6649,9 @@
       "later": "für die folgenden Monate",
       "item": "{{n}} Raten zu {{amount}}",
       "more": "und {{n}} weitere"
-    }
+    },
+    "scopeAllNote": "Alles zählt die ganze Zeile, daher vermischt sich, was andere zurückgezahlt haben oder Ihnen schulden, mit Einnahmen und Verbrauch, und die Sparquote ist nicht verlässlich.",
+    "scopeOthersNote": "Nur der Anteil anderer Personen: keine Einnahmen und nichts wird davon zurückgelegt. Es ist, was Sie für andere vorgestreckt haben."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",
@@ -6725,6 +6789,9 @@
     "sortLast": "Letzter Kauf",
     "notThis": "Nicht das",
     "hiddenNote": "Ausgeblendete Zeilen werden nur in diesem Browser gespeichert.",
+    "stopped_one": "{{count}} beendete Gewohnheit",
+    "stopped_other": "{{count}} beendete Gewohnheiten",
+    "stoppedHint": "Keine aktuellen Käufe. Nicht in der Monatssumme.",
     "trendUp": "+{{pct}} % in 3 Monaten",
     "trendDown": "−{{pct}} % in 3 Monaten",
     "trendFlat": "Stabil",
@@ -6844,6 +6911,9 @@
       "contracts": "Contracts being paid off",
       "installments": "Card installments next month"
     },
-    "costTotal": "Total"
+    "costTotal": "Total",
+    "scopeMineNote": "Nur Ihr Anteil an den mit Personen geteilten Ratenkäufen. Kredite, Karten und Verträge sind Ihre und bleiben. Die monatlichen Kosten im Verhältnis zum Einkommen lesen immer Ihren Anteil.",
+    "scopeOthersNote": "Nur was anderen gehört: mit ihnen geteilte Ratenkäufe. Kredite, Karten und Verträge sind Ihre und erscheinen hier nicht.",
+    "splitParts": "Ihr Teil {{mine}} · {{names}} {{others}}"
   }
 }

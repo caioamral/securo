@@ -101,6 +101,21 @@ describe('CashPlanView', () => {
     expect(undated).toHaveTextContent('R$600.00')
   })
 
+  it('lists what people with no day to pay owe apart from the projection, and nothing when none does', async () => {
+    api.recurring.cashPlan.mockResolvedValue(plan({ receivables_without_date: [{ name: 'Avaaz', amount: '1240.00' }] }))
+    renderWithProviders(<CashPlanView />)
+    const block = await screen.findByTestId('cash-plan-awaiting')
+    expect(block).toHaveTextContent(t('cashPlan.awaitingTitle'))
+    expect(block).toHaveTextContent('Avaaz')
+    expect(block).toHaveTextContent('R$1,240.00')
+  })
+
+  it('shows no awaiting block when nobody owes without a day', async () => {
+    renderWithProviders(<CashPlanView />)
+    await screen.findByTestId('cash-plan-available')
+    expect(screen.queryByTestId('cash-plan-awaiting')).not.toBeInTheDocument()
+  })
+
   it('opens on the month under way: what is due in and out, its tightest day and what is left', async () => {
     renderWithProviders(<CashPlanView />)
 
@@ -145,6 +160,48 @@ describe('CashPlanView', () => {
     renderWithProviders(<CashPlanView />)
 
     expect(await screen.findByTestId('cash-plan-verdict')).toHaveTextContent(t('cashPlan.goesNegative', { date: 'Jan 31' }))
+  })
+
+  it('says how much of a month\'s money in is what people owe, on the months that have it', async () => {
+    const base = plan()
+    api.recurring.cashPlan.mockResolvedValue(
+      plan({ months: base.months.map((m, i) => (i === 1 ? { ...m, from_people: '1240.00' } : m)) }),
+    )
+    const { user } = renderWithProviders(<CashPlanView />)
+    await screen.findByTestId('cash-plan')
+    await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
+
+    const shown = screen.getAllByTestId('cash-plan-from-people')
+    expect(shown).toHaveLength(1)
+    expect(shown[0]).toHaveTextContent(t('cashPlan.includesPeople', { amount: 'R$1,240.00' }))
+  })
+
+  it('opens a month with what people owe as one block, a line per person and their total', async () => {
+    const base = plan()
+    const person = (name: string, date: string, amount: string): CashPlanSheetLine => ({
+      key: `person:${name}`, kind: 'person', name, direction: 'inflow', planned: null, done: '0.00',
+      due: amount, dated: [{ date, name, amount }], bill: null,
+    })
+    api.recurring.cashPlan.mockResolvedValue(
+      plan({
+        months: base.months.map((m, i) =>
+          i === 1 ? { ...m, sheet: [...(m.sheet ?? []), person('Shay', '2027-01-05', '1240.00'), person('Ana', '2027-01-29', '300.00')] } : m,
+        ),
+      }),
+    )
+    const { user } = renderWithProviders(<CashPlanView />)
+    await screen.findByTestId('cash-plan')
+    await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
+    await user.click(screen.getByRole('button', { name: /Jan/ }))
+
+    const block = screen.getByTestId('cash-plan-people')
+    expect(block).toHaveTextContent(t('cashPlan.fromPeopleTitle'))
+    expect(block).toHaveTextContent('R$1,540.00')
+    const rows = within(block).getAllByTestId('cash-plan-person')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent('Shay')
+    expect(rows[0]).toHaveTextContent('R$1,240.00')
+    expect(rows[1]).toHaveTextContent('Ana')
   })
 
   it('opens a month into its card bills and what each one is made of', async () => {

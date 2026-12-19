@@ -358,3 +358,28 @@ def test_remaining_interest_for_the_next_months_only():
 
 
 _ = Transaction  # keeps the model registered for the fixtures
+
+
+@pytest.mark.asyncio
+async def test_debts_read_the_same_income_as_income_consumption(session):
+    """Debts reads only the closed months' income, through a lighter function;
+    it gives what Income × Consumption shows for those months (ADR 0169)."""
+    from app.services.income_consumption_service import build_income_consumption, closed_months_income
+
+    user_id, ws, checking, *_ = await _workspace(session)
+    salary = _category(user_id, ws, "Salary")
+    session.add(salary)
+    month = TODAY.replace(day=1)
+    for k, pay in ((1, "9000.00"), (2, "10000.00"), (3, "11000.00"), (4, "4000.00")):
+        on = add_months(month, -k).replace(day=5)
+        session.add(_tx(user_id, ws, checking, "ACME", pay, on, type="credit", category_id=salary.id))
+    await session.commit()
+
+    figures, _ = await closed_months_income(session, ws.id, reference_date=TODAY, months=3)
+    full = await build_income_consumption(session, ws.id, reference_date=TODAY)
+    expected = [
+        m.income for m in sorted(full.months, key=lambda m: m.month)
+        if m.month < month and not m.before_history and not m.partial
+    ][-3:]
+    assert figures == expected
+    assert len(figures) == 3

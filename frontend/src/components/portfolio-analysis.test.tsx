@@ -153,6 +153,41 @@ describe('PortfolioAnalysis', () => {
     expect(screen.getByText(/Not net worth/)).toBeInTheDocument()
   })
 
+  it('shows an asset being paid off as one line, with what was paid and what is owed', async () => {
+    const holding = { asset_class: 'in_payment', liquidity: 'illiquid', source: 'type' as const }
+    api.assets.analysisAllocation.mockResolvedValue({
+      ...allocation,
+      contracts_owed: '196310.00',
+      exposure: {
+        total: '200000.00',
+        by_class: [
+          {
+            key: 'in_payment',
+            value: '200000.00',
+            share: 100,
+            count: 1,
+            holdings: [
+              { ...holding, asset_id: 'c1', name: 'Consórcio HS – Cota 1', value: '196310.00', kind: 'contract' },
+              { ...holding, asset_id: 'c1', name: 'Consórcio HS – Cota 1', value: '3690.00', kind: 'holding' },
+            ],
+          },
+        ],
+        by_liquidity: [{ key: 'illiquid', value: '200000.00', share: 100, count: 1 }],
+      },
+    })
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
+    renderWithProviders(<PortfolioAnalysis />)
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Exposure' }))
+    fireEvent.click(screen.getAllByRole('button', { name: /Show what is in/ })[0])
+    expect(screen.getAllByText(/Consórcio HS – Cota 1/)).toHaveLength(1)
+    expect(screen.getByText(/R\$\s?3,690\.00 paid · R\$\s?196,310\.00 still owed/)).toBeInTheDocument()
+    expect(screen.getAllByText(/R\$\s?200,000\.00/).length).toBeGreaterThan(0)
+  })
+
   it('lists each month against the CDI and switches to 24 months', async () => {
     api.assets.analysisAllocation.mockResolvedValue(allocation)
     api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))

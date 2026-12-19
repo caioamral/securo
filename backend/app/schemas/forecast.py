@@ -283,14 +283,15 @@ class CashPlanBill(BaseModel):
 
 class CashPlanSheetLine(BaseModel):
     """One line of a month read as a cash sheet (ADR 0080): a budgeted
-    category, a card bill, a dated flow outside the budget, what the
+    category, a card bill, a dated flow outside the budget, what a person you split with owes you on the
+    day they pay (``person``, one line per person, ADR 0176), what the
     averages add outside the budget, or, in the month under way, a category
     with no budget that already moved money (``unplanned``: planned zero).
     ``due`` is what is still to come in or go out of the accounts that month;
     their sum is the month's in and out."""
 
     key: str
-    kind: str  # budget | bill | dated | outside | unplanned
+    kind: str  # budget | bill | dated | person | outside | unplanned
     name: Optional[str] = None
     direction: FlowDirectionEnum
     planned: Optional[Decimal] = None
@@ -336,6 +337,8 @@ class CashPlanEvent(BaseModel):
     bill: Optional[CashPlanBill] = None
     # The category of a dated flow, when it has one.
     category_id: Optional[uuid.UUID] = None
+    # What a person you split with owes you on the day they pay (ADR 0176).
+    from_person: bool = False
 
 
 class CashPlanDay(BaseModel):
@@ -362,6 +365,9 @@ class CashPlanMonth(BaseModel):
     # Part of ``inflow`` that is an average of what came in without a clean
     # cadence, not a dated entry.
     typical_income: Decimal = Decimal("0")
+    # Part of ``inflow`` that people you split with owe you on the day they pay
+    # (ADR 0176).
+    from_people: Decimal = Decimal("0")
     # What the budget adds for its categories, beyond what has a date.
     budget_income: Decimal = Decimal("0")
     budget_spending: Decimal = Decimal("0")
@@ -385,6 +391,14 @@ class CashPlanMonth(BaseModel):
     # ``balance``.
     start: Decimal = Decimal("0")
     sheet: list[CashPlanSheetLine] = []
+
+
+class CashPlanReceivable(BaseModel):
+    """What a person owes you and has no fixed day to pay (ADR 0175): listed,
+    never projected, never in the balance."""
+
+    name: str
+    amount: Decimal
 
 
 class CashPlanResponse(BaseModel):
@@ -414,6 +428,8 @@ class CashPlanResponse(BaseModel):
     one_off_lines: list[CashPlanCategoryAmount] = Field(default_factory=list)
     cards_without_cycle: list[str] = Field(default_factory=list)
     unconverted_currencies: list[str] = Field(default_factory=list)
+    # People who owe you and have no day to pay: outside the projection.
+    receivables_without_date: list[CashPlanReceivable] = Field(default_factory=list)
 
 
 class CashPlanHistoryMonth(BaseModel):
@@ -604,9 +620,35 @@ class BudgetReportCategoryDetail(BaseModel):
     history: list[BudgetDetailMonth] = []
 
 
+class PersonSettlementMonth(BaseModel):
+    """One person's month in the settlements block (ADR 0177): ``expected`` is
+    what the splits of their window add up to (what the cash plan projects when
+    the pay day is still ahead; None for a person with no pay day), ``received``
+    what was registered as paid back in the month (None in a month still ahead)."""
+
+    month: date
+    pay_date: Optional[date] = None
+    expected: Optional[Decimal] = None
+    received: Optional[Decimal] = None
+
+
+class PersonSettlement(BaseModel):
+    """What one person of the people group owes you, over the report's months.
+    ``still_missing`` is what they owed through the period's end less what they
+    had paid by then (all they owe now when they have no pay day)."""
+
+    member_id: uuid.UUID
+    name: str
+    pays_on_day: Optional[int] = None
+    months: list[PersonSettlementMonth] = []
+    still_missing: Decimal = Decimal("0")
+
+
 class BudgetReportResponse(BaseModel):
     workspace_id: uuid.UUID
     currency: str
     today: date
     months: list[BudgetReportMonth]
     payment_mix: list[BudgetPaymentMix] = []
+    # The settlements with people over the same months (ADR 0177).
+    settlements: list[PersonSettlement] = []

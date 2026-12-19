@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { type Scope } from '@/components/reports/scope-select'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ArrowRightToLine } from 'lucide-react'
@@ -9,6 +10,7 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { categories as categoriesApi, recurring as recurringApi } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
+import { invalidateFinancialQueries } from '@/lib/invalidate-queries'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Hint } from '@/components/ui/tooltip'
@@ -38,7 +40,7 @@ const STATUS_STYLE: Record<CardBillStatus, string> = {
 
 /** Each credit card bill opened: installments and subscriptions charged and
  *  still to come, one-off purchases and refunds, by category, card by card. */
-export function CardBillsOverview() {
+export function CardBillsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const dateLocale = useDateLocale()
@@ -48,8 +50,8 @@ export function CardBillsOverview() {
   const [dueDate, setDueDate] = useState<string | undefined>()
 
   const { data, isPending } = useQuery({
-    queryKey: ['card-bills', current?.id, accountId, dueDate],
-    queryFn: () => recurringApi.cardBills(accountId, dueDate),
+    queryKey: ['card-bills', current?.id, accountId, dueDate, scope],
+    queryFn: () => recurringApi.cardBills(accountId, dueDate, scope),
     placeholderData: keepPreviousData,
   })
   const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: categoriesApi.list })
@@ -248,7 +250,10 @@ function BillLine({
     onSuccess: (result) => {
       setConfirming(false)
       toast.success(t('cardBills.moveToNextDone', { date: result.due_date, moved: result.moved }))
-      queryClient.invalidateQueries()
+      invalidateFinancialQueries(queryClient)
+      for (const key of ['card-bills', 'forecast', 'debts', 'budget-report']) {
+        queryClient.invalidateQueries({ queryKey: [key] })
+      }
     },
     onError: () => toast.error(t('cardBills.moveToNextError')),
   })

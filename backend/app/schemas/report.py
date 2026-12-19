@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -109,6 +109,8 @@ class CategoryStatementResponse(BaseModel):
     months: list[str]
     income: CategoryStatementSection
     expenses: CategoryStatementSection
+    # Whose part the figures read (ADR 0178).
+    scope: Literal["mine", "all", "others"] = "mine"
 
 
 class PluginReportRow(BaseModel):

@@ -35,6 +35,14 @@ class FreeToSpendIncoming(BaseModel):
     amount: Decimal
 
 
+class FreeToSpendAwaiting(BaseModel):
+    """What a person with no day to pay owes you (ADR 0175). Listed, never
+    counted: nothing says when it arrives."""
+
+    name: str
+    amount: Decimal
+
+
 class FreeToSpendGoal(BaseModel):
     """What an active goal with a date asks to be set aside each month."""
 
@@ -67,6 +75,8 @@ class FreeToSpendResponse(BaseModel):
     incoming: list[FreeToSpendIncoming] = Field(default_factory=list)
     incoming_total: Decimal = Decimal("0")
     free_with_incoming: Optional[Decimal] = None
+    # People who owe you and have no day to pay, apart from everything above.
+    awaiting: list[FreeToSpendAwaiting] = Field(default_factory=list)
     # free / days_left, or None when free is not positive.
     per_day: Optional[Decimal] = None
     # What was spent this month, up to today: card bills paid and the

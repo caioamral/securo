@@ -46,8 +46,10 @@ services:
       # Attachments in Supabase Storage, over its S3 API.
       - key: STORAGE_PROVIDER
         value: s3
+      # The bucket's name is asked for, not fixed: a Blueprint sync must never
+      # overwrite the name of the bucket you created (it may not be `securo`).
       - key: STORAGE_S3_BUCKET
-        value: securo
+        sync: false
       - key: STORAGE_S3_ADDRESSING_STYLE
         value: path
       - key: STORAGE_S3_ENDPOINT_URL
@@ -69,6 +71,10 @@ services:
       # changes, instead of working them out on every visit (ADR 0098): the
       # free plan's CPU is a tenth of a core.
       - key: VIEW_CACHE_ENABLED
+        value: "true"
+      # How long each request takes and how much is the database, in the log
+      # and in a Server-Timing header (ADR 0170). Nothing leaves the instance.
+      - key: REQUEST_TIMING_ENABLED
         value: "true"
       # Email for notifications (ADR 0110), through Resend's API (ADR 0046).
       # Off until EMAIL_ENABLED and NOTIFICATION_EMAIL_ENABLED are set to true

@@ -16,6 +16,7 @@ import {
   Store,
   Tag,
   Undo2,
+  UserRound,
   Users,
   Wallet,
   X,
@@ -31,7 +32,7 @@ import {
 import { getAccountName } from '@/lib/account-utils'
 import { cn } from '@/lib/utils'
 import type { FlagFilter } from '@/lib/transaction-flag'
-import type { Account, AccountCard, Category, CategoryGroup, Group, Payee } from '@/types'
+import type { Account, AccountCard, Category, CategoryGroup, Group, GroupMember, Payee } from '@/types'
 
 export type MobileFilterView =
   | 'root'
@@ -40,6 +41,7 @@ export type MobileFilterView =
   | 'category'
   | 'payee'
   | 'group'
+  | 'person'
   | 'type'
   | 'status'
   | 'ignored'
@@ -67,12 +69,15 @@ interface MobileTransactionsFilterMenuProps {
   categoryGroups: CategoryGroup[]
   payees: Payee[]
   groups: Group[]
+  /** People you split with (the group members other than you). */
+  people: GroupMember[]
   accountIds: string[]
   linkedCardIds: string[]
   categoryIds: string[]
   uncategorized: boolean
   payeeId: string
   groupId: string
+  memberId: string
   type: string
   status: string
   hideIgnored: boolean
@@ -101,6 +106,7 @@ interface MobileTransactionsFilterMenuProps {
   onUncategorizedChange: (value: boolean) => void
   onPayeeChange: (value: string) => void
   onGroupIdChange: (value: string) => void
+  onMemberIdChange: (value: string) => void
   onTypeChange: (value: string) => void
   onStatusChange: (value: string) => void
   onHideIgnoredChange: (value: boolean) => void
@@ -536,6 +542,7 @@ function buildRootOptions(
     { view: 'category', icon: Tag, label: labels.category, summary: summaries.category },
     { view: 'payee', icon: Store, label: labels.payee, summary: summaries.payee },
     { view: 'group', icon: Users, label: labels.group, summary: summaries.group },
+    { view: 'person', icon: UserRound, label: labels.person, summary: summaries.person },
     { view: 'type', icon: ArrowUpDown, label: labels.type, summary: summaries.type },
     { view: 'status', icon: ListChecks, label: labels.status, summary: summaries.status },
     { view: 'ignored', icon: EyeClosed, label: labels.ignored, summary: summaries.ignored },
@@ -565,6 +572,7 @@ function buildLabels(
     category: t('transactions.category'),
     payee: t('payees.payee'),
     group: t('splitGroups.group'),
+    person: t('transactions.filtersBar.person'),
     type: t('transactions.type'),
     status: t('transactions.status'),
     ignored: t('transactions.ignoredRows'),
@@ -600,6 +608,9 @@ function MobileFilterDetail({
   }
   if (menu.view === 'group') {
     return <MobileSelectionView options={[allOption, ...menu.groups.map(({ id, name }) => ({ value: id, label: name }))]} selectedValue={menu.groupId} onChange={menu.onGroupIdChange} />
+  }
+  if (menu.view === 'person') {
+    return <MobileSelectionView options={[allOption, ...menu.people.map(({ id, name }) => ({ value: id, label: name }))]} selectedValue={menu.memberId} onChange={menu.onMemberIdChange} />
   }
   if (menu.view === 'type') {
     const options = [allOption, { value: 'credit', label: t('transactions.income') }, { value: 'debit', label: t('transactions.expense') }, { value: 'transfer', label: t('transactions.transfer') }]

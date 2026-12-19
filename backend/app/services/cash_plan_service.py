@@ -33,6 +33,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
+from app.core.view_cache import shared_result
 from app.core.config import get_settings
 from app.models.account import Account
 from app.models.category import Category
@@ -53,13 +54,14 @@ from app.schemas.forecast import (
     CashPlanEvent,
     CashPlanEventKind,
     CashPlanMonth,
+    CashPlanReceivable,
     CashPlanResponse,
     DetectedRecurringItem,
     FlowDirectionEnum,
     SubscriptionStatusEnum,
 )
 from app.services._query_filters import counts_as_done, without_payload
-from app.services import account_service, budget_service, recurring_detector_service
+from app.services import account_service, budget_service, person_receivable_service, recurring_detector_service
 from app.services.card_recurring_service import brand_key, detect_card_recurring
 from app.services.cashflow_forecast_service import (
     _FREQUENCY_TO_CADENCE,
@@ -72,7 +74,7 @@ from app.services.cashflow_forecast_service import (
 )
 from app.services.credit_card_service import close_date_for_bill, compute_effective_date
 from app.services.fx_rate_service import convert_or_none
-from app.services.installment_overview_service import _installment, projected_installment_charges
+from app.services.installment_overview_service import _installment, pending_installments
 from app.services.loan_schedule import add_months
 from app.services.recurring_transaction_service import get_occurrences_in_range
 
@@ -158,6 +160,63 @@ class _Card:
 
     def close_of(self, due: date) -> date:
         return close_date_for_bill(due, self.close_day)
+
+
+@dataclass(frozen=True)
+class ProjectedInstallment:
+    """An installment still to come and the bill it lands on."""
+
+    account_id: uuid.UUID
+    bill_due: date  # the due date of that bill, on the card's own calendar
+    charged_on: date  # a day inside that bill's cycle
+    number: int
+    total: int
+    row: Transaction  # the latest row seen: its amount and currency repeat
+    late: bool  # its expected bill is already closed and it did not come
+
+
+async def projected_card_installments(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    cards: dict[uuid.UUID, "_Card"],
+    today: date,
+) -> list[ProjectedInstallment]:
+    """Where each installment still to come lands, one per bill.
+
+    The first one lands on the bill after the bill the latest row sits on,
+    whatever the closing day says about its purchase date; each next one on
+    the bill after that, so a purchase never charges twice on one bill. An
+    installment whose bill already closed without it is late, not gone: it
+    waits on the first bill still open, and the ones after it follow.
+    """
+    projected: list[ProjectedInstallment] = []
+    chain: dict[tuple[uuid.UUID, uuid.UUID], date] = {}  # (card, latest row) -> bill of the previous installment
+    for item in await pending_installments(session, workspace_id, today):
+        card = cards.get(item.account_id)
+        if card is None:
+            continue
+        key = (item.account_id, item.latest.id)
+        previous = chain.get(key) or card.bill_of(item.latest)
+        bill = card.due_for(card.close_of(previous))
+        open_bill = card.due_for(today)
+        late = bill < open_bill
+        if late:
+            bill = open_bill
+        chain[key] = bill
+        inside = card.close_of(bill) - timedelta(days=1)
+        charged_on = item.expected_on if item.expected_on > today and card.due_for(item.expected_on) == bill else inside
+        projected.append(
+            ProjectedInstallment(
+                account_id=item.account_id,
+                bill_due=bill,
+                charged_on=charged_on,
+                number=item.number,
+                total=item.total,
+                row=item.latest,
+                late=late,
+            )
+        )
+    return projected
 
 
 async def budget_by_month(
@@ -663,7 +722,23 @@ async def build_cash_plan(
     reference_date: Optional[date] = None,
     with_daily: bool = False,
 ) -> CashPlanResponse:
+    """Kept per data version (ADR 0169): the plan, free to spend, Income ×
+    Consumption's bridge and the cash flow report read the same one."""
     today = reference_date or app_today()
+    return await shared_result(
+        "cash_plan", workspace_id, {"months": months, "today": today, "daily": with_daily},
+        lambda: _build_cash_plan(session, workspace_id, months, today, with_daily),
+    )
+
+
+async def _build_cash_plan(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    months: int,
+    reference_date: date,
+    with_daily: bool,
+) -> CashPlanResponse:
+    today = reference_date
     month_start = today.replace(day=1)
     horizon_end = _month_end(add_months(month_start, months - 1))
     workspace = await session.get(Workspace, workspace_id)
@@ -725,6 +800,24 @@ async def build_cash_plan(
         r.category_id for r in rules if r.type == "credit" and r.category_id is not None
     }
     monthly_income_days: dict[tuple[uuid.UUID, str], list[tuple[int, Decimal]]] = {}
+    # A recurring income whose row was generated but is still pending has not
+    # reached the accounts: it is income still to come, not income done.
+    pending_income_days: dict[uuid.UUID, set[date]] = defaultdict(set)
+    if rules:
+        for rid, tx_date in (
+            await session.execute(
+                select(Transaction.recurring_transaction_id, Transaction.date).where(
+                    Transaction.workspace_id == workspace_id,
+                    Transaction.recurring_transaction_id.in_([r.id for r in rules]),
+                    Transaction.status == "pending",
+                    Transaction.type == "credit",
+                    Transaction.is_ignored.is_(False),
+                    Transaction.date >= month_start,
+                    Transaction.date <= today,
+                )
+            )
+        ).all():
+            pending_income_days[rid].add(tx_date)
     for rule in rules:
         direction = FlowDirectionEnum.INFLOW if rule.type == "credit" else FlowDirectionEnum.OUTFLOW
         amount = await _in(session, Decimal(str(rule.amount)), rule.currency, currency, today)
@@ -794,6 +887,21 @@ async def build_cash_plan(
                 intended_day=intended_day,
                 weekend_adjustment=rule.weekend_adjustment,
             ):
+                if direction == FlowDirectionEnum.INFLOW and day in pending_income_days.get(rule.id, ()):
+                    # Still pending: expected from tomorrow, on the day's own category.
+                    coming = today + timedelta(days=1)
+                    _dated(coming, rule.category_id, amount, direction)
+                    events.append(
+                        CashPlanEvent(
+                            date=coming,
+                            name=rule.description or "",
+                            kind=CashPlanEventKind.INCOME,
+                            direction=direction,
+                            amount=amount,
+                            category_id=rule.category_id,
+                        )
+                    )
+                    continue
                 events.append(
                     CashPlanEvent(
                         date=day,
@@ -1010,10 +1118,15 @@ async def build_cash_plan(
     ).all()
     earned = ZERO
     earned_by_cat: dict[Optional[uuid.UUID], Decimal] = defaultdict(Decimal)
+    # Paid back by a person with a day: projected on its own below (ADR 0175).
+    paid_back = await person_receivable_service.paid_back_by_dated_people(session, workspace_id, window_start)
     for tx, amount in earned_rows:
         name = tx.payee or tx.description
         if tx.recurring_transaction_id in manual_ids:
             continue
+        settled = paid_back.get(tx.id)
+        if settled is not None and tx.amount:
+            amount = Decimal(str(amount)) * max(Decimal(str(tx.amount)) - settled, ZERO) / Decimal(str(tx.amount))
         if recurring_detector_service.merchant_key(name) in detected_inflow_keys:
             continue
         value = await recurring_detector_service.amount_in_currency(session, tx, currency, Decimal(str(amount)))
@@ -1038,14 +1151,18 @@ async def build_cash_plan(
     typical_by_cat: dict[uuid.UUID, dict[Optional[uuid.UUID], Decimal]] = defaultdict(lambda: defaultdict(Decimal))
     # What was bought on the cards this month, by category.
     card_month_spent: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
+    # The installments to come that have no row yet, for what people owe on them.
+    projected_rows: list[tuple[date, Transaction]] = []
     if cards:
-        for account_id, charged_on, row in await projected_installment_charges(session, workspace_id, today):
-            if account_id in cards and charged_on <= horizon_end + timedelta(days=45):
+        for item in await projected_card_installments(session, workspace_id, cards, today):
+            row, charged_on = item.row, item.charged_on
+            projected_rows.append((charged_on, row))
+            if charged_on <= horizon_end + timedelta(days=45):
                 value = await recurring_detector_service.amount_in_currency(session, row, currency)
                 if value is None:
                     unconverted.add(row.currency)
                     continue
-                card_charges[account_id]["installments"].append((charged_on, value))
+                card_charges[item.account_id]["installments"].append((charged_on, value))
                 _card_dated(charged_on, row.category_id, value)
 
         subscription_brands: dict[uuid.UUID, set[str]] = defaultdict(set)
@@ -1168,6 +1285,22 @@ async def build_cash_plan(
     # whatever category the deposits land in, so it takes the place of the
     # average of what came in outside budgeted categories.
     planned_income: dict[date, Decimal] = defaultdict(Decimal)
+    # Income the person dated themselves (a recurring record, a row booked for
+    # later) in a category the budget does not list: it stays on its day, and
+    # comes off what the budget still spreads, so the month's income is the
+    # budget's, not more. Only a guess from a pattern gives way to the budget.
+    dated_outside: dict[date, Decimal] = defaultdict(Decimal)
+    for e in events:
+        key = e.date.replace(day=1)
+        if (
+            e.direction == FlowDirectionEnum.INFLOW
+            and not e.done
+            and not e.estimated
+            and id(e) not in detected_events
+            and e.date > today
+            and e.category_id not in budget_cats.get(key, set())
+        ):
+            dated_outside[key] += e.amount
     if any(budget.values()):
         month_sides: dict[tuple[uuid.UUID, str], Decimal] = defaultdict(Decimal)
         names, income_cats, month_actual = await budget_history(
@@ -1227,6 +1360,10 @@ async def build_cash_plan(
                     else:
                         already = month_sides.get((category_id, side), ZERO)
                 remaining = max(planned - card_part - covered - already, ZERO) if days else ZERO
+                if income and side == "auto" and remaining > 0 and dated_outside[m] > 0:
+                    taken = min(remaining, dated_outside[m])
+                    remaining -= taken
+                    dated_outside[m] -= taken
                 budget_lines[m].append(
                     CashPlanBudgetLine(
                         category_id=category_id,
@@ -1284,6 +1421,7 @@ async def build_cash_plan(
         or e.direction != FlowDirectionEnum.INFLOW
         or planned_income[e.date.replace(day=1)] <= 0
         or e.category_id in budget_cats.get(e.date.replace(day=1), set())
+        or (id(e) not in detected_events and not e.estimated)
     ]
 
     # 6. The bills themselves.
@@ -1361,6 +1499,29 @@ async def build_cash_plan(
                 nxt = add_months(due, 1)
                 due = _clamp(nxt.year, nxt.month, card.due_day)
 
+    # 6b. What the people you split with owe you (ADR 0175, ADR 0176): on each
+    # day they pay up to the horizon, what was dated up to their cutoff, income
+    # with a date; those with no day are listed apart and stay out.
+    owed_by_people, people_unconverted = await person_receivable_service.receivables(
+        session, workspace_id, currency, today, horizon_end, projected_rows=projected_rows
+    )
+    unconverted.update(people_unconverted)
+    receivables_without_date: list[CashPlanReceivable] = []
+    for owed in owed_by_people:
+        if owed.date is None:
+            receivables_without_date.append(CashPlanReceivable(name=owed.name, amount=owed.amount))
+        elif owed.date <= horizon_end:
+            events.append(
+                CashPlanEvent(
+                    date=owed.date,
+                    name=owed.name,
+                    kind=CashPlanEventKind.INCOME,
+                    direction=FlowDirectionEnum.INFLOW,
+                    amount=owed.amount,
+                    from_person=True,
+                )
+            )
+
     # 7. Day by day from tomorrow, from the money there today.
     future = [e for e in events if not e.done and today < e.date <= horizon_end]
     by_day: dict[date, list[CashPlanEvent]] = defaultdict(list)
@@ -1386,6 +1547,10 @@ async def build_cash_plan(
             if e.kind == CashPlanEventKind.BILL and e.bill is not None:
                 key: tuple = ("bill", e.bill.account_id, e.direction)
                 sheet_bills[(m, e.bill.account_id)] = e.bill
+            elif e.from_person:
+                # What a person owes you on the day they pay: a line per person (ADR 0176).
+                key = ("person", e.name, e.direction)
+                sheet_dated[m][key].append(CashPlanSheetItem(date=e.date, name=e.name, amount=e.amount.quantize(CENT)))
             elif e.category_id is not None and e.category_id in budget_cats.get(m, set()):
                 key = ("budget", e.category_id, e.direction)
                 sheet_dated[m][key].append(CashPlanSheetItem(date=e.date, name=e.name, amount=e.amount.quantize(CENT)))
@@ -1396,6 +1561,8 @@ async def build_cash_plan(
             if e.direction == FlowDirectionEnum.INFLOW:
                 balance += e.amount
                 row["inflow"] += e.amount
+                if e.from_person:
+                    row["people"] += e.amount
             else:
                 balance -= e.amount
                 row["outflow"] += e.amount
@@ -1490,6 +1657,13 @@ async def build_cash_plan(
                         due=Decimal(value).quantize(CENT), bill=bill,
                     )
                 )
+            elif kind == "person":
+                out.append(
+                    CashPlanSheetLine(
+                        key=f"person:{ident}", kind="person", name=ident, direction=direction,
+                        due=Decimal(value).quantize(CENT), dated=sheet_dated[m].get((kind, ident, direction), []),
+                    )
+                )
             elif kind == "dated":
                 out.append(
                     CashPlanSheetLine(
@@ -1518,7 +1692,7 @@ async def build_cash_plan(
                             planned=ZERO, done=done_line.amount, due=ZERO,
                         )
                     )
-        order = {"bill": 0, "budget": 1, "dated": 2, "outside": 3, "unplanned": 4}
+        order = {"bill": 0, "budget": 1, "dated": 2, "person": 3, "outside": 4, "unplanned": 5}
         return sorted(out, key=lambda line: (order[line.kind], -line.due, line.name or ""))
 
     month_list: list[CashPlanMonth] = []
@@ -1534,6 +1708,7 @@ async def build_cash_plan(
                 bills=Decimal(row.get("bills", ZERO)).quantize(CENT),
                 typical_spending=Decimal(row.get("typical", ZERO)).quantize(CENT),
                 typical_income=Decimal(row.get("typical_income", ZERO)).quantize(CENT),
+                from_people=Decimal(row.get("people", ZERO)).quantize(CENT),
                 typical_lines=_lines(spent_by_cat, m, int(row.get("days", 0))),
                 budget_income=Decimal(row.get("budget_income", ZERO)).quantize(CENT),
                 budget_spending=Decimal(row.get("budget_spending", ZERO)).quantize(CENT),
@@ -1553,10 +1728,12 @@ async def build_cash_plan(
 
     # The month so far, from the accounts' own history, ending on today's balance.
     actual: dict[date, Decimal] = defaultdict(Decimal)
+    loaded = await account_service.get_accounts_by_id(session, list(liquid_ids), workspace_id)
     for account_id in liquid_ids:
         acc = next(a for a in accounts if a["id"] == account_id)
         series = await account_service.get_account_balance_history(
-            session, account_id, workspace_id, date_from=month_start, date_to=today
+            session, account_id, workspace_id, date_from=month_start, date_to=today,
+            account=loaded.get(account_id),
         ) or []
         for point in series:
             value = await _in(session, Decimal(str(point["balance"])), acc["currency"], currency, today)
@@ -1602,4 +1779,5 @@ async def build_cash_plan(
         one_off_lines=_named(one_off_amounts),
         cards_without_cycle=sorted(c.name for c in cards.values() if c.assumed),
         unconverted_currencies=sorted(unconverted),
+        receivables_without_date=receivables_without_date,
     )

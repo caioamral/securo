@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 
 import DebtsPage from '@/pages/debts'
-import { renderWithProviders } from '@/test/utils'
+import { renderWithProviders, t } from '@/test/utils'
 import type { DebtItem, DebtOverview } from '@/types'
 
 const api = vi.hoisted(() => ({ recurring: { debts: vi.fn() } }))
@@ -76,6 +76,26 @@ function overview(overrides: Partial<DebtOverview> = {}): DebtOverview {
 describe('DebtsPage', () => {
   beforeEach(() => {
     api.recurring.debts.mockReset()
+  })
+
+  it('reads the chosen part and shows both parts of a split purchase', async () => {
+    const split = item({
+      kind: 'installments', name: 'Notebook', account_id: 'card', balance: '600.00',
+      mine_balance: '600.00', others_balance: '600.00', others: ['Shay'],
+      remaining_installments: 4, total_installments: 6, interest_rate: '0',
+    })
+    api.recurring.debts.mockResolvedValue(overview({ without_interest: [split] }))
+    renderWithProviders(<DebtsPage />)
+
+    await screen.findByTestId('debts-without-interest')
+    expect(api.recurring.debts).toHaveBeenLastCalledWith('all')
+    expect(screen.queryByTestId('debts-scope-note')).not.toBeInTheDocument()
+    expect(screen.getByText(/Shay/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: t('reports.scope.others') }))
+    await screen.findByTestId('debts-scope-note')
+    expect(api.recurring.debts).toHaveBeenLastCalledWith('others')
+    expect(screen.getByTestId('debts-scope-note')).toHaveTextContent(t('debts.scopeOthersNote'))
   })
 
   it('shows the totals and the two blocks apart', async () => {

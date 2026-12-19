@@ -28,7 +28,11 @@ export default function PeoplePage() {
   const { canWrite } = useWorkspace()
   const { group, selfMember, people, isLoading, addPerson } = usePeople()
   const [newName, setNewName] = useState('')
-  const [settling, setSettling] = useState<{ person: GroupMember; line: GroupBalanceLine } | null>(null)
+  // `all` is set when a person has several currencies: the balance is shown as one
+  // net amount and settling it clears every currency line.
+  const [settling, setSettling] = useState<
+    { person: GroupMember; line: GroupBalanceLine; all?: GroupBalanceLine[] } | null
+  >(null)
   const [settleAmount, setSettleAmount] = useState('')
   const [deleting, setDeleting] = useState<GroupMember | null>(null)
 
@@ -52,6 +56,22 @@ export default function PeoplePage() {
     },
   })
 
+  // The day of the month a person pays what they owe (ADR 0175): the cash plan
+  // counts it on that day; with none, it is listed apart and never projected.
+  const setPaysOnDay = useMutation({
+    mutationFn: ({ person, ...fields }: { person: GroupMember; day?: number | null; until?: number | null }) =>
+      groupsApi.members.update(group!.id, person.id, {
+        ...('day' in fields ? { pays_on_day: fields.day } : {}),
+        ...('until' in fields ? { charges_until_day: fields.until } : {}),
+      }),
+    onSuccess: () => {
+      for (const key of ['people-group', 'cash-plan', 'forecast', 'dashboard', 'reports']) {
+        queryClient.invalidateQueries({ queryKey: [key] })
+      }
+    },
+    onError: () => toast.error(t('common.error')),
+  })
+
   const { data: balances } = useQuery({
     queryKey: ['people-balances', group?.id],
     queryFn: () => groupsApi.balances(group!.id),
@@ -61,12 +81,22 @@ export default function PeoplePage() {
   const linesOf = (memberId: string) =>
     (balances?.lines ?? []).filter((l) => l.member_id === memberId && Math.abs(Number(l.amount)) >= 0.005)
 
-  // Money owed to you, and money you owe, each in the group's currency.
+  // The balance with a person as one number in the group's currency: what they
+  // owe you less what you owe them, across currencies.
+  const netOf = (memberId: string) =>
+    linesOf(memberId).reduce((sum, l) => sum + Number(l.amount_in_default_currency), 0)
+
+  // Money owed to you, and money you owe, each in the group's currency, one net
+  // balance per person so a person owing in one currency and owed in another
+  // is not counted on both sides.
   const totals = useMemo(() => {
+    const byPerson = new Map<string, number>()
+    for (const l of balances?.lines ?? []) {
+      byPerson.set(l.member_id, (byPerson.get(l.member_id) ?? 0) + Number(l.amount_in_default_currency))
+    }
     let owedToYou = 0
     let youOwe = 0
-    for (const l of balances?.lines ?? []) {
-      const v = Number(l.amount_in_default_currency)
+    for (const v of byPerson.values()) {
       if (v > 0) owedToYou += v
       else youOwe -= v
     }
@@ -77,25 +107,37 @@ export default function PeoplePage() {
   const settle = useMutation({
     mutationFn: async () => {
       if (!group || !settling || !selfMember) throw new Error('no group')
+      const clear = (line: GroupBalanceLine, amount: number) => {
+        const owesYou = Number(line.amount) > 0
+        return groupsApi.settlements.create(group.id, {
+          from_member_id: owesYou ? settling.person.id : selfMember.id,
+          to_member_id: owesYou ? selfMember.id : settling.person.id,
+          amount,
+          currency: line.currency,
+          date: localDateString(),
+          // Marking a balance as received only clears it; no transaction.
+          create_receiver_transaction: false,
+        })
+      }
+      // A net balance across currencies clears each currency line in full.
+      if (settling.all) {
+        for (const line of settling.all) await clear(line, Math.abs(Number(line.amount)))
+        return
+      }
       const amount = Number(settleAmount.replace(',', '.'))
       if (!(amount > 0)) throw new Error(t('people.settleInvalid', 'Informe um valor maior que zero'))
-      const owesYou = Number(settling.line.amount) > 0
-      return groupsApi.settlements.create(group.id, {
-        from_member_id: owesYou ? settling.person.id : selfMember.id,
-        to_member_id: owesYou ? selfMember.id : settling.person.id,
-        amount,
-        currency: settling.line.currency,
-        date: localDateString(),
-        // Marking a balance as received only clears it; no transaction.
-        create_receiver_transaction: false,
-      })
+      return clear(settling.line, amount)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['people-balances'] })
       setSettling(null)
       toast.success(t('people.settled', 'Pagamento registrado'))
     },
-    onError: (err: unknown) => toast.error(extractApiError(err, t('common.error'))),
+    onError: (err: unknown) => {
+      // A partial run leaves some currencies cleared: show what is left.
+      queryClient.invalidateQueries({ queryKey: ['people-balances'] })
+      toast.error(extractApiError(err, t('common.error')))
+    },
   })
 
   const add = async () => {
@@ -164,6 +206,12 @@ export default function PeoplePage() {
             <div className="grid gap-3 sm:grid-cols-2">
               {people.map((person) => {
                 const lines = linesOf(person.id)
+                // Several currencies are shown as one net amount in the group's currency.
+                const net = netOf(person.id)
+                const shown: GroupBalanceLine[] =
+                  lines.length > 1
+                    ? [{ member_id: person.id, currency, amount: net, amount_in_default_currency: net }]
+                    : lines
                 return (
                   <div key={person.id} className="rounded-xl border border-border p-4">
                     <div className="flex items-center justify-between gap-2">
@@ -179,10 +227,51 @@ export default function PeoplePage() {
                         </button>
                       )}
                     </div>
+                    <label className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span>{t('people.paysOnDay')}</span>
+                      <select
+                        className="rounded-md border border-border bg-card px-2 py-1 text-sm text-foreground disabled:opacity-60"
+                        value={person.pays_on_day ?? ''}
+                        disabled={!canWrite || setPaysOnDay.isPending}
+                        onChange={(e) =>
+                          setPaysOnDay.mutate({ person, day: e.target.value === '' ? null : Number(e.target.value) })
+                        }
+                      >
+                        <option value="">{t('people.paysOnDayNone')}</option>
+                        {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                          <option key={d} value={d}>
+                            {t('people.paysOnDayEvery', { day: d })}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {person.pays_on_day != null && (
+                      <label className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                        <span>{t('people.chargesUntil')}</span>
+                        <select
+                          className="rounded-md border border-border bg-card px-2 py-1 text-sm text-foreground disabled:opacity-60"
+                          value={person.charges_until_day ?? ''}
+                          disabled={!canWrite || setPaysOnDay.isPending}
+                          onChange={(e) =>
+                            setPaysOnDay.mutate({ person, until: e.target.value === '' ? null : Number(e.target.value) })
+                          }
+                        >
+                          <option value="">{t('people.chargesUntilNone')}</option>
+                          {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                            <option key={d} value={d}>
+                              {t('people.paysOnDayEvery', { day: d })}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    {person.pays_on_day != null && (
+                      <p className="mt-1 text-[11px] text-muted-foreground">{t('people.chargesUntilHint')}</p>
+                    )}
                     {lines.length === 0 ? (
                       <div className="mt-2 text-sm text-muted-foreground">{t('people.even', 'Quites')}</div>
                     ) : (
-                      lines.map((line) => {
+                      shown.map((line) => {
                         const owesYou = Number(line.amount) > 0
                         const value = Math.abs(Number(line.amount))
                         return (
@@ -206,7 +295,7 @@ export default function PeoplePage() {
                                 size="sm"
                                 variant="outline"
                                 onClick={() => {
-                                  setSettling({ person, line })
+                                  setSettling({ person, line, all: lines.length > 1 ? lines : undefined })
                                   setSettleAmount(value.toFixed(2))
                                 }}
                               >
@@ -216,6 +305,13 @@ export default function PeoplePage() {
                           </div>
                         )
                       })
+                    )}
+                    {lines.length > 1 && (
+                      <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">
+                        {lines
+                          .map((l) => formatCurrency(Number(l.amount), l.currency, locale))
+                          .join(' · ')}
+                      </p>
                     )}
                   </div>
                 )
@@ -249,6 +345,8 @@ export default function PeoplePage() {
             min="0"
             value={settleAmount}
             onChange={(e) => setSettleAmount(e.target.value)}
+            // A net balance across currencies is settled in full.
+            disabled={!!settling?.all}
             aria-label={t('people.amount', 'Valor')}
           />
           <DialogFooter>

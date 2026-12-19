@@ -40,15 +40,17 @@ from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
 from app.schemas.debt_overview import DebtCostPart, DebtItem, DebtOverviewResponse, DebtSummary
-from app.services import account_service, asset_contribution_service, loan_schedule
+from app.services import account_service, asset_contribution_service, loan_schedule, own_share_service
 from app.services._query_filters import signed_amount_expr, without_payload
 from app.services.fx_rate_service import convert_or_none
-from app.services.income_consumption_service import build_income_consumption
+from app.services.income_consumption_service import closed_months_income
 from app.services.installment_overview_service import installment_overview
+from app.services.own_share_service import Scope
 from app.services.recurring_detector_service import amount_in_currency
 from app.services.text_similarity import normalize_words
 
 ZERO = Decimal("0")
+ONE = Decimal("1")
 CENT = Decimal("0.01")
 YEAR_DAYS = 365
 # A card is on revolving credit when one of its bills of about the last month
@@ -317,8 +319,17 @@ async def _contract_items(
 
 
 async def build_debt_overview(
-    session: AsyncSession, workspace_id: uuid.UUID, reference_date: Optional[date] = None
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    reference_date: Optional[date] = None,
+    scope: Scope = "all",
 ) -> DebtOverviewResponse:
+    """Everything owed. ``scope`` says whose part (ADR 0180): the whole
+    (default), the person's own, or what is someone else's. Only the
+    installment purchases split with people have an owner; loans, cards,
+    overdrafts and contracts are the person's own, so they stay in "all" and
+    "mine" and are not someone else's. The monthly cost against income
+    (`income_share`) always reads the person's own part."""
     today = reference_date or app_today()
     since = today - timedelta(days=YEAR_DAYS)
     workspace = await session.get(Workspace, workspace_id)
@@ -447,27 +458,54 @@ async def build_debt_overview(
             )
         )
 
-    # Installments not yet charged to a card.
+    # Installments not yet charged to a card, each with the person's own
+    # fraction (a purchase split with people), read only for the split rows.
+    sources = [p.source_id for p in overview.purchases if p.source_id]
+    fractions = await own_share_service.fractions_for_ids(session, workspace_id, sources)
+    people = await own_share_service.others_by_transaction(session, workspace_id, fractions)
+    own: dict[str, Decimal] = {
+        p.key: fractions.get(p.source_id, ONE) if p.source_id else ONE for p in overview.purchases
+    }
     for purchase in overview.purchases:
         if not purchase.uncharged_amount or purchase.uncharged_amount <= 0:
             continue
+        fraction = own[purchase.key]
+        k = own_share_service.scoped(ONE, fraction, scope)
+        if k == 0:
+            continue
+        split = fraction != ONE
         without_interest.append(
             DebtItem(
                 kind="installments",
                 name=purchase.display_name or purchase.description,
                 account_id=purchase.account_id,
                 currency=purchase.currency,
-                balance=purchase.uncharged_amount,
-                monthly_payment=purchase.monthly_amount,
+                balance=purchase.uncharged_amount * k,
+                monthly_payment=purchase.monthly_amount * k if purchase.monthly_amount is not None else None,
                 payoff_date=purchase.ends_on,
-                remaining_installments=purchase.total_installments - purchase.paid_installments,
+                remaining_installments=purchase.uncharged_count,
                 total_installments=purchase.total_installments,
                 interest_rate=ZERO,
+                mine_balance=(purchase.uncharged_amount * fraction).quantize(CENT) if split else None,
+                others_balance=(purchase.uncharged_amount * (ONE - fraction)).quantize(CENT) if split else None,
+                others=people.get(purchase.source_id, []) if split and purchase.source_id else [],
             )
         )
-    next_month_installments = overview.committed_by_month[0].amount if overview.committed_by_month else ZERO
+    due_next = [(p, p.due_next_month or ZERO) for p in overview.purchases]
+    if scope == "all":
+        next_month_installments = overview.committed_by_month[0].amount if overview.committed_by_month else ZERO
+    else:
+        next_month_installments = sum(
+            (v * own_share_service.scoped(ONE, own[p.key], scope) for p, v in due_next), ZERO
+        )
+    # What the person's own part costs a month, for the share of income.
+    mine_installments = sum((v * own[p.key] for p, v in due_next), ZERO)
+    if scope == "others":
+        # Loans, cards, overdrafts and contracts are the person's own.
+        with_interest = []
+        without_interest = [i for i in without_interest if i.kind == "installments"]
 
-    contracts = await _contract_items(session, workspace_id, today, to_ws)
+    contracts = [] if scope == "others" else await _contract_items(session, workspace_id, today, to_ws)
 
     for item in with_interest + without_interest + contracts:
         for field in (
@@ -499,30 +537,30 @@ async def build_debt_overview(
                 DebtCostPart(group="contracts", name=item.name, account_id=item.account_id, amount=item.due_next_30_days)
             )
     for purchase in overview.purchases:
-        if purchase.due_next_month:
+        k = own_share_service.scoped(ONE, own[purchase.key], scope)
+        if purchase.due_next_month and k != 0:
             cost_parts.append(
                 DebtCostPart(
                     group="installments",
                     name=purchase.display_name or purchase.description,
                     account_id=purchase.account_id,
-                    amount=purchase.due_next_month.quantize(CENT),
+                    amount=(purchase.due_next_month * k).quantize(CENT),
                 )
             )
     order = {"loans": 0, "contracts": 1, "installments": 2}
     cost_parts.sort(key=lambda p: (order[p.group], -p.amount, p.name))
 
-    income = await build_income_consumption(session, workspace_id, reference_date=today)
-    current_month = today.replace(day=1)
-    closed = sorted(
-        (m for m in income.months if m.month < current_month and not m.before_history and not m.partial),
-        key=lambda m: m.month,
-    )[-INCOME_MONTHS:]
-    to_ws.unconverted.update(income.unconverted_currencies)
-    average_income = (
-        (sum((m.income for m in closed), ZERO) / len(closed)).quantize(CENT) if closed else None
+    closed, income_unconverted = await closed_months_income(
+        session, workspace_id, reference_date=today, months=INCOME_MONTHS
+    )
+    to_ws.unconverted.update(income_unconverted)
+    average_income = (sum(closed, ZERO) / len(closed)).quantize(CENT) if closed else None
+    # Always the person's own part of the cost, whatever the scope.
+    own_cost = (loan_payments + contract_payments + mine_installments).quantize(CENT) if scope != "others" else (
+        mine_installments.quantize(CENT)
     )
     income_share = (
-        (monthly_cost / average_income).quantize(Decimal("0.0001"))
+        (own_cost / average_income).quantize(Decimal("0.0001"))
         if average_income and average_income > 0
         else None
     )
@@ -531,6 +569,7 @@ async def build_debt_overview(
     ends = [i.payoff_date for i in everything if i.payoff_date]
     return DebtOverviewResponse(
         workspace_id=workspace_id,
+        scope=scope,
         currency=currency,
         today=today,
         summary=DebtSummary(

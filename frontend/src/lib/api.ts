@@ -760,6 +760,17 @@ export const accounts = {
     const { data } = await api.get(`/accounts/${id}/summary`, { params: { from, to, bill_id: billId, unbilled_only: unbilledOnly || undefined } })
     return data
   },
+  // Several windows of one account in one request, in the order asked.
+  summaries: async (
+    id: string,
+    cycles: { start: string; end: string; billId?: string; unbilledOnly?: boolean }[],
+  ): Promise<AccountSummary[]> => {
+    const body = cycles.map(c => ({
+      from: c.start, to: c.end, bill_id: c.billId, unbilled_only: c.unbilledOnly || undefined,
+    }))
+    const { data } = await api.get(`/accounts/${id}/summaries`, { params: { cycles: JSON.stringify(body) } })
+    return data
+  },
   balanceHistory: async (id: string, from?: string, to?: string): Promise<{ date: string; balance: number; balance_primary?: number; fx_fallback?: boolean }[]> => {
     const { data } = await api.get(`/accounts/${id}/balance-history`, { params: { from, to } })
     return data
@@ -863,6 +874,7 @@ export const transactions = {
     to?: string
     bill_id?: string
     group_id?: string
+    member_id?: string
     unbilled_only?: boolean
     statement_view?: boolean
     q?: string
@@ -1329,6 +1341,8 @@ export interface GroupMemberPayload {
   linked_user_id?: string | null
   email?: string | null
   is_self?: boolean
+  pays_on_day?: number | null
+  charges_until_day?: number | null
 }
 
 export interface GroupSettlementPayload {
@@ -1679,23 +1693,23 @@ export const recurring = {
     return data
   },
   /** Subscriptions and habits found on card charges over the last 12 months. */
-  cardDetected: async (): Promise<CardRecurringResponse> => {
-    const { data } = await api.get('/forecast/card-recurring')
+  cardDetected: async (scope: 'all' | 'mine' | 'others' = 'all'): Promise<CardRecurringResponse> => {
+    const { data } = await api.get('/forecast/card-recurring', { params: { scope } })
     return data
   },
   /** The purchases one habit or subscription of cardDetected was read from. */
-  cardCharges: async (key: string): Promise<CardRecurringChargesResponse> => {
-    const { data } = await api.get('/forecast/card-recurring/charges', { params: { key } })
+  cardCharges: async (key: string, scope: 'all' | 'mine' | 'others' = 'all'): Promise<CardRecurringChargesResponse> => {
+    const { data } = await api.get('/forecast/card-recurring/charges', { params: { key, scope } })
     return data
   },
   /** Installment purchases still being paid, months ahead, and loans. */
-  installments: async (): Promise<InstallmentOverviewResponse> => {
-    const { data } = await api.get('/forecast/installments')
+  installments: async (scope: 'all' | 'mine' | 'others' = 'all'): Promise<InstallmentOverviewResponse> => {
+    const { data } = await api.get('/forecast/installments', { params: { scope } })
     return data
   },
   /** Each card's bills, and one opened (by card and due date; default: the open bill of the first card). */
-  cardBills: async (accountId?: string, dueDate?: string): Promise<CardBillsResponse> => {
-    const { data } = await api.get('/forecast/card-bills', { params: { account_id: accountId, due_date: dueDate } })
+  cardBills: async (accountId?: string, dueDate?: string, scope: 'all' | 'mine' | 'others' = 'all'): Promise<CardBillsResponse> => {
+    const { data } = await api.get('/forecast/card-bills', { params: { account_id: accountId, due_date: dueDate, scope } })
     return data
   },
   /** From this card purchase on, the ones the bank has not linked to a bill go to the next bill. */
@@ -1731,13 +1745,13 @@ export const recurring = {
     return data
   },
   /** Income against consumption for one month (the last closed one by default). */
-  incomeConsumption: async (month?: string): Promise<IncomeConsumption> => {
-    const { data } = await api.get('/forecast/income-consumption', { params: { month } })
+  incomeConsumption: async (month?: string, scope: 'mine' | 'all' | 'others' = 'mine'): Promise<IncomeConsumption> => {
+    const { data } = await api.get('/forecast/income-consumption', { params: { month, scope } })
     return data
   },
   /** Everything owed: debts with interest apart from bills and installments (ADR 0126). */
-  debts: async (): Promise<DebtOverview> => {
-    const { data } = await api.get('/forecast/debts')
+  debts: async (scope: 'all' | 'mine' | 'others' = 'all'): Promise<DebtOverview> => {
+    const { data } = await api.get('/forecast/debts', { params: { scope } })
     return data
   },
   /** What is free to spend until the end of the month. */
@@ -2436,9 +2450,9 @@ export const reports = {
     return data
   },
   // `month` is "YYYY-MM"; the response covers it and the `months - 1` before it.
-  categoryStatement: async (month: string, months: number, accountIds?: string[]): Promise<CategoryStatementResponse> => {
+  categoryStatement: async (month: string, months: number, accountIds?: string[], scope: 'mine' | 'all' | 'others' = 'mine'): Promise<CategoryStatementResponse> => {
     const extra = acctIdsParam(accountIds)
-    const { data } = await api.get('/reports/category-statement', { params: { month, months, ...(extra.params ?? {}) }, ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}) })
+    const { data } = await api.get('/reports/category-statement', { params: { month, months, scope, ...(extra.params ?? {}) }, ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}) })
     return data
   },
   // Oldest and newest transaction dates in the workspace (opening

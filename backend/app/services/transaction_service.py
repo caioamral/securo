@@ -24,7 +24,7 @@ from sqlalchemy import (
     update,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import raiseload, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core import row_security
@@ -451,6 +451,7 @@ async def get_transactions(
     tags: Optional[list[str]] = None,
     bill_id: Optional[uuid.UUID] = None,
     group_id: Optional[uuid.UUID] = None,
+    member_id: Optional[uuid.UUID] = None,
     unbilled_only: bool = False,
     statement_view: bool = False,
     sort_by: Optional[str] = None,
@@ -531,10 +532,15 @@ async def get_transactions(
     filter_date_col = bill_view_date_col if in_statement_view else date_col
     # Base query: user's own transactions (manual or via account), or
     # group-scoped when `group_id` resolves to a visible group.
+    # The list reads an account's name and institution and a payee's name
+    # only: the account's bank links and reserves and the payee's tax ids are
+    # left out (three queries a page), and loudly if something reads them.
     load_options = (
         selectinload(Transaction.category),
-        selectinload(Transaction.account),
-        selectinload(Transaction.payee_entity),
+        selectinload(Transaction.account).options(
+            raiseload(Account.connection_links), raiseload(Account.reserved_balances)
+        ),
+        selectinload(Transaction.payee_entity).options(raiseload(Payee.tax_ids)),
         selectinload(Transaction.splits),
     )
     base_query = (
@@ -547,6 +553,20 @@ async def get_transactions(
     )
     if transaction_ids:
         base_query = base_query.where(Transaction.id.in_(transaction_ids))
+    if member_id is not None:
+        # One person (a group member) on the split: the transactions whose
+        # split gives them a part, whichever group holds the person. The
+        # visibility scope below still decides which of those rows the
+        # caller may see.
+        from app.models.transaction_split import TransactionSplit
+
+        base_query = base_query.where(
+            Transaction.id.in_(
+                select(TransactionSplit.transaction_id).where(
+                    TransactionSplit.group_member_id == member_id
+                )
+            )
+        )
     foreign_tx_ids_subq = None
     union_shared_ids = None
     if use_group_scope:
@@ -1463,7 +1483,7 @@ async def get_transactions(
                     min_amount is not None, max_amount is not None,
                     exclude_transfers, user_pnl_only, exclude_ignored, flagged_only, flag_due is not None,
                     unpaid_only, unread_only, reimbursement is not None,
-                    open_accounts_only, group_id,
+                    open_accounts_only, group_id, member_id,
                     # `bill_id` and `unbilled_only` pick a card's statement
                     # window, not a smaller ledger: the walk still covers
                     # every row that moves the balance (#920).

@@ -16,6 +16,7 @@ from app.core.currency import UnsupportedCurrency, normalize_currency_code
 from app.core.database import get_async_session
 from app.core.module_gate import require_module_write
 from app.core.money import MoneyOutOfRange
+from app.core.view_cache import cached_view
 from app.core.workspace_context import (
     WorkspaceContext,
     current_workspace,
@@ -262,6 +263,7 @@ def _merge_id_filters(
 
 
 @router.get("", response_model=PaginatedTransactions)
+@cached_view(skip=lambda question: bool(question.get("q")), remember=False, shows_read_state=True)
 async def list_transactions(
     account_id: Optional[uuid.UUID] = Query(None),
     account_ids: Optional[List[uuid.UUID]] = Query(None),
@@ -273,6 +275,7 @@ async def list_transactions(
     to_date: Optional[date] = Query(None, alias="to"),
     bill_id: Optional[uuid.UUID] = Query(None, description="Filter by credit-card bill (issue #92); takes precedence over from/to"),
     group_id: Optional[uuid.UUID] = Query(None, description="Filter to transactions split through this group; widens visibility for linked members"),
+    member_id: Optional[uuid.UUID] = Query(None, description="Filter to transactions split with this person (a group member)"),
     unbilled_only: bool = Query(False, description="Cycle-math fallback only: exclude txs already linked to any bill (used for in-progress CC cycles)"),
     statement_view: bool = Query(False, description="Filter credit-card statement-cycle transactions by purchase date, independent of accounting mode"),
     q: Optional[str] = Query(None),
@@ -327,6 +330,7 @@ async def list_transactions(
         tags=tags,
         bill_id=bill_id,
         group_id=group_id,
+        member_id=member_id,
         unbilled_only=unbilled_only,
         statement_view=statement_view,
         sort_by=sort_by,

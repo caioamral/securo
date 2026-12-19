@@ -11,13 +11,15 @@ import uuid
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import raiseload
 
 from app.core.app_clock import app_today
 from app.core.config import get_settings
+from app.core.view_cache import shared_result
 from app.models.category import Category
 from app.models.category_group import CategoryGroup
 from app.models.transaction import Transaction
@@ -43,7 +45,14 @@ from app.services._query_filters import (
     is_pending_card_purchase,
     without_payload,
 )
-from app.services import account_service, budget_service, category_line_service, recurring_detector_service
+from app.services import (
+    account_service,
+    budget_service,
+    category_line_service,
+    own_share_service,
+    person_settlement_service,
+    recurring_detector_service,
+)
 from app.services.recurring_transaction_service import get_occurrences_in_range
 from app.services.text_similarity import token_overlap
 from app.services.cash_plan_service import (
@@ -83,6 +92,16 @@ def _period_col():
     return func.coalesce(Transaction.reporting_date_override, Transaction.date)
 
 
+class _RefundCandidate(NamedTuple):
+    """What ``refund_pairs`` reads of a transaction."""
+
+    id: uuid.UUID
+    account_id: uuid.UUID
+    amount: Decimal
+    type: str
+    date: date
+
+
 async def _refunded_on_cards(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -101,20 +120,27 @@ async def _refunded_on_cards(
     if not card_ids:
         return set()
     pad = timedelta(days=REFUND_PAD_DAYS)
-    rows = (
-        await session.execute(
-            select(Transaction).options(without_payload()).where(
-                Transaction.workspace_id == workspace_id,
-                Transaction.account_id.in_(card_ids),
-                Transaction.is_ignored.is_(False),
-                Transaction.source != "opening_balance",
-                counts_as_done(as_of),
-                _period_col() >= start - pad,
-                _period_col() <= end + pad,
+    # Matching a refund reads five columns of each row, so it reads only those
+    # instead of loading the whole transaction (ADR 0169).
+    rows = [
+        _RefundCandidate(*row)
+        for row in (
+            await session.execute(
+                select(
+                    Transaction.id, Transaction.account_id, Transaction.amount, Transaction.type, Transaction.date
+                ).where(
+                    Transaction.workspace_id == workspace_id,
+                    Transaction.account_id.in_(card_ids),
+                    Transaction.is_ignored.is_(False),
+                    Transaction.source != "opening_balance",
+                    counts_as_done(as_of),
+                    _period_col() >= start - pad,
+                    _period_col() <= end + pad,
+                )
             )
-        )
-    ).scalars().all()
-    pairs = refund_pairs(list(rows))
+        ).all()
+    ]
+    pairs = refund_pairs(rows)
     return set(pairs) | set(pairs.values())
 
 
@@ -129,6 +155,7 @@ async def _done(
     unconverted: set[str],
     category_id: Optional[uuid.UUID] = None,
     as_of: Optional[date] = None,
+    scope: own_share_service.Scope = "mine",
 ) -> list[tuple[Transaction, Decimal, bool, uuid.UUID]]:
     """What was done between ``start`` and ``end``: each part of a
     transaction that counts, signed (in minus out) in ``currency``, whether
@@ -137,13 +164,16 @@ async def _done(
     payments are left out, and so is what has no rate. A transaction counts
     on its reporting period (see :func:`_period`). It counts what
     :func:`counts_as_done` counts on ``as_of`` (today by default): posted
-    rows, and card purchases already made that are still pending (ADR 0131)."""
+    rows, and card purchases already made that are still pending (ADR 0131).
+    ``scope`` says whose part is read (ADR 0178): the person's own (the default),
+    the others', or the whole row."""
     if not (liquid_ids or card_ids) or start > end:
         return []
     as_of = as_of or app_today()
     reportable = recurring_detector_service.category_parts(workspace_id)
     query = (
-        select(Transaction, reportable.c.amount, reportable.c.category_id).options(without_payload())
+        select(Transaction, reportable.c.amount, reportable.c.category_id)
+        .options(without_payload(), raiseload(Transaction.category_lines))
         .join(reportable, reportable.c.transaction_id == Transaction.id)
         .where(
             Transaction.workspace_id == workspace_id,
@@ -160,12 +190,20 @@ async def _done(
         query = query.where(reportable.c.category_id == category_id)
     out: list[tuple[Transaction, Decimal, bool, uuid.UUID]] = []
     undone = await _refunded_on_cards(session, workspace_id, card_ids, start, end, as_of)
-    for tx, amount, part_category in (await session.execute(query)).all():
+    found = (await session.execute(query)).all()
+    # Only the person's own part is consumed or earned (ADR 0173).
+    mine = await own_share_service.my_share_fractions(
+        session, {tx.id: tx for tx, _, _ in found}.values(), workspace_id
+    )
+    for tx, amount, part_category in found:
         if tx.id in undone:
             continue
         if _is_bill_payment(tx.payee or tx.description):
             continue
-        value = await recurring_detector_service.amount_in_currency(session, tx, currency, Decimal(str(amount)))
+        share = own_share_service.scoped(Decimal(str(amount)), mine.get(tx.id, Decimal("1")), scope)
+        if share == 0:
+            continue  # nothing of it in this scope
+        value = await recurring_detector_service.amount_in_currency(session, tx, currency, share)
         if value is None:
             unconverted.add(tx.currency)
             continue
@@ -176,15 +214,7 @@ async def _done(
 async def separate_direction_categories(session: AsyncSession, workspace_id: uuid.UUID) -> set[uuid.UUID]:
     """The workspace's categories that show what came in and what went out
     apart (ADR 0107)."""
-    return set(
-        (
-            await session.execute(
-                select(Category.id).where(
-                    Category.workspace_id == workspace_id, Category.separate_directions.is_(True)
-                )
-            )
-        ).scalars()
-    )
+    return set(await budget_service.separate_direction_ids(session, workspace_id))
 
 
 def _month_last(first: date) -> date:
@@ -198,7 +228,26 @@ async def build_budget_report(
     months: int = 1,
     reference_date: Optional[date] = None,
 ) -> BudgetReportResponse:
+    """The report, kept per data version (ADR 0169): the screen, each category
+    opened from it and the assistant read the same one."""
     today = reference_date or app_today()
+    first = (month or today).replace(day=1)
+    return await shared_result(
+        "budget_report",
+        workspace_id,
+        {"month": first, "months": months, "today": today},
+        lambda: _build_budget_report(session, workspace_id, first, months, today),
+    )
+
+
+async def _build_budget_report(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    month: date,
+    months: int,
+    reference_date: date,
+) -> BudgetReportResponse:
+    today = reference_date
     last = (month or today).replace(day=1)
     month_keys = [add_months(last, -n) for n in range(months - 1, -1, -1)]
     workspace = await session.get(Workspace, workspace_id)
@@ -388,8 +437,16 @@ async def build_budget_report(
             )
         )
 
+    settlements, _ = await person_settlement_service.build_settlements(
+        session, workspace_id, currency, month_keys, today
+    )
     return BudgetReportResponse(
-        workspace_id=workspace_id, currency=currency, today=today, months=month_list, payment_mix=payment_mix
+        workspace_id=workspace_id,
+        currency=currency,
+        today=today,
+        months=month_list,
+        payment_mix=payment_mix,
+        settlements=settlements,
     )
 
 
@@ -428,6 +485,7 @@ async def build_category_detail(
         session, workspace_id, month=first, months=DETAIL_HISTORY_MONTHS + 1, reference_date=today
     )
     currency = report.currency
+    accounts = await account_service.get_accounts(session, workspace_id)
     two_sided = category.separate_directions
     if two_sided and direction is None:
         direction = FlowDirectionEnum.OUTFLOW
@@ -443,7 +501,6 @@ async def build_category_detail(
     elif known is not None:
         income = known.direction == FlowDirectionEnum.INFLOW
     else:
-        accounts = await account_service.get_accounts(session, workspace_id)
         ids = {a["id"] for a in accounts if a["type"] in _LIQUID_ACCOUNT_TYPES or a["type"] == "credit_card"}
         _, income_cats, _ = await budget_history(
             session, workspace_id, currency, today, today.replace(day=1), ids, ids, set()
@@ -461,7 +518,6 @@ async def build_category_detail(
         budget_kind = "recurring" if budget_row.is_recurring else "month"
         budget_since = budget_row.month if budget_row.is_recurring else None
 
-    accounts = await account_service.get_accounts(session, workspace_id)
     names = {a["id"]: a["name"] for a in accounts}
     liquid_ids = {a["id"] for a in accounts if a["type"] in _LIQUID_ACCOUNT_TYPES}
     card_ids = {a["id"] for a in accounts if a["type"] == "credit_card"}

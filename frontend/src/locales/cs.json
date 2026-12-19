@@ -1341,6 +1341,7 @@
       "customRange": "Vlastní rozsah…",
       "pickRange": "Vybrat datum začátku a konce",
       "noOptions": "Zatím tu nic není",
+      "person": "Osoba",
       "nSelected": "{{count}} vybraných",
       "nSelected_one": "{{count}} vybraná",
       "nSelected_few": "{{count}} vybrané",
@@ -2229,6 +2230,12 @@
     "setSpendingType": "Nastavit typ výdaje",
     "selectSpendingType": "Vyberte typ",
     "setSpendingTypeHint": "Jen výdaje bez vlastního typu; ručně zvolený typ zůstane.",
+    "splitWithPerson": "Split with a person",
+    "receiveFromPerson": "Register as paid back by a person",
+    "selectPerson": "Choose the person",
+    "splitWithPersonHint": "Expenses only, all of it that person's (a 100% split). Counts in the account, not in what you consumed. A row already split stays.",
+    "receiveFromPersonHint": "Credits only, the whole amount as that person paying back, so it stops counting as income. A row already settled stays.",
+    "noPeopleYet": "No one yet. Add a person when splitting a transaction.",
     "selectAsset": "Vyberte aktivum",
     "linkedRuleMissing": "Toto pravidlo už neexistuje."
   },
@@ -3202,7 +3209,8 @@
       },
       "holdingsToggle": "Show what is in {{name}}",
       "holdingsHide": "Hide what is in {{name}}",
-      "contractOwed": "still owed on contract",
+      "paidAndOwed": "{{paid}} paid · {{owed}} still owed",
+      "owedOnly": "{{owed}} still owed on contract",
       "source": {
         "manual": "set by you",
         "provider": "from the bank",
@@ -3417,7 +3425,15 @@
     "intervalHintMonthly": "Měsíčně",
     "intervalHintYearly": "Ročně",
     "cashPlan": "Cash",
-    "budgetReport": "Rozpočet vs. skutečnost"
+    "budgetReport": "Rozpočet vs. skutečnost",
+    "scope": {
+      "label": "Whose part",
+      "mine": "Only mine",
+      "all": "Everything",
+      "others": "Only others'"
+    },
+    "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
   },
   "payees": {
     "noPayeeFound": "Příjemce nebyl nalezen.",
@@ -3619,6 +3635,12 @@
     "pick": "Pick or add a person",
     "addAnother": "Add another person",
     "useGroup": "Split in a group (trip, event)",
+    "receivedTitle": "Received from a person",
+    "receivedWho": "Who paid",
+    "receivedAmount": "Amount (follows the Pix)",
+    "receivedTooMuch": "More than the amount received ({{amount}})",
+    "receivedBalance": "{{name}}'s balance: {{before}} → {{after}}",
+    "backToReceived": "Back to received from a person",
     "owedToYou": "Owed to you",
     "youOwe": "You owe",
     "empty": "Nobody yet. Add someone here or split a transaction with them.",
@@ -3632,7 +3654,13 @@
     "amount": "Amount",
     "register": "Record",
     "settled": "Payment recorded",
-    "settleInvalid": "Enter an amount above zero"
+    "settleInvalid": "Enter an amount above zero",
+    "paysOnDay": "Pays on day",
+    "paysOnDayNone": "No fixed day",
+    "paysOnDayEvery": "Day {{day}} of the month",
+    "chargesUntil": "Counts what was dated up to",
+    "chargesUntilNone": "The day they pay",
+    "chargesUntilHint": "The cash plan counts what is dated up to this day (for example when their card bill closes); installments of later months are not owed yet."
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",
@@ -3676,7 +3704,9 @@
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
     "nameError": "Could not save the name.",
-    "tabHabits": "Zvyky"
+    "tabHabits": "Zvyky",
+    "scopeMineNote": "Only your part of what was split with people. On the bills tab the bank's total is the whole bill, so it is left out.",
+    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out."
   },
   "splitGroups": {
     "searchPlaceholder": "Hledat skupiny...",
@@ -4671,6 +4701,7 @@
         "clear_loan_payment_splits": "Clear loan payment splits",
         "close_month": "Close the month",
         "create_loan_account": "Create loan account",
+        "delete_category": "Smazat kategorii",
         "enable_holding_trade_import": "Turn on trade import",
         "import_transactions": "Import transactions",
         "import_b3_statement": "Importovat výpis B3",
@@ -4679,9 +4710,15 @@
         "link_asset_recurring": "Link bills to an asset",
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
+        "merge_categories": "Sloučit kategorie",
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
         "set_holding_cost": "Set the cost of holdings",
+        "set_person_schedule": "Set when a person pays you back",
+        "settle_with_person": "Vyrovnat minulost s osobou",
+        "add_person": "Přidat osobu, se kterou se dělíte",
+        "split_with_person": "Rozdělit výdaje s osobou",
+        "receive_from_person": "Zaznamenat splátku od osoby",
         "split_loan_payments": "Split loan payments",
         "unlink_asset_recurring": "Unlink bill from an asset",
         "unlink_asset_transactions": "Unlink payments from an asset",
@@ -4755,6 +4792,7 @@
         "clear_loan_payment_splits": "Remove the principal/interest split of {{count}} payment(s)",
         "close_month": "Close {{month}} and set next month's budget ({{count}} change(s))",
         "create_loan_account": "Loan “{{name}}”",
+        "delete_category": "Smazat {{name}}",
         "enable_holding_trade_import": "Import the trades of the holdings of {{count}} connection(s)",
         "import_transactions": "{{count}} transaction(s) from {{file}} into {{account}}",
         "import_b3_statement": "{{count}} pokynů ze souboru {{file}}",
@@ -4763,9 +4801,15 @@
         "link_asset_recurring": "{{count}} recurring bill(s) → {{asset}}",
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
+        "merge_categories": "Kategorie: {{count}} → {{target}}",
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",
         "set_holding_cost": "Cost for {{count}} holding(s)",
+        "set_person_schedule": "{{name}}'s pay day ({{changes}})",
+        "settle_with_person": "Vyrovnání s {{name}}: {{amount}}",
+        "add_person": "Přidat {{name}} mezi osoby",
+        "split_with_person": "Výdaje rozdělené s {{name}}: {{count}}",
+        "receive_from_person": "Splátky od {{name}}: {{count}}",
         "split_loan_payments": "{{count}} payment(s) of {{loan}} into principal and interest",
         "unlink_asset_recurring": "“{{bill}}” stops paying into {{asset}}",
         "unlink_asset_transactions": "{{count}} transaction(s) leave {{asset}}",
@@ -6004,7 +6048,8 @@
       "goals": "Odloženo na cíle",
       "footnote": "Vyúčtování karty se počítá v měsíci splatnosti, ne nákupu.",
       "incoming": "Nezapočítáno: {{amount}}, které ještě přijde do {{date}} ({{items}}). S tím: {{total}}",
-      "openCash": "Otevřít Hotovost"
+      "openCash": "Otevřít Hotovost",
+      "awaiting": "Not counted, no date: {{items}}"
     },
     "trend": {
       "title": "Trend and top spending",
@@ -6586,6 +6631,8 @@
     "undatedHintOut": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} goes out a day.",
     "undatedHintIn": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} comes in a day.",
     "alreadyIn": "{{amount}} already in",
+    "includesPeople": "includes {{amount}} from people",
+    "fromPeopleTitle": "Owed by people",
     "alreadyOut": "{{amount}} already out",
     "soFar": "Already happened this month (up to today)",
     "billPaid": "{{card}} bill paid",
@@ -6618,7 +6665,9 @@
     "past": "Past",
     "ahead": "Ahead",
     "none": "None",
-    "doneMonth": "Done"
+    "doneMonth": "Done",
+    "awaitingTitle": "To receive, no date",
+    "awaitingHint": "People who owe you and have no day to pay. Outside the projection: the plan does not guess when it arrives."
   },
   "splits": {
     "tabPeople": "S lidmi",
@@ -6720,6 +6769,19 @@
       "title": "Podle typu výdaje",
       "group": "Seskupit výdaje podle typu",
       "ownNote": "Transakce s vlastním typem v tomto měsíci: {{count}}. Zde se počítají podle typu své kategorie, stejně jako rozpočet."
+    },
+    "settlements": {
+      "title": "Settlements with people",
+      "hint": "What the people you split with owe you. Expected is what the splits of their window add up to (the cash plan's projection when their pay day is ahead); received is what was registered as paid back.",
+      "person": "Person",
+      "expected": "Expected",
+      "received": "Received",
+      "missing": "Still missing",
+      "paysOn": "pays on day {{day}}",
+      "noForecast": "to receive, no forecast",
+      "ahead": "not received yet",
+      "receivedOf": "received {{amount}}",
+      "upToDate": "Up to date"
     }
   },
   "incomeConsumption": {
@@ -6822,7 +6884,9 @@
       "later": "na další měsíce",
       "item": "Splátky: {{n}} × {{amount}}",
       "more": "a dalších {{n}}"
-    }
+    },
+    "scopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed into income and consumption and the savings rate is not reliable.",
+    "scopeOthersNote": "Only the part that is someone else's: no income, and nothing is set aside from it. It is what you advanced for others."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",
@@ -6960,6 +7024,9 @@
     "sortLast": "Poslední nákup",
     "notThis": "Není to ono",
     "hiddenNote": "Skryté řádky se ukládají jen v tomto prohlížeči.",
+    "stopped_one": "{{count}} stopped habit",
+    "stopped_other": "{{count}} stopped habits",
+    "stoppedHint": "No recent purchases. Not counted in the monthly total.",
     "trendUp": "+{{pct}} % za 3 měsíce",
     "trendDown": "−{{pct}} % za 3 měsíce",
     "trendFlat": "Stabilní",
@@ -7079,6 +7146,9 @@
       "contracts": "Contracts being paid off",
       "installments": "Card installments next month"
     },
-    "costTotal": "Total"
+    "costTotal": "Total",
+    "scopeMineNote": "Your own part of the installment purchases split with people. Loans, cards and contracts are yours and stay in. The monthly cost against income always reads your own part.",
+    "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
+    "splitParts": "Yours {{mine}} · {{names}} {{others}}"
   }
 }

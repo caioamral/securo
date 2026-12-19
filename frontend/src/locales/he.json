@@ -1291,6 +1291,7 @@
       "customRange": "טווח מותאם…",
       "pickRange": "בחירת תאריך התחלה וסיום",
       "noOptions": "אין כאן עדיין דבר",
+      "person": "אדם",
       "nSelected": "{{count}} נבחרו",
       "clearSelection": "ניקוי הבחירה",
       "fromLabel": "מ",
@@ -2129,6 +2130,12 @@
     "setSpendingType": "הגדרת סוג הוצאה",
     "selectSpendingType": "בחרו סוג",
     "setSpendingTypeHint": "רק בהוצאות בלי סוג משלהן; סוג שנבחר ידנית נשמר.",
+    "splitWithPerson": "Split with a person",
+    "receiveFromPerson": "Register as paid back by a person",
+    "selectPerson": "Choose the person",
+    "splitWithPersonHint": "Expenses only, all of it that person's (a 100% split). Counts in the account, not in what you consumed. A row already split stays.",
+    "receiveFromPersonHint": "Credits only, the whole amount as that person paying back, so it stops counting as income. A row already settled stays.",
+    "noPeopleYet": "No one yet. Add a person when splitting a transaction.",
     "selectAsset": "בחר נכס",
     "linkedRuleMissing": "הכלל הזה כבר לא קיים."
   },
@@ -3071,7 +3078,8 @@
       },
       "holdingsToggle": "Show what is in {{name}}",
       "holdingsHide": "Hide what is in {{name}}",
-      "contractOwed": "still owed on contract",
+      "paidAndOwed": "{{paid}} paid · {{owed}} still owed",
+      "owedOnly": "{{owed}} still owed on contract",
       "source": {
         "manual": "set by you",
         "provider": "from the bank",
@@ -3286,7 +3294,15 @@
     "intervalHintMonthly": "חודשי",
     "intervalHintYearly": "שנתי",
     "cashPlan": "Cash",
-    "budgetReport": "תקציב מול ביצוע"
+    "budgetReport": "תקציב מול ביצוע",
+    "scope": {
+      "label": "Whose part",
+      "mine": "Only mine",
+      "all": "Everything",
+      "others": "Only others'"
+    },
+    "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
   },
   "payees": {
     "noPayeeFound": "לא נמצא מוטב.",
@@ -3476,6 +3492,12 @@
     "pick": "Pick or add a person",
     "addAnother": "Add another person",
     "useGroup": "Split in a group (trip, event)",
+    "receivedTitle": "Received from a person",
+    "receivedWho": "Who paid",
+    "receivedAmount": "Amount (follows the Pix)",
+    "receivedTooMuch": "More than the amount received ({{amount}})",
+    "receivedBalance": "{{name}}'s balance: {{before}} → {{after}}",
+    "backToReceived": "Back to received from a person",
     "owedToYou": "Owed to you",
     "youOwe": "You owe",
     "empty": "Nobody yet. Add someone here or split a transaction with them.",
@@ -3489,7 +3511,13 @@
     "amount": "Amount",
     "register": "Record",
     "settled": "Payment recorded",
-    "settleInvalid": "Enter an amount above zero"
+    "settleInvalid": "Enter an amount above zero",
+    "paysOnDay": "Pays on day",
+    "paysOnDayNone": "No fixed day",
+    "paysOnDayEvery": "Day {{day}} of the month",
+    "chargesUntil": "Counts what was dated up to",
+    "chargesUntilNone": "The day they pay",
+    "chargesUntilHint": "The cash plan counts what is dated up to this day (for example when their card bill closes); installments of later months are not owed yet."
   },
   "recurringOverview": {
     "unconverted": "No exchange rate for {{currencies}}: those installments are left out of the totals.",
@@ -3533,7 +3561,9 @@
     "leftToPay": "Left to pay in total",
     "editName": "Rename",
     "nameError": "Could not save the name.",
-    "tabHabits": "הרגלים"
+    "tabHabits": "הרגלים",
+    "scopeMineNote": "Only your part of what was split with people. On the bills tab the bank's total is the whole bill, so it is left out.",
+    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out."
   },
   "splitGroups": {
     "searchPlaceholder": "חיפוש קבוצות...",
@@ -4510,6 +4540,7 @@
         "clear_loan_payment_splits": "Clear loan payment splits",
         "close_month": "Close the month",
         "create_loan_account": "Create loan account",
+        "delete_category": "מחיקת קטגוריה",
         "enable_holding_trade_import": "Turn on trade import",
         "import_transactions": "Import transactions",
         "import_b3_statement": "ייבוא דף תנועות B3",
@@ -4518,9 +4549,15 @@
         "link_asset_recurring": "Link bills to an asset",
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
+        "merge_categories": "מיזוג קטגוריות",
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
         "set_holding_cost": "Set the cost of holdings",
+        "set_person_schedule": "Set when a person pays you back",
+        "settle_with_person": "סגירת העבר מול אדם",
+        "add_person": "הוספת אדם לחלוקת הוצאות",
+        "split_with_person": "חלוקת הוצאות עם אדם",
+        "receive_from_person": "רישום החזר מאדם",
         "split_loan_payments": "Split loan payments",
         "unlink_asset_recurring": "Unlink bill from an asset",
         "unlink_asset_transactions": "Unlink payments from an asset",
@@ -4590,6 +4627,7 @@
         "clear_loan_payment_splits": "Remove the principal/interest split of {{count}} payment(s)",
         "close_month": "Close {{month}} and set next month's budget ({{count}} change(s))",
         "create_loan_account": "Loan “{{name}}”",
+        "delete_category": "מחיקת {{name}}",
         "enable_holding_trade_import": "Import the trades of the holdings of {{count}} connection(s)",
         "import_transactions": "{{count}} transaction(s) from {{file}} into {{account}}",
         "import_b3_statement": "{{count}} פקודות מתוך {{file}}",
@@ -4598,9 +4636,15 @@
         "link_asset_recurring": "{{count}} recurring bill(s) → {{asset}}",
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
+        "merge_categories": "{{count}} קטגוריות → {{target}}",
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",
         "set_holding_cost": "Cost for {{count}} holding(s)",
+        "set_person_schedule": "{{name}}'s pay day ({{changes}})",
+        "settle_with_person": "התחשבנות עם {{name}}: {{amount}}",
+        "add_person": "הוספת {{name}} לאנשים",
+        "split_with_person": "הוצאות שחולקו עם {{name}}: {{count}}",
+        "receive_from_person": "החזרים מ-{{name}}: {{count}}",
         "split_loan_payments": "{{count}} payment(s) of {{loan}} into principal and interest",
         "unlink_asset_recurring": "“{{bill}}” stops paying into {{asset}}",
         "unlink_asset_transactions": "{{count}} transaction(s) leave {{asset}}",
@@ -5830,7 +5874,8 @@
       "goals": "הופרש ליעדים",
       "footnote": "חיוב כרטיס נספר בחודש התשלום, לא בחודש הקנייה.",
       "incoming": "לא נספר: {{amount}} שעוד אמורים להיכנס עד {{date}} ({{items}}). איתם: {{total}}",
-      "openCash": "פתיחת מזומנים"
+      "openCash": "פתיחת מזומנים",
+      "awaiting": "Not counted, no date: {{items}}"
     },
     "trend": {
       "title": "Trend and top spending",
@@ -6401,6 +6446,8 @@
     "undatedHintOut": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} goes out a day.",
     "undatedHintIn": "What the budget and the averages still expect this month without a day. It reaches the balance a little each day: in all, ~{{amount}} comes in a day.",
     "alreadyIn": "{{amount}} already in",
+    "includesPeople": "includes {{amount}} from people",
+    "fromPeopleTitle": "Owed by people",
     "alreadyOut": "{{amount}} already out",
     "soFar": "Already happened this month (up to today)",
     "billPaid": "{{card}} bill paid",
@@ -6433,7 +6480,9 @@
     "past": "Past",
     "ahead": "Ahead",
     "none": "None",
-    "doneMonth": "Done"
+    "doneMonth": "Done",
+    "awaitingTitle": "To receive, no date",
+    "awaitingHint": "People who owe you and have no day to pay. Outside the projection: the plan does not guess when it arrives."
   },
   "splits": {
     "tabPeople": "עם אנשים",
@@ -6535,6 +6584,19 @@
       "title": "לפי סוג הוצאה",
       "group": "קיבוץ הוצאות לפי סוג",
       "ownNote": "עסקאות עם סוג משלהן החודש: {{count}}. כאן הן נספרות לפי סוג הקטגוריה שלהן, כמו התקציב."
+    },
+    "settlements": {
+      "title": "Settlements with people",
+      "hint": "What the people you split with owe you. Expected is what the splits of their window add up to (the cash plan's projection when their pay day is ahead); received is what was registered as paid back.",
+      "person": "Person",
+      "expected": "Expected",
+      "received": "Received",
+      "missing": "Still missing",
+      "paysOn": "pays on day {{day}}",
+      "noForecast": "to receive, no forecast",
+      "ahead": "not received yet",
+      "receivedOf": "received {{amount}}",
+      "upToDate": "Up to date"
     }
   },
   "incomeConsumption": {
@@ -6637,7 +6699,9 @@
       "later": "נותרו לחודשים הבאים",
       "item": "{{n}} תשלומים של {{amount}}",
       "more": "ועוד {{n}}"
-    }
+    },
+    "scopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed into income and consumption and the savings rate is not reliable.",
+    "scopeOthersNote": "Only the part that is someone else's: no income, and nothing is set aside from it. It is what you advanced for others."
   },
   "cardBills": {
     "noCards": "No credit cards yet. Add one to see its bills here.",
@@ -6775,6 +6839,9 @@
     "sortLast": "רכישה אחרונה",
     "notThis": "לא זה",
     "hiddenNote": "שורות מוסתרות נשמרות רק בדפדפן הזה.",
+    "stopped_one": "{{count}} stopped habit",
+    "stopped_other": "{{count}} stopped habits",
+    "stoppedHint": "No recent purchases. Not counted in the monthly total.",
     "trendUp": "+{{pct}}% ב-3 חודשים",
     "trendDown": "−{{pct}}% ב-3 חודשים",
     "trendFlat": "יציב",
@@ -6894,6 +6961,9 @@
       "contracts": "Contracts being paid off",
       "installments": "Card installments next month"
     },
-    "costTotal": "Total"
+    "costTotal": "Total",
+    "scopeMineNote": "Your own part of the installment purchases split with people. Loans, cards and contracts are yours and stay in. The monthly cost against income always reads your own part.",
+    "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
+    "splitParts": "Yours {{mine}} · {{names}} {{others}}"
   }
 }

@@ -94,4 +94,40 @@ describe('ProposalCard kinds applied by running the tool', () => {
     expect(screen.getByText(/1 transaction\(s\) → Apt 12/)).toBeInTheDocument()
     expect(screen.getByText('Parcela 1 · 1000')).toBeInTheDocument()
   })
+
+  it('shows a category merge with its sources and applies it by running the tool', async () => {
+    applyProposal.mockResolvedValue({ applied: true })
+    const args = { source_ids: ['s1', 's2'], target_id: 't' }
+    const { user } = renderWithProviders(
+      <ProposalCard
+        toolCallId="c5"
+        data={{
+          kind: 'merge_categories',
+          target: { id: 't', name: 'Compras' },
+          sources: [
+            { id: 's1', name: 'Compras (geral)' },
+            { id: 's2', name: 'Compras online' },
+          ],
+        } as never}
+        toolArgs={args}
+      />,
+    )
+    expect(screen.getByText('Merge categories')).toBeInTheDocument()
+    expect(screen.getByText(/2 category\(ies\) → Compras/)).toBeInTheDocument()
+    expect(screen.getByText('Compras (geral)')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Apply/ }))
+    await waitFor(() => expect(applyProposal).toHaveBeenCalledWith('propose_merge_categories', args))
+  })
+
+  it('shows a category deletion', () => {
+    renderWithProviders(
+      <ProposalCard
+        toolCallId="c6"
+        data={{ kind: 'delete_category', target: { id: 'x', name: 'Sobrando' } } as never}
+        toolArgs={{ category_id: 'x' }}
+      />,
+    )
+    expect(screen.getByText('Delete category')).toBeInTheDocument()
+    expect(screen.getByText('Delete Sobrando')).toBeInTheDocument()
+  })
 })

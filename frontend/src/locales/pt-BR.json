@@ -1275,6 +1275,7 @@
       "customRange": "Período personalizado…",
       "pickRange": "Escolha uma data inicial e final",
       "noOptions": "Nada por aqui ainda",
+      "person": "Pessoa",
       "nSelected": "{{count}} selecionados",
       "clearSelection": "Limpar seleção",
       "fromLabel": "De",
@@ -2115,6 +2116,12 @@
     "setSpendingType": "Definir tipo de gasto",
     "selectSpendingType": "Escolha o tipo",
     "setSpendingTypeHint": "Só em saídas sem tipo próprio; um tipo escolhido à mão é mantido.",
+    "splitWithPerson": "Dividir com uma pessoa",
+    "receiveFromPerson": "Registrar como acerto de uma pessoa",
+    "selectPerson": "Escolha a pessoa",
+    "splitWithPersonHint": "Só despesas, tudo dessa pessoa (divisão de 100%). Conta na conta, não no que você consumiu. Linha já dividida fica como está.",
+    "receiveFromPersonHint": "Só créditos, o valor todo como essa pessoa pagando de volta, então deixa de contar como renda. Linha já acertada fica como está.",
+    "noPeopleYet": "Ninguém ainda. Adicione uma pessoa ao dividir uma transação.",
     "selectAsset": "Selecione um ativo",
     "linkedRuleMissing": "Essa regra não existe mais."
   },
@@ -3057,7 +3064,8 @@
       },
       "holdingsToggle": "Ver o que há em {{name}}",
       "holdingsHide": "Ocultar o que há em {{name}}",
-      "contractOwed": "ainda devido no contrato",
+      "paidAndOwed": "{{paid}} pago · {{owed}} a pagar",
+      "owedOnly": "{{owed}} a pagar no contrato",
       "source": {
         "manual": "definido por você",
         "provider": "do banco",
@@ -3272,7 +3280,15 @@
     "intervalHintMonthly": "Mensal",
     "intervalHintYearly": "Anual",
     "cashPlan": "Caixa",
-    "budgetReport": "Orçado × Realizado"
+    "budgetReport": "Orçado × Realizado",
+    "scope": {
+      "label": "De quem é a parte",
+      "mine": "Só meu",
+      "all": "Tudo",
+      "others": "Só dos outros"
+    },
+    "statementScopeAllNote": "Tudo conta a linha inteira, então o que os outros devolveram ou te devem entra misturado e as linhas são colocadas pelo valor inteiro.",
+    "statementScopeOthersNote": "Só a parte que é de outras pessoas, como despesa: não há renda. É o que você adiantou para os outros."
   },
   "payees": {
     "noPayeeFound": "Nenhuma pessoa encontrada.",
@@ -3462,6 +3478,12 @@
     "pick": "Escolher ou adicionar pessoa",
     "addAnother": "Adicionar outra pessoa",
     "useGroup": "Dividir em um grupo (viagem, evento)",
+    "receivedTitle": "Recebido de pessoa",
+    "receivedWho": "Quem pagou",
+    "receivedAmount": "Valor (acompanha o Pix)",
+    "receivedTooMuch": "Mais do que o valor recebido ({{amount}})",
+    "receivedBalance": "Saldo de {{name}}: {{before}} → {{after}}",
+    "backToReceived": "Voltar para recebido de pessoa",
     "owedToYou": "Te devem",
     "youOwe": "Você deve",
     "empty": "Ninguém ainda. Adicione uma pessoa aqui ou divida uma transação com ela.",
@@ -3475,7 +3497,13 @@
     "amount": "Valor",
     "register": "Registrar",
     "settled": "Pagamento registrado",
-    "settleInvalid": "Informe um valor maior que zero"
+    "settleInvalid": "Informe um valor maior que zero",
+    "paysOnDay": "Paga no dia",
+    "paysOnDayNone": "Sem dia fixo",
+    "paysOnDayEvery": "Dia {{day}} do mês",
+    "chargesUntil": "Cobra o que foi lançado até",
+    "chargesUntilNone": "O dia do pagamento",
+    "chargesUntilHint": "O plano de caixa conta o que está lançado até esse dia (por exemplo, o fechamento da fatura dela); parcelas de meses seguintes ainda não são devidas."
   },
   "recurringOverview": {
     "unconverted": "Sem cotação para {{currencies}}: essas parcelas ficaram fora dos totais.",
@@ -3519,7 +3547,9 @@
     "leftToPay": "Falta pagar no total",
     "editName": "Renomear",
     "nameError": "Não foi possível salvar o nome.",
-    "tabHabits": "Hábitos"
+    "tabHabits": "Hábitos",
+    "scopeMineNote": "Só a sua parte do que foi dividido com pessoas. Na aba de faturas o total do banco é a fatura inteira, então fica de fora.",
+    "scopeOthersNote": "Só a parte que é de outras pessoas, do que foi dividido ou adiantado para elas. Na aba de faturas o total do banco fica de fora."
   },
   "splitGroups": {
     "searchPlaceholder": "Buscar grupos...",
@@ -4470,6 +4500,7 @@
         "clear_loan_payment_splits": "Limpar divisão de parcelas do financiamento",
         "close_month": "Fechar o mês",
         "create_loan_account": "Criar conta de financiamento",
+        "delete_category": "Excluir categoria",
         "enable_holding_trade_import": "Ativar importação de negociações",
         "import_transactions": "Importar transações",
         "import_b3_statement": "Importar extrato da B3",
@@ -4478,9 +4509,15 @@
         "link_asset_recurring": "Vincular recorrências a um ativo",
         "link_asset_transactions": "Vincular pagamentos a um ativo",
         "link_recurring_transaction": "Vincular transação a uma recorrência",
+        "merge_categories": "Mesclar categorias",
         "move_to_next_bill": "Mover para a próxima fatura",
         "set_allocation_targets": "Definir alocação alvo",
         "set_holding_cost": "Definir o custo dos ativos",
+        "set_person_schedule": "Definir o dia de pagamento de uma pessoa",
+        "settle_with_person": "Acertar o passado com uma pessoa",
+        "add_person": "Adicionar uma pessoa para dividir",
+        "split_with_person": "Dividir despesas com uma pessoa",
+        "receive_from_person": "Registrar um pagamento de uma pessoa",
         "split_loan_payments": "Dividir parcelas do financiamento",
         "unlink_asset_recurring": "Desvincular recorrência de um ativo",
         "unlink_asset_transactions": "Desvincular pagamentos de um ativo",
@@ -4550,6 +4587,7 @@
         "clear_loan_payment_splits": "Remover a divisão entre principal e juros de {{count}} pagamento(s)",
         "close_month": "Fechar {{month}} e definir o orçamento do mês seguinte ({{count}} mudança(s))",
         "create_loan_account": "Financiamento “{{name}}”",
+        "delete_category": "Excluir {{name}}",
         "enable_holding_trade_import": "Importar as negociações dos ativos de {{count}} conexão(ões)",
         "import_transactions": "{{count}} transação(ões) de {{file}} em {{account}}",
         "import_b3_statement": "{{count}} ordem(ns) de {{file}}",
@@ -4558,9 +4596,15 @@
         "link_asset_recurring": "{{count}} recorrência(s) → {{asset}}",
         "link_asset_transactions": "{{count}} transação(ões) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” pagou a recorrência “{{bill}}”",
+        "merge_categories": "{{count}} categoria(s) → {{target}}",
         "move_to_next_bill": "{{count}} compra(s) vão para a fatura de {{date}}",
         "set_allocation_targets": "Metas para {{count}} classe(s) de ativos",
         "set_holding_cost": "Custo de {{count}} ativo(s)",
+        "set_person_schedule": "Dia de pagamento de {{name}} ({{changes}})",
+        "settle_with_person": "Acerto com {{name}}: {{amount}}",
+        "add_person": "Adicionar {{name}} às pessoas",
+        "split_with_person": "{{count}} despesa(s) dividida(s) com {{name}}",
+        "receive_from_person": "{{count}} pagamento(s) de {{name}}",
         "split_loan_payments": "{{count}} pagamento(s) de {{loan}} em principal e juros",
         "unlink_asset_recurring": "“{{bill}}” deixa de pagar {{asset}}",
         "unlink_asset_transactions": "{{count}} transação(ões) saem de {{asset}}",
@@ -5807,7 +5851,8 @@
       "goals": "Reserva para metas",
       "footnote": "A fatura conta no mês em que vence, não no da compra.",
       "incoming": "Não contado: {{amount}} que ainda devem entrar até {{date}} ({{items}}). Com isso: {{total}}",
-      "openCash": "Ver no Caixa"
+      "openCash": "Ver no Caixa",
+      "awaiting": "Não contado, sem data: {{items}}"
     },
     "trend": {
       "title": "Evolução e maiores gastos",
@@ -6376,6 +6421,8 @@
     "undatedHintOut": "O que o orçamento e a média dizem que ainda entra ou sai neste mês sem um dia marcado. Entra no saldo um pouco por dia: no total, ~{{amount}} saem por dia.",
     "undatedHintIn": "O que o orçamento e a média dizem que ainda entra ou sai neste mês sem um dia marcado. Entra no saldo um pouco por dia: no total, ~{{amount}} entram por dia.",
     "alreadyIn": "já entrou {{amount}}",
+    "includesPeople": "inclui {{amount}} de pessoas",
+    "fromPeopleTitle": "A receber de pessoas",
     "alreadyOut": "já saiu {{amount}}",
     "soFar": "Já aconteceu neste mês (até hoje)",
     "billPaid": "Fatura {{card}} paga",
@@ -6408,7 +6455,9 @@
     "past": "Passado",
     "ahead": "À frente",
     "none": "Nenhum",
-    "doneMonth": "Realizado"
+    "doneMonth": "Realizado",
+    "awaitingTitle": "A receber, sem data",
+    "awaitingHint": "Pessoas que te devem e não têm dia para pagar. Ficam fora da projeção: o plano não adivinha quando chega."
   },
   "splits": {
     "tabPeople": "Com pessoas",
@@ -6510,6 +6559,19 @@
       "title": "Por tipo de gasto",
       "group": "Agrupar gastos por tipo",
       "ownNote": "Transações com tipo próprio neste mês: {{count}}. Aqui elas contam pelo tipo da categoria, como o orçamento."
+    },
+    "settlements": {
+      "title": "Acertos com pessoas",
+      "hint": "O que as pessoas com quem você divide ainda te devem. Previsto é a soma das divisões da janela delas (a projeção do plano de caixa quando o dia de pagar ainda não chegou); recebido é o que foi registrado como pago de volta.",
+      "person": "Pessoa",
+      "expected": "Previsto",
+      "received": "Recebido",
+      "missing": "Ainda falta",
+      "paysOn": "paga no dia {{day}}",
+      "noForecast": "a receber, sem previsão",
+      "ahead": "ainda não recebido",
+      "receivedOf": "recebido {{amount}}",
+      "upToDate": "Em dia"
     }
   },
   "incomeConsumption": {
@@ -6612,7 +6674,9 @@
       "later": "ficam para os meses seguintes",
       "item": "{{n}} parcelas de {{amount}}",
       "more": "e mais {{n}}"
-    }
+    },
+    "scopeAllNote": "Tudo conta a linha inteira, então o que os outros devolveram ou te devem entra misturado na renda e no consumo, e a taxa de poupança não é confiável.",
+    "scopeOthersNote": "Só a parte que é de outras pessoas: não há renda e nada é guardado dela. É o que você adiantou para os outros."
   },
   "cardBills": {
     "noCards": "Nenhum cartão de crédito ainda. Adicione um para ver as faturas aqui.",
@@ -6750,6 +6814,9 @@
     "sortLast": "Última compra",
     "notThis": "Não é isso",
     "hiddenNote": "As linhas ocultas ficam guardadas só neste navegador.",
+    "stopped_one": "{{count}} hábito parado",
+    "stopped_other": "{{count}} hábitos parados",
+    "stoppedHint": "Sem compras recentes. Fora do total mensal.",
     "trendUp": "+{{pct}}% em 3 meses",
     "trendDown": "−{{pct}}% em 3 meses",
     "trendFlat": "Estável",
@@ -6869,6 +6936,9 @@
       "contracts": "Contratos em pagamento",
       "installments": "Parcelas do cartão no próximo mês"
     },
-    "costTotal": "Total"
+    "costTotal": "Total",
+    "scopeMineNote": "Só a sua parte das compras parceladas divididas com pessoas. Empréstimos, cartões e contratos são seus e continuam. O custo mensal contra a renda sempre lê a sua parte.",
+    "scopeOthersNote": "Só o que é de outras pessoas: compras parceladas divididas com elas. Empréstimos, cartões e contratos são seus, então não aparecem aqui.",
+    "splitParts": "Seu {{mine}} · {{names}} {{others}}"
   }
 }

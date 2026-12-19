@@ -22,6 +22,7 @@ charge of each active subscription. Amounts are in the workspace currency.
 
 import uuid
 from collections import defaultdict
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
@@ -31,6 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
 from app.core.config import get_settings
+from app.core.view_cache import shared_result
 from app.models.account import Account
 from app.models.credit_card_bill import CreditCardBill
 from app.models.transaction import Transaction
@@ -53,12 +55,19 @@ from app.services.card_recurring_service import (
     detect_card_recurring,
     refund_pairs,
 )
-from app.services.cash_plan_service import _Card, _is_bill_payment, _payee_names, _shown_name
+from app.services.cash_plan_service import (
+    _Card,
+    _is_bill_payment,
+    _payee_names,
+    _shown_name,
+    projected_card_installments,
+)
 from app.services.installment_overview_service import (
     _clean_description,
     _installment,
-    projected_installment_charges,
 )
+from app.services import own_share_service, recurring_scope_service
+from app.services.own_share_service import Scope
 from app.services.credit_card_service import apply_effective_date
 from app.services.loan_schedule import add_months
 from app.services.recurring_detector_service import pnl_transaction_amounts
@@ -202,20 +211,50 @@ def _period_start(card: _Card, due: date) -> date:
     return card.close_of(add_months(due, -1))
 
 
-async def build_card_bills(
-    session: AsyncSession,
-    workspace_id: uuid.UUID,
-    account_id: Optional[uuid.UUID] = None,
-    due_date: Optional[date] = None,
-    reference_date: Optional[date] = None,
-) -> CardBillsResponse:
-    """Every card's bills, and one bill opened.
+@dataclass
+class _Parts:
+    """What the bills are assembled from, kept to assemble them again for a scope."""
 
-    Without ``account_id`` the first card is opened; without ``due_date``, that
-    card's open bill. Raises ``CardNotFound`` for an id that is not a card of
-    this workspace.
-    """
-    today = reference_date or app_today()
+    cards: dict[uuid.UUID, _Card]
+    lines: dict[tuple[uuid.UUID, date], list[CardBillLine]]
+    bank_totals: dict[tuple[uuid.UUID, date], Decimal]
+    bill_dues: dict[uuid.UUID, list[date]]
+
+
+@dataclass
+class _Everything:
+    """Every card's bills and each bill opened, worked out once for the day
+    and the data (ADR 0169): opening another card or bill only picks one."""
+
+    currency: str
+    cards: list[CardBillCard]
+    details: dict[tuple[uuid.UUID, date], CardBillDetail]
+    open_due: dict[uuid.UUID, date]
+    unconverted: list[str]
+    parts: Optional[_Parts] = None
+
+
+def _detail(card: _Card, due: date, today: date, bill_lines: list[CardBillLine], bank_total) -> CardBillDetail:
+    bill_lines = sorted(bill_lines, key=lambda ln: (ln.status != "charged", ln.date, ln.description))
+    by_category: dict[Optional[uuid.UUID], list[CardBillLine]] = defaultdict(list)
+    for ln in bill_lines:
+        by_category[ln.category_id].append(ln)
+    categories = sorted(
+        (CardBillCategory(category_id=cat, **_kinds(cat_lines).model_dump()) for cat, cat_lines in by_category.items()),
+        key=lambda c: -c.total,
+    )
+    summary = _summary(due, card, today, bill_lines, bank_total)
+    return CardBillDetail(
+        **summary.model_dump(),
+        period_start=_period_start(card, due),
+        period_end=summary.close_date - timedelta(days=1),
+        totals=_kinds(bill_lines),
+        categories=categories,
+        lines=bill_lines,
+    )
+
+
+async def _everything(session: AsyncSession, workspace_id: uuid.UUID, today: date) -> _Everything:
     workspace = await session.get(Workspace, workspace_id)
     currency = workspace.default_currency if workspace else get_settings().default_currency
 
@@ -231,10 +270,8 @@ async def build_card_bills(
         )
     ).scalars().all()
     cards = {a.id: _Card(a) for a in accounts}
-    if account_id is not None and account_id not in cards:
-        raise CardNotFound
     if not cards:
-        return CardBillsResponse(workspace_id=workspace_id, currency=currency, cards=[], unconverted_currencies=[])
+        return _Everything(currency=currency, cards=[], details={}, open_due={}, unconverted=[])
 
     # Bills shown per card: the closed ones of the last year, the open one,
     # and the next ones while something is already expected on them.
@@ -305,6 +342,7 @@ async def build_card_bills(
             category_id=tx.category_id,
             amount=value.quantize(CENT),
             transaction_id=tx.id,
+            basis_ids=[tx.id],
         )
         if tx.type == "credit":
             line.kind = "credit"
@@ -319,8 +357,9 @@ async def build_card_bills(
             charged_subscriptions.add((tx.account_id, due, sub.key))
         lines[(tx.account_id, due)].append(line)
 
-    for cid, charged_on, latest in await projected_installment_charges(session, workspace_id, today):
-        if cid not in cards or charged_on > horizon:
+    for item in await projected_card_installments(session, workspace_id, cards, today):
+        cid, latest, charged_on = item.account_id, item.row, item.charged_on
+        if charged_on > horizon:
             continue
         value = await _amount_billed(
             session, latest, cards[cid].account.currency, currency, abs(Decimal(str(latest.amount)))
@@ -328,9 +367,7 @@ async def build_card_bills(
         if value is None:
             unconverted.add(latest.currency)
             continue
-        number, total = _installment(latest) or (0, 0)
-        months_on = (charged_on.year - latest.date.year) * 12 + charged_on.month - latest.date.month
-        lines[(cid, cards[cid].due_for(charged_on))].append(
+        lines[(cid, item.bill_due)].append(
             CardBillLine(
                 kind="installment",
                 status="upcoming",
@@ -338,8 +375,9 @@ async def build_card_bills(
                 description=_clean_description(_shown_name(latest, payee_names)),
                 category_id=latest.category_id,
                 amount=value.quantize(CENT),
-                installment_number=number + months_on,
-                total_installments=total,
+                installment_number=item.number,
+                total_installments=item.total,
+                basis_ids=[latest.id],
             )
         )
 
@@ -363,6 +401,7 @@ async def build_card_bills(
                         display_name=item.display_name,
                         category_id=item.category_id,
                         amount=item.monthly_cost.quantize(CENT),
+                        basis_ids=item.transaction_ids,
                     )
                 )
 
@@ -378,11 +417,29 @@ async def build_card_bills(
         ).scalars()
     }
 
-    card_out: list[CardBillCard] = []
-    for cid, card in cards.items():
+    bill_dues: dict[uuid.UUID, list[date]] = {}
+    for cid in cards:
         dues = {due for (c, due) in lines if c == cid and due <= ahead[cid][0]}
         dues.add(ahead[cid][0])
         dues.update(due for due in ahead[cid][1:] if lines.get((cid, due)))
+        bill_dues[cid] = sorted(dues, reverse=True)
+
+    card_out, details = _assemble(cards, lines, bank_totals, bill_dues, today)
+    return _Everything(
+        currency=currency, cards=card_out, details=details, open_due=open_due, unconverted=sorted(unconverted),
+        parts=_Parts(cards, lines, bank_totals, bill_dues),
+    )
+
+
+def _assemble(
+    cards: dict[uuid.UUID, _Card],
+    lines: dict[tuple[uuid.UUID, date], list[CardBillLine]],
+    bank_totals: dict[tuple[uuid.UUID, date], Decimal],
+    bill_dues: dict[uuid.UUID, list[date]],
+    today: date,
+) -> tuple[list[CardBillCard], dict[tuple[uuid.UUID, date], CardBillDetail]]:
+    card_out: list[CardBillCard] = []
+    for cid, card in cards.items():
         card_out.append(
             CardBillCard(
                 account_id=cid,
@@ -391,38 +448,87 @@ async def build_card_bills(
                 assumed_cycle=card.assumed,
                 bills=[
                     _summary(due, card, today, lines.get((cid, due), []), bank_totals.get((cid, due)))
-                    for due in sorted(dues, reverse=True)
+                    for due in bill_dues[cid]
                 ],
             )
         )
 
-    selected = account_id or card_out[0].account_id
-    card = cards[selected]
-    due = due_date or open_due[selected]
-    bill_lines = sorted(
-        lines.get((selected, due), []),
-        key=lambda ln: (ln.status != "charged", ln.date, ln.description),
+    details: dict[tuple[uuid.UUID, date], CardBillDetail] = {}
+    for out in card_out:
+        for bill in out.bills:
+            details[(out.account_id, bill.due_date)] = _detail(
+                cards[out.account_id], bill.due_date, today,
+                lines.get((out.account_id, bill.due_date), []), bank_totals.get((out.account_id, bill.due_date)),
+            )
+    return card_out, details
+
+
+async def _scoped(
+    session: AsyncSession, workspace_id: uuid.UUID, everything: "_Everything", today: date, scope: Scope
+) -> "_Everything":
+    """The same bills read for a scope (ADR 0179): every line by its own
+    part, the totals worked out again from the lines. The bank's own total is
+    the whole bill, so it is left out. No query beyond the rows that are split."""
+    parts = everything.parts
+    if parts is None:
+        return everything
+    fractions = await own_share_service.fractions_for_ids(
+        session, workspace_id, (i for group in parts.lines.values() for ln in group for i in ln.basis_ids)
     )
-    by_category: dict[Optional[uuid.UUID], list[CardBillLine]] = defaultdict(list)
-    for ln in bill_lines:
-        by_category[ln.category_id].append(ln)
-    categories = sorted(
-        (CardBillCategory(category_id=cat, **_kinds(cat_lines).model_dump()) for cat, cat_lines in by_category.items()),
-        key=lambda c: -c.total,
+    scoped_lines: dict[tuple[uuid.UUID, date], list[CardBillLine]] = {}
+    for key, group in parts.lines.items():
+        kept: list[CardBillLine] = []
+        for ln in group:
+            k = recurring_scope_service.share_of(own_share_service.average_fraction(ln.basis_ids, fractions), scope)
+            if k == 0:
+                continue
+            kept.append(ln if k == 1 else ln.model_copy(update={"amount": (ln.amount * k).quantize(CENT)}))
+        scoped_lines[key] = kept
+    card_out, details = _assemble(parts.cards, scoped_lines, {}, parts.bill_dues, today)
+    return replace(everything, cards=card_out, details=details)
+
+
+async def build_card_bills(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    account_id: Optional[uuid.UUID] = None,
+    due_date: Optional[date] = None,
+    reference_date: Optional[date] = None,
+    scope: Scope = "all",
+) -> CardBillsResponse:
+    """Every card's bills, and one bill opened.
+
+    Without ``account_id`` the first card is opened; without ``due_date``, that
+    card's open bill. Raises ``CardNotFound`` for an id that is not a card of
+    this workspace. The work is done for every card at once and kept (ADR
+    0169), so opening another card or bill only picks one.
+    """
+    today = reference_date or app_today()
+    everything = await shared_result(
+        "card_bills", workspace_id, {"today": today}, lambda: _everything(session, workspace_id, today)
     )
-    summary = _summary(due, card, today, bill_lines, bank_totals.get((selected, due)))
+    if scope != "all" and everything.cards:
+        everything = await _scoped(session, workspace_id, everything, today, scope)
+    if not everything.cards:
+        if account_id is not None:
+            raise CardNotFound
+        return CardBillsResponse(workspace_id=workspace_id, currency=everything.currency, cards=[], unconverted_currencies=[])
+    if account_id is not None and account_id not in everything.open_due:
+        raise CardNotFound
+    selected = account_id or everything.cards[0].account_id
+    due = due_date or everything.open_due[selected]
+    bill = everything.details.get((selected, due))
+    if bill is None:
+        # A bill with nothing on it (a date the person picked): an empty one.
+        account = await session.get(Account, selected)
+        if account is None:
+            raise CardNotFound
+        bill = _detail(_Card(account), due, today, [], None)
     return CardBillsResponse(
         workspace_id=workspace_id,
-        currency=currency,
-        cards=card_out,
+        currency=everything.currency,
+        cards=everything.cards,
         account_id=selected,
-        bill=CardBillDetail(
-            **summary.model_dump(),
-            period_start=_period_start(card, due),
-            period_end=summary.close_date - timedelta(days=1),
-            totals=_kinds(bill_lines),
-            categories=categories,
-            lines=bill_lines,
-        ),
-        unconverted_currencies=sorted(unconverted),
+        bill=bill,
+        unconverted_currencies=everything.unconverted,
     )
