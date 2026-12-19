@@ -44,6 +44,7 @@ APPLIED_BY_THE_TOOL = frozenset(
         "propose_link_asset_transactions",
         "propose_link_recurring_transaction",
         "propose_mark_asset_received",
+        "propose_merge_card_habits",
         "propose_merge_categories",
         "propose_move_to_next_bill",
         "propose_receive_from_person",
