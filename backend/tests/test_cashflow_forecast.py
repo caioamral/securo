@@ -1317,3 +1317,31 @@ async def test_cashflow_forecast_rule_without_fx_rate_keeps_the_detected_bill(se
     )
 
     assert forecast.summary.total_projected_outflow == Decimal("15.00")
+
+
+@pytest.mark.asyncio
+async def test_cashflow_forecast_moves_on_after_an_early_linked_charge(session):
+    """A charge linked a few days early fulfils its occurrence: the forecast bills
+    the next one, not the same bill twice."""
+    from app.services.recurring_transaction_service import link_transaction
+
+    user_id, ws, checking = await _forecast_workspace(session, "Forecast Early Link WS")
+    rent = _manual_recurring(user_id, ws.id, checking.id, "Rent", "monthly", date(2026, 9, 10))
+    paid = Transaction(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, account_id=checking.id,
+        description="Rent early", amount=Decimal("100.00"), currency="USD",
+        date=date(2026, 9, 8), effective_date=date(2026, 9, 8), type="debit",
+        source="sync", status="posted",
+    )
+    session.add_all([rent, paid])
+    await session.commit()
+    await link_transaction(session, rent.id, ws.id, paid.id)
+
+    forecast = await generate_cashflow_forecast(
+        session, ws.id, horizon_days=60, include_discretionary_burn=False,
+        reference_date=date(2026, 9, 9),
+    )
+
+    charge_days = [p.date for p in forecast.daily_trajectory if p.recurring_outflow > 0]
+    assert charge_days == [date(2026, 10, 10)]
+    assert forecast.summary.total_projected_outflow == Decimal("100.00")

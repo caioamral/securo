@@ -1366,3 +1366,39 @@ async def test_transaction_calendar_projected_split_with_all_lines_ignored_is_no
     assert july_10.has_transfer is False
     assert july_10.projected_expense == 0.0
     assert july_10.projected_income == 0.0
+
+
+@pytest.mark.asyncio
+async def test_transaction_calendar_hides_a_projection_a_linked_charge_already_paid(
+    session, test_user, test_workspace
+):
+    account = Account(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id,
+        name="Checking", type="checking", balance=Decimal("0"), currency="BRL",
+    )
+    session.add(account)
+    await session.flush()
+    rent = RecurringTransaction(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id,
+        account_id=account.id, description="Rent", amount=Decimal("300"), currency="BRL",
+        type="debit", frequency="monthly", start_date=date(2026, 7, 10),
+        next_occurrence=date(2026, 7, 10),
+    )
+    paid_early = Transaction(
+        user_id=test_user.id, workspace_id=test_workspace.id, account_id=account.id,
+        description="Rent", amount=Decimal("300"), currency="BRL",
+        date=date(2026, 7, 8), effective_date=date(2026, 7, 8), type="debit",
+        source="sync", status="pending", recurring_transaction_id=rent.id,
+    )
+    session.add_all([rent, paid_early])
+    await session.commit()
+
+    calendar = await get_transaction_calendar(
+        session, test_workspace.id, test_user.id, month=date(2026, 7, 1)
+    )
+
+    july_10 = next(day for day in calendar.days if day.date == date(2026, 7, 10))
+    assert july_10.projected_count == 0
+    assert july_10.projected_expense == 0.0
+    july_8 = next(day for day in calendar.days if day.date == date(2026, 7, 8))
+    assert july_8.expense == 300.0

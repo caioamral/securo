@@ -1,5 +1,5 @@
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -1120,3 +1120,158 @@ async def test_generate_pending_weekend_adjustment_respects_nominal_end_date(
     await session.refresh(rec)
     assert rec.next_occurrence == date(2026, 9, 1)
     assert rec.is_active is False
+
+
+async def _linkable_rec(session, user, ws, account, category, *, next_occurrence, frequency="monthly", grace_days=0):
+    from decimal import Decimal
+    from app.schemas.recurring_transaction import RecurringTransactionCreate
+    from app.services.recurring_transaction_service import create_recurring_transaction
+
+    rec = await create_recurring_transaction(
+        session, ws.id, user.id,
+        RecurringTransactionCreate(
+            description="ITAU UNIBANCO S.A.", amount=Decimal("4855.16"), currency="BRL",
+            type="debit", frequency=frequency, start_date=next_occurrence,
+            account_id=account.id, category_id=category.id, grace_days=grace_days,
+        ),
+    )
+    return rec
+
+
+def _linked_tx(user, ws, account, category, when, status="posted", recurring_id=None):
+    from decimal import Decimal
+    from app.models.transaction import Transaction
+
+    return Transaction(
+        user_id=user.id, workspace_id=ws.id, account_id=account.id, category_id=category.id,
+        description="Saída FINANC IMOBILIARIO", amount=Decimal("4855.16"), currency="BRL",
+        date=when, effective_date=when, type="debit", source="sync", status=status, recurring_transaction_id=recurring_id,
+    )
+
+
+@pytest.mark.asyncio
+async def test_link_transaction_early_occurrence_advances_pointer(
+    session: AsyncSession, test_user, test_workspace, test_account, test_categories,
+):
+    """Linking a charge a few days early advances next_occurrence; a months-old one does not."""
+    from app.core.app_clock import app_today
+    from app.services.recurring_transaction_service import link_transaction
+
+    today = app_today()
+    rec = await _linkable_rec(
+        session, test_user, test_workspace, test_account, test_categories[0],
+        next_occurrence=today + timedelta(days=1),
+    )
+    old_tx = _linked_tx(test_user, test_workspace, test_account, test_categories[0], today - timedelta(days=60))
+    early_tx = _linked_tx(test_user, test_workspace, test_account, test_categories[0], today)
+    session.add_all([old_tx, early_tx])
+    await session.commit()
+    first = rec.next_occurrence
+
+    unchanged = await link_transaction(session, rec.id, test_workspace.id, old_tx.id)
+    assert unchanged is not None
+    assert unchanged.next_occurrence == first
+
+    advanced = await link_transaction(session, rec.id, test_workspace.id, early_tx.id)
+    assert advanced is not None
+    assert advanced.next_occurrence > first
+
+
+@pytest.mark.asyncio
+async def test_link_transaction_future_dated_row_leaves_pointer(
+    session: AsyncSession, test_user, test_workspace, test_account, test_categories,
+):
+    """A pending row dated ahead is not the payment yet: the cash plan and the
+    forecast skip linked rows, so moving the pointer would drop the outflow."""
+    from app.core.app_clock import app_today
+    from app.services.recurring_transaction_service import link_transaction
+
+    today = app_today()
+    rec = await _linkable_rec(
+        session, test_user, test_workspace, test_account, test_categories[0],
+        next_occurrence=today + timedelta(days=2),
+    )
+    ahead = _linked_tx(
+        test_user, test_workspace, test_account, test_categories[0], today + timedelta(days=1), status="pending",
+    )
+    session.add(ahead)
+    await session.commit()
+    first = rec.next_occurrence
+
+    result = await link_transaction(session, rec.id, test_workspace.id, ahead.id)
+    assert result is not None
+    assert result.next_occurrence == first
+
+
+@pytest.mark.asyncio
+async def test_suppression_ignores_a_charge_that_paid_the_previous_month_late(
+    session: AsyncSession, test_user, test_workspace, test_account, test_categories,
+):
+    """Rent due on the 1st paid on the 18th is 14 days before the next bill, but it
+    paid the last one: January's projection must stay."""
+    from app.services.recurring_transaction_service import suppressed_recurring_occurrences
+
+    rec = await _linkable_rec(
+        session, test_user, test_workspace, test_account, test_categories[0],
+        next_occurrence=date(2027, 1, 1),
+    )
+    session.add(_linked_tx(test_user, test_workspace, test_account, test_categories[0], date(2026, 12, 18), recurring_id=rec.id))
+    await session.commit()
+
+    occurrences = {rec.id: [date(2027, 1, 1)]}
+    suppressed = await suppressed_recurring_occurrences(
+        session, test_workspace.id, [rec], occurrences, date(2027, 1, 1), date(2027, 2, 1),
+    )
+    assert suppressed == set()
+
+
+@pytest.mark.asyncio
+async def test_suppression_matches_a_charge_a_few_days_early_or_late(
+    session: AsyncSession, test_user, test_workspace, test_account, test_categories,
+):
+    from app.services.recurring_transaction_service import suppressed_recurring_occurrences
+
+    rec = await _linkable_rec(
+        session, test_user, test_workspace, test_account, test_categories[0],
+        next_occurrence=date(2027, 1, 10),
+    )
+    # 3 days early for January's bill, 9 days late for February's.
+    session.add_all([
+        _linked_tx(test_user, test_workspace, test_account, test_categories[0], date(2027, 1, 7), recurring_id=rec.id),
+        _linked_tx(test_user, test_workspace, test_account, test_categories[0], date(2027, 2, 19), recurring_id=rec.id),
+    ])
+    await session.commit()
+
+    occurrences = {rec.id: [date(2027, 1, 10), date(2027, 2, 10), date(2027, 3, 10)]}
+    suppressed = await suppressed_recurring_occurrences(
+        session, test_workspace.id, [rec], occurrences, date(2027, 1, 1), date(2027, 4, 1),
+    )
+    assert suppressed == {(rec.id, date(2027, 1, 10)), (rec.id, date(2027, 2, 10))}
+
+
+@pytest.mark.asyncio
+async def test_suppression_respects_the_previous_occurrence_grace(
+    session: AsyncSession, test_user, test_workspace, test_account, test_categories,
+):
+    """A charge inside the previous bill's grace paid that bill, not the next one."""
+    from app.services.recurring_transaction_service import suppressed_recurring_occurrences
+
+    rec = await _linkable_rec(
+        session, test_user, test_workspace, test_account, test_categories[0],
+        next_occurrence=date(2027, 1, 8), frequency="weekly", grace_days=5,
+    )
+    session.add(_linked_tx(test_user, test_workspace, test_account, test_categories[0], date(2027, 1, 6), recurring_id=rec.id))
+    await session.commit()
+
+    # 5 days after the 1st (grace 5), 2 before the 8th: it paid the 1st, late.
+    occurrences = {rec.id: [date(2027, 1, 8)]}
+    suppressed = await suppressed_recurring_occurrences(
+        session, test_workspace.id, [rec], occurrences, date(2027, 1, 8), date(2027, 1, 15),
+    )
+    assert suppressed == set()
+
+    rec.grace_days = 0
+    suppressed = await suppressed_recurring_occurrences(
+        session, test_workspace.id, [rec], occurrences, date(2027, 1, 8), date(2027, 1, 15),
+    )
+    assert suppressed == {(rec.id, date(2027, 1, 8))}

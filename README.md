@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-19 · [#264](https://github.com/caioamral/securo/pull/264) · Recurring bills: no double count when the charge lands on another day.** A charge linked to a recurring bill that lands a few days before or after its due date now replaces the projected occurrence in the dashboard and the calendar, and linking a charge that already happened a few days early moves the bill on to its next due date. A charge dated in the future leaves the bill where it is, so the cash plan and the forecast keep its outflow, and one that paid the previous month late no longer hides the next projection.
+
 **2026-12-19 · [#270](https://github.com/caioamral/securo/pull/270) · PR guide: no local test step.** Documentation only. The PR guide no longer asks for a local `docker compose up` test step at the end of each PR; it asks for what to check in production after the deploy, since the maintainer no longer runs the app locally.
 
 **2026-12-19 · [#269](https://github.com/caioamral/securo/pull/269) · Transactions: filter by person.** The Transactions filter menu has a new Person option that lists only the transactions split with one person, without needing a group. It combines with the other filters and shows as a removable chip.

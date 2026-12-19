@@ -37,6 +37,7 @@ from app.services.recurring_transaction_service import (
     effective_date_for,
     get_occurrences_in_range,
     occurrence_rules,
+    suppressed_recurring_occurrences,
 )
 
 
@@ -617,13 +618,8 @@ async def _project_recurring_items(
     result = await session.execute(stmt)
     recurring_rows = list(result.scalars().all())
 
-    items: list[tuple[TransactionCalendarItem, float, list[tuple[bool, float]]]] = []
-    deltas: dict[date, float] = {}
-    carried_delta = 0.0
-    for rec in recurring_rows:
-        if rec.account_id is None:
-            continue
-        occurrences = get_occurrences_in_range(
+    occurrences_by_rec = {
+        rec.id: get_occurrences_in_range(
             start=rec.next_occurrence,
             frequency=rec.frequency,
             end_date=rec.end_date,
@@ -632,6 +628,28 @@ async def _project_recurring_items(
             intended_day=rec.day_of_month or rec.start_date.day,
             **occurrence_rules(rec),
         )
+        for rec in recurring_rows
+        if rec.account_id is not None
+    }
+    suppressed = await suppressed_recurring_occurrences(
+        session,
+        workspace_id,
+        [rec for rec in recurring_rows if rec.account_id is not None],
+        occurrences_by_rec,
+        start,
+        end,
+    )
+
+    items: list[tuple[TransactionCalendarItem, float, list[tuple[bool, float]]]] = []
+    deltas: dict[date, float] = {}
+    carried_delta = 0.0
+    for rec in recurring_rows:
+        if rec.account_id is None:
+            continue
+        occurrences = [
+            occ for occ in occurrences_by_rec[rec.id]
+            if (rec.id, occ) not in suppressed
+        ]
         category = rec.category
         account = rec.account
         amount_primary = await _positive_primary_amount(

@@ -189,6 +189,18 @@ async def link_transaction(
     transaction.recurring_transaction_id = recurring.id
     if occurrence_date is not None and occurrence_date >= recurring.next_occurrence:
         advance_past(recurring, occurrence_date)
+    elif occurrence_date is None and transaction.date <= app_today():
+        # The pointer only follows a charge that already happened. A future-dated
+        # row (a pending one) is not yet the payment: the cash plan and the
+        # forecast skip rows linked to a bill, so moving the pointer now would
+        # drop the outflow from both until the day passes.
+        ref_date = transaction.date
+        if ref_date >= recurring.next_occurrence:
+            advance_past(recurring, ref_date)
+        else:
+            _, effective = nearest_occurrence(recurring, ref_date)
+            if 0 <= (effective - ref_date).days <= materialized_early_days(recurring.frequency):
+                advance_past(recurring, ref_date)
     await session.commit()
     await session.refresh(recurring)
     return recurring
@@ -655,6 +667,120 @@ def late_window_for(recurring, rule_days: int) -> int:
     if period:
         widened = min(widened, period - 1)
     return max(rule_days, widened)
+
+
+def materialized_window_days(frequency: str) -> int:
+    """Maximum days a linked transaction lands after the occurrence it fulfills."""
+    if frequency == "weekly":
+        return 3
+    if frequency == "biweekly":
+        return 6
+    return 14
+
+
+def materialized_early_days(frequency: str) -> int:
+    """Maximum days a linked transaction lands before the occurrence it fulfills.
+
+    Shorter than the late side for month-based bills: a charge 17 days late for
+    this month's bill is 14 days early for the next one, and nothing in the row
+    says which one it paid. Early debits are days, late ones can be weeks.
+    """
+    if frequency in ("weekly", "biweekly"):
+        return materialized_window_days(frequency)
+    return 7
+
+
+_MONTHS_PER_PERIOD = {"monthly": 1, "quarterly": 3, "semiannual": 6, "yearly": 12}
+
+
+def _previous_occurrence_date(recurring, occurrence: date) -> date:
+    """The occurrence before ``occurrence``, by the bill's own period."""
+    if recurring.frequency == "weekly":
+        return occurrence - timedelta(weeks=1)
+    if recurring.frequency == "biweekly":
+        return occurrence - timedelta(weeks=2)
+    months = _MONTHS_PER_PERIOD.get(recurring.frequency, 1)
+    intended_day = recurring.day_of_month or recurring.start_date.day
+    return _advance_months(occurrence, -months, intended_day)
+
+
+async def suppressed_recurring_occurrences(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    recurring_list: list[RecurringTransaction],
+    occurrences_by_rec: dict[uuid.UUID, list[date]],
+    range_start: date,
+    range_end: date,
+) -> set[tuple[uuid.UUID, date]]:
+    """Return ``(recurring_id, occurrence_date)`` pairs already fulfilled by linked rows.
+
+    Matches exact dates first, then any remaining linked transaction within
+    ``materialized_window_days(rec.frequency)`` of an unclaimed occurrence so a
+    bank debit that lands a few days early or late still replaces its virtual
+    projection instead of counting twice.
+    """
+    if not recurring_list:
+        return set()
+
+    recurring_ids = {rec.id for rec in recurring_list}
+    max_window = max(
+        (
+            max(materialized_window_days(rec.frequency), materialized_early_days(rec.frequency))
+            for rec in recurring_list
+        ),
+        default=0,
+    )
+    result = await session.execute(
+        select(Transaction.recurring_transaction_id, Transaction.date).where(
+            Transaction.workspace_id == workspace_id,
+            Transaction.recurring_transaction_id.in_(recurring_ids),
+            Transaction.date >= range_start - timedelta(days=max_window),
+            Transaction.date < range_end + timedelta(days=max_window),
+        )
+    )
+    tx_dates_by_rec: dict[uuid.UUID, list[date]] = {}
+    for recurring_id, transaction_date in result.all():
+        if recurring_id is not None:
+            tx_dates_by_rec.setdefault(recurring_id, []).append(transaction_date)
+
+    suppressed: set[tuple[uuid.UUID, date]] = set()
+    for rec in recurring_list:
+        occ_dates = sorted(set(occurrences_by_rec.get(rec.id, [])))
+        tx_dates = sorted(tx_dates_by_rec.get(rec.id, []))
+        if not occ_dates or not tx_dates:
+            continue
+
+        occ_set = set(occ_dates)
+        claimed: set[date] = set()
+        remaining_tx_dates: list[date] = []
+        for tx_date in tx_dates:
+            if tx_date in occ_set and tx_date not in claimed:
+                claimed.add(tx_date)
+            else:
+                remaining_tx_dates.append(tx_date)
+
+        late = materialized_window_days(rec.frequency)
+        early = materialized_early_days(rec.frequency)
+        grace = grace_days_for(rec)
+        for tx_date in remaining_tx_dates:
+            candidates = []
+            for occ in occ_dates:
+                if occ in claimed:
+                    continue
+                gap = (tx_date - occ).days  # > 0: after the occurrence
+                if not -early <= gap <= late:
+                    continue
+                if gap < 0 and 0 <= (tx_date - _previous_occurrence_date(rec, occ)).days <= grace:
+                    # Inside the previous occurrence's grace: it paid that one late.
+                    continue
+                candidates.append(occ)
+            if candidates:
+                best = min(candidates, key=lambda occ: (abs((occ - tx_date).days), occ))
+                claimed.add(best)
+
+        for occ in claimed:
+            suppressed.add((rec.id, occ))
+    return suppressed
 
 
 def nearest_occurrence(recurring, when: date) -> tuple[date, date]:

@@ -59,6 +59,7 @@ async def build_demo(session: AsyncSession, user: User, workspace: Workspace) ->
 
 
 async def build_edge(session: AsyncSession, user: User, workspace: Workspace) -> None:
+    ids = (user.id, workspace.id)  # read now: the commits below expire these rows
     await create_default_categories(session, user.id, "pt-BR", workspace_id=workspace.id, commit=False)
     await session.flush()
     cats = await _categories(session, workspace)
@@ -224,6 +225,7 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
             user_id=user.id, workspace_id=workspace.id, category_id=cats[key].id, amount=Decimal(amount),
             card_amount=Decimal("0"), month=date(2026, 4, 1), currency="BRL", amount_primary=Decimal(amount),
         ))
+    account_id, housing_id = checking.id, cats["housing"].id
     cats["food"].separate_directions = True
     # Its money out budgeted on its own side (ADR 0107), next to the older budget of the whole category.
     session.add(Budget(
@@ -303,6 +305,56 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
             loan_account_id=loan.id, principal_amount=Decimal("400.00"), interest_amount=Decimal("800.00"),
         )],
     )
+    await _linked_recurring_bills(session, ids, account_id, housing_id)
+
+
+async def _linked_recurring_bills(session, ids, account_id, housing_id) -> None:
+    """Charges linked to a recurring bill on a day other than the bill's own.
+
+    Each is linked the way a person (or the assistant) does it, so the bill's
+    pointer moves, or not, by the code under test (link_transaction):
+    - early: the 27th for a bill due the 30th, already posted: pointer advances;
+    - ahead: pending, dated the 29th (today is the 28th): pointer stays;
+    - late rent: the 1st paid on the 17th of the month before: it pays the old
+      bill, so May's projection must stay;
+    - on day: dated the bill's own day, the case that already worked.
+    """
+    from app.models.recurring_transaction import RecurringTransaction
+    from app.services.recurring_transaction_service import link_transaction
+
+    user_id, workspace_id = ids
+
+    def bill(name: str, amount: str, due: str) -> RecurringTransaction:
+        row = RecurringTransaction(
+            id=uuid.uuid4(), user_id=user_id, workspace_id=workspace_id, account_id=account_id,
+            category_id=housing_id, description=name, amount=Decimal(amount), currency="BRL",
+            type="debit", frequency="monthly", start_date=date.fromisoformat(due),
+            next_occurrence=date.fromisoformat(due), is_active=True,
+        )
+        session.add(row)
+        return row
+
+    def charge(when: str, description: str, amount: str, status: str) -> Transaction:
+        row = Transaction(
+            id=uuid.uuid4(), user_id=user_id, workspace_id=workspace_id, account_id=account_id,
+            category_id=housing_id, description=description, amount=Decimal(amount),
+            currency="BRL", date=date.fromisoformat(when), effective_date=date.fromisoformat(when),
+            type="debit", source="sync", status=status, amount_primary=Decimal(amount),
+            fx_rate_used=Decimal("1"), is_read=True,
+        )
+        session.add(row)
+        return row
+
+    pairs = (
+        (bill("Internet", "150.00", "2026-04-30"), charge("2026-04-27", "Internet fibra", "150.00", "posted")),
+        (bill("Seguro", "90.00", "2026-04-30"), charge("2026-04-29", "Seguro auto", "90.00", "pending")),
+        (bill("Condomínio", "400.00", "2026-05-01"), charge("2026-04-17", "Condomínio abril", "400.00", "posted")),
+        (bill("Academia", "110.00", "2026-04-30"), charge("2026-04-30", "Academia", "110.00", "pending")),
+    )
+    ids = [(recurring.id, row.id) for recurring, row in pairs]
+    await session.commit()
+    for recurring_id, row_id in ids:
+        await link_transaction(session, recurring_id, workspace_id, row_id)
 
 
 BUILDERS = {"demo": build_demo, "edge": build_edge}
