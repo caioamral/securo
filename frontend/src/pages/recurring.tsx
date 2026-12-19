@@ -50,6 +50,7 @@ import { LoadingRegion, SkeletonRows, SkeletonTable } from '@/components/loading
 import { RecurringMonthSummary } from '@/components/recurring-month-summary'
 import { CardRecurringSection } from '@/components/card-recurring-section'
 import { HabitsOverview } from '@/components/habits-overview'
+import { NumberHistoryButton } from '@/components/number-history-button'
 import { SubscriptionsOverview } from '@/components/subscriptions-overview'
 import { ScopeSelect, type Scope } from '@/components/reports/scope-select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -190,11 +191,17 @@ export default function RecurringPage() {
         )}
         <TabsContent value="subscriptions" className="space-y-4">
           <div className="max-w-2xl">
+            <div className="flex justify-end">
+              <NumberHistoryButton view="get_card_recurring" scope={scope} only="subscriptions_" />
+            </div>
             <SubscriptionsOverview scope={scope} />
           </div>
           <CardRecurringSection />
         </TabsContent>
         <TabsContent value="habits">
+          <div className="flex justify-end">
+            <NumberHistoryButton view="get_card_recurring" scope={scope} only="habits_" />
+          </div>
           <HabitsOverview scope={scope} />
         </TabsContent>
         <TabsContent value="scheduled">

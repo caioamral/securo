@@ -76,10 +76,6 @@ def _encode(values: dict[str, Topline]) -> dict[str, str]:
     return {name: str(value) for name, value in sorted(values.items())}
 
 
-def _digest(encoded: dict[str, str]) -> str:
-    return hashlib.sha256(json.dumps(encoded, sort_keys=True).encode()).hexdigest()[:20]
-
-
 # ------------------------------------------------------------------ enqueue
 
 
@@ -188,23 +184,26 @@ async def _write(batch: list[dict]) -> None:
         latest[_last_key(record)] = record
 
     redis = view_cache._redis()
-    fresh: list[tuple[str, dict, str]] = []
-    unknown: list[tuple[str, dict, str]] = []
+    # (key, record, previous values or None when the screen had none kept)
+    fresh: list[tuple[str, dict, dict[str, str] | None]] = []
+    unknown: list[tuple[str, dict]] = []
     for key, record in latest.items():
-        digest = _digest(record["values"])
         try:
             kept = await redis.get(key)
         except Exception:
             kept = None
-        kept = kept.decode() if isinstance(kept, bytes) else kept
-        if kept == digest:
+        previous = _decode(kept)
+        if previous == record["values"]:
             continue
-        (fresh if kept is not None else unknown).append((key, record, digest))
+        if previous is None:
+            unknown.append((key, record))
+        else:
+            fresh.append((key, record, previous))
 
     async with database.async_session_maker() as session:
         # After a restart Redis may not remember: read the last kept row (one
         # indexed row) instead of writing a duplicate.
-        for key, record, digest in unknown:
+        for key, record in unknown:
             last = (
                 await session.execute(
                     select(NumberHistory.values)
@@ -217,22 +216,83 @@ async def _write(batch: list[dict]) -> None:
                     .limit(1)
                 )
             ).scalar_one_or_none()
-            if last is not None and _digest(last) == digest:
-                await _remember(redis, key, digest)
+            if last is not None and last == record["values"]:
+                await _remember(redis, key, record["values"])
                 continue
-            fresh.append((key, record, digest))
+            fresh.append((key, record, last))
 
         if fresh:
             session.add_all([NumberHistory(**record) for _, record, _ in fresh])
+            await _warn_of_variations(session, [(record, previous) for _, record, previous in fresh])
             await session.commit()
-            for key, _, digest in fresh:
-                await _remember(redis, key, digest)
+            for key, record, _ in fresh:
+                await _remember(redis, key, record["values"])
         await _retention(session)
 
 
-async def _remember(redis, key: str, digest: str) -> None:
+def _decode(kept) -> dict[str, str] | None:
+    """The figures last kept, as stored in Redis; None when there are none (or
+    they are in a form this version does not know)."""
+    if kept is None:
+        return None
     try:
-        await redis.set(key, digest, ex=LAST_KEY_TTL_SECONDS)
+        values = json.loads(kept.decode() if isinstance(kept, bytes) else kept)
+    except ValueError:
+        return None
+    return values if isinstance(values, dict) else None
+
+
+def variations(before: dict[str, str], after: dict[str, str], percent: int) -> list[dict[str, str]]:
+    """The figures that moved by at least ``percent`` of what they were, biggest
+    first. A figure with no earlier value, or one that was zero, has nothing to
+    be a share of, so it is left out."""
+    found = []
+    for name in sorted(set(before) & set(after)):
+        try:
+            then, now = Decimal(before[name]), Decimal(after[name])
+        except ArithmeticError:
+            continue
+        if then == 0 or then == now:
+            continue
+        change = (now - then) / abs(then) * 100
+        if abs(change) >= percent:
+            found.append({"name": name, "before": before[name], "after": after[name], "percent": str(round(change))})
+    return sorted(found, key=lambda v: abs(Decimal(v["percent"])), reverse=True)
+
+
+async def _warn_of_variations(session, written: list[tuple[dict, dict[str, str] | None]]) -> None:
+    """Tell the people of the workspace when a figure moved past the limit.
+
+    Decided right here, on the figures just compared: no query reads the
+    screen's data. Off when the limit is 0; never stops the write."""
+    percent = get_settings().number_history_variation_percent
+    if percent <= 0:
+        return
+    from app.services import notification_service
+
+    for record, previous in written:
+        if previous is None:
+            continue
+        moved = variations(previous, record["values"], percent)
+        if not moved:
+            continue
+        try:
+            async with session.begin_nested():
+                await notification_service.number_varied(
+                    session,
+                    workspace_id=record["workspace_id"],
+                    screen=record["view"].rsplit(".", 1)[-1],
+                    question_key=record["question_key"],
+                    recorded_at=record["recorded_at"],
+                    figures=moved,
+                )
+        except Exception:
+            logger.warning("number history: could not warn of a variation", exc_info=True)
+
+
+async def _remember(redis, key: str, values: dict[str, str]) -> None:
+    try:
+        await redis.set(key, json.dumps(values, sort_keys=True), ex=LAST_KEY_TTL_SECONDS)
     except Exception:
         logger.info("number history: could not remember the last figures", exc_info=True)
 
@@ -349,6 +409,7 @@ async def read_history(
         )
     return {
         "workspace_id": workspace_id,
+        "variation_percent": get_settings().number_history_variation_percent,
         "records": records,
         "next_before": rows[-1].recorded_at if more and rows else None,
     }

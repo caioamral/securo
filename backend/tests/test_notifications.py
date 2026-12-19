@@ -449,7 +449,7 @@ async def test_each_kind_of_workspace_gets_the_kinds_it_has_something_for():
         "connection_error", "budget_threshold", "recurring_failed", "flag_overdue",
         "reconciliation_pending", "group_expense", "group_settlement", "backup_failed", "agent_routine",
         "category_suggestions", "recurring_detected",
-        "bill_due", "large_transaction", "month_close_pending", "budget_missing",
+        "bill_due", "large_transaction", "month_close_pending", "budget_missing", "number_varied",
     }
     assert set(notification_service.kinds_for(personal, can_write=True)) == everywhere
     assert set(notification_service.kinds_for(business, can_write=True)) == everywhere | {"invoice_overdue"}
@@ -1133,6 +1133,7 @@ async def test_a_kind_turned_off_is_not_shown_and_back_on_shows_at_once(
         "flag_overdue": True, "reconciliation_pending": True, "group_expense": True, "group_settlement": True,
         "backup_failed": True, "agent_routine": True, "category_suggestions": True, "recurring_detected": True,
         "bill_due": True, "large_transaction": True, "month_close_pending": True, "budget_missing": True,
+        "number_varied": True,
     }
     # A viewer is offered what reaches a viewer, and may turn it off.
     for_viewers = {

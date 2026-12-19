@@ -6168,6 +6168,10 @@
       "budget_missing": {
         "label": "अगले महीने का बजट",
         "hint": "महीना खत्म हो रहा है और अगले महीने का बजट अभी नहीं है।"
+      },
+      "number_varied": {
+        "label": "किसी स्क्रीन के आँकड़ों में बड़े बदलाव",
+        "hint": "आदतों, सदस्यताओं या किस्तों के ऊपर का कोई आँकड़ा पिछली बार सहेजे जाने के बाद काफ़ी बदल गया।"
       }
     },
     "group": {
@@ -6204,6 +6208,10 @@
     "budgetMissing": {
       "title": "{{month}} का बजट अभी नहीं है",
       "detail": "इसे बनाएँ ताकि महीना योजना के साथ शुरू हो।"
+    },
+    "numberVaried": {
+      "title": "{{figure}} {{percent}}% बदला",
+      "detail": "कब बदला यह देखने के लिए स्क्रीन का इतिहास खोलें।"
     }
   },
   "accessLog": {
@@ -6940,5 +6948,31 @@
     "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
     "splitParts": "Yours {{mine}} · {{names}} {{others}}",
     "tabOverview": "अवलोकन"
+  },
+  "numberHistory": {
+    "button": "इतिहास",
+    "title": "आँकड़ों का इतिहास",
+    "description": "इस स्क्रीन के ऊपर के आँकड़े कब बदले। स्क्रीन दोबारा गणना होने पर बदलाव सहेजा जाता है।",
+    "empty": "अभी कुछ सहेजा नहीं गया है। नए डेटा के साथ स्क्रीन की दोबारा गणना होने पर बदलाव यहाँ दिखेंगे।",
+    "loadError": "इतिहास लोड नहीं हो सका।",
+    "deploy": "इस बीच Securo अपडेट हुआ था, इसलिए हो सकता है बदलाव आपके डेटा से न आया हो।",
+    "variation": "{{percent}}% बदला",
+    "screens": {
+      "get_card_recurring": "आदतें और सदस्यताएँ",
+      "get_installments": "किस्तें"
+    },
+    "figures": {
+      "habits_monthly_active": "आदतें, मासिक खर्च",
+      "habits_spent_12m": "आदतें, 12 महीनों में खर्च",
+      "habits_active": "सक्रिय आदतें",
+      "habits_emerging": "उभरती आदतें",
+      "subscriptions_monthly": "सदस्यताएँ, प्रति माह",
+      "subscriptions_annual": "सदस्यताएँ, प्रति वर्ष",
+      "subscriptions_active": "सक्रिय सदस्यताएँ",
+      "remaining_total": "किस्तें, कुल बाकी",
+      "purchases": "किस्तों की खरीदारियाँ",
+      "next_month_committed": "अगले महीने के लिए प्रतिबद्ध",
+      "loans": "ऋण"
+    }
   }
 }

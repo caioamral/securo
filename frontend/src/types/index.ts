@@ -3496,6 +3496,7 @@ export type AppNotificationKind =
   | 'large_transaction'
   | 'month_close_pending'
   | 'budget_missing'
+  | 'number_varied'
 
 export type QuotaCounter =
   | 'max_personal_workspaces'
@@ -3595,6 +3596,14 @@ export type AppNotification = {
     }
   | { kind: 'month_close_pending'; data: { month: string } }
   | { kind: 'budget_missing'; data: { month: string } }
+  | {
+      kind: 'number_varied'
+      data: {
+        screen: string
+        count: number
+        figures: { name: string; before: string; after: string; percent: string }[]
+      }
+    }
 )
 
 export interface AppNotificationList {
@@ -4559,4 +4568,33 @@ export interface AssetReceived {
   held_quotas: string | null
   total: string
   items: AssetReceivedItem[]
+}
+
+/** One figure that moved between two kept records of a screen (ADR 0198). */
+export interface NumberChange {
+  name: string
+  before: string
+  after: string
+}
+
+export interface NumberHistoryRecord {
+  view: string
+  question: Record<string, unknown>
+  question_key: string
+  recorded_at: string
+  code_version: string
+  data_version: string
+  values: Record<string, string>
+  /** Against the record before it; null for the oldest of its series. */
+  changes: NumberChange[] | null
+  /** True when a deploy happened in between, so data may not be the only cause. */
+  code_changed: boolean | null
+}
+
+export interface NumberHistoryResponse {
+  workspace_id: string
+  /** A figure that moves by at least this many percent is told as a notice (0: off). */
+  variation_percent: number
+  records: NumberHistoryRecord[]
+  next_before: string | null
 }

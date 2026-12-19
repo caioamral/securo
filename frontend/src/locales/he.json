@@ -6208,6 +6208,10 @@
       "budget_missing": {
         "label": "תקציב החודש הבא",
         "hint": "החודש מסתיים ולחודש הבא עדיין אין תקציב."
+      },
+      "number_varied": {
+        "label": "שינויים גדולים במספרי מסך",
+        "hint": "מספר בראש ההרגלים, המנויים או התשלומים השתנה מאוד מאז שנשמר לאחרונה."
       }
     },
     "group": {
@@ -6246,6 +6250,10 @@
     "budgetMissing": {
       "title": "ל־{{month}} עדיין אין תקציב",
       "detail": "הכינו אותו כדי שהחודש יתחיל עם תוכנית."
+    },
+    "numberVaried": {
+      "title": "{{figure}} השתנה ב-{{percent}}%",
+      "detail": "פתחו את היסטוריית המסך כדי לראות מתי."
     }
   },
   "accessLog": {
@@ -6991,5 +6999,31 @@
     "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
     "splitParts": "Yours {{mine}} · {{names}} {{others}}",
     "tabOverview": "סקירה"
+  },
+  "numberHistory": {
+    "button": "היסטוריה",
+    "title": "היסטוריית המספרים",
+    "description": "מתי השתנו המספרים בראש המסך הזה. שינוי נשמר כשהמסך מחושב מחדש.",
+    "empty": "עדיין לא נשמר דבר. שינויים יופיעו כאן כשהמסך יחושב מחדש עם נתונים חדשים.",
+    "loadError": "לא ניתן לטעון את ההיסטוריה.",
+    "deploy": "Securo עודכן בינתיים, ולכן ייתכן שהשינוי לא נובע מהנתונים שלך.",
+    "variation": "השתנה ב-{{percent}}%",
+    "screens": {
+      "get_card_recurring": "הרגלים ומנויים",
+      "get_installments": "תשלומים"
+    },
+    "figures": {
+      "habits_monthly_active": "הרגלים, עלות חודשית",
+      "habits_spent_12m": "הרגלים, הוצאה ב-12 חודשים",
+      "habits_active": "הרגלים פעילים",
+      "habits_emerging": "הרגלים מתהווים",
+      "subscriptions_monthly": "מנויים, לחודש",
+      "subscriptions_annual": "מנויים, לשנה",
+      "subscriptions_active": "מנויים פעילים",
+      "remaining_total": "תשלומים, סך יתרה",
+      "purchases": "רכישות בתשלומים",
+      "next_month_committed": "מחויב לחודש הבא",
+      "loans": "הלוואות"
+    }
   }
 }

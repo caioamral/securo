@@ -5930,6 +5930,10 @@
       "budget_missing": {
         "label": "下月预算",
         "hint": "本月即将结束，下个月还没有预算。"
+      },
+      "number_varied": {
+        "label": "畫面數字的大幅變化",
+        "hint": "習慣、訂閱或分期付款頂部的某個數字自上次保存以來變化很大。"
       }
     },
     "group": {
@@ -5966,6 +5970,10 @@
     "budgetMissing": {
       "title": "{{month}} 还没有预算",
       "detail": "设置预算，让这个月有计划地开始。"
+    },
+    "numberVaried": {
+      "title": "{{figure}} 變化了 {{percent}}%",
+      "detail": "打開該畫面的歷史，查看變化時間。"
     }
   },
   "accessLog": {
@@ -6940,5 +6948,31 @@
     "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
     "splitParts": "Yours {{mine}} · {{names}} {{others}}",
     "tabOverview": "概覽"
+  },
+  "numberHistory": {
+    "button": "歷史",
+    "title": "數字歷史",
+    "description": "此畫面頂部的數字何時有變化。畫面重新計算時會保存變化。",
+    "empty": "暫時沒有記錄。畫面以新資料重新計算後，變化會顯示在這裡。",
+    "loadError": "無法載入歷史。",
+    "deploy": "期間 Securo 已更新，因此變化可能並非來自你的資料。",
+    "variation": "變化 {{percent}}%",
+    "screens": {
+      "get_card_recurring": "習慣與訂閱",
+      "get_installments": "分期付款"
+    },
+    "figures": {
+      "habits_monthly_active": "習慣，每月費用",
+      "habits_spent_12m": "習慣，12 個月支出",
+      "habits_active": "活躍習慣",
+      "habits_emerging": "新興習慣",
+      "subscriptions_monthly": "訂閱，每月",
+      "subscriptions_annual": "訂閱，每年",
+      "subscriptions_active": "活躍訂閱",
+      "remaining_total": "分期付款，剩餘總額",
+      "purchases": "分期購買",
+      "next_month_committed": "下月已承諾",
+      "loans": "貸款"
+    }
   }
 }

@@ -6168,6 +6168,10 @@
       "budget_missing": {
         "label": "Next month's budget",
         "hint": "The month is ending and the next one has no budget yet."
+      },
+      "number_varied": {
+        "label": "Big changes in a screen's figures",
+        "hint": "A figure at the top of Habits, Subscriptions or Installments moved a lot since the last time it was kept."
       }
     },
     "group": {
@@ -6204,6 +6208,10 @@
     "budgetMissing": {
       "title": "{{month}} has no budget yet",
       "detail": "Set it up so the month starts with a plan."
+    },
+    "numberVaried": {
+      "title": "{{figure}} changed {{percent}}%",
+      "detail": "Open the screen's history to see when it changed."
     }
   },
   "accessLog": {
@@ -6940,5 +6948,31 @@
     "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
     "splitParts": "Yours {{mine}} · {{names}} {{others}}",
     "tabOverview": "Overview"
+  },
+  "numberHistory": {
+    "button": "History",
+    "title": "History of the figures",
+    "description": "When the figures at the top of this screen changed. A change is kept when the screen is recalculated.",
+    "empty": "Nothing kept yet. Changes appear here as the screen is recalculated with new data.",
+    "loadError": "Could not load the history.",
+    "deploy": "Securo was updated in between, so the change may not come from your data.",
+    "variation": "Moved {{percent}}%",
+    "screens": {
+      "get_card_recurring": "Habits and subscriptions",
+      "get_installments": "Installments"
+    },
+    "figures": {
+      "habits_monthly_active": "Habits, monthly cost",
+      "habits_spent_12m": "Habits, spent in 12 months",
+      "habits_active": "Active habits",
+      "habits_emerging": "Emerging habits",
+      "subscriptions_monthly": "Subscriptions, per month",
+      "subscriptions_annual": "Subscriptions, per year",
+      "subscriptions_active": "Active subscriptions",
+      "remaining_total": "Installments, total remaining",
+      "purchases": "Installment purchases",
+      "next_month_committed": "Committed next month",
+      "loans": "Loans"
+    }
   }
 }

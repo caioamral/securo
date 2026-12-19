@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/page-header'
 import { CardBillsOverview } from '@/components/card-bills-overview'
 import { InstallmentsOverview } from '@/components/installments-overview'
+import { NumberHistoryButton } from '@/components/number-history-button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { OrderToggle, type Order } from '@/components/order-toggle'
@@ -80,6 +81,9 @@ export default function DebtsPage() {
             </TabsContent>
             <TabsContent value="installments">
               <div className="max-w-2xl">
+                <div className="flex justify-end">
+                  <NumberHistoryButton view="get_installments" scope={scope} />
+                </div>
                 <InstallmentsOverview scope={scope} />
               </div>
             </TabsContent>

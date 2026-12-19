@@ -66,6 +66,8 @@ BILL_DUE: NotificationKind = "bill_due"
 LARGE_TRANSACTION: NotificationKind = "large_transaction"
 MONTH_CLOSE_PENDING: NotificationKind = "month_close_pending"
 BUDGET_MISSING: NotificationKind = "budget_missing"
+# A top figure of a screen moved a lot from the last kept value (ADR 0204).
+NUMBER_VARIED: NotificationKind = "number_varied"
 
 #: Kinds that only inform: told once, where it happens, and done once read.
 _EVENTS: tuple[NotificationKind, ...] = (
@@ -74,6 +76,7 @@ _EVENTS: tuple[NotificationKind, ...] = (
     AGENT_ROUTINE,
     RECURRING_DETECTED,
     LARGE_TRANSACTION,
+    NUMBER_VARIED,
 )
 
 
@@ -117,6 +120,8 @@ _KINDS: dict[NotificationKind, _Kind] = {
     MONTH_CLOSE_PENDING: _Kind(ModuleId.BUDGETS),
     # The month is ending and the next one has no budget.
     BUDGET_MISSING: _Kind(ModuleId.BUDGETS),
+    # A screen's top figure moved past the limit: for whoever can act on it.
+    NUMBER_VARIED: _Kind(),
 }
 
 #: Failures only the person can end; the others may pass on their own, so they
@@ -362,6 +367,41 @@ async def recurring_detected(
             user_id=user_id,
             kind=RECURRING_DETECTED,
             dedup_key=f"recurring_detected:{run_id}",
+            data=data,
+            created_at=now,
+        )
+        await _raise(session, row, now)
+        told += 1
+    return told
+
+
+async def number_varied(
+    session: AsyncSession,
+    *,
+    workspace_id: uuid.UUID,
+    screen: str,
+    question_key: str,
+    recorded_at: datetime,
+    figures: list[dict[str, str]],
+) -> int:
+    """Top figures of a screen moved past the limit: tell who can act on them.
+
+    One notice per change, with up to three figures (the biggest first). Does
+    not commit; returns how many people were told."""
+    if not figures:
+        return 0
+    workspace = await session.get(Workspace, workspace_id)
+    if workspace is None or not _has(workspace, NUMBER_VARIED):
+        return 0
+    data = {"screen": screen, "count": len(figures), "figures": figures[:3]}
+    now = _now()
+    told = 0
+    for user_id in await _recipients(session, workspace_id, NUMBER_VARIED):
+        row = Notification(
+            workspace_id=workspace_id,
+            user_id=user_id,
+            kind=NUMBER_VARIED,
+            dedup_key=f"number_varied:{screen}:{question_key}:{recorded_at.isoformat()}",
             data=data,
             created_at=now,
         )

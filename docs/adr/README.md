@@ -221,3 +221,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0202](0202-a-reserve-is-measured-by-the-rows-that-name-it.md) | A reserve is measured by the rows that name it |
 | [0203](0203-card-habits-joined-by-hand.md) | Card habits can be joined by hand |
 | [0199](0199-reading-the-history-of-top-figures.md) | Reading the history of top figures |
+| [0204](0204-history-button-and-variation-notice.md) | The History button and the notice of a big variation |

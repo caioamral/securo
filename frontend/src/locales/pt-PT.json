@@ -6182,6 +6182,10 @@
       "budget_missing": {
         "label": "Orçamento do próximo mês",
         "hint": "O mês está a terminar e o próximo ainda não tem orçamento."
+      },
+      "number_varied": {
+        "label": "Grandes alterações nos números de um ecrã",
+        "hint": "Um número do topo de Hábitos, Subscrições ou Prestações mudou muito desde a última vez em que foi guardado."
       }
     },
     "group": {
@@ -6220,6 +6224,10 @@
     "budgetMissing": {
       "title": "{{month}} ainda não tem orçamento",
       "detail": "Prepare-o para o mês começar com um plano."
+    },
+    "numberVaried": {
+      "title": "{{figure}} mudou {{percent}}%",
+      "detail": "Abra o histórico do ecrã para ver quando mudou."
     }
   },
   "accessLog": {
@@ -6965,5 +6973,31 @@
     "scopeOthersNote": "Só o que é de outras pessoas: compras a prestações divididas com elas. Empréstimos, cartões e contratos são seus, por isso não aparecem aqui.",
     "splitParts": "Seu {{mine}} · {{names}} {{others}}",
     "tabOverview": "Visão geral"
+  },
+  "numberHistory": {
+    "button": "Histórico",
+    "title": "Histórico dos números",
+    "description": "Quando os números do topo deste ecrã mudaram. Cada alteração é guardada quando o ecrã é recalculado.",
+    "empty": "Nada guardado ainda. As alterações aparecem aqui à medida que o ecrã é recalculado com dados novos.",
+    "loadError": "Não foi possível carregar o histórico.",
+    "deploy": "O Securo foi atualizado nesse intervalo, por isso a alteração pode não vir dos seus dados.",
+    "variation": "Variou {{percent}}%",
+    "screens": {
+      "get_card_recurring": "Hábitos e subscrições",
+      "get_installments": "Prestações"
+    },
+    "figures": {
+      "habits_monthly_active": "Hábitos, custo mensal",
+      "habits_spent_12m": "Hábitos, gasto em 12 meses",
+      "habits_active": "Hábitos ativos",
+      "habits_emerging": "Hábitos emergentes",
+      "subscriptions_monthly": "Subscrições, por mês",
+      "subscriptions_annual": "Subscrições, por ano",
+      "subscriptions_active": "Subscrições ativas",
+      "remaining_total": "Prestações, total em falta",
+      "purchases": "Compras a prestações",
+      "next_month_committed": "Comprometido no próximo mês",
+      "loans": "Empréstimos"
+    }
   }
 }

@@ -193,6 +193,7 @@ import type {
   DocumentKind,
   DocumentReceiptTransaction,
   PortfolioInvestedPoint,
+  NumberHistoryResponse,
 } from '@/types'
 
 const api = axios.create({
@@ -4024,4 +4025,12 @@ export const publicInvoices = {
     return data
   },
   pdfUrl: (token: string): string => `/api/public/invoices/${token}/pdf`,
+}
+
+/** The kept top figures of a screen, read only when someone opens its history (ADR 0199). */
+export const numberHistory = {
+  list: async (view: string, limit = 100): Promise<NumberHistoryResponse> => {
+    const { data } = await api.get('/number-history', { params: { view, limit } })
+    return data
+  },
 }

@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { ArchiveX, BellRing, CalendarCheck, CalendarClock, CalendarPlus, CalendarX, CalendarX2, Flag, Gauge, HandCoins, Link2, PiggyBank, ReceiptText, Repeat, Sparkles, TrendingUp, Unplug, Users, type LucideIcon } from 'lucide-react'
+import { ArchiveX, BellRing, CalendarCheck, CalendarClock, CalendarPlus, CalendarX, CalendarX2, Flag, Gauge, HandCoins, History, Link2, PiggyBank, ReceiptText, Repeat, Sparkles, TrendingUp, Unplug, Users, type LucideIcon } from 'lucide-react'
 import { forwardArrow } from '@/lib/format'
 import type { AppNotification, AppNotificationKind, QuotaCounterExcess } from '@/types'
 
@@ -22,6 +22,7 @@ export const NOTIFICATION_ICONS: Record<AppNotificationKind, LucideIcon> = {
   large_transaction: TrendingUp,
   month_close_pending: CalendarCheck,
   budget_missing: CalendarPlus,
+  number_varied: History,
 }
 
 /** One line per limit the account is above: where it stands and how many to remove to fit. */
@@ -186,6 +187,18 @@ export function describeNotification(
         title: capitalize(t('notifications.budgetMissing.title', { month: month(item.data.month) })),
         detail: t('notifications.budgetMissing.detail'),
       }
+    case 'number_varied': {
+      const first = item.data.figures[0]
+      const percent = Number(first?.percent ?? 0)
+      return {
+        title: t('notifications.numberVaried.title', {
+          screen: t(`numberHistory.screens.${item.data.screen}`, { defaultValue: '' }),
+          figure: t(`numberHistory.figures.${first?.name}`, { defaultValue: first?.name ?? '' }),
+          percent: `${percent > 0 ? '+' : ''}${percent}`,
+        }),
+        detail: t('notifications.numberVaried.detail', { count: item.data.count }),
+      }
+    }
     // A kind newer than this bundle: said without its words, so the rest still shows.
     default:
       return { title: t('notifications.title'), detail: '' }
@@ -233,6 +246,8 @@ export function notificationTarget(item: AppNotification): string {
       return `/budgets/close/${item.data.month.slice(0, 7)}`
     case 'budget_missing':
       return `/budgets?month=${item.data.month.slice(0, 7)}`
+    case 'number_varied':
+      return item.data.screen === 'get_installments' ? '/debts' : '/recurring'
     // A kind newer than this bundle.
     default:
       return '/notifications'

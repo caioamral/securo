@@ -6170,6 +6170,10 @@
       "budget_missing": {
         "label": "Budget voor volgende maand",
         "hint": "De maand loopt af en de volgende heeft nog geen budget."
+      },
+      "number_varied": {
+        "label": "Grote veranderingen in de cijfers van een scherm",
+        "hint": "Een cijfer bovenaan Gewoontes, Abonnementen of Afbetalingen is sterk veranderd sinds het voor het laatst werd bewaard."
       }
     },
     "group": {
@@ -6206,6 +6210,10 @@
     "budgetMissing": {
       "title": "{{month}} heeft nog geen budget",
       "detail": "Stel het op zodat de maand met een plan begint."
+    },
+    "numberVaried": {
+      "title": "{{figure}} is {{percent}}% veranderd",
+      "detail": "Open de geschiedenis van het scherm om te zien wanneer."
     }
   },
   "accessLog": {
@@ -6942,5 +6950,31 @@
     "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
     "splitParts": "Yours {{mine}} · {{names}} {{others}}",
     "tabOverview": "Overzicht"
+  },
+  "numberHistory": {
+    "button": "Geschiedenis",
+    "title": "Geschiedenis van de cijfers",
+    "description": "Wanneer de cijfers bovenaan dit scherm veranderden. Een wijziging wordt bewaard wanneer het scherm opnieuw wordt berekend.",
+    "empty": "Nog niets bewaard. Wijzigingen verschijnen hier zodra het scherm met nieuwe gegevens opnieuw wordt berekend.",
+    "loadError": "De geschiedenis kon niet worden geladen.",
+    "deploy": "Securo is ondertussen bijgewerkt, dus de wijziging komt mogelijk niet van je gegevens.",
+    "variation": "{{percent}}% veranderd",
+    "screens": {
+      "get_card_recurring": "Gewoontes en abonnementen",
+      "get_installments": "Afbetalingen"
+    },
+    "figures": {
+      "habits_monthly_active": "Gewoontes, maandelijkse kosten",
+      "habits_spent_12m": "Gewoontes, uitgegeven in 12 maanden",
+      "habits_active": "Actieve gewoontes",
+      "habits_emerging": "Opkomende gewoontes",
+      "subscriptions_monthly": "Abonnementen, per maand",
+      "subscriptions_annual": "Abonnementen, per jaar",
+      "subscriptions_active": "Actieve abonnementen",
+      "remaining_total": "Afbetalingen, totaal resterend",
+      "purchases": "Afbetalingsaankopen",
+      "next_month_committed": "Vastgelegd volgende maand",
+      "loans": "Leningen"
+    }
   }
 }

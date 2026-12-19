@@ -6168,6 +6168,10 @@
       "budget_missing": {
         "label": "来月の予算",
         "hint": "月末が近づいていますが、来月の予算がまだありません。"
+      },
+      "number_varied": {
+        "label": "画面の数値の大きな変化",
+        "hint": "習慣、サブスクリプション、分割払いの上部の数値が、前回の保存から大きく変わりました。"
       }
     },
     "group": {
@@ -6204,6 +6208,10 @@
     "budgetMissing": {
       "title": "{{month}}の予算がまだありません",
       "detail": "計画を持って月を始められるよう設定しましょう。"
+    },
+    "numberVaried": {
+      "title": "{{figure}} が {{percent}}% 変化しました",
+      "detail": "画面の履歴を開くと、いつ変わったか確認できます。"
     }
   },
   "accessLog": {
@@ -6940,5 +6948,31 @@
     "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
     "splitParts": "Yours {{mine}} · {{names}} {{others}}",
     "tabOverview": "概要"
+  },
+  "numberHistory": {
+    "button": "履歴",
+    "title": "数値の履歴",
+    "description": "この画面の上部の数値がいつ変わったか。変更は画面が再計算されたときに保存されます。",
+    "empty": "まだ保存されたものはありません。新しいデータで画面が再計算されると、変更がここに表示されます。",
+    "loadError": "履歴を読み込めませんでした。",
+    "deploy": "その間に Securo が更新されたため、変化はあなたのデータが原因ではない可能性があります。",
+    "variation": "{{percent}}% 変化",
+    "screens": {
+      "get_card_recurring": "習慣とサブスクリプション",
+      "get_installments": "分割払い"
+    },
+    "figures": {
+      "habits_monthly_active": "習慣、月額コスト",
+      "habits_spent_12m": "習慣、12か月の支出",
+      "habits_active": "有効な習慣",
+      "habits_emerging": "生まれつつある習慣",
+      "subscriptions_monthly": "サブスクリプション、月額",
+      "subscriptions_annual": "サブスクリプション、年額",
+      "subscriptions_active": "有効なサブスクリプション",
+      "remaining_total": "分割払い、残り合計",
+      "purchases": "分割購入",
+      "next_month_committed": "来月の確定額",
+      "loans": "ローン"
+    }
   }
 }

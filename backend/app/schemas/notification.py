@@ -23,6 +23,7 @@ NotificationKind = Literal[
     "large_transaction",
     "month_close_pending",
     "budget_missing",
+    "number_varied",
 ]
 
 #: `open` holds now, `unread` is open and not read yet, `all` adds what was resolved.

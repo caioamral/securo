@@ -372,6 +372,9 @@ class Settings(BaseSettings):
     # Keep the top figures of the cached screens each time they change, to see
     # when and why a number moved (ADR 0198). Needs the view cache; off by default.
     number_history_enabled: bool = False
+    # A top figure that moves by at least this many percent from the last kept
+    # value raises a notice, checked as the figures are written (0 turns it off).
+    number_history_variation_percent: int = 20
     # Time every /api request and its database statements: a Server-Timing
     # header and one line in the log (ADR 0170). Off by default.
     request_timing_enabled: bool = False
