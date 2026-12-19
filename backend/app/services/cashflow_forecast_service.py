@@ -128,7 +128,8 @@ def _matches_manual_rule(item, rule: dict, category_ids: set[uuid.UUID]) -> bool
     the other ("amazon" in "amazon prime") needs the amount to agree too.
     Transactions not linked to the rule (imported from the bank, entered by
     hand) often carry an unrelated payee, so without a name match the same
-    account, the amount and the category must agree. ``category_ids`` are the
+    account, the amount and the category must agree (for income the amount
+    is left out, see below). ``category_ids`` are the
     item's categories: its latest charge's, or when that has none (a charge
     split into category lines) those of its sample charges and their lines.
     """
@@ -143,16 +144,22 @@ def _matches_manual_rule(item, rule: dict, category_ids: set[uuid.UUID]) -> bool
         and (rule["account_id"] is None or item.account_id == rule["account_id"])
     ):
         return True
-    if not _amount_near_rule(item.average_amount, rule):
-        return False
-    if _names_match(item.normalized_key.lower(), rule["name_key"]):
-        return True
-    return (
+    same_account_and_category = (
         rule["account_id"] is not None
         and item.account_id == rule["account_id"]
         and rule["category_id"] is not None
         and rule["category_id"] in category_ids
     )
+    # Income on the rule's account and category is that income whatever its
+    # average: a bonus or a raise skews it (a bonus month split into category
+    # lines reads as another amount), and counting both doubles the salary.
+    if same_account_and_category and item.direction == FlowDirectionEnum.INFLOW:
+        return True
+    if not _amount_near_rule(item.average_amount, rule):
+        return False
+    if _names_match(item.normalized_key.lower(), rule["name_key"]):
+        return True
+    return same_account_and_category
 
 
 async def _sample_categories(
