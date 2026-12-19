@@ -6334,6 +6334,10 @@
       "budget_missing": {
         "label": "Budżet na następny miesiąc",
         "hint": "Miesiąc się kończy, a następny nie ma jeszcze budżetu."
+      },
+      "number_varied": {
+        "label": "Duże zmiany liczb na ekranie",
+        "hint": "Liczba u góry Nawyków, Subskrypcji lub Zakupów ratalnych mocno się zmieniła od ostatniego zapisu."
       }
     },
     "group": {
@@ -6374,6 +6378,10 @@
     "budgetMissing": {
       "title": "{{month}} nie ma jeszcze budżetu",
       "detail": "Przygotuj go, aby miesiąc zaczął się z planem."
+    },
+    "numberVaried": {
+      "title": "{{figure}} zmieniło się o {{percent}}%",
+      "detail": "Otwórz historię ekranu, aby zobaczyć kiedy."
     }
   },
   "accessLog": {
@@ -7126,5 +7134,31 @@
     "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
     "splitParts": "Yours {{mine}} · {{names}} {{others}}",
     "tabOverview": "Przegląd"
+  },
+  "numberHistory": {
+    "button": "Historia",
+    "title": "Historia liczb",
+    "description": "Kiedy zmieniły się liczby u góry tego ekranu. Zmiana jest zapisywana, gdy ekran jest przeliczany ponownie.",
+    "empty": "Nic jeszcze nie zapisano. Zmiany pojawią się tu, gdy ekran zostanie przeliczony z nowymi danymi.",
+    "loadError": "Nie udało się wczytać historii.",
+    "deploy": "W międzyczasie zaktualizowano Securo, więc zmiana może nie wynikać z Twoich danych.",
+    "variation": "Zmiana o {{percent}}%",
+    "screens": {
+      "get_card_recurring": "Nawyki i subskrypcje",
+      "get_installments": "Zakupy ratalne"
+    },
+    "figures": {
+      "habits_monthly_active": "Nawyki, koszt miesięczny",
+      "habits_spent_12m": "Nawyki, wydane w 12 miesięcy",
+      "habits_active": "Aktywne nawyki",
+      "habits_emerging": "Nowe nawyki",
+      "subscriptions_monthly": "Subskrypcje, miesięcznie",
+      "subscriptions_annual": "Subskrypcje, rocznie",
+      "subscriptions_active": "Aktywne subskrypcje",
+      "remaining_total": "Zakupy ratalne, pozostała kwota",
+      "purchases": "Zakupy na raty",
+      "next_month_committed": "Zobowiązane na przyszły miesiąc",
+      "loans": "Pożyczki"
+    }
   }
 }

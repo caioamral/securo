@@ -6183,6 +6183,10 @@
       "budget_missing": {
         "label": "Budget del prossimo mese",
         "hint": "Il mese sta finendo e il prossimo non ha ancora un budget."
+      },
+      "number_varied": {
+        "label": "Grandi variazioni nei numeri di una schermata",
+        "hint": "Un numero in alto in Abitudini, Abbonamenti o Acquisti a rate è cambiato molto dall'ultimo salvataggio."
       }
     },
     "group": {
@@ -6221,6 +6225,10 @@
     "budgetMissing": {
       "title": "{{month}} non ha ancora un budget",
       "detail": "Preparalo perché il mese inizi con un piano."
+    },
+    "numberVaried": {
+      "title": "{{figure}} è cambiato del {{percent}}%",
+      "detail": "Apri la cronologia della schermata per vedere quando è cambiato."
     }
   },
   "accessLog": {
@@ -6966,5 +6974,31 @@
     "scopeOthersNote": "Solo ciò che è di altre persone: acquisti rateali divisi con loro. Prestiti, carte e contratti sono tuoi, quindi non compaiono qui.",
     "splitParts": "Tuo {{mine}} · {{names}} {{others}}",
     "tabOverview": "Panoramica"
+  },
+  "numberHistory": {
+    "button": "Cronologia",
+    "title": "Cronologia dei numeri",
+    "description": "Quando sono cambiati i numeri in alto in questa schermata. Ogni modifica viene salvata quando la schermata viene ricalcolata.",
+    "empty": "Ancora nulla di salvato. Le modifiche compaiono qui quando la schermata viene ricalcolata con dati nuovi.",
+    "loadError": "Impossibile caricare la cronologia.",
+    "deploy": "Securo è stato aggiornato nel frattempo, quindi la modifica potrebbe non dipendere dai tuoi dati.",
+    "variation": "Variato del {{percent}}%",
+    "screens": {
+      "get_card_recurring": "Abitudini e abbonamenti",
+      "get_installments": "Acquisti a rate"
+    },
+    "figures": {
+      "habits_monthly_active": "Abitudini, costo mensile",
+      "habits_spent_12m": "Abitudini, speso in 12 mesi",
+      "habits_active": "Abitudini attive",
+      "habits_emerging": "Abitudini emergenti",
+      "subscriptions_monthly": "Abbonamenti, al mese",
+      "subscriptions_annual": "Abbonamenti, all'anno",
+      "subscriptions_active": "Abbonamenti attivi",
+      "remaining_total": "Acquisti a rate, totale residuo",
+      "purchases": "Acquisti a rate",
+      "next_month_committed": "Impegnato il mese prossimo",
+      "loans": "Prestiti"
+    }
   }
 }

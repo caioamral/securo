@@ -10,6 +10,7 @@ import pytest
 import mcp_server.tools  # noqa: F401
 from app.core.access_token_scopes import grants, required_scope
 from app.core.demo_guard import allows
+from app.core.config import get_settings
 from app.models.number_history import NumberHistory
 from app.services import number_history_service
 from mcp_server.auth import CallContext
@@ -48,6 +49,7 @@ async def test_records_come_newest_first_with_what_changed(client, auth_headers,
     response = await client.get("/api/number-history?view=get_card_recurring", headers=auth_headers)
 
     assert response.status_code == 200
+    assert response.json()["variation_percent"] == get_settings().number_history_variation_percent
     records = response.json()["records"]
     assert [r["data_version"] for r in records] == ["d20", "d10", "d0"]
     assert records[0]["changes"] == [{"name": "habits_active", "before": "3", "after": "4"}]

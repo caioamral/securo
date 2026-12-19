@@ -138,4 +138,16 @@ describe('notices of ADR 0111', () => {
     expect(describeNotification(missing, context('en')).title).toBe('Month 2027-01 has no budget yet')
     expect(notificationTarget(missing)).toBe('/budgets?month=2027-01')
   })
+
+  it('tells a figure that moved a lot and opens the screen it is on', () => {
+    const item = {
+      ...base,
+      kind: 'number_varied',
+      data: { screen: 'get_installments', count: 1, figures: [{ name: 'remaining_total', before: '100', after: '150', percent: '50' }] },
+    } as AppNotification
+    expect(describeNotification(item, context('en')).title).toContain('+50')
+    expect(notificationTarget(item)).toBe('/debts')
+    const habits = { ...item, data: { ...item.data, screen: 'get_card_recurring' } } as AppNotification
+    expect(notificationTarget(habits)).toBe('/recurring')
+  })
 })

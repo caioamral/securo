@@ -6368,6 +6368,10 @@
       "budget_missing": {
         "label": "Rozpočet na ďalší mesiac",
         "hint": "Mesiac sa končí a ďalší ešte nemá rozpočet."
+      },
+      "number_varied": {
+        "label": "Veľké zmeny čísel na obrazovke",
+        "hint": "Číslo v hornej časti Návykov, Predplatného alebo Splátok sa od posledného uloženia veľmi zmenilo."
       }
     },
     "group": {
@@ -6408,6 +6412,10 @@
     "budgetMissing": {
       "title": "{{month}} ešte nemá rozpočet",
       "detail": "Pripravte ho, nech mesiac začne s plánom."
+    },
+    "numberVaried": {
+      "title": "{{figure}} sa zmenilo o {{percent}} %",
+      "detail": "Otvorte históriu obrazovky a uvidíte kedy."
     }
   },
   "accessLog": {
@@ -7160,5 +7168,31 @@
     "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
     "splitParts": "Yours {{mine}} · {{names}} {{others}}",
     "tabOverview": "Prehľad"
+  },
+  "numberHistory": {
+    "button": "História",
+    "title": "História čísel",
+    "description": "Kedy sa zmenili čísla v hornej časti tejto obrazovky. Zmena sa uloží, keď sa obrazovka znova prepočíta.",
+    "empty": "Zatiaľ nič uložené. Zmeny sa tu objavia, keď sa obrazovka prepočíta s novými údajmi.",
+    "loadError": "Históriu sa nepodarilo načítať.",
+    "deploy": "Securo sa medzitým aktualizovalo, takže zmena nemusí pochádzať z vašich údajov.",
+    "variation": "Zmena o {{percent}} %",
+    "screens": {
+      "get_card_recurring": "Návyky a predplatné",
+      "get_installments": "Splátky"
+    },
+    "figures": {
+      "habits_monthly_active": "Návyky, mesačné náklady",
+      "habits_spent_12m": "Návyky, minuté za 12 mesiacov",
+      "habits_active": "Aktívne návyky",
+      "habits_emerging": "Vznikajúce návyky",
+      "subscriptions_monthly": "Predplatné, mesačne",
+      "subscriptions_annual": "Predplatné, ročne",
+      "subscriptions_active": "Aktívne predplatné",
+      "remaining_total": "Splátky, zostávajúci súčet",
+      "purchases": "Nákupy na splátky",
+      "next_month_committed": "Viazané na budúci mesiac",
+      "loans": "Pôžičky"
+    }
   }
 }

@@ -6183,6 +6183,10 @@
       "budget_missing": {
         "label": "Budget du mois prochain",
         "hint": "Le mois se termine et le suivant n'a pas encore de budget."
+      },
+      "number_varied": {
+        "label": "Gros changements dans les chiffres d'un écran",
+        "hint": "Un chiffre en haut de Habitudes, Abonnements ou Paiements échelonnés a beaucoup changé depuis sa dernière sauvegarde."
       }
     },
     "group": {
@@ -6221,6 +6225,10 @@
     "budgetMissing": {
       "title": "{{month}} n'a pas encore de budget",
       "detail": "Préparez-le pour commencer le mois avec un plan."
+    },
+    "numberVaried": {
+      "title": "{{figure}} a changé de {{percent}} %",
+      "detail": "Ouvrez l'historique de l'écran pour voir quand cela a changé."
     }
   },
   "accessLog": {
@@ -6966,5 +6974,31 @@
     "scopeOthersNote": "Seulement ce qui revient à d'autres : achats en plusieurs fois partagés avec eux. Prêts, cartes et contrats sont à vous, ils ne figurent donc pas ici.",
     "splitParts": "À vous {{mine}} · {{names}} {{others}}",
     "tabOverview": "Vue d’ensemble"
+  },
+  "numberHistory": {
+    "button": "Historique",
+    "title": "Historique des chiffres",
+    "description": "Quand les chiffres en haut de cet écran ont changé. Chaque changement est conservé quand l'écran est recalculé.",
+    "empty": "Rien de conservé pour l'instant. Les changements apparaissent ici quand l'écran est recalculé avec de nouvelles données.",
+    "loadError": "Impossible de charger l'historique.",
+    "deploy": "Securo a été mis à jour entre-temps, le changement peut donc ne pas venir de vos données.",
+    "variation": "A varié de {{percent}} %",
+    "screens": {
+      "get_card_recurring": "Habitudes et abonnements",
+      "get_installments": "Paiements échelonnés"
+    },
+    "figures": {
+      "habits_monthly_active": "Habitudes, coût mensuel",
+      "habits_spent_12m": "Habitudes, dépensé sur 12 mois",
+      "habits_active": "Habitudes actives",
+      "habits_emerging": "Habitudes émergentes",
+      "subscriptions_monthly": "Abonnements, par mois",
+      "subscriptions_annual": "Abonnements, par an",
+      "subscriptions_active": "Abonnements actifs",
+      "remaining_total": "Paiements échelonnés, total restant",
+      "purchases": "Achats échelonnés",
+      "next_month_committed": "Engagé le mois prochain",
+      "loans": "Prêts"
+    }
   }
 }

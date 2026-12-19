@@ -263,3 +263,71 @@ async def test_retention_drops_rows_older_than_a_year(history_on, test_workspace
         left = (await session.execute(select(func.count()).select_from(NumberHistory))).scalar_one()
 
     assert left == 1
+
+
+# ---------------------------------------------------------------- variation
+
+
+def test_variations_name_the_figures_past_the_limit_biggest_first():
+    before = {"a": "100.00", "b": "10", "c": "0", "d": "50", "only_before": "5"}
+    after = {"a": "130.00", "b": "7", "c": "9", "d": "55", "only_after": "5"}
+
+    found = number_history_service.variations(before, after, 20)
+
+    # a +30%, b -30%; c was zero (no share), d +10% is under the limit.
+    assert [(v["name"], v["percent"]) for v in found] == [("a", "30"), ("b", "-30")]
+    assert number_history_service.variations(before, after, 50) == []
+
+
+@pytest.mark.asyncio
+async def test_a_figure_past_the_limit_raises_one_notice_when_it_is_written(
+    history_on, monkeypatch, session, client, auth_headers, test_account, test_user
+):
+    from app.models.notification import Notification
+
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await number_history_service.flush()
+    view = next(v for v in number_history_service._extractors if v.endswith("get_installments"))
+    monkeypatch.setitem(number_history_service._extractors, view, lambda answer: {"remaining_total": Decimal("0")})
+    view_cache.bump_version()
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await number_history_service.flush()
+    monkeypatch.setitem(number_history_service._extractors, view, lambda answer: {"remaining_total": Decimal("100")})
+    view_cache.bump_version()
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await number_history_service.flush()
+    # 0 -> 100 has no share to measure: no notice yet.
+    monkeypatch.setitem(number_history_service._extractors, view, lambda answer: {"remaining_total": Decimal("150")})
+    view_cache.bump_version()
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await number_history_service.flush()
+
+    session.expire_all()
+    notices = list((await session.execute(select(Notification).where(Notification.kind == "number_varied"))).scalars())
+    assert len(notices) == 1
+    data = notices[0].data
+    assert data["screen"] == "get_installments"
+    assert data["figures"] == [{"name": "remaining_total", "before": "100", "after": "150", "percent": "50"}]
+
+
+@pytest.mark.asyncio
+async def test_the_limit_at_zero_turns_the_notice_off(
+    history_on, monkeypatch, session, client, auth_headers, test_account
+):
+    from app.models.notification import Notification
+
+    monkeypatch.setattr(get_settings(), "number_history_variation_percent", 0)
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await number_history_service.flush()
+    view = next(v for v in number_history_service._extractors if v.endswith("get_installments"))
+    monkeypatch.setitem(number_history_service._extractors, view, lambda answer: {"remaining_total": Decimal("100")})
+    view_cache.bump_version()
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await number_history_service.flush()
+    monkeypatch.setitem(number_history_service._extractors, view, lambda answer: {"remaining_total": Decimal("900")})
+    view_cache.bump_version()
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await number_history_service.flush()
+
+    assert (await session.execute(select(func.count()).select_from(Notification))).scalar_one() == 0
+    assert len(await _rows()) == 3

@@ -6168,6 +6168,10 @@
       "budget_missing": {
         "label": "Προϋπολογισμός επόμενου μήνα",
         "hint": "Ο μήνας τελειώνει και ο επόμενος δεν έχει ακόμη προϋπολογισμό."
+      },
+      "number_varied": {
+        "label": "Μεγάλες αλλαγές στους αριθμούς μιας οθόνης",
+        "hint": "Ένας αριθμός στο πάνω μέρος των Συνηθειών, Συνδρομών ή Δόσεων άλλαξε πολύ από την τελευταία αποθήκευση."
       }
     },
     "group": {
@@ -6204,6 +6208,10 @@
     "budgetMissing": {
       "title": "Ο {{month}} δεν έχει ακόμη προϋπολογισμό",
       "detail": "Ορίστε τον ώστε ο μήνας να ξεκινήσει με σχέδιο."
+    },
+    "numberVaried": {
+      "title": "Το «{{figure}}» άλλαξε κατά {{percent}}%",
+      "detail": "Ανοίξτε το ιστορικό της οθόνης για να δείτε πότε."
     }
   },
   "accessLog": {
@@ -6940,5 +6948,31 @@
     "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
     "splitParts": "Yours {{mine}} · {{names}} {{others}}",
     "tabOverview": "Επισκόπηση"
+  },
+  "numberHistory": {
+    "button": "Ιστορικό",
+    "title": "Ιστορικό των αριθμών",
+    "description": "Πότε άλλαξαν οι αριθμοί στο πάνω μέρος αυτής της οθόνης. Κάθε αλλαγή αποθηκεύεται όταν η οθόνη υπολογίζεται ξανά.",
+    "empty": "Δεν έχει αποθηκευτεί τίποτα ακόμη. Οι αλλαγές εμφανίζονται εδώ όταν η οθόνη υπολογίζεται ξανά με νέα δεδομένα.",
+    "loadError": "Δεν ήταν δυνατή η φόρτωση του ιστορικού.",
+    "deploy": "Το Securo ενημερώθηκε στο μεταξύ, οπότε η αλλαγή μπορεί να μην προέρχεται από τα δεδομένα σας.",
+    "variation": "Μεταβολή {{percent}}%",
+    "screens": {
+      "get_card_recurring": "Συνήθειες και συνδρομές",
+      "get_installments": "Δόσεις"
+    },
+    "figures": {
+      "habits_monthly_active": "Συνήθειες, μηνιαίο κόστος",
+      "habits_spent_12m": "Συνήθειες, δαπάνες 12 μηνών",
+      "habits_active": "Ενεργές συνήθειες",
+      "habits_emerging": "Συνήθειες που διαμορφώνονται",
+      "subscriptions_monthly": "Συνδρομές, ανά μήνα",
+      "subscriptions_annual": "Συνδρομές, ανά έτος",
+      "subscriptions_active": "Ενεργές συνδρομές",
+      "remaining_total": "Δόσεις, συνολικό υπόλοιπο",
+      "purchases": "Αγορές με δόσεις",
+      "next_month_committed": "Δεσμευμένα τον επόμενο μήνα",
+      "loans": "Δάνεια"
+    }
   }
 }

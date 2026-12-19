@@ -168,6 +168,20 @@ def _budget_missing(data: dict[str, Any], lang: str) -> tuple[str, str]:
     )
 
 
+def _number_varied(data: dict[str, Any], lang: str) -> tuple[str, str]:
+    figures = data.get("figures") or []
+    first = figures[0] if figures else {}
+    percent = first.get("percent", "")
+    return (
+        _pick(lang, "A figure on your screens moved a lot", "Um número das suas telas mudou bastante"),
+        _pick(
+            lang,
+            f"One of the top figures changed by {percent}% since the last time it was kept. Open the screen's history to see when.",
+            f"Um dos números do topo mudou {percent}% desde a última vez em que foi guardado. Abra o histórico da tela para ver quando.",
+        ),
+    )
+
+
 def _count(en_subject: str, pt_subject: str, en_body: str, pt_body: str) -> _Text:
     def text(data: dict[str, Any], lang: str) -> tuple[str, str]:
         count = data.get("count", "")
@@ -196,6 +210,7 @@ _TEXTS: dict[str, _Text] = {
     "large_transaction": _large,
     "month_close_pending": _month_close,
     "budget_missing": _budget_missing,
+    "number_varied": _number_varied,
     "flag_overdue": _count(
         "{count} flagged transactions are overdue",
         "{count} transações marcadas estão atrasadas",
@@ -235,6 +250,7 @@ _PATHS: dict[str, str] = {
     "recurring_detected": "/recurring?source=detected",
     "bill_due": "/recurring",
     "large_transaction": "/transactions",
+    "number_varied": "/recurring",
 }
 
 
@@ -249,6 +265,8 @@ def _path(kind: str, data: dict[str, Any]) -> str:
         return f"/budgets/close/{str(data['month'])[:7]}"
     if kind == "budget_missing" and data.get("month"):
         return f"/budgets?month={str(data['month'])[:7]}"
+    if kind == "number_varied":
+        return "/debts" if data.get("screen") == "get_installments" else "/recurring"
     return _PATHS.get(kind, "/notifications")
 
 

@@ -6169,6 +6169,10 @@
       "budget_missing": {
         "label": "Budget für den nächsten Monat",
         "hint": "Der Monat endet und der nächste hat noch kein Budget."
+      },
+      "number_varied": {
+        "label": "Große Änderungen bei den Kennzahlen eines Bildschirms",
+        "hint": "Eine Kennzahl oben bei Gewohnheiten, Abos oder Ratenkäufen hat sich seit der letzten Speicherung stark geändert."
       }
     },
     "group": {
@@ -6205,6 +6209,10 @@
     "budgetMissing": {
       "title": "{{month}} hat noch kein Budget",
       "detail": "Legen Sie es an, damit der Monat mit einem Plan beginnt."
+    },
+    "numberVaried": {
+      "title": "{{figure}} hat sich um {{percent}} % geändert",
+      "detail": "Öffnen Sie den Verlauf des Bildschirms, um zu sehen, wann."
     }
   },
   "accessLog": {
@@ -6941,5 +6949,31 @@
     "scopeOthersNote": "Nur was anderen gehört: mit ihnen geteilte Ratenkäufe. Kredite, Karten und Verträge sind Ihre und erscheinen hier nicht.",
     "splitParts": "Ihr Teil {{mine}} · {{names}} {{others}}",
     "tabOverview": "Übersicht"
+  },
+  "numberHistory": {
+    "button": "Verlauf",
+    "title": "Verlauf der Kennzahlen",
+    "description": "Wann sich die Kennzahlen oben auf diesem Bildschirm geändert haben. Eine Änderung wird beim Neuberechnen des Bildschirms gespeichert.",
+    "empty": "Noch nichts gespeichert. Änderungen erscheinen hier, sobald der Bildschirm mit neuen Daten neu berechnet wird.",
+    "loadError": "Der Verlauf konnte nicht geladen werden.",
+    "deploy": "Securo wurde zwischenzeitlich aktualisiert, die Änderung stammt also möglicherweise nicht aus Ihren Daten.",
+    "variation": "Änderung um {{percent}} %",
+    "screens": {
+      "get_card_recurring": "Gewohnheiten und Abos",
+      "get_installments": "Ratenkäufe"
+    },
+    "figures": {
+      "habits_monthly_active": "Gewohnheiten, monatliche Kosten",
+      "habits_spent_12m": "Gewohnheiten, Ausgaben in 12 Monaten",
+      "habits_active": "Aktive Gewohnheiten",
+      "habits_emerging": "Entstehende Gewohnheiten",
+      "subscriptions_monthly": "Abos, pro Monat",
+      "subscriptions_annual": "Abos, pro Jahr",
+      "subscriptions_active": "Aktive Abos",
+      "remaining_total": "Ratenkäufe, Restbetrag",
+      "purchases": "Ratenkäufe",
+      "next_month_committed": "Nächsten Monat gebunden",
+      "loans": "Kredite"
+    }
   }
 }

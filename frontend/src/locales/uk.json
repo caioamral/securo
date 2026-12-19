@@ -6245,6 +6245,10 @@
       "budget_missing": {
         "label": "Бюджет на наступний місяць",
         "hint": "Місяць закінчується, а наступний ще не має бюджету."
+      },
+      "number_varied": {
+        "label": "Сильні зміни показників екрана",
+        "hint": "Показник угорі «Звичок», «Підписок» або «Розстрочок» сильно змінився з моменту останнього збереження."
       }
     },
     "group": {
@@ -6285,6 +6289,10 @@
     "budgetMissing": {
       "title": "{{month}} ще не має бюджету",
       "detail": "Складіть його, щоб місяць почався з плану."
+    },
+    "numberVaried": {
+      "title": "{{figure}}: зміна на {{percent}}%",
+      "detail": "Відкрийте історію екрана, щоб побачити, коли це сталося."
     }
   },
   "accessLog": {
@@ -7037,5 +7045,31 @@
     "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
     "splitParts": "Yours {{mine}} · {{names}} {{others}}",
     "tabOverview": "Огляд"
+  },
+  "numberHistory": {
+    "button": "Історія",
+    "title": "Історія показників",
+    "description": "Коли змінювалися показники вгорі цього екрана. Зміна зберігається, коли екран перераховується.",
+    "empty": "Поки нічого не збережено. Зміни з’являться тут, коли екран буде перераховано з новими даними.",
+    "loadError": "Не вдалося завантажити історію.",
+    "deploy": "Securo оновлювався в цей час, тож зміна може бути не через ваші дані.",
+    "variation": "Змінилося на {{percent}}%",
+    "screens": {
+      "get_card_recurring": "Звички та підписки",
+      "get_installments": "Розстрочки"
+    },
+    "figures": {
+      "habits_monthly_active": "Звички, місячні витрати",
+      "habits_spent_12m": "Звички, витрачено за 12 місяців",
+      "habits_active": "Активні звички",
+      "habits_emerging": "Нові звички",
+      "subscriptions_monthly": "Підписки, на місяць",
+      "subscriptions_annual": "Підписки, на рік",
+      "subscriptions_active": "Активні підписки",
+      "remaining_total": "Розстрочки, загальний залишок",
+      "purchases": "Покупки в розстрочку",
+      "next_month_committed": "Зобов’язання на наступний місяць",
+      "loans": "Позики"
+    }
   }
 }

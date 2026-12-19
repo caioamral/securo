@@ -6183,6 +6183,10 @@
       "budget_missing": {
         "label": "Orçamento do próximo mês",
         "hint": "O mês está acabando e o próximo ainda não tem orçamento."
+      },
+      "number_varied": {
+        "label": "Grandes mudanças nos números de uma tela",
+        "hint": "Um número do topo de Hábitos, Assinaturas ou Parcelamentos mudou muito desde a última vez em que foi guardado."
       }
     },
     "group": {
@@ -6221,6 +6225,10 @@
     "budgetMissing": {
       "title": "{{month}} ainda não tem orçamento",
       "detail": "Monte-o para o mês começar com um plano."
+    },
+    "numberVaried": {
+      "title": "{{figure}} mudou {{percent}}%",
+      "detail": "Abra o histórico da tela para ver quando mudou."
     }
   },
   "accessLog": {
@@ -6966,5 +6974,31 @@
     "scopeOthersNote": "Só o que é de outras pessoas: compras parceladas divididas com elas. Empréstimos, cartões e contratos são seus, então não aparecem aqui.",
     "splitParts": "Seu {{mine}} · {{names}} {{others}}",
     "tabOverview": "Visão geral"
+  },
+  "numberHistory": {
+    "button": "Histórico",
+    "title": "Histórico dos números",
+    "description": "Quando os números do topo desta tela mudaram. Cada mudança é guardada quando a tela é recalculada.",
+    "empty": "Nada guardado ainda. As mudanças aparecem aqui conforme a tela é recalculada com dados novos.",
+    "loadError": "Não foi possível carregar o histórico.",
+    "deploy": "O Securo foi atualizado nesse intervalo, então a mudança pode não vir dos seus dados.",
+    "variation": "Variou {{percent}}%",
+    "screens": {
+      "get_card_recurring": "Hábitos e assinaturas",
+      "get_installments": "Parcelamentos"
+    },
+    "figures": {
+      "habits_monthly_active": "Hábitos, custo mensal",
+      "habits_spent_12m": "Hábitos, gasto em 12 meses",
+      "habits_active": "Hábitos ativos",
+      "habits_emerging": "Hábitos surgindo",
+      "subscriptions_monthly": "Assinaturas, por mês",
+      "subscriptions_annual": "Assinaturas, por ano",
+      "subscriptions_active": "Assinaturas ativas",
+      "remaining_total": "Parcelamentos, total restante",
+      "purchases": "Compras parceladas",
+      "next_month_committed": "Comprometido no próximo mês",
+      "loans": "Empréstimos"
+    }
   }
 }

@@ -6168,6 +6168,10 @@
       "budget_missing": {
         "label": "Következő havi költségvetés",
         "hint": "A hónap a végéhez közeledik, és a következőnek még nincs költségvetése."
+      },
+      "number_varied": {
+        "label": "Nagy változások egy képernyő számaiban",
+        "hint": "A Szokások, Előfizetések vagy Részletfizetések tetején lévő szám sokat változott az utolsó mentés óta."
       }
     },
     "group": {
@@ -6204,6 +6208,10 @@
     "budgetMissing": {
       "title": "{{month}} még nincs költségvetése",
       "detail": "Állítsa be, hogy a hónap tervvel induljon."
+    },
+    "numberVaried": {
+      "title": "{{figure}} {{percent}}%-kal változott",
+      "detail": "Nyisd meg a képernyő előzményeit, hogy lásd, mikor."
     }
   },
   "accessLog": {
@@ -6940,5 +6948,31 @@
     "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
     "splitParts": "Yours {{mine}} · {{names}} {{others}}",
     "tabOverview": "Áttekintés"
+  },
+  "numberHistory": {
+    "button": "Előzmények",
+    "title": "A számok előzményei",
+    "description": "Mikor változtak a képernyő tetején lévő számok. A változás a képernyő újraszámításakor kerül mentésre.",
+    "empty": "Még nincs mentett adat. A változások itt jelennek meg, ahogy a képernyőt új adatokkal újraszámolja.",
+    "loadError": "Az előzményeket nem sikerült betölteni.",
+    "deploy": "Közben frissült a Securo, ezért a változás nem biztos, hogy az adataidból ered.",
+    "variation": "{{percent}}%-kal változott",
+    "screens": {
+      "get_card_recurring": "Szokások és előfizetések",
+      "get_installments": "Részletfizetések"
+    },
+    "figures": {
+      "habits_monthly_active": "Szokások, havi költség",
+      "habits_spent_12m": "Szokások, 12 havi kiadás",
+      "habits_active": "Aktív szokások",
+      "habits_emerging": "Kialakuló szokások",
+      "subscriptions_monthly": "Előfizetések, havonta",
+      "subscriptions_annual": "Előfizetések, évente",
+      "subscriptions_active": "Aktív előfizetések",
+      "remaining_total": "Részletfizetések, hátralévő összeg",
+      "purchases": "Részletre vásárlások",
+      "next_month_committed": "Lekötve a jövő hónapra",
+      "loans": "Hitelek"
+    }
   }
 }

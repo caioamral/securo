@@ -6245,6 +6245,10 @@
       "budget_missing": {
         "label": "Бюджет на следующий месяц",
         "hint": "Месяц заканчивается, а у следующего ещё нет бюджета."
+      },
+      "number_varied": {
+        "label": "Сильные изменения показателей экрана",
+        "hint": "Показатель вверху «Привычек», «Подписок» или «Рассрочек» сильно изменился с момента последнего сохранения."
       }
     },
     "group": {
@@ -6285,6 +6289,10 @@
     "budgetMissing": {
       "title": "У {{month}} ещё нет бюджета",
       "detail": "Составьте его, чтобы месяц начался с плана."
+    },
+    "numberVaried": {
+      "title": "{{figure}}: изменение на {{percent}}%",
+      "detail": "Откройте историю экрана, чтобы увидеть, когда это произошло."
     }
   },
   "accessLog": {
@@ -7037,5 +7045,31 @@
     "scopeOthersNote": "Only what is someone else's: installment purchases split with people. Loans, cards and contracts are yours, so they are not here.",
     "splitParts": "Yours {{mine}} · {{names}} {{others}}",
     "tabOverview": "Обзор"
+  },
+  "numberHistory": {
+    "button": "История",
+    "title": "История показателей",
+    "description": "Когда менялись показатели вверху этого экрана. Изменение сохраняется, когда экран пересчитывается.",
+    "empty": "Пока ничего не сохранено. Изменения появятся здесь, когда экран будет пересчитан с новыми данными.",
+    "loadError": "Не удалось загрузить историю.",
+    "deploy": "Securo обновлялся в это время, поэтому изменение может быть не из-за ваших данных.",
+    "variation": "Изменилось на {{percent}}%",
+    "screens": {
+      "get_card_recurring": "Привычки и подписки",
+      "get_installments": "Рассрочки"
+    },
+    "figures": {
+      "habits_monthly_active": "Привычки, месячные расходы",
+      "habits_spent_12m": "Привычки, потрачено за 12 месяцев",
+      "habits_active": "Активные привычки",
+      "habits_emerging": "Возникающие привычки",
+      "subscriptions_monthly": "Подписки, в месяц",
+      "subscriptions_annual": "Подписки, в год",
+      "subscriptions_active": "Активные подписки",
+      "remaining_total": "Рассрочки, общий остаток",
+      "purchases": "Покупки в рассрочку",
+      "next_month_committed": "Обязательства на следующий месяц",
+      "loans": "Кредиты"
+    }
   }
 }

@@ -35,6 +35,8 @@ class NumberHistoryRecord(BaseModel):
 
 class NumberHistoryResponse(BaseModel):
     workspace_id: uuid.UUID
+    # A figure that moved by at least this many percent is told as a notice (0: off).
+    variation_percent: int = 0
     # Newest first.
     records: list[NumberHistoryRecord]
     # Pass as `before` for the next (older) page; None when there is none.
