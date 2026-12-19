@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { type Scope } from '@/components/reports/scope-select'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronRight, ChevronUp, EyeOff, RotateCcw, TrendingDown, TrendingUp } from 'lucide-react'
 
@@ -122,6 +123,16 @@ export function HabitsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
   const [sort, setSort] = useState<Sort>('value')
   const [category, setCategory] = useState<string>('')
   const [openKey, setOpenKey] = useState<string | null>(null)
+  const [joiningKey, setJoiningKey] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  const merge = useMutation({
+    mutationFn: ({ brand, into }: { brand: string; into: string | null }) => recurringApi.mergeHabit(brand, into),
+    onSuccess: () => {
+      setJoiningKey(null)
+      return queryClient.invalidateQueries({ queryKey: ['card-recurring'] })
+    },
+    onError: () => toast.error(t('habits.joinError')),
+  })
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['card-recurring', current?.id, scope],
@@ -297,6 +308,24 @@ export function HabitsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
               date: dayMonth(item.last_seen_date, dateLocale),
             })}
           </p>
+          {item.merged && item.merged.length > 0 && (
+            <ul className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs" data-testid="habit-merged">
+              <li className="text-muted-foreground">{t('habits.includes')}</li>
+              {item.merged.map((m) => (
+                <li key={m.brand} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5">
+                  <span>{m.name}</span>
+                  <button
+                    type="button"
+                    className="font-semibold text-muted-foreground hover:text-foreground"
+                    aria-label={t('habits.separate', { name: m.name })}
+                    onClick={() => merge.mutate({ brand: m.brand, into: null })}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           {category && inCategory(item) && (
             <p className="mt-0.5 text-xs text-foreground" data-testid="habit-in-category">
               {t('habits.inCategory', {
@@ -342,6 +371,31 @@ export function HabitsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
           {isHidden ? <RotateCcw size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
           {isHidden ? t('cardRecurring.unhide') : t('habits.notThis')}
         </Button>
+        {habits.length > 1 &&
+          (joiningKey === item.key ? (
+            <select
+              autoFocus
+              className="h-8 rounded-md border border-border bg-background px-2 text-xs text-muted-foreground"
+              data-testid="habit-join"
+              aria-label={t('habits.joinWith')}
+              value=""
+              onChange={(e) => e.target.value && merge.mutate({ brand: item.brand, into: e.target.value })}
+              onBlur={() => setJoiningKey(null)}
+            >
+              <option value="">{t('habits.joinWith')}</option>
+              {habits
+                .filter((h) => h.brand !== item.brand)
+                .map((h) => (
+                  <option key={h.brand} value={h.brand}>
+                    {h.display_name || h.platform_name || h.merchant_names[0] || h.brand}
+                  </option>
+                ))}
+            </select>
+          ) : (
+            <Button variant="outline" size="sm" data-testid="habit-join-open" onClick={() => setJoiningKey(item.key)}>
+              {t('habits.joinWith')}
+            </Button>
+          ))}
         <button
           type="button"
           className="basis-full text-left text-xs font-medium text-muted-foreground hover:text-foreground"

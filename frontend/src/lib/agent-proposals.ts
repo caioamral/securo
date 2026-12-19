@@ -52,6 +52,7 @@ export const PROPOSAL_KINDS = [
   'link_asset_transactions',
   'link_recurring_transaction',
   'mark_asset_received',
+  'merge_card_habits',
   'merge_categories',
   'move_to_next_bill',
   'receive_from_person',

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { HabitsOverview } from '@/components/habits-overview'
 import { renderWithProviders, t } from '@/test/utils'
 import type { CardRecurringItem, CardRecurringResponse } from '@/types'
 
 const api = vi.hoisted(() => ({
-  recurring: { cardDetected: vi.fn(), cardCharges: vi.fn() },
+  recurring: { cardDetected: vi.fn(), cardCharges: vi.fn(), mergeHabit: vi.fn() },
   categories: { list: vi.fn() },
 }))
 vi.mock('@/lib/api', () => api)
@@ -224,5 +224,22 @@ describe('HabitsOverview', () => {
     expect(growing.getByText('UBER TRIP')).toBeInTheDocument()
     expect(growing.queryByText('CINEMA')).not.toBeInTheDocument()
     expect(growing.queryByText('PADARIA CENTRAL')).not.toBeInTheDocument()
+  })
+
+  it('joins a habit with another one and separates it again', async () => {
+    api.recurring.mergeHabit.mockResolvedValue({ brand: 'cafeteria', into_brand: 'uber' })
+    api.recurring.cardDetected.mockResolvedValue(response([
+      habit({ merged: [{ brand: 'padaria', name: 'PADARIA ALFA' }] }), emerging,
+    ]))
+    renderWithProviders(<HabitsOverview />)
+    const rows = await screen.findAllByTestId('habit-row')
+    expect(within(rows[0]).getByTestId('habit-merged').textContent).toContain('PADARIA ALFA')
+
+    fireEvent.click(within(rows[1]).getByTestId('habit-join-open'))
+    fireEvent.change(within(rows[1]).getByTestId('habit-join'), { target: { value: 'uber' } })
+    await waitFor(() => expect(api.recurring.mergeHabit).toHaveBeenCalledWith('cafeteria', 'uber'))
+
+    fireEvent.click(within(rows[0]).getByLabelText(t('habits.separate', { name: 'PADARIA ALFA' })))
+    await waitFor(() => expect(api.recurring.mergeHabit).toHaveBeenCalledWith('padaria', null))
   })
 })

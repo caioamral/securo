@@ -403,7 +403,9 @@ async def get_card_bills(
     name="get_card_recurring",
     description=(
         "Subscriptions and habits detected on credit cards over the last 12 months. `scope` says whose part: "
-        "all (default), mine (the person's own part of a purchase split with people) or others."
+        "all (default), mine (the person's own part of a purchase split with people) or others. A habit the "
+        "person counted together with others (ADR 0203) lists them in `merged` and carries every purchase of the "
+        "group in its figures; join or separate habits with propose_merge_card_habits."
     ),
     parameters={"type": "object", "properties": {"scope": {"type": "string", "enum": ["all", "mine", "others"], "default": "all", "description": "Whose part: all (the whole rows, default), mine (the person's own part after splits with people) or others (what is someone else's)"},}, "additionalProperties": False},
     tags=["read", "forecast", "recurring"],

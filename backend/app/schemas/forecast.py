@@ -128,6 +128,13 @@ class CardRecurringMonth(BaseModel):
     count: int
 
 
+class CardRecurringMerged(BaseModel):
+    """A habit the person counted together with another (ADR 0203)."""
+
+    brand: str
+    name: str
+
+
 class CardRecurringItem(BaseModel):
     """A brand charged again and again on a credit card: a fixed monthly
     subscription, or a habit (frequent charges of any amount)."""
@@ -174,6 +181,9 @@ class CardRecurringItem(BaseModel):
     monthly_series: list[CardRecurringMonth] = Field(default_factory=list)
     trend_pct: Optional[Decimal] = None
     category_totals: list[CardRecurringCategoryTotal] = Field(default_factory=list)
+    # Habits only: the other habits the person counted into this one; their
+    # purchases are in every figure above.
+    merged: list[CardRecurringMerged] = Field(default_factory=list)
     # The transactions the detection read this item from. Internal: the budget
     # takes exactly these out of its average (ADR 0108); never sent to clients.
     transaction_ids: list[uuid.UUID] = Field(default_factory=list, exclude=True)
