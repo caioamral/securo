@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-19 · [#269](https://github.com/caioamral/securo/pull/269) · Transactions: filter by person.** The Transactions filter menu has a new Person option that lists only the transactions split with one person, without needing a group. It combines with the other filters and shows as a removable chip.
+
 **2026-12-19 · [#268](https://github.com/caioamral/securo/pull/268) · Sidebar: Splits moved under Accounts.** The Splits link (people and groups) now sits in the Accounts section of the sidebar, right below Accounts, instead of under Analysis. Nothing else about it changes.
 
 **2026-12-19 · [#266](https://github.com/caioamral/securo/pull/266) · AGENTS.md: PR never left red.** Documentation only: a new rule in `AGENTS.md` says a pull request must not carry a failing test, a `ty` or `ruff` warning, a skipped test to get green or anything else relevant that could break unnoticed, from the first commit to the merge. No number the app shows changes.

@@ -1280,6 +1280,7 @@
       "customRange": "Plage personnalisée…",
       "pickRange": "Choisissez une date de début et de fin",
       "noOptions": "Rien ici pour l'instant",
+      "person": "Personne",
       "nSelected": "{{count}} sélectionné(s)",
       "clearSelection": "Effacer la sélection",
       "fromLabel": "De",

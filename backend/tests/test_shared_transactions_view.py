@@ -320,6 +320,49 @@ async def test_group_filter_still_works_for_linked_member(
 
 
 @pytest.mark.asyncio
+async def test_member_filter_lists_only_transactions_split_with_that_person(
+    client, auth_headers, test_user
+):
+    """`member_id` narrows the list to one person, without needing a group."""
+    account = await _create_account(client, auth_headers)
+    _, me, friend = await _create_group_with_self_and_friend(
+        client, auth_headers, "member-filter-friend@example.com"
+    )
+
+    async def spend(description: str, with_friend: bool):
+        members = [{"group_member_id": me["id"]}]
+        if with_friend:
+            members.append({"group_member_id": friend["id"]})
+        resp = await client.post(
+            "/api/transactions",
+            headers=auth_headers,
+            json={
+                "account_id": account["id"],
+                "description": description,
+                "amount": 40,
+                "date": "2026-04-28",
+                "type": "debit",
+                "currency": "USD",
+                "splits": {"share_type": "equal", "splits": members},
+            },
+        )
+        assert resp.status_code == 201, resp.text
+
+    await spend("Brunch with friend", True)
+    await spend("Alone", False)
+
+    resp = await client.get(
+        "/api/transactions", headers=auth_headers, params={"member_id": friend["id"]}
+    )
+    assert resp.status_code == 200
+    assert {r["description"] for r in resp.json()["items"]} == {"Brunch with friend"}
+    assert resp.json()["total"] == 1
+
+    resp = await client.get("/api/transactions", headers=auth_headers)
+    assert {r["description"] for r in resp.json()["items"]} >= {"Brunch with friend", "Alone"}
+
+
+@pytest.mark.asyncio
 async def test_linked_member_does_not_see_owner_card_ending(
     client, auth_headers, test_user, session
 ):

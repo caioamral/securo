@@ -20,6 +20,7 @@ import {
   Store,
   Tag,
   Undo2,
+  UserRound,
   Users,
   Wallet,
   X,
@@ -56,7 +57,7 @@ import {
   MobileTransactionsFilterMenu,
   type MobileFilterView,
 } from '@/components/mobile-transactions-filter-menu'
-import type { Account, AccountCard, Category, CategoryGroup, Group, Payee } from '@/types'
+import type { Account, AccountCard, Category, CategoryGroup, Group, GroupMember, Payee } from '@/types'
 
 interface TransactionsFilterBarProps {
   searchInput: string
@@ -76,6 +77,8 @@ interface TransactionsFilterBarProps {
   onPayeeChange: (value: string) => void
   filterGroupId: string
   onGroupIdChange: (value: string) => void
+  filterMemberId: string
+  onMemberIdChange: (value: string) => void
   filterType: string
   onTypeChange: (value: string) => void
   filterStatus: string
@@ -109,6 +112,8 @@ interface TransactionsFilterBarProps {
   categoryGroups: CategoryGroup[]
   payees: Payee[]
   groups: Group[]
+  /** People you split with: the members of any group other than you. */
+  people: GroupMember[]
 }
 
 function toggleInArray(arr: string[], id: string): string[] {
@@ -133,6 +138,8 @@ export function TransactionsFilterBar({
   onPayeeChange,
   filterGroupId,
   onGroupIdChange,
+  filterMemberId,
+  onMemberIdChange,
   filterType,
   onTypeChange,
   filterStatus,
@@ -161,6 +168,7 @@ export function TransactionsFilterBar({
   categoryGroups,
   payees,
   groups,
+  people,
 }: TransactionsFilterBarProps) {
   const { t, i18n } = useTranslation()
   const locale = useDisplayLocale()
@@ -245,6 +253,11 @@ export function TransactionsFilterBar({
     [groups, filterGroupId],
   )
 
+  const selectedPerson = useMemo(
+    () => people.find((p) => p.id === filterMemberId),
+    [people, filterMemberId],
+  )
+
   const linkedCardById = useMemo(
     () => new Map(linkedCards.map((card) => [card.id, card])),
     [linkedCards],
@@ -269,6 +282,7 @@ export function TransactionsFilterBar({
     filterUncategorized ||
     !!filterPayee ||
     !!filterGroupId ||
+    !!filterMemberId ||
     !!filterType ||
     !!filterStatus ||
     filterUnpaid ||
@@ -525,6 +539,7 @@ export function TransactionsFilterBar({
                 categoryGroups={categoryGroups}
                 payees={payees}
                 groups={groups}
+                people={people}
                 accountIds={filterAccountIds}
                 linkedCards={linkedCards}
                 linkedCardIds={filterLinkedCardIds}
@@ -532,6 +547,7 @@ export function TransactionsFilterBar({
                 uncategorized={filterUncategorized}
                 payeeId={filterPayee}
                 groupId={filterGroupId}
+                memberId={filterMemberId}
                 type={filterType}
                 from={filterFrom}
                 to={filterTo}
@@ -547,6 +563,7 @@ export function TransactionsFilterBar({
                   category: categorySummary,
                   payee: selectedPayee?.name,
                   group: selectedGroup?.name,
+                  person: selectedPerson?.name,
                   type: typeLabel,
                   status: statusLabel,
                   ignored: hideIgnored ? t('transactions.ignoredHide') : undefined,
@@ -565,6 +582,7 @@ export function TransactionsFilterBar({
                 onUncategorizedChange={onUncategorizedChange}
                 onPayeeChange={onPayeeChange}
                 onGroupIdChange={onGroupIdChange}
+                onMemberIdChange={onMemberIdChange}
                 onTypeChange={onTypeChange}
                 status={filterStatus}
                 onStatusChange={onStatusChange}
@@ -911,6 +929,64 @@ export function TransactionsFilterBar({
                               {g.name}
                             </span>
                             {filterGroupId === g.id && (
+                              <Check size={13} className="text-primary" />
+                            )}
+                          </DropdownMenuItem>
+                        ))
+                      )}
+                    </DropdownMenuSubContent>
+                  </DropdownMenuPortal>
+                </DropdownMenuSub>
+
+                {/* Person submenu (single): who a transaction was split with */}
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger className="gap-2 text-[13px]">
+                    <UserRound size={14} className="text-muted-foreground" />
+                    <span className="flex-1">{t('transactions.filtersBar.person')}</span>
+                    {selectedPerson && (
+                      <span className="max-w-[90px] truncate text-[11px] text-muted-foreground">
+                        {selectedPerson.name}
+                      </span>
+                    )}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuPortal>
+                    <DropdownMenuSubContent
+                      sideOffset={8}
+                      className="max-h-[320px] w-[240px] overflow-y-auto p-1"
+                    >
+                      <DropdownMenuItem
+                        onSelect={() => onMemberIdChange('')}
+                        className={cn(
+                          'gap-2 rounded-sm px-2 py-1.5 text-[13px]',
+                          !filterMemberId && 'bg-primary/5',
+                        )}
+                      >
+                        <span className="size-2.5 shrink-0" />
+                        <span className="min-w-0 flex-1 truncate text-start">
+                          {t('transactions.all')}
+                        </span>
+                        {!filterMemberId && <Check size={13} className="text-primary" />}
+                      </DropdownMenuItem>
+                      <div className="my-1 h-px bg-border/60" />
+                      {people.length === 0 ? (
+                        <div className="px-2 py-3 text-center text-[12px] text-muted-foreground">
+                          {t('transactions.filtersBar.noOptions')}
+                        </div>
+                      ) : (
+                        people.map((p) => (
+                          <DropdownMenuItem
+                            key={p.id}
+                            onSelect={() => onMemberIdChange(p.id)}
+                            className={cn(
+                              'gap-2 rounded-sm px-2 py-1.5 text-[13px]',
+                              filterMemberId === p.id && 'bg-primary/5',
+                            )}
+                          >
+                            <span className="size-2.5 shrink-0" />
+                            <span className="min-w-0 flex-1 truncate text-start">
+                              {p.name}
+                            </span>
+                            {filterMemberId === p.id && (
                               <Check size={13} className="text-primary" />
                             )}
                           </DropdownMenuItem>

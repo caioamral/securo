@@ -1277,6 +1277,7 @@
       "customRange": "Egyéni időszak…",
       "pickRange": "Válassz kezdő és záró dátumot",
       "noOptions": "Itt még nincs semmi",
+      "person": "Személy",
       "nSelected": "{{count}} kijelölve",
       "clearSelection": "Kijelölés törlése",
       "fromLabel": "Kezdete",
