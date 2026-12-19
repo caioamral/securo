@@ -209,6 +209,7 @@ export default function TransactionsPage() {
   const [calendarDateBasis, setCalendarDateBasis] = useState(readCalendarDateBasis)
   const [filterPayee, setFilterPayee] = useState<string>(searchParams.get('payee_id') ?? '')
   const [filterGroupId, setFilterGroupId] = useState<string>(searchParams.get('group_id') ?? '')
+  const [filterMemberId, setFilterMemberId] = useState<string>(searchParams.get('member_id') ?? '')
   const [filterType, setFilterType] = useState<string>(searchParams.get('type') ?? '')
   const [filterStatus, setFilterStatus] = useState<string>(searchParams.get('status') ?? '')
   // "Only unpaid" narrows the ledger to the rows the user still has to settle
@@ -262,6 +263,11 @@ export default function TransactionsPage() {
     staleTime: 60_000,
     enabled: hasModule('split_groups'),
   })
+  // People you split with: the members of any group other than you.
+  const people = useMemo(
+    () => (allGroups ?? []).flatMap((g) => (g.members ?? []).filter((m) => !m.is_self)),
+    [allGroups],
+  )
   const groupNameById = useMemo(() => {
     const map = new Map<string, string>()
     for (const g of allGroups ?? []) map.set(g.id, g.name)
@@ -330,6 +336,7 @@ export default function TransactionsPage() {
     setTagFilters(tags ? tags.split(',') : []);
     setFilterPayee(searchParams.get('payee_id') ?? '')
     setFilterGroupId(searchParams.get('group_id') ?? '')
+    setFilterMemberId(searchParams.get('member_id') ?? '')
     setFilterType(searchParams.get('type') ?? '')
     setFilterStatus(searchParams.get('status') ?? '')
     setFilterUnpaid(searchParams.get('unpaid') === '1')
@@ -373,6 +380,7 @@ export default function TransactionsPage() {
         ['tags', tagFilters.join(',')],
         ['payee_id', filterPayee],
         ['group_id', filterGroupId],
+        ['member_id', filterMemberId],
         ['type', filterType],
         ['status', filterStatus],
         ['unpaid', filterUnpaid ? '1' : ''],
@@ -403,6 +411,7 @@ export default function TransactionsPage() {
     tagFilters,
     filterPayee,
     filterGroupId,
+    filterMemberId,
     filterType,
     filterStatus,
     filterUnpaid,
@@ -487,7 +496,7 @@ export default function TransactionsPage() {
     && activeAccountIds !== null && activeAccountIds.length === 0
 
   const { data, isLoading, isFetching, isSuccess, isFetchedAfterMount, fetchStatus, refetch } = useQuery({
-    queryKey: ['transactions', page, limit, effectiveAccountIds, filterLinkedCardIds, filterCategoryIds, filterUncategorized, filterPayee, filterGroupId, filterType, filterStatus, filterUnpaid, filterFlag, filterReimbursement, filterFrom, filterTo, filterMinAmount, filterMaxAmount, hideIgnored, onlyUnread, searchQuery, tagFilters, isMobile ? 'date' : grid.sortBy, isMobile ? 'desc' : grid.sortDir],
+    queryKey: ['transactions', page, limit, effectiveAccountIds, filterLinkedCardIds, filterCategoryIds, filterUncategorized, filterPayee, filterGroupId, filterMemberId, filterType, filterStatus, filterUnpaid, filterFlag, filterReimbursement, filterFrom, filterTo, filterMinAmount, filterMaxAmount, hideIgnored, onlyUnread, searchQuery, tagFilters, isMobile ? 'date' : grid.sortBy, isMobile ? 'desc' : grid.sortDir],
     enabled: !noAccounts,
     queryFn: () =>
       transactions.list({
@@ -498,6 +507,7 @@ export default function TransactionsPage() {
         category_ids: filterCategoryIds.length > 0 ? filterCategoryIds : undefined,
         payee_id: filterPayee || undefined,
         group_id: filterGroupId || undefined,
+        member_id: filterMemberId || undefined,
         type: filterType || undefined,
         status: filterStatus || undefined,
         unpaid_only: filterUnpaid || undefined,
@@ -602,6 +612,7 @@ export default function TransactionsPage() {
     category_ids: filterCategoryIds.length ? filterCategoryIds : undefined,
     payee_id: filterPayee || undefined,
     group_id: filterGroupId || undefined,
+    member_id: filterMemberId || undefined,
     type: filterType || undefined,
     status: filterStatus || undefined,
     unpaid_only: filterUnpaid || undefined,
@@ -1861,6 +1872,8 @@ export default function TransactionsPage() {
         onPayeeChange={(v) => { setFilterPayee(v); setPage(1) }}
         filterGroupId={filterGroupId}
         onGroupIdChange={(v) => { setFilterGroupId(v); setPage(1) }}
+        filterMemberId={filterMemberId}
+        onMemberIdChange={(v) => { setFilterMemberId(v); setPage(1) }}
         filterType={filterType}
         onTypeChange={(v) => { setFilterType(v); setPage(1) }}
         filterStatus={filterStatus}
@@ -1893,6 +1906,7 @@ export default function TransactionsPage() {
           setFilterUncategorized(false)
           setFilterPayee('')
           setFilterGroupId('')
+          setFilterMemberId('')
           setFilterType('')
           setFilterStatus('')
           setFilterUnpaid(false)
@@ -1913,7 +1927,22 @@ export default function TransactionsPage() {
         categoryGroups={categoryGroupsList ?? []}
         payees={payeesList ?? []}
         groups={allGroups ?? []}
+        people={people}
       />
+      {filterMemberId && (
+        <div className="mb-4 flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/15 bg-primary/5 px-3 py-1 text-xs font-medium text-primary">
+            {t('transactions.filtersBar.person')}: {people.find((p) => p.id === filterMemberId)?.name ?? '…'}
+            <button
+              onClick={() => { setFilterMemberId(''); setPage(1) }}
+              className="ms-0.5 text-primary/60 hover:text-primary"
+              aria-label={t('common.remove')}
+            >
+              ×
+            </button>
+          </span>
+        </div>
+      )}
       {filterGroupId && (
         <div className="mb-4 flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/15 bg-primary/5 px-3 py-1 text-xs font-medium text-primary">

@@ -1276,6 +1276,7 @@
       "customRange": "Rango personalizado…",
       "pickRange": "Selecciona fecha de inicio y fin",
       "noOptions": "Nada aquí todavía",
+      "person": "Persona",
       "nSelected": "{{count}} seleccionados",
       "clearSelection": "Borrar selección",
       "fromLabel": "Desde",

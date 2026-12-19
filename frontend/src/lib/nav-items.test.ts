@@ -55,12 +55,12 @@ describe('visibleNavItems', () => {
     expect(linkKeys(personal)).toEqual([
       'transactions',
       'accounts',
+      'people',
       'import',
       'reports',
       'assets',
       'recurring',
       'debts',
-      'people',
       'budgets',
       'goals',
       'categories',
@@ -128,8 +128,8 @@ describe('orderNavItems', () => {
     const ordered = orderNavItems(navItems, ['rules', 'categories', 'goals', 'budgets'])
     expect(sections(ordered)).toEqual(sections(navItems))
     expect(linkKeys(ordered)).toEqual([
-      'transactions', 'invoices', 'accounts', 'import',
-      'reports', 'assets', 'recurring', 'debts', 'people',
+      'transactions', 'invoices', 'accounts', 'people', 'import',
+      'reports', 'assets', 'recurring', 'debts',
       'goals', 'budgets',
       'rules', 'categories', 'payees',
     ])
@@ -137,7 +137,7 @@ describe('orderNavItems', () => {
 
   it('never moves a link to another section, even when the order says so', () => {
     const ordered = orderNavItems(navItems, ['rules', 'transactions'])
-    expect(linkKeys(ordered).slice(0, 4)).toEqual(['transactions', 'invoices', 'accounts', 'import'])
+    expect(linkKeys(ordered).slice(0, 4)).toEqual(['transactions', 'invoices', 'accounts', 'people'])
     expect(linkKeys(ordered).slice(-3)).toEqual(['rules', 'categories', 'payees'])
   })
 
@@ -150,7 +150,7 @@ describe('orderNavItems', () => {
 describe('moveNavLink', () => {
   it('moves a link onto another in the same section', () => {
     const keys = moveNavLink(navItems, 'import', 'transactions')
-    expect(keys?.slice(0, 4)).toEqual(['import', 'transactions', 'invoices', 'accounts'])
+    expect(keys?.slice(0, 5)).toEqual(['import', 'transactions', 'invoices', 'accounts', 'people'])
     expect(linkKeys(orderNavItems(navItems, keys))).toEqual(keys)
   })
 

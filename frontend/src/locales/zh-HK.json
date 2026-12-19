@@ -1273,6 +1273,7 @@
       "customRange": "自訂範圍…",
       "pickRange": "選擇起止日期",
       "noOptions": "暫無可選項",
+      "person": "人員",
       "nSelected": "已選 {{count}} 項",
       "clearSelection": "清除選擇",
       "fromLabel": "從",

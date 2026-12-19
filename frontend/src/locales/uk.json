@@ -1295,6 +1295,7 @@
       "customRange": "Довільний діапазон…",
       "pickRange": "Оберіть початкову та кінцеву дати",
       "noOptions": "Поки нічого",
+      "person": "Особа",
       "nSelected": "Обрано {{count}}",
       "clearSelection": "Очистити вибір",
       "fromLabel": "Від",

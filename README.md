@@ -106,6 +106,14 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-19 · [#269](https://github.com/caioamral/securo/pull/269) · Transactions: filter by person.** The Transactions filter menu has a new Person option that lists only the transactions split with one person, without needing a group. It combines with the other filters and shows as a removable chip.
+
+**2026-12-19 · [#268](https://github.com/caioamral/securo/pull/268) · Sidebar: Splits moved under Accounts.** The Splits link (people and groups) now sits in the Accounts section of the sidebar, right below Accounts, instead of under Analysis. Nothing else about it changes.
+
+**2026-12-19 · [#267](https://github.com/caioamral/securo/pull/267) · Assistant splits one expense among several people.** The MCP tool `propose_split_with_person` now takes `shares` on each item: a list of people with a percent or an amount each, the rest staying with you. Five people on a dinner at 20% each is one call, and the approval card lists them together. The single-person form is unchanged; no screen or number changes.
+
+**2026-12-19 · [#266](https://github.com/caioamral/securo/pull/266) · AGENTS.md: PR never left red.** Documentation only: a new rule in `AGENTS.md` says a pull request must not carry a failing test, a `ty` or `ruff` warning, a skipped test to get green or anything else relevant that could break unnoticed, from the first commit to the merge. No number the app shows changes.
+
 **2026-12-19 · [#265](https://github.com/caioamral/securo/pull/265) · Cash forecast: salary no longer counted twice.** When a salary rule exists and one month of that income was out of pattern (a bonus split into category lines), the forecast added the detected income on top of the rule and projected both. Income on the rule's account and category is now taken as the rule's income whatever its average, so the forecast shows the salary once.
 
 **2026-12-18 · [#263](https://github.com/caioamral/securo/pull/263) · Database read measurement: how many rows and KB each origin reads.** With `REQUEST_TIMING_ENABLED` on, every API and MCP request, every MCP tool call, every view the background pass warms and every Celery task now logs the rows and KB it read from the database, and `scripts/egress_probe.py` measures the same over a production-sized world. It is the first step to keep the Supabase free plan's egress under its fair-use ceiling; no number the app shows changes.
