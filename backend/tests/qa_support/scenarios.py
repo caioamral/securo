@@ -344,6 +344,73 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         )],
     )
     await _linked_recurring_bills(session, ids, account_id, housing_id)
+    await _mercado_pago_reserve(session, ids)
+
+
+async def _mercado_pago_reserve(session, ids) -> None:
+    """A Mercado Pago reserve and its statement pairs (ADR 0202).
+
+    Each move is a pair: the row that names the reserve and its mirror. The
+    deposit is in a category that already counts as saved, the withdrawal in
+    a transfer one, as the person's own rows are. Once the named rows are
+    linked to the reserve, the reserve has a gain and the withdrawal comes
+    off what was saved.
+    """
+    from app.models.account_reserved_balance import AccountReservedBalance
+    from app.models.bank_connection import BankConnection
+
+    user_id, workspace_id = ids
+    workspace = await session.get(Workspace, workspace_id)
+    cats = await _categories(session, workspace)
+    connection = BankConnection(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=workspace_id, provider="pluggy",
+        external_id="edge-mp", institution_name="Mercado Pago", credentials={}, status="active",
+    )
+    session.add(connection)
+    await session.flush()
+    wallet = Account(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=workspace_id, name="Mercado Pago",
+        type="checking", balance=Decimal("0"), currency="BRL", connection_id=connection.id,
+        external_id="edge-mp-acc",
+    )
+    session.add(wallet)
+    await session.flush()
+    session.add(AccountReservedBalance(
+        id=uuid.uuid4(), workspace_id=workspace_id, account_id=wallet.id, external_id="wedding",
+        name="Casamento", currency="BRL", amount=Decimal("1003.00"),
+    ))
+    reserve = Asset(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=workspace_id, name="Casamento",
+        type="investment", currency="BRL", valuation_method="manual", source="pluggy",
+        connection_id=connection.id, external_id="reserve:edge-mp-acc:wedding:BRL",
+        external_metadata={"type": "FIXED_INCOME", "subtype": "RESERVE"}, position=90,
+    )
+    session.add(reserve)
+    await session.flush()
+    session.add(AssetValue(asset_id=reserve.id, workspace_id=workspace_id, amount=Decimal("1003.00"),
+                           date=date(2026, 4, 28), source="pluggy"))
+    for when, description, amount, kind, category in (
+        ("2026-04-08", "Dinheiro reservado Casamento", "1200.00", "debit", "investments"),
+        ("2026-04-08", "Dinheiro reservado", "1200.00", "credit", "transfers"),
+        ("2026-04-20", "Dinheiro retirado Casamento", "200.00", "credit", "transfers"),
+        ("2026-04-20", "Dinheiro retirado", "200.00", "debit", "transfers"),
+    ):
+        value = Decimal(amount)
+        row = Transaction(
+            id=uuid.uuid4(), user_id=user_id, workspace_id=workspace_id, account_id=wallet.id,
+            category_id=cats[category].id, category_source="manual", description=description,
+            amount=value, currency="BRL", date=date.fromisoformat(when), type=kind, source="sync",
+            status="posted", amount_primary=value, fx_rate_used=Decimal("1"), is_read=True,
+        )
+        apply_effective_date(row, wallet)
+        session.add(row)
+    await session.commit()
+    try:  # the code before ADR 0202 has no such step: nothing is linked there
+        from app.services import reserve_contribution_service
+    except ImportError:
+        return
+    await reserve_contribution_service.match(session, connection)
+    await session.commit()
 
 
 async def _linked_recurring_bills(session, ids, account_id, housing_id) -> None:

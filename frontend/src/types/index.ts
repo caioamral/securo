@@ -2209,6 +2209,8 @@ export interface Asset {
   transaction_count: number
   /** What the transactions linked to the asset paid in, less what came back from it (ADR 0090). */
   contributed_amount?: number | null
+  /** A bank reserve whose linked moves cannot explain its balance: no gain is shown (ADR 0202). */
+  return_unmeasured?: boolean
   /** What the contract commits to in all, in the asset's currency (ADR 0091). */
   committed_amount?: number | null
   /** How many quotas the consortium group has in all (ADR 0162). */

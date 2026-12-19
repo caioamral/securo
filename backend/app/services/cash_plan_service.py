@@ -36,6 +36,7 @@ from app.core.app_clock import app_today
 from app.core.view_cache import shared_result
 from app.core.config import get_settings
 from app.models.account import Account
+from app.models.asset import Asset
 from app.models.category import Category
 from app.models.payee import Payee
 from app.models.recurring_transaction import RecurringTransaction
@@ -77,6 +78,7 @@ from app.services.fx_rate_service import convert_or_none
 from app.services.installment_overview_service import _installment, pending_installments
 from app.services.loan_schedule import add_months
 from app.services.recurring_transaction_service import get_occurrences_in_range
+from app.services.reserve_contribution_service import RESERVE_EXTERNAL_PREFIX
 
 TYPICAL_WINDOW_DAYS = 90
 DETECTION_LOOKBACK_DAYS = 180
@@ -568,6 +570,21 @@ async def month_inputs(
     return MonthInputs(rows, other_side, transfer_categories, await _card_credits(session, workspace_id, card_ids, start, end))
 
 
+async def _reserve_asset_ids(session: AsyncSession, asset_ids: set[uuid.UUID]) -> set[uuid.UUID]:
+    """Which of `asset_ids` are bank reserves (ADR 0151); no query when none."""
+    if not asset_ids:
+        return set()
+    return set(
+        (
+            await session.execute(
+                select(Asset.id).where(
+                    Asset.id.in_(asset_ids), Asset.external_id.like(f"{RESERVE_EXTERNAL_PREFIX}%")
+                )
+            )
+        ).scalars()
+    )
+
+
 async def _month_so_far(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -625,6 +642,9 @@ async def _month_so_far(
     moved: dict[Optional[uuid.UUID], Decimal] = defaultdict(Decimal)  # transfer category: in minus out
     spending = ZERO
     committed = ZERO
+    # A bank reserve is money put away, not committed (ADR 0202): what goes
+    # into one is moved, like money moved to investments.
+    reserve_ids = await _reserve_asset_ids(session, {t.asset_id for t in rows if t.asset_id is not None})
     for tx in rows:
         accounts_in_pair = other_side.get(tx.transfer_pair_id, set()) if tx.transfer_pair_id else set()
         if accounts_in_pair and accounts_in_pair <= liquid_ids:
@@ -656,9 +676,9 @@ async def _month_so_far(
         elif named_bill:
             key = ("bill", _shown_name(tx, payee_names) or None, None, direction)
             spending += value if out else ZERO
-        elif tx.category_id in transfer_categories:
+        elif tx.category_id in transfer_categories or tx.asset_id in reserve_ids:
             moved[tx.category_id] += value if direction == FlowDirectionEnum.INFLOW else -value
-            committed += value if out and tx.asset_id is not None else ZERO
+            committed += value if out and tx.asset_id is not None and tx.asset_id not in reserve_ids else ZERO
             continue
         else:
             if out and tx.asset_id is not None:
