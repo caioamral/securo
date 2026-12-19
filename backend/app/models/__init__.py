@@ -21,6 +21,7 @@ from app.models.plugin_connection import PluginConnection, PluginConnectionRouti
 from app.models.plugin_logo import PluginLogo
 from app.models.ui_layout import UiLayout
 from app.models.recurring_transaction import RecurringTransaction
+from app.models.card_recurring_merge import CardRecurringMerge
 from app.models.display_name import DisplayName
 from app.models.recurring_detection import RecurringDetectionState, RecurringDismissal
 from app.models.budget import Budget
@@ -112,6 +113,7 @@ __all__ = [
     "UiLayout",
     "RecurringTransaction",
     "RecurringDetectionState",
+    "CardRecurringMerge",
     "DisplayName",
     "RecurringDismissal",
     "Budget",

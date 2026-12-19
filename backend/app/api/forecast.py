@@ -33,6 +33,7 @@ from app.services import (
     card_recurring_service,
     cashflow_forecast_service,
     debt_overview_service,
+    card_recurring_merge_service,
     display_name_service,
     free_to_spend_service,
     income_consumption_service,
@@ -295,3 +296,26 @@ async def put_display_name(
         session, ctx.workspace.id, body.scope, body.key, body.name
     )
     return DisplayNameOut(scope=body.scope, key=body.key, name=name)
+
+
+class CardRecurringMergeBody(BaseModel):
+    # The brand of the habit folded into the other, as card-recurring returns it.
+    brand: str = Field(min_length=1, max_length=255)
+    # The brand it is counted with; blank undoes the merge.
+    into_brand: Optional[str] = Field(default=None, max_length=255)
+
+
+class CardRecurringMergeOut(BaseModel):
+    brand: str
+    into_brand: Optional[str] = None
+
+
+@router.put("/card-recurring/merge", response_model=CardRecurringMergeOut)
+async def put_card_recurring_merge(
+    body: CardRecurringMergeBody,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Count a card habit together with another one (ADR 0202), or undo it."""
+    into = await card_recurring_merge_service.set_merge(session, ctx.workspace.id, body.brand, body.into_brand)
+    return CardRecurringMergeOut(brand=body.brand, into_brand=into)

@@ -40,13 +40,14 @@ from app.models.workspace import Workspace
 from app.schemas.forecast import (
     CardRecurringCategoryTotal,
     CardRecurringItem,
+    CardRecurringMerged,
     CardRecurringKindEnum,
     CardRecurringMaturityEnum,
     CardRecurringMonth,
     CardRecurringResponse,
 )
 from app.services._query_filters import without_payload
-from app.services import category_line_service, display_name_service
+from app.services import card_recurring_merge_service, category_line_service, display_name_service
 from app.services.recurring_detector_service import amount_bands, amount_in_currency, pnl_transaction_amounts
 
 LOOKBACK_DAYS = 365
@@ -801,6 +802,34 @@ def _item(
     )
 
 
+def _count_habits_together(
+    items: list[CardRecurringItem],
+    habit_rows_of: dict[str, list[tuple[Transaction, Decimal]]],
+    merges: dict[str, str],
+    currency: str,
+    today: date,
+) -> list[CardRecurringItem]:
+    """Habits the person folded into another become one habit with every purchase
+    of the group (ADR 0202). Subscriptions are left as they were detected."""
+    into_of = {brand: into for brand, into in merges.items() if brand in habit_rows_of}
+    if not into_of:
+        return items
+    folded: dict[str, list[str]] = defaultdict(list)
+    for brand, into in into_of.items():
+        folded[into].append(brand)
+    touched = set(into_of) | set(folded)
+    kept = [i for i in items if not (i.kind == CardRecurringKindEnum.HABIT and i.brand in touched)]
+    for into, brands in folded.items():
+        rows = [*habit_rows_of.get(into, []), *(r for b in brands for r in habit_rows_of[b])]
+        merged_item = _item(into, CardRecurringKindEnum.HABIT, rows, currency, today, LOOKBACK_DAYS)
+        merged_item.merged = [
+            CardRecurringMerged(brand=b, name=(_names_by_frequency(habit_rows_of[b]) or [b])[0])
+            for b in sorted(brands)
+        ]
+        kept.append(merged_item)
+    return kept
+
+
 async def _amount_billed(
     session: AsyncSession, tx: Transaction, card_currency: str, currency: str, amount: Decimal
 ) -> Optional[Decimal]:
@@ -932,6 +961,7 @@ async def _detect_card_recurring(
         by_brand[_brand_of(tx)].append((tx, amount))
 
     items: list[CardRecurringItem] = []
+    habit_rows_of: dict[str, list[tuple[Transaction, Decimal]]] = {}
     for brand, rows in _merge_similar_brands(_join_glued_brands(by_brand)).items():
         habit_rows = rows
         if len(rows) / _months(rows) <= HABIT_ONLY_ABOVE_PER_MONTH:
@@ -998,11 +1028,16 @@ async def _detect_card_recurring(
                     )
                 )
         if habit_rows and _habit_maturity(habit_rows) is not None:
+            habit_rows_of[brand] = habit_rows
             items.append(
                 _item(
                     brand, CardRecurringKindEnum.HABIT, habit_rows, currency, today, LOOKBACK_DAYS
                 )
             )
+
+    items = _count_habits_together(
+        items, habit_rows_of, await card_recurring_merge_service.merges_for(session, workspace_id), currency, today
+    )
 
     amounts = {tx.id: (tx, amount) for rows in by_brand.values() for tx, amount in rows}
     split = {tx_id for tx_id, (tx, _) in amounts.items() if tx.has_category_lines}
