@@ -214,3 +214,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0195](0195-navigating-asks-less-of-the-host.md) | Navigating the app asks less of the host |
 | [0196](0196-the-plan-of-a-slow-statement.md) | The plan of a slow statement |
 | [0197](0197-measure-the-rows-each-origin-reads.md) | Measure the rows each origin reads from the database |
+| [0198](0198-history-of-each-screens-top-figures.md) | History of each screen's top figures |
