@@ -55,4 +55,29 @@ describe('BudgetReportSettlements', () => {
     expect(cells[1].textContent).toContain(t('budgetReport.settlements.ahead'))
     expect(screen.getByTestId('budget-report-settlement-missing').textContent).toBe(t('budgetReport.settlements.upToDate'))
   })
+
+  it('what you paid a person shows in its own column, only when someone was paid', () => {
+    render([
+      shay([{ month: '2026-12-01', pay_date: '2026-12-05', expected: '200.00', received: '200.00', paid: '0.00' }]),
+      { ...avaaz, months: [{ month: '2026-12-01', pay_date: null, expected: null, received: '8326.61', paid: '120.00' }] },
+    ])
+    expect(screen.getByText(t('budgetReport.settlements.paid'))).toBeTruthy()
+    const paid = screen.getAllByTestId('budget-report-settlement-paid')
+    expect(paid.map((c) => c.textContent)).toEqual(['—', '$120.00'])
+  })
+
+  it('no column of paid when nobody was paid', () => {
+    render([shay([{ month: '2026-12-01', pay_date: '2026-12-05', expected: '200.00', received: '200.00', paid: '0.00' }])])
+    expect(screen.queryByText(t('budgetReport.settlements.paid'))).toBeNull()
+  })
+
+  it('several months: a note under the month with what you paid', () => {
+    render([
+      shay([
+        { month: '2026-11-01', pay_date: '2026-11-05', expected: '200.00', received: '200.00', paid: '0.00' },
+        { month: '2026-12-01', pay_date: '2026-12-05', expected: '200.00', received: '0.00', paid: '75.50' },
+      ]),
+    ])
+    expect(screen.getAllByTestId('budget-report-settlement-paid')).toHaveLength(1)
+  })
 })

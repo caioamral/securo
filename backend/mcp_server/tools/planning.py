@@ -59,7 +59,8 @@ def _out(value: Any) -> dict[str, Any]:
         "back by them, is left out (ADR 0173). `settlements` is the block \"Settlements with people\" over the same "
         "months (ADR 0177): per person `months` with `expected` (what the splits of their window add up to; the "
         "cash plan's projection when the pay day is ahead; null for a person with no pay day), `received` (what "
-        "they paid back that month; null in a month ahead) and `still_missing` (the account of the last month "
+        "they paid back that month; null in a month ahead), `paid` (what the user paid them that month, the other "
+        "direction, ADR 0201; it does not change `still_missing`) and `still_missing` (the account of the last month "
         "shown: what was expected in it less what they paid in it, never below zero; all they owe now for a person with no pay day). For one category's detail use get_budget_category_detail."
     ),
     parameters={

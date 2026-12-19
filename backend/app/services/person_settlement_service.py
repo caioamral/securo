@@ -22,7 +22,7 @@ from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.group import GroupMember
@@ -95,24 +95,34 @@ async def build_settlements(
     # person and month).
     period_end = add_months(month_keys[-1], 1)
     received: dict[tuple[uuid.UUID, date], Decimal] = defaultdict(lambda: ZERO)
+    paid: dict[tuple[uuid.UUID, date], Decimal] = defaultdict(lambda: ZERO)
     if self_id is not None:
         ids = [m.id for m in members]
+        # One read for both directions: what each person paid the user (received) and,
+        # the other way, what the user paid them (paid, ADR 0201).
         rows = await session.execute(
             select(
                 GroupSettlement.from_member_id,
+                GroupSettlement.to_member_id,
                 GroupSettlement.currency,
                 GroupSettlement.date,
                 GroupSettlement.amount,
             ).where(
                 GroupSettlement.group_id == group.id,
-                GroupSettlement.to_member_id == self_id,
-                GroupSettlement.from_member_id.in_(ids),
+                or_(
+                    and_(GroupSettlement.to_member_id == self_id, GroupSettlement.from_member_id.in_(ids)),
+                    and_(GroupSettlement.from_member_id == self_id, GroupSettlement.to_member_id.in_(ids)),
+                ),
                 GroupSettlement.date >= month_keys[0],
                 GroupSettlement.date < period_end,
             )
         )
-        for from_id, native, when, amount in rows.all():
-            received[(from_id, when.replace(day=1))] += await converted(Decimal(str(amount)), native, when)
+        for from_id, to_id, native, when, amount in rows.all():
+            value = await converted(Decimal(str(amount)), native, when)
+            if to_id == self_id:
+                received[(from_id, when.replace(day=1))] += value
+            else:
+                paid[(to_id, when.replace(day=1))] += value
 
     this_month = today.replace(day=1)
     series_by_member: dict[uuid.UUID, dict[str, dict]] = defaultdict(dict)
@@ -145,6 +155,7 @@ async def build_settlements(
                 pay_date=pay_dates[m.id][i] if m.pays_on_day else None,
                 expected=amounts[i].quantize(CENT) if m.pays_on_day else None,
                 received=None if key > this_month else received.get((m.id, key), ZERO).quantize(CENT),
+                paid=None if key > this_month else paid.get((m.id, key), ZERO).quantize(CENT),
             )
             for i, key in enumerate(month_keys)
         ]
@@ -159,7 +170,7 @@ async def build_settlements(
             missing = max(owing_now.get(m.id, ZERO), ZERO)
 
         missing = missing.quantize(CENT)
-        if missing == 0 and all(not (x.expected or x.received) for x in months):
+        if missing == 0 and all(not (x.expected or x.received or x.paid) for x in months):
             continue
         out.append(
             PersonSettlement(

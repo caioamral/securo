@@ -6539,11 +6539,13 @@
       "person": "Person",
       "expected": "Expected",
       "received": "Received",
+      "paid": "आपने चुकाया",
       "missing": "Still missing",
       "paysOn": "pays on day {{day}}",
       "noForecast": "to receive, no forecast",
       "ahead": "not received yet",
       "receivedOf": "received {{amount}}",
+      "paidOf": "आपने {{amount}} चुकाए",
       "upToDate": "Up to date"
     }
   },
