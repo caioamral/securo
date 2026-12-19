@@ -56,19 +56,42 @@ describe('CardBillsOverview', () => {
     api.recurring.cardBills.mockImplementation(async (accountId?: string) => response(accountId ?? 'azul'))
     const { user } = renderWithProviders(<CardBillsOverview />)
 
-    expect((await screen.findAllByText('R$366.80')).length).toBeGreaterThan(1) // headline and the category's total
-    expect(screen.getByText(t('cardBills.status_open'))).toBeInTheDocument()
-    expect(screen.getAllByText(t('cardBills.kind_installments_charged')).length).toBe(2) // summary and table header
-    expect(screen.getAllByText(t('cardBills.kind_subscriptions_upcoming')).length).toBe(2)
-    // Kinds with nothing in them are left out.
+    expect((await screen.findAllByText('R$366.80')).length).toBeGreaterThan(1) // headline, the card tile and the category
+    expect(screen.getAllByText(t('cardBills.status_open')).length).toBeGreaterThan(0)
+    // One row per kind with something in it; the empty ones are left out.
+    expect(screen.getByText(t('cardBills.kind_installments_charged'))).toBeInTheDocument()
+    expect(screen.getByText(t('cardBills.kind_subscriptions_upcoming'))).toBeInTheDocument()
     expect(screen.queryByText(t('cardBills.kind_one_off'))).not.toBeInTheDocument()
     expect(screen.getByText(t('cardBills.installmentOf', { number: 2, total: 6 }))).toBeInTheDocument()
     expect(screen.getByText(t('cardBills.expected'))).toBeInTheDocument()
     expect(screen.queryByText(t('cardBills.assumedCycle'))).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Black' }))
+    await user.click(screen.getByRole('button', { name: /Black/ }))
     expect(await screen.findByText(t('cardBills.assumedCycle'))).toBeInTheDocument()
     expect(api.recurring.cardBills).toHaveBeenLastCalledWith('black', undefined, 'all')
+  })
+
+  it('walks the bills and filters the entries by kind', async () => {
+    const base = response('azul')
+    const earlier = { ...summary, due_date: '2026-11-10', close_date: '2026-11-03', status: 'closed', projected_total: '300.00' }
+    api.recurring.cardBills.mockImplementation(async (accountId?: string, dueDate?: string) => ({
+      ...base,
+      cards: base.cards.map((c) => ({ ...c, bills: [earlier, summary] })),
+      bill: dueDate === earlier.due_date ? { ...base.bill, ...earlier } : base.bill,
+      account_id: accountId ?? 'azul',
+    }))
+    const { user } = renderWithProviders(<CardBillsOverview />)
+
+    await screen.findByText(t('cardBills.installmentOf', { number: 2, total: 6 }))
+    // The open bill is 22% above the one before it.
+    expect(screen.getByText('+22%')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: t('cardBills.lines_subscription') + ' 2' }))
+    expect(screen.queryByText('MAGAZINE')).not.toBeInTheDocument()
+    expect(screen.getByText('NETFLIX.COM')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: t('cardBills.previousBill') }))
+    expect(api.recurring.cardBills).toHaveBeenLastCalledWith('azul', '2026-11-10', 'all')
   })
 
   it('moves a purchase and the later ones to the next bill after asking', async () => {
