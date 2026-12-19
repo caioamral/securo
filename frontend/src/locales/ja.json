@@ -2552,6 +2552,8 @@
     "colReturn": "リターン",
     "colTotalReturn": "トータルリターン",
     "unrealized": "含み損益",
+    "reserveReturnUnmeasured": "利回りは未計測",
+    "reserveReturnUnmeasuredHint": "口座の履歴がこの貯金箱の開始時点まで届いていないため、入金額がわかりません。",
     "colBalance": "合計",
     "colPortfolioPct": "組入%",
     "colDates": "保有期間",

@@ -2552,6 +2552,8 @@
     "colReturn": "रिटर्न",
     "colTotalReturn": "कुल रिटर्न",
     "unrealized": "अप्राप्त",
+    "reserveReturnUnmeasured": "रिटर्न मापा नहीं गया",
+    "reserveReturnUnmeasuredHint": "खाते का इतिहास इस गुल्लक की शुरुआत तक नहीं पहुँचता, इसलिए पता नहीं कि इसमें कितना डाला गया।",
     "colBalance": "कुल",
     "colPortfolioPct": "% पोर्ट.",
     "colDates": "अवधि",

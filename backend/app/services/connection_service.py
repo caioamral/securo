@@ -138,6 +138,7 @@ from app.services.rule_service import (
     rule_payee_ids,
 )
 from app.services import asset_income_service
+from app.services import reserve_contribution_service
 from app.services.card_mirror_service import ignore_mirrored_card_charges
 from app.services.card_refund_service import link_card_refunds
 from app.services.transfer_detection_service import detect_transfer_pairs
@@ -4230,6 +4231,8 @@ async def _run_first_import(
         await _sync_holdings(
             session, user_id, connection, credentials, holdings
         )
+    # What went into each reserve, from the rows that name it (ADR 0202).
+    await reserve_contribution_service.safe_match(session, connection)
     return complete_account_ids, new_tx_ids
 
 
@@ -9996,6 +9999,8 @@ async def _sync_connection(
                 retry_unresolved_trades=retry_trade_import,
                 provider=provider,
             )
+        # What went into each reserve, from the rows that name it (ADR 0202).
+        await reserve_contribution_service.safe_match(session, connection)
 
         # Reap institution rows referenced by nothing. Id-carrying servers
         # never orphan a row (renames update in place), but a name-only

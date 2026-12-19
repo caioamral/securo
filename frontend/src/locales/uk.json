@@ -2585,6 +2585,8 @@
     "colReturn": "Дохідність",
     "colTotalReturn": "Загальна дохідність",
     "unrealized": "Нереалізований",
+    "reserveReturnUnmeasured": "Дохідність не виміряна",
+    "reserveReturnUnmeasuredHint": "Історія рахунку не сягає початку цієї скарбнички, тому невідомо, скільки до неї внесено.",
     "colBalance": "Усього",
     "colPortfolioPct": "% порт.",
     "colDates": "Період",
