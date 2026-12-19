@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-19 · [#275](https://github.com/caioamral/securo/pull/275) · Accounts: savings pockets in a block of their own.** The reserves a bank keeps beside an account (Mercado Pago cofrinhos) are listed on the Accounts page in a "Savings pockets" block, with their total per currency. They stay out of the account balances, as before, and keep counting in net worth as assets. The public demo's checking account now has one.
+
 **2026-12-19 · [#271](https://github.com/caioamral/securo/pull/271) · Card bills and installments move to Debts.** The Bills and Installments tabs leave Recurring and open as tabs of the Debts page (`/dividas?tab=bills` and `?tab=installments`), under the same Everything · Mine · Others filter, and the old Recurring links follow them. The small Loans card at the end of Installments is gone, since loans already show in the Debts overview. No number changes.
 
 **2026-12-19 · [#264](https://github.com/caioamral/securo/pull/264) · Recurring bills: no double count when the charge lands on another day.** A charge linked to a recurring bill that lands a few days before or after its due date now replaces the projected occurrence in the dashboard and the calendar, and linking a charge that already happened a few days early moves the bill on to its next due date. A charge dated in the future leaves the bill where it is, so the cash plan and the forecast keep its outflow, and one that paid the previous month late no longer hides the next projection.
