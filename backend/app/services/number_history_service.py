@@ -283,3 +283,72 @@ def installments_toplines(answer) -> dict[str, Topline]:
         "next_month_committed": Decimal(first_month),
         "loans": len(answer.loans),
     }
+
+
+# ---------------------------------------------------------------------- read
+
+DEFAULT_LIMIT = 50
+MAX_LIMIT = 200
+
+
+def screen_names() -> dict[str, str]:
+    """Short name (the read's function name, e.g. ``get_card_recurring``) -> view id."""
+    return {view.rsplit(".", 1)[-1]: view for view in _extractors}
+
+
+async def read_history(
+    session,
+    workspace_id: uuid.UUID,
+    view: str,
+    *,
+    question_key_filter: str | None = None,
+    before: datetime | None = None,
+    limit: int = DEFAULT_LIMIT,
+) -> dict:
+    """The kept records of one screen, newest first, one indexed query that reads
+    only ``number_history`` (the screen is not worked out again, nor is any
+    transaction read). Each record is compared with the one before it in its
+    series inside the same answer."""
+    limit = max(1, min(int(limit), MAX_LIMIT))
+    query = select(NumberHistory).where(NumberHistory.workspace_id == workspace_id, NumberHistory.view == view)
+    if question_key_filter:
+        query = query.where(NumberHistory.question_key == question_key_filter)
+    if before is not None:
+        query = query.where(NumberHistory.recorded_at < before)
+    rows = list(
+        (await session.execute(query.order_by(NumberHistory.recorded_at.desc()).limit(limit + 1))).scalars()
+    )
+    more = len(rows) > limit
+    rows = rows[:limit]
+
+    records = []
+    for index, row in enumerate(rows):
+        previous = next((p for p in rows[index + 1 :] if p.question_key == row.question_key), None)
+        changes = None
+        code_changed = None
+        if previous is not None:
+            names = sorted(set(row.values) | set(previous.values))
+            changes = [
+                {"name": n, "before": previous.values.get(n, ""), "after": row.values.get(n, "")}
+                for n in names
+                if previous.values.get(n) != row.values.get(n)
+            ]
+            code_changed = previous.code_version != row.code_version
+        records.append(
+            {
+                "view": row.view.rsplit(".", 1)[-1],
+                "question": row.question,
+                "question_key": row.question_key,
+                "recorded_at": row.recorded_at,
+                "code_version": row.code_version,
+                "data_version": row.data_version,
+                "values": row.values,
+                "changes": changes,
+                "code_changed": code_changed,
+            }
+        )
+    return {
+        "workspace_id": workspace_id,
+        "records": records,
+        "next_before": rows[-1].recorded_at if more and rows else None,
+    }

@@ -41,7 +41,7 @@ _ROUTE_RESOURCES: dict[str, tuple[str, ...]] = {
     "goals": ("/api/goals",),
     "recurring": ("/api/recurring-transactions",),
     "assets": ("/api/assets", "/api/asset-groups"),
-    "reports": ("/api/reports", "/api/dashboard"),
+    "reports": ("/api/reports", "/api/dashboard", "/api/number-history"),
     "invoices": ("/api/invoices", "/api/invoice-schedules"),
     # Read-only resources (ADR 0120): screens that only show what the others hold.
     "forecast": ("/api/forecast",),

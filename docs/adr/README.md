@@ -220,3 +220,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0201](0201-payments-to-a-person-in-the-settlements-block.md) | The settlements block shows what you paid a person |
 | [0202](0202-a-reserve-is-measured-by-the-rows-that-name-it.md) | A reserve is measured by the rows that name it |
 | [0203](0203-card-habits-joined-by-hand.md) | Card habits can be joined by hand |
+| [0199](0199-reading-the-history-of-top-figures.md) | Reading the history of top figures |
