@@ -49,7 +49,7 @@ from collections import OrderedDict
 from collections.abc import Awaitable, Callable
 from contextvars import ContextVar
 from pathlib import Path
-from typing import Any, get_type_hints
+from typing import Any, TypeVar, get_type_hints, overload
 
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, TypeAdapter
@@ -104,6 +104,7 @@ IGNORED_TABLES = frozenset(
         "agent_memories",
         "agent_llm_usage",
         "agent_routine_runs",
+        "number_history",
     }
 )
 
@@ -425,13 +426,32 @@ def _keepable(result: Any) -> bool:
     return isinstance(result, (BaseModel, dict, list))
 
 
+_View = TypeVar("_View", bound=Callable[..., Awaitable[Any]])
+
+
+@overload
+def cached_view(func: _View, /) -> _View: ...
+
+
+@overload
+def cached_view(
+    func: None = None,
+    *,
+    skip: Callable[[dict[str, Any]], bool] | None = None,
+    remember: bool = True,
+    shows_read_state: bool = False,
+    toplines: Callable[[Any], dict[str, Any] | None] | None = None,
+) -> Callable[[_View], _View]: ...
+
+
 def cached_view(
     func: Callable[..., Awaitable[Any]] | None = None,
     *,
     skip: Callable[[dict[str, Any]], bool] | None = None,
     remember: bool = True,
     shows_read_state: bool = False,
-) -> Callable[..., Awaitable[Any]]:
+    toplines: Callable[[Any], dict[str, Any] | None] | None = None,
+) -> Any:
     """Keep the route's answer until the data changes. The route takes its
     workspace as ``ctx`` and its session as ``session``; every other
     parameter is part of the question.
@@ -444,11 +464,21 @@ def cached_view(
 
     ``shows_read_state`` marks a view that carries a transaction's "new" marker:
     its answer is also kept per read version, which opening a row replaces
-    (ADR 0195) while every other view stays kept."""
+    (ADR 0195) while every other view stays kept.
+
+    ``toplines`` reads the screen's top figures off its answer (no query); with
+    ``NUMBER_HISTORY_ENABLED`` they are kept whenever they differ from the last
+    ones, each time the answer is worked out (ADR 0198)."""
     if func is None:
-        return lambda f: cached_view(f, skip=skip, remember=remember, shows_read_state=shows_read_state)
+        return lambda f: cached_view(
+            f, skip=skip, remember=remember, shows_read_state=shows_read_state, toplines=toplines
+        )
     view = _view_id(func)
     _views[view] = func
+    if toplines is not None:
+        from app.services import number_history_service
+
+        number_history_service.register(view, toplines)
     if not remember:
         _not_remembered.add(view)
     if shows_read_state:
@@ -525,6 +555,10 @@ async def _answer(view: str, func: Callable, ctx, question: dict, kwargs: dict, 
             _waited_on -= 1
     if _keepable(result):
         await _keep(key, result)
+    if bound is None:
+        from app.services import number_history_service
+
+        number_history_service.note(view, ctx.id, question, result, version, code_version())
     return result
 
 
