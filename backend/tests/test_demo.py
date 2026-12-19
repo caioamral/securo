@@ -77,6 +77,26 @@ async def test_the_demo_fund_has_its_payouts_linked(session, demo):
 
 
 @pytest.mark.asyncio
+async def test_the_demo_checking_has_a_reserve_that_is_also_an_asset(session, demo):
+    """The Accounts page's reserves block is not empty (ADR 0022), and the
+    reserve is an asset at the same amount, as a sync makes it (ADR 0151)."""
+    from app.models.account_reserved_balance import AccountReservedBalance
+    from app.models.asset import Asset
+    from app.services.portfolio_performance_service import is_reserve
+
+    [reserve] = (
+        await session.execute(
+            select(AccountReservedBalance).where(AccountReservedBalance.workspace_id == demo.workspace.id)
+        )
+    ).scalars().all()
+    account = await session.get(Account, reserve.account_id)
+    assert account.type == "checking" and reserve.amount > 0
+    assets = (await session.execute(select(Asset).where(Asset.workspace_id == demo.workspace.id))).scalars().all()
+    [asset] = [a for a in assets if is_reserve(a)]
+    assert asset.name == reserve.name
+
+
+@pytest.mark.asyncio
 async def test_start_seeds_a_demo_workspace(session, demo):
     user, workspace = demo.user, demo.workspace
     assert user.is_demo and not user.is_superuser

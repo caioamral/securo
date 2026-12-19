@@ -161,6 +161,12 @@ async def list_recurring_transactions(
         "owed, in the primary currency) and `equity_primary` (value less debt). "
         "A property under construction whose contract total is paid off is classed `real_estate` "
         "from then on (ADR 0149). "
+        "A bank reserve (cofrinho, the same name as in list_accounts' `reserved_balances`) is "
+        "worth what the bank reports; its moves in and out are the account rows linked to it "
+        "(ADR 0202), so `contributed_amount` is what went in less what came out, "
+        "`total_invested` the same and `gain_loss` what it earned. `return_unmeasured` true "
+        "means the account's history misses the reserve's start: `gain_loss` and "
+        "`total_invested` are null and its return is not known, so do not compute one. "
         "`classification` says what each holding is (ADR 0132): `asset_class` (rf_pos, "
         "rf_pre, rf_inflation, stocks_br, reits_br, stocks_intl, funds, pension, crypto, "
         "real_estate, in_payment, vehicle, other), a fixed income's `indexer` (cdi, selic, "
@@ -223,6 +229,7 @@ async def list_assets(
             "purchase_date": d.get("purchase_date"),
             "purchase_price": num(d.get("purchase_price")),
             "contributed_amount": num(d.get("contributed_amount")),
+            "return_unmeasured": bool(d.get("return_unmeasured", False)),
             "committed_amount": num(d.get("committed_amount")),
             "group_quotas": d.get("group_quotas"),
             "held_quotas": num(d.get("held_quotas")),

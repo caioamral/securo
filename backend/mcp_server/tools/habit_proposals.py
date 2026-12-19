@@ -1,4 +1,4 @@
-"""MCP proposal that counts two card habits together (ADR 0202).
+"""MCP proposal that counts two card habits together (ADR 0203).
 
 `propose_merge_card_habits` folds one habit of `get_card_recurring` into another
 (or undoes it): the same as "Join with…" on the Habits tab. The purchases of both

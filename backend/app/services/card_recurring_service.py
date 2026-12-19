@@ -810,7 +810,7 @@ def _count_habits_together(
     today: date,
 ) -> list[CardRecurringItem]:
     """Habits the person folded into another become one habit with every purchase
-    of the group (ADR 0202). Subscriptions are left as they were detected."""
+    of the group (ADR 0203). Subscriptions are left as they were detected."""
     into_of = {brand: into for brand, into in merges.items() if brand in habit_rows_of}
     if not into_of:
         return items

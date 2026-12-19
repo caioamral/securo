@@ -39,6 +39,7 @@ import { AccountIcon, ConnectionLogo } from '@/components/account-icon'
 import { getAccountTypeConfig } from '@/lib/account-type-config'
 import { AccountPageActions } from '@/components/account-page-actions'
 import { AccountRowActions } from '@/components/account-row-actions'
+import { AccountReservesCard } from '@/components/account-reserves-card'
 import { PageHeader } from '@/components/page-header'
 import { PageRefreshButton } from '@/components/page-refresh-button'
 import { BankConnectDialog } from '@/components/bank-connect-dialog'
@@ -875,6 +876,9 @@ export default function AccountsPage() {
               <p className="text-sm text-muted-foreground">{t('accounts.noBankConnections')}</p>
             </div>
           )}
+
+          {/* Reserves (cofrinhos): apart from the accounts, never in their balance (ADR 0022) */}
+          <AccountReservesCard accounts={visibleAccounts} mask={mask} locale={locale} />
 
           {/* Closed Accounts */}
           {closedAccounts.length > 0 && (

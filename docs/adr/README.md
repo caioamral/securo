@@ -218,4 +218,5 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0199](0199-still-missing-is-the-last-months-account.md) | "Still missing" is the account of the period's last month |
 | [0200](0200-person-balances-convert-each-row-at-its-own-date.md) | A person's balance converts each row at the rate of its own date |
 | [0201](0201-payments-to-a-person-in-the-settlements-block.md) | The settlements block shows what you paid a person |
-| [0202](0202-card-habits-joined-by-hand.md) | Card habits can be joined by hand |
+| [0202](0202-a-reserve-is-measured-by-the-rows-that-name-it.md) | A reserve is measured by the rows that name it |
+| [0203](0203-card-habits-joined-by-hand.md) | Card habits can be joined by hand |

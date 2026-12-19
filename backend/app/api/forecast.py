@@ -316,6 +316,6 @@ async def put_card_recurring_merge(
     ctx: WorkspaceContext = Depends(current_writable_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
-    """Count a card habit together with another one (ADR 0202), or undo it."""
+    """Count a card habit together with another one (ADR 0203), or undo it."""
     into = await card_recurring_merge_service.set_merge(session, ctx.workspace.id, body.brand, body.into_brand)
     return CardRecurringMergeOut(brand=body.brand, into_brand=into)

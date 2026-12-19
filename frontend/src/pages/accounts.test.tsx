@@ -1148,3 +1148,58 @@ describe('AccountsPage connections a plugin syncs', () => {
     expect(await screen.findByText('Brokerage Cash', {}, { timeout: 6000 })).toBeInTheDocument()
   }, 10000)
 })
+
+describe('AccountsPage reserves (cofrinhos)', () => {
+  function accountWithReserves(): Account {
+    return {
+      ...makeAccount('conn-1'),
+      name: 'Wallet Bank',
+      current_balance: 42,
+      reserved_balances: [
+        { id: 'r-1', external_id: 'x-1', name: 'Wedding', currency: 'USD', amount: 500 },
+        { id: 'r-2', external_id: 'x-2', name: 'Laptop', currency: 'USD', amount: 120.5 },
+        { id: 'r-3', external_id: 'x-3', name: 'Emptied', currency: 'USD', amount: 0 },
+      ],
+      reserved_total: 620.5,
+    } as unknown as Account
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    api.connectionsList.mockResolvedValue([makeConnection({ id: 'conn-1', status: 'active' })])
+    api.pluginsInstalled.mockResolvedValue([])
+    api.pluginConnections.mockResolvedValue([])
+  })
+
+  it('lists each reserve with money in its own block, apart from the account balance', async () => {
+    api.accountsList.mockImplementation((includeClosed: boolean) =>
+      Promise.resolve(includeClosed ? [] : [accountWithReserves()]),
+    )
+    renderWithProviders(<AccountsPage />, { route: '/accounts' })
+
+    const block = await screen.findByRole('region', { name: t('accounts.reservesTitle') })
+    const items = within(block).getAllByRole('listitem')
+    expect(items.map((item) => item.textContent)).toEqual([
+      expect.stringContaining('Wedding'),
+      expect.stringContaining('Laptop'),
+    ])
+    expect(within(block).queryByText('Emptied')).not.toBeInTheDocument()
+    expect(within(block).getByTestId('account-reserves-total')).toHaveTextContent('$620.50')
+    expect(within(items[0]).getByRole('link')).toHaveAttribute('href', '/accounts/acc-1')
+
+    // The account row keeps the bank's balance, without the reserves.
+    const accountRow = screen.getByRole('link', { name: /^Wallet Bank/ })
+    expect(accountRow.parentElement).toHaveTextContent('$42.00')
+    expect(accountRow.parentElement).not.toHaveTextContent('$662.50')
+  })
+
+  it('shows no block when no account has a reserve with money', async () => {
+    api.accountsList.mockImplementation((includeClosed: boolean) =>
+      Promise.resolve(includeClosed ? [] : [makeAccount('conn-1')]),
+    )
+    renderWithProviders(<AccountsPage />, { route: '/accounts' })
+
+    await screen.findByText('Healthy Checking')
+    expect(screen.queryByRole('region', { name: t('accounts.reservesTitle') })).not.toBeInTheDocument()
+  })
+})

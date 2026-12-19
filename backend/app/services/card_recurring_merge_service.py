@@ -1,4 +1,4 @@
-"""Card habits a person counts together (ADR 0202)."""
+"""Card habits a person counts together (ADR 0203)."""
 import uuid
 from typing import Optional
 

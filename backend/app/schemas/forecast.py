@@ -129,7 +129,7 @@ class CardRecurringMonth(BaseModel):
 
 
 class CardRecurringMerged(BaseModel):
-    """A habit the person counted together with another (ADR 0202)."""
+    """A habit the person counted together with another (ADR 0203)."""
 
     brand: str
     name: str

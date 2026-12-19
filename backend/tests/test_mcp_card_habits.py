@@ -1,4 +1,4 @@
-"""The assistant joins card habits (ADR 0202): proposed, then applied only with `apply`."""
+"""The assistant joins card habits (ADR 0203): proposed, then applied only with `apply`."""
 from datetime import date
 
 import pytest

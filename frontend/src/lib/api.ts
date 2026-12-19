@@ -1717,7 +1717,7 @@ export const recurring = {
     const { data } = await api.post('/forecast/card-bills/move-to-next', { transaction_id: transactionId })
     return data
   },
-  /** Count a card habit together with another one (ADR 0202); a null `into` undoes it. */
+  /** Count a card habit together with another one (ADR 0203); a null `into` undoes it. */
   mergeHabit: async (brand: string, into: string | null): Promise<{ brand: string; into_brand: string | null }> => {
     const { data } = await api.put('/forecast/card-recurring/merge', { brand, into_brand: into })
     return data

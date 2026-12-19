@@ -1,4 +1,4 @@
-# 0202. Card habits can be joined by hand
+# 0203. Card habits can be joined by hand
 
 - Status: Accepted
 - Date: 2026-12-19

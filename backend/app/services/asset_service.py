@@ -47,6 +47,7 @@ from app.schemas.asset import (
 )
 from app.services import asset_classification
 from app.services.ordering import place_in_order
+from app.services.reserve_contribution_service import return_unmeasured
 from app.services.asset_group_service import ensure_group_in_workspace
 from app.services.fx_rate_service import (
     DatedRateBook,
@@ -223,6 +224,12 @@ def _asset_to_read(
     gain_loss = None
     if current_value is not None and cost is not None:
         gain_loss = current_value - cost
+    # A reserve whose linked moves cannot explain its balance (ADR 0202):
+    # what went in is not known, so neither is the gain.
+    unmeasured = return_unmeasured(asset)
+    if unmeasured:
+        total_invested = None
+        gain_loss = None
 
     return AssetRead(
         id=asset.id,
@@ -265,6 +272,7 @@ def _asset_to_read(
         contributed_amount=(
             float(asset.contributed_amount) if asset.contributed_amount is not None else None
         ),
+        return_unmeasured=unmeasured,
         committed_amount=(
             float(asset.committed_amount) if asset.committed_amount is not None else None
         ),

@@ -1,4 +1,4 @@
-"""A card habit the person asked to count together with another one (ADR 0202)."""
+"""A card habit the person asked to count together with another one (ADR 0203)."""
 import uuid
 from datetime import datetime
 
