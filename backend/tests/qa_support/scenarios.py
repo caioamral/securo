@@ -281,7 +281,7 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         await session.flush()
         session.add(TransactionSplit(id=uuid.uuid4(), transaction_id=owed.id, workspace_id=workspace.id,
                                      group_member_id=who.id, share_amount=Decimal(amount)))
-    # A trip paid in dollars, settled in reais (ADR 0199): Carla owes USD 50 charged on a day
+    # A trip paid in dollars, settled in reais (ADR 0200): Carla owes USD 50 charged on a day
     # when the dollar was R$ 5, and has paid R$ 100 back in reais on a day when it was R$ 6.
     from app.models.fx_rate import FxRate
 

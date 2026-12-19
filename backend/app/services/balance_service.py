@@ -18,7 +18,7 @@ amount in the group's default currency). That amount is built row by row, each
 split share and each settlement converted at the rate of its own date, so a
 payment in the default currency lowers what a person owes in every currency and
 the lines of one person add up to one balance in the default currency
-(ADR 0199).
+(ADR 0200).
 """
 
 import uuid
@@ -109,7 +109,7 @@ async def compute_balances(
         lambda: defaultdict(lambda: Decimal("0"))
     )
     # The same ledger with every row converted to the group's default currency
-    # at the rate of its own date (ADR 0199).
+    # at the rate of its own date (ADR 0200).
     default_currency = group.default_currency
     owed_default: dict[tuple[uuid.UUID, uuid.UUID], dict[str, Decimal]] = defaultdict(
         lambda: defaultdict(lambda: Decimal("0"))

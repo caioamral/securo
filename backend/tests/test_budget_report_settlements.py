@@ -59,7 +59,7 @@ async def test_a_person_with_a_day_shows_expected_and_received_per_month(session
         date(2026, 12, 1): (date(2026, 12, 5), Decimal("200.00"), Decimal("0.00")),
     }
     # The last month's own account: expected in December, nothing received in it yet. The
-    # older months and the Pix of November do not enter (ADR 0198).
+    # older months and the Pix of November do not enter (ADR 0199).
     assert shay.still_missing == Decimal("200.00")
 
 
@@ -100,7 +100,7 @@ async def test_a_month_paid_in_full_is_up_to_date_even_with_older_debt(session, 
 
     person = report.settlements[0]
     assert (person.months[0].expected, person.months[0].received) == (Decimal("200.00"), Decimal("200.00"))
-    # October's 200 is still unpaid, but the month's own account is closed (ADR 0198).
+    # October's 200 is still unpaid, but the month's own account is closed (ADR 0199).
     assert person.still_missing == Decimal("0.00")
 
 

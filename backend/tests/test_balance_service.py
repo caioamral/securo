@@ -524,7 +524,7 @@ async def test_no_self_member_means_only_split_totals(
 async def test_default_currency_payment_lowers_a_debt_in_another_currency(
     session: AsyncSession, test_user, test_workspace
 ):
-    """ADR 0199: the lines of a person add up to one balance in the group's
+    """ADR 0200: the lines of a person add up to one balance in the group's
     default currency, each row converted at the rate of its own date."""
     group, self_m, friends = await _setup(session, test_user, test_workspace.id, n_others=1)
     friend = friends[0]

@@ -42,6 +42,7 @@ from app.services import (
 )
 
 from app.core.view_cache import cached_view
+from app.services import number_history_service
 from app.services.own_share_service import Scope
 
 router = APIRouter(prefix="/api/forecast", tags=["forecast"])
@@ -65,7 +66,7 @@ async def get_detected_recurring_transactions(
 
 
 @router.get("/card-recurring", response_model=CardRecurringResponse)
-@cached_view
+@cached_view(toplines=number_history_service.card_recurring_toplines)
 async def get_card_recurring(
     scope: Scope = Query("all", description="Whose part is read (ADR 0179): all, mine or others."),
     ctx: WorkspaceContext = Depends(current_workspace),
@@ -103,7 +104,7 @@ async def get_card_recurring_charges(
 
 
 @router.get("/installments", response_model=InstallmentOverviewResponse)
-@cached_view
+@cached_view(toplines=number_history_service.installments_toplines)
 async def get_installments(
     scope: Scope = Query("all", description="Whose part is read (ADR 0179): all, mine or others."),
     ctx: WorkspaceContext = Depends(current_workspace),

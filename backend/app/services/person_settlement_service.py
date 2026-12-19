@@ -5,7 +5,7 @@ report shows: what was **expected** (what the splits of the person's window add
 up to, the same windows and cutoffs the cash plan uses on a pay day, ADR 0176),
 what was **received** (what was registered as paid back by them in that month)
 how much is **still missing**: the account of the period's last month, what was
-expected in it less what they paid in it (ADR 0198).
+expected in it less what they paid in it (ADR 0199).
 
 For a month whose pay day is still ahead the expected amount is what the cash
 plan projects for it (the oldest unpaid window first, ADR 0176), and nothing is
@@ -150,7 +150,7 @@ async def build_settlements(
         ]
 
         # What is still missing: the account of the period's last month, what was
-        # expected in it less what they paid in it (ADR 0198). Without a day, what
+        # expected in it less what they paid in it (ADR 0199). Without a day, what
         # they owe now.
         if m.pays_on_day:
             last = months[-1]

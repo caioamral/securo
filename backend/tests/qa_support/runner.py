@@ -72,7 +72,7 @@ READS: list[tuple[str, str, dict]] = [
      {"month": MONTH}),
     ("forecast.budget-category.Compras", "/api/forecast/budget-report/categories/{category:Compras}",
      {"month": MONTH}),
-    # A group's balances; "{group:Name}" is the id of the group with that name (ADR 0199).
+    # A group's balances; "{group:Name}" is the id of the group with that name (ADR 0200).
     ("groups", "/api/groups", {}),
     ("groups.balances.Viagem", "/api/groups/{group:Viagem}/balances", {}),
 ]

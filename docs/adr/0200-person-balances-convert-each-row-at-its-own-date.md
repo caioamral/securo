@@ -1,4 +1,4 @@
-# 0199. A person's balance converts each row at the rate of its own date
+# 0200. A person's balance converts each row at the rate of its own date
 
 - Status: Accepted
 - Date: 2026-12-19
