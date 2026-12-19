@@ -3539,7 +3539,6 @@
     "progress": "{{paid}} de {{total}} · acaba em {{end}}",
     "progressNoEnd": "{{paid}} de {{total}}",
     "perMonthSuffix": "/mês",
-    "loans": "Financiamentos",
     "installmentsPerMonth": "Per month in installments",
     "purchasesCount_one": "{{count}} purchase",
     "purchasesCount_other": "{{count}} purchases",
@@ -6938,6 +6937,7 @@
     "costTotal": "Total",
     "scopeMineNote": "Só a sua parte das compras a prestações divididas com pessoas. Empréstimos, cartões e contratos são seus e continuam. O custo mensal face ao rendimento lê sempre a sua parte.",
     "scopeOthersNote": "Só o que é de outras pessoas: compras a prestações divididas com elas. Empréstimos, cartões e contratos são seus, por isso não aparecem aqui.",
-    "splitParts": "Seu {{mine}} · {{names}} {{others}}"
+    "splitParts": "Seu {{mine}} · {{names}} {{others}}",
+    "tabOverview": "Visão geral"
   }
 }
