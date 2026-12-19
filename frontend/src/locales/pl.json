@@ -3523,6 +3523,10 @@
     }
   },
   "common": {
+    "orderBy": "Sortuj według",
+    "orderDue": "Termin",
+    "orderDate": "Data",
+    "orderValue": "Kwota",
     "selectTimezone": "Wybierz strefę czasową",
     "searchTimezone": "Szukaj strefy czasowej...",
     "noTimezoneFound": "Nie znaleziono strefy czasowej.",

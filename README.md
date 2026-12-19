@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-19 · [#279](https://github.com/caioamral/securo/pull/279) · Order a card bill's entries and the debts by date or amount.** The entries of a card bill (Debts > Bills) and the three blocks of the Debts overview get an "Order by" control: by date (the due date for debts, with the ones without one last) or by amount, largest first; pressing the chosen one again goes back to the usual order. Only the order of the lists changes, no figure does.
+
 **2026-12-19 · [#278](https://github.com/caioamral/securo/pull/278) · Join card habits that are the same seller.** Two card machines or two company numbers often show one seller as two habits. A habit now has a "Join with…" action that folds another habit into it: the cost, count, trend and categories add up, an "Includes: NAME ×" chip lists what it holds and separates it again. Nothing is joined automatically, subscriptions are not joined, and the assistant can do it too (`propose_merge_card_habits`, with `merged` on `get_card_recurring`).
 
 **2026-12-19 · [#275](https://github.com/caioamral/securo/pull/275) · Accounts: savings pockets in a block of their own.** The reserves a bank keeps beside an account (Mercado Pago cofrinhos) are listed on the Accounts page in a "Savings pockets" block, with their total per currency. They stay out of the account balances, as before, and keep counting in net worth as assets. The public demo's checking account now has one.

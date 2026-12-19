@@ -3568,6 +3568,10 @@
     }
   },
   "common": {
+    "orderBy": "Řadit podle",
+    "orderDue": "Splatnost",
+    "orderDate": "Datum",
+    "orderValue": "Částka",
     "selectTimezone": "Vybrat časové pásmo",
     "searchTimezone": "Hledat časové pásmo...",
     "noTimezoneFound": "Nebylo nalezeno žádné časové pásmo.",

@@ -3408,6 +3408,10 @@
     }
   },
   "common": {
+    "orderBy": "Sorteren op",
+    "orderDue": "Vervaldatum",
+    "orderDate": "Datum",
+    "orderValue": "Bedrag",
     "selectTimezone": "Tijdzone kiezen",
     "searchTimezone": "Tijdzone zoeken...",
     "noTimezoneFound": "Geen tijdzone gevonden.",

@@ -3415,6 +3415,10 @@
     }
   },
   "common": {
+    "orderBy": "Ordenar por",
+    "orderDue": "Vencimento",
+    "orderDate": "Data",
+    "orderValue": "Valor",
     "selectTimezone": "Selecionar fuso horário",
     "searchTimezone": "Buscar fuso horário...",
     "noTimezoneFound": "Nenhum fuso horário encontrado.",

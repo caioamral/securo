@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 
 import { CardBillsOverview } from '@/components/card-bills-overview'
 import { renderWithProviders, t } from '@/test/utils'
@@ -92,6 +92,33 @@ describe('CardBillsOverview', () => {
 
     await user.click(screen.getByRole('button', { name: t('cardBills.previousBill') }))
     expect(api.recurring.cardBills).toHaveBeenLastCalledWith('azul', '2026-11-10', 'all')
+  })
+
+  it('orders the entries by date or by amount and goes back', async () => {
+    const base = response('azul')
+    api.recurring.cardBills.mockResolvedValue({
+      ...base,
+      bill: {
+        ...base.bill,
+        lines: [
+          line('one_off', 'charged', 'SMALL LATE', '10.00', { date: '2026-11-20', transaction_id: 'a' }),
+          line('one_off', 'charged', 'BIG EARLY', '90.00', { date: '2026-11-05', transaction_id: 'b' }),
+          line('one_off', 'charged', 'MID', '50.00', { date: '2026-11-10', transaction_id: 'c' }),
+        ],
+      },
+    })
+    const { user } = renderWithProviders(<CardBillsOverview />)
+    const order = () => screen.getAllByText(/SMALL LATE|BIG EARLY|MID/).map((e) => e.textContent)
+    await screen.findByText('SMALL LATE')
+    expect(order()).toEqual(['SMALL LATE', 'BIG EARLY', 'MID'])
+
+    const toggle = within(screen.getByTestId('bill-lines-order'))
+    await user.click(toggle.getByText(t('common.orderDate')))
+    expect(order()).toEqual(['BIG EARLY', 'MID', 'SMALL LATE'])
+    await user.click(toggle.getByText(t('common.orderValue')))
+    expect(order()).toEqual(['BIG EARLY', 'MID', 'SMALL LATE'])
+    await user.click(toggle.getByText(t('common.orderValue')))
+    expect(order()).toEqual(['SMALL LATE', 'BIG EARLY', 'MID'])
   })
 
   it('moves a purchase and the later ones to the next bill after asking', async () => {

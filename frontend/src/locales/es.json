@@ -3415,6 +3415,10 @@
     }
   },
   "common": {
+    "orderBy": "Ordenar por",
+    "orderDue": "Vencimiento",
+    "orderDate": "Fecha",
+    "orderValue": "Importe",
     "selectTimezone": "Seleccionar zona horaria",
     "searchTimezone": "Buscar zona horaria...",
     "noTimezoneFound": "No se encontró ninguna zona horaria.",

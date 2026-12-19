@@ -3429,6 +3429,10 @@
     }
   },
   "common": {
+    "orderBy": "מיון לפי",
+    "orderDue": "תאריך פירעון",
+    "orderDate": "תאריך",
+    "orderValue": "סכום",
     "selectTimezone": "בחירת אזור זמן",
     "searchTimezone": "חיפוש אזור זמן...",
     "noTimezoneFound": "לא נמצא אזור זמן.",

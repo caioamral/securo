@@ -7,6 +7,7 @@ import { CardBillsOverview } from '@/components/card-bills-overview'
 import { InstallmentsOverview } from '@/components/installments-overview'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { OrderToggle, type Order } from '@/components/order-toggle'
 import { LoadingRegion, SkeletonReport } from '@/components/loading-skeleton'
 import { ScopeSelect, type Scope } from '@/components/reports/scope-select'
 import { WorkspaceContext, useHasModule } from '@/contexts/workspace-context'
@@ -122,6 +123,7 @@ function DebtsView({ data }: { data: DebtOverview }) {
   const percent = (v: string) =>
     new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(Number(v))
   const [costOpen, setCostOpen] = useState(false)
+  const [order, setOrder] = useState<Order>('default')
   const s = data.summary
   const contracts = data.contracts ?? []
   const costParts = data.monthly_cost_parts ?? []
@@ -174,11 +176,12 @@ function DebtsView({ data }: { data: DebtOverview }) {
         </p>
       )}
 
+      <OrderToggle value={order} onChange={setOrder} testId="debts-order" />
       <Block
         title={t('debts.withInterest')}
         hint={t('debts.withInterestHint')}
         total={money(interestTotal)}
-        items={data.with_interest}
+        items={ordered(data.with_interest, order)}
         empty={t('debts.noInterestDebt')}
         money={money}
         day={day}
@@ -190,7 +193,7 @@ function DebtsView({ data }: { data: DebtOverview }) {
           title={t('debts.contracts')}
           hint={t('debts.contractsHint')}
           total={money(s.total_contracts)}
-          items={contracts}
+          items={ordered(contracts, order)}
           empty=""
           money={money}
           day={day}
@@ -202,7 +205,7 @@ function DebtsView({ data }: { data: DebtOverview }) {
         title={t('debts.withoutInterest')}
         hint={t('debts.withoutInterestHint')}
         total={money(s.total_commitments)}
-        items={data.without_interest}
+        items={ordered(data.without_interest, order)}
         empty={t('debts.noCommitments')}
         money={money}
         day={day}
@@ -306,6 +309,14 @@ function CostPanel({
       </DialogContent>
     </Dialog>
   )
+}
+
+/** The debts of a block by next due date (the ones with none last) or by balance, largest first. */
+function ordered(items: DebtItem[], order: Order): DebtItem[] {
+  if (order === 'default') return items
+  const due = (i: DebtItem) => i.next_payment_date ?? '9999-12-31'
+  return [...items].sort((a, b) =>
+    order === 'date' ? due(a).localeCompare(due(b)) || Number(b.balance) - Number(a.balance) : Number(b.balance) - Number(a.balance))
 }
 
 interface BlockProps {

@@ -3415,6 +3415,10 @@
     }
   },
   "common": {
+    "orderBy": "Trier par",
+    "orderDue": "Échéance",
+    "orderDate": "Date",
+    "orderValue": "Montant",
     "selectTimezone": "Choisir un fuseau horaire",
     "searchTimezone": "Rechercher un fuseau horaire...",
     "noTimezoneFound": "Aucun fuseau horaire trouvé.",
