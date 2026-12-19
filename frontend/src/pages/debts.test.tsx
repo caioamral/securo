@@ -9,10 +9,21 @@ const api = vi.hoisted(() => ({ recurring: { debts: vi.fn() } }))
 vi.mock('@/lib/api', () => api)
 vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US', useDateLocale: () => 'en-US' }))
 vi.mock('@/hooks/use-privacy-mode', () => ({ usePrivacyMode: () => ({ mask: (v: string) => v, privacyMode: false, MASK: '••••' }) }))
+const modules = vi.hoisted(() => ({ recurring: true }))
 vi.mock('@/contexts/workspace-context', async () => {
   const { createContext } = await import('react')
-  return { WorkspaceContext: createContext(null), useWorkspace: () => ({ canWrite: true }) }
+  return {
+    WorkspaceContext: createContext(null),
+    useWorkspace: () => ({ canWrite: true }),
+    useHasModule: () => (name: string) => (name === 'recurring' ? modules.recurring : true),
+  }
 })
+vi.mock('@/components/card-bills-overview', () => ({
+  CardBillsOverview: ({ scope }: { scope?: string }) => <div data-testid="bills">{scope}</div>,
+}))
+vi.mock('@/components/installments-overview', () => ({
+  InstallmentsOverview: ({ scope }: { scope?: string }) => <div data-testid="installments">{scope}</div>,
+}))
 
 function item(overrides: Partial<DebtItem>): DebtItem {
   return {
@@ -76,6 +87,31 @@ function overview(overrides: Partial<DebtOverview> = {}): DebtOverview {
 describe('DebtsPage', () => {
   beforeEach(() => {
     api.recurring.debts.mockReset()
+    modules.recurring = true
+  })
+
+  it('opens the card bills and the installments as tabs, without reading the debts', async () => {
+    const { user } = renderWithProviders(<DebtsPage />, { route: '/dividas?tab=bills' })
+    expect(await screen.findByTestId('bills')).toHaveTextContent('all')
+    expect(api.recurring.debts).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: t('reports.scope.mine') }))
+    expect(screen.getByTestId('bills')).toHaveTextContent('mine')
+    expect(screen.getByTestId('debts-scope-note')).toHaveTextContent(t('recurringOverview.scopeMineNote'))
+
+    await user.click(screen.getByRole('tab', { name: t('recurringOverview.tabInstallments') }))
+    expect(await screen.findByTestId('installments')).toHaveTextContent('mine')
+    expect(api.recurring.debts).not.toHaveBeenCalled()
+  })
+
+  it('has only the overview when the recurring module is off', async () => {
+    modules.recurring = false
+    api.recurring.debts.mockResolvedValue(overview())
+    renderWithProviders(<DebtsPage />, { route: '/dividas?tab=bills' })
+
+    expect(await screen.findByTestId('debts-total')).toBeInTheDocument()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('bills')).not.toBeInTheDocument()
   })
 
   it('reads the chosen part and shows both parts of a split purchase', async () => {

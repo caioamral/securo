@@ -20,7 +20,7 @@ type SortBy = 'largest' | 'endsFirst'
 const asDate = (iso: string) => new Date(iso.slice(0, 10) + 'T00:00:00')
 
 /** Purchases paid in installments: what they already take from the coming
- *  months, each purchase's progress, and loans. */
+ *  months and each purchase's progress. */
 export function InstallmentsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
@@ -185,49 +185,6 @@ export function InstallmentsOverview({ scope = 'all' }: { scope?: Scope } = {}) 
             </ul>
           </div>
         </>
-      )}
-
-      {data.loans.length > 0 && (
-        <div className="rounded-xl border border-border bg-card">
-          <p className="flex justify-between px-5 pt-4 text-sm font-medium">
-            {t('recurringOverview.loans')}
-            <span className="text-xs font-normal text-muted-foreground">{t('recurringOverview.perMonthShort')}</span>
-          </p>
-          <ul className="divide-y divide-border">
-            {data.loans.map((loan) => (
-              <li key={loan.account_id} className="flex items-center justify-between gap-4 px-5 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{loan.name}</p>
-                  {loan.payments_made != null && loan.total_payments && (
-                    <>
-                      <p className="text-xs text-muted-foreground">
-                        {loan.payoff_date
-                          ? t('recurringOverview.progress', {
-                              paid: loan.payments_made,
-                              total: loan.total_payments,
-                              end: monthYear(loan.payoff_date),
-                            })
-                          : t('recurringOverview.progressNoEnd', { paid: loan.payments_made, total: loan.total_payments })}
-                      </p>
-                      <div className="mt-1.5 h-1.5 max-w-xs overflow-hidden rounded-full bg-muted">
-                        <div
-                          className="h-full rounded-full bg-foreground/70"
-                          style={{ width: `${(loan.payments_made / loan.total_payments) * 100}%` }}
-                        />
-                      </div>
-                    </>
-                  )}
-                </div>
-                {loan.monthly_payment != null && (
-                  <p className="text-sm font-semibold tabular-nums whitespace-nowrap">
-                    {money(loan.monthly_payment, loan.currency)}
-                    <span className="text-xs font-normal text-muted-foreground">{t('recurringOverview.perMonthSuffix')}</span>
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
       )}
     </div>
   )
