@@ -281,6 +281,44 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         await session.flush()
         session.add(TransactionSplit(id=uuid.uuid4(), transaction_id=owed.id, workspace_id=workspace.id,
                                      group_member_id=who.id, share_amount=Decimal(amount)))
+    # The user paid Bruno 40 in April, the other direction (ADR 0201): it shows as `paid`
+    # in the settlements block and moves nothing else.
+    session.add(GroupSettlement(
+        id=uuid.uuid4(), group_id=debtors.id, workspace_id=workspace.id, from_member_id=my_self.id,
+        to_member_id=bruno.id, amount=Decimal("40.00"), currency="BRL", date=date(2026, 4, 15),
+    ))
+    await session.commit()
+    # A trip paid in dollars, settled in reais (ADR 0200): Carla owes USD 50 charged on a day
+    # when the dollar was R$ 5, and has paid R$ 100 back in reais on a day when it was R$ 6.
+    from app.models.fx_rate import FxRate
+
+    session.add_all([
+        FxRate(base_currency="USD", quote_currency="BRL", date=date(2026, 3, 10), rate=Decimal("5.00"), source="qa"),
+        FxRate(base_currency="USD", quote_currency="BRL", date=date(2026, 4, 20), rate=Decimal("6.00"), source="qa"),
+    ])
+    trip = Group(id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name="Viagem", default_currency="BRL")
+    session.add(trip)
+    await session.flush()
+    trip_me = GroupMember(id=uuid.uuid4(), group_id=trip.id, workspace_id=workspace.id, name="Eu", is_self=True)
+    carla = GroupMember(id=uuid.uuid4(), group_id=trip.id, workspace_id=workspace.id, name="Carla")
+    session.add_all([trip_me, carla])
+    await session.flush()
+    hotel = Transaction(
+        id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, account_id=dollars.id, description="Hotel da viagem",
+        amount=Decimal("100.00"), currency="USD", date=date(2026, 3, 10), type="debit", source="manual",
+        status="posted", amount_primary=Decimal("500.00"), fx_rate_used=Decimal("5"), is_read=True,
+    )
+    session.add(hotel)
+    await session.flush()
+    session.add_all([
+        TransactionSplit(id=uuid.uuid4(), transaction_id=hotel.id, workspace_id=workspace.id,
+                         group_member_id=trip_me.id, share_amount=Decimal("50.00")),
+        TransactionSplit(id=uuid.uuid4(), transaction_id=hotel.id, workspace_id=workspace.id,
+                         group_member_id=carla.id, share_amount=Decimal("50.00")),
+        GroupSettlement(id=uuid.uuid4(), group_id=trip.id, workspace_id=workspace.id, from_member_id=carla.id,
+                        to_member_id=trip_me.id, amount=Decimal("100.00"), currency="BRL", date=date(2026, 4, 20)),
+    ])
+    await session.commit()
     # The course's installments still to come have no row: they are Ana's too (the fix of
     # the cash plan's later pay days), so the rest of her installments is owed from May on.
     session.add(TransactionSplit(id=uuid.uuid4(), transaction_id=curso.id, workspace_id=workspace.id,

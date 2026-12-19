@@ -624,18 +624,21 @@ class PersonSettlementMonth(BaseModel):
     """One person's month in the settlements block (ADR 0177): ``expected`` is
     what the splits of their window add up to (what the cash plan projects when
     the pay day is still ahead; None for a person with no pay day), ``received``
-    what was registered as paid back in the month (None in a month still ahead)."""
+    what was registered as paid back in the month (None in a month still ahead),
+    ``paid`` what you paid them in the month, the other direction (ADR 0201)."""
 
     month: date
     pay_date: Optional[date] = None
     expected: Optional[Decimal] = None
     received: Optional[Decimal] = None
+    paid: Optional[Decimal] = None
 
 
 class PersonSettlement(BaseModel):
     """What one person of the people group owes you, over the report's months.
-    ``still_missing`` is what they owed through the period's end less what they
-    had paid by then (all they owe now when they have no pay day)."""
+    ``still_missing`` is the account of the period's last month: what was
+    expected in it less what they paid in it, never below zero (ADR 0199); all
+    they owe now when they have no pay day."""
 
     member_id: uuid.UUID
     name: str

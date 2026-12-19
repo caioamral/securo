@@ -6638,11 +6638,13 @@
       "person": "Person",
       "expected": "Expected",
       "received": "Received",
+      "paid": "Заплатили вы",
       "missing": "Still missing",
       "paysOn": "pays on day {{day}}",
       "noForecast": "to receive, no forecast",
       "ahead": "not received yet",
       "receivedOf": "received {{amount}}",
+      "paidOf": "вы заплатили {{amount}}",
       "upToDate": "Up to date"
     }
   },

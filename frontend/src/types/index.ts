@@ -3989,6 +3989,8 @@ export interface PersonSettlementMonth {
   expected: string | null
   /** What they paid back that month; null in a month still ahead. */
   received: string | null
+  /** What you paid them that month, the other direction; null in a month still ahead. */
+  paid?: string | null
 }
 
 export interface PersonSettlement {
