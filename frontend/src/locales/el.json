@@ -6663,7 +6663,6 @@
     "status_future": "Next",
     "charged": "Charged so far",
     "upcoming": "Still expected",
-    "bankTotal": "Bank's total",
     "assumedCycle": "This card has no closing and due days set, so its bills follow an assumed cycle (closes on the 1st, due on the 10th). Set them on the account to get the real bills.",
     "kind_installments_charged": "Installments charged",
     "kind_installments_upcoming": "Installments to come",
@@ -6685,7 +6684,18 @@
     "moveToNext": "From here on, move to the next bill",
     "moveToNextConfirm": "Move this purchase, and the later ones on this bill that the bank has not linked to a bill, to the next bill? Each one can be moved back by editing the transaction.",
     "moveToNextDone": "Moved to the bill due {{date}}: {{moved}}",
-    "moveToNextError": "Could not move the purchases."
+    "moveToNextError": "Could not move the purchases.",
+    "tileDue": "Λήξη {{date}}",
+    "timelineTitle": "Λογαριασμοί {{card}}",
+    "previousBill": "Προηγούμενος λογαριασμός",
+    "nextBill": "Επόμενος λογαριασμός",
+    "vsBill": "vs {{month}} ({{amount}})",
+    "dueInDays": "σε {{days}} ημ.",
+    "dueToday": "λήγει σήμερα",
+    "entries": "Κινήσεις",
+    "filterAll": "Όλα",
+    "bankMatches": "Σύνολο τράπεζας μέχρι τώρα: {{amount}}, ίδιο με τις χρεώσεις εδώ.",
+    "bankDiffers": "Σύνολο τράπεζας μέχρι τώρα: {{amount}}, διαφορά {{diff}} από τις χρεώσεις εδώ."
   },
   "monthClose": {
     "bannerTitle": "Ο μήνας {{month}} δεν έχει κλείσει ακόμη",
