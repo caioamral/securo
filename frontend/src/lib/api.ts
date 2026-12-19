@@ -874,6 +874,7 @@ export const transactions = {
     to?: string
     bill_id?: string
     group_id?: string
+    member_id?: string
     unbilled_only?: boolean
     statement_view?: boolean
     q?: string

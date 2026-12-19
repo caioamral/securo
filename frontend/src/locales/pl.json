@@ -1311,6 +1311,7 @@
       "customRange": "Zakres niestandardowy…",
       "pickRange": "Wybierz datę początkową i końcową",
       "noOptions": "Jeszcze nic tu nie ma",
+      "person": "Osoba",
       "nSelected_one": "Zaznaczono: {{count}}",
       "nSelected_few": "Zaznaczono: {{count}}",
       "nSelected_many": "Zaznaczono: {{count}}",
