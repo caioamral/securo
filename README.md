@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-19 · [#264](https://github.com/caioamral/securo/pull/264) · Recurring bills: no double count when the charge lands on another day.** A charge linked to a recurring bill that lands a few days before or after its due date now replaces the projected occurrence in the dashboard and the calendar, and linking a charge that already happened a few days early moves the bill on to its next due date. A charge dated in the future leaves the bill where it is, so the cash plan and the forecast keep its outflow, and one that paid the previous month late no longer hides the next projection.
+
 **2026-12-14 · [#207](https://github.com/caioamral/securo/pull/207) · Retorno da carteira: depósito em cofrinho não é rendimento.** Quando o saldo de um cofrinho sobe mais do que o rendimento de um dia explica, a diferença passa a contar como depósito e não como ganho, então aportar num cofrinho não infla mais o retorno da carteira.
 
 **2026-12-14 · [#206](https://github.com/caioamral/securo/pull/206) · Importar ordens de ações que saíram da bolsa.** Uma ação que o provedor de cotações não conhece mais (empresa comprada ou fechada) deixa de ser recusada quando o arquivo traz a moeda e vende tudo o que comprou: o ativo é criado só com o histórico, e o custo, o recebido e o resultado realizado entram na carteira. Quem ainda tem a ação, ou o arquivo sem moeda, continua precisando do provedor.

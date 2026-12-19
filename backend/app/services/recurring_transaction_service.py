@@ -187,13 +187,20 @@ async def link_transaction(
     if transaction.recurring_transaction_id not in (None, recurring.id):
         raise TransactionAlreadyLinked(transaction_id)
     transaction.recurring_transaction_id = recurring.id
-    ref_date = occurrence_date or transaction.date
-    if ref_date >= recurring.next_occurrence:
-        advance_past(recurring, ref_date)
-    else:
-        _, effective = nearest_occurrence(recurring, ref_date)
-        if 0 <= (effective - ref_date).days <= materialized_window_days(recurring.frequency):
+    if occurrence_date is not None and occurrence_date >= recurring.next_occurrence:
+        advance_past(recurring, occurrence_date)
+    elif occurrence_date is None and transaction.date <= app_today():
+        # The pointer only follows a charge that already happened. A future-dated
+        # row (a pending one) is not yet the payment: the cash plan and the
+        # forecast skip rows linked to a bill, so moving the pointer now would
+        # drop the outflow from both until the day passes.
+        ref_date = transaction.date
+        if ref_date >= recurring.next_occurrence:
             advance_past(recurring, ref_date)
+        else:
+            _, effective = nearest_occurrence(recurring, ref_date)
+            if 0 <= (effective - ref_date).days <= materialized_early_days(recurring.frequency):
+                advance_past(recurring, ref_date)
     await session.commit()
     await session.refresh(recurring)
     return recurring
@@ -663,12 +670,38 @@ def late_window_for(recurring, rule_days: int) -> int:
 
 
 def materialized_window_days(frequency: str) -> int:
-    """Maximum days between a linked transaction and the occurrence it fulfills."""
+    """Maximum days a linked transaction lands after the occurrence it fulfills."""
     if frequency == "weekly":
         return 3
     if frequency == "biweekly":
         return 6
     return 14
+
+
+def materialized_early_days(frequency: str) -> int:
+    """Maximum days a linked transaction lands before the occurrence it fulfills.
+
+    Shorter than the late side for month-based bills: a charge 17 days late for
+    this month's bill is 14 days early for the next one, and nothing in the row
+    says which one it paid. Early debits are days, late ones can be weeks.
+    """
+    if frequency in ("weekly", "biweekly"):
+        return materialized_window_days(frequency)
+    return 7
+
+
+_MONTHS_PER_PERIOD = {"monthly": 1, "quarterly": 3, "semiannual": 6, "yearly": 12}
+
+
+def _previous_occurrence_date(recurring, occurrence: date) -> date:
+    """The occurrence before ``occurrence``, by the bill's own period."""
+    if recurring.frequency == "weekly":
+        return occurrence - timedelta(weeks=1)
+    if recurring.frequency == "biweekly":
+        return occurrence - timedelta(weeks=2)
+    months = _MONTHS_PER_PERIOD.get(recurring.frequency, 1)
+    intended_day = recurring.day_of_month or recurring.start_date.day
+    return _advance_months(occurrence, -months, intended_day)
 
 
 async def suppressed_recurring_occurrences(
@@ -690,7 +723,13 @@ async def suppressed_recurring_occurrences(
         return set()
 
     recurring_ids = {rec.id for rec in recurring_list}
-    max_window = max((materialized_window_days(rec.frequency) for rec in recurring_list), default=0)
+    max_window = max(
+        (
+            max(materialized_window_days(rec.frequency), materialized_early_days(rec.frequency))
+            for rec in recurring_list
+        ),
+        default=0,
+    )
     result = await session.execute(
         select(Transaction.recurring_transaction_id, Transaction.date).where(
             Transaction.workspace_id == workspace_id,
@@ -720,12 +759,21 @@ async def suppressed_recurring_occurrences(
             else:
                 remaining_tx_dates.append(tx_date)
 
-        window = materialized_window_days(rec.frequency)
+        late = materialized_window_days(rec.frequency)
+        early = materialized_early_days(rec.frequency)
+        grace = grace_days_for(rec)
         for tx_date in remaining_tx_dates:
-            candidates = [
-                occ for occ in occ_dates
-                if occ not in claimed and abs((occ - tx_date).days) <= window
-            ]
+            candidates = []
+            for occ in occ_dates:
+                if occ in claimed:
+                    continue
+                gap = (tx_date - occ).days  # > 0: after the occurrence
+                if not -early <= gap <= late:
+                    continue
+                if gap < 0 and 0 <= (tx_date - _previous_occurrence_date(rec, occ)).days <= grace:
+                    # Inside the previous occurrence's grace: it paid that one late.
+                    continue
+                candidates.append(occ)
             if candidates:
                 best = min(candidates, key=lambda occ: (abs((occ - tx_date).days), occ))
                 claimed.add(best)
