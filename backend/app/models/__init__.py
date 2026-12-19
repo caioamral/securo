@@ -25,6 +25,7 @@ from app.models.display_name import DisplayName
 from app.models.recurring_detection import RecurringDetectionState, RecurringDismissal
 from app.models.budget import Budget
 from app.models.month_close import MonthClose
+from app.models.number_history import NumberHistory
 from app.models.import_log import ImportLog
 from app.models.asset import Asset
 from app.models.asset_group import AssetGroup
@@ -75,6 +76,7 @@ from app.models.reconciliation import (
 from app.core import workspace_autostamp  # noqa: F401, E402
 
 __all__ = [
+    "NumberHistory",
     "DocumentExtraction",
     "Notification",
     "NotificationDelivery",

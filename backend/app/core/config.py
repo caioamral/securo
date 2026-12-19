@@ -369,6 +369,9 @@ class Settings(BaseSettings):
     # Keep the heavy read views (reports, recurring, cash plan, dashboard) in
     # Redis until the data changes (ADR 0098). Off by default.
     view_cache_enabled: bool = False
+    # Keep the top figures of the cached screens each time they change, to see
+    # when and why a number moved (ADR 0198). Needs the view cache; off by default.
+    number_history_enabled: bool = False
     # Time every /api request and its database statements: a Server-Timing
     # header and one line in the log (ADR 0170). Off by default.
     request_timing_enabled: bool = False
