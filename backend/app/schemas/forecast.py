@@ -634,8 +634,9 @@ class PersonSettlementMonth(BaseModel):
 
 class PersonSettlement(BaseModel):
     """What one person of the people group owes you, over the report's months.
-    ``still_missing`` is what they owed through the period's end less what they
-    had paid by then (all they owe now when they have no pay day)."""
+    ``still_missing`` is the account of the period's last month: what was
+    expected in it less what they paid in it, never below zero (ADR 0198); all
+    they owe now when they have no pay day."""
 
     member_id: uuid.UUID
     name: str

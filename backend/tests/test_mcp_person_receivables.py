@@ -115,5 +115,5 @@ async def test_the_budget_report_carries_the_settlements_with_people(session, te
     assert shay["pays_on_day"] == 5
     assert [m["month"] for m in shay["months"]] == ["2026-10-01", "2026-11-01", "2026-12-01"]
     assert float(shay["months"][1]["received"]) == 200.0
-    assert float(shay["still_missing"]) == 400.0
+    assert float(shay["still_missing"]) == 200.0
     assert "settlements" in REGISTRY["get_budget_report"].description
