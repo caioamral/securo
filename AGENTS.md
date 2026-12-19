@@ -39,6 +39,7 @@ FastAPI, SQLAlchemy (async), Alembic and Celery on Redis in `backend/`; React 19
   - **Frontend**: one query key per resource, shared invalidation (`invalidateFinancialQueries`), `staleTime` where the data is slow, debounced searches, paginated or virtualized long lists.
   - **Proof**: a test that pins the number of queries (`tests/test_view_performance.py`) or the cache hit and its invalidation (`tests/test_view_cache.py`), and `backend/scripts/perf_probe.py --compare` against main for a change meant to make a screen faster or that could make it slower.
 - **A new architecture decision, or a change to one, comes with an ADR** (`docs/adr/README.md`).
+- **A pull request is never left red or with a warning that can hide a break.** From the first commit to the merge, no failing test (new or old, including ones the change did not touch but broke), no `ty` or `ruff` warning, no lint or build error, no skipped or quarantined test to get green, and nothing else relevant that could break without anyone noticing (a coverage drop below the floor, a failed CI shard, a console error in the frontend, a failing contract sweep). Fix the cause; if something really cannot be fixed in the pull request, say what and why in the description instead of leaving it silent.
 - **Conventional commits** (`feat:`, `fix:`, `docs:`, `refactor:`), one feature or fix per pull request, backend tests for new behavior.
 
 ## Commands
