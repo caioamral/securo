@@ -167,6 +167,12 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     tx(card, "2026-04-02", "Compra antes do fechamento", "150.00", "debit", "shopping")
     tx(card, "2026-04-04", "Compra depois do fechamento", "75.30", "debit", "shopping")
     tx(card, "2026-04-15", "Compra uncategorized", "33.33", "debit")
+    # Two card habits (more than 3 purchases a month) that are one seller in two machines.
+    # The merge (ADR 0202) joins them in the habits; the main branch has no such table.
+    for month in ("2026-01", "2026-02", "2026-03", "2026-04"):
+        for day in ("03", "09", "15", "21"):
+            tx(card, f"{month}-{day}", "PADARIA ALFA", "12.00", "debit", "shopping")
+            tx(card, f"{month}-{day}", "CONFEITARIA BETA", "8.00", "debit", "shopping")
     # Bought abroad: dollars on a card in reais, with no dollar rate stored. The bill holds
     # what the bank charged in reais (`amount_account`, ADR 0027).
     abroad = tx(card, "2026-04-18", "Compra no exterior", "20.00", "debit", "shopping", rate="5.52",
@@ -287,6 +293,12 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         id=uuid.uuid4(), group_id=debtors.id, workspace_id=workspace.id, from_member_id=my_self.id,
         to_member_id=bruno.id, amount=Decimal("40.00"), currency="BRL", date=date(2026, 4, 15),
     ))
+    try:
+        from app.models.card_recurring_merge import CardRecurringMerge
+    except ImportError:  # the main branch has no merge of habits
+        CardRecurringMerge = None
+    if CardRecurringMerge is not None:
+        session.add(CardRecurringMerge(workspace_id=workspace.id, brand="confeitaria", into_brand="padaria alfa"))
     await session.commit()
     # A trip paid in dollars, settled in reais (ADR 0200): Carla owes USD 50 charged on a day
     # when the dollar was R$ 5, and has paid R$ 100 back in reais on a day when it was R$ 6.

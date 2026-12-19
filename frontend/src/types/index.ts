@@ -1690,6 +1690,8 @@ export interface CardRecurringItem {
   monthly_series?: { month: string; total: string; count: number }[]
   /** Habits only: last 3 complete months against the 3 before, in percent. */
   trend_pct?: string | null
+  /** Habits only: the other habits the person counted into this one. */
+  merged?: { brand: string; name: string }[]
 }
 
 /** One purchase a habit or subscription was read from (`/api/forecast/card-recurring/charges`). */
