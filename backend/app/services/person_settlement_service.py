@@ -4,8 +4,8 @@ Per person of the people group (ADR 0174), month by month over the months the
 report shows: what was **expected** (what the splits of the person's window add
 up to, the same windows and cutoffs the cash plan uses on a pay day, ADR 0176),
 what was **received** (what was registered as paid back by them in that month)
-and, at the end of the period, how much is **still missing** (everything they
-owed through the last window less everything they paid by then).
+how much is **still missing**: the account of the period's last month, what was
+expected in it less what they paid in it (ADR 0199).
 
 For a month whose pay day is still ahead the expected amount is what the cash
 plan projects for it (the oldest unpaid window first, ADR 0176), and nothing is
@@ -22,7 +22,7 @@ from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.group import GroupMember
@@ -91,38 +91,28 @@ async def build_settlements(
             return ZERO
         return value
 
-    # What each person paid back, in the months shown and in all before the
-    # period's end (one read, a few rows per person and month).
+    # What each person paid back in the months shown (one read, a few rows per
+    # person and month).
     period_end = add_months(month_keys[-1], 1)
     received: dict[tuple[uuid.UUID, date], Decimal] = defaultdict(lambda: ZERO)
-    paid_by_end: dict[tuple[uuid.UUID, str], Decimal] = defaultdict(lambda: ZERO)
     if self_id is not None:
         ids = [m.id for m in members]
         rows = await session.execute(
             select(
                 GroupSettlement.from_member_id,
-                GroupSettlement.to_member_id,
                 GroupSettlement.currency,
                 GroupSettlement.date,
                 GroupSettlement.amount,
             ).where(
                 GroupSettlement.group_id == group.id,
+                GroupSettlement.to_member_id == self_id,
+                GroupSettlement.from_member_id.in_(ids),
+                GroupSettlement.date >= month_keys[0],
                 GroupSettlement.date < period_end,
-                or_(
-                    (GroupSettlement.to_member_id == self_id) & GroupSettlement.from_member_id.in_(ids),
-                    (GroupSettlement.from_member_id == self_id) & GroupSettlement.to_member_id.in_(ids),
-                ),
             )
         )
-        shown = set(month_keys)
-        for from_id, to_id, native, when, amount in rows.all():
-            value = Decimal(str(amount))
-            if to_id == self_id:
-                paid_by_end[(from_id, native)] += value
-                if when.replace(day=1) in shown:
-                    received[(from_id, when.replace(day=1))] += await converted(value, native, when)
-            else:
-                paid_by_end[(to_id, native)] -= value
+        for from_id, native, when, amount in rows.all():
+            received[(from_id, when.replace(day=1))] += await converted(Decimal(str(amount)), native, when)
 
     this_month = today.replace(day=1)
     series_by_member: dict[uuid.UUID, dict[str, dict]] = defaultdict(dict)
@@ -159,15 +149,12 @@ async def build_settlements(
             for i, key in enumerate(month_keys)
         ]
 
-        # What is still missing at the period's end: all they owed through the
-        # last window less all they paid by then. Without a day, what they owe now.
-        missing = ZERO
+        # What is still missing: the account of the period's last month, what was
+        # expected in it less what they paid in it (ADR 0199). Without a day, what
+        # they owe now.
         if m.pays_on_day:
-            natives = set(series_by_member.get(m.id, {})) | {c for (mid, c) in paid_by_end if mid == m.id}
-            for native in natives:
-                series = series_by_member.get(m.id, {}).get(native)
-                owed = sum(series["gross"], ZERO) if series else ZERO
-                missing += await converted(max(owed - paid_by_end.get((m.id, native), ZERO), ZERO), native, today)
+            last = months[-1]
+            missing = max((last.expected or ZERO) - (last.received or ZERO), ZERO)
         else:
             missing = max(owing_now.get(m.id, ZERO), ZERO)
 

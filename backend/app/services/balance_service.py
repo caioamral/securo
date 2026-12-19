@@ -14,7 +14,11 @@ don't involve the caller are left out, and so are a member's pairs with
 an owner who isn't a member of the group.
 
 Mixed currencies are kept as separate lines (each line also carries its
-amount in the group's default currency).
+amount in the group's default currency). That amount is built row by row, each
+split share and each settlement converted at the rate of its own date, so a
+payment in the default currency lowers what a person owes in every currency and
+the lines of one person add up to one balance in the default currency
+(ADR 0200).
 """
 
 import uuid
@@ -30,6 +34,8 @@ from app.models.group import GroupMember
 from app.models.group_settlement import GroupSettlement
 from app.models.transaction import Transaction
 from app.models.transaction_split import TransactionSplit
+from app.services.fx_rate_service import convert as _fx_convert
+from app.services.fx_rate_service import convert_or_none as _fx_convert_or_none
 
 # Stands in for a group owner who isn't one of the group's members.
 _GROUP_OWNER = uuid.UUID(int=0)
@@ -102,6 +108,30 @@ async def compute_balances(
     owed: dict[tuple[uuid.UUID, uuid.UUID], dict[str, Decimal]] = defaultdict(
         lambda: defaultdict(lambda: Decimal("0"))
     )
+    # The same ledger with every row converted to the group's default currency
+    # at the rate of its own date (ADR 0200).
+    default_currency = group.default_currency
+    owed_default: dict[tuple[uuid.UUID, uuid.UUID], dict[str, Decimal]] = defaultdict(
+        lambda: defaultdict(lambda: Decimal("0"))
+    )
+    rate_memo: dict[tuple[str, date], Decimal] = {}
+
+    async def in_default(amount: Decimal, currency: str, on: date) -> Decimal:
+        if currency == default_currency or amount == 0:
+            return amount
+        key = (currency, on)
+        rate = rate_memo.get(key)
+        if rate is None:
+            probe, probe_rate = await _fx_convert_or_none(
+                session, Decimal("1"), currency, default_currency, on, allow_fetch=False, decimals=8
+            )
+            if probe is None or probe_rate is None:
+                # No stored rate: the same fallback the lines always had.
+                value, _ = await _fx_convert(session, amount, currency, default_currency, on)
+                return value
+            rate = probe_rate
+            rate_memo[key] = rate
+        return (amount * rate).quantize(Decimal("0.01"))
 
     # Splits: each member's share of a transaction someone else paid is
     # what they owe the payer.
@@ -132,8 +162,10 @@ async def compute_balances(
             # Income: the recorder received the money, so they owe each
             # other member that member's share.
             owed[(recorder, split.group_member_id)][currency] += share
+            owed_default[(recorder, split.group_member_id)][currency] += await in_default(share, currency, tx_date)
         else:
             owed[(split.group_member_id, recorder)][currency] += share
+            owed_default[(split.group_member_id, recorder)][currency] += await in_default(share, currency, tx_date)
 
     # Settlements: `from` paid `to`, which reduces what `from` owes `to`.
     settlements_result = await session.execute(
@@ -141,6 +173,9 @@ async def compute_balances(
     )
     for s in settlements_result.scalars().all():
         owed[(s.from_member_id, s.to_member_id)][s.currency] -= Decimal(str(s.amount))
+        owed_default[(s.from_member_id, s.to_member_id)][s.currency] -= await in_default(
+            Decimal(str(s.amount)), s.currency, s.date
+        )
         if s.to_member_id == caller and s.from_member_id in windows:
             window_settled[(s.from_member_id, s.currency)] += Decimal(str(s.amount))
         elif s.from_member_id == caller and s.to_member_id in windows:
@@ -150,42 +185,36 @@ async def compute_balances(
     totals: dict[uuid.UUID, dict[str, Decimal]] = defaultdict(
         lambda: defaultdict(lambda: Decimal("0"))
     )
+    totals_default: dict[uuid.UUID, dict[str, Decimal]] = defaultdict(
+        lambda: defaultdict(lambda: Decimal("0"))
+    )
     for (debtor, creditor), by_currency in owed.items():
         # A member can't be shown a debt to or from an owner who has no
         # member row: there is no name or GroupMember id to show it under.
         if self_member is not None and _GROUP_OWNER in (debtor, creditor):
             continue
         for currency, amount in by_currency.items():
+            in_default_amount = owed_default[(debtor, creditor)][currency]
             if creditor == caller:
                 totals[debtor][currency] += amount
+                totals_default[debtor][currency] += in_default_amount
             elif debtor == caller:
                 totals[creditor][currency] -= amount
+                totals_default[creditor][currency] -= in_default_amount
 
-    # FX-convert each line to the group's default currency so the
-    # frontend can roll cross-currency lines up into a single KPI
-    # without doing FX itself. Lines stay in their native currency too.
-    from app.services.fx_rate_service import convert as _fx_convert
-
-    default_currency = group.default_currency
-
+    # Each line carries its amount in the group's default currency, summed from
+    # the dated conversions above, so a person's lines add up to one balance.
     lines = []
     for member_id, by_currency in totals.items():
         for currency, amount in by_currency.items():
             if amount == 0:
                 continue
-            if currency == default_currency:
-                amount_in_default = amount
-            else:
-                converted, _ = await _fx_convert(
-                    session, amount, currency, default_currency
-                )
-                amount_in_default = converted
             lines.append(
                 {
                     "member_id": member_id,
                     "currency": currency,
                     "amount": amount,
-                    "amount_in_default_currency": amount_in_default,
+                    "amount_in_default_currency": totals_default[member_id][currency],
                 }
             )
 
