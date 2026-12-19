@@ -23,6 +23,7 @@ from app.api.oidc_auth import router as oidc_auth_router
 from app.api.password_reset import router as password_reset_router
 from app.api.passkeys import router as passkeys_router
 from app.api.forecast import router as forecast_router
+from app.api.number_history import router as number_history_router
 from app.api.import_transactions import router as import_router
 from app.api.onboarding import router as onboarding_router
 from app.api.info import router as info_router
@@ -412,6 +413,7 @@ app.include_router(accounts_router)
 app.include_router(connections_router)
 app.include_router(recurring_router)
 app.include_router(forecast_router)
+app.include_router(number_history_router)
 app.include_router(budgets_router)
 
 app.include_router(goals_router)

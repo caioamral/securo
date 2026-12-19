@@ -32,6 +32,7 @@ from app.services import (
     income_consumption_service,
     installment_overview_service,
     month_close_service,
+    number_history_service,
     onboarding_trail_service,
 )
 from mcp_server.auth import CallContext
@@ -553,3 +554,58 @@ async def get_getting_started(*, session: AsyncSession, ctx: CallContext) -> dic
         session, ws_id, onboarding_trail_service.marks_of(workspace)
     )
     return _out(progress.__dict__)
+
+
+@tool(
+    name="get_number_history",
+    description=(
+        "When and by how much the top figures of a screen moved, newest first (ADR 0198): the figures kept "
+        "each time the screen was worked out and they differed from the last ones. Use it to answer when "
+        "a total changed and whether a deploy or the data did it. `view` is the screen's read: "
+        "get_card_recurring (Habits and Subscriptions: habits_monthly_active, habits_spent_12m, habits_active, "
+        "habits_emerging, subscriptions_monthly, subscriptions_annual, subscriptions_active) or "
+        "get_installments (remaining_total, purchases, next_month_committed, loans). Each record has "
+        "`values` (exact text), `changes` (name, before, after, against the record before it in the same "
+        "series inside this answer; null for the oldest of each series) and `code_changed` (true: a deploy "
+        "happened between the two records, so the data was not the only possible cause; false: the code was "
+        "the same, so the data moved it). `question` says which question (for example the scope) the series "
+        "belongs to. Only the totals are kept, never the items, so it says when and how much, not which item. "
+        "Empty until the instance turns NUMBER_HISTORY_ENABLED on. Page back with `before`."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "view": {"type": "string", "description": "get_card_recurring or get_installments"},
+            "question_key": {"type": "string", "description": "One question of the screen, from an earlier record"},
+            "before": {"type": "string", "format": "date-time", "description": "Only records older than this (the previous answer's next_before)"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50},
+        },
+        "required": ["view"],
+        "additionalProperties": False,
+    },
+    tags=["read", "reports"],
+)
+async def get_number_history(
+    *,
+    session: AsyncSession,
+    ctx: CallContext,
+    view: str,
+    question_key: str | None = None,
+    before: str | None = None,
+    limit: int = 50,
+) -> dict[str, Any]:
+    from datetime import datetime
+
+    views = number_history_service.screen_names()
+    if view not in views:
+        raise ToolInputError(f"Unknown screen '{view}'. Known: {sorted(views)}")
+    try:
+        moment = datetime.fromisoformat(before.replace("Z", "+00:00")) if before else None
+    except ValueError:
+        raise ToolInputError("`before` must be an ISO date-time, as the previous answer's next_before") from None
+    ws_id = await resolve_workspace_id(session, ctx)
+    return _out(
+        await number_history_service.read_history(
+            session, ws_id, views[view], question_key_filter=question_key, before=moment, limit=limit
+        )
+    )

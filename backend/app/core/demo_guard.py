@@ -64,7 +64,7 @@ _ALLOWED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
     for methods, pattern in (
         # The everyday pages: read and write.
         (_ANY, r"^/api/(accounts|transactions|categories|category-groups|payees|rules)(/|$)"),
-        (_ANY, r"^/api/(budgets|goals|recurring-transactions|forecast|reports|dashboard)(/|$)"),
+        (_ANY, r"^/api/(budgets|goals|recurring-transactions|forecast|reports|dashboard|number-history)(/|$)"),
         (_ANY, r"^/api/(search|collections|groups|reconciliation|mortgage-payments)(/|$)"),
         (_ANY, r"^/api/(assets|asset-groups|notifications|ui|onboarding)(/|$)"),
         # The account's own preferences (language, theme): `UserManager.update`
