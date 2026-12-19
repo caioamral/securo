@@ -6567,11 +6567,13 @@
       "person": "Persona",
       "expected": "Previsto",
       "received": "Recibido",
+      "paid": "Pagado por ti",
       "missing": "Aún falta",
       "paysOn": "paga el día {{day}}",
       "noForecast": "por cobrar, sin previsión",
       "ahead": "aún no recibido",
       "receivedOf": "recibido {{amount}}",
+      "paidOf": "pagaste {{amount}}",
       "upToDate": "Al día"
     }
   },

@@ -224,7 +224,7 @@ def _asset_to_read(
     gain_loss = None
     if current_value is not None and cost is not None:
         gain_loss = current_value - cost
-    # A reserve whose linked moves cannot explain its balance (ADR 0199):
+    # A reserve whose linked moves cannot explain its balance (ADR 0202):
     # what went in is not known, so neither is the gain.
     unmeasured = return_unmeasured(asset)
     if unmeasured:

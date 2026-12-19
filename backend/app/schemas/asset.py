@@ -219,7 +219,7 @@ class AssetRead(BaseModel):
     # from it, in the asset's currency (ADR 0090). Null while nothing is linked.
     contributed_amount: Optional[float] = None
     # A bank reserve whose linked moves cannot explain its balance, because
-    # the account's history misses its start (ADR 0199): no gain is shown.
+    # the account's history misses its start (ADR 0202): no gain is shown.
     return_unmeasured: bool = False
     # What the contract commits to in all (ADR 0091); null when not given.
     committed_amount: Optional[float] = None

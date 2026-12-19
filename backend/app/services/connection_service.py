@@ -4231,7 +4231,7 @@ async def _run_first_import(
         await _sync_holdings(
             session, user_id, connection, credentials, holdings
         )
-    # What went into each reserve, from the rows that name it (ADR 0199).
+    # What went into each reserve, from the rows that name it (ADR 0202).
     await reserve_contribution_service.safe_match(session, connection)
     return complete_account_ids, new_tx_ids
 
@@ -9999,7 +9999,7 @@ async def _sync_connection(
                 retry_unresolved_trades=retry_trade_import,
                 provider=provider,
             )
-        # What went into each reserve, from the rows that name it (ADR 0199).
+        # What went into each reserve, from the rows that name it (ADR 0202).
         await reserve_contribution_service.safe_match(session, connection)
 
         # Reap institution rows referenced by nothing. Id-carrying servers

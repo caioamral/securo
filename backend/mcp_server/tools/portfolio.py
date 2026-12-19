@@ -87,7 +87,7 @@ async def get_portfolio_allocation(*, session: AsyncSession, ctx: CallContext) -
         "reported a value for every holding: before it only purchase prices were known, so the months "
         "before have no return (null, not 0%) and that month is measured from that day (`measured_from`), "
         "against the CDI of the same days and not the month's IPCA (ADR 0144). A bank reserve (cofrinho) "
-        "takes the account rows linked to it as its money in and out (ADR 0199); one with none is read "
+        "takes the account rows linked to it as its money in and out (ADR 0202); one with none is read "
         "from its balance, where a rise of more than 0.1% in a day counts as a deposit."
     ),
     parameters={

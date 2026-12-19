@@ -1,4 +1,4 @@
-"""What went into each bank reserve (cofrinho), read from its account (ADR 0199).
+"""What went into each bank reserve (cofrinho), read from its account (ADR 0202).
 
 A reserve is an asset worth what the bank reports (ADR 0151), with no cost:
 its gain is unknown. The account it sits beside says what went in and out.

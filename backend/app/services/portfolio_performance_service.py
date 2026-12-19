@@ -1294,7 +1294,7 @@ async def _cash_flows(
             (point_date, value, quantities.get(point_date))
             for point_date, value in sorted(values_by_date.items())
         ]
-        # A reserve whose moves are linked to it (ADR 0199) takes them as its
+        # A reserve whose moves are linked to it (ADR 0202) takes them as its
         # flows, below, instead of guessing them from the balance.
         if is_reserve(asset) and asset.contributed_amount is not None:
             continue
@@ -1480,7 +1480,7 @@ async def _record_linked_contributions(session, asset: Asset, first_seen: date, 
     from app.services import asset_contribution_service
 
     # A reserve's first valuation is the bank's balance, which already holds
-    # what went in before it (ADR 0199).
+    # what went in before it (ADR 0202).
     already_valued = asset.valuation_method == "contributions" or is_reserve(asset)
     for item in await asset_contribution_service.contributions(session, asset):
         day = item.transaction.date

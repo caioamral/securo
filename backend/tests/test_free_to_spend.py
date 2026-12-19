@@ -222,7 +222,7 @@ async def test_spent_so_far_leaves_out_investments_own_moves_and_asset_payments(
 
 @pytest.mark.asyncio
 async def test_a_deposit_linked_to_a_reserve_is_moved_not_committed(session):
-    """A reserve is money put away (ADR 0199): linked to it or not, its
+    """A reserve is money put away (ADR 0202): linked to it or not, its
     deposit is neither spending nor committed."""
     from app.models.asset import Asset
     from app.models.category import Category

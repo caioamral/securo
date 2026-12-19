@@ -642,7 +642,7 @@ async def _month_so_far(
     moved: dict[Optional[uuid.UUID], Decimal] = defaultdict(Decimal)  # transfer category: in minus out
     spending = ZERO
     committed = ZERO
-    # A bank reserve is money put away, not committed (ADR 0199): what goes
+    # A bank reserve is money put away, not committed (ADR 0202): what goes
     # into one is moved, like money moved to investments.
     reserve_ids = await _reserve_asset_ids(session, {t.asset_id for t in rows if t.asset_id is not None})
     for tx in rows:

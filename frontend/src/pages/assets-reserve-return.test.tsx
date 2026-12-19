@@ -62,7 +62,7 @@ beforeEach(() => {
   api.fxRates.status.mockResolvedValue({ configured: false })
 })
 
-describe('Savings pocket return (ADR 0199)', () => {
+describe('Savings pocket return (ADR 0202)', () => {
   it('shows the gain over what went in', async () => {
     renderWithProviders(<AssetsPage />)
 

@@ -1501,7 +1501,7 @@ function HoldingsView() {
                 )}
               </span>
             ) : asset.return_unmeasured ? (
-              // A bank reserve whose statement misses its start (ADR 0199).
+              // A bank reserve whose statement misses its start (ADR 0202).
               <span
                 className="text-[10px] text-muted-foreground"
                 title={t('assets.reserveReturnUnmeasuredHint')}

@@ -1,4 +1,4 @@
-"""The assistant reads a reserve's gain, or that it is not known (ADR 0199)."""
+"""The assistant reads a reserve's gain, or that it is not known (ADR 0202)."""
 
 import uuid
 from decimal import Decimal
@@ -74,4 +74,4 @@ async def test_list_assets_gives_a_reserve_gain_or_says_it_is_unknown(
 
 async def test_the_descriptions_explain_how_a_reserve_is_measured():
     assert "return_unmeasured" in REGISTRY["list_assets"].description
-    assert "ADR 0199" in REGISTRY["get_portfolio_monthly_returns"].description
+    assert "ADR 0202" in REGISTRY["get_portfolio_monthly_returns"].description
