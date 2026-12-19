@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-19 · [#268](https://github.com/caioamral/securo/pull/268) · Sidebar: Splits moved under Accounts.** The Splits link (people and groups) now sits in the Accounts section of the sidebar, right below Accounts, instead of under Analysis. Nothing else about it changes.
+
 **2026-12-18 · [#263](https://github.com/caioamral/securo/pull/263) · Database read measurement: how many rows and KB each origin reads.** With `REQUEST_TIMING_ENABLED` on, every API and MCP request, every MCP tool call, every view the background pass warms and every Celery task now logs the rows and KB it read from the database, and `scripts/egress_probe.py` measures the same over a production-sized world. It is the first step to keep the Supabase free plan's egress under its fair-use ceiling; no number the app shows changes.
 
 **2026-12-17 · [#262](https://github.com/caioamral/securo/pull/262) · AGENTS.md dividido por área.** Só documentação: o `AGENTS.md` passa de 92 KB para cerca de 18 KB e fica com as regras, os comandos e um índice de onde cada coisa vive. O mapa detalhado foi para `docs/map/` (um arquivo por área), as regras completas de performance para `docs/performance.md` e o guia de pull requests para `docs/pr-guide.md`. Os ADRs continuam citados em cada regra e em cada área, com a instrução de lê-los antes de mexer; o check de caminhos da CI agora cobre os arquivos novos.
