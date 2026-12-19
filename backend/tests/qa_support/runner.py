@@ -72,8 +72,12 @@ READS: list[tuple[str, str, dict]] = [
      {"month": MONTH}),
     ("forecast.budget-category.Compras", "/api/forecast/budget-report/categories/{category:Compras}",
      {"month": MONTH}),
+    # A group's balances; "{group:Name}" is the id of the group with that name (ADR 0199).
+    ("groups", "/api/groups", {}),
+    ("groups.balances.Viagem", "/api/groups/{group:Viagem}/balances", {}),
 ]
 CATEGORY_RE = re.compile(r"\{category:([^}]+)\}")
+GROUP_RE = re.compile(r"\{group:([^}]+)\}")
 
 
 class _Frozen(datetime):
@@ -89,7 +93,7 @@ class _Frozen(datetime):
 def _labels(bodies: dict) -> dict[str, str]:
     """id -> stable name, from the lists that name things."""
     labels: dict[str, str] = {}
-    for read, prefix in (("accounts", "account"), ("categories", "category"), ("goals", "goal"), ("assets", "asset")):
+    for read, prefix in (("accounts", "account"), ("categories", "category"), ("goals", "goal"), ("assets", "asset"), ("groups", "group")):
         body = bodies.get(read)
         if isinstance(body, list):
             for item in body:
@@ -139,6 +143,11 @@ async def test_write_snapshot(session, client, test_user, test_workspace, auth_h
             if not ids:
                 continue
             path = CATEGORY_RE.sub(ids[0], path)
+        if wanted := GROUP_RE.search(path):
+            ids = [g["id"] for g in raw.get("groups", {}).get("body") or [] if g.get("name") == wanted.group(1)]
+            if not ids:
+                continue
+            path = GROUP_RE.sub(ids[0], path)
         response = await client.get(path, params=query, headers=auth_headers)
         try:
             body = response.json()

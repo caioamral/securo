@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.account import Account
+from app.models.fx_rate import FxRate
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.group import GroupCreate, GroupMemberCreate
@@ -517,3 +518,58 @@ async def test_no_self_member_means_only_split_totals(
     by_member = {ln["member_id"]: ln["amount"] for ln in balances["lines"]}
     assert by_member[a.id] == Decimal("10.00")
     assert by_member[b.id] == Decimal("10.00")
+
+
+@pytest.mark.asyncio
+async def test_default_currency_payment_lowers_a_debt_in_another_currency(
+    session: AsyncSession, test_user, test_workspace
+):
+    """ADR 0199: the lines of a person add up to one balance in the group's
+    default currency, each row converted at the rate of its own date."""
+    group, self_m, friends = await _setup(session, test_user, test_workspace.id, n_others=1)
+    friend = friends[0]
+    group.default_currency = "BRL"
+    day = date(2026, 3, 10)
+    later = date(2026, 3, 20)
+    session.add(FxRate(base_currency="USD", quote_currency="BRL", date=day, rate=Decimal("5"), source="test"))
+    session.add(FxRate(base_currency="USD", quote_currency="BRL", date=later, rate=Decimal("6"), source="test"))
+    account = await _make_account(session, test_user.id)
+    tx = await _make_tx(session, test_user.id, account.id, "100.00", currency="USD")
+    tx.date = day
+    await split_service.replace_splits(
+        session,
+        tx,
+        TransactionSplitsInput(
+            share_type="equal",
+            splits=[
+                TransactionSplitInput(group_member_id=self_m.id),
+                TransactionSplitInput(group_member_id=friend.id),
+            ],
+        ),
+        test_user.id,
+    )
+    # The friend pays R$ 100 back in reais; the USD debt of 50 was worth R$ 250
+    # on the day of the charge.
+    await settlement_service.create_settlement(
+        session,
+        group.id,
+        test_workspace.id,
+        test_user.id,
+        GroupSettlementCreate(
+            from_member_id=friend.id,
+            to_member_id=self_m.id,
+            amount=Decimal("100.00"),
+            currency="BRL",
+            date=later,
+        ),
+    )
+    await session.commit()
+
+    balances = await balance_service.compute_balances(session, group.id, test_workspace.id, test_user.id)
+    assert balances is not None
+    lines = {ln["currency"]: ln for ln in balances["lines"] if ln["member_id"] == friend.id}
+    assert lines["USD"]["amount"] == Decimal("50.00")
+    assert lines["USD"]["amount_in_default_currency"] == Decimal("250.00")
+    assert lines["BRL"]["amount"] == Decimal("-100.00")
+    assert lines["BRL"]["amount_in_default_currency"] == Decimal("-100.00")
+    assert sum(ln["amount_in_default_currency"] for ln in lines.values()) == Decimal("150.00")

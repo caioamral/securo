@@ -81,8 +81,9 @@ async def list_groups(
         "Returns lines per member: positive `amount` means the member "
         "OWES the user (self) that much in `currency`; negative means the "
         "user owes them. `amount_in_default_currency` is the value "
-        "converted to the group's default currency for a single bottom "
-        "line. Already accounts for past `group_settlements` (payments "
+        "converted to the group's default currency, each charge and "
+        "payment at the rate of its own date, so a member's lines add up "
+        "to one balance. Already accounts for past `group_settlements` (payments "
         "that closed previous balances). Use this for 'quem ainda me "
         "deve?', 'estamos quites?', 'qual o saldo do grupo Amigos?'."
     ),
