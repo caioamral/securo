@@ -49,14 +49,14 @@ export const navItems: NavItem[] = [
   { type: 'link', key: 'transactions', path: '/transactions', icon: ArrowLeftRight, module: 'transactions' },
   { type: 'link', key: 'invoices', path: '/invoices', icon: Receipt, module: 'invoices' },
   { type: 'link', key: 'accounts', path: '/accounts', icon: Building2, module: 'accounts' },
+  // Splits with single people and with groups are one page, two tabs.
+  { type: 'link', key: 'people', path: '/people', icon: HandCoins, module: 'split_groups', alsoActiveOn: ['/groups'] },
   { type: 'link', key: 'import', path: '/import', icon: Upload, module: 'import' },
   { type: 'separator', labelKey: 'nav.groupAnalysis' },
   { type: 'link', key: 'reports', path: '/reports', icon: BarChart3, module: 'reports' },
   { type: 'link', key: 'assets', path: '/assets', icon: Landmark, module: 'assets' },
   { type: 'link', key: 'recurring', path: '/recurring', icon: Repeat, module: 'recurring' },
   { type: 'link', key: 'debts', path: '/dividas', icon: Scale, module: 'accounts', shortcut: true },
-  // Splits with single people and with groups are one page, two tabs.
-  { type: 'link', key: 'people', path: '/people', icon: HandCoins, module: 'split_groups', alsoActiveOn: ['/groups'] },
   { type: 'separator', labelKey: 'nav.groupPlanning' },
   { type: 'link', key: 'budgets', path: '/budgets', icon: PiggyBank, module: 'budgets' },
   { type: 'link', key: 'goals', path: '/goals', icon: Target, module: 'goals' },
