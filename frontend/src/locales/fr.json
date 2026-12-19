@@ -3540,7 +3540,6 @@
     "progress": "{{paid}} of {{total}} · ends {{end}}",
     "progressNoEnd": "{{paid}} of {{total}}",
     "perMonthSuffix": "/mo",
-    "loans": "Loans",
     "installmentsPerMonth": "Per month in installments",
     "purchasesCount_one": "{{count}} purchase",
     "purchasesCount_other": "{{count}} purchases",
@@ -6949,6 +6948,7 @@
     "costTotal": "Total",
     "scopeMineNote": "Seulement votre part des achats en plusieurs fois partagés avec des personnes. Prêts, cartes et contrats sont à vous et restent. Le coût mensuel face au revenu lit toujours votre part.",
     "scopeOthersNote": "Seulement ce qui revient à d'autres : achats en plusieurs fois partagés avec eux. Prêts, cartes et contrats sont à vous, ils ne figurent donc pas ici.",
-    "splitParts": "À vous {{mine}} · {{names}} {{others}}"
+    "splitParts": "À vous {{mine}} · {{names}} {{others}}",
+    "tabOverview": "Vue d’ensemble"
   }
 }

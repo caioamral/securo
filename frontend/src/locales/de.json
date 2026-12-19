@@ -3532,7 +3532,6 @@
     "progress": "{{paid}} of {{total}} · ends {{end}}",
     "progressNoEnd": "{{paid}} of {{total}}",
     "perMonthSuffix": "/mo",
-    "loans": "Loans",
     "installmentsPerMonth": "Per month in installments",
     "purchasesCount_one": "{{count}} purchase",
     "purchasesCount_other": "{{count}} purchases",
@@ -6924,6 +6923,7 @@
     "costTotal": "Total",
     "scopeMineNote": "Nur Ihr Anteil an den mit Personen geteilten Ratenkäufen. Kredite, Karten und Verträge sind Ihre und bleiben. Die monatlichen Kosten im Verhältnis zum Einkommen lesen immer Ihren Anteil.",
     "scopeOthersNote": "Nur was anderen gehört: mit ihnen geteilte Ratenkäufe. Kredite, Karten und Verträge sind Ihre und erscheinen hier nicht.",
-    "splitParts": "Ihr Teil {{mine}} · {{names}} {{others}}"
+    "splitParts": "Ihr Teil {{mine}} · {{names}} {{others}}",
+    "tabOverview": "Übersicht"
   }
 }

@@ -3,7 +3,7 @@ import { getAccountName, sortAccountsByDisplayName } from '@/lib/account-utils'
 import { useTranslation } from 'react-i18next'
 import { useDisplayLocale, useDisplayLocaleSettled, useDateLocale } from '@/hooks/use-display-locale'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { categories as categoriesApi, categoryGroups as categoryGroupsApi, recurring as recurringApi, accounts as accountsApi, currencies as currenciesApi } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
 import { localDateString } from '@/lib/date-utils'
@@ -51,8 +51,6 @@ import { RecurringMonthSummary } from '@/components/recurring-month-summary'
 import { CardRecurringSection } from '@/components/card-recurring-section'
 import { HabitsOverview } from '@/components/habits-overview'
 import { SubscriptionsOverview } from '@/components/subscriptions-overview'
-import { InstallmentsOverview } from '@/components/installments-overview'
-import { CardBillsOverview } from '@/components/card-bills-overview'
 import { ScopeSelect, type Scope } from '@/components/reports/scope-select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CategorySelect } from '@/components/category-select'
@@ -148,19 +146,24 @@ function SectionHeader({ title, action }: { title: string; action?: React.ReactN
   )
 }
 
-const RECURRING_TABS = ['subscriptions', 'habits', 'installments', 'bills', 'scheduled']
+const RECURRING_TABS = ['subscriptions', 'habits', 'scheduled']
+// The card bills and the installments moved to Dívidas; an old link follows them.
+const MOVED_TABS = ['installments', 'bills']
 
 export default function RecurringPage() {
   const { t } = useTranslation()
   // The open tab lives in the URL (?tab=) so a link or reload keeps it.
   const [searchParams, setSearchParams] = useSearchParams()
   const requested = searchParams.get('tab') ?? ''
+  const moved = MOVED_TABS.includes(requested)
   // A link that filters the scheduled list (?source=detected, from the
   // notification) opens that list's tab.
   const fallback = searchParams.has('source') ? 'scheduled' : 'subscriptions'
   const tab = RECURRING_TABS.includes(requested) ? requested : fallback
   // Whose part the card tabs read (ADR 0179); everything by default.
   const [scope, setScope] = useState<Scope>('all')
+
+  if (moved) return <Navigate to={`/dividas?tab=${requested}`} replace />
 
   return (
     <div>
@@ -173,8 +176,6 @@ export default function RecurringPage() {
         <TabsList>
           <TabsTrigger value="subscriptions" className="sm:px-4">{t('recurringOverview.tabSubscriptions')}</TabsTrigger>
           <TabsTrigger value="habits" className="sm:px-4">{t('recurringOverview.tabHabits')}</TabsTrigger>
-          <TabsTrigger value="installments" className="sm:px-4">{t('recurringOverview.tabInstallments')}</TabsTrigger>
-          <TabsTrigger value="bills" className="sm:px-4">{t('recurringOverview.tabBills')}</TabsTrigger>
           <TabsTrigger value="scheduled" className="sm:px-4">{t('recurringOverview.tabScheduled')}</TabsTrigger>
         </TabsList>
         {tab !== 'scheduled' && (
@@ -195,16 +196,6 @@ export default function RecurringPage() {
         </TabsContent>
         <TabsContent value="habits">
           <HabitsOverview scope={scope} />
-        </TabsContent>
-        <TabsContent value="installments">
-          <div className="max-w-2xl">
-            <InstallmentsOverview scope={scope} />
-          </div>
-        </TabsContent>
-        <TabsContent value="bills">
-          <div className="max-w-4xl">
-            <CardBillsOverview scope={scope} />
-          </div>
         </TabsContent>
         <TabsContent value="scheduled">
           <RecurringTab />
