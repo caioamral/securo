@@ -1341,6 +1341,7 @@
       "customRange": "Vlastní rozsah…",
       "pickRange": "Vybrat datum začátku a konce",
       "noOptions": "Zatím tu nic není",
+      "person": "Osoba",
       "nSelected": "{{count}} vybraných",
       "nSelected_one": "{{count}} vybraná",
       "nSelected_few": "{{count}} vybrané",

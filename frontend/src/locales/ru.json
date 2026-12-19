@@ -1295,6 +1295,7 @@
       "customRange": "Произвольный диапазон…",
       "pickRange": "Выберите начальную и конечную даты",
       "noOptions": "Пока ничего",
+      "person": "Человек",
       "nSelected": "Выбрано {{count}}",
       "clearSelection": "Очистить выбор",
       "fromLabel": "От",

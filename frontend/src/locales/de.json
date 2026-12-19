@@ -1277,6 +1277,7 @@
       "customRange": "Benutzerdefinierter Zeitraum…",
       "pickRange": "Wähle ein Start- und Enddatum",
       "noOptions": "Hier gibt es noch nichts",
+      "person": "Person",
       "nSelected": "{{count}} ausgewählt",
       "clearSelection": "Auswahl aufheben",
       "fromLabel": "Von",

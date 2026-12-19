@@ -1277,6 +1277,7 @@
       "customRange": "Custom range…",
       "pickRange": "Pick a start and end date",
       "noOptions": "Nothing here yet",
+      "person": "Person",
       "nSelected": "{{count}} selected",
       "clearSelection": "Clear selection",
       "fromLabel": "From",

@@ -1276,6 +1276,7 @@
       "customRange": "Intervallo personalizzato…",
       "pickRange": "Scegli una data di inizio e di fine",
       "noOptions": "Ancora niente qui",
+      "person": "Persona",
       "nSelected": "{{count}} selezionati",
       "clearSelection": "Cancella selezione",
       "fromLabel": "Da",

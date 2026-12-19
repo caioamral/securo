@@ -1277,6 +1277,7 @@
       "customRange": "自定义范围…",
       "pickRange": "选择起止日期",
       "noOptions": "暂无可选项",
+      "person": "人员",
       "nSelected": "已选 {{count}} 项",
       "clearSelection": "清除选择",
       "fromLabel": "从",

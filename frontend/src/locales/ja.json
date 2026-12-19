@@ -1277,6 +1277,7 @@
       "customRange": "期間を指定…",
       "pickRange": "開始日と終了日を選択",
       "noOptions": "まだ何もありません",
+      "person": "人物",
       "nSelected": "{{count}}件選択中",
       "clearSelection": "選択をクリア",
       "fromLabel": "From",

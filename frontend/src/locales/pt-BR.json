@@ -1275,6 +1275,7 @@
       "customRange": "Período personalizado…",
       "pickRange": "Escolha uma data inicial e final",
       "noOptions": "Nada por aqui ainda",
+      "person": "Pessoa",
       "nSelected": "{{count}} selecionados",
       "clearSelection": "Limpar seleção",
       "fromLabel": "De",
