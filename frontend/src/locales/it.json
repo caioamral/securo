@@ -1492,6 +1492,8 @@
     "reservedBalanceFallback": "Saldo riservato",
     "reservedTotal": "Riservato",
     "reservedBalancesHint": "Fondi riservati segnalati dal provider per questo conto.",
+    "reservesTitle": "Salvadanai",
+    "reservesHint": "Denaro che la banca tiene da parte. Non fa parte del saldo dei conti; ognuno conta nel patrimonio come attività.",
     "income": "Entrate",
     "expenses": "Spese",
     "projectedBalance": "Saldo previsto",

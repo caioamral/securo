@@ -1492,6 +1492,8 @@
     "reservedBalanceFallback": "Solde réservé",
     "reservedTotal": "Réservé",
     "reservedBalancesHint": "Fonds réservés signalés par le fournisseur pour ce compte.",
+    "reservesTitle": "Cagnottes",
+    "reservesHint": "Argent que la banque garde à part. Il n’entre pas dans le solde des comptes ; chacune compte dans le patrimoine comme actif.",
     "income": "Revenus",
     "expenses": "Dépenses",
     "projectedBalance": "Solde projeté",

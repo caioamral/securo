@@ -1501,6 +1501,8 @@
     "reservedBalanceFallback": "יתרה שמורה",
     "reservedTotal": "שמור",
     "reservedBalancesHint": "כספים שמורים שדווחו על ידי הספק עבור חשבון זה.",
+    "reservesTitle": "קופות חיסכון",
+    "reservesHint": "כסף שהבנק שומר בנפרד. אינו חלק מיתרת החשבונות; כל קופה נספרת בשווי הנקי כנכס.",
     "income": "הכנסות",
     "expenses": "הוצאות",
     "projectedBalance": "יתרה צפויה",

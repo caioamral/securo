@@ -1487,6 +1487,8 @@
     "reservedBalanceFallback": "Gereserveerd saldo",
     "reservedTotal": "Gereserveerd",
     "reservedBalancesHint": "Gereserveerde bedragen die de provider voor deze rekening meldt.",
+    "reservesTitle": "Spaarpotjes",
+    "reservesHint": "Geld dat de bank apart houdt. Het telt niet mee in het saldo van de rekeningen; elk potje telt als bezitting mee in het vermogen.",
     "income": "Inkomen",
     "expenses": "Kosten",
     "projectedBalance": "Geprojecteerd saldo",

@@ -1486,6 +1486,8 @@
     "reservedBalanceFallback": "Reserved balance",
     "reservedTotal": "Reserved",
     "reservedBalancesHint": "Reserved funds reported by the provider for this account.",
+    "reservesTitle": "Savings pockets",
+    "reservesHint": "Money the bank keeps apart. Not part of the account balances; each one counts in net worth as an asset.",
     "income": "Income",
     "expenses": "Expenses",
     "projectedBalance": "Projected Balance",

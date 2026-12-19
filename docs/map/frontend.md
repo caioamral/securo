@@ -17,7 +17,7 @@ Paths are under `frontend/src/`.
 - **Pages** (`pages/`), each with its components in `components/`:
   - Dashboard `dashboard.tsx` (`widget-grid.tsx`, `dashboard-widgets.tsx`, `transaction-drill-down.tsx`).
   - Transactions `transactions.tsx` (`transaction-dialog.tsx`, `transactions-filter-bar.tsx`, `transfer-dialog.tsx`, `transaction-category-lines-section.tsx`, `transaction-attachments.tsx`).
-  - Accounts `accounts.tsx`, `account-detail.tsx` (`bank-connect-dialog.tsx`, `loan-schedule-card.tsx`); bank OAuth return `oauth-callback.tsx`.
+  - Accounts `accounts.tsx`, `account-detail.tsx` (`bank-connect-dialog.tsx`, `loan-schedule-card.tsx`; the reserves of every account listed apart, never in a balance, `components/account-reserves-card.tsx`, ADR 0022); bank OAuth return `oauth-callback.tsx`.
   - Import `import.tsx` (`import-review-table.tsx`, `import-history.tsx`, `asset-import-panel.tsx`, `document-statement-summary.tsx`); document reading hook `hooks/use-document-extraction.ts`, receipts `receipt-scan-dialog.tsx`, workspace connection `document-ai-settings-section.tsx` (also set from `agent-connections.tsx`).
   - Rules and reconciliation `rules.tsx` (`rule-dialog.tsx`, `components/reconciliation-*.tsx`); the rules' last line `category-fallback-row.tsx` and its suggestions in the waiting list `category-suggestions-queue.tsx` (ADR 0076).
   - Debts `debts.tsx` (`/dividas`, everything owed, ADR 0126; tabs Visão geral, Faturas `card-bills-overview.tsx` and Parcelamentos `installments-overview.tsx`, the last two only with the recurring module).

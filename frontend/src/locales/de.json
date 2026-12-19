@@ -1487,6 +1487,8 @@
     "reservedBalanceFallback": "Reserviertes Guthaben",
     "reservedTotal": "Reserviert",
     "reservedBalancesHint": "Vom Anbieter für dieses Konto gemeldete reservierte Gelder.",
+    "reservesTitle": "Sparbereiche",
+    "reservesHint": "Geld, das die Bank getrennt aufbewahrt. Es zählt nicht zum Kontostand; jeder Bereich zählt als Vermögenswert zum Nettovermögen.",
     "income": "Einnahmen",
     "expenses": "Ausgaben",
     "projectedBalance": "Prognostizierter Saldo",
