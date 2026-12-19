@@ -3411,6 +3411,10 @@
     }
   },
   "common": {
+    "orderBy": "Ordina per",
+    "orderDue": "Scadenza",
+    "orderDate": "Data",
+    "orderValue": "Importo",
     "selectTimezone": "Seleziona fuso orario",
     "searchTimezone": "Cerca fuso orario...",
     "noTimezoneFound": "Nessun fuso orario trovato.",

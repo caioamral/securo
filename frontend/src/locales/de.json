@@ -3403,6 +3403,10 @@
     }
   },
   "common": {
+    "orderBy": "Sortieren nach",
+    "orderDue": "Fälligkeit",
+    "orderDate": "Datum",
+    "orderValue": "Betrag",
     "selectTimezone": "Zeitzone wählen",
     "searchTimezone": "Zeitzone suchen...",
     "noTimezoneFound": "Keine Zeitzone gefunden.",

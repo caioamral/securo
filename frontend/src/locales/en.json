@@ -3402,6 +3402,10 @@
     }
   },
   "common": {
+    "orderBy": "Order by",
+    "orderDue": "Due date",
+    "orderDate": "Date",
+    "orderValue": "Amount",
     "selectTimezone": "Select timezone",
     "searchTimezone": "Search timezone...",
     "noTimezoneFound": "No timezone found.",

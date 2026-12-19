@@ -237,4 +237,25 @@ describe('DebtsPage', () => {
     expect(within(block).getByText(/No end date/)).toBeInTheDocument()
     expect(within(screen.getByTestId('debts-with-interest')).getByText('$48,000.00', { selector: 'span.text-lg' })).toBeInTheDocument()
   })
+
+  it('orders the debts of a block by due date or by amount and goes back', async () => {
+    api.recurring.debts.mockResolvedValue(overview({
+      without_interest: [
+        item({ kind: 'card_bill', name: 'Visa', account_id: 'acc-card', loan_kind: null, balance: '300.00', next_payment_date: '2027-01-20' }),
+        item({ name: 'Dad', account_id: 'acc-dad', loan_kind: 'other', balance: '1500.00', interest_rate: '0', next_payment_date: '2027-02-05' }),
+        item({ kind: 'card_bill', name: 'Master', account_id: 'acc-m', loan_kind: null, balance: '900.00', next_payment_date: '2027-01-10' }),
+      ],
+    }))
+    renderWithProviders(<DebtsPage />)
+    const names = () => within(screen.getByTestId('debts-without-interest')).getAllByRole('listitem').map((li) => li.textContent ?? '')
+    await screen.findByTestId('debts-without-interest')
+    expect(names()[0]).toContain('Visa')
+
+    fireEvent.click(within(screen.getByTestId('debts-order')).getByText(t('common.orderDue')))
+    expect(['Master', 'Visa', 'Dad'].map((n, i) => names()[i].startsWith(n))).toEqual([true, true, true])
+    fireEvent.click(within(screen.getByTestId('debts-order')).getByText(t('common.orderValue')))
+    expect(names()[0]).toContain('Dad')
+    fireEvent.click(within(screen.getByTestId('debts-order')).getByText(t('common.orderValue')))
+    expect(names()[0]).toContain('Visa')
+  })
 })

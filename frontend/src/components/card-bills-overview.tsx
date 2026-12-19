@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Hint } from '@/components/ui/tooltip'
 import type { CardBillKinds, CardBillLine, CardBillLineKind, CardBillStatus, CardBillSummary } from '@/types'
+import { OrderToggle, type Order } from '@/components/order-toggle'
 import { cn } from '@/lib/utils'
 import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -88,6 +89,7 @@ export function CardBillsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
   const { current } = useWorkspace()
   const [accountId, setAccountId] = useState<string | undefined>()
   const [dueDate, setDueDate] = useState<string | undefined>()
+  const [lineOrder, setLineOrder] = useState<Order>('default')
   const [lineFilter, setLineFilter] = useState<'all' | CardBillLineKind>('all')
 
   const { data, isPending } = useQuery({
@@ -151,6 +153,8 @@ export function CardBillsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
   const lineGroups = (['charged', 'upcoming'] as const)
     .map((status) => {
       const lines = visibleLines.filter((l) => l.status === status)
+      if (lineOrder === 'date') lines.sort((a, b) => a.date.localeCompare(b.date))
+      if (lineOrder === 'value') lines.sort((a, b) => Number(b.amount) - Number(a.amount))
       return { status, lines, total: lines.reduce((s, l) => s + Number(l.amount), 0) }
     })
     .filter((g) => g.lines.length > 0)
@@ -414,6 +418,7 @@ export function CardBillsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
                     </button>
                   ))}
                 </div>
+                <OrderToggle value={lineOrder} onChange={setLineOrder} dateLabel="common.orderDate" testId="bill-lines-order" />
               </div>
               {lineGroups.map((group) => (
                 <section key={group.status} aria-label={t(group.status === 'charged' ? 'cardBills.charged' : 'cardBills.upcoming')}>

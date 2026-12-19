@@ -3402,6 +3402,10 @@
     }
   },
   "common": {
+    "orderBy": "क्रमबद्ध करें",
+    "orderDue": "देय तिथि",
+    "orderDate": "तारीख",
+    "orderValue": "राशि",
     "selectTimezone": "समय क्षेत्र चुनें",
     "searchTimezone": "समय क्षेत्र खोजें...",
     "noTimezoneFound": "कोई समय क्षेत्र नहीं मिला।",

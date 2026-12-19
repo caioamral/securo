@@ -3402,6 +3402,10 @@
     }
   },
   "common": {
+    "orderBy": "排序",
+    "orderDue": "到期日",
+    "orderDate": "日期",
+    "orderValue": "金额",
     "selectTimezone": "选择时区",
     "searchTimezone": "搜索时区…",
     "noTimezoneFound": "未找到匹配的时区。",

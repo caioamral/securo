@@ -3402,6 +3402,10 @@
     }
   },
   "common": {
+    "orderBy": "Ταξινόμηση κατά",
+    "orderDue": "Ημερομηνία λήξης",
+    "orderDate": "Ημερομηνία",
+    "orderValue": "Ποσό",
     "selectTimezone": "Επιλογή ζώνης ώρας",
     "searchTimezone": "Αναζήτηση ζώνης ώρας...",
     "noTimezoneFound": "Δεν βρέθηκε ζώνη ώρας.",
