@@ -42,6 +42,7 @@ from mcp_server.tools.proposals import _APPLY_FIELD, _PROPOSAL_PREFACE, _can_app
 
 _CENT = Decimal("0.01")
 _MAX_ITEMS = 100
+_MAX_SHARES = 20
 _DAY = {"type": ["integer", "null"], "minimum": 1, "maximum": 31}
 
 
@@ -146,6 +147,52 @@ def _why_not(tx: Transaction | None, want: str, taken: frozenset[uuid.UUID], rep
     return None
 
 
+def _share_of(total: Decimal, part: dict[str, Any]) -> Decimal:
+    """What one person takes: `percent` or `amount` of the row, or the whole row when neither is sent."""
+    if part.get("amount") is not None and part.get("percent") is not None:
+        raise ValueError("send percent or amount, not both")
+    if part.get("amount") is not None:
+        return _money(part["amount"], "amount")
+    if part.get("percent") is not None:
+        pct = Decimal(str(part["percent"]))
+        if not Decimal("0") < pct <= Decimal("100"):
+            raise ValueError("percent must be above 0 and at most 100")
+        return (total * pct / Decimal("100")).quantize(_CENT, rounding=ROUND_HALF_UP)
+    return total
+
+
+def _parts_of(
+    item: dict[str, Any], total: Decimal, members: list[GroupMember], person: GroupMember | None
+) -> list[tuple[GroupMember, Decimal]]:
+    """The people's parts of one row: `shares` (several people, the rest yours) or the top-level `person`."""
+    if item.get("shares") is not None:
+        if item.get("amount") is not None or item.get("percent") is not None:
+            raise ValueError("send shares, or percent or amount for one person, not both")
+        shares = item["shares"]
+        if not isinstance(shares, list) or not 1 <= len(shares) <= _MAX_SHARES:
+            raise ValueError(f"shares: between 1 and {_MAX_SHARES} people")
+        parts: list[tuple[GroupMember, Decimal]] = []
+        for share in shares:
+            if not isinstance(share, dict) or share.get("person") is None:
+                raise ValueError("each share is an object with a person and a percent or amount")
+            if share.get("percent") is None and share.get("amount") is None:
+                raise ValueError(f"{share['person']}: send a percent or an amount")
+            who = _find_person(members, str(share["person"]))
+            if any(who.id == seen.id for seen, _ in parts):
+                raise ValueError(f"{who.name} appears twice on the same transaction")
+            parts.append((who, _share_of(total, share)))
+        if sum((theirs for _, theirs in parts), Decimal("0")) >= total:
+            raise ValueError(f"the people's parts must leave something for you (below {total})")
+    else:
+        if person is None:
+            raise ValueError("send `person`, or `shares` on each item")
+        parts = [(person, _share_of(total, item))]
+    for _, theirs in parts:
+        if not Decimal("0") < theirs <= total:
+            raise ValueError(f"the person's part must be above 0 and at most the amount ({total})")
+    return parts
+
+
 # --------------------------------------------------------------------- add person
 
 
@@ -236,7 +283,10 @@ async def propose_add_person(
         "Give a person a part of some expenses, the rest staying yours (a trip a company pays back except the "
         "tips: `percent` 79.46). Per item, send the `transaction_id` and either `percent` (0 to 100) or `amount` "
         "(what is the person's, in the row's own currency), nothing meaning the whole row, as the rule action "
-        "`split_with_person` does. `person` is a member id or name from list_groups (`is_people_group`). Only "
+        "`split_with_person` does. `person` is a member id or name from list_groups (`is_people_group`). To split "
+        "one row among several people (a 5-way dinner: 20% each, you keep the rest), give that item `shares`: a "
+        "list of `{person, percent}` or `{person, amount}`, one per person, and leave the top-level `person` out; "
+        "what is left after them is yours and must stay above zero. Only "
         "an expense with no split, payback or reimbursement yet; a transfer, a settlement or a row split across "
         "categories is refused. Send `replace: true` to change a split among people a row already has (say "
         "79.46% to 100%): the old split is swapped for the new one, shown as `replaces_split` in the preview; a "
@@ -247,7 +297,10 @@ async def propose_add_person(
     parameters={
         "type": "object",
         "properties": {
-            "person": {"type": "string", "description": "The person's member id or name."},
+            "person": {
+                "type": "string",
+                "description": "The person's member id or name, for items that give one person a part (not `shares`).",
+            },
             "items": {
                 "type": "array",
                 "minItems": 1,
@@ -258,6 +311,22 @@ async def propose_add_person(
                         "transaction_id": {"type": "string", "format": "uuid"},
                         "percent": {"type": "number", "exclusiveMinimum": 0, "maximum": 100},
                         "amount": {"type": "number", "exclusiveMinimum": 0},
+                        "shares": {
+                            "type": "array",
+                            "minItems": 1,
+                            "maxItems": _MAX_SHARES,
+                            "description": "Several people on this row, each with a percent or an amount.",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "person": {"type": "string", "description": "Member id or name."},
+                                    "percent": {"type": "number", "exclusiveMinimum": 0, "maximum": 100},
+                                    "amount": {"type": "number", "exclusiveMinimum": 0},
+                                },
+                                "required": ["person"],
+                                "additionalProperties": False,
+                            },
+                        },
                     },
                     "required": ["transaction_id"],
                     "additionalProperties": False,
@@ -270,7 +339,7 @@ async def propose_add_person(
             },
             "apply": _APPLY_FIELD,
         },
-        "required": ["person", "items"],
+        "required": ["items"],
         "additionalProperties": False,
     },
     is_proposal=True,
@@ -280,8 +349,8 @@ async def propose_split_with_person(
     *,
     session: AsyncSession,
     ctx: CallContext,
-    person: str,
     items: list[dict[str, Any]],
+    person: str | None = None,
     replace: bool = False,
     apply: bool = False,
 ) -> dict[str, Any]:
@@ -290,7 +359,7 @@ async def propose_split_with_person(
     if group is None:
         return {"error": "this workspace has no people group yet; add the person first (propose_add_person)"}
     try:
-        member = _find_person(members, person)
+        member = _find_person(members, person) if person is not None else None
         ids = _item_ids(items)
     except ValueError as exc:
         return {"error": str(exc)}
@@ -305,63 +374,65 @@ async def propose_split_with_person(
         taken = await own_share_service.rows_with_others_share(session, ws_id)
         had_split = frozenset()
 
-    plan: list[tuple[Transaction, TransactionSplitsInput, Decimal]] = []
+    plan: list[tuple[Transaction, TransactionSplitsInput, list[tuple[GroupMember, Decimal]]]] = []
     problems: list[dict[str, str]] = []
     for item, tx_id in zip(items, ids):
         tx = rows.get(tx_id)
         reason = _why_not(tx, "debit", taken, replace)
+        parts: list[tuple[GroupMember, Decimal]] = []
+        total = Decimal("0")
         if reason is None and tx is not None:
             total = Decimal(str(tx.amount)).copy_abs()
             try:
-                if item.get("amount") is not None and item.get("percent") is not None:
-                    raise ValueError("send percent or amount, not both")
-                if item.get("amount") is not None:
-                    theirs = _money(item["amount"], "amount")
-                elif item.get("percent") is not None:
-                    pct = Decimal(str(item["percent"]))
-                    if not Decimal("0") < pct <= Decimal("100"):
-                        raise ValueError("percent must be above 0 and at most 100")
-                    theirs = (total * pct / Decimal("100")).quantize(_CENT, rounding=ROUND_HALF_UP)
-                else:
-                    theirs = total
-                if not Decimal("0") < theirs <= total:
-                    raise ValueError(f"the person's part must be above 0 and at most the amount ({total})")
+                parts = _parts_of(item, total, members, member)
             except (ValueError, InvalidOperation) as exc:
                 reason = str(exc)
         if reason is not None or tx is None:
             problems.append({"transaction_id": str(tx_id), "problem": reason or "transaction not found"})
             continue
-        if theirs == total:
+        others = sum((theirs for _, theirs in parts), Decimal("0"))
+        if len(parts) == 1 and parts[0][1] == total:
             payload = TransactionSplitsInput(
                 share_type="percent",
-                splits=[TransactionSplitInput(group_member_id=member.id, share_pct=Decimal("100"))],
+                splits=[TransactionSplitInput(group_member_id=parts[0][0].id, share_pct=Decimal("100"))],
             )
         else:
             payload = TransactionSplitsInput(
                 share_type="exact",
                 splits=[
-                    TransactionSplitInput(group_member_id=member.id, share_amount=theirs),
-                    TransactionSplitInput(group_member_id=me.id, share_amount=total - theirs),
+                    *(TransactionSplitInput(group_member_id=who.id, share_amount=theirs) for who, theirs in parts),
+                    TransactionSplitInput(group_member_id=me.id, share_amount=total - others),
                 ],
             )
-        plan.append((tx, payload, theirs))
+        plan.append((tx, payload, parts))
 
-    lines = [
-        {
-            "transaction_id": str(tx.id),
-            "description": tx.description,
-            "date": tx.date.isoformat(),
-            "currency": tx.currency,
-            "amount": str(Decimal(str(tx.amount)).copy_abs()),
-            "person_part": str(theirs),
-            "your_part": str(Decimal(str(tx.amount)).copy_abs() - theirs),
-            **({"replaces_split": True} if tx.id in had_split else {}),
-        }
-        for tx, _, theirs in plan
-    ]
+    lines = []
+    names: list[str] = []
+    for tx, _, parts in plan:
+        total = Decimal(str(tx.amount)).copy_abs()
+        others = sum((theirs for _, theirs in parts), Decimal("0"))
+        names.extend(who.name for who, _ in parts if who.name not in names)
+        lines.append(
+            {
+                "transaction_id": str(tx.id),
+                "description": tx.description,
+                "date": tx.date.isoformat(),
+                "currency": tx.currency,
+                "amount": str(total),
+                "person_part": str(others),
+                "your_part": str(total - others),
+                "shares": [{"person": who.name, "amount": str(theirs)} for who, theirs in parts],
+                **({"replaces_split": True} if tx.id in had_split else {}),
+            }
+        )
+    # One person keeps the card's name and id; several people show their names together.
+    if member is not None and names == [member.name]:
+        person_preview = {"id": str(member.id), "name": member.name}
+    else:
+        person_preview = {"id": str(member.id) if member is not None else None, "name": ", ".join(names)}
     preview: dict[str, Any] = {
         "kind": "split_with_person",
-        "person": {"id": str(member.id), "name": member.name},
+        "person": person_preview,
         "count": len(lines),
         "transactions": lines,
         "apply_endpoint": "PUT /api/transactions/{id} (splits)",

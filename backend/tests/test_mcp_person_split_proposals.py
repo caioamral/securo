@@ -208,3 +208,88 @@ async def test_replace_swaps_a_split_among_people_but_never_a_payback(session, t
     )
     again = await propose(session=session, ctx=ctx, person="Shay", items=[{"transaction_id": str(pix.id)}], replace=True)
     assert "only an expense" in again["problems"][0]["problem"]
+
+
+async def test_one_row_splits_among_several_people_and_you_keep_the_rest(session, test_user, test_workspace):
+    account, group, me, shay = await _world(session, test_user, test_workspace)
+    others = {}
+    for name in ("Alan", "Leon", "Tato"):
+        member = GroupMember(id=uuid.uuid4(), group_id=group.id, workspace_id=test_workspace.id, name=name)
+        session.add(member)
+        others[name] = member
+    dinner = _tx(test_user, test_workspace, account, "MERCADOLIVRE", amount="52.49")
+    bare = _tx(test_user, test_workspace, account, "PADARIA", amount="30.00", day=11)
+    session.add_all([dinner, bare])
+    await session.commit()
+    ctx = _ctx(test_user, test_workspace)
+    propose = REGISTRY["propose_split_with_person"].handler
+    shares = [
+        {"person": "Shay", "percent": 20},
+        {"person": "Alan", "percent": 20},
+        {"person": "Leon", "percent": 20},
+        {"person": "tato", "percent": 20},
+    ]
+    items = [{"transaction_id": str(dinner.id), "shares": shares}]
+
+    preview = await propose(session=session, ctx=ctx, items=items)
+    line = preview["transactions"][0]
+    assert "error" not in preview and "applied" not in preview
+    assert [s["amount"] for s in line["shares"]] == ["10.50", "10.50", "10.50", "10.50"]
+    assert line["person_part"] == "42.00" and line["your_part"] == "10.49"
+    assert preview["person"]["id"] is None and "Alan" in preview["person"]["name"]
+    assert await _splits(session, dinner.id) == {}
+
+    done = await propose(session=session, ctx=ctx, items=items, apply=True)
+    assert done["applied"] is True
+    assert await _splits(session, dinner.id) == {
+        shay.id: Decimal("10.50"),
+        others["Alan"].id: Decimal("10.50"),
+        others["Leon"].id: Decimal("10.50"),
+        others["Tato"].id: Decimal("10.50"),
+        me.id: Decimal("10.49"),
+    }
+    fractions = await my_share_fractions(session, [dinner], test_workspace.id)
+    assert round(fractions[dinner.id], 2) == Decimal("0.20")
+
+    again = await propose(session=session, ctx=ctx, items=items, apply=True)
+    assert "already has a split" in again["problems"][0]["problem"]
+
+    # The single-person form still works, and a top-level person is optional only with shares.
+    single = await propose(session=session, ctx=ctx, person="Shay", items=[{"transaction_id": str(bare.id), "percent": 50}])
+    assert single["transactions"][0]["shares"] == [{"person": "Shay", "amount": "15.00"}]
+    assert single["person"]["name"] == "Shay"
+    assert "send `person`" in (await propose(session=session, ctx=ctx, items=[{"transaction_id": str(bare.id)}]))["problems"][0]["problem"]
+
+
+async def test_several_people_on_a_row_must_leave_you_something_and_be_listed_once(session, test_user, test_workspace):
+    account, _, _, _ = await _world(session, test_user, test_workspace)
+    row = _tx(test_user, test_workspace, account, "JANTAR", amount="100.00")
+    session.add(row)
+    await session.commit()
+    ctx = _ctx(test_user, test_workspace)
+    propose = REGISTRY["propose_split_with_person"].handler
+
+    everything = await propose(
+        session=session,
+        ctx=ctx,
+        items=[{"transaction_id": str(row.id), "shares": [{"person": "Shay", "amount": 60}, {"person": "shay", "percent": 40}]}],
+    )
+    assert "appears twice" in everything["problems"][0]["problem"]
+
+    all_of_it = await propose(
+        session=session,
+        ctx=ctx,
+        items=[{"transaction_id": str(row.id), "shares": [{"person": "Shay", "amount": 100}]}],
+    )
+    assert "leave something for you" in all_of_it["problems"][0]["problem"]
+
+    no_amount = await propose(session=session, ctx=ctx, items=[{"transaction_id": str(row.id), "shares": [{"person": "Shay"}]}])
+    assert "send a percent or an amount" in no_amount["problems"][0]["problem"]
+
+    mixed = await propose(
+        session=session,
+        ctx=ctx,
+        items=[{"transaction_id": str(row.id), "percent": 10, "shares": [{"person": "Shay", "percent": 10}]}],
+    )
+    assert "not both" in mixed["problems"][0]["problem"]
+    assert await _splits(session, row.id) == {}
