@@ -1486,6 +1486,8 @@
     "reservedBalanceFallback": "Fenntartott egyenleg",
     "reservedTotal": "Fenntartott",
     "reservedBalancesHint": "A szolgáltató által erre a számlára jelentett fenntartott összegek.",
+    "reservesTitle": "Megtakarítási zsebek",
+    "reservesHint": "A bank által külön tartott pénz. Nem része a számlák egyenlegének; mindegyik eszközként számít bele a nettó vagyonba.",
     "income": "Bevétel",
     "expenses": "Kiadások",
     "projectedBalance": "Várható egyenleg",

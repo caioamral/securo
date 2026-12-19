@@ -1492,6 +1492,8 @@
     "reservedBalanceFallback": "Saldo reservado",
     "reservedTotal": "Reservado",
     "reservedBalancesHint": "Fundos reservados informados pelo provedor para esta conta.",
+    "reservesTitle": "Caixinhas",
+    "reservesHint": "Dinheiro que o banco guarda à parte. Não entra no saldo das contas; cada uma conta no patrimônio como ativo.",
     "income": "Entradas",
     "expenses": "Saídas",
     "projectedBalance": "Saldo projetado",

@@ -1476,6 +1476,8 @@
     "reservedBalanceFallback": "預留結餘",
     "reservedTotal": "預留",
     "reservedBalancesHint": "服務商上報的此帳戶預留資金。",
+    "reservesTitle": "儲蓄錢罌",
+    "reservesHint": "銀行另行保管的資金。不計入賬戶結餘；每個錢罌作為資產計入淨資產。",
     "income": "收入",
     "expenses": "支出",
     "projectedBalance": "預計結餘",

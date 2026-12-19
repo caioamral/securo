@@ -1492,6 +1492,8 @@
     "reservedBalanceFallback": "Saldo reservado",
     "reservedTotal": "Reservado",
     "reservedBalancesHint": "Fondos reservados que el proveedor informa para esta cuenta.",
+    "reservesTitle": "Apartados",
+    "reservesHint": "Dinero que el banco guarda aparte. No forma parte del saldo de las cuentas; cada uno cuenta en el patrimonio como activo.",
     "income": "Ingresos",
     "expenses": "Gastos",
     "projectedBalance": "Saldo proyectado",

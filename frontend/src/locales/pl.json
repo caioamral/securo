@@ -1538,6 +1538,8 @@
     "reservedBalanceFallback": "Zarezerwowane saldo",
     "reservedTotal": "Zarezerwowane",
     "reservedBalancesHint": "Zarezerwowane środki zgłoszone przez dostawcę dla tego konta.",
+    "reservesTitle": "Skarbonki",
+    "reservesHint": "Pieniądze, które bank trzyma osobno. Nie wchodzą do salda kont; każda liczy się do majątku jako aktywo.",
     "income": "Przychody",
     "expenses": "Wydatki",
     "projectedBalance": "Saldo prognozowane",

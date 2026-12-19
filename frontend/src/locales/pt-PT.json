@@ -1491,6 +1491,8 @@
     "reservedBalanceFallback": "Saldo reservado",
     "reservedTotal": "Reservado",
     "reservedBalancesHint": "Fundos reservados que o provedor informa para esta conta.",
+    "reservesTitle": "Mealheiros",
+    "reservesHint": "Dinheiro que o banco guarda à parte. Não entra no saldo das contas; cada um conta no património como ativo.",
     "income": "Entradas",
     "expenses": "Saídas",
     "projectedBalance": "Saldo projetado",

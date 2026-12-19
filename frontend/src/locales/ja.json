@@ -1486,6 +1486,8 @@
     "reservedBalanceFallback": "予約済み残高",
     "reservedTotal": "予約済み",
     "reservedBalancesHint": "プロバイダーがこの口座について報告する予約資金です。",
+    "reservesTitle": "貯金箱",
+    "reservesHint": "銀行が別に保管しているお金です。口座残高には含まれず、それぞれ資産として純資産に計上されます。",
     "income": "収入",
     "expenses": "支出",
     "projectedBalance": "予測残高",

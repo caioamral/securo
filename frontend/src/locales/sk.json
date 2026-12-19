@@ -1552,6 +1552,8 @@
     "reservedBalanceFallback": "Rezervovaný zostatok",
     "reservedTotal": "Rezervované",
     "reservedBalancesHint": "Rezervované prostriedky hlásené poskytovateľom pre tento účet.",
+    "reservesTitle": "Sporiace vrecká",
+    "reservesHint": "Peniaze, ktoré banka drží zvlášť. Nie sú súčasťou zostatku účtov; každé sa počíta do čistého imania ako aktívum.",
     "income": "Príjmy",
     "expenses": "Výdavky",
     "projectedBalance": "Predpokladaný zostatok",

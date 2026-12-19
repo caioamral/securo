@@ -32,6 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.app_clock import app_today
 from app.core.config import get_settings
 from app.models.account import Account
+from app.models.account_reserved_balance import AccountReservedBalance
 from app.models.asset import Asset
 from app.models.asset_value import AssetValue
 from app.models.budget import Budget
@@ -117,6 +118,7 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "goal_emergency": "Reserva de emergência",
         "goal_trip": "Viagem de férias",
         "asset": "Tesouro Selic (exemplo)",
+        "reserve": "Caixinha da viagem (exemplo)",
         "car_asset": "Carro (exemplo)",
         "consortium": "Consórcio de imóvel (exemplo)",
         "consortium_payment": "Parcela do consórcio",
@@ -166,6 +168,7 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "goal_emergency": "Emergency fund",
         "goal_trip": "Vacation trip",
         "asset": "Treasury bond (example)",
+        "reserve": "Travel pocket (example)",
         "car_asset": "Car (example)",
         "consortium": "Property consortium (example)",
         "consortium_payment": "Consortium installment",
@@ -469,6 +472,7 @@ class _Seeder:
         self.budgets()
         self.goals()
         self.asset()
+        self.reserve(checking)
         self.consortium(checking)
         await self.debts(checking)
         # The fund's payouts reach it as a sync would link them (ADR 0139).
@@ -688,6 +692,28 @@ class _Seeder:
             )
             value = (value * Decimal("1.0085")).quantize(_CENTS, rounding=ROUND_HALF_UP)
 
+
+    def reserve(self, checking: Account) -> None:
+        """A reserve (cofrinho) the bank keeps beside the checking balance, so
+        the Accounts page lists one (ADR 0022). As a sync would, it is also an
+        asset at the same amount, which is where net worth counts it (ADR 0151)."""
+        amount = self.money(2350)
+        self.session.add(
+            AccountReservedBalance(
+                workspace_id=self.workspace.id, account_id=checking.id, external_id="demo-reserve",
+                name=self.texts["reserve"], currency=self.currency, amount=amount,
+            )
+        )
+        asset = Asset(
+            id=uuid.uuid4(), user_id=self.user.id, workspace_id=self.workspace.id,
+            name=self.texts["reserve"], type="investment", currency=self.currency,
+            valuation_method="manual", source="manual",
+            external_metadata={"type": "FIXED_INCOME", "subtype": "RESERVE"},
+        )
+        self.session.add(asset)
+        self.session.add(
+            AssetValue(asset_id=asset.id, workspace_id=self.workspace.id, amount=amount, date=self.today, source="manual")
+        )
 
     def consortium(self, checking: Account) -> None:
         """A consortium quota being paid off, its installment a bill linked to
