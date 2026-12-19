@@ -21,7 +21,7 @@ const purchase = (key: string, description: string, amount: string, paid: number
 })
 
 describe('InstallmentsOverview', () => {
-  it('shows what is committed, each purchase and loans, and sorts by end', async () => {
+  it('shows what is committed and each purchase, leaves loans to Dívidas, and sorts by end', async () => {
     api.recurring.installments.mockResolvedValue({
       workspace_id: 'ws-1', currency: 'BRL',
       purchases: [
@@ -46,8 +46,8 @@ describe('InstallmentsOverview', () => {
     expect((await screen.findAllByText('R$2,525.00')).length).toBe(3) // headline, its bar and the by-category total
     expect(screen.getByText(t('recurringOverview.leftInTotal', { amount: 'R$16,325.00' }))).toBeInTheDocument()
     expect(screen.getByText(t('recurringOverview.progress', { paid: 8, total: 10, end: 'Feb 2027' }))).toBeInTheDocument()
-    expect(screen.getByText('Crédito Imobiliário')).toBeInTheDocument()
-    expect(screen.getByText(t('recurringOverview.progress', { paid: 40, total: 235, end: 'Apr 2043' }))).toBeInTheDocument()
+    // Loans are read in Dívidas, so the API still sends them but they do not show here.
+    expect(screen.queryByText('Crédito Imobiliário')).not.toBeInTheDocument()
 
     // The same card the subscriptions use, by category, with each category's monthly amount.
     expect(screen.getByText(t('recurringOverview.installmentsPerMonth'))).toBeInTheDocument()

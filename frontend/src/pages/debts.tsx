@@ -1,12 +1,15 @@
 import { useContext, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/page-header'
+import { CardBillsOverview } from '@/components/card-bills-overview'
+import { InstallmentsOverview } from '@/components/installments-overview'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { LoadingRegion, SkeletonReport } from '@/components/loading-skeleton'
 import { ScopeSelect, type Scope } from '@/components/reports/scope-select'
-import { WorkspaceContext } from '@/contexts/workspace-context'
+import { WorkspaceContext, useHasModule } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { recurring as forecastApi } from '@/lib/api'
@@ -18,11 +21,78 @@ function asDate(iso: string): Date {
   return new Date(y, m - 1, d)
 }
 
-/** Everything owed (ADR 0126): debts that cost interest apart from bills and installments. */
+const DEBTS_TABS = ['overview', 'bills', 'installments']
+
+/**
+ * Everything owed (ADR 0126): debts that cost interest apart from bills and
+ * installments. The card bills and the installment purchases open in tabs
+ * here (they read the recurring module's data), the open tab kept in the URL.
+ */
 export default function DebtsPage() {
   const { t } = useTranslation()
-  const current = useContext(WorkspaceContext)?.current
+  const hasModule = useHasModule()
+  const showCardTabs = hasModule('recurring')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requested = searchParams.get('tab') ?? ''
+  const tab = showCardTabs && DEBTS_TABS.includes(requested) ? requested : 'overview'
   const [scope, setScope] = useState<Scope>('all')
+  const onOverview = tab === 'overview'
+
+  return (
+    <div className="space-y-6" data-testid="debts-page">
+      <PageHeader section={t('nav.groupAccounts')} title={t('debts.title')} />
+      <Tabs
+        value={tab}
+        onValueChange={(value) => setSearchParams(value === 'overview' ? {} : { tab: value }, { replace: true })}
+        className="gap-4"
+      >
+        {showCardTabs && (
+          <TabsList>
+            <TabsTrigger value="overview" className="sm:px-4">{t('debts.tabOverview')}</TabsTrigger>
+            <TabsTrigger value="bills" className="sm:px-4">{t('recurringOverview.tabBills')}</TabsTrigger>
+            <TabsTrigger value="installments" className="sm:px-4">{t('recurringOverview.tabInstallments')}</TabsTrigger>
+          </TabsList>
+        )}
+        {onOverview && <p className="max-w-3xl text-sm text-muted-foreground">{t('debts.intro')}</p>}
+        <div className="flex flex-wrap items-center gap-3">
+          <ScopeSelect value={scope} onChange={setScope} />
+          {scope !== 'all' && (
+            <p
+              className="rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200"
+              data-testid="debts-scope-note"
+            >
+              {t(onOverview
+                ? (scope === 'mine' ? 'debts.scopeMineNote' : 'debts.scopeOthersNote')
+                : (scope === 'mine' ? 'recurringOverview.scopeMineNote' : 'recurringOverview.scopeOthersNote'))}
+            </p>
+          )}
+        </div>
+        <TabsContent value="overview" className="space-y-6">
+          <DebtsOverviewTab scope={scope} />
+        </TabsContent>
+        {showCardTabs && (
+          <>
+            <TabsContent value="bills">
+              <div className="max-w-4xl">
+                <CardBillsOverview scope={scope} />
+              </div>
+            </TabsContent>
+            <TabsContent value="installments">
+              <div className="max-w-2xl">
+                <InstallmentsOverview scope={scope} />
+              </div>
+            </TabsContent>
+          </>
+        )}
+      </Tabs>
+    </div>
+  )
+}
+
+/** The debts overview, read only while its tab is open. */
+function DebtsOverviewTab({ scope }: { scope: Scope }) {
+  const { t } = useTranslation()
+  const current = useContext(WorkspaceContext)?.current
   const { data, isLoading, isError } = useQuery({
     queryKey: ['debts', current?.id, scope],
     queryFn: () => forecastApi.debts(scope),
@@ -30,17 +100,7 @@ export default function DebtsPage() {
   })
 
   return (
-    <div className="space-y-6" data-testid="debts-page">
-      <PageHeader section={t('nav.groupAccounts')} title={t('debts.title')} />
-      <p className="max-w-3xl text-sm text-muted-foreground">{t('debts.intro')}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <ScopeSelect value={scope} onChange={setScope} />
-        {scope !== 'all' && (
-          <p className="rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200" data-testid="debts-scope-note">
-            {t(scope === 'mine' ? 'debts.scopeMineNote' : 'debts.scopeOthersNote')}
-          </p>
-        )}
-      </div>
+    <>
       {isLoading && (
         <LoadingRegion testId="debts-loading">
           <SkeletonReport />
@@ -48,7 +108,7 @@ export default function DebtsPage() {
       )}
       {isError && <p className="text-sm text-destructive">{t('debts.error')}</p>}
       {data && <DebtsView data={data} />}
-    </div>
+    </>
   )
 }
 
