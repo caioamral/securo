@@ -217,3 +217,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0198](0198-history-of-each-screens-top-figures.md) | History of each screen's top figures |
 | [0199](0199-still-missing-is-the-last-months-account.md) | "Still missing" is the account of the period's last month |
 | [0200](0200-person-balances-convert-each-row-at-its-own-date.md) | A person's balance converts each row at the rate of its own date |
+| [0201](0201-payments-to-a-person-in-the-settlements-block.md) | The settlements block shows what you paid a person |

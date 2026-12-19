@@ -6540,11 +6540,13 @@
       "person": "Person",
       "expected": "Erwartet",
       "received": "Erhalten",
+      "paid": "Von dir bezahlt",
       "missing": "Noch offen",
       "paysOn": "zahlt am {{day}}.",
       "noForecast": "offen, ohne Prognose",
       "ahead": "noch nicht erhalten",
       "receivedOf": "erhalten {{amount}}",
+      "paidOf": "du hast {{amount}} bezahlt",
       "upToDate": "Ausgeglichen"
     }
   },

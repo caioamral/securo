@@ -281,6 +281,13 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         await session.flush()
         session.add(TransactionSplit(id=uuid.uuid4(), transaction_id=owed.id, workspace_id=workspace.id,
                                      group_member_id=who.id, share_amount=Decimal(amount)))
+    # The user paid Bruno 40 in April, the other direction (ADR 0201): it shows as `paid`
+    # in the settlements block and moves nothing else.
+    session.add(GroupSettlement(
+        id=uuid.uuid4(), group_id=debtors.id, workspace_id=workspace.id, from_member_id=my_self.id,
+        to_member_id=bruno.id, amount=Decimal("40.00"), currency="BRL", date=date(2026, 4, 15),
+    ))
+    await session.commit()
     # A trip paid in dollars, settled in reais (ADR 0200): Carla owes USD 50 charged on a day
     # when the dollar was R$ 5, and has paid R$ 100 back in reais on a day when it was R$ 6.
     from app.models.fx_rate import FxRate

@@ -6565,11 +6565,13 @@
       "person": "Pessoa",
       "expected": "Previsto",
       "received": "Recebido",
+      "paid": "Pago por você",
       "missing": "Ainda falta",
       "paysOn": "paga no dia {{day}}",
       "noForecast": "a receber, sem previsão",
       "ahead": "ainda não recebido",
       "receivedOf": "recebido {{amount}}",
+      "paidOf": "você pagou {{amount}}",
       "upToDate": "Em dia"
     }
   },

@@ -3,10 +3,11 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import event
+from sqlalchemy import event, select
 
 from app.models.group import GroupMember
 from app.schemas.transaction_split import TransactionSplitInput, TransactionSplitsInput
+from app.models.group_settlement import GroupSettlement
 from app.services import rule_people_service, split_service
 from app.services.budget_report_service import build_budget_report
 from tests.test_rule_people_actions import _tx, _world
@@ -144,3 +145,45 @@ async def test_the_queries_do_not_grow_with_the_months(session, test_user, test_
 
     await count(1)  # the first read warms what the session keeps
     assert await count(1) == await count(6) == await count(12)
+
+
+async def test_what_the_user_paid_a_person_shows_in_its_own_column(session, test_user, test_workspace):
+    """ADR 0201: a payment to the person, the other direction, is shown as `paid` and
+    does not touch what they paid back or what is still missing."""
+    _, group, shay = await _shay(session, test_user, test_workspace)
+    me = next(m for m in (await session.execute(
+        select(GroupMember).where(GroupMember.group_id == group.id))).scalars() if m.is_self)
+    session.add(GroupSettlement(
+        id=uuid.uuid4(), group_id=group.id, workspace_id=test_workspace.id, from_member_id=me.id,
+        to_member_id=shay.id, amount=Decimal("75.50"), currency="BRL", date=date(2026, 12, 8),
+    ))
+    await session.flush()
+
+    report = await build_budget_report(session, test_workspace.id, month=date(2026, 12, 1), months=2, reference_date=TODAY)
+
+    person = report.settlements[0]
+    nov, dec = person.months
+    assert (nov.paid, dec.paid) == (Decimal("0.00"), Decimal("75.50"))
+    assert (nov.received, dec.received) == (Decimal("200.00"), Decimal("0.00"))
+    assert person.still_missing == Decimal("200.00")
+
+
+async def test_a_person_only_paid_by_the_user_is_listed(session, test_user, test_workspace):
+    _, group, _, shay = await _world(session, test_user, test_workspace)
+    avaaz = GroupMember(id=uuid.uuid4(), group_id=group.id, workspace_id=test_workspace.id, name="Avaaz")
+    session.add(avaaz)
+    await session.flush()
+    me = next(m for m in (await session.execute(
+        select(GroupMember).where(GroupMember.group_id == group.id))).scalars() if m.is_self)
+    session.add(GroupSettlement(
+        id=uuid.uuid4(), group_id=group.id, workspace_id=test_workspace.id, from_member_id=me.id,
+        to_member_id=avaaz.id, amount=Decimal("300.00"), currency="BRL", date=date(2026, 12, 3),
+    ))
+    await session.flush()
+
+    report = await build_budget_report(session, test_workspace.id, month=date(2026, 12, 1), months=1, reference_date=TODAY)
+
+    assert [p.name for p in report.settlements] == ["Avaaz"]
+    assert report.settlements[0].months[0].paid == Decimal("300.00")
+    # Paying someone who owed nothing is an advance: the balance now has them owing the user.
+    assert report.settlements[0].still_missing == Decimal("300.00")

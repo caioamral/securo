@@ -624,12 +624,14 @@ class PersonSettlementMonth(BaseModel):
     """One person's month in the settlements block (ADR 0177): ``expected`` is
     what the splits of their window add up to (what the cash plan projects when
     the pay day is still ahead; None for a person with no pay day), ``received``
-    what was registered as paid back in the month (None in a month still ahead)."""
+    what was registered as paid back in the month (None in a month still ahead),
+    ``paid`` what you paid them in the month, the other direction (ADR 0201)."""
 
     month: date
     pay_date: Optional[date] = None
     expected: Optional[Decimal] = None
     received: Optional[Decimal] = None
+    paid: Optional[Decimal] = None
 
 
 class PersonSettlement(BaseModel):

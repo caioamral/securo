@@ -6539,11 +6539,13 @@
       "person": "Person",
       "expected": "Expected",
       "received": "Received",
+      "paid": "您已支付",
       "missing": "Still missing",
       "paysOn": "pays on day {{day}}",
       "noForecast": "to receive, no forecast",
       "ahead": "not received yet",
       "receivedOf": "received {{amount}}",
+      "paidOf": "您支付了 {{amount}}",
       "upToDate": "Up to date"
     }
   },

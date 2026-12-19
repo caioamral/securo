@@ -28,6 +28,8 @@ export function BudgetReportSettlements({
   if (settlements.length === 0) return null
   const single = settlements[0].months.length === 1
   const months = settlements[0].months.map((m) => m.month)
+  // The column of what you paid them only shows when someone was paid in the period.
+  const anyPaid = settlements.some((p) => p.months.some((m) => Number(m.paid ?? 0) > 0))
   return (
     <div
       className="overflow-x-auto rounded-xl border border-border border-t-[3px] border-t-sky-500 bg-card p-4 text-sm"
@@ -46,6 +48,7 @@ export function BudgetReportSettlements({
               <>
                 <th className="pb-2 text-end font-normal">{t('budgetReport.settlements.expected')}</th>
                 <th className="pb-2 text-end font-normal">{t('budgetReport.settlements.received')}</th>
+                {anyPaid && <th className="pb-2 text-end font-normal">{t('budgetReport.settlements.paid')}</th>}
               </>
             ) : (
               months.map((m) => (
@@ -81,6 +84,11 @@ export function BudgetReportSettlements({
                     <td className="py-1.5 text-end align-top font-semibold tabular-nums">
                       {person.months[0].received === null ? '—' : money(person.months[0].received)}
                     </td>
+                    {anyPaid && (
+                      <td className="py-1.5 text-end align-top tabular-nums" data-testid="budget-report-settlement-paid">
+                        {Number(person.months[0].paid ?? 0) > 0 ? money(person.months[0].paid) : '—'}
+                      </td>
+                    )}
                   </>
                 ) : (
                   person.months.map((m) => (
@@ -89,6 +97,11 @@ export function BudgetReportSettlements({
                       <span className="block whitespace-nowrap text-[11px] text-muted-foreground">
                         {m.received === null ? t('budgetReport.settlements.ahead') : t('budgetReport.settlements.receivedOf', { amount: money(m.received) })}
                       </span>
+                      {Number(m.paid ?? 0) > 0 && (
+                        <span className="block whitespace-nowrap text-[11px] text-muted-foreground" data-testid="budget-report-settlement-paid">
+                          {t('budgetReport.settlements.paidOf', { amount: money(m.paid) })}
+                        </span>
+                      )}
                     </td>
                   ))
                 )}
