@@ -2556,6 +2556,8 @@
     "colReturn": "Keer terug",
     "colTotalReturn": "Totaalrendement",
     "unrealized": "Ongerealiseerd",
+    "reserveReturnUnmeasured": "Rendement niet gemeten",
+    "reserveReturnUnmeasuredHint": "De geschiedenis van de rekening reikt niet tot het begin van dit spaarpotje, dus onbekend is hoeveel erin ging.",
     "colBalance": "Totaal",
     "colPortfolioPct": "% poort.",
     "colDates": "Periode",

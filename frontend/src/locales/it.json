@@ -2560,6 +2560,8 @@
     "colReturn": "Rendim.",
     "colTotalReturn": "Rendimento totale",
     "unrealized": "Non realizzato",
+    "reserveReturnUnmeasured": "Rendimento non misurato",
+    "reserveReturnUnmeasuredHint": "Lo storico del conto non arriva all'inizio di questo salvadanaio, quindi non si sa quanto vi è entrato.",
     "colBalance": "Saldo",
     "colPortfolioPct": "% portaf.",
     "colDates": "Periodo",

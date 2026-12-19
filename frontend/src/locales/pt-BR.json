@@ -2560,6 +2560,8 @@
     "colReturn": "Rentab.",
     "colTotalReturn": "Retorno total",
     "unrealized": "Não realizado",
+    "reserveReturnUnmeasured": "Rendimento não medido",
+    "reserveReturnUnmeasuredHint": "O extrato da conta não alcança o começo desta caixinha, então não se sabe quanto entrou nela.",
     "colBalance": "Saldo",
     "colPortfolioPct": "% carteira",
     "colDates": "Período",

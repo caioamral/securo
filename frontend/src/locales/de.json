@@ -2555,6 +2555,8 @@
     "colReturn": "Rendite",
     "colTotalReturn": "Gesamtrendite",
     "unrealized": "Unrealisiert",
+    "reserveReturnUnmeasured": "Rendite nicht gemessen",
+    "reserveReturnUnmeasuredHint": "Der Kontoverlauf reicht nicht bis zum Beginn dieses Sparfachs, daher ist unbekannt, wie viel eingezahlt wurde.",
     "colBalance": "Wert",
     "colPortfolioPct": "% Port.",
     "colDates": "Haltedauer",

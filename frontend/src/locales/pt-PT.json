@@ -2559,6 +2559,8 @@
     "colReturn": "Rentab.",
     "colTotalReturn": "Retorno total",
     "unrealized": "Não realizado",
+    "reserveReturnUnmeasured": "Rendimento não medido",
+    "reserveReturnUnmeasuredHint": "O extrato da conta não chega ao início deste mealheiro, por isso não se sabe quanto entrou nele.",
     "colBalance": "Saldo",
     "colPortfolioPct": "% carteira",
     "colDates": "Período",

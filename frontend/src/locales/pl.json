@@ -2655,6 +2655,8 @@
     "colReturn": "Zwrot",
     "colTotalReturn": "Zwrot całkowity",
     "unrealized": "Niezrealizowany",
+    "reserveReturnUnmeasured": "Zwrot niezmierzony",
+    "reserveReturnUnmeasuredHint": "Historia konta nie sięga początku tej skarbonki, więc nie wiadomo, ile do niej wpłynęło.",
     "colBalance": "Saldo",
     "colPortfolioPct": "% portfela",
     "colDates": "Okres",

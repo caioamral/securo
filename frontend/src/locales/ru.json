@@ -2587,6 +2587,8 @@
     "colReturn": "Доходность",
     "colTotalReturn": "Общая доходность",
     "unrealized": "Нереализованный",
+    "reserveReturnUnmeasured": "Доходность не измерена",
+    "reserveReturnUnmeasuredHint": "История счёта не доходит до начала этой копилки, поэтому неизвестно, сколько в неё внесено.",
     "colBalance": "Итого",
     "colPortfolioPct": "% порт.",
     "colDates": "Период",

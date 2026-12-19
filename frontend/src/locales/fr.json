@@ -2560,6 +2560,8 @@
     "colReturn": "Rendement",
     "colTotalReturn": "Rendement total",
     "unrealized": "Non réalisé",
+    "reserveReturnUnmeasured": "Rendement non mesuré",
+    "reserveReturnUnmeasuredHint": "L'historique du compte ne remonte pas au début de cette tirelire, donc on ne sait pas combien y est entré.",
     "colBalance": "Total",
     "colPortfolioPct": "% portef.",
     "colDates": "Période",

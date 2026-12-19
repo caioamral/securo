@@ -2554,6 +2554,8 @@
     "colReturn": "Απόδοση",
     "colTotalReturn": "Συνολική απόδοση",
     "unrealized": "Μη πραγματοποιημένο",
+    "reserveReturnUnmeasured": "Η απόδοση δεν μετρήθηκε",
+    "reserveReturnUnmeasuredHint": "Το ιστορικό του λογαριασμού δεν φτάνει στην αρχή αυτού του κουμπαρά, οπότε δεν είναι γνωστό πόσα μπήκαν.",
     "colBalance": "Σύνολο",
     "colPortfolioPct": "% χαρτοφ.",
     "colDates": "Περίοδος",

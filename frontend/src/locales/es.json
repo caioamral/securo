@@ -2560,6 +2560,8 @@
     "colReturn": "Rentab.",
     "colTotalReturn": "Rentabilidad total",
     "unrealized": "No realizado",
+    "reserveReturnUnmeasured": "Rendimiento no medido",
+    "reserveReturnUnmeasuredHint": "El historial de la cuenta no llega al inicio de esta hucha, así que no se sabe cuánto entró en ella.",
     "colBalance": "Saldo",
     "colPortfolioPct": "% cartera",
     "colDates": "Periodo",

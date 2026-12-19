@@ -2556,6 +2556,8 @@
     "colReturn": "Hozam",
     "colTotalReturn": "Teljes hozam",
     "unrealized": "Nem realizált",
+    "reserveReturnUnmeasured": "A hozam nincs mérve",
+    "reserveReturnUnmeasuredHint": "A számla előzményei nem érnek el ennek a perselynek a kezdetéig, így nem tudni, mennyi került bele.",
     "colBalance": "Összesen",
     "colPortfolioPct": "% portf.",
     "colDates": "Időszak",
