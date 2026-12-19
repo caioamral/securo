@@ -2552,6 +2552,8 @@
     "colReturn": "Return",
     "colTotalReturn": "Total return",
     "unrealized": "Unrealized",
+    "reserveReturnUnmeasured": "Return not measured",
+    "reserveReturnUnmeasuredHint": "The account's history does not reach the start of this savings pocket, so what went in is not known.",
     "colBalance": "Total",
     "colPortfolioPct": "% port.",
     "colDates": "Period",

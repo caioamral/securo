@@ -218,3 +218,38 @@ async def test_spent_so_far_leaves_out_investments_own_moves_and_asset_payments(
     assert month.done_spending == Decimal("1200.00")
     assert month.done_committed == Decimal("2391.48")
     assert month.done_outflow == Decimal("8591.48")
+
+
+@pytest.mark.asyncio
+async def test_a_deposit_linked_to_a_reserve_is_moved_not_committed(session):
+    """A reserve is money put away (ADR 0199): linked to it or not, its
+    deposit is neither spending nor committed."""
+    from app.models.asset import Asset
+    from app.models.category import Category
+
+    user_id, ws, checking, _, _ = await _workspace(session)
+    today = date(2026, 11, 20)
+    investing = Category(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Aplicação",
+        treat_as_transfer=True, separate_directions=True,
+    )
+    food = Category(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Food")
+    reserve = Asset(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Casamento", type="investment",
+        currency="BRL", valuation_method="manual", source="pluggy",
+        external_id="reserve:acc:wedding:BRL",
+        external_metadata={"type": "FIXED_INCOME", "subtype": "RESERVE"}, position=0,
+    )
+    session.add_all([investing, food, reserve])
+    session.add(_tx(user_id, ws, checking, "Salário", "20000.00", date(2026, 11, 1), type="credit"))
+    session.add(_tx(user_id, ws, checking, "Dinheiro reservado Casamento", "5000.00", date(2026, 11, 10),
+                    category_id=investing.id, asset_id=reserve.id))
+    # Filed in a category that spends: still money put away once linked.
+    session.add(_tx(user_id, ws, checking, "Dinheiro reservado Casamento", "700.00", date(2026, 11, 11),
+                    category_id=food.id, asset_id=reserve.id))
+    await session.commit()
+
+    result = await build_free_to_spend(session, ws.id, user_id, reference_date=today)
+
+    assert result.spent_so_far == Decimal("0.00")
+    assert result.committed_so_far == Decimal("0.00")

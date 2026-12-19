@@ -41,6 +41,7 @@ from app.schemas.asset import (
 )
 from app.services import asset_service, custom_benchmark_service
 from app.services.fx_rate_service import convert
+from app.services.reserve_contribution_service import is_reserve
 from app.services.money_weighted_return import Legs, solve_on_points
 from app.services.portfolio_risk import risk_for_cumulative_series
 from app.services.risk_metrics import RiskMetrics
@@ -156,12 +157,6 @@ def snapshot_position_flows(
 # percent a day. A balance that rises faster than this between two snapshots
 # is money put in, not yield.
 _RESERVE_MAX_DAILY_YIELD = 0.001
-
-
-def is_reserve(asset: Asset) -> bool:
-    """Whether the holding is a bank reserve (cofrinho) mirrored as an asset."""
-    subtype = (asset.external_metadata or {}).get("subtype")
-    return str(subtype or "").strip().upper() == "RESERVE"
 
 
 def snapshot_balance_flows(
@@ -1299,6 +1294,10 @@ async def _cash_flows(
             (point_date, value, quantities.get(point_date))
             for point_date, value in sorted(values_by_date.items())
         ]
+        # A reserve whose moves are linked to it (ADR 0199) takes them as its
+        # flows, below, instead of guessing them from the balance.
+        if is_reserve(asset) and asset.contributed_amount is not None:
+            continue
         for point_date, native_flow in snapshot_balance_flows(points, reserve=is_reserve(asset)):
             await add_flow(asset, point_date, Decimal(str(native_flow)))
 
@@ -1475,15 +1474,18 @@ async def _record_linked_contributions(session, asset: Asset, first_seen: date, 
 
     Without them a payment would read as the holding's gain. One dated on or
     before the holding's first valuation is part of that valuation when the
-    holding is worth what was paid in, and moves to that day otherwise.
+    holding is worth what was paid in or is a bank reserve, and moves to
+    that day otherwise.
     """
     from app.services import asset_contribution_service
 
-    by_contributions = asset.valuation_method == "contributions"
+    # A reserve's first valuation is the bank's balance, which already holds
+    # what went in before it (ADR 0199).
+    already_valued = asset.valuation_method == "contributions" or is_reserve(asset)
     for item in await asset_contribution_service.contributions(session, asset):
         day = item.transaction.date
         if day <= first_seen:
-            if by_contributions:
+            if already_valued:
                 continue
             day = first_seen
         await add_flow(asset, day, item.amount)

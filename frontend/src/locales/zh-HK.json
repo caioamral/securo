@@ -2552,6 +2552,8 @@
     "colReturn": "收益",
     "colTotalReturn": "總回報",
     "unrealized": "未實現",
+    "reserveReturnUnmeasured": "收益未計算",
+    "reserveReturnUnmeasuredHint": "帳戶紀錄未涵蓋這個儲蓄錢罌的開始，因此無法得知存入了多少。",
     "colBalance": "總計",
     "colPortfolioPct": "佔比",
     "colDates": "持有期間",

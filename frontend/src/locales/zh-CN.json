@@ -2552,6 +2552,8 @@
     "colReturn": "收益",
     "colTotalReturn": "总收益",
     "unrealized": "未实现",
+    "reserveReturnUnmeasured": "收益未计算",
+    "reserveReturnUnmeasuredHint": "账户记录未覆盖这个存钱罐的开始，因此无法得知存入了多少。",
     "colBalance": "总计",
     "colPortfolioPct": "占比",
     "colDates": "持有期间",

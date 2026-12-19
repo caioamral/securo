@@ -215,3 +215,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0196](0196-the-plan-of-a-slow-statement.md) | The plan of a slow statement |
 | [0197](0197-measure-the-rows-each-origin-reads.md) | Measure the rows each origin reads from the database |
 | [0198](0198-history-of-each-screens-top-figures.md) | History of each screen's top figures |
+| [0199](0199-a-reserve-is-measured-by-the-rows-that-name-it.md) | A reserve is measured by the rows that name it |

@@ -43,6 +43,7 @@ from app.models.mortgage_payment_allocation import (
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.services.fx_rate_service import convert
+from app.services.reserve_contribution_service import is_reserve
 
 logger = logging.getLogger(__name__)
 
@@ -81,11 +82,13 @@ async def check_linkable_asset(session: AsyncSession, asset: Asset) -> None:
     """Refuse an asset whose value comes from somewhere else than the person.
 
     A market-priced or synced holding is kept by its quote, its provider or
-    its buy/sell ledger; a payment linked to it would be counted twice.
+    its buy/sell ledger; a payment linked to it would be counted twice. A
+    bank reserve is the exception: the bank reports its value, not what went
+    in, so its moves are linked to it (ADR 0199).
     """
     if asset.valuation_method == "market_price" or asset.ticker is not None:
         raise ContributionError("A market-priced asset records its buys in its own ledger")
-    if asset.connection_id is not None or asset.source != "manual":
+    if (asset.connection_id is not None or asset.source != "manual") and not is_reserve(asset):
         raise ContributionError("A synced asset is kept by its connection")
     if await _ledger_backed(session, asset):
         raise ContributionError("This asset records its buys in its own ledger")

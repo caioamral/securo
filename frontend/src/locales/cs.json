@@ -2698,6 +2698,8 @@
     "colReturn": "Výnos",
     "colTotalReturn": "Celkový výnos",
     "unrealized": "Nerealizovaný",
+    "reserveReturnUnmeasured": "Výnos nezměřen",
+    "reserveReturnUnmeasuredHint": "Historie účtu nesahá k začátku této pokladničky, takže není známo, kolik do ní přišlo.",
     "colBalance": "Celkem",
     "colPortfolioPct": "% port.",
     "colDates": "Období",

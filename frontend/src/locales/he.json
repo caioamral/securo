@@ -2572,6 +2572,8 @@
     "colReturn": "תשואה",
     "colTotalReturn": "תשואה כוללת",
     "unrealized": "לא ממומש",
+    "reserveReturnUnmeasured": "התשואה לא נמדדה",
+    "reserveReturnUnmeasuredHint": "היסטוריית החשבון אינה מגיעה לתחילת הקופה הזו, ולכן לא ידוע כמה הופקד בה.",
     "colBalance": "סה\"כ",
     "colPortfolioPct": "% מהתיק",
     "colDates": "תקופה",
