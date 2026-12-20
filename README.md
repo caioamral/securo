@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-20 · [#288](https://github.com/caioamral/securo/pull/288) · Backlog card ids without repeats.** The PR guide now tells agents to insert a Backlog card with the highest id plus one and to keep the board counter above it, after two cards ended up with the same id. Documentation only.
+
 **2026-12-20 · [#286](https://github.com/caioamral/securo/pull/286) · Cancelled plans beside a running plan of the same brand.** A plan cancelled after two monthly charges now shows as a stopped subscription even when the same brand has another plan still running (two people on one gym), instead of staying a habit.
 
 **2026-12-20 · [#284](https://github.com/caioamral/securo/pull/284) · Habits: stopped after 60 days, not 45.** A card habit now shows as stopped only when its last purchase is more than 60 days old (it was 45), and a new purchase counts it as active again at once. Subscriptions keep the 45 days. Habits with a last purchase between 46 and 60 days old move from the stopped section into the active list and the monthly total.
