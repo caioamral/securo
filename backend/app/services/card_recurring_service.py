@@ -76,7 +76,8 @@ PLATFORM_NAMES = {
 PLATFORM_BRANDS = set(PLATFORM_NAMES)
 SIMILAR_BRANDS_RATIO = 0.85  # two brands this alike are one written two ways
 SIMILAR_BRANDS_MIN_LENGTH = 5
-ACTIVE_WITHIN_DAYS = 45
+ACTIVE_WITHIN_DAYS = 45  # a subscription charged monthly stopped when nothing came in this long
+HABIT_ACTIVE_WITHIN_DAYS = 60  # a habit comes back less often, so it waits longer to count as stopped
 PRICE_RISE_WITHIN_DAYS = 90  # a rise older than this is no longer news
 PRICE_RISE_MIN_SHARE = Decimal("0.01")  # cents of rounding are not a new price
 
@@ -394,9 +395,11 @@ def _one_off_purchase(
     return off_cycle[0] if len(off_cycle) == 1 else None
 
 
-def _billing(rows: list[tuple[Transaction, Decimal]], today: date) -> bool:
+def _billing(
+    rows: list[tuple[Transaction, Decimal]], today: date, within: int = ACTIVE_WITHIN_DAYS
+) -> bool:
     """Charged recently enough to still be running."""
-    return (today - max(tx.date for tx, _ in rows)).days <= ACTIVE_WITHIN_DAYS
+    return (today - max(tx.date for tx, _ in rows)).days <= within
 
 
 def _is_subscription(rows: list[tuple[Transaction, Decimal]], thin: frozenset = frozenset()) -> bool:
@@ -789,7 +792,11 @@ def _item(
         annual_cost=annual.quantize(Decimal("0.01")),
         amount_varies=kind == CardRecurringKindEnum.SUBSCRIPTION and variable,
         currency=currency,
-        is_active=_billing(rows, today),
+        is_active=_billing(
+            rows,
+            today,
+            HABIT_ACTIVE_WITHIN_DAYS if kind == CardRecurringKindEnum.HABIT else ACTIVE_WITHIN_DAYS,
+        ),
         category_id=last_tx.category_id,
         previous_amount=previous_amount,
         price_changed_on=price_changed_on,
