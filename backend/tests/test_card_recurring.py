@@ -1232,3 +1232,35 @@ async def test_a_habit_stops_after_60_days_without_a_purchase_but_a_subscription
     assert by_brand["quitanda"].kind == CardRecurringKindEnum.HABIT and by_brand["quitanda"].is_active
     assert by_brand["sebo"].kind == CardRecurringKindEnum.HABIT and not by_brand["sebo"].is_active
     assert by_brand["streamy"].kind == CardRecurringKindEnum.SUBSCRIPTION and not by_brand["streamy"].is_active
+
+
+@pytest.mark.asyncio
+async def test_a_plan_cancelled_after_two_months_beside_another_running_plan_of_the_brand(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    # One brand, two people: one plan still running, the other cancelled after two charges.
+    for month in range(3, 13):
+        session.add(_tx(user_id, ws, card, "WELLHUB CAIO HENRIQUE SAO PAULO BRA", "54.90", date(2026, month, 2)))
+    for month in (3, 4):
+        session.add(_tx(user_id, ws, card, "WELLHUB SHAYANA AUGUST SAO PAULO BRA", "44.90", date(2026, month, 10)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 20))
+
+    assert {i.kind for i in result.items} == {CardRecurringKindEnum.SUBSCRIPTION}
+    assert sorted((i.last_amount, i.is_active) for i in result.items) == [
+        (Decimal("44.90"), False), (Decimal("54.90"), True),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_store_with_loose_purchases_beside_a_two_month_pair_stays_a_habit(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    for month in (3, 4):
+        session.add(_tx(user_id, ws, card, "MERCADINHO CENTRAL", "44.90", date(2026, month, 10)))
+    session.add(_tx(user_id, ws, card, "MERCADINHO CENTRAL", "133.20", date(2026, 3, 22)))
+    session.add(_tx(user_id, ws, card, "MERCADINHO CENTRAL", "71.05", date(2026, 4, 25)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 20))
+
+    assert {i.kind for i in result.items} == {CardRecurringKindEnum.HABIT}
