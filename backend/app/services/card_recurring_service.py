@@ -837,6 +837,24 @@ def _count_habits_together(
     return kept
 
 
+def _fold_subscription_brands(
+    brands: dict[str, list[tuple[Transaction, Decimal]]], merges: dict[str, str]
+) -> tuple[dict[str, list[tuple[Transaction, Decimal]]], dict[str, list[CardRecurringMerged]]]:
+    """A subscription that changed its name is read as one: the charges of every
+    brand the person folded into another are moved under it before the detection
+    (ADR 0205), so a plan keeps its months and does not look stopped while a new
+    one starts. Returns the brands and, by target, what was folded into it."""
+    folded: dict[str, list[CardRecurringMerged]] = defaultdict(list)
+    out = {brand: list(rows) for brand, rows in brands.items()}
+    for brand, into in merges.items():
+        rows = out.pop(brand, None)
+        if rows is None:
+            continue
+        out.setdefault(into, []).extend(rows)
+        folded[into].append(CardRecurringMerged(brand=brand, name=(_names_by_frequency(rows) or [brand])[0]))
+    return out, folded
+
+
 async def _amount_billed(
     session: AsyncSession, tx: Transaction, card_currency: str, currency: str, amount: Decimal
 ) -> Optional[Decimal]:
@@ -969,7 +987,11 @@ async def _detect_card_recurring(
 
     items: list[CardRecurringItem] = []
     habit_rows_of: dict[str, list[tuple[Transaction, Decimal]]] = {}
-    for brand, rows in _merge_similar_brands(_join_glued_brands(by_brand)).items():
+    grouped, folded_subscriptions = _fold_subscription_brands(
+        _merge_similar_brands(_join_glued_brands(by_brand)),
+        await card_recurring_merge_service.merges_for(session, workspace_id, "subscription"),
+    )
+    for brand, rows in grouped.items():
         habit_rows = rows
         if len(rows) / _months(rows) <= HABIT_ONLY_ABOVE_PER_MONTH:
             bands = amount_bands(rows, amount=lambda r: r[1])
@@ -1042,6 +1064,14 @@ async def _detect_card_recurring(
                 )
             )
 
+    for item in items:
+        if item.kind == CardRecurringKindEnum.SUBSCRIPTION and item.brand in folded_subscriptions:
+            item.merged = sorted(folded_subscriptions[item.brand], key=lambda m: m.brand)
+            # The name the plan is charged under now leads; the folded ones follow it.
+            old = {m.name for m in item.merged}
+            item.merchant_names = [n for n in item.merchant_names if n not in old] + [
+                n for n in item.merchant_names if n in old
+            ]
     items = _count_habits_together(
         items, habit_rows_of, await card_recurring_merge_service.merges_for(session, workspace_id), currency, today
     )

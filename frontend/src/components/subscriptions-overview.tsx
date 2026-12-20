@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { type Scope } from '@/components/reports/scope-select'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { ArrowUpRight, ChevronDown, ChevronUp } from 'lucide-react'
 
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
@@ -10,6 +11,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { categories as categoriesApi, recurring as recurringApi } from '@/lib/api'
 import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Button } from '@/components/ui/button'
 import { EditableName } from '@/components/editable-name'
 import { CategoryBreakdownCard } from '@/components/category-breakdown-card'
 import { formatCurrency } from '@/lib/format'
@@ -28,6 +30,16 @@ export function SubscriptionsOverview({ scope = 'all' }: { scope?: Scope } = {})
   const { mask } = usePrivacyMode()
   const { current } = useWorkspace()
   const [showStopped, setShowStopped] = useState(false)
+  const [joiningKey, setJoiningKey] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  const merge = useMutation({
+    mutationFn: ({ brand, into }: { brand: string; into: string | null }) => recurringApi.mergeSubscription(brand, into),
+    onSuccess: () => {
+      setJoiningKey(null)
+      return queryClient.invalidateQueries({ queryKey: ['card-recurring'] })
+    },
+    onError: () => toast.error(t('recurringOverview.joinError')),
+  })
 
   const { data, isPending } = useQuery({
     queryKey: ['card-recurring', current?.id, scope],
@@ -66,6 +78,34 @@ export function SubscriptionsOverview({ scope = 'all' }: { scope?: Scope } = {})
   const printed = (i: CardRecurringItem) => i.merchant_names[0] ?? i.brand
   const name = (i: CardRecurringItem) => i.display_name || printed(i)
   const categoryName = (i: CardRecurringItem) => categories.find((c) => c.id === i.category_id)?.name
+
+  // A subscription that stopped may only have changed the name it is charged
+  // under: the person joins it with the one that took its place.
+  const joinControl = (i: CardRecurringItem, targets: CardRecurringItem[]) =>
+    joiningKey === i.key ? (
+      <select
+        autoFocus
+        className="h-8 rounded-md border border-border bg-background px-2 text-xs text-muted-foreground"
+        data-testid="subscription-join"
+        aria-label={t('recurringOverview.joinWith')}
+        value=""
+        onChange={(e) => e.target.value && merge.mutate({ brand: i.brand, into: e.target.value })}
+        onBlur={() => setJoiningKey(null)}
+      >
+        <option value="">{t('recurringOverview.joinWith')}</option>
+        {targets
+          .filter((o) => o.brand !== i.brand)
+          .map((o) => (
+            <option key={o.brand} value={o.brand}>
+              {name(o)}
+            </option>
+          ))}
+      </select>
+    ) : (
+      <Button variant="outline" size="sm" data-testid="subscription-join-open" onClick={() => setJoiningKey(i.key)}>
+        {t('recurringOverview.joinWith')}
+      </Button>
+    )
 
   return (
     <div className="space-y-4">
@@ -120,6 +160,24 @@ export function SubscriptionsOverview({ scope = 'all' }: { scope?: Scope } = {})
                   className="truncate text-sm font-medium"
                 />
                 {categoryName(i) && <p className="text-xs text-muted-foreground">{categoryName(i)}</p>}
+                {i.merged && i.merged.length > 0 && (
+                  <ul className="mt-1 flex flex-wrap items-center gap-1.5 text-xs" data-testid="subscription-merged">
+                    <li className="text-muted-foreground">{t('recurringOverview.includes')}</li>
+                    {i.merged.map((m) => (
+                      <li key={m.brand} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5">
+                        <span>{m.name}</span>
+                        <button
+                          type="button"
+                          className="font-semibold text-muted-foreground hover:text-foreground"
+                          aria-label={t('recurringOverview.separate', { name: m.name })}
+                          onClick={() => merge.mutate({ brand: m.brand, into: null })}
+                        >
+                          ×
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               <div className="text-right">
                 <p className="text-sm font-semibold tabular-nums">{money(i.monthly_cost, i.currency)}</p>
@@ -156,7 +214,10 @@ export function SubscriptionsOverview({ scope = 'all' }: { scope?: Scope } = {})
                       {t('recurringOverview.noChargeSince', { date: monthYear(i.last_seen_date, dateLocale) })}
                     </p>
                   </div>
-                  <p className="text-sm tabular-nums text-muted-foreground">{money(i.last_amount, i.currency)}</p>
+                  <div className="flex items-center gap-3">
+                    <p className="text-sm tabular-nums text-muted-foreground">{money(i.last_amount, i.currency)}</p>
+                    {active.length > 0 && joinControl(i, active)}
+                  </div>
                 </li>
               ))}
             </ul>

@@ -3570,7 +3570,11 @@
     "nameError": "Could not save the name.",
     "tabHabits": "הרגלים",
     "scopeMineNote": "Only your part of what was split with people. On the bills tab the bank's total is the whole bill, so it is left out.",
-    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out."
+    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out.",
+    "joinWith": "אחד עם…",
+    "includes": "כולל:",
+    "separate": "הפרד את {{name}}",
+    "joinError": "לא ניתן היה לאחד את המנויים"
   },
   "splitGroups": {
     "searchPlaceholder": "חיפוש קבוצות...",
@@ -4557,6 +4561,7 @@
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
         "merge_card_habits": "איחוד שני הרגלי כרטיס",
+        "merge_card_subscriptions": "איחוד שני מנויי כרטיס",
         "merge_categories": "מיזוג קטגוריות",
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
@@ -4645,6 +4650,7 @@
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
         "merge_card_habits": "{{habit}} יחד עם {{into}}",
+        "merge_card_subscriptions": "{{subscription}} יחד עם {{into}}",
         "merge_categories": "{{count}} קטגוריות → {{target}}",
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",

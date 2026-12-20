@@ -3549,7 +3549,11 @@
     "nameError": "Could not save the name.",
     "tabHabits": "Gewoontes",
     "scopeMineNote": "Only your part of what was split with people. On the bills tab the bank's total is the whole bill, so it is left out.",
-    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out."
+    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out.",
+    "joinWith": "Samenvoegen met…",
+    "includes": "Bevat:",
+    "separate": "{{name}} scheiden",
+    "joinError": "Abonnementen konden niet worden samengevoegd"
   },
   "splitGroups": {
     "searchPlaceholder": "Groepen zoeken...",
@@ -4530,6 +4534,7 @@
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
         "merge_card_habits": "Twee kaartgewoonten samenvoegen",
+        "merge_card_subscriptions": "Twee kaartabonnementen samenvoegen",
         "merge_categories": "Categorieën samenvoegen",
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
@@ -4618,6 +4623,7 @@
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
         "merge_card_habits": "{{habit}} samen met {{into}}",
+        "merge_card_subscriptions": "{{subscription}} samen met {{into}}",
         "merge_categories": "{{count}} categorie(ën) → {{target}}",
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",

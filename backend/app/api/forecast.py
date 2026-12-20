@@ -303,6 +303,8 @@ class CardRecurringMergeBody(BaseModel):
     brand: str = Field(min_length=1, max_length=255)
     # The brand it is counted with; blank undoes the merge.
     into_brand: Optional[str] = Field(default=None, max_length=255)
+    # What is counted together: a habit (after the detection) or a subscription (ADR 0205).
+    kind: Literal["habit", "subscription"] = "habit"
 
 
 class CardRecurringMergeOut(BaseModel):
@@ -316,6 +318,8 @@ async def put_card_recurring_merge(
     ctx: WorkspaceContext = Depends(current_writable_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
-    """Count a card habit together with another one (ADR 0203), or undo it."""
-    into = await card_recurring_merge_service.set_merge(session, ctx.workspace.id, body.brand, body.into_brand)
+    """Count a card habit or subscription together with another one (ADR 0203, 0205), or undo it."""
+    into = await card_recurring_merge_service.set_merge(
+        session, ctx.workspace.id, body.brand, body.into_brand, body.kind
+    )
     return CardRecurringMergeOut(brand=body.brand, into_brand=into)

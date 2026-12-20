@@ -3590,7 +3590,11 @@
     "nameError": "Could not save the name.",
     "tabHabits": "Звички",
     "scopeMineNote": "Only your part of what was split with people. On the bills tab the bank's total is the whole bill, so it is left out.",
-    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out."
+    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out.",
+    "joinWith": "Об'єднати з…",
+    "includes": "Включає:",
+    "separate": "Відокремити {{name}}",
+    "joinError": "Не вдалося об'єднати підписки"
   },
   "splitGroups": {
     "searchPlaceholder": "Пошук груп...",
@@ -4583,6 +4587,7 @@
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
         "merge_card_habits": "Об'єднати дві звички за карткою",
+        "merge_card_subscriptions": "Об'єднати дві підписки за карткою",
         "merge_categories": "Об'єднати категорії",
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
@@ -4671,6 +4676,7 @@
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
         "merge_card_habits": "{{habit}} разом з {{into}}",
+        "merge_card_subscriptions": "{{subscription}} разом з {{into}}",
         "merge_categories": "Категорій: {{count}} → {{target}}",
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",
