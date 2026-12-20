@@ -3084,6 +3084,13 @@
       "controlsTitle": "我正在看的内容",
       "evolutionTitle": "收益走势",
       "evolutionHint": "按日累计收益。IPCA 每月公布一次,所以它的线连接各月的点。",
+      "scopeLabel": "范围",
+      "scopeNote": "非流动资产（房产、付款中的合同）按其估值变化；没有估值时曲线保持平直。按已投入金额估值的基金在此没有收益：请查看非流动资产卡片。",
+      "scope": {
+        "liquid": "流动资产",
+        "all": "全部",
+        "illiquid": "仅非流动资产"
+      },
       "otherIndex": "其他指数"
     },
     "incomes": {

@@ -3084,6 +3084,13 @@
       "controlsTitle": "Amit nézek",
       "evolutionTitle": "Hozam az idő függvényében",
       "evolutionHint": "Halmozott hozam napról napra. Az IPCA havonta egyszer jelenik meg, ezért a vonala a havi pontokat köti össze.",
+      "scopeLabel": "Hatókör",
+      "scopeNote": "Az illikvid eszközök (ingatlan, törlesztés alatti szerződések) az értékelésüket követik; értékelés nélkül a vonal vízszintes marad. A befizetett összegen értékelt alapnak itt nincs hozama: lásd az illikvid eszközök kártyáját.",
+      "scope": {
+        "liquid": "Likvid",
+        "all": "Mind",
+        "illiquid": "Csak illikvid"
+      },
       "otherIndex": "Másik index"
     },
     "incomes": {

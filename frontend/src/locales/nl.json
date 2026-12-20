@@ -3086,6 +3086,13 @@
       "controlsTitle": "Waar ik naar kijk",
       "evolutionTitle": "Rendement in de tijd",
       "evolutionHint": "Cumulatief rendement dag voor dag. De IPCA wordt eens per maand gepubliceerd, dus de lijn verbindt de maandpunten.",
+      "scopeLabel": "Bereik",
+      "scopeNote": "Illiquide bezittingen (vastgoed, contracten in afbetaling) volgen hun taxaties; zonder taxatie blijft de lijn vlak. Een fonds gewaardeerd op het ingelegde bedrag heeft hier geen rendement: zie de kaart met illiquide activa.",
+      "scope": {
+        "liquid": "Liquide",
+        "all": "Alles",
+        "illiquid": "Alleen illiquide"
+      },
       "otherIndex": "Andere index"
     },
     "incomes": {

@@ -3084,6 +3084,13 @@
       "controlsTitle": "What I am looking at",
       "evolutionTitle": "Return over time",
       "evolutionHint": "Cumulative return day by day. The IPCA is published once a month, so its line joins the monthly points.",
+      "scopeLabel": "Scope",
+      "scopeNote": "Illiquid holdings (property, contracts being paid) follow their appraisals; with no appraisal the line stays flat. A fund valued at what was paid in has no return here: see the illiquid assets card.",
+      "scope": {
+        "liquid": "Liquid",
+        "all": "All",
+        "illiquid": "Illiquid only"
+      },
       "otherIndex": "Other index"
     },
     "incomes": {

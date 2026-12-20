@@ -11,7 +11,7 @@ import uuid
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Awaitable, Callable, Optional
+from typing import Awaitable, Callable, Literal, Optional
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,6 +35,7 @@ from app.services import (
     asset_contribution_service,
     asset_income_service,
     asset_service,
+    illiquid_return_service,
     portfolio_performance_service,
 )
 from app.services.cashflow_forecast_service import liquid_and_card_balances
@@ -56,6 +57,42 @@ _CENT = Decimal("0.01")
 def _in_portfolio(read: AssetRead) -> bool:
     asset_class = read.classification.asset_class if read.classification else "other"
     return asset_class not in NOT_PORTFOLIO
+
+
+#: Which holdings the return reads (ADR 0205): the liquid portfolio as before,
+#: that and the illiquid ones together, or only the illiquid ones.
+ReturnScope = Literal["liquid", "all", "illiquid"]
+RETURN_SCOPES = ("liquid", "all", "illiquid")
+
+
+def in_return_scope(read: AssetRead, scope: ReturnScope = "liquid") -> bool:
+    """Whether a holding is read by the return in this scope. Illiquid means
+    what the illiquid card reads (a property, a contract being paid, a holding
+    valued at what was paid, ADR 0143); a vehicle is in none of them."""
+    if read.classification is None:
+        return False
+    if scope == "liquid":
+        return _in_portfolio(read)
+    illiquid = illiquid_return_service.in_scope(read)
+    return illiquid if scope == "illiquid" else illiquid or _in_portfolio(read)
+
+
+async def return_holding_ids(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    scope: ReturnScope,
+    asset_ids: Optional[list[uuid.UUID]] = None,
+) -> list[uuid.UUID]:
+    """The holdings with a market or appraised return in this scope, narrowed
+    to the person's pick. One valued at what was paid into it has none (ADR 0142)."""
+    wanted = set(asset_ids or [])
+    return [
+        read.id
+        for read in await asset_service.get_assets(session, workspace_id)
+        if in_return_scope(read, scope)
+        and read.valuation_method != "contributions"
+        and (not wanted or read.id in wanted)
+    ]
 
 
 def _share(value: Decimal, total: Decimal) -> float:
@@ -337,6 +374,7 @@ async def build_monthly_returns(
     ipca: Optional[Callable[[date, date], Awaitable[dict[date, Decimal]]]] = None,
     asset_ids: Optional[list[uuid.UUID]] = None,
     method: PerformanceMethod = "twr",
+    scope: ReturnScope = "liquid",
 ) -> PortfolioMonthlyReturnsRead:
     """The portfolio's return in each of the last ``months`` calendar months,
     the current one up to today, next to the CDI's and the IPCA's (ADR 0142).
@@ -352,7 +390,7 @@ async def build_monthly_returns(
     today = today or app_today()
     starts = _month_starts(today, months)
     reads = await asset_service.get_assets(session, workspace_id)
-    in_portfolio = [read for read in reads if read.classification is not None and _in_portfolio(read)]
+    in_portfolio = [read for read in reads if in_return_scope(read, scope)]
     if asset_ids:
         # The person's own pick of holdings; one that is not in the portfolio is ignored.
         wanted = set(asset_ids)

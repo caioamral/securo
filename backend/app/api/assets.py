@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.module_gate import require_module
 from app.services.module_service import ModuleId
+from app.services.portfolio_analysis_service import ReturnScope
 from app.core.app_clock import app_today
 from app.core.auth import current_active_user
 from app.core.config import get_settings
@@ -328,6 +329,7 @@ async def portfolio_performance(
     asset_group_ids: list[uuid.UUID] | None = Query(None),
     selected_asset_group_ids: list[uuid.UUID] | None = Query(None),
     asset_ids: list[uuid.UUID] | None = Query(None),
+    scope: ReturnScope = Query("liquid"),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ) -> PortfolioPerformanceRead:
@@ -374,6 +376,16 @@ async def portfolio_performance(
         # The portfolio's own return needs no external data; a stale client
         # still asking for indices just gets it without them.
         comparisons = []
+    if scope != "liquid":
+        # The Analysis return over the illiquid holdings too, or only them (ADR 0205).
+        asset_ids = await portfolio_analysis_service.return_holding_ids(
+            session, ctx.workspace.id, scope, asset_ids
+        )
+        if not asset_ids:
+            end = app_today()
+            return PortfolioPerformanceRead(
+                method=method, period=period, start_date=portfolio_performance_service.period_start(period, end), end_date=end
+            )
     return await portfolio_performance_service.get_portfolio_performance_multi(
         session,
         ctx.workspace.id,
@@ -406,6 +418,7 @@ async def portfolio_monthly_returns(
     months: int = Query(12),
     asset_ids: list[uuid.UUID] = Query(default=[]),
     method: PerformanceMethod = Query("twr"),
+    scope: ReturnScope = Query("liquid"),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ) -> PortfolioMonthlyReturnsRead:
@@ -417,7 +430,7 @@ async def portfolio_monthly_returns(
         )
     return await portfolio_analysis_service.build_monthly_returns(
         session, ctx.workspace.id, ctx.user_id, ctx.workspace.default_currency, months,
-        asset_ids=asset_ids or None, method=method,
+        asset_ids=asset_ids or None, method=method, scope=scope,
     )
 
 

@@ -30,7 +30,7 @@ import { SavedViews } from '@/components/portfolio-saved-views'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { readBenchmarkSelections, writeBenchmarkSelections } from '@/lib/portfolio-performance-utils'
 import { ScrollableChart } from '@/components/scrollable-chart'
-import type { AllocationHolding, AllocationSlice, AllocationView, BenchmarkMatch, MonthlyReturn } from '@/types'
+import type { AllocationHolding, AllocationSlice, AllocationView, BenchmarkMatch, MonthlyReturn, ReturnScope } from '@/types'
 
 // The performance screen's own colors: the portfolio green, the first index indigo.
 const PORTFOLIO_COLOR = '#10B981'
@@ -41,6 +41,8 @@ const RETURNS_MARGIN = { top: 4, right: 0, bottom: 0, left: 0 }
 
 const PERIODS = [3, 6, 12, 24, 36, 60]
 type Method = 'twr' | 'mwr'
+const SCOPES: ReturnScope[] = ['liquid', 'all', 'illiquid']
+const ILLIQUID_CLASSES = ['real_estate', 'in_payment']
 
 type Scope = 'portfolio' | 'wealth' | 'exposure'
 
@@ -262,6 +264,8 @@ function ReturnsControls({
   setMonths,
   method,
   setMethod,
+  scope,
+  setScope,
   picked,
   setPicked,
   showCdi,
@@ -279,6 +283,8 @@ function ReturnsControls({
   setMonths: (value: number) => void
   method: Method
   setMethod: (value: Method) => void
+  scope: ReturnScope
+  setScope: (value: ReturnScope) => void
   picked: string[]
   setPicked: (value: string[] | ((current: string[]) => string[])) => void
   showCdi: boolean
@@ -291,11 +297,13 @@ function ReturnsControls({
   // The holdings that can be picked: what the return reads (no property, vehicle,
   // thing being paid off, nor a holding valued at what was paid into it).
   const inventory = useQuery({ queryKey: ['assets', 'list'], queryFn: () => assets.list() })
-  const pickable = (inventory.data ?? []).filter(
-    asset =>
-      asset.valuation_method !== 'contributions' &&
-      !['real_estate', 'vehicle', 'in_payment', 'other'].includes(asset.classification?.asset_class ?? 'other'),
-  )
+  const pickable = (inventory.data ?? []).filter(asset => {
+    if (asset.valuation_method === 'contributions') return false
+    const assetClass = asset.classification?.asset_class ?? 'other'
+    const illiquid = ILLIQUID_CLASSES.includes(assetClass)
+    const liquid = !['real_estate', 'vehicle', 'in_payment', 'other'].includes(assetClass)
+    return scope === 'illiquid' ? illiquid : scope === 'all' ? illiquid || liquid : liquid
+  })
   const chip = (on: boolean, toggle: () => void, label: string, color: string) => (
     <button
       type="button"
@@ -319,6 +327,15 @@ function ReturnsControls({
               { value: 'twr', label: t('assets.analysis.methodTwr') },
               { value: 'mwr', label: t('assets.analysis.methodMwr') },
             ]}
+          />
+          <Segmented
+            label={t('assets.analysis.scopeLabel')}
+            value={scope}
+            onChange={value => {
+              setScope(value)
+              setPicked([])
+            }}
+            options={SCOPES.map(value => ({ value, label: t(`assets.analysis.scope.${value}`) }))}
           />
           <Segmented
             label={t('assets.analysis.periodLabel')}
@@ -383,18 +400,18 @@ function ReturnsControls({
   )
 }
 
-function useMonthlyReturns(months: number, method: Method, picked: string[]) {
+function useMonthlyReturns(months: number, method: Method, scope: ReturnScope, picked: string[]) {
   return useQuery({
-    queryKey: ['assets', 'analysis', 'monthly-returns', months, method, [...picked].sort()],
-    queryFn: () => assets.analysisMonthlyReturns(months, { assetIds: picked, method }),
+    queryKey: ['assets', 'analysis', 'monthly-returns', months, method, scope, [...picked].sort()],
+    queryFn: () => assets.analysisMonthlyReturns(months, { assetIds: picked, method, scope }),
   })
 }
 
-function MonthlyReturnsCard({ months, method, picked, index }: { months: number; method: Method; picked: string[]; index: 'cdi' | 'ipca' }) {
+function MonthlyReturnsCard({ months, method, scope, picked, index }: { months: number; method: Method; scope: ReturnScope; picked: string[]; index: 'cdi' | 'ipca' }) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const { mask } = usePrivacyMode()
-  const { data, isLoading, isError } = useMonthlyReturns(months, method, picked)
+  const { data, isLoading, isError } = useMonthlyReturns(months, method, scope, picked)
   const measured = (data?.items ?? []).filter(item => item.portfolio != null)
   const ipca = index === 'ipca'
   const indexName = ipca ? 'IPCA' : 'CDI'
@@ -591,6 +608,7 @@ function MonthlyReturnsCard({ months, method, picked, index }: { months: number;
 function ReturnsSection() {
   const [months, setMonths] = useState<number>(12)
   const [method, setMethod] = useState<Method>('twr')
+  const [scope, setScope] = useState<ReturnScope>('liquid')
   const [picked, setPicked] = useState<string[]>([])
   const [showCdi, setShowCdi] = useState(true)
   const [showIpca, setShowIpca] = useState(true)
@@ -612,6 +630,8 @@ function ReturnsSection() {
         setMonths={setMonths}
         method={method}
         setMethod={setMethod}
+        scope={scope}
+        setScope={setScope}
         picked={picked}
         setPicked={setPicked}
         showCdi={showCdi}
@@ -622,8 +642,8 @@ function ReturnsSection() {
         setExtras={setExtras}
         workspaceId={workspaceId}
       />
-      <EvolutionCard months={months} method={method} picked={picked} showCdi={showCdi} showIpca={showIpca} extras={extras} />
-      <MonthlyReturnsCard months={months} method={method} picked={picked} index={index} />
+      <EvolutionCard months={months} method={method} scope={scope} picked={picked} showCdi={showCdi} showIpca={showIpca} extras={extras} />
+      <MonthlyReturnsCard months={months} method={method} scope={scope} picked={picked} index={index} />
     </>
   )
 }

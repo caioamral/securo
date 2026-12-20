@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-20 · [#287](https://github.com/caioamral/securo/pull/287) · Return over time: liquid, all or only illiquid holdings.** The Analysis tab's return over time (the daily line and the monthly table) has a new Scope control: Liquid (as before), All, or Illiquid only. Illiquid reads properties and contracts being paid (consortium, off-plan) from their appraisals; a fund valued at what was paid in has no return there and stays in the illiquid assets card. The MCP read `get_portfolio_monthly_returns` takes the same `scope`. The default changes no number (ADR 0205).
+
 **2026-12-20 · [#284](https://github.com/caioamral/securo/pull/284) · Habits: stopped after 60 days, not 45.** A card habit now shows as stopped only when its last purchase is more than 60 days old (it was 45), and a new purchase counts it as active again at once. Subscriptions keep the 45 days. Habits with a last purchase between 46 and 60 days old move from the stopped section into the active list and the monthly total.
 
 **2026-12-20 · [#283](https://github.com/caioamral/securo/pull/283) · Cancelled card subscriptions stay subscriptions.** A plan cancelled after only two monthly charges at the same price (a streaming or gym plan) now shows as a stopped subscription instead of a habit, and a brand billing two plans on different days at the same price shows as two subscriptions. Stopped ones no longer count as future spending in the cash plan.

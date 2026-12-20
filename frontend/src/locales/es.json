@@ -3093,6 +3093,13 @@
       "controlsTitle": "Lo que estoy mirando",
       "evolutionTitle": "Rentabilidad en el tiempo",
       "evolutionHint": "Rentabilidad acumulada día a día. El IPCA se publica una vez al mes, así que su línea une los puntos mensuales.",
+      "scopeLabel": "Alcance",
+      "scopeNote": "Los ilíquidos (inmueble, contratos en pago) siguen sus tasaciones; sin tasación la línea queda plana. Un fondo valorado por lo aportado no tiene retorno aquí: mira la tarjeta de activos ilíquidos.",
+      "scope": {
+        "liquid": "Líquidos",
+        "all": "Todo",
+        "illiquid": "Solo ilíquidos"
+      },
       "otherIndex": "Otro índice"
     },
     "incomes": {

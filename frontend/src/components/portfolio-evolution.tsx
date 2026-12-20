@@ -12,7 +12,7 @@ import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ipcaCumulative } from '@/lib/ipca-cumulative'
 import { EXTRA_COLORS, keyOf } from '@/lib/benchmark-keys'
-import type { BenchmarkMatch, PortfolioPerformancePeriod } from '@/types'
+import type { BenchmarkMatch, PortfolioPerformancePeriod, ReturnScope } from '@/types'
 
 const PORTFOLIO_COLOR = '#10B981'
 const CDI_COLOR = '#6366F1'
@@ -32,6 +32,7 @@ export function EvolutionCard({
   months,
   method,
   picked,
+  scope,
   showCdi,
   showIpca,
   extras,
@@ -40,6 +41,7 @@ export function EvolutionCard({
   months: number
   method: 'twr' | 'mwr'
   picked: string[]
+  scope: ReturnScope
   showCdi: boolean
   showIpca: boolean
 }) {
@@ -47,12 +49,12 @@ export function EvolutionCard({
   const locale = useDisplayLocale()
   const period = PERIOD_OF_MONTHS[months] ?? '1y'
   const performance = useQuery({
-    queryKey: ['assets', 'analysis', 'evolution', period, method, [...picked].sort(), extras.map(keyOf)],
-    queryFn: () => assets.performance([CDI_BENCHMARK, ...extras], period, null, undefined, picked, null, method),
+    queryKey: ['assets', 'analysis', 'evolution', period, method, scope, [...picked].sort(), extras.map(keyOf)],
+    queryFn: () => assets.performance([CDI_BENCHMARK, ...extras], period, null, undefined, picked, null, method, scope),
   })
   const monthly = useQuery({
-    queryKey: ['assets', 'analysis', 'monthly-returns', months, method, [...picked].sort()],
-    queryFn: () => assets.analysisMonthlyReturns(months, { assetIds: picked, method }),
+    queryKey: ['assets', 'analysis', 'monthly-returns', months, method, scope, [...picked].sort()],
+    queryFn: () => assets.analysisMonthlyReturns(months, { assetIds: picked, method, scope }),
   })
   const data = performance.data
   const cdiKey = `${CDI_BENCHMARK.provider}:${CDI_BENCHMARK.symbol}`
@@ -80,6 +82,9 @@ export function EvolutionCard({
       <div>
         <h2 className="text-base font-semibold text-foreground">{t('assets.analysis.evolutionTitle')}</h2>
         <p className="text-sm text-muted-foreground">{t('assets.analysis.evolutionHint')}</p>
+        {scope !== 'liquid' && (
+          <p className="text-xs text-muted-foreground">{t('assets.analysis.scopeNote')}</p>
+        )}
       </div>
       {performance.isLoading && <Skeleton className="h-64 w-full" />}
       {performance.isError && <p className="text-sm text-destructive">{t('assets.analysis.failed')}</p>}

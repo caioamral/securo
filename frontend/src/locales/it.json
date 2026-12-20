@@ -3093,6 +3093,13 @@
       "controlsTitle": "Cosa sto guardando",
       "evolutionTitle": "Rendimento nel tempo",
       "evolutionHint": "Rendimento cumulato giorno per giorno. L'IPCA è pubblicato una volta al mese, quindi la sua linea unisce i punti mensili.",
+      "scopeLabel": "Ambito",
+      "scopeNote": "Gli illiquidi (immobile, contratti in pagamento) seguono le loro valutazioni; senza valutazione la linea resta piatta. Un fondo valutato a quanto versato non ha rendimento qui: vedi la scheda degli attivi illiquidi.",
+      "scope": {
+        "liquid": "Liquidi",
+        "all": "Tutto",
+        "illiquid": "Solo illiquidi"
+      },
       "otherIndex": "Altro indice"
     },
     "incomes": {
