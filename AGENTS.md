@@ -127,5 +127,5 @@ Leia `docs/pr-guide.md` antes de abrir, mergear ou registrar uma PR. O essencial
 
 - Título e descrição em **português**, o título como commit convencional; a descrição começa pelo negócio (Resumo, Funcionalidade, Regras de negócio, Mudanças de UX/UI) e depois vem a parte técnica, com a verificação de números e de performance, os testes rodados (só os relevantes e os tangentes, nunca a suíte inteira) e o checklist.
 - Toda PR ganha um parágrafo novo no Changelog do README (em inglês), no topo, com o número da PR; mudança de interface leva capturas antes e depois na branch `pr-assets`.
-- Label `skip` na PR que mexe só em documentação; label `validada` posto por quem faz o merge, que é sempre por **squash**.
-- Depois do merge: deploy no Render (`trigger_deploy`, exceto PR com `skip`), limpar worktrees e branches locais, o que conferir em produção (o mantenedor não testa mais no local) e o card no Backlog.
+- Label `skip` na PR que mexe só em documentação; label `validada` posto por quem faz o merge, que é sempre por **squash** e só com o CI verde no último commit da PR.
+- Depois do merge (nunca antes do CI verde): deploy no Render (`trigger_deploy`, exceto PR com `skip`), limpar worktrees e branches locais, o que conferir em produção (o mantenedor não testa mais no local) e o card no Backlog.
