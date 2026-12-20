@@ -1,5 +1,5 @@
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -1179,3 +1179,26 @@ async def test_a_young_habit_has_no_trend(session):
     [habit] = result.items
     assert habit.trend_pct is None
     assert len(habit.monthly_series) == 12
+
+
+@pytest.mark.asyncio
+async def test_a_habit_stops_after_60_days_without_a_purchase_but_a_subscription_after_45(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    today = date(2026, 12, 20)
+    # A habit (two purchases a month) last bought 55 days ago, and one 61 days ago.
+    for brand, last in (("Quitanda Verde", today - timedelta(days=55)), ("Sebo Norte", today - timedelta(days=61))):
+        for back in (0, 1, 2):
+            month = last.replace(day=1) - timedelta(days=30 * back)
+            for day in (3, 17):
+                session.add(_tx(user_id, ws, card, brand, f"{20 + day}.00", month.replace(day=day) if back else last))
+    # A monthly subscription whose last charge was 50 days ago.
+    for charged in (date(2026, 6, 30), date(2026, 7, 31), date(2026, 8, 31), date(2026, 9, 30), date(2026, 10, 31)):
+        session.add(_tx(user_id, ws, card, "Streamy", "9.90", charged))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=today)
+
+    by_brand = {i.brand: i for i in result.items}
+    assert by_brand["quitanda"].kind == CardRecurringKindEnum.HABIT and by_brand["quitanda"].is_active
+    assert by_brand["sebo"].kind == CardRecurringKindEnum.HABIT and not by_brand["sebo"].is_active
+    assert by_brand["streamy"].kind == CardRecurringKindEnum.SUBSCRIPTION and not by_brand["streamy"].is_active
