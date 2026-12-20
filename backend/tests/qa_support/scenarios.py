@@ -202,6 +202,13 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         tx(card, when, "DISNEYPLUS BR", "27.90", "debit", "subscriptions", source="sync")
     for when in ("2026-02-05", "2026-03-05", "2026-04-05"):
         tx(card, when, "STARZ PLAY", "27.90", "debit", "subscriptions", source="sync")
+    # A plan cancelled after two months, and a brand billing two plans on different days at
+    # the same price: stopped subscriptions, not habits (card recurring).
+    for when in ("2026-01-16", "2026-02-16"):
+        tx(card, when, "EC *MP*STREAMTV OSASCO BRA", "15.33", "debit", "subscriptions", source="sync")
+    for when, day_price in (("2026-01-02", "44.89"), ("2026-01-10", "44.90"),
+                            ("2026-02-02", "44.89"), ("2026-02-10", "44.90")):
+        tx(card, when, "ACADEMIA CLUBE SAO PAULO BRA", day_price, "debit", "subscriptions", source="sync")
     # A loan installment from checking, split into principal and interest (ADR 0115):
     # all of it consumption, the principal also set aside (ADR 0128).
     installment = tx(checking, "2026-04-15", "Prestação financiamento", "1200.00", "debit", "housing")

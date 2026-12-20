@@ -410,14 +410,15 @@ def _is_subscription(rows: list[tuple[Transaction, Decimal]], thin: frozenset = 
     return mean > 0 and statistics.pstdev(amounts) / mean < SUBSCRIPTION_MAX_AMOUNT_CV
 
 
-def _two_month_plan(rows: list[tuple[Transaction, Decimal]], today: date, alone: bool) -> bool:
-    """Two charges at the same price in two consecutive months, still billing.
+def _two_month_plan(rows: list[tuple[Transaction, Decimal]], alone: bool) -> bool:
+    """Two charges at the same price in two consecutive months.
 
     Three charges are needed to call a pattern; two in a row at the exact same
-    price from one seller are already a subscription at the start. Only when the
-    brand has no other charges (``alone``): a store that is shopped at has others.
+    price from one seller are already a subscription at the start, and stay one
+    (stopped) when it was cancelled after those two. Only when the brand has no
+    other charges (``alone``): a store that is shopped at has others.
     """
-    if len(rows) != 2 or not alone or len(_sellers(rows)) > 1 or not _billing(rows, today):
+    if len(rows) != 2 or not alone or len(_sellers(rows)) > 1:
         return False
     (first, a), (second, b) = sorted(rows, key=lambda r: r[0].date)
     low, high = SUBSCRIPTION_GAP_DAYS
@@ -444,14 +445,17 @@ def _price_rise(
 def _concurrent_plans(
     band: list[tuple[Transaction, Decimal]],
     thin: frozenset = frozenset(),
+    alone: bool = False,
 ) -> tuple[list[list[tuple[Transaction, Decimal]]], list[tuple[Transaction, Decimal]]]:
     """Plans of one brand billed on different days at nearby prices (45.85 on
     the 10th, 39.60 on the 21st), which one amount band holds together and so
     reads as a brand charged twice a month.
 
-    The band is split at the cents: each exact price that is itself a monthly
-    subscription is a plan. Only when two or more are, so a price that moved
-    stays one band; the charges left over are returned as the rest.
+    The band is split at the cents and by billing day: each exact price on its
+    own day of the month that is itself a monthly subscription (or two months
+    in a row, when the brand has nothing else: ``alone``) is a plan. Only when
+    two or more are, so a price that moved stays one band; the charges left
+    over are returned as the rest.
     """
     if len(band) / _months(band) <= SUBSCRIPTION_MAX_PER_MONTH:
         return [], band
@@ -459,12 +463,15 @@ def _concurrent_plans(
     for row in sorted(band, key=lambda r: r[1]):
         for group in groups:
             median = statistics.median([a for _, a in group])
-            if abs(row[1] - median) <= median * PRICE_RISE_MIN_SHARE:
+            if (
+                abs(row[1] - median) <= median * PRICE_RISE_MIN_SHARE
+                and _day_apart(_billing_day(group), row[0].date.day) <= SAME_PLAN_DAY_DRIFT
+            ):
                 group.append(row)
                 break
         else:
             groups.append([row])
-    plans = [g for g in groups if _is_subscription(g, thin)]
+    plans = [g for g in groups if _is_subscription(g, thin) or _two_month_plan(g, alone)]
     if len(plans) < 2:
         return [], band
     rest = [row for g in groups if g not in plans for row in g]
@@ -1023,10 +1030,10 @@ async def _detect_card_recurring(
                 continue
             habit_rows, subscription_bands = [], []
             for band in bands:
-                if _is_subscription(band, thin) or _two_month_plan(band, today, alone=len(rows) == 2):
+                if _is_subscription(band, thin) or _two_month_plan(band, alone=len(rows) == 2):
                     subscription_bands.append(band)
                 else:
-                    plans, rest = _concurrent_plans(band, thin)
+                    plans, rest = _concurrent_plans(band, thin, alone=len(rows) == len(band))
                     subscription_bands.extend(plans)
                     habit_rows.extend(rest)
             # A store bought from regularly hits the same price now and then:
