@@ -100,7 +100,7 @@ def _read_rows(content: bytes) -> list[list[Optional[str]]]:
             value = cell.find('m:v', _NS)
             inline = cell.find('m:is', _NS)
             if cell.get('t') == 's' and value is not None:
-                cells[column - 1] = shared[int(value.text)]
+                cells[column - 1] = shared[int(value.text or '')]
             elif inline is not None:
                 cells[column - 1] = ''.join(t.text or '' for t in inline.iter(f"{{{_NS['m']}}}t"))
             else:
@@ -169,13 +169,14 @@ def parse_b3_movements(content: bytes, only_held: bool = False) -> tuple[list[As
         if kind_word in _UNSUPPORTED:
             errors.append(AssetImportRowError(row=index, reason='unsupported_movement', ticker=ticker, detail=(movement or '').strip()))
             continue
-        if kind_word in ('transferencia - liquidacao', 'leilao de fracao', 'bonificacao em ativos', 'desdobro', 'grupamento'):
-            if when is None:
-                errors.append(AssetImportRowError(row=index, reason='invalid_date', ticker=ticker))
-                continue
-            if quantity is None or quantity <= 0:
-                errors.append(AssetImportRowError(row=index, reason='invalid_quantity', ticker=ticker))
-                continue
+        if kind_word not in ('transferencia - liquidacao', 'leilao de fracao', 'bonificacao em ativos', 'desdobro', 'grupamento'):
+            continue  # Anything else (payouts, snapshots, transfers, fraction debits) is not an order.
+        if when is None:
+            errors.append(AssetImportRowError(row=index, reason='invalid_date', ticker=ticker))
+            continue
+        if quantity is None or quantity <= 0:
+            errors.append(AssetImportRowError(row=index, reason='invalid_quantity', ticker=ticker))
+            continue
 
         if kind_word == 'transferencia - liquidacao':
             if price is None and credit:
@@ -249,7 +250,6 @@ def parse_b3_movements(content: bytes, only_held: bool = False) -> tuple[list[As
                 continue
             orders = _rescale(orders, ticker, Fraction(1, fits[0]))
             held[ticker] = before / fits[0]
-        # Anything else (payouts, snapshots, transfers, fraction debits) is not an order.
     if only_held:
         still = {t for t, units in held.items() if units > 0}
         orders = [o for o in orders if o.ticker in still]

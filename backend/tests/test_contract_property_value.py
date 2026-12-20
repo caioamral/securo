@@ -21,7 +21,6 @@ from app.services.asset_service import get_asset_values_at
 from app.services.debt_overview_service import build_debt_overview
 from app.services.loan_schedule import add_months
 
-pytestmark = pytest.mark.asyncio
 
 TODAY = app_today()
 NEXT = TODAY + timedelta(days=10)

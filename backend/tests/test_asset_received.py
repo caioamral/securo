@@ -95,6 +95,7 @@ async def test_mark_and_unmark_a_distribution(session: AsyncSession, test_user, 
     await session.rollback()
     assert len((await session.execute(select(AssetIncome))).scalars().all()) == 1
     asset = await session.get(Asset, asset_id)
+    assert asset is not None
 
     # Candidates: credits not taken yet, by text.
     found = await asset_income_service.candidates(session, workspace_id, since=date(2026, 1, 1))

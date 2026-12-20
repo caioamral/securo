@@ -619,9 +619,10 @@ def _closed_out_quotes(
         if any(o.kind == 'split' for o in rows):
             continue
         currencies = {_order_currency(o.currency) for o in rows}
-        if None in currencies or len(currencies) != 1:
+        currency = next(iter(currencies)) if len(currencies) == 1 else None
+        if currency is None:
             continue
-        _source, iso, scale = next(iter(currencies))
+        _source, iso, scale = currency
         if scale != 1:
             continue
         units = sum((o.quantity if o.kind == 'buy' else -o.quantity for o in rows), Decimal(0))

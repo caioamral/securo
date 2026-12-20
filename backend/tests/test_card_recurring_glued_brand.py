@@ -123,7 +123,7 @@ async def test_how_close_the_months_must_be_for_a_habit(session, months, maturit
     result = await detect_card_recurring(session, ws.id, reference_date=TODAY)
 
     found = [i for i in result.items if i.brand == "padaria esquina"]
-    assert (found[0].maturity.value if found else None) == maturity
+    assert (found[0].maturity.value if found and found[0].maturity else None) == maturity
 
 
 @pytest.mark.asyncio

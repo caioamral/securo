@@ -170,9 +170,9 @@ async def get_account_summaries(
     try:
         parsed = TypeAdapter(list[SummaryCycle]).validate_json(cycles)
     except ValidationError:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid cycles")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Invalid cycles")
     if len(parsed) > _MAX_SUMMARY_CYCLES:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Too many cycles")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Too many cycles")
     account = await account_service.get_account(session, account_id, ctx.workspace.id)
     if account is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")

@@ -67,6 +67,7 @@ Row = tuple[str, str, Decimal, AllocationHolding]
 
 def _holding_row(read: AssetRead, value: Decimal, kind: str = "holding") -> Row:
     c = read.classification
+    assert c is not None, "only classified holdings reach a row"
     detail = AllocationHolding(
         asset_id=read.id,
         name=read.name,

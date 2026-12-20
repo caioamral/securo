@@ -54,6 +54,12 @@ async def _mk_tx(session, test_user, test_workspace, account, category, descript
     return tx
 
 
+async def _category_of(session: AsyncSession, tx_id: uuid.UUID) -> uuid.UUID | None:
+    tx = await session.get(Transaction, tx_id)
+    assert tx is not None
+    return tx.category_id
+
+
 async def _exists(session, cid) -> bool:
     session.expire_all()
     found = await session.execute(select(Category.id).where(Category.id == cid))
@@ -82,7 +88,7 @@ async def test_merge_preview_changes_nothing(
     assert "applied" not in result
     assert await _exists(session, dup_id)
     session.expire_all()
-    assert (await session.get(Transaction, tx_id)).category_id == dup_id
+    assert (await _category_of(session, tx_id)) == dup_id
 
 
 async def test_internal_context_cannot_apply(
@@ -121,8 +127,8 @@ async def test_external_apply_moves_everything_and_deletes_the_source(
     assert not await _exists(session, dup_id)
     assert not await _exists(session, other_id)
     session.expire_all()
-    assert (await session.get(Transaction, tx1_id)).category_id == keep_id
-    assert (await session.get(Transaction, tx2_id)).category_id == keep_id
+    assert (await _category_of(session, tx1_id)) == keep_id
+    assert (await _category_of(session, tx2_id)) == keep_id
     budgets = (await session.execute(select(Budget).where(Budget.category_id == keep_id))).scalars().all()
     assert [b.amount for b in budgets] == [Decimal("300")]
 
