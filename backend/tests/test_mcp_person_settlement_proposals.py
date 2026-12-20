@@ -67,6 +67,7 @@ async def _setup(session, test_user, test_workspace):
 
 async def _balance(session, test_user, test_workspace, group, shay):
     result = await balance_service.compute_balances(session, group.id, test_workspace.id, test_user.id)
+    assert result is not None
     return next((Decimal(str(ln["amount"])) for ln in result["lines"] if ln["member_id"] == shay.id), Decimal("0"))
 
 

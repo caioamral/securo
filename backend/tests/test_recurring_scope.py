@@ -77,6 +77,7 @@ async def test_installments_read_each_part(session):
     ws, _ = await _world(session)
     found = await installment_overview_service.installment_overview(session, ws.id, reference_date=TODAY)
     magazine = next(p for p in found.purchases if "MAGAZINE" in p.description.upper())
+    assert magazine.remaining_amount is not None
     assert magazine.monthly_amount == Decimal("300.00")
 
     mine = await recurring_scope_service.scope_installments(session, ws.id, found, "mine")

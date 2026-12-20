@@ -22,7 +22,6 @@ from app.services import asset_income_service
 from app.services.asset_income_service import build_incomes, keys_of, kind_of, match
 from app.services.portfolio_analysis_service import build_monthly_returns
 
-pytestmark = pytest.mark.asyncio
 
 
 def _asset(user: User, workspace, name: str, **fields) -> Asset:

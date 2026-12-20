@@ -81,7 +81,7 @@ async def apply_proposal(
     session: AsyncSession = Depends(get_async_session),
 ) -> ApplyResponse:
     if body.tool not in APPLIED_BY_THE_TOOL:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="this proposal is not applied here")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="this proposal is not applied here")
 
     from mcp_server import tools as _tools  # noqa: F401  registers the tools
     from mcp_server.auth import CallContext, ToolAccessDenied
@@ -93,7 +93,7 @@ async def apply_proposal(
     except ToolAccessDenied as exc:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     except (ToolInputError, TypeError) as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
     if not isinstance(result, dict):
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail="the tool answered with something unexpected")
     return ApplyResponse(data=jsonable_encoder(result))

@@ -324,7 +324,7 @@ class RequestTimingMiddleware:
 
         statements: list[float] = []
         token = _db_seconds.set(statements)
-        pool_use = {"waits": [], "peak": 0}
+        pool_use: dict = {"waits": [], "peak": 0}
         pool_token = _pool_use.set(pool_use)
         fetched = Fetched()
         fetched_token = _fetched.set(fetched._counts)

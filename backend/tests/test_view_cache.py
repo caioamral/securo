@@ -320,6 +320,7 @@ class _Clock:
         self.now = 0.0
         self.sleeps: list[float] = []
         self.stop_after = stop_after
+        self.page_views: list[bool] = []
 
     async def sleep(self, seconds):
         self.sleeps.append(seconds)

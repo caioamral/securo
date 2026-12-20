@@ -6,9 +6,16 @@ import subprocess
 from pathlib import Path
 
 PROSE = {
-    b"README.md", b"CONTRIBUTING.md",
+    b"README.md", b"CONTRIBUTING.md", b"AGENTS.md",
     b"CODE_OF_CONDUCT.md", b"SECURITY.md", b"LICENSE",
 }
+
+
+def is_prose(path):
+    """Text no suite reads: the files above, docs/**/*.md and the skills' Markdown."""
+    if path in PROSE:
+        return True
+    return path.endswith(b".md") and (path.startswith(b"docs/") or path.startswith(b".claude/skills/"))
 
 
 def git(*args):
@@ -42,7 +49,7 @@ def changed_jobs():
                 frontend = True
             elif path.startswith(b"charts/securo/"):
                 helm = True
-            elif path in PROSE or (path.startswith(b"docs/") and path.endswith(b".md")):
+            elif is_prose(path):
                 continue
             else:
                 # Unknown/shared paths (including workflows and this script) run everything.
