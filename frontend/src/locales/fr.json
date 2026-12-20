@@ -3093,6 +3093,13 @@
       "controlsTitle": "Ce que je regarde",
       "evolutionTitle": "Rendement dans le temps",
       "evolutionHint": "Rendement cumulé jour par jour. L'IPCA est publié une fois par mois : sa ligne relie les points mensuels.",
+      "scopeLabel": "Périmètre",
+      "scopeNote": "Les illiquides (bien immobilier, contrats en cours de paiement) suivent leurs évaluations ; sans évaluation la ligne reste plate. Un fonds valorisé au montant versé n'a pas de rendement ici : voir la carte des actifs illiquides.",
+      "scope": {
+        "liquid": "Liquides",
+        "all": "Tout",
+        "illiquid": "Illiquides seulement"
+      },
       "otherIndex": "Autre indice"
     },
     "incomes": {

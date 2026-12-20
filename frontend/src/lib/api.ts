@@ -2165,10 +2165,10 @@ export const assets = {
   },
   analysisMonthlyReturns: async (
     months: number,
-    options: { assetIds?: string[]; method?: 'twr' | 'mwr' } = {},
+    options: { assetIds?: string[]; method?: 'twr' | 'mwr'; scope?: 'liquid' | 'all' | 'illiquid' } = {},
   ): Promise<PortfolioMonthlyReturns> => {
     const { data } = await api.get<PortfolioMonthlyReturns>('/assets/analysis/monthly-returns', {
-      params: { months, method: options.method ?? 'twr', asset_ids: options.assetIds?.length ? options.assetIds : undefined },
+      params: { months, method: options.method ?? 'twr', ...(options.scope && options.scope !== 'liquid' ? { scope: options.scope } : {}), asset_ids: options.assetIds?.length ? options.assetIds : undefined },
       paramsSerializer: { indexes: null },
     })
     return data
@@ -2217,6 +2217,7 @@ export const assets = {
     assetIds?: string[],
     workspaceId?: string | null,
     method: PerformanceMethod = 'twr',
+    scope: 'liquid' | 'all' | 'illiquid' = 'liquid',
   ): Promise<PortfolioPerformance> => {
     const hasGroups = assetGroupIds != null && assetGroupIds.length > 0
     const { data } = await api.get('/assets/performance', {
@@ -2230,6 +2231,7 @@ export const assets = {
           : {}),
         period,
         method,
+        ...(scope !== 'liquid' ? { scope } : {}),
         ...(hasGroups ? { asset_group_ids: assetGroupIds } : {}),
         ...(selectedAssetGroupIds?.length
           ? { selected_asset_group_ids: selectedAssetGroupIds }

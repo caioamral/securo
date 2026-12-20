@@ -223,3 +223,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0199](0199-reading-the-history-of-top-figures.md) | Reading the history of top figures |
 | [0204](0204-history-button-and-variation-notice.md) | The History button and the notice of a big variation |
 | [0205](0205-renamed-card-subscriptions-joined-by-hand.md) | A card subscription that changed its name can be joined with the new one |
+| [0206](0206-the-return-over-time-can-read-the-illiquid-holdings.md) | The return over time can read the illiquid holdings |

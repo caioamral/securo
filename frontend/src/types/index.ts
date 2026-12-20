@@ -4527,6 +4527,8 @@ export interface InvestmentCommitments {
   unconverted_currencies: string[]
 }
 
+export type ReturnScope = 'liquid' | 'all' | 'illiquid'
+
 export interface PortfolioMonthlyReturns {
   months: number
   currency: string

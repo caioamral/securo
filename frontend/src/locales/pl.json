@@ -3195,6 +3195,13 @@
       "controlsTitle": "Na co patrzę",
       "evolutionTitle": "Zwrot w czasie",
       "evolutionHint": "Skumulowany zwrot dzień po dniu. IPCA jest publikowany raz w miesiącu, więc jego linia łączy punkty miesięczne.",
+      "scopeLabel": "Zakres",
+      "scopeNote": "Aktywa niepłynne (nieruchomość, umowy w spłacie) podążają za wycenami; bez wyceny linia pozostaje płaska. Fundusz wyceniany po wpłaconej kwocie nie ma tu zwrotu: zobacz kartę aktywów niepłynnych.",
+      "scope": {
+        "liquid": "Płynne",
+        "all": "Wszystko",
+        "illiquid": "Tylko niepłynne"
+      },
       "otherIndex": "Inny indeks"
     },
     "incomes": {

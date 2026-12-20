@@ -88,7 +88,11 @@ async def get_portfolio_allocation(*, session: AsyncSession, ctx: CallContext) -
         "before have no return (null, not 0%) and that month is measured from that day (`measured_from`), "
         "against the CDI of the same days and not the month's IPCA (ADR 0144). A bank reserve (cofrinho) "
         "takes the account rows linked to it as its money in and out (ADR 0202); one with none is read "
-        "from its balance, where a rise of more than 0.1% in a day counts as a deposit."
+        "from its balance, where a rise of more than 0.1% in a day counts as a deposit. "
+        "`scope` picks what is read: `liquid` (the default, as above), `all` (also properties and "
+        "contracts being paid, read from their appraisals) or `illiquid` (only those); a vehicle is in "
+        "none, and a holding valued at what was paid into it has no return either way "
+        "(get_illiquid_returns has it, ADR 0206)."
     ),
     parameters={
         "type": "object",
@@ -106,6 +110,12 @@ async def get_portfolio_allocation(*, session: AsyncSession, ctx: CallContext) -
                 "default": "twr",
                 "description": "twr: time-weighted (money put in or taken out is not gain); mwr: money-weighted.",
             },
+            "scope": {
+                "type": "string",
+                "enum": list(portfolio_analysis_service.RETURN_SCOPES),
+                "default": "liquid",
+                "description": "liquid: the financial holdings; all: those and the illiquid ones; illiquid: only the illiquid ones.",
+            },
         },
         "additionalProperties": False,
     },
@@ -118,8 +128,11 @@ async def get_portfolio_monthly_returns(
     months: int = 12,
     asset_ids: list[str] | None = None,
     method: str = "twr",
+    scope: str = "liquid",
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
+    if scope not in portfolio_analysis_service.RETURN_SCOPES:
+        return {"error": f"scope must be one of {portfolio_analysis_service.RETURN_SCOPES}"}
     if int(months) not in portfolio_analysis_service.MONTH_RANGES:
         return {"error": f"months must be one of {portfolio_analysis_service.MONTH_RANGES}"}
     if method not in ("twr", "mwr"):
@@ -133,7 +146,7 @@ async def get_portfolio_monthly_returns(
     workspace = await session.get(Workspace, ws_id)
     currency = workspace.default_currency if workspace else "BRL"
     result = await portfolio_analysis_service.build_monthly_returns(
-        session, ws_id, ctx.user_id, currency, int(months), asset_ids=ids or None, method=method  # type: ignore[arg-type]
+        session, ws_id, ctx.user_id, currency, int(months), asset_ids=ids or None, method=method, scope=scope  # type: ignore[arg-type]
     )
     return jsonable_encoder(result)
 

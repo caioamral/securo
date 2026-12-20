@@ -209,9 +209,9 @@ describe('PortfolioAnalysis', () => {
 
     const ranges = screen.getByRole('tablist', { name: 'Period' })
     fireEvent.click(within(ranges).getByRole('tab', { name: '24M' }))
-    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(24, { assetIds: [], method: 'twr' })
+    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(24, { assetIds: [], method: 'twr', scope: 'liquid' })
     fireEvent.click(within(ranges).getByRole('tab', { name: '3Y' }))
-    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(36, { assetIds: [], method: 'twr' })
+    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(36, { assetIds: [], method: 'twr', scope: 'liquid' })
   })
 
   it('draws the return over time with the period, method and holdings of the controls', async () => {
@@ -225,12 +225,12 @@ describe('PortfolioAnalysis', () => {
     expect(await screen.findByText('Return over time')).toBeInTheDocument()
     await screen.findByText('+1.50%')
     expect(api.assets.performance).toHaveBeenLastCalledWith(
-      [expect.objectContaining({ symbol: 'B3:DI' })], '1y', null, undefined, [], null, 'twr',
+      [expect.objectContaining({ symbol: 'B3:DI' })], '1y', null, undefined, [], null, 'twr', 'liquid',
     )
     fireEvent.click(within(screen.getByRole('tablist', { name: 'Period' })).getByRole('tab', { name: '24M' }))
     await screen.findByText('Return over time')
     expect(api.assets.performance).toHaveBeenLastCalledWith(
-      [expect.objectContaining({ symbol: 'B3:DI' })], '2y', null, undefined, [], null, 'twr',
+      [expect.objectContaining({ symbol: 'B3:DI' })], '2y', null, undefined, [], null, 'twr', 'liquid',
     )
   })
 
@@ -252,7 +252,7 @@ describe('PortfolioAnalysis', () => {
     await screen.findByRole('button', { name: /Remove iShares S&P 500/ })
     expect(api.assets.performance).toHaveBeenLastCalledWith(
       [expect.objectContaining({ symbol: 'B3:DI' }), expect.objectContaining({ symbol: 'IVVB11.SA' })],
-      '1y', null, undefined, [], null, 'twr',
+      '1y', null, undefined, [], null, 'twr', 'liquid',
     )
   })
 
@@ -266,14 +266,39 @@ describe('PortfolioAnalysis', () => {
 
     await screen.findByRole('table')
     fireEvent.click(screen.getByRole('tab', { name: 'Money-weighted' }))
-    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(12, { assetIds: [], method: 'mwr' })
+    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(12, { assetIds: [], method: 'mwr', scope: 'liquid' })
 
     fireEvent.click(screen.getByRole('button', { name: 'All holdings' }))
     // A property is not part of the return, so it cannot be picked.
     expect(screen.queryByLabelText('House')).not.toBeInTheDocument()
     fireEvent.click(await screen.findByLabelText('Fund A'))
-    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(12, { assetIds: ['a1'], method: 'mwr' })
+    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(12, { assetIds: ['a1'], method: 'mwr', scope: 'liquid' })
     expect(screen.getByRole('button', { name: '1 of 1 holdings' })).toBeInTheDocument()
+  })
+
+  it('reads the illiquid holdings too, or only them, with the scope control', async () => {
+    api.assets.analysisAllocation.mockResolvedValue(allocation)
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => monthly(m))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
+    renderWithProviders(<PortfolioAnalysis />)
+
+    await screen.findByRole('table')
+    const scope = screen.getByRole('tablist', { name: 'Scope' })
+    fireEvent.click(within(scope).getByRole('tab', { name: 'Illiquid only' }))
+    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(12, { assetIds: [], method: 'twr', scope: 'illiquid' })
+    await screen.findByText(/follow their appraisals/)
+    expect(api.assets.performance).toHaveBeenLastCalledWith(
+      [expect.objectContaining({ symbol: 'B3:DI' })], '1y', null, undefined, [], null, 'twr', 'illiquid',
+    )
+    // The picker now offers the property, not the fund.
+    fireEvent.click(screen.getByRole('button', { name: 'All holdings' }))
+    expect(await screen.findByLabelText('House')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Fund A')).not.toBeInTheDocument()
+
+    fireEvent.click(within(scope).getByRole('tab', { name: 'All' }))
+    expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(12, { assetIds: [], method: 'twr', scope: 'all' })
   })
 
   it('saves the picked holdings as a named view and opens it again', async () => {

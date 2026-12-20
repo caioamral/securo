@@ -3084,6 +3084,13 @@
       "controlsTitle": "我正在看的內容",
       "evolutionTitle": "回報走勢",
       "evolutionHint": "按日累計回報。IPCA 每月公布一次,所以它的線連接各月的點。",
+      "scopeLabel": "範圍",
+      "scopeNote": "非流動資產（物業、付款中的合約）按其估值變化；沒有估值時曲線保持平直。按已投入金額估值的基金在此沒有回報：請查看非流動資產卡片。",
+      "scope": {
+        "liquid": "流動資產",
+        "all": "全部",
+        "illiquid": "僅非流動資產"
+      },
       "otherIndex": "其他指數"
     },
     "incomes": {

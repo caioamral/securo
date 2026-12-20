@@ -83,6 +83,25 @@ async def test_monthly_returns_takes_the_periods_holdings_and_method(session, te
     assert stranger["items"] == []
 
 
+async def test_monthly_returns_takes_the_scope(session, test_user, test_workspace):
+    handler = REGISTRY["get_portfolio_monthly_returns"].handler
+    house = Asset(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Casa",
+        type="real_estate", currency=test_workspace.default_currency, valuation_method="manual", position=0,
+    )
+    house.values = [
+        AssetValue(asset_id=house.id, workspace_id=test_workspace.id, amount=Decimal("400000"),
+                   date=date(2026, 1, 1), source="manual")
+    ]
+    session.add(house)
+    await session.commit()
+    ctx = _ctx(test_user, test_workspace)
+    assert (await handler(session=session, ctx=ctx, scope="liquid"))["holdings_count"] == 0
+    assert (await handler(session=session, ctx=ctx, scope="illiquid"))["holdings_count"] == 1
+    assert (await handler(session=session, ctx=ctx, scope="all"))["holdings_count"] == 1
+    assert "scope must be one of" in (await handler(session=session, ctx=ctx, scope="rich"))["error"]
+
+
 async def test_commitments_lists_only_months_with_a_payment(session, test_user, test_workspace):
     from app.models.account import Account
     from app.models.recurring_transaction import RecurringTransaction

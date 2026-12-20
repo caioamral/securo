@@ -22,6 +22,7 @@ from app.services.portfolio_analysis_service import (
     _month_return,
     _month_starts,
     build_allocation,
+    ReturnScope,
     build_monthly_returns,
 )
 
@@ -418,3 +419,43 @@ async def test_performance_route_takes_two_years(client: AsyncClient, auth_heade
     ok = await client.get("/api/assets/performance?period=2y", headers=auth_headers)
     assert ok.status_code == 200 and ok.json()["period"] == "2y"
     assert (await client.get("/api/assets/performance?period=4y", headers=auth_headers)).status_code == 422
+
+
+async def test_the_return_scope_reads_the_illiquid_holdings(session: AsyncSession, test_user: User, test_workspace):
+    """`liquid` is today's read; `illiquid` reads only a property or a contract
+    being paid; `all` reads both; a fund valued at what was paid stays out (ADR 0206)."""
+    fund = _asset(test_user, test_workspace, "Fundo", "1000", type="fund")
+    house = _asset(test_user, test_workspace, "Casa", "400000", type="real_estate")
+    startups = Asset(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Fundo de startups",
+        type="fund", currency="BRL", valuation_method="contributions", position=0,
+        purchase_date=date(2026, 1, 1), purchase_price=Decimal("40000"),
+    )
+    session.add_all([fund, house, startups])
+    await session.commit()
+
+    async def ids(scope: ReturnScope) -> set[uuid.UUID]:
+        return set(await portfolio_analysis_service.return_holding_ids(session, test_workspace.id, scope))
+
+    assert await ids("liquid") == {fund.id}
+    assert await ids("illiquid") == {house.id}
+    assert await ids("all") == {fund.id, house.id}
+    assert await portfolio_analysis_service.return_holding_ids(
+        session, test_workspace.id, "all", [house.id]
+    ) == [house.id]
+
+    only_house = await build_monthly_returns(
+        session, test_workspace.id, test_user.id, "BRL", 12, today=TODAY, provider=FakeCdi([]), scope="illiquid"
+    )
+    assert only_house.holdings_count == 1
+    liquid = await build_monthly_returns(
+        session, test_workspace.id, test_user.id, "BRL", 12, today=TODAY, provider=FakeCdi([])
+    )
+    assert liquid.holdings_count == 1
+
+
+async def test_the_scope_on_the_routes(client: AsyncClient, auth_headers: dict):
+    for route in ("/api/assets/analysis/monthly-returns?months=12", "/api/assets/performance?period=1y"):
+        for scope in ("liquid", "all", "illiquid"):
+            assert (await client.get(f"{route}&scope={scope}", headers=auth_headers)).status_code == 200
+        assert (await client.get(f"{route}&scope=nope", headers=auth_headers)).status_code == 422

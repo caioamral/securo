@@ -3093,6 +3093,13 @@
       "controlsTitle": "O que estou olhando",
       "evolutionTitle": "Retorno ao longo do tempo",
       "evolutionHint": "Retorno acumulado dia a dia. O IPCA é divulgado uma vez por mês, então sua linha liga os pontos mensais.",
+      "scopeLabel": "Escopo",
+      "scopeNote": "Os ilíquidos (imóvel, contratos em pagamento) seguem as avaliações; sem avaliação a linha fica reta. Fundo avaliado pelo que foi aportado não tem retorno aqui: veja o card de ativos ilíquidos.",
+      "scope": {
+        "liquid": "Líquidos",
+        "all": "Tudo",
+        "illiquid": "Só ilíquidos"
+      },
       "otherIndex": "Outro índice"
     },
     "incomes": {

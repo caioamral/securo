@@ -3085,6 +3085,13 @@
       "controlsTitle": "Was ich mir ansehe",
       "evolutionTitle": "Rendite im Zeitverlauf",
       "evolutionHint": "Kumulierte Rendite Tag für Tag. Der IPCA wird einmal im Monat veröffentlicht, daher verbindet seine Linie die Monatspunkte.",
+      "scopeLabel": "Umfang",
+      "scopeNote": "Illiquide Werte (Immobilie, Verträge in Zahlung) folgen ihren Bewertungen; ohne Bewertung bleibt die Linie flach. Ein zum eingezahlten Betrag bewerteter Fonds hat hier keine Rendite: siehe die Karte der illiquiden Anlagen.",
+      "scope": {
+        "liquid": "Liquide",
+        "all": "Alles",
+        "illiquid": "Nur Illiquide"
+      },
       "otherIndex": "Weiterer Index"
     },
     "incomes": {

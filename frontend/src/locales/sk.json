@@ -3222,6 +3222,13 @@
       "controlsTitle": "Čo sledujem",
       "evolutionTitle": "Výnos v čase",
       "evolutionHint": "Kumulatívny výnos deň po dni. IPCA sa zverejňuje raz mesačne, jeho čiara preto spája mesačné body.",
+      "scopeLabel": "Rozsah",
+      "scopeNote": "Nelikvidný majetok (nehnuteľnosť, zmluvy v splácaní) sleduje svoje ocenenie; bez ocenenia zostáva čiara rovná. Fond ocenený vloženou sumou tu nemá výnos: pozrite kartu nelikvidných aktív.",
+      "scope": {
+        "liquid": "Likvidné",
+        "all": "Všetko",
+        "illiquid": "Len nelikvidné"
+      },
       "otherIndex": "Ďalší index"
     },
     "incomes": {
