@@ -59,7 +59,7 @@ def _in_portfolio(read: AssetRead) -> bool:
     return asset_class not in NOT_PORTFOLIO
 
 
-#: Which holdings the return reads (ADR 0205): the liquid portfolio as before,
+#: Which holdings the return reads (ADR 0206): the liquid portfolio as before,
 #: that and the illiquid ones together, or only the illiquid ones.
 ReturnScope = Literal["liquid", "all", "illiquid"]
 RETURN_SCOPES = ("liquid", "all", "illiquid")

@@ -3563,7 +3563,11 @@
     "nameError": "Could not save the name.",
     "tabHabits": "Abitudini",
     "scopeMineNote": "Solo la tua parte di ciò che è stato diviso con altre persone. Nella scheda delle fatture il totale della banca è l'intera fattura, quindi è omesso.",
-    "scopeOthersNote": "Solo la parte che è di altre persone, di ciò che è stato diviso o anticipato per loro. Nella scheda delle fatture il totale della banca è omesso."
+    "scopeOthersNote": "Solo la parte che è di altre persone, di ciò che è stato diviso o anticipato per loro. Nella scheda delle fatture il totale della banca è omesso.",
+    "joinWith": "Unisci con…",
+    "includes": "Include:",
+    "separate": "Separa {{name}}",
+    "joinError": "Impossibile unire gli abbonamenti"
   },
   "splitGroups": {
     "searchPlaceholder": "Cerca gruppi...",
@@ -4524,6 +4528,7 @@
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
         "merge_card_habits": "Unire due abitudini della carta",
+        "merge_card_subscriptions": "Unire due abbonamenti della carta",
         "merge_categories": "Unisci categorie",
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
@@ -4612,6 +4617,7 @@
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
         "merge_card_habits": "{{habit}} insieme a {{into}}",
+        "merge_card_subscriptions": "{{subscription}} insieme a {{into}}",
         "merge_categories": "{{count}} categoria/e → {{target}}",
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",

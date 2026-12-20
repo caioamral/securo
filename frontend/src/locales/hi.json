@@ -3554,7 +3554,11 @@
     "nameError": "Could not save the name.",
     "tabHabits": "आदतें",
     "scopeMineNote": "Only your part of what was split with people. On the bills tab the bank's total is the whole bill, so it is left out.",
-    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out."
+    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out.",
+    "joinWith": "इसके साथ जोड़ें…",
+    "includes": "इसमें शामिल:",
+    "separate": "{{name}} को अलग करें",
+    "joinError": "सदस्यताओं को जोड़ा नहीं जा सका"
   },
   "splitGroups": {
     "searchPlaceholder": "समूह खोजें...",
@@ -4535,6 +4539,7 @@
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
         "merge_card_habits": "दो कार्ड आदतों को साथ गिनें",
+        "merge_card_subscriptions": "दो कार्ड सदस्यताओं को साथ गिनें",
         "merge_categories": "श्रेणियाँ मर्ज करें",
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
@@ -4623,6 +4628,7 @@
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
         "merge_card_habits": "{{habit}} को {{into}} के साथ",
+        "merge_card_subscriptions": "{{subscription}} को {{into}} के साथ गिना गया",
         "merge_categories": "{{count}} श्रेणी → {{target}}",
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",

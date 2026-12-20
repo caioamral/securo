@@ -196,6 +196,12 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
                         ("2026-01-17", "39.90"), ("2026-02-17", "39.90"), ("2026-03-17", "44.90"),
                         ("2026-04-17", "44.90")):
         netflix = tx(card, when, "NETFLIX.COM", price, "debit", "subscriptions", source="sync")
+    # A subscription that changed the name it is charged under in February: the old name
+    # looks stopped and the new one started, until the merge (ADR 0205) joins them.
+    for when in ("2025-11-05", "2025-12-05", "2026-01-05"):
+        tx(card, when, "DISNEYPLUS BR", "27.90", "debit", "subscriptions", source="sync")
+    for when in ("2026-02-05", "2026-03-05", "2026-04-05"):
+        tx(card, when, "STARZ PLAY", "27.90", "debit", "subscriptions", source="sync")
     # A plan cancelled after two months, and a brand billing two plans on different days at
     # the same price: stopped subscriptions, not habits (card recurring).
     for when in ("2026-01-16", "2026-02-16"):
@@ -311,6 +317,9 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         CardRecurringMerge = None
     if CardRecurringMerge is not None:
         session.add(CardRecurringMerge(workspace_id=workspace.id, brand="confeitaria", into_brand="padaria alfa"))
+        if hasattr(CardRecurringMerge, "kind"):
+            session.add(CardRecurringMerge(workspace_id=workspace.id, kind="subscription",
+                                           brand="disneyplus", into_brand="starz"))
     await session.commit()
     # A trip paid in dollars, settled in reais (ADR 0200): Carla owes USD 50 charged on a day
     # when the dollar was R$ 5, and has paid R$ 100 back in reais on a day when it was R$ 6.

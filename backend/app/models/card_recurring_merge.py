@@ -1,4 +1,4 @@
-"""A card habit the person asked to count together with another one (ADR 0203)."""
+"""A card habit or subscription the person asked to count together with another one (ADR 0203, 0205)."""
 import uuid
 from datetime import datetime
 
@@ -17,13 +17,16 @@ class CardRecurringMerge(Base):
 
     __tablename__ = "card_recurring_merges"
     __table_args__ = (
-        UniqueConstraint("workspace_id", "brand", name="uq_card_recurring_merges_brand"),
+        UniqueConstraint("workspace_id", "kind", "brand", name="uq_card_recurring_merges_kind_brand"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     workspace_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
     )
+    # "habit" (counted together after the detection) or "subscription" (the purchases are
+    # read as one brand before it: a plan that changed its name keeps its history).
+    kind: Mapped[str] = mapped_column(String(16), default="habit", server_default="habit")
     brand: Mapped[str] = mapped_column(String(255))
     into_brand: Mapped[str] = mapped_column(String(255))
     updated_at: Mapped[datetime] = mapped_column(

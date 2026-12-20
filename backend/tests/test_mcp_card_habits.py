@@ -56,3 +56,47 @@ async def test_what_cannot_be_joined_is_refused(session, test_user, test_workspa
     viewer = CallContext(user_id=test_user.id, workspace_id=ws.id, external=True, role="viewer")
     refused = await propose(session=session, ctx=viewer, habit="confeitaria", into=PADARIA, apply=True)
     assert "applied" not in refused
+
+
+@pytest.mark.asyncio
+async def test_a_renamed_subscription_is_proposed_then_joined_only_with_apply(session, test_user, test_workspace, monkeypatch):
+    from tests.test_card_recurring_merge import _renamed_subscription
+
+    ws = await _renamed_subscription(session)
+    monkeypatch.setattr("app.services.card_recurring_service.app_today", lambda: date(2026, 12, 15))
+    ctx = CallContext(user_id=test_user.id, workspace_id=ws.id, external=True)
+    propose = REGISTRY["propose_merge_card_subscriptions"].handler
+    assert REGISTRY["propose_merge_card_subscriptions"].is_proposal
+
+    preview = await propose(session=session, ctx=ctx, subscription="videoclub", into="moviehub")
+    assert preview["kind"] == "merge_card_subscriptions"
+    assert preview["subscription"]["active"] is False and preview["into"]["active"] is True
+    assert preview["result"]["occurrence_count"] == 9 and "applied" not in preview
+    assert "warning" not in preview
+
+    done = await propose(session=session, ctx=ctx, subscription="videoclub:monthly", into="moviehub", apply=True)
+    assert done["applied"] is True
+    read = await REGISTRY["get_card_recurring"].handler(session=session, ctx=ctx)
+    subs = [i for i in read["items"] if i["kind"] == "subscription"]
+    assert len(subs) == 1 and [m["brand"] for m in subs[0]["merged"]] == ["videoclub"]
+
+    undone = await propose(session=session, ctx=ctx, subscription="moviehub", into=None, apply=True)
+    assert undone["applied"] is True
+    read = await REGISTRY["get_card_recurring"].handler(session=session, ctx=ctx)
+    assert len([i for i in read["items"] if i["kind"] == "subscription"]) == 2
+
+
+@pytest.mark.asyncio
+async def test_subscription_merges_are_refused_for_what_cannot_be_joined(session, test_user, test_workspace, monkeypatch):
+    from tests.test_card_recurring_merge import _renamed_subscription
+
+    ws = await _renamed_subscription(session)
+    monkeypatch.setattr("app.services.card_recurring_service.app_today", lambda: date(2026, 12, 15))
+    ctx = CallContext(user_id=test_user.id, workspace_id=ws.id, external=True)
+    propose = REGISTRY["propose_merge_card_subscriptions"].handler
+    assert "error" in await propose(session=session, ctx=ctx, subscription="nobody", into="moviehub")
+    assert "error" in await propose(session=session, ctx=ctx, subscription="videoclub", into="videoclub")
+    assert "error" in await propose(session=session, ctx=ctx, subscription="videoclub", into=None)
+    viewer = CallContext(user_id=test_user.id, workspace_id=ws.id, external=True, role="viewer")
+    refused = await propose(session=session, ctx=viewer, subscription="videoclub", into="moviehub", apply=True)
+    assert "applied" not in refused

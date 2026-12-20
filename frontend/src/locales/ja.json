@@ -3554,7 +3554,11 @@
     "nameError": "Could not save the name.",
     "tabHabits": "習慣",
     "scopeMineNote": "Only your part of what was split with people. On the bills tab the bank's total is the whole bill, so it is left out.",
-    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out."
+    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out.",
+    "joinWith": "まとめる…",
+    "includes": "含まれる:",
+    "separate": "{{name}} を分ける",
+    "joinError": "サブスクをまとめられませんでした"
   },
   "splitGroups": {
     "searchPlaceholder": "グループを検索...",
@@ -4535,6 +4539,7 @@
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
         "merge_card_habits": "カードの2つの習慣をまとめる",
+        "merge_card_subscriptions": "カードの2つのサブスクをまとめる",
         "merge_categories": "カテゴリを統合",
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
@@ -4623,6 +4628,7 @@
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
         "merge_card_habits": "{{habit}} を {{into}} と合算",
+        "merge_card_subscriptions": "{{subscription}} を {{into}} にまとめる",
         "merge_categories": "{{count}} 件のカテゴリ → {{target}}",
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",

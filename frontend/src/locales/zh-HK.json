@@ -4297,6 +4297,7 @@
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
         "merge_card_habits": "合併兩個信用卡習慣",
+        "merge_card_subscriptions": "合併兩個信用卡訂閱",
         "merge_categories": "合併類別",
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
@@ -4385,6 +4386,7 @@
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
         "merge_card_habits": "{{habit}} 與 {{into}} 合併",
+        "merge_card_subscriptions": "{{subscription}} 與 {{into}} 合併計算",
         "merge_categories": "{{count}} 個類別 → {{target}}",
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",
@@ -6225,7 +6227,11 @@
     "nameError": "Could not save the name.",
     "tabHabits": "习惯",
     "scopeMineNote": "Only your part of what was split with people. On the bills tab the bank's total is the whole bill, so it is left out.",
-    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out."
+    "scopeOthersNote": "Only the part that is someone else's, of what was split with people or advanced for them. On the bills tab the bank's total is left out.",
+    "joinWith": "合併到…",
+    "includes": "包含：",
+    "separate": "拆分 {{name}}",
+    "joinError": "無法合併訂閱"
   },
   "trail": {
     "stepsLabel": "入门步骤",

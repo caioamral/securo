@@ -377,7 +377,7 @@ async def portfolio_performance(
         # still asking for indices just gets it without them.
         comparisons = []
     if scope != "liquid":
-        # The Analysis return over the illiquid holdings too, or only them (ADR 0205).
+        # The Analysis return over the illiquid holdings too, or only them (ADR 0206).
         asset_ids = await portfolio_analysis_service.return_holding_ids(
             session, ctx.workspace.id, scope, asset_ids
         )

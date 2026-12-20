@@ -92,7 +92,7 @@ async def get_portfolio_allocation(*, session: AsyncSession, ctx: CallContext) -
         "`scope` picks what is read: `liquid` (the default, as above), `all` (also properties and "
         "contracts being paid, read from their appraisals) or `illiquid` (only those); a vehicle is in "
         "none, and a holding valued at what was paid into it has no return either way "
-        "(get_illiquid_returns has it, ADR 0205)."
+        "(get_illiquid_returns has it, ADR 0206)."
     ),
     parameters={
         "type": "object",

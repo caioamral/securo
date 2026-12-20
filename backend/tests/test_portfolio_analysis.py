@@ -423,7 +423,7 @@ async def test_performance_route_takes_two_years(client: AsyncClient, auth_heade
 
 async def test_the_return_scope_reads_the_illiquid_holdings(session: AsyncSession, test_user: User, test_workspace):
     """`liquid` is today's read; `illiquid` reads only a property or a contract
-    being paid; `all` reads both; a fund valued at what was paid stays out (ADR 0205)."""
+    being paid; `all` reads both; a fund valued at what was paid stays out (ADR 0206)."""
     fund = _asset(test_user, test_workspace, "Fundo", "1000", type="fund")
     house = _asset(test_user, test_workspace, "Casa", "400000", type="real_estate")
     startups = Asset(

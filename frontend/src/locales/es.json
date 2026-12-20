@@ -3563,7 +3563,11 @@
     "nameError": "Could not save the name.",
     "tabHabits": "Hábitos",
     "scopeMineNote": "Solo tu parte de lo dividido con personas. En la pestaña de facturas el total del banco es la factura entera, así que se omite.",
-    "scopeOthersNote": "Solo la parte que es de otras personas, de lo dividido o adelantado para ellas. En la pestaña de facturas se omite el total del banco."
+    "scopeOthersNote": "Solo la parte que es de otras personas, de lo dividido o adelantado para ellas. En la pestaña de facturas se omite el total del banco.",
+    "joinWith": "Juntar con…",
+    "includes": "Incluye:",
+    "separate": "Separar {{name}}",
+    "joinError": "No se pudieron juntar las suscripciones"
   },
   "splitGroups": {
     "searchPlaceholder": "Buscar grupos...",
@@ -4524,6 +4528,7 @@
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
         "merge_card_habits": "Juntar dos hábitos de la tarjeta",
+        "merge_card_subscriptions": "Juntar dos suscripciones de la tarjeta",
         "merge_categories": "Fusionar categorías",
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
@@ -4612,6 +4617,7 @@
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
         "merge_card_habits": "{{habit}} junto con {{into}}",
+        "merge_card_subscriptions": "{{subscription}} junto con {{into}}",
         "merge_categories": "{{count}} categoría(s) → {{target}}",
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",

@@ -1,4 +1,4 @@
-"""MCP proposal that counts two card habits together (ADR 0203).
+"""MCP proposals that count two card habits (ADR 0203) or subscriptions (ADR 0205) together.
 
 `propose_merge_card_habits` folds one habit of `get_card_recurring` into another
 (or undoes it): the same as "Join with…" on the Habits tab. The purchases of both
@@ -115,5 +115,119 @@ async def propose_merge_card_habits(
     }
     if _can_apply(ctx, apply):
         await card_recurring_merge_service.set_merge(session, ws_id, source.brand, target.brand)
+        return {**preview, "applied": True}
+    return preview
+
+
+# --- subscriptions that changed their name (ADR 0205) -----------------------------------------
+
+
+def _subscription_of(items: list, wanted: str):
+    """The subscription whose `key` or `brand` is ``wanted`` (a stopped one first when a brand has several)."""
+    wanted = wanted.strip().lower()
+    subs = [i for i in items if i.kind == CardRecurringKindEnum.SUBSCRIPTION]
+    found = [i for i in subs if i.key.lower() == wanted or i.brand.lower() == wanted]
+    return sorted(found, key=lambda i: i.is_active)[0] if found else None
+
+
+@tool(
+    name="propose_merge_card_subscriptions",
+    description=_PROPOSAL_PREFACE
+    + (
+        "Count a card subscription together with another one: `subscription` is folded into `into`, both taken "
+        "from get_card_recurring (a `key` such as 'videoclub:monthly' or its `brand`). Use it when a plan changed "
+        "the name it is charged under, so the old name looks stopped and the new one looks like a new "
+        "subscription. The charges of both are then read as one subscription, with its months and its current "
+        "price; the detection is unchanged and nothing is deleted. Send `into` null to undo the merge of "
+        "`subscription`. Only subscriptions can be joined here (habits have propose_merge_card_habits). "
+        "Normally the old name is stopped and the new one is billing; if both are billing now, ask first."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "subscription": {
+                "type": "string",
+                "description": "The key or brand of the subscription that is folded into the other (usually the old name).",
+            },
+            "into": {
+                "type": ["string", "null"],
+                "description": "The key or brand of the subscription it is counted with (usually the new name); null undoes the merge.",
+            },
+            "apply": _APPLY_FIELD,
+        },
+        "required": ["subscription", "into"],
+        "additionalProperties": False,
+    },
+    is_proposal=True,
+    tags=["propose", "recurring"],
+)
+async def propose_merge_card_subscriptions(
+    *,
+    session: AsyncSession,
+    ctx: CallContext,
+    subscription: str,
+    into: str | None,
+    apply: bool = False,
+) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    found = await card_recurring_service.detect_card_recurring(session, ws_id)
+    merges = await card_recurring_merge_service.merges_for(session, ws_id, "subscription")
+    source = _subscription_of(found.items, str(subscription))
+    endpoint = "PUT /api/forecast/card-recurring/merge"
+    if source is None:
+        # A subscription that is already folded is not an item any more: undoing it needs its brand.
+        brand = str(subscription).strip().lower().split(":")[0]
+        folded_before = {m.brand for i in found.items for m in i.merged}
+        if into is None and (brand in folded_before or brand in merges):
+            preview = {"kind": "merge_card_subscriptions", "subscription": {"brand": brand}, "into": None, "undo": True}
+            if _can_apply(ctx, apply):
+                await card_recurring_merge_service.set_merge(session, ws_id, brand, None, "subscription")
+                return {**preview, "applied": True}
+            return {**preview, "apply_endpoint": endpoint}
+        return {"error": "subscription not found among the subscriptions of get_card_recurring"}
+
+    if into is None:
+        preview = {
+            "kind": "merge_card_subscriptions",
+            "subscription": {"brand": source.brand, "key": source.key},
+            "into": None,
+            "undo": True,
+            "apply_endpoint": endpoint,
+        }
+        if not source.merged:
+            return {**preview, "error": "nothing to undo: this subscription has nothing counted into it"}
+        if _can_apply(ctx, apply):
+            for m in source.merged:
+                await card_recurring_merge_service.set_merge(session, ws_id, m.brand, None, "subscription")
+            return {**preview, "applied": True}
+        return {**preview, "gives_back": [m.brand for m in source.merged]}
+
+    target = _subscription_of(found.items, str(into))
+    if target is None:
+        return {"error": "`into` is not a subscription of get_card_recurring"}
+    if target.brand == source.brand:
+        return {"error": "a subscription cannot be counted with itself"}
+    if merges.get(target.brand) == source.brand:
+        return {"error": "that would join the two subscriptions into each other; undo the other merge first"}
+    preview = {
+        "kind": "merge_card_subscriptions",
+        "subscription": {
+            "brand": source.brand, "key": source.key, "names": source.merchant_names[:3], "active": source.is_active,
+        },
+        "into": {
+            "brand": target.brand, "key": target.key, "names": target.merchant_names[:3], "active": target.is_active,
+        },
+        "result": {
+            "occurrence_count": source.occurrence_count + target.occurrence_count,
+            "first_seen_date": str(min(source.first_seen_date, target.first_seen_date)),
+            "monthly_cost": str(target.monthly_cost),
+            "annual_cost": str(target.annual_cost),
+        },
+        "apply_endpoint": endpoint,
+    }
+    if source.is_active and target.is_active:
+        preview["warning"] = "both are billing now: confirm they are the same plan before applying"
+    if _can_apply(ctx, apply):
+        await card_recurring_merge_service.set_merge(session, ws_id, source.brand, target.brand, "subscription")
         return {**preview, "applied": True}
     return preview
