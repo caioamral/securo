@@ -1179,3 +1179,35 @@ async def test_a_young_habit_has_no_trend(session):
     [habit] = result.items
     assert habit.trend_pct is None
     assert len(habit.monthly_series) == 12
+
+
+@pytest.mark.asyncio
+async def test_a_plan_cancelled_after_two_months_stays_a_stopped_subscription(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    # Two charges at the same price, a month apart, then nothing for months.
+    for month in (3, 4):
+        session.add(_tx(user_id, ws, card, "WELLHUB SHAYANA AUGUST SAO PAULO BRA", "44.90", date(2026, month, 10)))
+    # Another name for the same kind of charge ("EC *MP*" and "MP *" both mean Mercado Pago).
+    session.add(_tx(user_id, ws, card, "MP *APPLETVMLB", "15.33", date(2026, 9, 16)))
+    session.add(_tx(user_id, ws, card, "EC *MP*APPLETVMLB OSASCO BRA", "15.33", date(2026, 10, 16)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 20))
+
+    assert {(i.kind, i.is_active) for i in result.items} == {(CardRecurringKindEnum.SUBSCRIPTION, False)}
+    assert len(result.items) == 2
+    assert result.active_subscriptions_monthly == Decimal("0")
+
+
+@pytest.mark.asyncio
+async def test_two_plans_of_one_brand_billed_on_different_days_at_the_same_price_are_two_subscriptions(session):
+    user_id, ws, card, _ = await _card_workspace(session)
+    # Two people on one plan: the 2nd and the 10th, a cent apart, two months.
+    for month in (1, 2):
+        session.add(_tx(user_id, ws, card, "WELLHUB GYMPASS BR WEL SAO PAULO BRA", "44.89", date(2026, month, 2)))
+        session.add(_tx(user_id, ws, card, "WELLHUB GYMPASS BR WEL SAO PAULO BRA", "44.90", date(2026, month, 10)))
+    await session.commit()
+
+    result = await detect_card_recurring(session, ws.id, reference_date=date(2026, 12, 20))
+
+    assert [(i.kind, i.occurrence_count) for i in result.items] == [(CardRecurringKindEnum.SUBSCRIPTION, 2)] * 2
