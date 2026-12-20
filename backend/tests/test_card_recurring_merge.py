@@ -80,3 +80,59 @@ async def test_the_merge_route_needs_write_access(client, auth_headers, viewer_a
     assert r.status_code == 200 and r.json() == body
     r = await client.put("/api/forecast/card-recurring/merge", json={"brand": "confeitaria"}, headers=auth_headers)
     assert r.json() == {"brand": "confeitaria", "into_brand": None}
+
+
+# --- subscriptions that changed their name (ADR 0205) -------------------------------
+
+
+async def _renamed_subscription(session):
+    """A plan billed 39.90 under one name until September, then under another."""
+    user_id, ws, card, _ = await _card_workspace(session)
+    for month in (4, 5, 6, 7, 8, 9):
+        session.add(_tx(user_id, ws, card, "VIDEOCLUB BR", "39.90", date(2026, month, 10)))
+    for month in (10, 11, 12):
+        session.add(_tx(user_id, ws, card, "MOVIEHUB PLUS", "39.90", date(2026, month, 10)))
+    await session.commit()
+    return ws
+
+
+def _subscriptions(result):
+    return [i for i in result.items if i.kind == CardRecurringKindEnum.SUBSCRIPTION]
+
+
+@pytest.mark.asyncio
+async def test_a_renamed_subscription_looks_like_one_stopped_and_one_started(session):
+    ws = await _renamed_subscription(session)
+    subs = _subscriptions(await detect_card_recurring(session, ws.id, reference_date=TODAY))
+    assert len(subs) == 2
+    assert sorted(i.is_active for i in subs) == [False, True]
+
+
+@pytest.mark.asyncio
+async def test_a_subscription_folded_into_the_new_name_is_one_active_subscription(session):
+    ws = await _renamed_subscription(session)
+    before = _subscriptions(await detect_card_recurring(session, ws.id, reference_date=TODAY))
+    old = next(i for i in before if not i.is_active)
+    new = next(i for i in before if i.is_active)
+    await card_recurring_merge_service.set_merge(session, ws.id, old.brand, new.brand, "subscription")
+
+    subs = _subscriptions(await detect_card_recurring(session, ws.id, reference_date=TODAY))
+
+    assert len(subs) == 1
+    one = subs[0]
+    assert one.is_active
+    assert one.brand == new.brand
+    assert one.occurrence_count == old.occurrence_count + new.occurrence_count
+    assert [m.brand for m in one.merged] == [old.brand]
+    assert one.monthly_cost == new.monthly_cost
+
+
+@pytest.mark.asyncio
+async def test_a_habit_merge_and_a_subscription_merge_do_not_mix(session):
+    ws = await _renamed_subscription(session)
+    await card_recurring_merge_service.set_merge(session, ws.id, "videoclub", "other", "subscription")
+    assert await card_recurring_merge_service.merges_for(session, ws.id) == {}
+    assert await card_recurring_merge_service.merges_for(session, ws.id, "subscription") == {"videoclub": "other"}
+    # Undoing the habit merge of that brand leaves the subscription one alone.
+    await card_recurring_merge_service.set_merge(session, ws.id, "videoclub", None)
+    assert await card_recurring_merge_service.merges_for(session, ws.id, "subscription") == {"videoclub": "other"}

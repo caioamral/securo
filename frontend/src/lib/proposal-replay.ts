@@ -19,6 +19,7 @@ export const REPLAY_KINDS = [
   'link_recurring_transaction',
   'mark_asset_received',
   'merge_card_habits',
+  'merge_card_subscriptions',
   'merge_categories',
   'move_to_next_bill',
   'receive_from_person',
@@ -116,6 +117,11 @@ export function replaySummaryParams(kind: ReplayKind, d: ProposalData): Record<s
     case 'merge_card_habits':
       return {
         habit: text(obj(x.habit).brand),
+        into: x.into ? text(obj(x.into).brand) : '—',
+      }
+    case 'merge_card_subscriptions':
+      return {
+        subscription: text(obj(x.subscription).brand),
         into: x.into ? text(obj(x.into).brand) : '—',
       }
     case 'set_person_schedule':

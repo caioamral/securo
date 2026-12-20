@@ -26,6 +26,7 @@ TOOL_MODULES: dict[str, ModuleId] = {
     "get_recurring_subscriptions": ModuleId.RECURRING,
     "get_card_recurring": ModuleId.RECURRING,
     "propose_merge_card_habits": ModuleId.RECURRING,
+    "propose_merge_card_subscriptions": ModuleId.RECURRING,
     "propose_create_recurring_transaction": ModuleId.RECURRING,
     "propose_update_recurring_transaction": ModuleId.RECURRING,
     "propose_cancel_recurring_transaction": ModuleId.RECURRING,

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 
 import { SubscriptionsOverview } from '@/components/subscriptions-overview'
 import { renderWithProviders, t } from '@/test/utils'
 import type { CardRecurringItem } from '@/types'
 
 const api = vi.hoisted(() => ({
-  recurring: { cardDetected: vi.fn() },
+  recurring: { cardDetected: vi.fn(), mergeSubscription: vi.fn() },
   categories: { list: vi.fn() },
 }))
 vi.mock('@/lib/api', () => api)
@@ -56,5 +56,30 @@ describe('SubscriptionsOverview', () => {
     expect(screen.queryByText('Paramountplus')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: new RegExp(t('recurringOverview.stopped', { count: 1 })) }))
     expect(screen.getByText('Paramountplus')).toBeInTheDocument()
+  })
+
+  it('joins a stopped subscription with the one that took its place, and separates it again', async () => {
+    api.recurring.mergeSubscription.mockResolvedValue({ brand: 'paramount', into_brand: 'efi' })
+    const { user } = renderWithProviders(<SubscriptionsOverview />)
+
+    await user.click(await screen.findByRole('button', { name: new RegExp(t('recurringOverview.stopped', { count: 1 })) }))
+    await user.click(screen.getByTestId('subscription-join-open'))
+    await user.selectOptions(screen.getByTestId('subscription-join'), 'efi')
+    await waitFor(() => expect(api.recurring.mergeSubscription).toHaveBeenCalledWith('paramount', 'efi'))
+  })
+
+  it('shows what was folded into a subscription and lets the person separate it', async () => {
+    api.recurring.mergeSubscription.mockResolvedValue({ brand: 'paramount', into_brand: null })
+    api.recurring.cardDetected.mockResolvedValue({
+      workspace_id: 'ws-1', currency: 'BRL', active_subscriptions_monthly: '0', active_subscriptions_annual: '0',
+      habits_annual: '0', installment_rows_left_out: 0, unconverted_currencies: [],
+      items: [item({ merged: [{ brand: 'paramount', name: 'Paramountplus' }] })],
+    })
+    const { user } = renderWithProviders(<SubscriptionsOverview />)
+
+    const chips = await screen.findByTestId('subscription-merged')
+    expect(chips).toHaveTextContent('Paramountplus')
+    await user.click(screen.getByRole('button', { name: t('recurringOverview.separate', { name: 'Paramountplus' }) }))
+    await waitFor(() => expect(api.recurring.mergeSubscription).toHaveBeenCalledWith('paramount', null))
   })
 })

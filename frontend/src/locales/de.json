@@ -3548,7 +3548,11 @@
     "nameError": "Could not save the name.",
     "tabHabits": "Gewohnheiten",
     "scopeMineNote": "Nur Ihr Anteil an dem, was mit Personen geteilt wurde. Im Rechnungs-Tab ist die Summe der Bank die ganze Rechnung und entfällt.",
-    "scopeOthersNote": "Nur der Anteil anderer Personen an dem, was geteilt oder für sie vorgestreckt wurde. Im Rechnungs-Tab entfällt die Summe der Bank."
+    "scopeOthersNote": "Nur der Anteil anderer Personen an dem, was geteilt oder für sie vorgestreckt wurde. Im Rechnungs-Tab entfällt die Summe der Bank.",
+    "joinWith": "Zusammenfassen mit…",
+    "includes": "Enthält:",
+    "separate": "{{name}} trennen",
+    "joinError": "Abos konnten nicht zusammengefasst werden"
   },
   "splitGroups": {
     "searchPlaceholder": "Gruppen suchen...",
@@ -4529,6 +4533,7 @@
         "link_asset_transactions": "Link payments to an asset",
         "link_recurring_transaction": "Link transaction to a bill",
         "merge_card_habits": "Zwei Karten-Gewohnheiten zusammenfassen",
+        "merge_card_subscriptions": "Zwei Karten-Abos zusammenfassen",
         "merge_categories": "Kategorien zusammenführen",
         "move_to_next_bill": "Move to the next card bill",
         "set_allocation_targets": "Set target allocation",
@@ -4617,6 +4622,7 @@
         "link_asset_transactions": "{{count}} transaction(s) → {{asset}}",
         "link_recurring_transaction": "“{{transaction}}” paid the bill “{{bill}}”",
         "merge_card_habits": "{{habit}} zusammen mit {{into}}",
+        "merge_card_subscriptions": "{{subscription}} zusammen mit {{into}}",
         "merge_categories": "{{count}} Kategorie(n) → {{target}}",
         "move_to_next_bill": "{{count}} purchase(s) go to the bill due {{date}}",
         "set_allocation_targets": "Targets for {{count}} asset class(es)",

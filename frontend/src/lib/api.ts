@@ -1723,6 +1723,12 @@ export const recurring = {
     const { data } = await api.put('/forecast/card-recurring/merge', { brand, into_brand: into })
     return data
   },
+  /** Count a subscription that changed the name it is charged under together with the new one,
+   *  so the old name does not look cancelled (ADR 0205); a null `into` undoes it. */
+  mergeSubscription: async (brand: string, into: string | null): Promise<{ brand: string; into_brand: string | null }> => {
+    const { data } = await api.put('/forecast/card-recurring/merge', { brand, into_brand: into, kind: 'subscription' })
+    return data
+  },
   /** Name an installment purchase or a card subscription; blank clears the name. */
   setDisplayName: async (
     scope: 'installment' | 'card_recurring',
