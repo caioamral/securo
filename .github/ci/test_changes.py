@@ -72,6 +72,7 @@ class CIChangesTest(unittest.TestCase):
     def test_component_docs_and_shared_paths(self):
         cases = [
             ({"README.md": "docs", "docs/new.md": "docs"}, ("false", "false", "false")),
+            ({"AGENTS.md": "docs", ".claude/skills/qa/SKILL.md": "docs"}, ("false", "false", "false")),
             ({"frontend/new.ts": "code"}, ("false", "true", "false")),
             ({"backend/new.py": "code"}, ("true", "false", "false")),
             ({"backend/README.md": "fixture"}, ("true", "false", "false")),
@@ -81,7 +82,8 @@ class CIChangesTest(unittest.TestCase):
         ]
         for name in (".github/workflows/ci.yml", ".github/ci/changes.py",
                      ".github/ci/test_changes.py", "charts/other/Chart.yaml", "docker-compose.yml", "mise.toml",
-                     "docs/tool.py", "unexpected.md", "new-package/code.py"):
+                     "docs/tool.py", "unexpected.md", "new-package/code.py",
+                     ".claude/skills/qa/run.py", ".claude/settings.json"):
             cases.append(({name: "shared"}, ("true", "true", "true")))
         for files, expected in cases:
             with self.subTest(files=files):
