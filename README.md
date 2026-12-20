@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-20 · [#288](https://github.com/caioamral/securo/pull/288) · Backlog card ids without repeats.** The PR guide now tells agents to insert a Backlog card with the highest id plus one and to keep the board counter above it, after two cards ended up with the same id. Documentation only.
+
 **2026-12-20 · [#286](https://github.com/caioamral/securo/pull/286) · Cancelled plans beside a running plan of the same brand.** A plan cancelled after two monthly charges now shows as a stopped subscription even when the same brand has another plan still running (two people on one gym), instead of staying a habit.
 
 **2026-12-20 · [#285](https://github.com/caioamral/securo/pull/285) · Subscriptions: join a renamed one with the new name.** When a card subscription starts being charged under a new name, the old one used to show as stopped and the new one as just started. On the Subscriptions screen a stopped subscription now has "Join with…": the person picks the active one that took its place, and the plan keeps its months, count and first date, with the old name listed under "Includes" (× separates it again). Nothing is joined automatically, and the cost is the new name's, never a sum. The assistant can do the same with `propose_merge_card_subscriptions`, with its own confirmation card. The old charges also stop counting as variable spending in the budget suggestions, since they now belong to a subscription already counted as fixed (ADR 0205).
