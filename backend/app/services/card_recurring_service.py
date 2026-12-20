@@ -416,7 +416,8 @@ def _two_month_plan(rows: list[tuple[Transaction, Decimal]], alone: bool) -> boo
     Three charges are needed to call a pattern; two in a row at the exact same
     price from one seller are already a subscription at the start, and stay one
     (stopped) when it was cancelled after those two. Only when the brand has no
-    other charges (``alone``): a store that is shopped at has others.
+    other charges that are not themselves a subscription (``alone``): a store
+    that is shopped at has others, a brand billing another plan does not.
     """
     if len(rows) != 2 or not alone or len(_sellers(rows)) > 1:
         return False
@@ -453,7 +454,7 @@ def _concurrent_plans(
 
     The band is split at the cents and by billing day: each exact price on its
     own day of the month that is itself a monthly subscription (or two months
-    in a row, when the brand has nothing else: ``alone``) is a plan. Only when
+    in a row, when the brand has no other charges that are not a plan: ``alone``) is a plan. Only when
     two or more are, so a price that moved stays one band; the charges left
     over are returned as the rest.
     """
@@ -1007,11 +1008,16 @@ async def _detect_card_recurring(
                 )
                 continue
             habit_rows, subscription_bands = [], []
+            running = {id(band) for band in bands if _is_subscription(band, thin)}
             for band in bands:
-                if _is_subscription(band, thin) or _two_month_plan(band, alone=len(rows) == 2):
+                # Charges of the brand outside this band that are no monthly
+                # plan make it a store; another plan of the brand (two people
+                # on one gym) does not.
+                alone = all(id(other) in running for other in bands if other is not band)
+                if _is_subscription(band, thin) or _two_month_plan(band, alone=alone):
                     subscription_bands.append(band)
                 else:
-                    plans, rest = _concurrent_plans(band, thin, alone=len(rows) == len(band))
+                    plans, rest = _concurrent_plans(band, thin, alone=alone)
                     subscription_bands.extend(plans)
                     habit_rows.extend(rest)
             # A store bought from regularly hits the same price now and then:
