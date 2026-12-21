@@ -51,9 +51,33 @@ async def _evaluate_all() -> int:
         await engine.dispose()
 
 
+EVALUATED_KEY = "securo:notifications-evaluated"
+
+
+def _due() -> bool:
+    """Whether the minimum time since the last evaluation has passed (ADR 0207).
+
+    The last run is kept in Redis, which a deploy does not clear, so a start
+    does not evaluate again. With 0 hours, or Redis out of reach, it runs.
+    """
+    hours = get_settings().notification_evaluation_min_interval_hours
+    if hours <= 0:
+        return True
+    try:
+        import redis
+
+        client = redis.Redis.from_url(get_settings().redis_url, socket_timeout=3)
+        return bool(client.set(EVALUATED_KEY, "1", nx=True, ex=max(1, int(hours * 3600))))
+    except Exception:
+        logger.warning("notifications: could not read when they were last evaluated", exc_info=True)
+        return True
+
+
 @celery_app.task(name="app.tasks.notification_tasks.evaluate_notifications")
 def evaluate_notifications() -> dict:
     """Celery task: make every workspace's notifications say what is true now."""
+    if not _due():
+        return {"workspaces": 0, "skipped": True}
     return {"workspaces": asyncio.run(_evaluate_all())}
 
 

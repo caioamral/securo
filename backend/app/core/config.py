@@ -384,6 +384,10 @@ class Settings(BaseSettings):
     # Minimum age of a successful sync before automatic polling retries it.
     # Set to 6 for banks limiting unattended account access to four times/day.
     bank_sync_min_interval_hours: float = 4
+    # Minimum time between two evaluations of every workspace's notifications
+    # (ADR 0207). 0, the default, keeps the hourly run; with 12 it reads the
+    # data twice a day, however often the worker starts.
+    notification_evaluation_min_interval_hours: float = 0
 
     @model_validator(mode="after")
     def validate_bank_sync_interval(self):
