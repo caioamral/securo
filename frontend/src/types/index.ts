@@ -1713,6 +1713,8 @@ export interface HolidayCalendarCountry {
 export interface CardRecurringItem {
   key: string
   display_name?: string | null
+  /** Marked "not this" by the person (ADR 0210): listed apart and left out of the totals. */
+  hidden?: boolean
   brand: string
   kind: 'subscription' | 'habit'
   merchant_names: string[]

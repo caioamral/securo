@@ -227,3 +227,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0207](0207-notifications-evaluated-at-most-twice-a-day.md) | The notifications are evaluated at a minimum interval |
 | [0208](0208-views-left-out-of-the-background-pass.md) | Views can be left out of the background pass |
 | [0209](0209-what-counts-in-a-persons-balance.md) | What counts in a person's balance, and what is still to come |
+| [0210](0210-not-this-on-card-habits-is-kept-on-the-server-and-listed.md) | "Not this" on card habits and subscriptions is kept on the server and stays listed |

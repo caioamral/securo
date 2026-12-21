@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 
 import { CardRecurringSection } from '@/components/card-recurring-section'
 import { renderWithProviders, t } from '@/test/utils'
 import type { CardRecurringItem, CardRecurringResponse } from '@/types'
 
-const api = vi.hoisted(() => ({ recurring: { cardDetected: vi.fn() } }))
+const api = vi.hoisted(() => ({ recurring: { cardDetected: vi.fn(), setHidden: vi.fn() } }))
 vi.mock('@/lib/api', () => api)
 vi.mock('@/hooks/use-display-locale', () => ({ useDisplayLocale: () => 'en-US' }))
 vi.mock('@/hooks/use-privacy-mode', () => ({
@@ -68,26 +68,32 @@ describe('CardRecurringSection', () => {
     expect(screen.getByText(t('cardRecurring.subscriptionsHint'))).toBeInTheDocument()
   })
 
-  it('hides a false subscription, keeps it hidden, and shows it again on request', async () => {
-    const { user, unmount } = renderWithProviders(<CardRecurringSection />)
+  it('moves a false subscription to a section of its own, and shows it again on request', async () => {
+    const marked = new Set<string>()
+    const all = [
+      item({}),
+      item({ key: 'shop:88.99', brand: 'shop', merchant_names: ['PET SHOP'], monthly_cost: '88.99', last_amount: '88.99' }),
+    ]
+    api.recurring.cardDetected.mockImplementation(async () =>
+      response(all.map((i) => ({ ...i, hidden: marked.has(i.key) }))),
+    )
+    api.recurring.setHidden.mockImplementation(async (keys: string[], hidden: boolean) => {
+      keys.forEach((k) => (hidden ? marked.add(k) : marked.delete(k)))
+      return { keys, hidden }
+    })
+    const { user } = renderWithProviders(<CardRecurringSection />)
 
     const shop = (await screen.findByText('PET SHOP')).closest('li')!
     await user.click(within(shop).getByRole('button', { name: t('cardRecurring.hide') }))
-    expect(screen.queryByText('PET SHOP')).not.toBeInTheDocument()
-    unmount()
 
-    // Remembered in this browser for the workspace.
-    const again = renderWithProviders(<CardRecurringSection />)
-    await screen.findByText('NETFLIX.COM')
-    expect(screen.queryByText('PET SHOP')).not.toBeInTheDocument()
+    const section = await screen.findByTestId('card-recurring-hidden')
+    expect(within(section).getByText('PET SHOP')).toBeInTheDocument()
+    expect(section).toHaveTextContent(`${t('habits.notThis')} (1)`)
+    expect(api.recurring.setHidden).toHaveBeenCalledWith(['shop:88.99'], true)
 
-    await again.user.click(screen.getByRole('button', { name: t('cardRecurring.showHidden', { count: 1 }) }))
-    const back = (await screen.findByText('PET SHOP')).closest('li')!
-    await again.user.click(within(back).getByRole('button', { name: t('cardRecurring.unhide') }))
-    // Nothing hidden any more: the row stays and the toggle goes away.
+    await user.click(within(section).getByRole('button', { name: t('cardRecurring.unhide') }))
+    await waitFor(() => expect(screen.queryByTestId('card-recurring-hidden')).not.toBeInTheDocument())
     expect(screen.getByText('PET SHOP')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: t('cardRecurring.hideHidden') })).not.toBeInTheDocument()
-    expect(JSON.parse(localStorage.getItem('securo.cardRecurring.hidden.ws-1')!)).toEqual([])
   })
 
   it('shows only the active ones on request', async () => {
@@ -101,33 +107,6 @@ describe('CardRecurringSection', () => {
     await user.click(screen.getByRole('button', { name: t('cardRecurring.onlyActive') }))
     expect(screen.queryByText('GYM CLUB')).not.toBeInTheDocument()
     expect(screen.getByText('NETFLIX.COM')).toBeInTheDocument()
-  })
-
-  it('hides a row again after the last hidden one was restored', async () => {
-    const { user } = renderWithProviders(<CardRecurringSection />)
-
-    const shop = () => screen.getByText('PET SHOP').closest('li')!
-    await screen.findByText('PET SHOP')
-    await user.click(within(shop()).getByRole('button', { name: t('cardRecurring.hide') }))
-    await user.click(screen.getByRole('button', { name: t('cardRecurring.showHidden', { count: 1 }) }))
-    await user.click(within(shop()).getByRole('button', { name: t('cardRecurring.unhide') }))
-    await user.click(within(shop()).getByRole('button', { name: t('cardRecurring.hide') }))
-
-    expect(screen.queryByText('PET SHOP')).not.toBeInTheDocument()
-  })
-
-  it('turns "show hidden" off even when a stale key is stored', async () => {
-    localStorage.setItem('securo.cardRecurring.hidden.ws-1', JSON.stringify(['gone:9.90']))
-    const { user } = renderWithProviders(<CardRecurringSection />)
-
-    const shop = () => screen.getByText('PET SHOP').closest('li')!
-    await screen.findByText('PET SHOP')
-    await user.click(within(shop()).getByRole('button', { name: t('cardRecurring.hide') }))
-    await user.click(screen.getByRole('button', { name: t('cardRecurring.showHidden', { count: 1 }) }))
-    await user.click(within(shop()).getByRole('button', { name: t('cardRecurring.unhide') }))
-    await user.click(within(shop()).getByRole('button', { name: t('cardRecurring.hide') }))
-
-    expect(screen.queryByText('PET SHOP')).not.toBeInTheDocument()
   })
 
   it('gives the name its own line on a phone, so it is not cut to one letter', async () => {

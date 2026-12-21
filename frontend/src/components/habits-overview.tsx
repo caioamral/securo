@@ -116,8 +116,7 @@ export function HabitsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
   const dateLocale = useDateLocale()
   const { mask } = usePrivacyMode()
   const { current } = useWorkspace()
-  const { hidden, toggle } = useHiddenCardRecurring(current?.id)
-  const [showHidden, setShowHidden] = useState(false)
+  const { setHidden } = useHiddenCardRecurring(current?.id)
   const [showStopped, setShowStopped] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('value')
@@ -148,12 +147,12 @@ export function HabitsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
 
   const habits = useMemo(() => (data?.items ?? []).filter((i) => i.kind === 'habit'), [data])
   // The summary counts what is on screen: hidden rows are out of it.
-  const counted = habits.filter((i) => i.is_active && !hidden.has(i.key))
+  const counted = habits.filter((i) => i.is_active && !i.hidden)
   const monthly = counted.reduce((sum, i) => sum + Number(i.monthly_cost), 0)
   const spent = habits
-    .filter((i) => !hidden.has(i.key))
+    .filter((i) => !i.hidden)
     .reduce((sum, i) => sum + Number(i.annual_cost), 0)
-  const purchases = habits.filter((i) => !hidden.has(i.key)).reduce((sum, i) => sum + i.occurrence_count, 0)
+  const purchases = habits.filter((i) => !i.hidden).reduce((sum, i) => sum + i.occurrence_count, 0)
   const emerging = counted.filter((i) => i.maturity === 'emerging').length
 
   // A habit's monthly cost is shared among its categories by what each took.
@@ -197,15 +196,20 @@ export function HabitsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
   const inCategory = (i: CardRecurringItem) =>
     (i.category_totals ?? []).find((p) => (p.category_id ?? NO_CATEGORY) === category)
 
-  const hiddenCount = habits.filter((i) => hidden.has(i.key)).length
+  // What the person marked "not this" is out of the list and the totals, and kept in a
+  // section of its own so the decision can be read and undone (ADR 0210).
+  const name = (i: CardRecurringItem) => (i.display_name || i.merchant_names[0] || i.brand).toLowerCase()
+  const hiddenRows = useMemo(
+    () => habits.filter((i) => i.hidden).sort((a, b) => name(a).localeCompare(name(b))),
+    [habits],
+  )
   const visible = useMemo(() => {
     const rows = habits.filter(
       (i) =>
-        (showHidden || !hidden.has(i.key)) &&
+        !i.hidden &&
         (filter === 'all' || i.maturity === filter) &&
         (!category || inCategory(i) != null),
     )
-    const name = (i: CardRecurringItem) => (i.display_name || i.merchant_names[0] || i.brand).toLowerCase()
     return rows.sort((a, b) =>
       sort === 'name'
         ? name(a).localeCompare(name(b))
@@ -214,20 +218,13 @@ export function HabitsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
           : Number(b.monthly_cost) - Number(a.monthly_cost),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [habits, hidden, showHidden, filter, sort, category])
+  }, [habits, filter, sort, category])
 
   // Habits with no recent purchase are kept apart, below the active ones.
   const activeRows = visible.filter((i) => i.is_active)
   const stoppedRows = visible.filter((i) => !i.is_active)
 
-  const onToggle = (item: CardRecurringItem) => {
-    toggle(item.key)
-    // Restoring the last hidden row on screen removes the toggle; turn it off.
-    const next = new Set(hidden)
-    if (next.has(item.key)) next.delete(item.key)
-    else next.add(item.key)
-    if (!habits.some((i) => next.has(i.key))) setShowHidden(false)
-  }
+  const onToggle = (item: CardRecurringItem) => setHidden(item.key, !item.hidden)
 
   const trendTag = (item: CardRecurringItem) => {
     const pct = Number(item.trend_pct)
@@ -254,7 +251,7 @@ export function HabitsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
   const row = (item: CardRecurringItem) => {
     const printed = item.platform_name ?? item.merchant_names[0] ?? item.brand
     const ticket = item.occurrence_count ? Number(item.annual_cost) / item.occurrence_count : 0
-    const isHidden = hidden.has(item.key)
+    const isHidden = !!item.hidden
     const open = openKey === item.key
     return (
       <li
@@ -533,11 +530,6 @@ export function HabitsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
                     <option value="last">{t('habits.sortLast')}</option>
                   </select>
                 </label>
-                {hiddenCount > 0 && (
-                  <Button variant="outline" size="sm" onClick={() => setShowHidden((v) => !v)}>
-                    {showHidden ? t('cardRecurring.hideHidden') : t('cardRecurring.showHidden', { count: hiddenCount })}
-                  </Button>
-                )}
               </div>
             </div>
             {activeRows.length > 0 ? (
@@ -564,7 +556,19 @@ export function HabitsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
             )}
           </section>
 
-          <p className="text-xs text-muted-foreground">{t('habits.hiddenNote')}</p>
+          {hiddenRows.length > 0 && (
+            <section
+              className="bg-card rounded-xl border border-border shadow-sm overflow-hidden"
+              data-testid="habits-hidden"
+            >
+              <div className="border-b border-border px-4 py-3 sm:px-5">
+                <h3 className="text-sm font-semibold text-foreground">
+                  {t('habits.notThis')} ({hiddenRows.length})
+                </h3>
+              </div>
+              <ul>{hiddenRows.map(row)}</ul>
+            </section>
+          )}
           {data.installment_rows_left_out > 0 && (
             <p className="text-xs text-muted-foreground">
               {t('cardRecurring.installmentsLeftOut', { count: data.installment_rows_left_out })}

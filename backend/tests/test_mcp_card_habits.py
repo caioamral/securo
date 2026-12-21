@@ -100,3 +100,18 @@ async def test_subscription_merges_are_refused_for_what_cannot_be_joined(session
     viewer = CallContext(user_id=test_user.id, workspace_id=ws.id, external=True, role="viewer")
     refused = await propose(session=session, ctx=viewer, subscription="videoclub", into="moviehub", apply=True)
     assert "applied" not in refused
+
+
+@pytest.mark.asyncio
+async def test_what_the_person_marked_not_this_is_read_as_hidden(session, test_user, test_workspace, monkeypatch):
+    from app.services import card_recurring_hidden_service
+
+    ws = await _two_machines(session)
+    monkeypatch.setattr("app.services.card_recurring_service.app_today", lambda: date(2026, 12, 15))
+    ctx = CallContext(user_id=test_user.id, workspace_id=ws.id, external=True)
+    await card_recurring_hidden_service.set_hidden(session, ws.id, [f"{PADARIA}:habit"], True)
+
+    read = await REGISTRY["get_card_recurring"].handler(session=session, ctx=ctx)
+
+    assert {i["key"] for i in read["items"] if i["hidden"]} == {f"{PADARIA}:habit"}
+    assert "hidden" in REGISTRY["get_card_recurring"].description

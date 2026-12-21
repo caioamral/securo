@@ -6,7 +6,7 @@ import { renderWithProviders, t } from '@/test/utils'
 import type { CardRecurringItem, CardRecurringResponse } from '@/types'
 
 const api = vi.hoisted(() => ({
-  recurring: { cardDetected: vi.fn(), cardCharges: vi.fn(), mergeHabit: vi.fn() },
+  recurring: { cardDetected: vi.fn(), cardCharges: vi.fn(), mergeHabit: vi.fn(), setHidden: vi.fn() },
   categories: { list: vi.fn() },
 }))
 vi.mock('@/lib/api', () => api)
@@ -53,6 +53,8 @@ const emerging = habit({
 describe('HabitsOverview', () => {
   beforeEach(() => {
     localStorage.clear()
+    api.recurring.setHidden.mockReset()
+    api.recurring.setHidden.mockResolvedValue({ keys: [], hidden: true })
     api.recurring.cardDetected.mockResolvedValue(response([
       habit({}), platform, emerging,
       habit({ key: 'netflix:monthly', brand: 'netflix', kind: 'subscription', merchant_names: ['NETFLIX.COM'], maturity: null }),
@@ -174,27 +176,53 @@ describe('HabitsOverview', () => {
     expect(screen.queryByText('UBER TRIP')).not.toBeInTheDocument()
   })
 
-  it('hides a habit from the list and the summary, and brings it back', async () => {
+  it('moves a habit marked not this to a section of its own, and brings it back', async () => {
+    // The server keeps the mark: the list comes back with it on the next read.
+    const marked = new Set<string>()
+    api.recurring.cardDetected.mockImplementation(async () =>
+      response([habit({}), platform, emerging].map((i) => ({ ...i, hidden: marked.has(i.key) }))),
+    )
+    api.recurring.setHidden.mockImplementation(async (keys: string[], hidden: boolean) => {
+      keys.forEach((k) => (hidden ? marked.add(k) : marked.delete(k)))
+      return { keys, hidden }
+    })
     renderWithProviders(<HabitsOverview />)
     await screen.findByText('UBER TRIP')
 
     const uber = screen.getAllByTestId('habit-row').find((r) => within(r).queryByText('UBER TRIP'))!
     fireEvent.click(within(uber).getByRole('button', { name: t('cardRecurring.hide') }))
 
-    expect(screen.queryByText('UBER TRIP')).not.toBeInTheDocument()
-    expect(JSON.parse(localStorage.getItem('securo.cardRecurring.hidden.ws-1')!)).toEqual(['uber:habit'])
+    await waitFor(() => expect(within(screen.getByTestId('habits-hidden')).getByText('UBER TRIP')).toBeInTheDocument())
+    expect(api.recurring.setHidden).toHaveBeenCalledWith(['uber:habit'], true)
+    expect(screen.getByTestId('habits-hidden')).toHaveTextContent(`${t('habits.notThis')} (1)`)
+    // Out of the main list, still on the page.
+    expect(within(screen.getByTestId('habit-ticket').closest('div')!).queryByText('UBER TRIP')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: t('cardRecurring.showHidden', { count: 1 }) }))
+    const hiddenRow = within(screen.getByTestId('habits-hidden')).getByTestId('habit-row')
+    fireEvent.click(within(hiddenRow).getByRole('button', { name: t('cardRecurring.unhide') }))
+
+    await waitFor(() => expect(screen.queryByTestId('habits-hidden')).not.toBeInTheDocument())
+    expect(api.recurring.setHidden).toHaveBeenLastCalledWith(['uber:habit'], false)
     expect(screen.getByText('UBER TRIP')).toBeInTheDocument()
   })
 
-  it('keeps a habit hidden when it comes back from the API under the same key', async () => {
-    localStorage.setItem('securo.cardRecurring.hidden.ws-1', JSON.stringify(['uber:habit']))
+  it('lists a habit the server says is hidden apart from the others', async () => {
+    api.recurring.cardDetected.mockResolvedValue(response([habit({ hidden: true }), emerging]))
     renderWithProviders(<HabitsOverview />)
 
     expect(await screen.findByText('CAFETERIA GRAO')).toBeInTheDocument()
-    expect(screen.queryByText('UBER TRIP')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: t('cardRecurring.showHidden', { count: 1 }) })).toBeInTheDocument()
+    const section = screen.getByTestId('habits-hidden')
+    expect(within(section).getByText('UBER TRIP')).toBeInTheDocument()
+    expect(within(section).queryByText('CAFETERIA GRAO')).not.toBeInTheDocument()
+  })
+
+  it('sends the list an older version kept in this browser to the server, once', async () => {
+    localStorage.setItem('securo.cardRecurring.hidden.ws-1', JSON.stringify(['uber:habit']))
+    renderWithProviders(<HabitsOverview />)
+
+    await waitFor(() => expect(api.recurring.setHidden).toHaveBeenCalledWith(['uber:habit'], true))
+    await waitFor(() => expect(localStorage.getItem('securo.cardRecurring.hidden.ws-1')).toBeNull())
+    expect(api.recurring.setHidden).toHaveBeenCalledTimes(1)
   })
 
   it('says what a habit is when there is none', async () => {
