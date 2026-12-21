@@ -555,7 +555,9 @@ async def _answer(view: str, func: Callable, ctx, question: dict, kwargs: dict, 
             _waited_on -= 1
     if _keepable(result):
         await _keep(key, result)
-    if bound is None:
+    # A visitor's throwaway workspace of the public demo keeps no history (ADR 0198);
+    # the instance running a demo still keeps its own people's.
+    if bound is None and not getattr(getattr(ctx, "workspace", None), "is_demo", False):
         from app.services import number_history_service
 
         number_history_service.note(view, ctx.id, question, result, version, code_version())

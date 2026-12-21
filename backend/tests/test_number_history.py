@@ -133,12 +133,27 @@ async def test_the_switch_off_keeps_nothing(cache_only, client, auth_headers, te
 
 
 @pytest.mark.asyncio
-async def test_the_demo_keeps_nothing(history_on, monkeypatch, client, auth_headers, test_account):
-    monkeypatch.setattr(get_settings(), "demo_enabled", True)
+async def test_a_demo_workspace_keeps_nothing(history_on, client, auth_headers, test_account):
+    from app.models.workspace import Workspace
+
+    async with TestSessionLocal() as session:
+        workspace = await session.get(Workspace, test_account.workspace_id)
+        assert workspace is not None
+        workspace.is_demo = True
+        await session.commit()
     await client.get("/api/forecast/installments", headers=auth_headers)
     await number_history_service.flush()
 
     assert await _rows() == []
+
+
+@pytest.mark.asyncio
+async def test_an_instance_running_the_demo_still_keeps_its_own_history(history_on, monkeypatch, client, auth_headers, test_account):
+    monkeypatch.setattr(get_settings(), "demo_enabled", True)
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await number_history_service.flush()
+
+    assert len(await _rows()) == 1
 
 
 @pytest.mark.asyncio
