@@ -30,10 +30,10 @@ from app.services.reserve_contribution_service import (
 )
 
 
-def _account(reserves: list[tuple[str, str, str]]) -> AccountData:
+def _account(reserves: list[tuple[str, str, str]], name: str = "Mercado Pago") -> AccountData:
     return AccountData(
         external_id="mp-acc-1",
-        name="Mercado Pago",
+        name=name,
         type="checking",
         balance=Decimal("1000.00"),
         currency="BRL",
@@ -56,7 +56,9 @@ def _patches(provider):
     )
 
 
-async def _connect(session, user, workspace, institution="Mercado Pago", reserves=RESERVES):
+async def _connect(
+    session, user, workspace, institution="Mercado Pago", reserves=RESERVES, account_name="Mercado Pago"
+):
     """Import the bank, then sync once so each reserve becomes an asset."""
     importer = AsyncMock()
     importer.handle_oauth_callback = AsyncMock(
@@ -64,24 +66,24 @@ async def _connect(session, user, workspace, institution="Mercado Pago", reserve
             external_id=f"ext-{uuid.uuid4().hex[:8]}",
             institution_name=institution,
             credentials={"token": "abc"},
-            accounts=[_account(reserves)],
+            accounts=[_account(reserves, account_name)],
         )
     )
     importer.get_transactions = AsyncMock(return_value=[])
     a, b, c, d = _patches(importer)
     with a, b, c, d:
         conn = await handle_oauth_callback(session, workspace.id, user.id, "code", "pluggy")
-    await _sync(session, conn, user, workspace, reserves)
+    await _sync(session, conn, user, workspace, reserves, account_name)
     account = (
         await session.execute(select(Account).where(Account.connection_id == conn.id))
     ).scalar_one()
     return conn, account
 
 
-async def _sync(session, conn, user, workspace, reserves=RESERVES):
+async def _sync(session, conn, user, workspace, reserves=RESERVES, account_name="Mercado Pago"):
     provider = AsyncMock()
     provider.refresh_credentials = AsyncMock(return_value={"token": "refreshed"})
-    provider.get_accounts = AsyncMock(return_value=[_account(reserves)])
+    provider.get_accounts = AsyncMock(return_value=[_account(reserves, account_name)])
     provider.get_transactions = AsyncMock(return_value=[])
     provider.get_holdings = AsyncMock(return_value=[])
     a, b, c, d = _patches(provider)
@@ -230,7 +232,29 @@ async def test_syncing_again_links_nothing_new(session: AsyncSession, test_user,
 
 @pytest.mark.asyncio
 async def test_another_bank_links_nothing(session: AsyncSession, test_user, test_workspace):
-    conn, account = await _connect(session, test_user, test_workspace, institution="Nubank")
+    conn, account = await _connect(session, test_user, test_workspace, institution="Nubank", account_name="Nubank")
+    await _pair(session, account, "Casamento", "990.00", True, 20)
+    assert await reserve_contribution_service.match(session, conn) == 0
+    assert (await _reserves(session, test_workspace.id))["Casamento"].contributed_amount is None
+
+
+@pytest.mark.asyncio
+async def test_an_aggregator_links_by_the_accounts_own_bank(session: AsyncSession, test_user, test_workspace):
+    """Through MeuPluggy the institution is the aggregator; the account's name says Mercado Pago."""
+    conn, account = await _connect(session, test_user, test_workspace, institution="MeuPluggy")
+    await _pair(session, account, "Casamento", "990.00", True, 20)
+    await _pair(session, account, "Casamento", "100.00", False, 5)
+    assert await reserve_contribution_service.match(session, conn) == 2
+    wedding = (await _reserves(session, test_workspace.id))["Casamento"]
+    assert wedding.contributed_amount == Decimal("890.00")
+    assert await _linked(session, wedding.id) == ["Dinheiro reservado Casamento", "Dinheiro retirado Casamento"]
+
+
+@pytest.mark.asyncio
+async def test_an_aggregator_account_of_another_bank_links_nothing(
+    session: AsyncSession, test_user, test_workspace
+):
+    conn, account = await _connect(session, test_user, test_workspace, institution="MeuPluggy", account_name="Nubank")
     await _pair(session, account, "Casamento", "990.00", True, 20)
     assert await reserve_contribution_service.match(session, conn) == 0
     assert (await _reserves(session, test_workspace.id))["Casamento"].contributed_amount is None
