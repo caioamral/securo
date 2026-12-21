@@ -1,4 +1,4 @@
-"""A habit or subscription marked "not this" is kept on the server and stays listed (ADR 0207)."""
+"""A habit or subscription marked "not this" is kept on the server and stays listed (ADR 0210)."""
 from datetime import date
 
 import pytest

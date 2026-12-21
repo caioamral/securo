@@ -345,7 +345,7 @@ async def put_card_recurring_hidden(
     ctx: WorkspaceContext = Depends(current_writable_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
-    """Mark habits or subscriptions "not this", or undo it (ADR 0207). They stay listed, apart."""
+    """Mark habits or subscriptions "not this", or undo it (ADR 0210). They stay listed, apart."""
     keys = [k[:255] for k in body.keys]
     done = await card_recurring_hidden_service.set_hidden(session, ctx.workspace.id, keys, body.hidden)
     return CardRecurringHiddenOut(keys=done, hidden=body.hidden)

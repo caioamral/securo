@@ -144,7 +144,7 @@ class CardRecurringItem(BaseModel):
     key: str
     # What the person called it, when they renamed it.
     display_name: Optional[str] = None
-    # The person marked it "not this" (ADR 0207): it stays in the list, apart, and out of the totals on screen.
+    # The person marked it "not this" (ADR 0210): it stays in the list, apart, and out of the totals on screen.
     hidden: bool = False
     brand: str
     kind: CardRecurringKindEnum

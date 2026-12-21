@@ -1,4 +1,4 @@
-# 0207. "Not this" on card habits and subscriptions is kept on the server and stays listed
+# 0210. "Not this" on card habits and subscriptions is kept on the server and stays listed
 
 - Status: Accepted
 - Date: 2026-12-21

@@ -1,4 +1,4 @@
-"""A detected card habit or subscription the person marked "not this" (ADR 0207)."""
+"""A detected card habit or subscription the person marked "not this" (ADR 0210)."""
 import uuid
 from datetime import datetime
 

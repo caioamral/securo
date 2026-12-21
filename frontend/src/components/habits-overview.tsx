@@ -197,7 +197,7 @@ export function HabitsOverview({ scope = 'all' }: { scope?: Scope } = {}) {
     (i.category_totals ?? []).find((p) => (p.category_id ?? NO_CATEGORY) === category)
 
   // What the person marked "not this" is out of the list and the totals, and kept in a
-  // section of its own so the decision can be read and undone (ADR 0207).
+  // section of its own so the decision can be read and undone (ADR 0210).
   const name = (i: CardRecurringItem) => (i.display_name || i.merchant_names[0] || i.brand).toLowerCase()
   const hiddenRows = useMemo(
     () => habits.filter((i) => i.hidden).sort((a, b) => name(a).localeCompare(name(b))),

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { recurring as recurringApi } from '@/lib/api'
 import type { CardRecurringResponse } from '@/types'
 
-// "Not this" is kept on the server, per workspace (ADR 0207), and comes back as
+// "Not this" is kept on the server, per workspace (ADR 0210), and comes back as
 // `hidden` on each item of the card-recurring list, so it follows the person to
 // any browser. Before that it lived in this browser's localStorage; a list left
 // there is sent once to the server and then dropped.

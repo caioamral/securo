@@ -32,8 +32,10 @@ from app.services import (
     balance_service,
     group_service,
     group_summary_service,
+    person_breakdown_service,
     settlement_service,
 )
+from app.schemas.people_breakdown import PeopleBreakdown
 
 router = APIRouter(
     prefix="/api/groups", tags=["groups"],
@@ -220,6 +222,15 @@ async def get_summary(
     if summary is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Group not found")
     return summary
+
+
+@router.get("/people/breakdown", response_model=PeopleBreakdown)
+async def people_breakdown(
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """What makes up each person's balance and what is still to come (ADR 0209)."""
+    return await person_breakdown_service.build_people_breakdown(session, ctx.workspace.id, ctx.user_id)
 
 
 @router.get("/{group_id}/balances", response_model=GroupBalances)

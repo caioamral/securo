@@ -117,3 +117,17 @@ async def test_the_budget_report_carries_the_settlements_with_people(session, te
     assert float(shay["months"][1]["received"]) == 200.0
     assert float(shay["still_missing"]) == 200.0
     assert "settlements" in REGISTRY["get_budget_report"].description
+
+
+async def test_the_assistant_reads_what_counts_in_a_balance_and_what_is_to_come(session, test_user, test_workspace):
+    account, _, _, shay = await _world(session, test_user, test_workspace)
+    await _owing(session, test_user, test_workspace, account, shay, ["700.00"])
+    await session.commit()
+    ctx = CallContext(user_id=test_user.id, workspace_id=test_workspace.id, external=True)
+
+    out = await REGISTRY["get_people_breakdown"].handler(session=session, ctx=ctx)
+
+    [person] = out["people"]
+    assert person["name"] == "Shay" and person["balance"] == "700.00"
+    assert [i["amount"] for i in person["items"]] == ["700.00"]
+    assert "ADR 0209" in REGISTRY["get_people_breakdown"].description

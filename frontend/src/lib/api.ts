@@ -170,6 +170,7 @@ import type {
   GroupMember,
   GroupSettlement,
   GroupBalances,
+  PeopleBreakdown,
   GroupSummary,
   TransactionSplitsInput,
   TransactionEditPayload,
@@ -1419,6 +1420,11 @@ export const groups = {
       await api.delete(`/groups/${groupId}/settlements/${settlementId}`)
     },
   },
+  /** What makes up each person's balance and what is still to come (ADR 0209). */
+  peopleBreakdown: async (): Promise<PeopleBreakdown> => {
+    const { data } = await api.get('/groups/people/breakdown')
+    return data
+  },
   balances: async (groupId: string): Promise<GroupBalances> => {
     const { data } = await api.get(`/groups/${groupId}/balances`)
     return data
@@ -1718,7 +1724,7 @@ export const recurring = {
     const { data } = await api.post('/forecast/card-bills/move-to-next', { transaction_id: transactionId })
     return data
   },
-  /** Mark habits or subscriptions "not this", or take the mark off (ADR 0207); they stay listed, apart. */
+  /** Mark habits or subscriptions "not this", or take the mark off (ADR 0210); they stay listed, apart. */
   setHidden: async (keys: string[], hidden: boolean): Promise<{ keys: string[]; hidden: boolean }> => {
     const { data } = await api.put('/forecast/card-recurring/hidden', { keys, hidden })
     return data

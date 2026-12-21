@@ -1,4 +1,4 @@
-"""Card habits and subscriptions a person marked "not this" (ADR 0207)."""
+"""Card habits and subscriptions a person marked "not this" (ADR 0210)."""
 import uuid
 
 from sqlalchemy import delete, select

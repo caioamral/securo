@@ -37,7 +37,7 @@ export function CardRecurringSection() {
       ),
     [data, onlyActive],
   )
-  // Marked "not this": out of the list and the total, kept in a section of its own (ADR 0207).
+  // Marked "not this": out of the list and the total, kept in a section of its own (ADR 0210).
   const hiddenRows = useMemo(
     () => (data?.items ?? []).filter((i) => i.kind === 'subscription' && i.hidden),
     [data],
