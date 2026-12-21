@@ -156,17 +156,6 @@ describe('LoanScheduleCard', () => {
     expect(await screen.findByText(t('loans.behind', { amount: money(300) }))).toBeInTheDocument()
   })
 
-  it('reads a debt above the schedule as the index on an indexed contract', async () => {
-    loanSchedule.mockResolvedValue(schedule({ ahead_by: -300, index: 'tr', index_correction: 300 }))
-
-    renderWithProviders(<LoanScheduleCard {...props} />)
-
-    expect(
-      await screen.findByText(t('loans.indexCorrection', { amount: money(300), index: 'TR' })),
-    ).toBeInTheDocument()
-    expect(screen.queryByText(t('loans.behind', { amount: money(300) }))).not.toBeInTheDocument()
-  })
-
   it('marks the current installment so the table can scroll to it', async () => {
     loanSchedule.mockResolvedValue(schedule())
     renderWithProviders(<LoanScheduleCard {...props} />)

@@ -454,7 +454,6 @@ export interface ConnectionSettings {
   payee_source?: 'auto' | 'merchant' | 'payment_data' | 'description' | 'none'
   import_pending?: boolean
   sync_assets?: boolean
-  reserves_as_assets?: boolean
 }
 
 // Response of POST /connections/{id}/sync: the connection plus what the run
@@ -493,7 +492,6 @@ export interface Account {
   loan_term_months?: number | null
   loan_first_payment_date?: string | null
   loan_amortization?: LoanAmortization | null
-  loan_index?: LoanIndex | null
   // Corrections of an indexed contract, oldest first.
   loan_readjustments?: LoanReadjustment[] | null
   balance: number
@@ -2237,7 +2235,6 @@ export interface Asset {
   value_count: number
   source: string
   connection_id: string | null
-  // The provider's key; a reserve synced as an asset starts with "reserved:" (ADR 0210).
   external_id?: string | null
   isin: string | null
   maturity_date: string | null
@@ -3466,7 +3463,6 @@ export type LoanKind = 'mortgage' | 'auto' | 'personal' | 'student' | 'other'
 export type LoanRatePeriod = 'monthly' | 'yearly_effective' | 'yearly_nominal'
 export type LoanAmortization = 'price' | 'sac'
 /** The index a lender corrects the balance by (ADR 0127). */
-export type LoanIndex = 'tr' | 'ipca' | 'incc' | 'igpm' | 'other'
 
 /** A correction of an indexed contract: from `date` on, balance and payment move by `percent`. */
 export interface LoanReadjustment {
@@ -3518,9 +3514,6 @@ export interface LoanSchedule {
   payoff_date: string | null
   projected_payoff_date: string | null
   paid_off: boolean
-  /** The contract's correction index and the part of the debt above the schedule it accounts for. */
-  index?: LoanIndex | null
-  index_correction?: number | null
   /** The next installment split on the real balance, when it differs from the contract's. */
   projected_next_payment?: LoanInstallment | null
   /** Payments left at the current pace, from the real balance. */
@@ -3859,7 +3852,6 @@ export interface DebtItem {
   monthly_payment: string | null
   interest_rate: string | null
   rate_period: string | null
-  index?: LoanIndex | null
   interest_paid_12m: string
   interest_paid_estimated: boolean
   interest_remaining: string | null

@@ -66,17 +66,6 @@ it('starts with the contract terms closed for a loan without them', () => {
   expect(termsSection().open).toBe(false)
 })
 
-it('sends the correction index with the contract terms', () => {
-  const onSave = vi.fn()
-  renderWithProviders(<AccountDialog open onClose={vi.fn()} account={{ ...loan, balance: 30000 } as Account} onSave={onSave} loading={false} />)
-
-  const index = within(termsSection()).getByDisplayValue(t('accounts.loanIndexes.none'))
-  fireEvent.change(index, { target: { value: 'tr' } })
-  fireEvent.submit(termsSection().closest('form') as HTMLFormElement)
-
-  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ loan_index: 'tr' }))
-})
-
 it('sends the readjustments of an indexed contract with its terms', () => {
   const onSave = vi.fn()
   const indexed = { ...loan, balance: 30000, loan_readjustments: [{ date: '2027-02-10', percent: 4.72 }] } as Account

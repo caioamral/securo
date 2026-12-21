@@ -13,7 +13,6 @@ LoanRatePeriod = Literal["monthly", "yearly_effective", "yearly_nominal"]
 LoanAmortization = Literal["price", "sac"]
 # The index a contract corrects its balance by (ADR 0127). The schedule never
 # computes it: it only explains why the balance sits above the contract.
-LoanIndex = Literal["tr", "ipca", "incc", "igpm", "other"]
 
 
 class LoanReadjustment(BaseModel):
@@ -70,7 +69,6 @@ class AccountCreate(BaseModel):
     loan_term_months: Optional[int] = Field(default=None, ge=1, le=600)
     loan_first_payment_date: Optional[date] = None
     loan_amortization: Optional[LoanAmortization] = None
-    loan_index: Optional[LoanIndex] = None
     loan_readjustments: Optional[list[LoanReadjustment]] = Field(default=None, max_length=600)
 
     _readjustments = field_validator("loan_readjustments")(_check_readjustments)
@@ -104,7 +102,6 @@ class AccountUpdate(BaseModel):
     loan_term_months: Optional[int] = Field(default=None, ge=1, le=600)
     loan_first_payment_date: Optional[date] = None
     loan_amortization: Optional[LoanAmortization] = None
-    loan_index: Optional[LoanIndex] = None
     loan_readjustments: Optional[list[LoanReadjustment]] = Field(default=None, max_length=600)
 
     _readjustments = field_validator("loan_readjustments")(_check_readjustments)
@@ -186,7 +183,6 @@ class AccountRead(AccountBase):
     loan_term_months: Optional[int] = None
     loan_first_payment_date: Optional[date] = None
     loan_amortization: Optional[str] = None
-    loan_index: Optional[str] = None
     loan_readjustments: Optional[list[LoanReadjustmentRead]] = None
     shared_balance_group: Optional[str] = None
     # What a card pays on its next due date, in the account's currency: the
@@ -331,11 +327,6 @@ class LoanScheduleRead(BaseModel):
     payoff_date: Optional[date] = None
     projected_payoff_date: Optional[date] = None
     paid_off: bool = False
-    # The contract's correction index (ADR 0127), and the part of a balance
-    # above the schedule it accounts for: on an indexed contract a debt above
-    # the schedule is read as the index, not as a payment behind.
-    index: Optional[str] = None
-    index_correction: Optional[float] = None
     installments: list[LoanInstallmentRead] = []
 
 

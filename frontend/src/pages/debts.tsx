@@ -391,7 +391,6 @@ function Row({
   }
   if (item.interest_remaining && Number(item.interest_remaining) > 0) {
     details.push(t('debts.interestRemaining', { amount: money(item.interest_remaining) }))
-    if (item.index) details.push(t('debts.indexNote', { index: t(`accounts.loanIndexes.${item.index}`) }))
   }
   if (
     item.kind === 'contract' && item.next_payment && item.next_payment_date &&

@@ -1,6 +1,6 @@
 # 0127. A loan declares its correction index, and the schedule does not compute it
 
-- Status: Accepted
+- Status: Superseded by the contract readjustments of the original project (`loan_readjustments`, migration 197): the index is no longer read or written, and the column is kept only so the stored values are not lost
 - Date: 2026-12-13
 - Builds on: [0115](0115-a-recurring-transaction-can-pay-a-loan.md), [0126](0126-debts-in-one-view.md)
 

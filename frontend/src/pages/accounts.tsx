@@ -33,7 +33,7 @@ import {
 import { DatePickerInput } from '@/components/ui/date-picker-input'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { Account, AccountConnectionLink, AccountConnectionLinkAction, BankConnection, InstalledPlugin, LoanAmortization, LoanIndex, LoanRatePeriod, PluginConnection } from '@/types'
+import type { Account, AccountConnectionLink, AccountConnectionLinkAction, BankConnection, InstalledPlugin, LoanAmortization, LoanRatePeriod, PluginConnection } from '@/types'
 import { RefreshCw, TriangleAlert, Unlink, Settings, Users, X } from 'lucide-react'
 import { AccountIcon, ConnectionLogo } from '@/components/account-icon'
 import { getAccountTypeConfig } from '@/lib/account-type-config'
@@ -1096,12 +1096,6 @@ export default function AccountsPage() {
             ? providersByName.get(settingsConnection.provider)?.supports_asset_sync ?? false
             : false
         }
-        hasReservedBalances={
-          !!settingsConnection &&
-          (accountsList ?? []).some(
-            (a) => a.connection_id === settingsConnection.id && (a.reserved_balances?.length ?? 0) > 0,
-          )
-        }
       />
 
       {/* Account Dialog */}
@@ -1131,12 +1125,10 @@ type LoanTermsForm = {
   term: string
   firstPayment: string
   amortization: LoanAmortization
-  index: LoanIndex | ''
   readjustments: { date: string; percent: string }[]
 }
 
 const LOAN_KINDS = ['mortgage', 'auto', 'personal', 'student', 'other'] as const
-const LOAN_INDEXES = ['tr', 'ipca', 'incc', 'igpm', 'other'] as const
 
 /** Decimals and range of the loan rate fields (schemas/account.py); the
  * rate is stored with 6 decimals, so a saved one opens and saves back whole. */
@@ -1154,7 +1146,6 @@ function loanTermsFrom(account: Account | null | undefined, currency: string, lo
     term: account?.loan_term_months?.toString() ?? '',
     firstPayment: account?.loan_first_payment_date ?? '',
     amortization: account?.loan_amortization ?? 'price',
-    index: account?.loan_index ?? '',
     readjustments: (account?.loan_readjustments ?? []).map((row) => ({
       date: row.date,
       percent: amountText(row.percent, locale, READJUSTMENT_PLACES),
@@ -1171,7 +1162,6 @@ type LoanTermsPayload = Pick<
   | 'loan_term_months'
   | 'loan_first_payment_date'
   | 'loan_amortization'
-  | 'loan_index'
   | 'loan_readjustments'
 >
 
@@ -1185,7 +1175,6 @@ function loanTermsPayload(terms: LoanTermsForm, locale: string): LoanTermsPayloa
     loan_term_months: number(terms.term),
     loan_first_payment_date: terms.firstPayment || null,
     loan_amortization: terms.amortization,
-    loan_index: terms.index || null,
     // An empty row is dropped (a half-filled one never gets here, see
     // readjustmentProblem); none at all clears the list.
     loan_readjustments: (() => {
@@ -1611,16 +1600,6 @@ export function AccountDialog({
                       <option value="price">{t('accounts.loanAmortizations.price')}</option>
                       <option value="sac">{t('accounts.loanAmortizations.sac')}</option>
                     </select>
-                  </div>
-                  <div className="space-y-1 col-span-2">
-                    <Label>{t('accounts.loanIndex')}</Label>
-                    <select className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary" value={loanTerms.index} onChange={(e) => setLoanTerm('index', e.target.value as LoanIndex | '')}>
-                      <option value="">{t('accounts.loanIndexes.none')}</option>
-                      {LOAN_INDEXES.map((index) => (
-                        <option key={index} value={index}>{t(`accounts.loanIndexes.${index}`)}</option>
-                      ))}
-                    </select>
-                    <p className="text-xs text-muted-foreground">{t('accounts.loanIndexHint')}</p>
                   </div>
                   <div className="space-y-2 col-span-2">
                     <Label>{t('accounts.loanReadjustments')}</Label>

@@ -29,7 +29,6 @@ from app.schemas.account import (
     AccountCreate,
     AccountUpdate,
     LoanAmortization,
-    LoanIndex,
     LoanKind,
     LoanRatePeriod,
 )
@@ -42,7 +41,6 @@ from mcp_server.tools.proposals import _APPLY_FIELD, _PROPOSAL_PREFACE, _can_app
 _LOAN_KINDS = list(get_args(LoanKind))
 _RATE_PERIODS = list(get_args(LoanRatePeriod))
 _AMORTIZATIONS = list(get_args(LoanAmortization))
-_INDEXES = list(get_args(LoanIndex))
 _TERM_FIELDS = (
     "loan_kind",
     "loan_original_amount",
@@ -51,7 +49,6 @@ _TERM_FIELDS = (
     "loan_term_months",
     "loan_first_payment_date",
     "loan_amortization",
-    "loan_index",
 )
 
 _TERMS_SCHEMA: dict[str, Any] = {
@@ -75,15 +72,6 @@ _TERMS_SCHEMA: dict[str, Any] = {
         "enum": _AMORTIZATIONS,
         "description": "price: equal payments (Tabela Price); sac: equal principal (SAC).",
     },
-    "loan_index": {
-        "type": "string",
-        "enum": _INDEXES,
-        "description": (
-            "The index the lender corrects the balance by (TR, IPCA, INCC, IGP-M or other), "
-            "when the contract has one. Not computed: it tells the schedule that a balance "
-            "above it is the correction, not a payment behind."
-        ),
-    },
 }
 
 _TERMS_HELP = (
@@ -91,8 +79,7 @@ _TERMS_HELP = (
     "from (get_loan_schedule): loan_kind (mortgage, auto, personal, student, other), "
     "loan_original_amount (what was financed), loan_interest_rate in percent with "
     "loan_rate_period (monthly, yearly_effective, yearly_nominal), loan_term_months, "
-    "loan_first_payment_date, loan_amortization (price or sac) and loan_index, the "
-    "monetary correction index if the contract has one (tr, ipca, incc, igpm, other). "
+    "loan_first_payment_date, loan_amortization (price or sac). "
     "secured_asset_id is the property "
     "or vehicle the loan is secured against (asset type real_estate, pre_construction or "
     "vehicle); the asset then shows what is still owed and its equity (list_assets)."
@@ -121,8 +108,6 @@ def _terms(raw: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"loan_rate_period must be one of: {', '.join(_RATE_PERIODS)}")
         if field == "loan_amortization" and value not in _AMORTIZATIONS:
             raise ValueError(f"loan_amortization must be one of: {', '.join(_AMORTIZATIONS)}")
-        if field == "loan_index" and value not in _INDEXES:
-            raise ValueError(f"loan_index must be one of: {', '.join(_INDEXES)}")
         if field == "loan_original_amount":
             value = bounded_money(_decimal(value, field), field)
         elif field == "loan_interest_rate":

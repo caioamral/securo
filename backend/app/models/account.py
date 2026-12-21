@@ -63,8 +63,9 @@ class Account(Base):
     loan_term_months: Mapped[Optional[int]] = mapped_column(SmallInteger, nullable=True)
     loan_first_payment_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     loan_amortization: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
-    # The index the lender corrects the balance by (tr, ipca, incc, igpm,
-    # other; ADR 0127). Declared, never computed.
+    # Legacy: the declared correction index of ADR 0127, no longer read or
+    # written (the contract's readjustments replace it). Kept so the stored
+    # values are not dropped; a later migration can remove the column.
     loan_index: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
     # Corrections of an indexed contract, oldest first: [{"date": "2026-06-15",
     # "percent": "4.72"}], the percent kept as a string so it stays exact.

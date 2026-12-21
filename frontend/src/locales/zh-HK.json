@@ -1605,17 +1605,7 @@
     "confirmJointAccount": "關聯為聯名帳戶",
     "keepSeparateAccount": "保持獨立",
     "jointAccountConfirmed": "已將帳戶關聯為聯名帳戶",
-    "jointAccountKeptSeparate": "已保持為獨立帳戶",
-    "loanIndex": "修正指数",
-    "loanIndexHint": "如果贷款方按指数修正余额，高于还款计划的余额将显示为修正，而不是逾期。",
-    "loanIndexes": {
-      "none": "无",
-      "tr": "TR",
-      "ipca": "IPCA",
-      "incc": "INCC",
-      "igpm": "IGP-M",
-      "other": "其他指数"
-    }
+    "jointAccountKeptSeparate": "已保持為獨立帳戶"
   },
   "loans": {
     "title": "貸款合約",
@@ -1659,8 +1649,7 @@
     "adjustPreviewFell": "欠款減少了 {{amount}}：將修正結餘，且不計入收入。",
     "adjustPreviewMatches": "帳本記錄已與該結餘一致。",
     "adjustRecorded": "結餘已更新：已記錄 {{amount}}",
-    "adjustMatched": "帳本結餘已一致，未新增記錄",
-    "indexCorrection": "{{index}} 修正 {{amount}}"
+    "adjustMatched": "帳本結餘已一致，未新增記錄"
   },
   "connections": {
     "settings": "連接設定",
@@ -1676,8 +1665,6 @@
     "importPending": "匯入待入帳交易",
     "syncAssets": "匯入投資資產",
     "syncAssetsHint": "關閉後，此連接僅同步帳戶和交易記錄，不會改動服務商的投資持倉。",
-    "reservesAsAssets": "將預留結餘計為資產",
-    "reservesAsAssetsHint": "此連接帳戶中的每筆預留結餘（例如 Mercado Pago 的 cofrinho）都會成為一項資產，並有自己的價值歷史。僅當銀行結餘不包含這些預留時才開啟，否則這筆錢會被重複計算。",
     "providerFailed": "銀行服務商無法完成請求，請稍後再試。",
     "syncFailed": "同步失敗，請稍後再試。"
   },
@@ -2702,7 +2689,6 @@
     "deleted": "資產已刪除",
     "confirmDelete": "確定要刪除此資產及其全部價值歷史記錄嗎？",
     "confirmDeleteSynced": "如果該連接開啟了資產匯入，下次同步時會重新匯入此資產。請在連接設定中關閉資產匯入以保持刪除狀態。",
-    "confirmDeleteReserve": "只要該連接開啟了將預留結餘計為資產，下次同步時會重新匯入此預留結餘。請在連接設定中關閉該選項以保持刪除狀態。",
     "confirmDeleteTitle": "刪除資產？",
     "addValue": "新增估值",
     "valueHistory": "價值歷史",
@@ -7019,7 +7005,6 @@
     "interestPaid": "12个月已付利息：{{amount}}",
     "interestPaidEstimated": "12个月已付利息：约 {{amount}}",
     "interestRemaining": "剩余利息：{{amount}}",
-    "indexNote": "不含未来的 {{index}}",
     "installmentsLeft": "剩余 {{left}}/{{total}} 期",
     "dueOn": "{{date}} 到期",
     "endsOn": "{{date}} 结束",

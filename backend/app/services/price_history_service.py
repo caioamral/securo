@@ -347,7 +347,7 @@ def plan_fill(
     against its amount where ``reference_value_is_read``: a connected holding,
     whose chart shows the provider's amount), the trades' prices, and the
     prices ``filled`` in earlier. Trade prices speak for the instrument
-    together, in date order (``_first_trusted_trade``, ADR 0211): when only the later
+    together, in date order (``_first_trusted_trade``, ADR 0210): when only the later
     ones agree, the closes are trusted from the first of those, and the
     answer is ``trades_disagree`` with that day, whatever was stored before
     it. Earlier fills are the same instrument's
