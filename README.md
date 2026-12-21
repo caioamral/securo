@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-21 · [#290](https://github.com/caioamral/securo/pull/290) · Production deploy once a day.** The PR guide and `AGENTS.md` now say that the Render deploy is not triggered per merged PR: it goes out once a day, with every PR merged that day, through the `/deploy-do-dia` routine the maintainer calls at the end of the day (each deploy costs about 11 MiB of Supabase egress in cache warm-up). A new flag is never turned on in the deploy that ships it, and environment variable changes ride in that same deploy. Documentation only.
+
 **2026-12-20 · [#287](https://github.com/caioamral/securo/pull/287) · Return over time: liquid, all or only illiquid holdings.** The Analysis tab's return over time (the daily line and the monthly table) has a new Scope control: Liquid (as before), All, or Illiquid only. Illiquid reads properties and contracts being paid (consortium, off-plan) from their appraisals; a fund valued at what was paid in has no return there and stays in the illiquid assets card. The MCP read `get_portfolio_monthly_returns` takes the same `scope`. The default changes no number (ADR 0206).
 
 **2026-12-20 · [#288](https://github.com/caioamral/securo/pull/288) · Backlog card ids without repeats.** The PR guide now tells agents to insert a Backlog card with the highest id plus one and to keep the board counter above it, after two cards ended up with the same id. Documentation only.
