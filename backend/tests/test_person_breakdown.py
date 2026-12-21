@@ -93,3 +93,44 @@ async def test_installments_still_to_come_land_one_per_bill_and_move_the_balance
     assert numbers == [8]
     assert all(len(b.items) == 1 for b in person.bills)  # never two on one bill
     assert person.path[0].balance == person.balance + person.bills[0].total_default
+
+
+async def test_the_queries_stay_flat_as_rows_and_installments_grow(session, test_user, test_workspace):
+    from sqlalchemy import event
+
+    async def count() -> int:
+        seen: list[str] = []
+        engine = session.bind.sync_engine
+        listener = lambda conn, cursor, statement, *args: seen.append(statement)  # noqa: E731
+        event.listen(engine, "before_cursor_execute", listener)
+        try:
+            await build_people_breakdown(session, test_workspace.id, test_user.id, TODAY)
+        finally:
+            event.remove(engine, "before_cursor_execute", listener)
+        return len(seen)
+
+    account, _, _, shay = await _world(session, test_user, test_workspace)
+    card = Account(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Visa", type="credit_card",
+        balance=Decimal("0"), currency="BRL", statement_close_day=28, payment_due_day=10,
+    )
+    session.add(card)
+    await session.flush()
+    first = _tx(test_user, test_workspace, account, "Uma", amount="50.00", day=3)
+    session.add(first)
+    await _split(session, test_user, first, shay, "100")
+    one = _parcel(test_user, test_workspace, card, 3, 9, date(2026, 11, 3), amount="10.00")
+    one.description = "COMPRA X 03/09"
+    session.add(one)
+    await _split(session, test_user, one, shay, "100")
+    few = await count()
+
+    for i in range(6):
+        tx = _tx(test_user, test_workspace, account, f"Outra {i}", amount="20.00", day=4 + i)
+        session.add(tx)
+        await _split(session, test_user, tx, shay, "100")
+        parcel = _parcel(test_user, test_workspace, card, 3, 9, date(2026, 11, 3), amount="10.00")
+        parcel.description = f"COMPRA {i} 03/09"
+        session.add(parcel)
+        await _split(session, test_user, parcel, shay, "100")
+    assert await count() == few
