@@ -11,13 +11,22 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.app_clock import app_today
 from app.models.account import Account
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
 from app.services.budget_service import get_budget_suggestions
 
-TARGET = app_today().replace(day=1)  # the window is the three closed months before it
+# The window is the three closed months before TARGET. The clock is frozen: a
+# subscription counts as running for 45 days after its last charge, so a test
+# built on the real date broke on the 21st of any month after a 30-day month.
+TODAY = date(2026, 12, 15)
+TARGET = TODAY.replace(day=1)
+
+
+@pytest.fixture(autouse=True)
+def _frozen_today(monkeypatch):
+    monkeypatch.setattr("app.services.budget_service.app_today", lambda: TODAY)
+    monkeypatch.setattr("app.services.card_recurring_service.app_today", lambda: TODAY)
 
 
 def _back(months: int, day: int = 5) -> date:

@@ -113,11 +113,12 @@ async def test_list_transactions_says_who_filed_the_category(session, ctx, test_
 
 
 @pytest.mark.asyncio
-async def test_budget_suggestions_tell_what_comes_from_card_subscriptions(session, ctx, test_user, test_categories):
+async def test_budget_suggestions_tell_what_comes_from_card_subscriptions(
+    session, ctx, test_user, test_categories, monkeypatch
+):
     from datetime import date, datetime, timezone
     from decimal import Decimal
 
-    from app.core.app_clock import app_today
     from app.models.account import Account
     from app.models.transaction import Transaction
 
@@ -125,7 +126,12 @@ async def test_budget_suggestions_tell_what_comes_from_card_subscriptions(sessio
         id=uuid.uuid4(), user_id=test_user.id, name="Card", type="credit_card", balance=Decimal("0"), currency="BRL"
     )
     session.add(card)
-    first = app_today().replace(day=1)
+    # Frozen clock: a subscription runs for 45 days after its last charge, so the
+    # real date made this test fail from the 21st of a month after a 30-day month.
+    today = date(2026, 12, 15)
+    monkeypatch.setattr("app.services.budget_service.app_today", lambda: today)
+    monkeypatch.setattr("app.services.card_recurring_service.app_today", lambda: today)
+    first = today.replace(day=1)
     for back in range(1, 5):
         year, month = first.year, first.month - back
         while month < 1:
