@@ -119,21 +119,36 @@ export function FreeToSpendWidget() {
             )}
           </div>
 
-          <div>
-            <div className="mb-1.5 flex justify-between gap-3 text-xs text-muted-foreground">
-              <span>{t('widgets.freeToSpend.spent')}: <strong className="font-semibold text-foreground">{m(spent)}</strong></span>
-              <span>{t('widgets.freeToSpend.free')}: <strong className="font-semibold text-foreground">{m(short ? 0 : free)}</strong></span>
+          {/* Two labelled figures, each with the colour of its share of the
+              bar below, so the bar reads as a legend-backed split and not as
+              a slider. */}
+          <div className="rounded-xl border border-border bg-muted/30 p-3">
+            <div className="grid grid-cols-2 divide-x divide-border">
+              <div className="min-w-0 pe-3">
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span aria-hidden className="size-2 shrink-0 rounded-full bg-slate-400 dark:bg-slate-500" />
+                  {t('widgets.freeToSpend.spent')}
+                </p>
+                <p className="mt-0.5 truncate text-lg font-bold tabular-nums">{m(spent)}</p>
+              </div>
+              <div className="min-w-0 ps-3">
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span aria-hidden className="size-2 shrink-0 rounded-full bg-emerald-500" />
+                  {t('widgets.freeToSpend.free')}
+                </p>
+                <p className="mt-0.5 truncate text-lg font-bold tabular-nums">{m(short ? 0 : free)}</p>
+              </div>
             </div>
             <div
               role="img"
               aria-label={`${t('widgets.freeToSpend.spent')}: ${m(spent)}. ${t('widgets.freeToSpend.free')}: ${m(short ? 0 : free)}`}
-              className="flex h-3 overflow-hidden rounded-full bg-muted"
+              className="mt-3 flex h-1.5 gap-0.5"
             >
-              <div className="bg-muted-foreground/50" style={{ width: `${spentShare}%` }} />
-              <div className="bg-emerald-500" style={{ width: `${100 - spentShare}%` }} />
+              <div className="rounded-s-sm bg-slate-400 dark:bg-slate-500" style={{ width: `${spentShare}%` }} />
+              {spentShare < 100 && <div className="flex-1 rounded-e-sm bg-emerald-500" />}
             </div>
             {committed > 0 && (
-              <p className="mt-1.5 text-xs text-muted-foreground">
+              <p className="mt-2.5 text-xs text-muted-foreground">
                 {t('widgets.freeToSpend.committed', { amount: m(committed) })}
               </p>
             )}
