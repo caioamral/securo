@@ -106,7 +106,7 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
-**2026-12-21 · [#294](https://github.com/caioamral/securo/pull/294) · Divisões shows what makes up each balance.** Each person's card on the Divisões page opens to the rows that count in the balance today, the installments not charged yet by the card bill each should land on, and how the balance moves if everything arrives. The assistant reads the same with `get_people_breakdown`.
+**2026-12-21 · [#297](https://github.com/caioamral/securo/pull/297) · Divisões shows what makes up each balance.** Each person's card on the Divisões page opens to the rows that count in the balance today, the installments not charged yet by the card bill each should land on, and how the balance moves if everything arrives. The assistant reads the same with `get_people_breakdown`.
 
 **2026-12-21 · [#293](https://github.com/caioamral/securo/pull/293) · Number history works on an instance that runs the public demo.** The history of each screen's top figures was switched off for the whole instance whenever `DEMO_ENABLED` was on, so a production instance with the demo on never recorded anything. It is now skipped only for a demo visitor's throwaway workspace; the instance's own workspaces keep their history (ADR 0198).
 
