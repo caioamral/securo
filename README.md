@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-21 · [#294](https://github.com/caioamral/securo/pull/294) · Bank reserves reached through an aggregator are measured.** The moves into and out of a Mercado Pago reserve (cofrinho) were linked to it only when the account's institution was Mercado Pago, so a Mercado Pago account reached through MeuPluggy, whose institution is the aggregator, linked nothing and its reserves showed no contribution or gain. The bank is now told by the account's institution, else by the account's own name, else by the connection's institution (ADR 0202).
+
 **2026-12-21 · [#293](https://github.com/caioamral/securo/pull/293) · Number history works on an instance that runs the public demo.** The history of each screen's top figures was switched off for the whole instance whenever `DEMO_ENABLED` was on, so a production instance with the demo on never recorded anything. It is now skipped only for a demo visitor's throwaway workspace; the instance's own workspaces keep their history (ADR 0198).
 
 **2026-12-21 · [#291](https://github.com/caioamral/securo/pull/291) · Budget-suggestion tests no longer depend on the real date.** Three tests on card subscriptions in budget suggestions failed on the main branch from the 21st of December because their charges were dated relative to today and a subscription counts as running for 45 days after its last charge. They now run on a frozen clock. Tests only: no number in the app changes.
