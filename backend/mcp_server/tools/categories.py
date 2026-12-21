@@ -52,6 +52,7 @@ async def list_categories(
             "separate_directions": bool(getattr(c, "separate_directions", False)),
             "spending_type": getattr(c, "spending_type", None),
             "counts_as_saved": bool(getattr(c, "counts_as_saved", False)),
+            "is_income": bool(c.is_income),
         }
         for c in cats
     ]

@@ -38,7 +38,7 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0019](0019-s3-storage.md) | Files can live in an S3-compatible bucket, from the regular image |
 | [0020](0020-instance-secrets-in-the-database.md) | An install with no secret of its own gets one, kept in the database |
 | [0021](0021-plugin-icons.md) | Plugin icons come from the catalog by checksum, served by Securo |
-| [0022](0022-provider-reserved-balances.md) | Provider reserved balances are shown, never summed into a total |
+| [0022](0022-provider-reserved-balances.md) | Provider reserved balances are shown, never summed into a total (amended by 0151) |
 | [0023](0023-new-bank-providers-are-plugins.md) | New bank sync providers are plugins; the core keeps the pipeline |
 | [0024](0024-client-ip-behind-trusted-proxies.md) | The client IP is read through trusted proxies only |
 | [0025](0025-performance-benchmark-sources.md) | Performance benchmarks come from Yahoo Finance, the Central Bank of Brazil and Ipeadata |
@@ -143,7 +143,7 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0124](0124-spending-type-override-per-transaction.md) | A transaction's own spending type over its category's |
 | [0125](0125-income-consumption-counts-installments-month-by-month.md) | Income × Consumption counts installments month by month |
 | [0126](0126-debts-in-one-view.md) | Everything owed in one view, with interest apart from bills |
-| [0127](0127-a-loan-declares-its-correction-index.md) | A loan declares its correction index, and the schedule does not compute it |
+| [0127](0127-a-loan-declares-its-correction-index.md) | A loan declares its correction index, and the schedule does not compute it (superseded by the contract readjustments) |
 | [0128](0128-loan-principal-counts-as-saved.md) | The principal paid down on a loan counts as saved |
 | [0129](0129-rule-action-sets-the-spending-type.md) | A rule can set a transaction's spending type |
 | [0130](0130-saved-share-counts-the-loan-principal-on-both-sides.md) | The share of what was left counts the loan principal on both sides |
@@ -228,3 +228,7 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0208](0208-views-left-out-of-the-background-pass.md) | Views can be left out of the background pass |
 | [0209](0209-what-counts-in-a-persons-balance.md) | What counts in a person's balance, and what is still to come |
 | [0210](0210-not-this-on-card-habits-is-kept-on-the-server-and-listed.md) | "Not this" on card habits and subscriptions is kept on the server and stays listed |
+| [0211](0211-filled-in-holding-values.md) | A holding's days before it was added are filled in from market closes, on request, as values of their own |
+| [0212](0212-the-category-decides-what-a-credit-means.md) | The category decides whether a credit is income or money back |
+| [0213](0213-a-removed-payee-is-recorded-on-the-synced-row.md) | A removed payee is recorded on the synced row, so a newer parser links only rows nobody emptied |
+| [0214](0214-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |

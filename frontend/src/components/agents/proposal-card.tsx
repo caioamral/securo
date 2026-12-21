@@ -409,7 +409,8 @@ function renderSummary(
     case 'create_category':
       return t('agents.proposal.summary.createCategory', {
         name: String(p.name ?? '?'),
-      }) + (d.name_collision ? ` — ${t('agents.proposal.collision', { name: d.name_collision.name })}` : '')
+      }) + (p.is_income === true ? ` · ${t('categories.isIncomeBadge')}` : '')
+        + (d.name_collision ? ` — ${t('agents.proposal.collision', { name: d.name_collision.name })}` : '')
     case 'create_budget':
       return t('agents.proposal.summary.createBudget', {
         category: String((p.category_name as string) ?? p.category_id ?? '?'),
@@ -790,6 +791,7 @@ async function applyProposal(data: ProposalData, toolArgs?: unknown): Promise<st
         group_id: (p.group_id as string) || undefined,
         icon: (p.icon as string) || undefined,
         color: (p.color as string) || undefined,
+        is_income: p.is_income === true,
       })
       return c.id
     }

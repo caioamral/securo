@@ -53,6 +53,8 @@ _DENIED: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         (_ANY, r"^/api/assets/refresh-prices$"),
         (_ANY, r"^/api/assets/[^/]+/refresh-price$"),
         (_ANY, r"^/api/assets/[^/]+/backfill$"),
+        # Filling a holding's days from a symbol's closes calls Yahoo (ADR 0211).
+        (_ANY, r"^/api/price-history(/|$)"),
         # A channel outside the app (email, push) sends messages.
         (_ANY - _READ, r"^/api/notifications/preferences(/|$)"),
     )

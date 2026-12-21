@@ -60,6 +60,16 @@ export function isInvalidDescriptionAction(action: RuleAction): boolean {
   return value === '' || value.length > 500
 }
 
+/** An `add_to_group` action with no group yet, or percentages that miss 100. */
+export function isInvalidGroupShareAction(action: RuleAction): boolean {
+  if (action.op !== 'add_to_group') return false
+  const share = action.value
+  if (!share || typeof share !== 'object' || !('group_id' in share) || !share.group_id) return true
+  if (share.share_type !== 'percent') return false
+  const sum = share.member_splits.reduce((total, s) => total + Number(s.share_pct ?? 0), 0)
+  return Math.abs(sum - 100) >= 0.005
+}
+
 /** The actions a draft is complete enough to preview.
  *
  * The editor holds an action row from the moment it is added, so a draft in
@@ -73,7 +83,7 @@ export function isInvalidDescriptionAction(action: RuleAction): boolean {
 export function previewableActions(actions: RuleAction[]): RuleAction[] {
   return actions.filter((action) => {
     if (action.op === 'ignore') return true
-    if (isInvalidDescriptionAction(action)) return false
+    if (isInvalidDescriptionAction(action) || isInvalidGroupShareAction(action)) return false
     return String(action.value ?? '').trim() !== ''
   })
 }

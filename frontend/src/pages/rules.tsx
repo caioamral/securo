@@ -106,6 +106,7 @@ function actionSummary(actions: RuleAction[], categories: Category[], payeesList
       const key = SPENDING_TYPE_KEY[a.value as SpendingType]
       return `${arrow} ${t('rules.setSpendingType')}${key ? `: ${t(`spendingType.${key}`)}` : ''}`
     }
+    if (a.op === 'add_to_group') return `${arrow} ${t('transactions.addToGroup')}`
     return a.op
   }).join('  ') || t('rules.noActions')
 }
@@ -120,6 +121,7 @@ const ACTION_FILTERS = [
   { value: 'set_spending_type', label: 'rules.setSpendingType' },
   { value: 'split_with_person', label: 'rules.splitWithPerson' },
   { value: 'receive_from_person', label: 'rules.receiveFromPerson' },
+  { value: 'add_to_group', label: 'transactions.addToGroup' },
 ] as const
 
 const FILTER_CONTROL_CLASS = 'h-7 rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus-visible:ring-ring/30 focus-visible:ring-[2px]'
@@ -171,6 +173,11 @@ export default function RulesPage() {
   const { data: categoryGroupsList } = useQuery({
     queryKey: ['categoryGroups'],
     queryFn: categoryGroupsApi.list,
+  })
+
+  const { data: allCategoryGroupsList } = useQuery({
+    queryKey: ['categoryGroups', 'management'],
+    queryFn: categoryGroupsApi.listIncludingHidden,
   })
 
   const { data: accountsList } = useQuery({
@@ -369,6 +376,10 @@ export default function RulesPage() {
     () => allCategoriesList ?? categoriesList ?? [],
     [allCategoriesList, categoriesList],
   )
+  const displayCategoryGroups = useMemo(
+    () => allCategoryGroupsList ?? categoryGroupsList ?? [],
+    [allCategoryGroupsList, categoryGroupsList],
+  )
   const payees = useMemo(() => payeesList ?? [], [payeesList])
 
   const [sortBy, setSortBy] = useState<'priority' | 'name' | 'category'>('priority')
@@ -394,14 +405,14 @@ export default function RulesPage() {
       // from it, so a rule assigning a hidden category shows that name.
       // Searching over the visible-only list made that rule unfindable by the
       // very name on screen.
-      if (query && !ruleSearchText(rule, displayCategories).includes(query)) return false
+      if (query && !ruleSearchText(rule, displayCategories, displayCategoryGroups).includes(query)) return false
       if (filterCategory && !rule.actions.some(a => a.op === 'set_category' && a.value === filterCategory)) return false
       if (filterStatus === 'active' && !rule.is_active) return false
       if (filterStatus === 'inactive' && rule.is_active) return false
       if (filterAction && !rule.actions.some(a => a.op === filterAction)) return false
       return true
     })
-  }, [rulesList, displayCategories, search, filterCategory, filterStatus, filterAction])
+  }, [rulesList, displayCategories, displayCategoryGroups, search, filterCategory, filterStatus, filterAction])
 
   const sortedRules = useMemo(() => {
     const list = [...filteredRules]
@@ -740,7 +751,18 @@ export default function RulesPage() {
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground font-mono truncate">
-                      {conditionSummary(rule.conditions, rule.conditions_op, t, (c) => c.field === 'payee_id' ? (payees.find(p => p.id === c.value)?.name ?? String(c.value)) : undefined)}
+                      {conditionSummary(rule.conditions, rule.conditions_op, t, (c) => {
+                        if (c.field === 'payee_id') {
+                          return payees.find(p => p.id === c.value)?.name ?? String(c.value)
+                        }
+                        if (c.field === 'category_id') {
+                          return displayCategories.find(cat => cat.id === c.value)?.name ?? String(c.value)
+                        }
+                        if (c.field === 'category_group_id') {
+                          return displayCategoryGroups.find(g => g.id === c.value)?.name ?? String(c.value)
+                        }
+                        return undefined
+                      })}
                     </p>
                     <p className="text-xs text-emerald-600 font-medium mt-0.5">
                       {actionSummary(rule.actions, displayCategories, payees, people, t)}
@@ -859,6 +881,7 @@ export default function RulesPage() {
         categories={categories}
         categoryGroups={categoryGroupsList ?? []}
         currentCategories={allCategoriesList ?? []}
+        currentCategoryGroups={allCategoryGroupsList ?? []}
         accounts={accountsList ?? []}
         payees={payees}
         onSave={(data) => {

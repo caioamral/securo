@@ -4,7 +4,8 @@ import type { RuleAction } from '@/types'
  * (ADR 0182): the value is a member id, or `{ member_id, percent }`. */
 export function personTarget(value: RuleAction['value']): { memberId: string; percent: number | null } {
   if (typeof value === 'string') return { memberId: value, percent: null }
-  return { memberId: value?.member_id ?? '', percent: value?.percent ?? null }
+  if (!value || !('member_id' in value)) return { memberId: '', percent: null }
+  return { memberId: value.member_id ?? '', percent: value.percent ?? null }
 }
 
 /** The value to store for a member and an optional percent; a whole row stays

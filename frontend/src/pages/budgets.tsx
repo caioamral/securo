@@ -5,7 +5,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AlertCircle, Copy as CopyIcon, Repeat, Sparkles } from 'lucide-react'
-import { useDisplayLocale } from '@/hooks/use-display-locale'
+import { useDisplayLocale, useDisplayLocaleSettled } from '@/hooks/use-display-locale'
+import { readAmountField, type AmountFieldError, type AmountFieldReading } from '@/lib/amount-field'
 import { monthLabel, monthRange, shiftMonth } from '@/lib/month-utils'
 import { categories as categoriesApi, categoryGroups as groupsApi, budgets as budgetsApi, recurring as recurringApi } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
@@ -140,6 +141,7 @@ export default function BudgetsPage() {
     : null
   const userCurrency = user?.preferences?.currency_display ?? 'USD'
   const locale = useDisplayLocale()
+  const localeSettled = useDisplayLocaleSettled()
   const queryClient = useQueryClient()
   const [monthOverride, setMonthOverride] = useState<string | null>(() => validRequestedMonth)
   const selectedMonth = monthOverride ?? today.slice(0, 7)
@@ -156,7 +158,7 @@ export default function BudgetsPage() {
   const [cutInput, setCutInput] = useState('')
   const [suggestCut, setSuggestCut] = useState<number | null>(null)
   const [suggestRecurring, setSuggestRecurring] = useState(false)
-  const [suggestEdits, setSuggestEdits] = useState<Record<string, { checked: boolean; amount: string }>>({})
+  const [suggestEdits, setSuggestEdits] = useState<Record<string, { checked?: boolean; amount?: string }>>({})
   const uiLocale = i18n.resolvedLanguage ?? i18n.language
   const monthParam = `${selectedMonth}-01`
   const monthTitle = monthLabel(selectedMonth, uiLocale).replace(/^\p{L}/u, (letter) => letter.toLocaleUpperCase(uiLocale))
@@ -330,8 +332,22 @@ export default function BudgetsPage() {
     (sum, row) => sum + (row.direction === 'inflow' || row.category.treat_as_transfer ? 0 : parsedDraftFor(row.key) ?? 0),
     0,
   )
-  const rowFor = (suggestion: BudgetSuggestion) =>
-    suggestEdits[suggestion.category_id] ?? { checked: !suggestion.existing_budget, amount: String(suggestion.suggested_amount) }
+  // An amount the user never typed stays undefined, so it is written in the
+  // display format as it stands now, also after a checkbox was toggled while
+  // the number format was still loading.
+  const rowFor = (suggestion: BudgetSuggestion) => {
+    const edit = suggestEdits[suggestion.category_id]
+    return {
+      checked: edit?.checked ?? !suggestion.existing_budget,
+      amount: edit?.amount ?? formatAmountInput(Number(suggestion.suggested_amount), locale),
+    }
+  }
+  // A checked row left blank is refused too, instead of being dropped from
+  // the batch without a word.
+  const suggestionReading = (suggestion: BudgetSuggestion): AmountFieldReading => {
+    const reading = readAmountField(rowFor(suggestion).amount, locale, { allowNegative: false })
+    return reading.value === null && reading.error === null ? { value: null, error: 'invalid' } : reading
+  }
   const suggestionByCategory = new Map((suggestionData?.suggestions ?? []).map((suggestion) => [suggestion.category_id, suggestion]))
   // What a suggestion is made of when something scheduled is due in the month:
   // installments, registered recurring transactions and the average of the rest.
@@ -368,9 +384,14 @@ export default function BudgetsPage() {
   }
   const suggestable = (suggestionData?.suggestions ?? []).filter((suggestion) => !suggestion.existing_budget)
   const batchItems = suggestable.filter((suggestion) => {
-    const row = rowFor(suggestion)
-    return row.checked && Number(row.amount) > 0
+    const value = suggestionReading(suggestion).value
+    return rowFor(suggestion).checked && value !== null && value > 0
   })
+  // A checked row whose text does not read as an amount keeps Create off,
+  // instead of being left out of the batch without a word.
+  const suggestionsInvalid = suggestable.some((suggestion) => rowFor(suggestion).checked && suggestionReading(suggestion).error !== null)
+  const amountErrorText = (error: AmountFieldError | null) =>
+    error === 'tooLarge' ? t('budgets.amountTooLarge') : t('budgets.invalidAmount')
 
   const updateDrafts = (change: (state: DraftState) => Partial<DraftState>) =>
     setDraftState((state) => {
@@ -409,7 +430,7 @@ export default function BudgetsPage() {
       is_recurring: suggestRecurring,
       items: batchItems.map((suggestion) => ({
         category_id: suggestion.category_id,
-        amount: Number(rowFor(suggestion).amount),
+        amount: suggestionReading(suggestion).value ?? 0,
         ...(cardPartFor(suggestion) > 0 ? { card_amount: cardPartFor(suggestion) } : {}),
       })),
     }),
@@ -552,7 +573,7 @@ export default function BudgetsPage() {
                               ].filter(Boolean).join(' · ')}
                             </p>
                           )}
-                          {invalidCategories.has(key) && <p id={`budget-error-${key}`} role="alert" className="text-[11px] text-destructive">{t('budgets.invalidAmount')}</p>}
+                          {invalidCategories.has(key) && <p id={`budget-error-${key}`} role="alert" className="text-[11px] text-destructive">{amountErrorText(readAmountField(draftFor(key), locale, { allowNegative: false }).error)}</p>}
                         </div>
                       </div>
                       {values.length > 0 && (
@@ -577,7 +598,7 @@ export default function BudgetsPage() {
                           invalid={parseBudgetDraft(draft, locale) === null}
                           changed={changed}
                           errorId={invalidCategories.has(key) ? `budget-error-${key}` : undefined}
-                          disabled={!canWrite}
+                          disabled={!canWrite || !localeSettled}
                           onFocus={() => setFocusedCategoryId(`${key}:accounts`)}
                           onBlur={() => setFocusedCategoryId(null)}
                           onChange={(value) => setDraft(key, value)}
@@ -676,6 +697,8 @@ export default function BudgetsPage() {
               <div className="max-h-72 overflow-y-auto rounded-lg border border-border">
                 {suggestable.map((suggestion) => {
                   const row = rowFor(suggestion)
+                  const amountError = row.checked ? suggestionReading(suggestion).error : null
+                  const errorId = `${id}-suggest-error-${suggestion.category_id}`
                   return (
                     // On a phone the name gets its own line and spent + amount sit under it;
                     // from sm up it is one line again. The amount input never shrinks.
@@ -683,7 +706,7 @@ export default function BudgetsPage() {
                       <input
                         type="checkbox"
                         checked={row.checked}
-                        onChange={(event) => setSuggestEdits((previous) => ({ ...previous, [suggestion.category_id]: { ...rowFor(suggestion), checked: event.target.checked } }))}
+                        onChange={(event) => setSuggestEdits((previous) => ({ ...previous, [suggestion.category_id]: { ...previous[suggestion.category_id], checked: event.target.checked } }))}
                         className="mt-1.5 sm:mt-0 shrink-0 rounded border-border"
                         aria-label={suggestion.category_name}
                       />
@@ -693,15 +716,21 @@ export default function BudgetsPage() {
                         <div className="flex items-center justify-between gap-3 sm:justify-end">
                           <span className="min-w-0 text-xs text-muted-foreground tabular-nums">{t('budgets.suggestSpent', { amount: fmt(Number(suggestion.total_spent)) })}</span>
                           <Input
-                            type="number"
-                            step="0.01"
-                            min="0"
+                            type="text"
+                            inputMode="decimal"
+                            disabled={!localeSettled}
+                            placeholder={formatAmountInput(0, locale, 2, 2)}
                             value={row.amount}
-                            onChange={(event) => setSuggestEdits((previous) => ({ ...previous, [suggestion.category_id]: { ...rowFor(suggestion), amount: event.target.value } }))}
-                            className="w-28 h-8 shrink-0"
+                            onChange={(event) => setSuggestEdits((previous) => ({ ...previous, [suggestion.category_id]: { ...previous[suggestion.category_id], amount: event.target.value } }))}
+                            className="w-28 h-8 shrink-0 text-end tabular-nums"
                             aria-label={`${suggestion.category_name} ${t('budgets.amount')}`}
+                            aria-invalid={amountError !== null}
+                            aria-describedby={amountError !== null ? errorId : undefined}
                           />
                         </div>
+                        {amountError !== null && (
+                          <p id={errorId} role="alert" className="text-xs text-destructive sm:basis-full sm:text-end">{amountErrorText(amountError)}</p>
+                        )}
                       </div>
                       {compositionOf(suggestion) && (
                         <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">{compositionOf(suggestion)}</p>
@@ -715,7 +744,7 @@ export default function BudgetsPage() {
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setSuggestOpen(false)}>{t('common.cancel')}</Button>
-            <Button type="button" disabled={batchMutation.isPending || batchItems.length === 0} onClick={() => batchMutation.mutate()}>{t('budgets.suggestCreate')}</Button>
+            <Button type="button" disabled={!localeSettled || suggestionsInvalid || batchMutation.isPending || batchItems.length === 0} onClick={() => batchMutation.mutate()}>{t('budgets.suggestCreate')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -785,7 +814,11 @@ export default function BudgetsPage() {
               month: monthLabel(selectedMonth, uiLocale),
             }),
             category_id: rowByKey.get(drillDownCategoryId)?.category.id ?? drillDownCategoryId,
-            type: rowByKey.get(drillDownCategoryId)?.direction === 'inflow' ? 'credit' : 'debit',
+            // The budget's spending less what came back to it (#1177).
+            type: rowByKey.get(drillDownCategoryId)?.direction === 'inflow' ? 'credit' : 'expense',
+            // With no accounts picked, the spending is the user's own: less
+            // what was settled or reimbursed, too.
+            ownShareCredits: activeAccountIds === null,
             ...monthRange(selectedMonth),
             account_ids: activeAccountIds ?? undefined,
           }}

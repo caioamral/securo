@@ -79,7 +79,7 @@ function amountField() {
 }
 
 function accountField() {
-  return screen.getByRole('option', { name: account.name }).closest('select') as HTMLSelectElement
+  return screen.getByRole('combobox', { name: t('recurring.account') })
 }
 
 beforeEach(() => {
@@ -100,7 +100,8 @@ describe('RecurringForm amount field', () => {
 
     await user.type(screen.getByLabelText(t('recurring.description')), 'Rent')
     await user.type(amountField(), '1234,56')
-    await user.selectOptions(accountField(), account.id)
+    await user.click(accountField())
+    await user.click(screen.getByRole('option', { name: account.name }))
     await user.click(screen.getByRole('button', { name: t('common.save') }))
 
     expect(onSave).toHaveBeenCalledTimes(1)
@@ -112,7 +113,8 @@ describe('RecurringForm amount field', () => {
 
     await user.type(screen.getByLabelText(t('recurring.description')), 'Rent')
     await user.type(amountField(), '50,25')
-    await user.selectOptions(accountField(), account.id)
+    await user.click(accountField())
+    await user.click(screen.getByRole('option', { name: account.name }))
     await user.click(screen.getByRole('button', { name: t('common.save') }))
 
     expect(onSave.mock.calls[0][0].amount).toBe(50.25)
@@ -123,7 +125,8 @@ describe('RecurringForm amount field', () => {
 
     await user.type(screen.getByLabelText(t('recurring.description')), 'Rent')
     await user.type(amountField(), '50.25')
-    await user.selectOptions(accountField(), account.id)
+    await user.click(accountField())
+    await user.click(screen.getByRole('option', { name: account.name }))
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       t('common.invalidAmount', { example: '1234,56' }),
@@ -138,7 +141,7 @@ describe('RecurringForm amount field', () => {
 describe('RecurringForm amount that follows the last payment (ADR 0112)', () => {
   it('starts off and sends the choice', async () => {
     const { user, onSave } = renderForm(recurring(1750))
-    const box = screen.getByRole('checkbox', { name: new RegExp(t('recurring.followsLastPayment')) })
+    const box = screen.getByRole('switch', { name: new RegExp(t('recurring.followsLastPayment')) })
     expect(box).not.toBeChecked()
 
     await user.click(box)
@@ -150,7 +153,7 @@ describe('RecurringForm amount that follows the last payment (ADR 0112)', () => 
   it('seeds an existing choice', () => {
     renderForm({ ...recurring(1750), follows_last_payment: true })
     expect(
-      screen.getByRole('checkbox', { name: new RegExp(t('recurring.followsLastPayment')) }),
+      screen.getByRole('switch', { name: new RegExp(t('recurring.followsLastPayment')) }),
     ).toBeChecked()
   })
 })
@@ -222,6 +225,7 @@ describe('RecurringForm holiday calendars', () => {
     expect(await screen.findByText(t('recurring.holidayCalendarsLoadError'))).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: t('common.retry') }))
 
+    await user.click(screen.getByRole('combobox', { name: t('recurring.holidayCalendar') }))
     expect(await screen.findByRole('option', { name: /bra/i })).toBeInTheDocument()
     expect(screen.queryByText(t('recurring.holidayCalendarsLoadError'))).not.toBeInTheDocument()
     expect(recurringApi.holidayCalendars).toHaveBeenCalledTimes(2)
@@ -256,5 +260,114 @@ describe('RecurringForm yearly schedules', () => {
       count_saturdays: true,
       holiday_calendar: 'BR-SP',
     })
+  })
+})
+
+describe('RecurringForm multi-year and 4-week schedules', () => {
+  it.each(['biennial', 'triennial'] as const)(
+    'keeps a %s bill\'s business day on an unchanged save',
+    async (frequency) => {
+      vi.mocked(recurringApi.holidayCalendars).mockResolvedValue([])
+      const onSave = vi.fn()
+      const { user } = renderForm({ ...recurring(100), frequency, business_day: 5 }, onSave)
+
+      // Month-based like yearly: the business-day rule shows and is saved.
+      expect(await screen.findByDisplayValue('5')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+      expect(onSave).toHaveBeenCalledTimes(1)
+      expect(onSave.mock.calls[0][0]).toMatchObject({ frequency, business_day: 5 })
+    },
+  )
+
+  it.each([
+    ['recurring.fourweekly', 'fourweekly'],
+    ['recurring.biennial', 'biennial'],
+    ['recurring.triennial', 'triennial'],
+  ] as const)('offers %s in the frequency picker and saves it', async (label, frequency) => {
+    vi.mocked(recurringApi.holidayCalendars).mockResolvedValue([])
+    const onSave = vi.fn()
+    const { user } = renderForm(recurring(100), onSave)
+
+    await user.click(screen.getByRole('combobox', { name: t('recurring.frequency') }))
+    await user.click(await screen.findByRole('option', { name: t(label) }))
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(onSave.mock.calls[0][0]).toMatchObject({ frequency })
+  })
+})
+
+describe('RecurringForm end date', () => {
+  function endDateButton() {
+    return screen.getByRole('button', { name: new RegExp(t('recurring.endDate').replace(/[()]/g, '\\$&')) })
+  }
+
+  it('offers no day before the start date', async () => {
+    const { user } = renderForm({ ...recurring(100), start_date: '2026-03-15' })
+
+    await user.click(endDateButton())
+
+    // The calendar opens on the start's month with the days before it off.
+    expect(screen.getByRole('button', { name: '14' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '15' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '16' })).toBeEnabled()
+  })
+
+  const storedInvalid = { start_date: '2026-03-15', end_date: '2026-03-01' }
+
+  it('saves a description edit on a stored end before the start, without the dates', async () => {
+    const { user, onSave } = renderForm({ ...recurring(100), ...storedInvalid })
+
+    expect(screen.getByRole('alert')).toHaveTextContent(t('recurring.endBeforeStart'))
+    const description = screen.getByLabelText(t('recurring.description'))
+    await user.clear(description)
+    await user.type(description, 'Gym')
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    expect(onSave).toHaveBeenCalledTimes(1)
+    const payload = onSave.mock.calls[0][0]
+    expect(payload.description).toBe('Gym')
+    expect(payload).not.toHaveProperty('start_date')
+    expect(payload).not.toHaveProperty('end_date')
+  })
+
+  it('pauses a stored end before the start, without the dates', async () => {
+    const { user, onSave } = renderForm({ ...recurring(100), ...storedInvalid })
+
+    await user.click(screen.getByRole('switch', { name: t('recurring.active') }))
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    expect(onSave).toHaveBeenCalledTimes(1)
+    const payload = onSave.mock.calls[0][0]
+    expect(payload.is_active).toBe(false)
+    expect(payload).not.toHaveProperty('start_date')
+    expect(payload).not.toHaveProperty('end_date')
+  })
+
+  it('blocks the save when the edit moves the start past the end', async () => {
+    const { user, onSave } = renderForm({
+      ...recurring(100), start_date: '2026-03-01', end_date: '2026-03-15',
+    })
+
+    // The start is the first date field; a new start after the end.
+    await user.click(screen.getByRole('button', { name: /March 1(st)?,? 2026|01\/03\/2026|03\/01\/2026|2026-03-01/ }))
+    await user.click(screen.getByRole('button', { name: '20' }))
+    expect(screen.getByRole('alert')).toHaveTextContent(t('recurring.endBeforeStart'))
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('saves an end on the start day', async () => {
+    const { user, onSave } = renderForm({
+      ...recurring(100), start_date: '2026-03-15', end_date: '2026-03-15',
+    })
+
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.click(screen.getByRole('button', { name: t('common.save') }))
+
+    // Unchanged dates stay out of the edit; the save itself goes through.
+    expect(onSave).toHaveBeenCalledTimes(1)
   })
 })

@@ -463,6 +463,13 @@ async def propose_update_transaction_notes(
                 "type": "boolean",
                 "description": "With treat_as_transfer: money moved out under it counts as set aside (invested, saved).",
             },
+            "is_income": {
+                "type": "boolean",
+                "description": (
+                    "True for a category of income (salary, freelance work). Credits in "
+                    "any other category are money back and lower its spending. Default false."
+                ),
+            },
             "apply": _APPLY_FIELD,
         },
         "required": ["name"],
@@ -484,6 +491,7 @@ async def propose_create_category(
     separate_directions: bool = False,
     spending_type: str | None = None,
     counts_as_saved: bool = False,
+    is_income: bool = False,
     apply: bool = False,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
@@ -509,6 +517,7 @@ async def propose_create_category(
             "separate_directions": separate_directions,
             "spending_type": spending_type,
             "counts_as_saved": counts_as_saved,
+            "is_income": is_income,
         },
         "name_collision": {"id": str(existing.id), "name": existing.name} if existing else None,
         "apply_endpoint": "POST /api/categories",
@@ -531,6 +540,7 @@ async def propose_create_category(
                 separate_directions=separate_directions,
                 spending_type=cast(Optional[SpendingType], spending_type),
                 counts_as_saved=counts_as_saved,
+                is_income=is_income,
             ),
         )
         return {**preview, "applied": True, "id": str(created.id)}
@@ -1284,7 +1294,7 @@ async def propose_create_transaction(
             "description": {"type": "string", "minLength": 1, "maxLength": 500},
             "amount": {"type": "number", "exclusiveMinimum": 0},
             "type": {"type": "string", "enum": ["debit", "credit"]},
-            "frequency": {"type": "string", "enum": ["weekly", "biweekly", "monthly", "quarterly", "semiannual", "yearly"]},
+            "frequency": {"type": "string", "enum": ["weekly", "biweekly", "fourweekly", "monthly", "quarterly", "semiannual", "yearly", "biennial", "triennial"]},
             "weekend_adjustment": {
                 "type": "string",
                 "enum": ["none", "previous_friday", "next_monday"],
@@ -1483,7 +1493,7 @@ async def propose_create_recurring_transaction(
             "recurring_id": {"type": "string", "format": "uuid"},
             "description": {"type": "string", "minLength": 1, "maxLength": 500},
             "amount": {"type": "number", "exclusiveMinimum": 0},
-            "frequency": {"type": "string", "enum": ["weekly", "biweekly", "monthly", "quarterly", "semiannual", "yearly"]},
+            "frequency": {"type": "string", "enum": ["weekly", "biweekly", "fourweekly", "monthly", "quarterly", "semiannual", "yearly", "biennial", "triennial"]},
             "weekend_adjustment": {
                 "type": "string",
                 "enum": ["none", "previous_friday", "next_monday"],

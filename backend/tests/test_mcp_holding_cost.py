@@ -132,7 +132,7 @@ async def test_the_next_sync_keeps_the_cost_and_writes_no_value_at_its_date(
 
     # The monthly return still starts at the first value the bank reported.
     starts = await portfolio_performance_service._asset_observation_starts(
-        session, [stock], app_today()
+        session, [stock], app_today(), []
     )
     assert starts[str(stock.id)] == app_today() - timedelta(days=7)
 
