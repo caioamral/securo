@@ -229,7 +229,7 @@ async def people_breakdown(
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
-    """What makes up each person's balance and what is still to come (ADR 0207)."""
+    """What makes up each person's balance and what is still to come (ADR 0209)."""
     return await person_breakdown_service.build_people_breakdown(session, ctx.workspace.id, ctx.user_id)
 
 

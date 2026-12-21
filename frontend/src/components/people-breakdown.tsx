@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 const BADGE = 'ms-2 inline-block rounded-full px-2 py-px text-[11px]'
 
 /** What counts in one person's balance, what is still to come by bill and how the
- *  balance moves if all of it arrives (ADR 0207). Read only: it explains the
+ *  balance moves if all of it arrives (ADR 0209). Read only: it explains the
  *  balance the card shows, it never changes it. */
 export function PeopleBreakdownPanel({ memberId }: { memberId: string }) {
   const { t } = useTranslation()

@@ -1420,7 +1420,7 @@ export const groups = {
       await api.delete(`/groups/${groupId}/settlements/${settlementId}`)
     },
   },
-  /** What makes up each person's balance and what is still to come (ADR 0207). */
+  /** What makes up each person's balance and what is still to come (ADR 0209). */
   peopleBreakdown: async (): Promise<PeopleBreakdown> => {
     const { data } = await api.get('/groups/people/breakdown')
     return data

@@ -1,4 +1,4 @@
-"""What counts in each person's balance, and what is still to come (ADR 0207).
+"""What counts in each person's balance, and what is still to come (ADR 0209).
 
 The balance with a person is a ledger: every split row and settlement adds
 up to one number. This reads it back as a list a person can check:

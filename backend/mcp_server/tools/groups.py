@@ -196,7 +196,7 @@ async def list_group_settlements(
 @tool(
     name="get_people_breakdown",
     description=(
-        "What makes up each person's balance (the Divisões screen, ADR 0207). Per person: `balance` (positive: "
+        "What makes up each person's balance (the Divisões screen, ADR 0209). Per person: `balance` (positive: "
         "they owe you; negative: you owe them, in the group's currency), `items` (the newest rows split with them "
         "that still count, newest first; a row only partly open has `partial`, and the `other` line is what no "
         "row explains: older rows, payments, adjustments, so the list always adds up to the balance), `bills` "

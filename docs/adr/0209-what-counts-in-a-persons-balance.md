@@ -1,4 +1,4 @@
-# 0207. What counts in a person's balance, and what is still to come
+# 0209. What counts in a person's balance, and what is still to come
 
 - Status: Accepted
 - Date: 2026-12-21

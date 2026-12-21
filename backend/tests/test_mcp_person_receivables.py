@@ -130,4 +130,4 @@ async def test_the_assistant_reads_what_counts_in_a_balance_and_what_is_to_come(
     [person] = out["people"]
     assert person["name"] == "Shay" and person["balance"] == "700.00"
     assert [i["amount"] for i in person["items"]] == ["700.00"]
-    assert "ADR 0207" in REGISTRY["get_people_breakdown"].description
+    assert "ADR 0209" in REGISTRY["get_people_breakdown"].description
