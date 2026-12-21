@@ -224,3 +224,5 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0204](0204-history-button-and-variation-notice.md) | The History button and the notice of a big variation |
 | [0205](0205-renamed-card-subscriptions-joined-by-hand.md) | A card subscription that changed its name can be joined with the new one |
 | [0206](0206-the-return-over-time-can-read-the-illiquid-holdings.md) | The return over time can read the illiquid holdings |
+| [0207](0207-notifications-evaluated-at-most-twice-a-day.md) | The notifications are evaluated at a minimum interval |
+| [0208](0208-views-left-out-of-the-background-pass.md) | Views can be left out of the background pass |
