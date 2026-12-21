@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-21 · [#296](https://github.com/caioamral/securo/pull/296) · Two switches to cut Supabase egress on the Free plan.** `NOTIFICATION_EVALUATION_MIN_INTERVAL_HOURS` (ADR 0207) makes the worker evaluate the notifications at most once per interval (the last run is kept in Redis, which a deploy does not clear) instead of at the start of every worker window, about 2.1 MB read each time; `VIEW_CACHE_WARM_SKIP` (ADR 0208) lists views, such as the cash plan and free to spend, that the background pass leaves to whoever opens them instead of reading about 1.9 MB again after every deploy or sync. Both are off by default and change no number.
+
 **2026-12-21 · [#293](https://github.com/caioamral/securo/pull/293) · Number history works on an instance that runs the public demo.** The history of each screen's top figures was switched off for the whole instance whenever `DEMO_ENABLED` was on, so a production instance with the demo on never recorded anything. It is now skipped only for a demo visitor's throwaway workspace; the instance's own workspaces keep their history (ADR 0198).
 
 **2026-12-21 · [#291](https://github.com/caioamral/securo/pull/291) · Budget-suggestion tests no longer depend on the real date.** Three tests on card subscriptions in budget suggestions failed on the main branch from the 21st of December because their charges were dated relative to today and a subscription counts as running for 45 days after its last charge. They now run on a frozen clock. Tests only: no number in the app changes.
