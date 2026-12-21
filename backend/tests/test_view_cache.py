@@ -1108,3 +1108,38 @@ async def test_opening_a_new_row_keeps_every_view_but_the_list_that_shows_the_ma
     # A real edit still drops everything.
     await client.patch(f"/api/transactions/{row.id}", json={"description": "Renamed"}, headers=auth_headers)
     assert await view_cache.data_version() != version
+
+
+@pytest.mark.asyncio
+async def test_a_view_named_in_the_skip_setting_is_left_to_whoever_opens_it(
+    cache_on, calls, client, auth_headers, session, test_user, test_account, monkeypatch
+):
+    """ADR 0208: the cash plan is not worked out ahead of time, but the other views are."""
+    await client.get("/api/forecast/cash-plan", headers=auth_headers)
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await _add_transaction(session, test_user, test_account)
+
+    monkeypatch.setattr(view_cache.get_settings(), "view_cache_warm_skip", "get_cash_plan, get_free_to_spend")
+    worked = []
+    real = view_cache._answer
+
+    async def spy(view, *args, **kwargs):
+        worked.append(view)
+        return await real(view, *args, **kwargs)
+
+    monkeypatch.setattr(view_cache, "_answer", spy)
+    assert await view_cache.warm_once(TestSessionLocal, with_page_views=True) == 1
+    assert worked == ["app.api.forecast.get_installments"]
+
+    # Opened later, it is worked out then, as any other view.
+    assert (await client.get("/api/forecast/cash-plan", headers=auth_headers)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_by_default_every_recent_view_is_worked_out(
+    cache_on, client, auth_headers, session, test_user, test_account
+):
+    await client.get("/api/forecast/cash-plan", headers=auth_headers)
+    await client.get("/api/forecast/installments", headers=auth_headers)
+    await _add_transaction(session, test_user, test_account)
+    assert await view_cache.warm_once(TestSessionLocal) == 2
