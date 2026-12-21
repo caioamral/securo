@@ -14,6 +14,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import type { GroupBalanceLine, GroupMember } from '@/types'
 import { PageHeader } from '@/components/page-header'
 import { SplitTabs } from '@/components/split-tabs'
+import { PeopleBreakdownPanel } from '@/components/people-breakdown'
 import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -35,6 +36,13 @@ export default function PeoplePage() {
   >(null)
   const [settleAmount, setSettleAmount] = useState('')
   const [deleting, setDeleting] = useState<GroupMember | null>(null)
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const toggle = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
 
   // The server refuses while the person is on a split or a payment.
   const remove = useMutation({
@@ -306,6 +314,15 @@ export default function PeoplePage() {
                         )
                       })
                     )}
+                    <button
+                      type="button"
+                      className="mt-2 text-xs text-primary hover:underline"
+                      aria-expanded={expanded.has(person.id)}
+                      onClick={() => toggle(person.id)}
+                    >
+                      {expanded.has(person.id) ? t('people.breakdown_hideDetails') : t('people.breakdown_details')}
+                    </button>
+                    {expanded.has(person.id) && <PeopleBreakdownPanel memberId={person.id} />}
                     {lines.length > 1 && (
                       <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">
                         {lines

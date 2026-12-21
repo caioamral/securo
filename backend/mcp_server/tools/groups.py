@@ -11,7 +11,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services import balance_service, group_service, settlement_service
+from app.services import balance_service, group_service, person_breakdown_service, settlement_service
 from app.services.rule_people_service import PEOPLE_GROUP_NOTE
 from mcp_server.auth import CallContext
 from mcp_server.registry import tool
@@ -191,3 +191,24 @@ async def list_group_settlements(
         for s in rows
     ]
     return {"items": items, "total": len(items)}
+
+
+@tool(
+    name="get_people_breakdown",
+    description=(
+        "What makes up each person's balance (the Divisões screen, ADR 0207). Per person: `balance` (positive: "
+        "they owe you; negative: you owe them, in the group's currency), `items` (the newest rows split with them "
+        "that still count, newest first; a row only partly open has `partial`, and the `other` line is what no "
+        "row explains: older rows, payments, adjustments, so the list always adds up to the balance), `bills` "
+        "(the installments not charged yet, each on the card bill it should land on, one per bill, a `late` one "
+        "on the open bill; a projection, it enters the balance only when the installment arrives) and `path` "
+        "(the balance after each bill if everything arrives). Use it for 'o que está contando no saldo da X?', "
+        "'o que ainda vai entrar para a Y?'."
+    ),
+    parameters={"type": "object", "properties": {}, "additionalProperties": False},
+    tags=["read", "groups"],
+)
+async def get_people_breakdown(*, session: AsyncSession, ctx: CallContext) -> dict[str, Any]:
+    ws_id = await resolve_workspace_id(session, ctx)
+    result = await person_breakdown_service.build_people_breakdown(session, ws_id, ctx.user_id)
+    return result.model_dump(mode="json")

@@ -170,6 +170,7 @@ import type {
   GroupMember,
   GroupSettlement,
   GroupBalances,
+  PeopleBreakdown,
   GroupSummary,
   TransactionSplitsInput,
   TransactionEditPayload,
@@ -1418,6 +1419,11 @@ export const groups = {
     delete: async (groupId: string, settlementId: string): Promise<void> => {
       await api.delete(`/groups/${groupId}/settlements/${settlementId}`)
     },
+  },
+  /** What makes up each person's balance and what is still to come (ADR 0207). */
+  peopleBreakdown: async (): Promise<PeopleBreakdown> => {
+    const { data } = await api.get('/groups/people/breakdown')
+    return data
   },
   balances: async (groupId: string): Promise<GroupBalances> => {
     const { data } = await api.get(`/groups/${groupId}/balances`)
