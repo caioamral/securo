@@ -1,6 +1,6 @@
 # 0022. Provider reserved balances are shown, never summed into a total
 
-- Status: Accepted
+- Status: Amended by [0151](0151-a-provider-reserve-is-an-asset.md); the opt-in alternative of [0210](0210-reserved-balances-as-assets.md) lives beside it
 - Date: 2026-11-17
 - Origin: #1507, discussion in #1512
 - Amended by: ADR 0162 (a reserve the person marks counts in net worth only)

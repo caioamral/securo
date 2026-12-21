@@ -38,7 +38,7 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0019](0019-s3-storage.md) | Files can live in an S3-compatible bucket, from the regular image |
 | [0020](0020-instance-secrets-in-the-database.md) | An install with no secret of its own gets one, kept in the database |
 | [0021](0021-plugin-icons.md) | Plugin icons come from the catalog by checksum, served by Securo |
-| [0022](0022-provider-reserved-balances.md) | Provider reserved balances are shown, never summed into a total |
+| [0022](0022-provider-reserved-balances.md) | Provider reserved balances are shown, never summed into a total (amended by 0151; see also 0210) |
 | [0023](0023-new-bank-providers-are-plugins.md) | New bank sync providers are plugins; the core keeps the pipeline |
 | [0024](0024-client-ip-behind-trusted-proxies.md) | The client IP is read through trusted proxies only |
 | [0025](0025-performance-benchmark-sources.md) | Performance benchmarks come from Yahoo Finance, the Central Bank of Brazil and Ipeadata |
@@ -224,3 +224,8 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0204](0204-history-button-and-variation-notice.md) | The History button and the notice of a big variation |
 | [0205](0205-renamed-card-subscriptions-joined-by-hand.md) | A card subscription that changed its name can be joined with the new one |
 | [0206](0206-the-return-over-time-can-read-the-illiquid-holdings.md) | The return over time can read the illiquid holdings |
+| [0207](0207-filled-in-holding-values.md) | A holding's days before it was added are filled in from market closes, on request, as values of their own |
+| [0208](0208-the-category-decides-what-a-credit-means.md) | The category decides whether a credit is income or money back |
+| [0209](0209-a-removed-payee-is-recorded-on-the-synced-row.md) | A removed payee is recorded on the synced row, so a newer parser links only rows nobody emptied |
+| [0210](0210-reserved-balances-as-assets.md) | A connection can count its reserved balances as assets |
+| [0211](0211-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |

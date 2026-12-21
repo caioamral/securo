@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
@@ -10,6 +10,9 @@ from app.models.transaction import Transaction
 from app.models.category import Category
 from app.services._query_filters import (
     counts_as_done,
+    counts_as_spending,
+    is_income,
+    is_money_back,
     is_not_transfer,
     is_not_ignored,
     reporting_date_col,
@@ -55,7 +58,7 @@ from mcp_server.tools._helpers import num, parse_bool, parse_date, parse_uuid_li
             "category_ids": {"type": "array", "items": {"type": "string", "format": "uuid"}},
             "payee_id": {"type": "string", "format": "uuid", "description": "Restrict to a single payee — useful for 'how much did I spend at X?'"},
             "currency": {"type": "string", "description": "Restrict to one native currency (BRL, USD, EUR, ...)"},
-            "tx_type": {"type": "string", "enum": ["expense", "income"], "description": "Filter to expenses or income only"},
+            "tx_type": {"type": "string", "enum": ["expense", "income"], "description": "Filter to expenses or income only. A credit filed in a category without is_income is money back: it counts with the expenses, as a negative amount, not with income."},
             "description_contains": {"type": "string", "description": "Case-insensitive substring match against the transaction description — use this to scope to a merchant/keyword like 'uber', 'spotify', 'amigos do bem'."},
             "status": {"type": "string", "enum": ["done", "posted", "pending", "all"], "default": "done", "description": "Default 'done' = what the app's totals count: posted rows and card purchases already made that are still pending. 'posted' = settled rows only. 'pending' = every row not yet settled (scheduled, recurring, card purchases on the open bill). 'all' = both."},
             "exclude_transfers": {"type": "boolean", "default": True, "description": "Leave out transfers: paired transfer legs and rows in a category flagged treat_as_transfer."},
@@ -115,6 +118,9 @@ async def aggregate(
     amount_col = line_primary_or_amount()
     category_col = line_category_id()
     tx_count = func.count(func.distinct(Transaction.id))
+    if tx_type == "expense":
+        # Money back takes off the spending it returns to (ADR 0208).
+        amount_col = case((is_money_back(category_col), -func.abs(amount_col)), else_=amount_col)
 
     # Group expression + label expression.
     if group_by == "category":
@@ -183,12 +189,12 @@ async def aggregate(
         q = q.where(Transaction.status == "pending")
     # status == "all" → no filter
 
-    # Securo convention: type='debit' = expense, type='credit' = income.
-    # Amount sign isn't authoritative because some imports normalize it.
+    # The category decides whether a credit is income or money back on
+    # expenses. Amount sign isn't authoritative: some imports normalize it.
     if tx_type == "expense":
-        q = q.where(Transaction.type == "debit")
+        q = q.where(counts_as_spending(category_col))
     elif tx_type == "income":
-        q = q.where(Transaction.type == "credit")
+        q = q.where(is_income(category_col))
 
     if exclude_transfers:
         # Paired transfers and rows in a `treat_as_transfer` category, the

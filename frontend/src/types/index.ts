@@ -158,7 +158,8 @@ export interface PasskeyOptionsResponse {
 
 export interface AppSetting {
   key: string
-  value: string
+  /** null: never saved, so the setting's default applies. */
+  value: string | null
 }
 
 export type WorkspaceRole = 'owner' | 'editor' | 'viewer' | 'manager'
@@ -352,6 +353,7 @@ export interface Category {
   spending_type?: SpendingType | null
   /** Outflows here count as money set aside (only read with treat_as_transfer). */
   counts_as_saved?: boolean
+  is_income?: boolean
 }
 
 /** From the most rigid to the freest (ADR 0119). */
@@ -452,6 +454,7 @@ export interface ConnectionSettings {
   payee_source?: 'auto' | 'merchant' | 'payment_data' | 'description' | 'none'
   import_pending?: boolean
   sync_assets?: boolean
+  reserves_as_assets?: boolean
 }
 
 // Response of POST /connections/{id}/sync: the connection plus what the run
@@ -491,6 +494,8 @@ export interface Account {
   loan_first_payment_date?: string | null
   loan_amortization?: LoanAmortization | null
   loan_index?: LoanIndex | null
+  // Corrections of an indexed contract, oldest first.
+  loan_readjustments?: LoanReadjustment[] | null
   balance: number
   // Provider balance as reported; reserves are a separate display-only breakdown.
   current_balance: number
@@ -528,6 +533,11 @@ export interface Account {
   open_bill_total?: number | null
   // Same bill in the user's primary currency; null when not converted.
   open_bill_total_primary?: number | null
+  // On a shared credit line, what the line still owes on its cards' open
+  // bills with its payments counted, the same on each of its cards. Null off
+  // a shared line or when a card's bill is unknown.
+  line_open_bill_total?: number | null
+  line_open_bill_total_primary?: number | null
   is_closed: boolean
   closed_at: string | null
   connection_links?: AccountConnectionLink[]
@@ -592,6 +602,9 @@ export interface AccountSummary {
   projected_expenses?: number
   projected_income_primary?: number | null
   projected_expenses_primary?: number | null
+  /** Credit card only: the credit earlier cycles left on the card (#2345). */
+  carried_credit?: number
+  carried_credit_primary?: number | null
   fx_fallback?: boolean
 }
 
@@ -705,6 +718,13 @@ export interface Transaction {
   // in the filter, so totals built from rows match the report they came from.
   matched_amount?: number | null
   matched_amount_primary?: number | null
+  // Set by a list filtered by `income` or `expense`: what reimbursements take
+  // off the row, or off its matched part, in that total.
+  reimbursed_part?: number | null
+  reimbursed_part_primary?: number | null
+  // Paid back more than in full: the matched part is the excess, which counts
+  // on the other side (a debit in the income list).
+  reimbursement_excess?: boolean
   // Shared-transaction view fields. Set per-request when the viewer
   // is a linked split member but not the owner. Render `viewer_share`
   // as the amount and treat the row as read-only — editing belongs
@@ -772,6 +792,7 @@ export interface InstallmentSeriesInput {
   }
   installments: number
   first_installment_status?: 'posted' | 'pending'
+  installments_status?: 'posted' | 'pending'
   frequency?: 'monthly' | 'quarterly' | 'semiannual' | 'weekly' | 'biweekly' | 'yearly'
 }
 
@@ -889,6 +910,8 @@ export interface GroupSettlement {
   currency: string
   date: string
   transaction_id: string | null
+  // The receiver's credit: the one that arrived, or the one the settlement wrote.
+  receiver_transaction_id: string | null
   notes: string | null
   created_at: string
 }
@@ -1003,9 +1026,17 @@ export interface RulePersonValue {
   percent?: number
 }
 
+/** The value of an `add_to_group` action: the choices of the bulk "Add to
+ * group". No `member_splits` means every member of the group. */
+export interface GroupShareAction {
+  group_id: string
+  share_type: 'equal' | 'percent'
+  member_splits: { group_member_id: string; share_pct?: number }[]
+}
+
 export interface RuleAction {
   op: string
-  value: string | RulePersonValue
+  value: string | RulePersonValue | GroupShareAction
 }
 
 export interface Rule {
@@ -1448,11 +1479,14 @@ export interface RulePreviewItem {
   new_category_id: string | null
   new_category_name: string | null
   will_change: boolean
+  /** An "Add to group" action would share it with the group. */
+  will_share?: boolean
 }
 
 export interface RulePreviewResponse {
   matched: number
   will_change: number
+  will_share?: number
   /** False when the draft's flags mean saving it changes nothing right now —
    * an inactive rule, or one not being applied to existing transactions. */
   will_apply: boolean
@@ -1832,7 +1866,16 @@ export interface RecurringTransaction {
   amount: number
   currency: string
   type: 'debit' | 'credit'
-  frequency: 'monthly' | 'quarterly' | 'semiannual' | 'weekly' | 'biweekly' | 'yearly'
+  frequency:
+    | 'weekly'
+    | 'biweekly'
+    | 'fourweekly'
+    | 'monthly'
+    | 'quarterly'
+    | 'semiannual'
+    | 'yearly'
+    | 'biennial'
+    | 'triennial'
   weekend_adjustment: 'none' | 'previous_friday' | 'next_monday'
   day_of_month: number | null
   business_day: number | null
@@ -1921,6 +1964,8 @@ export interface ProjectedTransaction {
   category_icon: string | null
   category_color: string | null
   category_treat_as_transfer: boolean
+  /** The total the occurrence counts in (#1177). */
+  pnl_direction?: 'income' | 'expense'
   /** Split recurring template: the parts, in the occurrence's currency. */
   has_category_lines?: boolean
   category_lines?: {
@@ -1930,6 +1975,7 @@ export interface ProjectedTransaction {
     category_color: string | null
     amount: number
     treat_as_transfer: boolean
+    pnl_direction?: 'income' | 'expense'
   }[]
 }
 
@@ -2191,6 +2237,8 @@ export interface Asset {
   value_count: number
   source: string
   connection_id: string | null
+  // The provider's key; a reserve synced as an asset starts with "reserved:" (ADR 0210).
+  external_id?: string | null
   isin: string | null
   maturity_date: string | null
   group_id: string | null
@@ -2365,7 +2413,7 @@ export interface CustomBenchmarkInput {
   components: CustomBenchmarkComponentInput[]
 }
 
-export type PortfolioPerformancePeriod = '3m' | '6m' | 'ytd' | '1y' | '2y' | '3y' | '5y'
+export type PortfolioPerformancePeriod = '3m' | '6m' | 'ytd' | '1y' | '2y' | '3y' | '5y' | 'max'
 
 /** Time-weighted (how the holdings did) or money-weighted (how your money did). */
 export type PerformanceMethod = 'twr' | 'mwr'
@@ -2481,6 +2529,35 @@ export interface AssetGroup {
   current_value_primary: number
 }
 
+/** A holding with days before its first value that can be filled in (ADR 0207). */
+export interface HoldingGap {
+  asset_id: string
+  name: string
+  currency: string
+  start: string
+  end: string
+  /** What to search for: the holding's ticker, its provider's code, or its name. */
+  query: string
+  /** The holding's own market symbol, used without a search. */
+  symbol: string | null
+  has_filled_values: boolean
+}
+
+export interface PriceHistoryGaps {
+  gaps: HoldingGap[]
+  /** Holdings with filled-in values, gap or not. */
+  filled_asset_ids: string[]
+}
+
+export type PriceHistoryFillStatus = 'filled' | 'no_gap' | 'no_data' | 'currency_mismatch' | 'mismatch' | 'split_missing' | 'adjusted_units' | 'trades_disagree'
+
+export interface PriceHistoryFillResult {
+  status: PriceHistoryFillStatus
+  filled: number
+  /** With trades_disagree: nothing before this day can be filled in. */
+  checked_from?: string | null
+}
+
 export interface AssetValue {
   id: string
   asset_id: string
@@ -2575,6 +2652,8 @@ export interface ReportSummary {
   change_amount: number
   change_percent: number | null
   breakdowns: ReportBreakdown[]
+  // Net worth only: some amount had no exchange rate and was counted 1:1.
+  fx_fallback?: boolean
 }
 
 export interface ReportDataPoint {
@@ -3389,6 +3468,12 @@ export type LoanAmortization = 'price' | 'sac'
 /** The index a lender corrects the balance by (ADR 0127). */
 export type LoanIndex = 'tr' | 'ipca' | 'incc' | 'igpm' | 'other'
 
+/** A correction of an indexed contract: from `date` on, balance and payment move by `percent`. */
+export interface LoanReadjustment {
+  date: string
+  percent: number
+}
+
 export interface LoanInstallment {
   number: number
   due_date: string
@@ -3396,6 +3481,8 @@ export interface LoanInstallment {
   interest: number
   principal: number
   balance: number
+  /** The combined percent of the readjustments applied from this installment on. */
+  readjusted_by?: number | null
 }
 
 /** The lender's balance on a date, sent to bring a loan's ledger in line. */
@@ -3434,7 +3521,15 @@ export interface LoanSchedule {
   /** The contract's correction index and the part of the debt above the schedule it accounts for. */
   index?: LoanIndex | null
   index_correction?: number | null
+  /** The next installment split on the real balance, when it differs from the contract's. */
+  projected_next_payment?: LoanInstallment | null
+  /** Payments left at the current pace, from the real balance. */
+  projected_remaining_payments?: number | null
+  /** The interest left in those payments, with the readjustments recorded so far. */
+  projected_remaining_interest?: number | null
   installments: LoanInstallment[]
+  /** Those payments one by one, from the real balance to zero. */
+  projected_installments?: LoanInstallment[]
 }
 
 /**

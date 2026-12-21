@@ -8,21 +8,21 @@ from typing import List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
 from app.core.currency import UnsupportedCurrency, normalize_currency_code
 from app.core.database import get_async_session
 from app.core.module_gate import require_module_write
-from app.core.money import MoneyOutOfRange
+from app.core.money import MoneyOutOfRange, as_stored_amount
 from app.core.view_cache import cached_view
 from app.core.workspace_context import (
     WorkspaceContext,
     current_workspace,
     current_writable_workspace,
 )
-from app.models.account import Account
+from app.models.account import Account, account_shown_name
 from app.models.transaction import Transaction
 from app.schemas.transaction import BulkAddToGroupRequest, BulkCategorizeRequest, DescriptionSuggestion, BulkFlagRequest, BulkTagsRequest, CreateCounterpartRequest, FlaggedSummary, InstallmentSeriesCreate, LinkTransferRequest, TransactionBulkDeleteRequest, TransactionCreate, TransactionRead, TransactionTransferCounterpart, TransactionUpdate, TransferCreate, TransferRead
 from app.schemas.transaction_calendar import TransactionCalendarResponse
@@ -104,7 +104,7 @@ async def _attach_transfer_counterparts(
             Transaction.account_id,
             # The name the rest of the UI shows: the user's override, or
             # the provider's name when there is none.
-            func.coalesce(Account.display_name, Account.name),
+            account_shown_name(),
         )
         .join(Account, Account.id == Transaction.account_id)
         .where(
@@ -177,11 +177,34 @@ async def _in_viewer_currency(
             session, item.user_id, item.amount_primary, item.date,
             currency=item.currency, amount=item.amount,
         )
+        if item.reimbursed_part_primary is not None and item.amount_primary:
+            # At the rate the row itself is read at.
+            item.reimbursed_part_primary = (
+                as_stored_amount(
+                    item.reimbursed_part_primary
+                    * abs(converted / Decimal(str(item.amount_primary)))
+                )
+                if converted is not None
+                else None
+            )
+        if (
+            item.matched_amount_primary is not None
+            and item.amount_primary
+            and converted is not None
+            and not own_amount
+        ):
+            # At the rate the row itself is read at too, so an excess lands
+            # on the card's cents: USD 1.01 read as BRL 4.55 at 4.5.
+            item.matched_amount_primary = as_stored_amount(
+                Decimal(str(item.matched_amount_primary))
+                * abs(converted / Decimal(str(item.amount_primary)))
+            )
+        else:
+            item.matched_amount_primary = await viewer.convert(
+                session, item.user_id, item.matched_amount_primary, item.date,
+                currency=item.currency, amount=item.matched_amount,
+            )
         item.amount_primary = float(converted) if converted is not None else None
-        item.matched_amount_primary = await viewer.convert(
-            session, item.user_id, item.matched_amount_primary, item.date,
-            currency=item.currency, amount=item.matched_amount,
-        )
         if item.amount_primary is not None and item.amount:
             item.fx_rate_used = float(
                 abs(Decimal(str(item.amount_primary)) / Decimal(str(item.amount)))
@@ -281,7 +304,7 @@ async def list_transactions(
     q: Optional[str] = Query(None),
     uncategorized: bool = Query(False),
     shared_as_uncategorized: bool = Query(False, description="With `uncategorized`, also list the viewer's shares of expenses from other workspaces, as the reports count them"),
-    type: Optional[str] = Query(None),
+    type: Optional[str] = Query(None, description="credit|debit, `transfer` for the transfer family, or `income`/`expense` for the total a row counts in: a credit filed in a spending category lists with the expenses (#1177)"),
     status: Optional[str] = Query(None, description="Filter by transaction status (posted|pending)"),
     page: int = Query(1, ge=1),
     limit: int = Query(50, ge=1, le=500),
@@ -477,7 +500,7 @@ async def export_transactions(
                 tx.type,
                 tx.currency,
                 _csv_safe(category.name if category else ""),
-                _csv_safe(tx.account.name if tx.account else ""),
+                _csv_safe(tx.account.shown_name if tx.account else ""),
                 _csv_safe(tx.payee),
                 _csv_safe(getattr(tx, "payee_name", "")),
                 _csv_safe(tx.notes),

@@ -752,7 +752,7 @@ class _Seeder:
         # investments category is a transfer and "other" nets against spending.
         category = Category(
             id=uuid.uuid4(), user_id=self.user.id, workspace_id=self.workspace.id,
-            group_id=self.income_group, name=self.texts["fund_category"], icon="trending-up", color="#10B981",
+            group_id=self.income_group, name=self.texts["fund_category"], icon="trending-up", color="#10B981", is_income=True,
         )
         self.session.add(category)
         self.categories["fund_payouts"] = category.id

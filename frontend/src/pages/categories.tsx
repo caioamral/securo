@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import axios from 'axios'
@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { categories as categoriesApi, categoryGroups as groupsApi } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
 import { toast } from 'sonner'
+import { isBlankName, isBlankNameError } from '@/lib/category-name'
 import { Button } from '@/components/ui/button'
 import { DeleteConfirmationDialog } from '@/components/delete-confirmation-dialog'
 import { Input } from '@/components/ui/input'
@@ -22,7 +23,7 @@ import type { Category, CategoryGroup, CategoryUsage, SpendingType } from '@/typ
 import { Pencil, Trash2, Plus, ChevronDown, ChevronRight, ChevronsUpDown, Eye, EyeOff, Gauge } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { PageRefreshButton } from '@/components/page-refresh-button'
-import { invalidateCategoryQueries } from '@/lib/invalidate-queries'
+import { invalidateCategoryQueries, invalidateFinancialQueries } from '@/lib/invalidate-queries'
 import { CategoryIcon } from '@/components/category-icon'
 import { CategorySelect } from '@/components/category-select'
 import { IconPicker } from '@/components/icon-picker'
@@ -33,6 +34,7 @@ import { LoadingRegion } from '@/components/loading-skeleton'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SpendingTypeClassifier, SpendingTypeSegments } from '@/components/spending-type-classifier'
 import { SPENDING_TYPE_KEY, takesSpendingType } from '@/lib/spending-types'
+import { useCollapsedState } from '@/contexts/collapsed-state'
 
 function SectionCard({ children }: { children: React.ReactNode }) {
   return (
@@ -70,6 +72,7 @@ export default function CategoriesPage() {
   const [formColorPicked, setFormColorPicked] = useState(false)
   const [formTreatAsTransfer, setFormTreatAsTransfer] = useState(false)
   const [formCountsAsSaved, setFormCountsAsSaved] = useState(false)
+  const [formIsIncome, setFormIsIncome] = useState(false)
   const [formIgnoreTransfer, setFormIgnoreTransfer] = useState(false)
   const [formSeparateDirections, setFormSeparateDirections] = useState(false)
   const [formSpendingType, setFormSpendingType] = useState<SpendingType | null>(null)
@@ -91,7 +94,7 @@ export default function CategoriesPage() {
   const [groupFormIcon, setGroupFormIcon] = useState('folder')
   const [groupFormColor, setGroupFormColor] = useState(DEFAULT_GROUP_COLOR)
   const [groupFormColorValid, setGroupFormColorValid] = useState(true)
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
+  const [collapsedGroups, setCollapsedGroups] = useCollapsedState('categoryGroups')
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null)
   const [deletingGroup, setDeletingGroup] = useState<CategoryGroup | null>(null)
   const [hidingCategory, setHidingCategory] = useState<
@@ -103,6 +106,12 @@ export default function CategoriesPage() {
     { category: Category; usage: CategoryUsage } | null
   >(null)
   const [transferTargetId, setTransferTargetId] = useState('')
+  const [catNameError, setCatNameError] = useState(false)
+  const [groupNameError, setGroupNameError] = useState(false)
+  // Set when the name is typed in after a save was sent, so that save's
+  // refusal is not pinned on a name the user already corrected.
+  const catNameEdited = useRef(false)
+  const groupNameEdited = useRef(false)
 
   const { data: groups, isPending: groupsPending } = useQuery({
     queryKey: ['category-groups', 'management'],
@@ -118,23 +127,37 @@ export default function CategoriesPage() {
     invalidateCategoryQueries(queryClient)
   }
 
+  // A blank name is said next to the field; anything else in a toast. Before
+  // this the create dialog stayed open with no word on a refusal.
+  const failCatSave = (err: unknown) => {
+    if (!isBlankNameError(err)) toast.error(extractApiError(err, t('common.error')))
+    else if (!catNameEdited.current) setCatNameError(true)
+  }
+  const failGroupSave = (err: unknown) => {
+    if (!isBlankNameError(err)) toast.error(extractApiError(err, t('common.error')))
+    else if (!groupNameEdited.current) setGroupNameError(true)
+  }
+
   const createCatMutation = useMutation({
     mutationFn: (cat: Partial<Category>) => categoriesApi.create(cat),
     onSuccess: () => { invalidateAll(); setCatDialogOpen(false); toast.success(t('categories.created')) },
+    onError: failCatSave,
   })
   const updateCatMutation = useMutation({
     mutationFn: ({ id, ...data }: Partial<Category> & { id: string; existing_budgets_direction?: 'inflow' | 'outflow' }) =>
       categoriesApi.update(id, data),
     onSuccess: () => {
       invalidateAll()
+      invalidateFinancialQueries(queryClient)
       // A category's sides change how its budgets read.
       queryClient.invalidateQueries({ queryKey: ['budgets'] })
       queryClient.invalidateQueries({ queryKey: ['budget-report'] })
+      queryClient.invalidateQueries({ queryKey: ['recurring', 'month-summary'] })
       setCatDialogOpen(false)
       setEditingCat(null)
       toast.success(t('categories.updated'))
     },
-    onError: (err: unknown) => toast.error(extractApiError(err, t('common.error'))),
+    onError: failCatSave,
   })
 
   // Hiding is its own mutation: it can also retire the rules that assign the
@@ -248,11 +271,12 @@ export default function CategoriesPage() {
   const createGroupMutation = useMutation({
     mutationFn: (g: Partial<CategoryGroup>) => groupsApi.create(g),
     onSuccess: () => { invalidateAll(); setGroupDialogOpen(false); toast.success(t('groups.created')) },
+    onError: failGroupSave,
   })
   const updateGroupMutation = useMutation({
     mutationFn: ({ id, ...data }: Partial<CategoryGroup> & { id: string }) => groupsApi.update(id, data),
     onSuccess: () => { invalidateAll(); setGroupDialogOpen(false); setEditingGroup(null); toast.success(t('groups.updated')) },
-    onError: () => { toast.error(t('common.error')) },
+    onError: failGroupSave,
   })
   const deleteGroupMutation = useMutation({
     mutationFn: (id: string) => groupsApi.delete(id),
@@ -283,10 +307,12 @@ export default function CategoriesPage() {
     setFormColorPicked(false)
     setFormTreatAsTransfer(cat?.treat_as_transfer ?? false)
     setFormCountsAsSaved(cat?.counts_as_saved ?? false)
+    setFormIsIncome(cat?.is_income ?? false)
     setFormIgnoreTransfer(cat?.is_ignored ?? false)
     setFormSeparateDirections(cat?.separate_directions ?? false)
     setFormSpendingType(cat?.spending_type ?? null)
     setFormExistingSide('outflow')
+    setCatNameError(false)
     setCatDialogOpen(true)
   }
 
@@ -295,6 +321,7 @@ export default function CategoriesPage() {
     setGroupFormIcon(group?.icon ?? 'folder')
     setGroupFormColor(parseColor(group?.color ?? '') ?? DEFAULT_GROUP_COLOR)
     setGroupFormColorValid(true)
+    setGroupNameError(false)
     setGroupDialogOpen(true)
   }
 
@@ -313,6 +340,14 @@ export default function CategoriesPage() {
         {cat.spending_type && takesSpendingType(cat) && (
           <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-primary/10 text-foreground border border-primary/40 shrink-0">
             {t(`spendingType.${SPENDING_TYPE_KEY[cat.spending_type]}`)}
+          </span>
+        )}
+        {cat.is_income && (
+          <span
+            className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border shrink-0"
+            title={t('categories.isIncomeDesc')}
+          >
+            {t('categories.isIncomeBadge')}
           </span>
         )}
         {cat.treat_as_transfer && (
@@ -527,17 +562,28 @@ export default function CategoriesPage() {
           </DialogHeader>
           <form
             key={editingCat?.id ?? 'new'}
+            // The page says a blank name in the user's language; the browser's
+            // own bubble would stop an empty one first. `required` stays for
+            // assistive technology.
+            noValidate
             onSubmit={(e) => {
               e.preventDefault()
               if (!formColorValid) return
               const formData = new FormData(e.currentTarget)
+              const name = formData.get('name') as string
+              if (isBlankName(name)) {
+                setCatNameError(true)
+                return
+              }
+              catNameEdited.current = false
               const data = {
-                name: formData.get('name') as string,
+                name,
                 icon: formData.get('icon') as string,
                 color: formData.get('color') as string,
                 group_id: (formData.get('group_id') as string) || null,
                 treat_as_transfer: formTreatAsTransfer,
                 counts_as_saved: formTreatAsTransfer && formCountsAsSaved,
+                is_income: formIsIncome,
                 is_ignored: formIgnoreTransfer,
                 separate_directions: formSeparateDirections,
                 spending_type: formSpendingType,
@@ -557,8 +603,24 @@ export default function CategoriesPage() {
           >
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pe-3">
               <div className="space-y-2">
-                <Label>{t('groups.name')}</Label>
-                <Input name="name" defaultValue={editingCat?.name ?? ''} required />
+                <Label htmlFor="category-name">{t('groups.name')}</Label>
+                <Input
+                  id="category-name"
+                  name="name"
+                  defaultValue={editingCat?.name ?? ''}
+                  required
+                  onChange={() => {
+                    catNameEdited.current = true
+                    setCatNameError(false)
+                  }}
+                  aria-invalid={catNameError || undefined}
+                  aria-describedby={catNameError ? 'category-name-error' : undefined}
+                />
+                {catNameError && (
+                  <p id="category-name-error" role="alert" className="text-xs text-destructive">
+                    {t('categories.nameRequired')}
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>{t('categories.group')}</Label>
@@ -607,6 +669,18 @@ export default function CategoriesPage() {
                 </div>
               )}
               <div className="pt-2 border-t border-border">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formIsIncome}
+                    onChange={(e) => setFormIsIncome(e.target.checked)}
+                    className="h-4 w-4 mt-0.5 rounded border-border shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <span className="text-sm font-medium text-foreground">{t('categories.isIncome')}</span>
+                    <p className="text-xs text-muted-foreground mt-0.5">{t('categories.isIncomeDesc')}</p>
+                  </div>
+                </label>
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
                     type="checkbox"
@@ -694,12 +768,22 @@ export default function CategoriesPage() {
           </DialogHeader>
           <form
             key={editingGroup?.id ?? 'new-group'}
+            // The page says a blank name in the user's language; the browser's
+            // own bubble would stop an empty one first. `required` stays for
+            // assistive technology.
+            noValidate
             onSubmit={(e) => {
               e.preventDefault()
               if (!groupFormColorValid) return
               const formData = new FormData(e.currentTarget)
+              const name = formData.get('name') as string
+              if (isBlankName(name)) {
+                setGroupNameError(true)
+                return
+              }
+              groupNameEdited.current = false
               const data = {
-                name: formData.get('name') as string,
+                name,
                 icon: formData.get('icon') as string,
                 color: formData.get('color') as string,
                 position: parseInt(formData.get('position') as string) || 0,
@@ -713,8 +797,24 @@ export default function CategoriesPage() {
             className="space-y-4"
           >
             <div className="space-y-2">
-              <Label>{t('groups.name')}</Label>
-              <Input name="name" defaultValue={editingGroup?.name ?? ''} required />
+              <Label htmlFor="group-name">{t('groups.name')}</Label>
+              <Input
+                id="group-name"
+                name="name"
+                defaultValue={editingGroup?.name ?? ''}
+                required
+                onChange={() => {
+                  groupNameEdited.current = true
+                  setGroupNameError(false)
+                }}
+                aria-invalid={groupNameError || undefined}
+                aria-describedby={groupNameError ? 'group-name-error' : undefined}
+              />
+              {groupNameError && (
+                <p id="group-name-error" role="alert" className="text-xs text-destructive">
+                  {t('categories.nameRequired')}
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label>{t('groups.position')}</Label>
