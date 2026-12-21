@@ -56,6 +56,7 @@ TOOL_MODULES: dict[str, ModuleId] = {
     "propose_receive_from_person": ModuleId.SPLIT_GROUPS,
     "propose_settle_with_person": ModuleId.SPLIT_GROUPS,
     "get_group_balances": ModuleId.SPLIT_GROUPS,
+    "get_people_breakdown": ModuleId.SPLIT_GROUPS,
     "list_group_settlements": ModuleId.SPLIT_GROUPS,
     # Assets
     "list_assets": ModuleId.ASSETS,

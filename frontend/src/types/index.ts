@@ -931,6 +931,63 @@ export interface GroupBalances {
   lines: GroupBalanceLine[]
 }
 
+export interface BreakdownItem {
+  transaction_id: string | null
+  description: string
+  date: string | null
+  share_pct: string | null
+  currency: string
+  amount: string
+  amount_default: string
+  partial: boolean
+  other: boolean
+}
+
+export interface BreakdownUpcoming {
+  description: string
+  number: number
+  total: number
+  share_pct: string | null
+  currency: string
+  amount: string
+  amount_default: string
+  late: boolean
+  follows_previous: boolean
+}
+
+export interface BreakdownBill {
+  account_id: string
+  account_name: string
+  due_date: string
+  open: boolean
+  total_default: string
+  items: BreakdownUpcoming[]
+}
+
+export interface BreakdownStep {
+  due_date: string
+  delta: string
+  balance: string
+}
+
+export interface PersonBreakdown {
+  member_id: string
+  name: string
+  balance: string
+  items: BreakdownItem[]
+  older_count: number
+  bills: BreakdownBill[]
+  later_total: string
+  path: BreakdownStep[]
+}
+
+export interface PeopleBreakdown {
+  currency: string
+  today: string
+  people: PersonBreakdown[]
+  unconverted: string[]
+}
+
 export interface GroupSummaryMonth {
   /** "YYYY-MM" — the client formats it for display. */
   month: string
@@ -1688,6 +1745,8 @@ export interface HolidayCalendarCountry {
 export interface CardRecurringItem {
   key: string
   display_name?: string | null
+  /** Marked "not this" by the person (ADR 0210): listed apart and left out of the totals. */
+  hidden?: boolean
   brand: string
   kind: 'subscription' | 'habit'
   merchant_names: string[]
@@ -2526,7 +2585,7 @@ export interface AssetGroup {
   current_value_primary: number
 }
 
-/** A holding with days before its first value that can be filled in (ADR 0207). */
+/** A holding with days before its first value that can be filled in (ADR 0211). */
 export interface HoldingGap {
   asset_id: string
   name: string

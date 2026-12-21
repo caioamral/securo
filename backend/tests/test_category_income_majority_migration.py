@@ -1,4 +1,4 @@
-"""Migration 196: a category whose credits outweigh its debits is income."""
+"""Migration 197: a category whose credits outweigh its debits is income."""
 import importlib.util
 from pathlib import Path
 
@@ -97,5 +97,5 @@ def test_upgrade_marks_the_categories_whose_credits_outweigh_their_debits():
     assert _marked() == {"salary", "freelance", "dinner", "bonus", "line-income"}
 
 
-def test_the_migration_follows_195():
-    assert (migration.revision, migration.down_revision) == ("196", "195")
+def test_the_migration_follows_196():
+    assert (migration.revision, migration.down_revision) == ("197", "196")

@@ -1,4 +1,4 @@
-# 0209. A removed payee is recorded on the synced row, so a newer parser links only rows nobody emptied
+# 0213. A removed payee is recorded on the synced row, so a newer parser links only rows nobody emptied
 
 - Status: Accepted
 - Date: 2026-12-10

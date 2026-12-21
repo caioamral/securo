@@ -1,4 +1,4 @@
-"""Migration 195: which existing categories the upgrade marks as income."""
+"""Migration 196: which existing categories the upgrade marks as income."""
 import importlib.util
 import random
 from pathlib import Path
@@ -68,7 +68,7 @@ def test_upgrade_marks_default_and_credit_only_categories():
 
 
 def _old_selection(conn: sa.Connection) -> set[str]:
-    """The credit-only categories as 195 first chose them, with a NOT IN over
+    """The credit-only categories as 196 first chose them, with a NOT IN over
     every debit row (#2472): the rewrite must pick exactly the same set."""
     return set(conn.scalars(sa.text(
         """
@@ -94,7 +94,7 @@ def _old_selection(conn: sa.Connection) -> set[str]:
 def test_upgrade_picks_the_same_credit_only_categories_as_the_not_in_form():
     """Random rows, plain and split, over categories without a default name
     or group: the grouped query marks exactly what the NOT IN one did, so a
-    database that already ran 195 has nothing to redo."""
+    database that already ran 196 has nothing to redo."""
     rng = random.Random(2472)
     engine = sa.create_engine("sqlite://")
     try:

@@ -1,4 +1,4 @@
-// Filling in a holding's values for the days before it was added (ADR 0207).
+// Filling in a holding's values for the days before it was added (ADR 0211).
 //
 // One dialog serves every entry point: on a holding it lists that holding,
 // on the Performance tab every holding whose gap the period reaches. Each

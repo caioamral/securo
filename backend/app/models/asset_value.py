@@ -10,7 +10,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 from app.models.asset import Asset
 
-# Values filled in from a market symbol's closes (ADR 0207): price
+# Values filled in from a market symbol's closes (ADR 0211): price
 # observations, not values anyone reported for the holding.
 MARKET_HISTORY_SOURCE = "history"
 
@@ -44,7 +44,7 @@ class AssetValue(Base):
     price: Mapped[Optional[Decimal]] = mapped_column(Numeric(precision=18, scale=6), nullable=True)
     date: Mapped[_date] = mapped_column(Date)
     # manual, rule, sync: a value someone reported for the holding. "history":
-    # a market close filled in for a day before the holding was added (ADR 0207),
+    # a market close filled in for a day before the holding was added (ADR 0211),
     # a price observation, not a report. Readers that value the holding from its
     # ledger price that day with their own share count; readers of what was
     # *reported* (a provider's snapshots and their share counts) leave it out

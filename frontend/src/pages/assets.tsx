@@ -922,7 +922,7 @@ function HoldingsView() {
     queryClient.refetchQueries({ queryKey: ['asset-trend'] })
     queryClient.refetchQueries({ queryKey: ['dashboard'] })
     queryClient.invalidateQueries({ queryKey: ['asset-performance'] })
-    // Days before a holding was added (ADR 0207) follow its trades and values.
+    // Days before a holding was added (ADR 0211) follow its trades and values.
     queryClient.invalidateQueries({ queryKey: ['price-history', 'gaps'] })
   }
 
@@ -1071,7 +1071,7 @@ function HoldingsView() {
       queryClient.refetchQueries({ queryKey: ['assets'] })
       queryClient.refetchQueries({ queryKey: ['portfolio-trend'] })
       queryClient.invalidateQueries({ queryKey: ['asset-performance'] })
-      // Days before a holding was added (ADR 0207) follow its trades and values.
+      // Days before a holding was added (ADR 0211) follow its trades and values.
       queryClient.invalidateQueries({ queryKey: ['price-history', 'gaps'] })
       setDeletingWalletId(null)
       toast.success(t('assets.walletDeleted'))
@@ -1132,7 +1132,7 @@ function HoldingsView() {
       queryClient.refetchQueries({ queryKey: ['asset-groups'] })
       queryClient.refetchQueries({ queryKey: ['portfolio-trend'] })
       queryClient.invalidateQueries({ queryKey: ['asset-performance'] })
-      // Days before a holding was added (ADR 0207) follow its trades and values.
+      // Days before a holding was added (ADR 0211) follow its trades and values.
       queryClient.invalidateQueries({ queryKey: ['price-history', 'gaps'] })
       setMovingAsset(null)
       toast.success(t('assets.moved'))
@@ -3662,7 +3662,7 @@ function AssetDetail({ assetId, currency, locale: loc, dateLocale: dateLoc, purc
       queryClient.refetchQueries({ queryKey: ['portfolio-trend'] })
       queryClient.refetchQueries({ queryKey: ['dashboard'] })
       queryClient.invalidateQueries({ queryKey: ['asset-performance'] })
-      // Days before a holding was added (ADR 0207) follow its trades and values.
+      // Days before a holding was added (ADR 0211) follow its trades and values.
       queryClient.invalidateQueries({ queryKey: ['price-history', 'gaps'] })
       setValueAmount('')
       toast.success(t('assets.valueAdded'))
@@ -3679,7 +3679,7 @@ function AssetDetail({ assetId, currency, locale: loc, dateLocale: dateLoc, purc
       queryClient.refetchQueries({ queryKey: ['portfolio-trend'] })
       queryClient.refetchQueries({ queryKey: ['dashboard'] })
       queryClient.invalidateQueries({ queryKey: ['asset-performance'] })
-      // Days before a holding was added (ADR 0207) follow its trades and values.
+      // Days before a holding was added (ADR 0211) follow its trades and values.
       queryClient.invalidateQueries({ queryKey: ['price-history', 'gaps'] })
       toast.success(t('assets.valueDeleted'))
     },
@@ -3783,7 +3783,7 @@ function AssetDetail({ assetId, currency, locale: loc, dateLocale: dateLoc, purc
         </div>
       )}
 
-      {/* Days before the holding was added, filled in from market history (ADR 0207). */}
+      {/* Days before the holding was added, filled in from market history (ADR 0211). */}
       <HoldingPriceHistory assetId={assetId} canWrite={canWrite} dateLocale={dateLoc} />
 
       {/* Add Value Form — only for manual assets */}

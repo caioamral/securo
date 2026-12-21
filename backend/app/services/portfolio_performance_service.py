@@ -429,7 +429,7 @@ async def _asset_observation_starts(
         asset.id: [] for asset in assets
     }
     # A filled-in day is an observation only where it counts, and only on a
-    # day the trend values the holding (ADR 0207).
+    # day the trend values the holding (ADR 0211).
     has_filled = any(source == MARKET_HISTORY_SOURCE for _, _, _, source in rows)
     counted = await asset_service.filled_prices_counted(session, assets) if has_filled else set()
     trend_by_date = {str(row["date"]): row for row in trend_rows} if has_filled else {}

@@ -1,4 +1,4 @@
-"""Filling in a holding's values before it was added (ADR 0207)."""
+"""Filling in a holding's values before it was added (ADR 0211)."""
 
 import uuid
 from datetime import date, timedelta

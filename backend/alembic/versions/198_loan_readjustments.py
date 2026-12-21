@@ -1,15 +1,15 @@
 """accounts.loan_readjustments: the corrections of an indexed loan contract
 
-Revision ID: 197
-Revises: 196
+Revision ID: 198
+Revises: 197
 """
 
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "197"
-down_revision = "196"
+revision = "198"
+down_revision = "197"
 branch_labels = None
 depends_on = None
 

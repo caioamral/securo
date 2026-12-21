@@ -64,7 +64,7 @@ logger = logging.getLogger(__name__)
 
 ValueRecord = tuple[date, Decimal, Optional[Decimal]]  # (date, amount, price_per_share)
 
-# Values filled in from a market symbol's closes (ADR 0207). Each is a price
+# Values filled in from a market symbol's closes (ADR 0211). Each is a price
 # observation: wherever a holding is valued from its ledger, its day is worth
 # the shares the replay holds × that price, and its stored amount is only what
 # it was worth when filled in. It never changes how other values are read.
@@ -740,7 +740,7 @@ def filled_prices_count(
     provider_units: Optional[tuple[Decimal, Decimal, Optional[Decimal]]],
     ledger: Sequence[LedgerRecord],
 ) -> bool:
-    """Whether market prices filled in for the holding count (ADR 0207).
+    """Whether market prices filled in for the holding count (ADR 0211).
 
     ``ledger`` is every trade the holding is replayed from (a synced
     holding's own provider's, every one for the rest), splits included.

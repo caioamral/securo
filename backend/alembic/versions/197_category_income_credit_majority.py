@@ -1,6 +1,6 @@
 """Mark as income the categories whose credits outweigh their debits (#1177)
 
-Migration 195 marked a category the person made for income only when all of
+Migration 196 marked a category the person made for income only when all of
 its transactions were credits. A salary category with a single fee charged
 to it was left out, and on the upgrade every salary in it turned into money
 back on that category: income fell to nothing and expenses went negative.
@@ -9,15 +9,15 @@ gets the flag too. The sums read what the totals count: amounts in the
 primary currency, without transfers, ignored rows or settlement debits. One whose refunds only offset part of its spending, or
 all of it, stays money back. Categories that already have the flag keep it.
 
-Revision ID: 196
-Revises: 195
+Revision ID: 197
+Revises: 196
 """
 
 import sqlalchemy as sa
 from alembic import op
 
-revision = "196"
-down_revision = "195"
+revision = "197"
+down_revision = "196"
 branch_labels = None
 depends_on = None
 
@@ -101,6 +101,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Which categories 195 had marked is not kept apart, and the flag is the
+    # Which categories 196 had marked is not kept apart, and the flag is the
     # person's to change from here on.
     pass

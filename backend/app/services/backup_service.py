@@ -398,6 +398,7 @@ EXCLUDED_WORKSPACE_TABLES: dict[str, str] = {
     "notification_deliveries": "messages already sent, or about to be, about this instance's state",
     "recurring_detection_states": "when the recurring detection last ran; the next run starts it again",
     "card_recurring_merges": "card habits and subscriptions a person counts together; the detection finds the habits again and the merge is set once more",
+    "card_recurring_hidden": "detected habits and subscriptions a person marked not this; the detection finds them again and the mark is set once more",
     "display_names": "names a person gave detected installments and subscriptions; the detection finds them again and the name is set once more",
     "month_closes": "the months a workspace closed (ADR 0086); the budgets they wrote are backed up, and a restore only asks again to close the month just over",
     "recurring_dismissals": "detected recurring patterns a person deleted; at worst one is detected again and deleted once more",
@@ -1389,10 +1390,10 @@ def _rewrite_polymorphic_reference(
 def _mostly_credit_categories(
     transactions: list[dict[str, Any]], lines: list[dict[str, Any]]
 ) -> set[str]:
-    """The archive's categories that migrations 195 and 196 mark as income:
+    """The archive's categories that migrations 196 and 197 mark as income:
     those whose transactions are all credits, and those whose credits add up
     to more than their debits. A split row counts through its lines. The sums
-    read what the totals count, in the primary currency, as migration 196."""
+    read what the totals count, in the primary currency, as migration 197."""
     seen: dict[str, set[str]] = {"credit": set(), "debit": set()}
     net: dict[str, Decimal] = {}
 
@@ -1433,7 +1434,7 @@ def _mostly_credit_categories(
 
 
 async def _legacy_is_income(session: AsyncSession, category: dict[str, Any]) -> bool:
-    """Whether migration 195 would have marked this category as income: the
+    """Whether migration 196 would have marked this category as income: the
     default salary category, or any category in the default income group.
     `_mostly_credit_categories` answers the rest of its rule."""
     # The exact names the migration matched, not the looser default matching.
@@ -2107,7 +2108,7 @@ async def restore_backup_bytes(
                 workspace_user_ids = {str(target_user_id)}
             else:
                 target_workspace = current_workspace
-                # A backup from before migration 195 with no transactions in it
+                # A backup from before migration 196 with no transactions in it
                 # says nothing of the credits the workspace keeps: the flag its
                 # categories have now does.
                 if "transactions.json" not in zf.namelist():
@@ -2375,7 +2376,7 @@ async def restore_backup_bytes(
                             currency_cache,
                         )
                     if model is Category and "is_income" not in row:
-                        # A backup from before migration 195: marked the way
+                        # A backup from before migration 196: marked the way
                         # the migration marks the categories it finds.
                         source_id = str(row.get("id"))
                         prepared["is_income"] = (

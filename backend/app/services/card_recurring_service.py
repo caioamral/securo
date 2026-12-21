@@ -47,7 +47,12 @@ from app.schemas.forecast import (
     CardRecurringResponse,
 )
 from app.services._query_filters import without_payload
-from app.services import card_recurring_merge_service, category_line_service, display_name_service
+from app.services import (
+    card_recurring_hidden_service,
+    card_recurring_merge_service,
+    category_line_service,
+    display_name_service,
+)
 from app.services.recurring_detector_service import amount_bands, amount_in_currency, pnl_transaction_amounts
 
 LOOKBACK_DAYS = 365
@@ -1095,8 +1100,10 @@ async def _detect_card_recurring(
         _by_parts(items, amounts, await category_line_service.category_shares(session, split))
 
     names = await display_name_service.names_for(session, workspace_id, display_name_service.CARD_RECURRING)
+    hidden = await card_recurring_hidden_service.hidden_keys(session, workspace_id)
     for item in items:
         item.display_name = names.get(item.key)
+        item.hidden = item.key in hidden
 
     # Subscriptions first, the stopped ones at the end of each kind.
     items.sort(

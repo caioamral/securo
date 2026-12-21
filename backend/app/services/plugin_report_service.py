@@ -302,7 +302,7 @@ async def run_report(
 
     amount = line_primary_or_amount(await viewer_currency(session, currency))
     # The category decides whether a credit is income or money back, which
-    # takes off the expenses (ADR 0208).
+    # takes off the expenses (ADR 0212).
     if report.measure == "expenses":
         measured = counts_as_spending(line_category_id())
         value = case((Transaction.type == "credit", -func.abs(amount)), else_=func.abs(amount))

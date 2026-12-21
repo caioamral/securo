@@ -9,15 +9,15 @@ work: without the flag its income would turn into negative spending on the
 upgrade. A category that mixes credits and debits is left for the person
 to mark.
 
-Revision ID: 195
-Revises: 194
+Revision ID: 196
+Revises: 195
 """
 
 import sqlalchemy as sa
 from alembic import op
 
-revision = "195"
-down_revision = "194"
+revision = "196"
+down_revision = "195"
 branch_labels = None
 depends_on = None
 

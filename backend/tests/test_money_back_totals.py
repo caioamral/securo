@@ -1,4 +1,4 @@
-"""The views outside the dashboard net money back too (#1177, ADR 0208): the
+"""The views outside the dashboard net money back too (#1177, ADR 0212): the
 transaction calendar, the recurring month summary, the accountant export, the
 plugin reports and the assistant's totals agree with the dashboard on what is
 income and what is spending.

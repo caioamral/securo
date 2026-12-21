@@ -64,7 +64,7 @@ def has_extractor(view: str) -> bool:
 
 def enabled() -> bool:
     settings = get_settings()
-    return bool(settings.number_history_enabled and settings.view_cache_enabled and not settings.demo_enabled)
+    return bool(settings.number_history_enabled and settings.view_cache_enabled)
 
 
 def question_key(question: dict) -> str:

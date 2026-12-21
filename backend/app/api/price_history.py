@@ -1,4 +1,4 @@
-"""Fill in a holding's values before it was added (ADR 0207).
+"""Fill in a holding's values before it was added (ADR 0211).
 
 It calls the market source only when someone asks for a fill: the click
 is the gate (ADR 0016). Routers parse and check access; the rules are in

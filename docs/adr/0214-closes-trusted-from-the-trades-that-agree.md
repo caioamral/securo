@@ -1,13 +1,13 @@
-# 0210. A fill trusts a source's closes back to the trades that agree with them, in date order
+# 0214. A fill trusts a source's closes back to the trades that agree with them, in date order
 
 - Status: Accepted
 - Date: 2026-12-16
 - Origin: #2504 (Finnair through two rights issues)
-- Amends: [0207](0207-filled-in-holding-values.md)
+- Amends: [0211](0211-filled-in-holding-values.md)
 
 ## Context
 
-ADR 0207 checks a fill's closes against the trades' prices together, by their median, so a lot bought at a discount does not refuse a fill. That assumes a source's closes are either right or wrong for the whole gap.
+ADR 0211 checks a fill's closes against the trades' prices together, by their median, so a lot bought at a discount does not refuse a fill. That assumes a source's closes are either right or wrong for the whole gap.
 
 They can be right after a day and wrong before it. Yahoo lowers every close before a rights issue sold at a discount, smoothly, with no jump on any day, and does not report the event as a split, so nothing undoes it. Finnair (`FIA1S.HE`) went through two such issues and a reverse split: its October 2018 close comes back at 0.22 € where people paid about 7 €. The median then answers one of two wrong things:
 
@@ -16,12 +16,12 @@ They can be right after a day and wrong before it. Yahoo lowers every close befo
 
 ## Decision
 
-- **The trades are read in date order.** The closes are trusted from the earliest trade that agrees with its own close and from which the trades, together (their median, as in ADR 0207), agree too. A disagreeing trade with agreeing ones only after it may stand before such an event, which falls somewhere between the two, and nothing in the closes says where, so nothing before the trusted trade is filled. A lot bought at a discount between agreeing ones changes nothing.
+- **The trades are read in date order.** The closes are trusted from the earliest trade that agrees with its own close and from which the trades, together (their median, as in ADR 0211), agree too. A disagreeing trade with agreeing ones only after it may stand before such an event, which falls somewhere between the two, and nothing in the closes says where, so nothing before the trusted trade is filled. A lot bought at a discount between agreeing ones changes nothing.
 - **When no trade agrees**, the closes are trusted from the first value on, which agrees (it is checked first): nothing is filled.
-- **The answer says so.** A fill that leaves out days for this reason answers `trades_disagree` with the day it is trusted from (`checked_from`), after storing the days from it on. Another click answers the same, whatever was stored before, while the stretch before that day is still a gap (ADR 0207: at least a week). The message names the day and says the source has likely adjusted its older prices for an event it does not report as a split, if the trades are right. `mismatch` remains for a first value, an earlier fill or a split that disagrees.
+- **The answer says so.** A fill that leaves out days for this reason answers `trades_disagree` with the day it is trusted from (`checked_from`), after storing the days from it on. Another click answers the same, whatever was stored before, while the stretch before that day is still a gap (ADR 0211: at least a week). The message names the day and says the source has likely adjusted its older prices for an event it does not report as a split, if the trades are right. `mismatch` remains for a first value, an earlier fill or a split that disagrees.
 - **The answer is the symbol's.** For a holding whose symbol is picked in the dialog, no trade agreeing may only mean the wrong symbol was picked: the row stays open for another pick. A fill's answer stands while the symbol it was given for is picked, and only then: another pick has none until it is filled, and going back shows it again, with no fill offered for a symbol whose answer is `trades_disagree`.
 - **The answer is read before it goes.** The dialog stays open on it, and stays mounted while open even when the fill took the notice that opened it away (on Performance, a holding with filled-in values leaves the notice).
-- The other checks of ADR 0207 are unchanged.
+- The other checks of ADR 0211 are unchanged.
 
 ## Consequences
 

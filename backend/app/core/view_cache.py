@@ -555,7 +555,9 @@ async def _answer(view: str, func: Callable, ctx, question: dict, kwargs: dict, 
             _waited_on -= 1
     if _keepable(result):
         await _keep(key, result)
-    if bound is None:
+    # A visitor's throwaway workspace of the public demo keeps no history (ADR 0198);
+    # the instance running a demo still keeps its own people's.
+    if bound is None and not getattr(getattr(ctx, "workspace", None), "is_demo", False):
         from app.services import number_history_service
 
         number_history_service.note(view, ctx.id, question, result, version, code_version())
@@ -751,6 +753,7 @@ async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST, with_page_v
     now = time.time()
     today = app_today()
     entries = []
+    skipped = {name.strip() for name in get_settings().view_cache_warm_skip.split(",") if name.strip()}
     for raw, seen in recent.items():
         if now - float(seen) > RECENT_FOR_SECONDS:
             await client.hdel(RECENT_KEY, raw)
@@ -768,6 +771,9 @@ async def warm_once(session_maker=None, at_most: int = WARM_AT_MOST, with_page_v
         # The dashboard is the first screen after signing in: it goes first,
         # then, in the passes after a start, what its page also asks for.
         view = str(entry.get("view", ""))
+        # A view left to whoever opens it (`VIEW_CACHE_WARM_SKIP`, ADR 0208).
+        if view.rsplit(".", 1)[-1] in skipped:
+            continue
         rank = 2 if view.startswith(DASHBOARD_PREFIX) else 1 if with_page_views and view in DASHBOARD_PAGE_VIEWS else 0
         entries.append((rank, float(seen), raw))
     entries.sort(reverse=True)

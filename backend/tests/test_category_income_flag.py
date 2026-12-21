@@ -376,7 +376,7 @@ async def test_a_backup_without_the_flag_is_marked_as_the_migration_marks_it(
         entry(name="Freelance", group_id=groups[0]["id"]),
         entry(name="Rent", group_id=groups[1]["id"]),
         entry(name="Loose", group_id=None),
-        # Migration 195 matches names exactly, so this one stays a spending one.
+        # Migration 196 matches names exactly, so this one stays a spending one.
         entry(name="salary & income", group_id=None),
         # A current backup says so itself, whatever the group.
         entry(name="Kept", group_id=groups[0]["id"], is_income=False),
@@ -404,7 +404,7 @@ async def test_a_backup_without_the_flag_is_marked_as_the_migration_marks_it(
 
 
 async def _archive_without_the_flag(session, workspace, content=None) -> bytes:
-    """The workspace's backup as written before migration 195."""
+    """The workspace's backup as written before migration 196."""
     from app.services import backup_service
 
     current = await backup_service.build_backup_zip(
@@ -428,7 +428,7 @@ async def _archive_without_the_flag(session, workspace, content=None) -> bytes:
 async def test_an_old_backup_marks_the_categories_with_only_credits(
     session, test_user, test_workspace, month, content
 ):
-    """As migrations 195 and 196 do: a category whose credits outweigh its
+    """As migrations 196 and 197 do: a category whose credits outweigh its
     debits is income, and a split row counts through its lines."""
     from app.models.transaction_category_line import TransactionCategoryLine
     from app.services import backup_service

@@ -142,6 +142,8 @@ RAW_NAME_ALLOWED = {
         "search finds an account by the bank's name as well as the person's",
     ("app/services/settlement_service.py", "Account.name,"):
         "a stable order to pick the receiver's first account, never shown",
+    ("app/services/reserve_contribution_service.py", "Account.name,"):
+        "matches a reserve's moves to the bank's own text, never shown",
     ("app/services/restored_account_service.py", ").order_by(Account.name, Account.id)"):
         "a stable order to match a restored account to what the bank sent, never shown",
 }

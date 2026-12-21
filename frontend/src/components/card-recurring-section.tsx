@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { EyeOff, RotateCcw } from 'lucide-react'
 
-import { Hint } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
+import { Hint } from '@/components/ui/tooltip'
 import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 import { EditableName } from '@/components/editable-name'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
@@ -21,8 +21,7 @@ export function CardRecurringSection() {
   const locale = useDisplayLocale()
   const { mask } = usePrivacyMode()
   const { current } = useWorkspace()
-  const { hidden, toggle: toggleHidden } = useHiddenCardRecurring(current?.id)
-  const [showHidden, setShowHidden] = useState(false)
+  const { setHidden } = useHiddenCardRecurring(current?.id)
   const [onlyActive, setOnlyActive] = useState(false)
 
   const { data, isLoading, isError } = useQuery({
@@ -30,28 +29,24 @@ export function CardRecurringSection() {
     queryFn: () => recurringApi.cardDetected(),
   })
 
-  const toggle = (item: CardRecurringItem) => {
-    toggleHidden(item.key)
-    // Restoring the last hidden row on screen removes the toggle; turn it off.
-    // Keys of items the list no longer returns don't count.
-    const next = new Set(hidden)
-    if (next.has(item.key)) next.delete(item.key)
-    else next.add(item.key)
-    if (!(data?.items ?? []).some((i) => next.has(i.key))) setShowHidden(false)
-  }
+  const toggle = (item: CardRecurringItem) => setHidden(item.key, !item.hidden)
 
   const visible = useMemo(
     () =>
       (data?.items ?? []).filter(
-        (i) => i.kind === 'subscription' && (showHidden || !hidden.has(i.key)) && (!onlyActive || i.is_active),
+        (i) => i.kind === 'subscription' && !i.hidden && (!onlyActive || i.is_active),
       ),
-    [data, hidden, showHidden, onlyActive],
+    [data, onlyActive],
   )
-  const hiddenCount = (data?.items ?? []).filter((i) => i.kind === 'subscription' && hidden.has(i.key)).length
+  // Marked "not this": out of the list and the total, kept in a section of its own (ADR 0210).
+  const hiddenRows = useMemo(
+    () => (data?.items ?? []).filter((i) => i.kind === 'subscription' && i.hidden),
+    [data],
+  )
   const subscriptions = visible
   // Totals leave out what was hidden, so they match the list on screen.
   const activeMonthly = subscriptions
-    .filter((i) => i.is_active && !hidden.has(i.key))
+    .filter((i) => i.is_active)
     .reduce((sum, i) => sum + Number(i.monthly_cost), 0)
   const money = (value: number | string) =>
     mask(formatCurrency(Number(value), data?.currency ?? 'BRL', locale))
@@ -62,7 +57,7 @@ export function CardRecurringSection() {
       data-testid="card-recurring-row"
       className={cn(
         'px-4 sm:px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm border-b border-border last:border-0',
-        (hidden.has(item.key) || !item.is_active) && 'bg-muted/30',
+        (item.hidden || !item.is_active) && 'opacity-60',
       )}
     >
       {/* On a phone the name takes the first line and the rest goes below it:
@@ -71,19 +66,20 @@ export function CardRecurringSection() {
           and "Stopped" stay readable at 320 px next to the amount and button.
           It keeps its automatic min-width (its longest word): with min-w-0 it
           shrank to a few pixels and break-words split it letter by letter. */}
-      <span
-        data-testid="card-recurring-name"
-        className="font-medium text-foreground min-w-0 flex-1 break-words sm:truncate max-sm:basis-full"
-        title={item.merchant_names.join(' / ')}
-      >
-        <EditableName
-          scope="card_recurring"
-          itemKey={item.key}
-          original={item.merchant_names[0] ?? item.brand}
-          displayName={item.display_name}
-          className="truncate"
-        />
-      </span>
+      <Hint label={item.merchant_names.join(' / ')}>
+        <span
+          data-testid="card-recurring-name"
+          className="font-medium text-foreground min-w-0 flex-1 break-words sm:truncate max-sm:basis-full"
+        >
+          <EditableName
+            scope="card_recurring"
+            itemKey={item.key}
+            original={item.merchant_names[0] ?? item.brand}
+            displayName={item.display_name}
+            className="sm:truncate"
+          />
+        </span>
+      </Hint>
       <span
         data-testid="card-recurring-status"
         className="text-xs text-muted-foreground max-sm:flex-1 max-sm:break-words"
@@ -93,7 +89,7 @@ export function CardRecurringSection() {
         {t('cardRecurring.charges', { count: item.occurrence_count })}
       </span>
       {/* A bill that varies costs its average, said on the row itself; the
-          last charge stays visible for comparison, including on touch. */}
+          last charge is a hover away for comparison. */}
       <span
         data-testid="card-recurring-amount"
         className="tabular-nums text-foreground whitespace-nowrap"
@@ -102,21 +98,21 @@ export function CardRecurringSection() {
           ? t('cardRecurring.perMonthAverage', { amount: money(item.monthly_cost) })
           : t('cardRecurring.perMonth', { amount: money(item.monthly_cost) })}
       </span>
-      <Hint label={hidden.has(item.key) ? t('cardRecurring.unhide') : t('cardRecurring.hide')}>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => toggle(item)}
-          aria-label={hidden.has(item.key) ? t('cardRecurring.unhide') : t('cardRecurring.hide')}
-        >
-          {hidden.has(item.key) ? <RotateCcw size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
-        </Button>
-      </Hint>
       {item.amount_varies && (
         <span className="basis-full text-xs text-muted-foreground">
           {t('cardRecurring.lastCharge', { amount: money(item.last_amount) })}
         </span>
       )}
+      <Hint label={item.hidden ? t('cardRecurring.unhide') : t('cardRecurring.hide')}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => toggle(item)}
+          aria-label={item.hidden ? t('cardRecurring.unhide') : t('cardRecurring.hide')}
+        >
+          {item.hidden ? <RotateCcw size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
+        </Button>
+      </Hint>
     </li>
   )
 
@@ -150,18 +146,13 @@ export function CardRecurringSection() {
         <div className="flex gap-2">
           <Button
             variant="outline"
-            className={cn(onlyActive && 'bg-foreground text-card hover:bg-accent hover:text-accent-foreground dark:bg-foreground dark:hover:bg-accent')}
             size="sm"
+            className={cn(onlyActive && 'bg-foreground text-card hover:bg-accent hover:text-accent-foreground dark:bg-foreground dark:hover:bg-accent')}
             aria-pressed={onlyActive}
             onClick={() => setOnlyActive((v) => !v)}
           >
             {t('cardRecurring.onlyActive')}
           </Button>
-          {hiddenCount > 0 && (
-            <Button variant="outline" size="sm" aria-pressed={showHidden} onClick={() => setShowHidden((v) => !v)}>
-              {showHidden ? t('cardRecurring.hideHidden') : t('cardRecurring.showHidden', { count: hiddenCount })}
-            </Button>
-          )}
         </div>
       </div>
 
@@ -170,12 +161,12 @@ export function CardRecurringSection() {
           <SkeletonRows rows={4} />
         </LoadingRegion>
       )}
-      {isError && <p className="text-sm text-rose-700 dark:text-rose-400">{t('common.error')}</p>}
+      {isError && <p className="text-sm text-rose-500">{t('common.error')}</p>}
 
       {data && (
         <>
           {data.unconverted_currencies.length > 0 && (
-            <p className="text-xs text-amber-700 dark:text-amber-400">
+            <p className="text-xs text-amber-600">
               {t('cardRecurring.unconverted', { currencies: data.unconverted_currencies.join(', ') })}
             </p>
           )}
@@ -184,6 +175,19 @@ export function CardRecurringSection() {
             t('cardRecurring.subscriptionsHint'),
             t('cardRecurring.activeTotal', { amount: money(activeMonthly) }),
             subscriptions,
+          )}
+          {hiddenRows.length > 0 && (
+            <section
+              className="bg-card rounded-xl border border-border shadow-sm overflow-hidden"
+              data-testid="card-recurring-hidden"
+            >
+              <div className="border-b border-border px-4 py-3 sm:px-5">
+                <h3 className="text-sm font-semibold text-foreground">
+                  {t('habits.notThis')} ({hiddenRows.length})
+                </h3>
+              </div>
+              <ul>{hiddenRows.map(row)}</ul>
+            </section>
           )}
           {data.installment_rows_left_out > 0 && (
             <p className="text-xs text-muted-foreground">

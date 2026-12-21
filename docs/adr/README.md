@@ -224,7 +224,11 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0204](0204-history-button-and-variation-notice.md) | The History button and the notice of a big variation |
 | [0205](0205-renamed-card-subscriptions-joined-by-hand.md) | A card subscription that changed its name can be joined with the new one |
 | [0206](0206-the-return-over-time-can-read-the-illiquid-holdings.md) | The return over time can read the illiquid holdings |
-| [0207](0207-filled-in-holding-values.md) | A holding's days before it was added are filled in from market closes, on request, as values of their own |
-| [0208](0208-the-category-decides-what-a-credit-means.md) | The category decides whether a credit is income or money back |
-| [0209](0209-a-removed-payee-is-recorded-on-the-synced-row.md) | A removed payee is recorded on the synced row, so a newer parser links only rows nobody emptied |
-| [0210](0210-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |
+| [0207](0207-notifications-evaluated-at-most-twice-a-day.md) | The notifications are evaluated at a minimum interval |
+| [0208](0208-views-left-out-of-the-background-pass.md) | Views can be left out of the background pass |
+| [0209](0209-what-counts-in-a-persons-balance.md) | What counts in a person's balance, and what is still to come |
+| [0210](0210-not-this-on-card-habits-is-kept-on-the-server-and-listed.md) | "Not this" on card habits and subscriptions is kept on the server and stays listed |
+| [0211](0211-filled-in-holding-values.md) | A holding's days before it was added are filled in from market closes, on request, as values of their own |
+| [0212](0212-the-category-decides-what-a-credit-means.md) | The category decides whether a credit is income or money back |
+| [0213](0213-a-removed-payee-is-recorded-on-the-synced-row.md) | A removed payee is recorded on the synced row, so a newer parser links only rows nobody emptied |
+| [0214](0214-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |

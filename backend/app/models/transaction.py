@@ -32,7 +32,7 @@ USER_EDITED_KEY = "securo_user_edited"
 #: no link looks the same whether an older parser read its payload without a
 #: name or someone removed the payee a rule or a person gave it; the sync
 #: links the name a newer parser reads only where this key is missing
-#: (ADR 0209).
+#: (ADR 0213).
 PAYEE_REMOVED_KEY = "securo_payee_removed"
 
 

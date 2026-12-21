@@ -334,7 +334,7 @@ async def update_category(
         )
     if changes.get("is_income", category.is_income) != category.is_income:
         # The person's choice makes a plugin's category theirs. The flag stays
-        # out of the fingerprint: migration 195 set it on rows already stamped,
+        # out of the fingerprint: migration 196 set it on rows already stamped,
         # which would all read as edited.
         category.source_hash = None
 

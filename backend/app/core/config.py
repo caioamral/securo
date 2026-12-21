@@ -375,6 +375,11 @@ class Settings(BaseSettings):
     # Keep the heavy read views (reports, recurring, cash plan, dashboard) in
     # Redis until the data changes (ADR 0098). Off by default.
     view_cache_enabled: bool = False
+    # Views the background pass does not work out ahead of time, by their name
+    # (comma separated, e.g. "get_cash_plan,get_free_to_spend", ADR 0208). They
+    # are worked out, and kept, when someone opens them. Empty, the default,
+    # works out every recent view as before. Needs the view cache.
+    view_cache_warm_skip: str = ""
     # Keep the top figures of the cached screens each time they change, to see
     # when and why a number moved (ADR 0198). Needs the view cache; off by default.
     number_history_enabled: bool = False
@@ -390,6 +395,10 @@ class Settings(BaseSettings):
     # Minimum age of a successful sync before automatic polling retries it.
     # Set to 6 for banks limiting unattended account access to four times/day.
     bank_sync_min_interval_hours: float = 4
+    # Minimum time between two evaluations of every workspace's notifications
+    # (ADR 0207). 0, the default, keeps the hourly run; with 12 it reads the
+    # data twice a day, however often the worker starts.
+    notification_evaluation_min_interval_hours: float = 0
 
     @model_validator(mode="after")
     def validate_bank_sync_interval(self):

@@ -33,6 +33,7 @@ from app.services import (
     card_recurring_service,
     cashflow_forecast_service,
     debt_overview_service,
+    card_recurring_hidden_service,
     card_recurring_merge_service,
     display_name_service,
     free_to_spend_service,
@@ -323,3 +324,28 @@ async def put_card_recurring_merge(
         session, ctx.workspace.id, body.brand, body.into_brand, body.kind
     )
     return CardRecurringMergeOut(brand=body.brand, into_brand=into)
+
+
+class CardRecurringHiddenBody(BaseModel):
+    # The keys of the items marked, as card-recurring returns them; several at once so a
+    # browser's old list can be sent in one call.
+    keys: list[str] = Field(min_length=1, max_length=500)
+    # True marks them "not this"; False takes the mark off.
+    hidden: bool = True
+
+
+class CardRecurringHiddenOut(BaseModel):
+    keys: list[str]
+    hidden: bool
+
+
+@router.put("/card-recurring/hidden", response_model=CardRecurringHiddenOut)
+async def put_card_recurring_hidden(
+    body: CardRecurringHiddenBody,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Mark habits or subscriptions "not this", or undo it (ADR 0210). They stay listed, apart."""
+    keys = [k[:255] for k in body.keys]
+    done = await card_recurring_hidden_service.set_hidden(session, ctx.workspace.id, keys, body.hidden)
+    return CardRecurringHiddenOut(keys=done, hidden=body.hidden)

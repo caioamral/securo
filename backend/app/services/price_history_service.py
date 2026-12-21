@@ -1,4 +1,4 @@
-"""Fill in a holding's values for the days before it was added (ADR 0207).
+"""Fill in a holding's values for the days before it was added (ADR 0211).
 
 A holding often enters Securo after it was bought: a backdated buy entered
 by hand, or a connection whose trades go back further than its daily values.
@@ -347,7 +347,7 @@ def plan_fill(
     against its amount where ``reference_value_is_read``: a connected holding,
     whose chart shows the provider's amount), the trades' prices, and the
     prices ``filled`` in earlier. Trade prices speak for the instrument
-    together, in date order (``_first_trusted_trade``, ADR 0210): when only the later
+    together, in date order (``_first_trusted_trade``, ADR 0214): when only the later
     ones agree, the closes are trusted from the first of those, and the
     answer is ``trades_disagree`` with that day, whatever was stored before
     it. Earlier fills are the same instrument's

@@ -119,7 +119,7 @@ async def aggregate(
     category_col = line_category_id()
     tx_count = func.count(func.distinct(Transaction.id))
     if tx_type == "expense":
-        # Money back takes off the spending it returns to (ADR 0208).
+        # Money back takes off the spending it returns to (ADR 0212).
         amount_col = case((is_money_back(category_col), -func.abs(amount_col)), else_=amount_col)
 
     # Group expression + label expression.

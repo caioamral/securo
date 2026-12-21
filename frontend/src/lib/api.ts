@@ -170,6 +170,7 @@ import type {
   GroupMember,
   GroupSettlement,
   GroupBalances,
+  PeopleBreakdown,
   GroupSummary,
   TransactionSplitsInput,
   TransactionEditPayload,
@@ -1433,6 +1434,11 @@ export const groups = {
       return data
     },
   },
+  /** What makes up each person's balance and what is still to come (ADR 0209). */
+  peopleBreakdown: async (): Promise<PeopleBreakdown> => {
+    const { data } = await api.get('/groups/people/breakdown')
+    return data
+  },
   balances: async (groupId: string): Promise<GroupBalances> => {
     const { data } = await api.get(`/groups/${groupId}/balances`)
     return data
@@ -1730,6 +1736,11 @@ export const recurring = {
   /** From this card purchase on, the ones the bank has not linked to a bill go to the next bill. */
   moveToNextBill: async (transactionId: string): Promise<{ moved: number; due_date: string }> => {
     const { data } = await api.post('/forecast/card-bills/move-to-next', { transaction_id: transactionId })
+    return data
+  },
+  /** Mark habits or subscriptions "not this", or take the mark off (ADR 0210); they stay listed, apart. */
+  setHidden: async (keys: string[], hidden: boolean): Promise<{ keys: string[]; hidden: boolean }> => {
+    const { data } = await api.put('/forecast/card-recurring/hidden', { keys, hidden })
     return data
   },
   /** Count a card habit together with another one (ADR 0203); a null `into` undoes it. */
@@ -2970,7 +2981,7 @@ export interface AppInfo {
   account_management_url?: string | null
 }
 
-// Filling in a holding's values before it was added (ADR 0207).
+// Filling in a holding's values before it was added (ADR 0211).
 export const priceHistory = {
   gaps: async (): Promise<PriceHistoryGaps> => {
     const { data } = await api.get('/price-history/gaps')
