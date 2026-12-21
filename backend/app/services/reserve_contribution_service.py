@@ -11,7 +11,10 @@ reserve's asset as a contribution (ADR 0090) and leaves the mirror alone, so
 value less that.
 
 The descriptions are the bank's: `RESERVE_DESCRIPTION_PATTERNS` holds them
-per institution, and only Mercado Pago's are known. A reserve at another bank
+per institution, and only Mercado Pago's are known. The bank is told by the
+account's institution, else by the account's own name, else by the
+connection's: through an aggregator (MeuPluggy) the institution is the
+aggregator and only the account's name says "Mercado Pago". A reserve at another bank
 keeps no links unless the person links its rows by hand; adding a bank is one
 entry there, with a test, once its statement has been read. A reserve the
 person renamed at the bank ("Salário Nov") no longer matches its old rows.
@@ -153,6 +156,7 @@ async def match(session: AsyncSession, connection: BankConnection) -> int:
                 AccountReservedBalance.amount,
                 Account.id,
                 Account.external_id,
+                Account.name,
                 Institution.name,
             )
             .join(Account, Account.id == AccountReservedBalance.account_id)
@@ -165,12 +169,14 @@ async def match(session: AsyncSession, connection: BankConnection) -> int:
     # one account share links nothing.
     wanted: dict[uuid.UUID, tuple[ReservePattern, dict[str, Optional[Asset]]]] = {}
     values: dict[uuid.UUID, Decimal] = {}
-    for ext_id, name, currency, amount, account_id, account_ext, institution in reserves:
+    for ext_id, name, currency, amount, account_id, account_ext, account_name, institution in reserves:
         asset = assets_by_key.get(f"{RESERVE_EXTERNAL_PREFIX}{account_ext}:{ext_id}:{currency}")
         if asset is None:
             continue
         values[asset.id] = Decimal(str(amount))
-        pattern = pattern_for(institution or connection.institution_name)
+        pattern = (
+            pattern_for(institution) or pattern_for(account_name) or pattern_for(connection.institution_name)
+        )
         key = _normalize(name)
         if pattern is None or not key:
             continue
