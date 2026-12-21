@@ -20,8 +20,7 @@ export function CardRecurringSection() {
   const locale = useDisplayLocale()
   const { mask } = usePrivacyMode()
   const { current } = useWorkspace()
-  const { hidden, toggle: toggleHidden } = useHiddenCardRecurring(current?.id)
-  const [showHidden, setShowHidden] = useState(false)
+  const { setHidden } = useHiddenCardRecurring(current?.id)
   const [onlyActive, setOnlyActive] = useState(false)
 
   const { data, isLoading, isError } = useQuery({
@@ -29,28 +28,24 @@ export function CardRecurringSection() {
     queryFn: () => recurringApi.cardDetected(),
   })
 
-  const toggle = (item: CardRecurringItem) => {
-    toggleHidden(item.key)
-    // Restoring the last hidden row on screen removes the toggle; turn it off.
-    // Keys of items the list no longer returns don't count.
-    const next = new Set(hidden)
-    if (next.has(item.key)) next.delete(item.key)
-    else next.add(item.key)
-    if (!(data?.items ?? []).some((i) => next.has(i.key))) setShowHidden(false)
-  }
+  const toggle = (item: CardRecurringItem) => setHidden(item.key, !item.hidden)
 
   const visible = useMemo(
     () =>
       (data?.items ?? []).filter(
-        (i) => i.kind === 'subscription' && (showHidden || !hidden.has(i.key)) && (!onlyActive || i.is_active),
+        (i) => i.kind === 'subscription' && !i.hidden && (!onlyActive || i.is_active),
       ),
-    [data, hidden, showHidden, onlyActive],
+    [data, onlyActive],
   )
-  const hiddenCount = (data?.items ?? []).filter((i) => i.kind === 'subscription' && hidden.has(i.key)).length
+  // Marked "not this": out of the list and the total, kept in a section of its own (ADR 0207).
+  const hiddenRows = useMemo(
+    () => (data?.items ?? []).filter((i) => i.kind === 'subscription' && i.hidden),
+    [data],
+  )
   const subscriptions = visible
   // Totals leave out what was hidden, so they match the list on screen.
   const activeMonthly = subscriptions
-    .filter((i) => i.is_active && !hidden.has(i.key))
+    .filter((i) => i.is_active)
     .reduce((sum, i) => sum + Number(i.monthly_cost), 0)
   const money = (value: number | string) =>
     mask(formatCurrency(Number(value), data?.currency ?? 'BRL', locale))
@@ -61,7 +56,7 @@ export function CardRecurringSection() {
       data-testid="card-recurring-row"
       className={cn(
         'px-4 sm:px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm border-b border-border last:border-0',
-        (hidden.has(item.key) || !item.is_active) && 'opacity-60',
+        (item.hidden || !item.is_active) && 'opacity-60',
       )}
     >
       {/* On a phone the name takes the first line and the rest goes below it:
@@ -106,10 +101,10 @@ export function CardRecurringSection() {
         variant="ghost"
         size="sm"
         onClick={() => toggle(item)}
-        aria-label={hidden.has(item.key) ? t('cardRecurring.unhide') : t('cardRecurring.hide')}
-        title={hidden.has(item.key) ? t('cardRecurring.unhide') : t('cardRecurring.hide')}
+        aria-label={item.hidden ? t('cardRecurring.unhide') : t('cardRecurring.hide')}
+        title={item.hidden ? t('cardRecurring.unhide') : t('cardRecurring.hide')}
       >
-        {hidden.has(item.key) ? <RotateCcw size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
+        {item.hidden ? <RotateCcw size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
       </Button>
     </li>
   )
@@ -150,11 +145,6 @@ export function CardRecurringSection() {
           >
             {t('cardRecurring.onlyActive')}
           </Button>
-          {hiddenCount > 0 && (
-            <Button variant="outline" size="sm" onClick={() => setShowHidden((v) => !v)}>
-              {showHidden ? t('cardRecurring.hideHidden') : t('cardRecurring.showHidden', { count: hiddenCount })}
-            </Button>
-          )}
         </div>
       </div>
 
@@ -177,6 +167,19 @@ export function CardRecurringSection() {
             t('cardRecurring.subscriptionsHint'),
             t('cardRecurring.activeTotal', { amount: money(activeMonthly) }),
             subscriptions,
+          )}
+          {hiddenRows.length > 0 && (
+            <section
+              className="bg-card rounded-xl border border-border shadow-sm overflow-hidden"
+              data-testid="card-recurring-hidden"
+            >
+              <div className="border-b border-border px-4 py-3 sm:px-5">
+                <h3 className="text-sm font-semibold text-foreground">
+                  {t('habits.notThis')} ({hiddenRows.length})
+                </h3>
+              </div>
+              <ul>{hiddenRows.map(row)}</ul>
+            </section>
           )}
           {data.installment_rows_left_out > 0 && (
             <p className="text-xs text-muted-foreground">

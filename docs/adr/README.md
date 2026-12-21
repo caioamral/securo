@@ -224,3 +224,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0204](0204-history-button-and-variation-notice.md) | The History button and the notice of a big variation |
 | [0205](0205-renamed-card-subscriptions-joined-by-hand.md) | A card subscription that changed its name can be joined with the new one |
 | [0206](0206-the-return-over-time-can-read-the-illiquid-holdings.md) | The return over time can read the illiquid holdings |
+| [0207](0207-not-this-on-card-habits-is-kept-on-the-server-and-listed.md) | "Not this" on card habits and subscriptions is kept on the server and stays listed |
