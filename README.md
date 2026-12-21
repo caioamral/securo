@@ -106,6 +106,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-21 · [#291](https://github.com/caioamral/securo/pull/291) · Budget-suggestion tests no longer depend on the real date.** Three tests on card subscriptions in budget suggestions failed on the main branch from the 21st of December because their charges were dated relative to today and a subscription counts as running for 45 days after its last charge. They now run on a frozen clock. Tests only: no number in the app changes.
+
 **2026-12-21 · [#290](https://github.com/caioamral/securo/pull/290) · Production deploy once a day.** The PR guide and `AGENTS.md` now say that the Render deploy is not triggered per merged PR: it goes out once a day, with every PR merged that day, through the `/deploy-do-dia` routine ([#289](https://github.com/caioamral/securo/pull/289)) the maintainer calls at the end of the day (each deploy costs about 11 MiB of Supabase egress in cache warm-up). A new flag is never turned on in the deploy that ships it, and environment variable changes ride in that same deploy. Documentation only.
 
 **2026-12-21 · [#289](https://github.com/caioamral/securo/pull/289) · `/deploy-do-dia` routine.** A new skill, `.claude/skills/deploy-do-dia/SKILL.md`, runs the daily Render deploy when the maintainer asks: it lists the PRs merged since the last deploy, sums the number differences they declared, reads production through the MCP before and after, deploys `main`'s HEAD and compares the jump with the sum. It never runs on its own or on a schedule. Documentation only.
