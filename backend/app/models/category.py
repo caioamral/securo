@@ -59,6 +59,11 @@ class Category(Base, PluginOrigin):
     # (invested, saved), net of what came back: the "saved" line of Income ×
     # Consumption. Only read with `treat_as_transfer` on.
     counts_as_saved: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Money earned rather than money back (#1177). A credit in a category with
+    # this flag is income; a credit in any other category is money back on
+    # that category's spending and nets against it. An uncategorised credit
+    # stays income.
+    is_income: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
     user: Mapped["User"] = relationship(back_populates="categories")
     group: Mapped[Optional["CategoryGroup"]] = relationship(back_populates="categories")

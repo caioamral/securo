@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { EyeOff, RotateCcw } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { Hint } from '@/components/ui/tooltip'
 import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
 import { EditableName } from '@/components/editable-name'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
@@ -65,19 +66,20 @@ export function CardRecurringSection() {
           and "Stopped" stay readable at 320 px next to the amount and button.
           It keeps its automatic min-width (its longest word): with min-w-0 it
           shrank to a few pixels and break-words split it letter by letter. */}
-      <span
-        data-testid="card-recurring-name"
-        className="font-medium text-foreground min-w-0 flex-1 truncate max-sm:basis-full"
-        title={item.merchant_names.join(' / ')}
-      >
-        <EditableName
-          scope="card_recurring"
-          itemKey={item.key}
-          original={item.merchant_names[0] ?? item.brand}
-          displayName={item.display_name}
-          className="truncate"
-        />
-      </span>
+      <Hint label={item.merchant_names.join(' / ')}>
+        <span
+          data-testid="card-recurring-name"
+          className="font-medium text-foreground min-w-0 flex-1 break-words sm:truncate max-sm:basis-full"
+        >
+          <EditableName
+            scope="card_recurring"
+            itemKey={item.key}
+            original={item.merchant_names[0] ?? item.brand}
+            displayName={item.display_name}
+            className="sm:truncate"
+          />
+        </span>
+      </Hint>
       <span
         data-testid="card-recurring-status"
         className="text-xs text-muted-foreground max-sm:flex-1 max-sm:break-words"
@@ -91,21 +93,26 @@ export function CardRecurringSection() {
       <span
         data-testid="card-recurring-amount"
         className="tabular-nums text-foreground whitespace-nowrap"
-        title={item.amount_varies ? t('cardRecurring.lastCharge', { amount: money(item.last_amount) }) : undefined}
       >
         {item.amount_varies
           ? t('cardRecurring.perMonthAverage', { amount: money(item.monthly_cost) })
           : t('cardRecurring.perMonth', { amount: money(item.monthly_cost) })}
       </span>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => toggle(item)}
-        aria-label={item.hidden ? t('cardRecurring.unhide') : t('cardRecurring.hide')}
-        title={item.hidden ? t('cardRecurring.unhide') : t('cardRecurring.hide')}
-      >
-        {item.hidden ? <RotateCcw size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
-      </Button>
+      {item.amount_varies && (
+        <span className="basis-full text-xs text-muted-foreground">
+          {t('cardRecurring.lastCharge', { amount: money(item.last_amount) })}
+        </span>
+      )}
+      <Hint label={item.hidden ? t('cardRecurring.unhide') : t('cardRecurring.hide')}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => toggle(item)}
+          aria-label={item.hidden ? t('cardRecurring.unhide') : t('cardRecurring.hide')}
+        >
+          {item.hidden ? <RotateCcw size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
+        </Button>
+      </Hint>
     </li>
   )
 
@@ -138,8 +145,9 @@ export function CardRecurringSection() {
         </div>
         <div className="flex gap-2">
           <Button
-            variant={onlyActive ? 'default' : 'outline'}
+            variant="outline"
             size="sm"
+            className={cn(onlyActive && 'bg-foreground text-card hover:bg-accent hover:text-accent-foreground dark:bg-foreground dark:hover:bg-accent')}
             aria-pressed={onlyActive}
             onClick={() => setOnlyActive((v) => !v)}
           >

@@ -17,6 +17,10 @@ const api = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/api', () => ({ categories: api.categories, categoryGroups: api.categoryGroups }))
+vi.mock('@/contexts/auth-context', () => ({
+  useAuth: () => ({ user: { id: 'user-1' } }),
+}))
+
 vi.mock('@/contexts/workspace-context', () => ({
   useWorkspace: () => ({ canWrite: true }),
   WorkspaceContext: createContext<{ canWrite: boolean } | undefined>({ canWrite: true }),

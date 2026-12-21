@@ -77,7 +77,7 @@ async def _world(session, user_id, ws_id):
         type="credit_card", balance=Decimal("0"), currency="BRL",
     )
     groceries = Category(id=uuid.uuid4(), user_id=user_id, workspace_id=ws_id, name="Groceries")
-    salary = Category(id=uuid.uuid4(), user_id=user_id, workspace_id=ws_id, name="Salary")
+    salary = Category(id=uuid.uuid4(), user_id=user_id, workspace_id=ws_id, name="Salary", is_income=True)
     session.add_all([checking, card, groceries, salary])
     await session.flush()
     session.add_all(

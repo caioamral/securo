@@ -535,16 +535,20 @@ async def detect_recurring_patterns(
         interval_variance = sum((i - expected_interval) ** 2 for i in positive_intervals) / len(positive_intervals)
         interval_std = math.sqrt(interval_variance)
 
-        # Amount metrics. The expected amount is the mean of the charges.
+        # Amount metrics. The expected amount is the mean of the charges. The
+        # consistency score reads the spread around that same mean, relative
+        # to it, so a scatter of unrelated purchases that mostly sit above the
+        # middle does not look steadier than it is.
         avg_amount = (sum(amounts) / Decimal(str(len(amounts)))).quantize(Decimal("0.01"))
-        amount_variance = sum((float(a) - float(avg_amount)) ** 2 for a in amounts) / len(amounts)
+        mean_amount = float(sum(amounts)) / len(amounts)
+        amount_variance = sum((float(a) - mean_amount) ** 2 for a in amounts) / len(amounts)
         amount_std = math.sqrt(amount_variance)
 
         # Confidence Scoring: (0.0 to 1.0)
         # Interval consistency component
         interval_consistency = max(0.1, 1.0 - min(1.0, interval_std / max(1.0, expected_interval)))
         # Amount consistency component
-        amount_consistency = max(0.1, 1.0 - min(1.0, amount_std / max(1.0, float(avg_amount))))
+        amount_consistency = max(0.1, 1.0 - min(1.0, amount_std / max(1.0, mean_amount)))
 
         confidence = round(0.65 * interval_consistency + 0.35 * amount_consistency, 2)
         if confidence < 0.40:

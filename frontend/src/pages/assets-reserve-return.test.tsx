@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
 vi.mock('@/lib/api', () => api)
 vi.mock('@/hooks/use-display-locale', () => ({
   useDisplayLocale: () => 'en-US',
+  useDisplayLocaleSettled: () => true,
   useDateLocale: () => 'en-US',
 }))
 vi.mock('@/hooks/use-privacy-mode', () => ({
@@ -68,7 +69,7 @@ describe('Savings pocket return (ADR 0202)', () => {
 
     const row = (await screen.findByText('Wedding pocket')).closest('.grid') as HTMLElement
     expect(within(row).getByText('+$10.00')).toBeVisible()
-    expect(within(row).getByText('+1.0%')).toBeVisible()
+    expect(within(row).getByText('+1.01%')).toBeVisible()
     expect(within(row).queryByTestId('reserve-return-unmeasured')).toBeNull()
   })
 

@@ -162,13 +162,13 @@ async def propose_import_transactions(
         return {
             "error": (
                 "PDF and image files are not statement formats. Ask the user for the "
-                "statement as OFX, CSV, QIF or CAMT."
+                "statement as OFX, CSV, XLSX, QIF or CAMT."
             )
         }
 
     try:
-        parsed = import_service.parse_statement(
-            filename, raw,
+        parsed = import_service.parse_import_file(
+            raw, filename,
             date_format=date_format,
             flip_amount=flip_amount,
             inflow_column=inflow_column,
@@ -257,7 +257,7 @@ async def propose_import_transactions(
     return preview
 
 
-def _failed(parsed: import_service.ParsedStatement) -> list[dict[str, Any]]:
+def _failed(parsed: import_service.ParsedImportFile) -> list[dict[str, Any]]:
     return [
         {"line": f.line_number, "description": f.description, "reason": f.error_reason}
         for f in parsed.failed_rows[:_SAMPLE]

@@ -53,7 +53,7 @@ async def preview_import(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
-                "PDF and image files are not statement formats. Export the statement as OFX, CSV, QIF "
+                "PDF and image files are not statement formats. Export the statement as OFX, CSV, XLSX, QIF "
                 "or CAMT, or turn on document reading (an LLM connection under Agents) to read it with a model."
             ),
         )
@@ -80,16 +80,15 @@ async def preview_import(
             )
 
     try:
-        parsed = import_service.parse_statement(
-            filename, content,
+        parsed = import_service.parse_import_file(
+            content,
+            filename,
             date_format=date_format,
             flip_amount=flip_amount,
             inflow_column=inflow_column,
             outflow_column=outflow_column,
             column_mapping=parsed_mapping,
         )
-        transactions, failed_rows = parsed.transactions, parsed.failed_rows
-        detected_format, parse_error = parsed.detected_format, parsed.parse_error
     except Exception as e:
         logger.error(
             "Failed to parse import file: filename=%s, size=%d bytes, "
@@ -105,27 +104,19 @@ async def preview_import(
 
     logger.info(
         "Import preview parsed: filename=%s, format=%s, transactions=%d",
-        filename, detected_format, len(transactions),
+        filename, parsed.detected_format, len(parsed.transactions),
     )
 
     transactions = await import_service.enrich_with_category_suggestions(
-        session, ctx.workspace.id, transactions,
+        session, ctx.workspace.id, parsed.transactions,
     )
-
-    # Expose CSV headers so the UI can offer accurate column-mapping dropdowns.
-    csv_columns: list[str] = []
-    if detected_format == "csv":
-        try:
-            csv_columns = import_service.detect_csv_columns(content)
-        except Exception:
-            csv_columns = []
 
     return TransactionImportPreview(
         transactions=transactions,
-        detected_format=detected_format,
-        csv_columns=csv_columns,
-        parse_error=parse_error,
-        failed_rows=failed_rows,
+        detected_format=parsed.detected_format,
+        csv_columns=parsed.csv_columns,
+        parse_error=parsed.parse_error,
+        failed_rows=parsed.failed_rows,
     )
 
 

@@ -33,7 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.app_clock import app_today
 from app.core.config import get_settings
 from app.core.view_cache import shared_result
-from app.models.account import Account
+from app.models.account import Account, account_shown_name
 from app.models.credit_card_bill import CreditCardBill
 from app.models.transaction import Transaction
 from app.models.workspace import Workspace
@@ -266,7 +266,7 @@ async def _everything(session: AsyncSession, workspace_id: uuid.UUID, today: dat
                 Account.type == "credit_card",
                 Account.is_closed.is_(False),
             )
-            .order_by(Account.name)
+            .order_by(account_shown_name())
         )
     ).scalars().all()
     cards = {a.id: _Card(a) for a in accounts}

@@ -222,7 +222,9 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     # Rent received on a recurring record, in a category the budget does not list, while the
     # month budgets its salary: the April row was generated today and is still pending, May's
     # comes by the record. Both stay on their day and come off the budgeted income.
-    rent_category = Category(id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name="Aluguel recebido")
+    rent_category = Category(
+        id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name="Aluguel recebido", is_income=True,
+    )
     session.add(rent_category)
     await session.flush()
     rent = RecurringTransaction(
