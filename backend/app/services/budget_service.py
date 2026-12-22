@@ -901,25 +901,28 @@ def _add_months(d: date, n: int) -> date:
     return date(index // 12, index % 12 + 1, 1)
 
 
-def _window_spending_parts(workspace_id: uuid.UUID, viewer, report_date, window_start: date, window_end: date, today: date):
-    """The net amount of a line (spending, less money back) and the rows of a
-    window that count as spending: one definition for the budget suggestions and
-    the dashboard's category averages."""
+def _window_spending(workspace_id: uuid.UUID, viewer, report_date, window_start: date, window_end: date, today: date):
+    """The net amount of a line (spending, less money back) and a query over the
+    rows of a window that count as spending, category lines joined: one
+    definition for the budget suggestions and the dashboard's category averages."""
     net_expr = case(
         (Transaction.type == "debit", line_primary_or_amount(viewer)),
         (is_money_back(line_category_id()), -line_primary_or_amount(viewer)),
         else_=0,
     )
-    window_filters = (
-        Transaction.workspace_id == workspace_id,
-        report_date >= window_start,
-        report_date < window_end,
-        report_date <= today,
-        line_category_id().isnot(None),
-        counts_as_done(today),
-        counts_as_user_pnl(line_category_id()),
-    )
-    return net_expr, window_filters
+
+    def spending(*columns):
+        return with_category_lines(select(*columns).select_from(Transaction)).where(
+            Transaction.workspace_id == workspace_id,
+            report_date >= window_start,
+            report_date < window_end,
+            report_date <= today,
+            line_category_id().isnot(None),
+            counts_as_done(today),
+            counts_as_user_pnl(line_category_id()),
+        )
+
+    return net_expr, spending
 
 
 async def _closed_month_net_spending(
@@ -941,16 +944,13 @@ async def _closed_month_net_spending(
     Own split shares come off the total and the viewer's shares of other
     people's rows are added to both, except under an account filter, which reads
     the accounts' rows as they are (like the spending by category)."""
-    net_expr, window_filters = _window_spending_parts(workspace_id, viewer, report_date, window_start, window_end, today)
+    net_expr, spending = _window_spending(workspace_id, viewer, report_date, window_start, window_end, today)
     filtered = account_ids is not None
-    if account_ids is not None:
-        window_filters = (*window_filters, Transaction.account_id.in_(account_ids))
+    only_accounts = () if account_ids is None else (Transaction.account_id.in_(account_ids),)
 
     spending_result = await session.execute(
-        with_category_lines(
-            select(line_category_id(), func.sum(net_expr)).select_from(Transaction)
-        )
-        .where(*window_filters)
+        spending(line_category_id(), func.sum(net_expr))
+        .where(*only_accounts)
         .group_by(line_category_id())
     )
     total_by_cat: dict[str, Decimal] = {}
@@ -962,10 +962,8 @@ async def _closed_month_net_spending(
     # "has spending" check runs on the month total, so a debit and an equal
     # refund later in the same month leave that month without data.
     daily_result = await session.execute(
-        with_category_lines(
-            select(line_category_id(), report_date, func.sum(net_expr)).select_from(Transaction)
-        )
-        .where(*window_filters)
+        spending(line_category_id(), report_date, func.sum(net_expr))
+        .where(*only_accounts)
         .group_by(line_category_id(), report_date)
     )
     monthly_net: dict[tuple[str, date], Decimal] = {}
@@ -1141,7 +1139,7 @@ async def get_budget_suggestions(
     )
     all_categories = cats_result.all()
 
-    net_expr, window_filters = _window_spending_parts(workspace_id, viewer, report_date, window_start, window_end, today)
+    net_expr, spending = _window_spending(workspace_id, viewer, report_date, window_start, window_end, today)
     total_by_cat, monthly_net = await _closed_month_net_spending(
         session, workspace_id, user_id, window_start=window_start, window_end=window_end,
         today=today, viewer=viewer, primary_currency=primary_currency,
@@ -1154,10 +1152,8 @@ async def get_budget_suggestions(
     paid_installments: dict[str, Decimal] = {}
     if installments.row_ids:
         paid_result = await session.execute(
-            with_category_lines(
-                select(line_category_id(), func.sum(net_expr)).select_from(Transaction)
-            )
-            .where(*window_filters, Transaction.id.in_(installments.row_ids))
+            spending(line_category_id(), func.sum(net_expr))
+            .where(Transaction.id.in_(installments.row_ids))
             .group_by(line_category_id())
         )
         for cat_uuid, net in paid_result.all():
@@ -1178,10 +1174,8 @@ async def get_budget_suggestions(
     if installments.row_ids:
         recurring_extra.append(Transaction.id.not_in(installments.row_ids))
     recurring_result = await session.execute(
-        with_category_lines(
-            select(line_category_id(), func.sum(net_expr)).select_from(Transaction)
-        )
-        .where(*window_filters, *recurring_extra)
+        spending(line_category_id(), func.sum(net_expr))
+        .where(*recurring_extra)
         .group_by(line_category_id())
     )
     for cat_uuid, net in recurring_result.all():
@@ -1197,11 +1191,8 @@ async def get_budget_suggestions(
     paid_subscriptions: dict[str, Decimal] = {}
     if subscriptions.row_ids:
         subscription_result = await session.execute(
-            with_category_lines(
-                select(line_category_id(), func.sum(net_expr)).select_from(Transaction)
-            )
+            spending(line_category_id(), func.sum(net_expr))
             .where(
-                *window_filters,
                 Transaction.id.in_(subscriptions.row_ids),
                 Transaction.type == "debit",
             )
