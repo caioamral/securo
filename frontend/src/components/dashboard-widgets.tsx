@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, Flag, MoreHorizontal, RefreshCw, SendHorizontal, Sparkles } from 'lucide-react'
 
-import { accounts as accountsApi, budgets, dashboard, invoiceSchedules, invoices as invoicesApi, recurring as recurringApi, transactions as transactionsApi } from '@/lib/api'
+import { accounts as accountsApi, dashboard, invoiceSchedules, invoices as invoicesApi, recurring as recurringApi, transactions as transactionsApi } from '@/lib/api'
 import { flagState } from '@/lib/transaction-flag'
 import { AGING_BUCKETS, displayNumber } from '@/lib/invoice-utils'
 import { getAccountLabel } from '@/lib/account-utils'
@@ -108,14 +108,16 @@ export function SpendingPaceWidget({ scope }: { scope: DashboardScope }) {
   const { mask } = usePrivacyMode()
   const hasModule = useHasModule()
   const { data: summary, isLoading, isError, refetch } = useSummary(scope)
-  const { data: comparison, isLoading: budgetsLoading, isError: budgetsError, refetch: refetchBudgets } = useQuery({
-    queryKey: ['budgets', 'comparison', scope.month],
-    queryFn: () => budgets.comparison(`${scope.month}-01`),
+  // The month's planned spending, as the Budgets screen counts it: money to
+  // receive and money invested are budgeted too, but are not spending.
+  const { data: report, isLoading: budgetsLoading, isError: budgetsError, refetch: refetchBudgets } = useQuery({
+    queryKey: ['budget-report', 'pace', scope.month],
+    queryFn: () => recurringApi.budgetReport(`${scope.month}-01`, 1),
     enabled: hasModule('budgets'),
   })
   const money = (value: number) => mask(formatCurrency(value, scope.currency, locale))
   const spent = expensesOf(summary)
-  const budget = (comparison ?? []).reduce((sum, row) => sum + Number(row.budget_amount ?? 0), 0)
+  const budget = Number(report?.months[report.months.length - 1]?.planned_outflow ?? 0)
 
   const lastDay = monthLastDay(scope.month)
   const isCurrent = scope.month === todayMonth()

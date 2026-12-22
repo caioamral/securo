@@ -521,10 +521,15 @@ describe('Dashboard available balance with reserves', () => {
       </TooltipProvider>,
     )
 
-    const chip = (await screen.findByText('Reserved account')).closest('a')!
-    const currency = values.balance_primary == null ? values.currency : 'USD'
-    expect(chip).toHaveTextContent(formatCurrency(values.expected, currency, 'en-US'))
-    const heading = screen.getByText(t('dashboard.availableBalance'))
+    const heading = await screen.findByText(t('dashboard.availableBalance'))
+    if (values.expected === 0) {
+      // A zeroed account is left out of the row of chips.
+      await waitFor(() => expect(screen.queryByText('Reserved account')).not.toBeInTheDocument())
+    } else {
+      const chip = (await screen.findByText('Reserved account')).closest('a')!
+      const currency = values.balance_primary == null ? values.currency : 'USD'
+      expect(chip).toHaveTextContent(formatCurrency(values.expected, currency, 'en-US'))
+    }
     expect(heading.nextElementSibling).toHaveTextContent(formatCurrency(values.expected, 'USD', 'en-US'))
     await user.hover(screen.getByRole('button', { name: 'i' }))
     const tooltip = await screen.findByRole('tooltip')
@@ -559,7 +564,9 @@ describe('Dashboard available balance without an FX rate', () => {
     ])
     renderDashboard()
 
-    await screen.findByText('Lei Savings')
+    // The zeroed account has no chip, and it does not flag the total either.
+    await screen.findByText('Checking')
+    expect(screen.queryByText('Lei Savings')).not.toBeInTheDocument()
     expect(screen.queryByText(t('transactions.fxFallbackBanner'))).not.toBeInTheDocument()
   })
 

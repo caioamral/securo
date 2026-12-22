@@ -720,8 +720,12 @@ export default function DashboardPage() {
   // A foreign account without a real FX rate is summed at its native amount,
   // so the headline total is an estimate; say so instead of hiding it (#1165).
   const availableBalanceHasFxFallback = hasFxEstimate(availableBalanceAccounts)
+  // Zeroed accounts are noise in the row of chips; they show once they hold money.
   const sortedAvailableBalanceAccounts = useMemo(
-    () => sortAccountsByAbsoluteBalance(availableBalanceAccounts, (a) => a.balance_primary ?? a.current_balance),
+    () => sortAccountsByAbsoluteBalance(
+      availableBalanceAccounts.filter((a) => Math.abs(Number(a.balance_primary ?? a.current_balance)) >= 0.005),
+      (a) => a.balance_primary ?? a.current_balance,
+    ),
     [availableBalanceAccounts],
   )
   // While accounts are loading or failed to load, treat their balance
@@ -745,12 +749,6 @@ export default function DashboardPage() {
   const projectedIncome = Number(summary?.projected_income_primary ?? summary?.projected_income ?? income)
   const projectedExpenses = Number(summary?.projected_expenses_primary ?? summary?.projected_expenses ?? expenses)
   const savingsRate = income > 0 ? ((income - expenses) / income) * 100 : 0
-  const isCurrentMonth = selectedMonth === currentMonth()
-  const daysElapsed = isCurrentMonth ? new Date().getDate() : monthLastDay(selectedMonth)
-  const daysInMonth = monthLastDay(selectedMonth)
-  const projectedSpend = expenses > 0 && isCurrentMonth && daysElapsed > 0
-    ? (expenses / daysElapsed) * daysInMonth
-    : null
 
   // Uncategorized data
   const uncategorizedCount = summary?.pending_categorization ?? 0
@@ -1034,26 +1032,6 @@ export default function DashboardPage() {
                   })}
                 </div>
               )}
-              {/* Net of pending group shares — show only when meaningfully
-                  nonzero so users without groups see the same UI as before. */}
-              {summary && Math.abs(summary.pending_shares_net) >= 0.01 && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <p className="text-xs tabular-nums mt-2.5 inline-block cursor-help text-muted-foreground underline decoration-dotted underline-offset-2">
-                      {summary.pending_shares_net < 0
-                        ? t('dashboard.pendingSharesOwe', {
-                          net: mask(formatCurrency(availableBalance + summary.pending_shares_net, primaryCurrency, locale)),
-                          owed: mask(formatCurrency(Math.abs(summary.pending_shares_net), primaryCurrency, locale)),
-                        })
-                        : t('dashboard.pendingSharesOwed', {
-                          net: mask(formatCurrency(availableBalance + summary.pending_shares_net, primaryCurrency, locale)),
-                          owed: mask(formatCurrency(summary.pending_shares_net, primaryCurrency, locale)),
-                        })}
-                    </p>
-                  </TooltipTrigger>
-                  <TooltipContent>{t('dashboard.pendingSharesTooltip')}</TooltipContent>
-                </Tooltip>
-              )}
             </>
           )}
         </div>
@@ -1224,13 +1202,6 @@ export default function DashboardPage() {
             )}
           </div>
         </div>
-
-        {/* Spending projection */}
-        {projectedSpend !== null && !summaryLoading && (
-          <p className="text-xs text-muted-foreground mt-3">
-            {t('dashboard.spendingProjection', { amount: mask(formatCurrency(projectedSpend, primaryCurrency, locale)) })}
-          </p>
-        )}
       </div>
     ),
     'uncategorized': (
