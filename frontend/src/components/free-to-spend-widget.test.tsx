@@ -46,8 +46,15 @@ describe('FreeToSpendWidget', () => {
     renderWithProviders(<FreeToSpendWidget />)
     expect(await screen.findByText('$4,800.00', { selector: 'p.text-4xl' })).toBeInTheDocument()
     expect(screen.getByText(/\$184\.62 a day/)).toBeInTheDocument()
-    expect(screen.getByText('Visa (11/10)')).toBeInTheDocument()
-    expect(screen.getByText('Rent (11/20)')).toBeInTheDocument()
+    expect(screen.getByText("What's ahead")).toBeInTheDocument()
+    // The line runs from the money in the accounts to what is free, one stop per bill.
+    expect(screen.getByText('Money in your accounts today')).toBeInTheDocument()
+    expect(screen.getByText('Visa card bill')).toBeInTheDocument()
+    expect(screen.getByText('11/10')).toBeInTheDocument()
+    expect(screen.getByText('Rent')).toBeInTheDocument()
+    expect(screen.getByText('11/20')).toBeInTheDocument()
+    expect(screen.getByText('$6,800.00 left')).toBeInTheDocument()
+    expect(screen.getByText('$4,800.00 left')).toBeInTheDocument()
     expect(screen.getByText(/\$300\.00 on cards this month/)).toBeInTheDocument()
     // No goal asks for a reserve: the line is not there.
     expect(screen.queryByText('Set aside for goals')).not.toBeInTheDocument()
@@ -68,7 +75,7 @@ describe('FreeToSpendWidget', () => {
     expect(screen.queryByText(/on cards this month/)).not.toBeInTheDocument()
   })
 
-  it('lists the goals that set money aside and can hide the calculation', async () => {
+  it('lists the goals that set money aside, ahead of the dated stops', async () => {
     api.recurring.freeToSpend.mockResolvedValue({
       ...base,
       goals: [{ goal_id: 'g', name: 'Emergency fund', amount: '500.00' }],
@@ -79,8 +86,26 @@ describe('FreeToSpendWidget', () => {
     renderWithProviders(<FreeToSpendWidget />)
     expect(await screen.findByText('Set aside for goals')).toBeInTheDocument()
     expect(screen.getByText('Emergency fund')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /How we got to this number/ }))
-    expect(screen.queryByText('Set aside for goals')).not.toBeInTheDocument()
+    const stops = screen.getAllByRole('listitem').map((li) => li.textContent ?? '')
+    expect(stops.findIndex((t) => t.includes('Set aside for goals'))).toBeLessThan(stops.findIndex((t) => t.includes('Visa card bill')))
+  })
+
+  it('folds the last stops of a long month into one line that opens and closes', async () => {
+    api.recurring.freeToSpend.mockResolvedValue({
+      ...base,
+      commitments: ['A', 'B', 'C', 'D', 'E'].map((name, i) => ({ name: `Bill ${name}`, date: `2026-11-${11 + i}`, amount: '100.00' })),
+      commitments_total: '500.00',
+      free: '6300.00',
+    })
+    renderWithProviders(<FreeToSpendWidget />)
+    // Four stops show: the card bill and three of the five payments.
+    expect(await screen.findByText('Bill C')).toBeInTheDocument()
+    expect(screen.queryByText('Bill D')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /\+ 2 more until 11\/30/ }))
+    expect(screen.getByText('Bill D')).toBeInTheDocument()
+    expect(screen.getByText('Bill E')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Hide|Collapse/ }))
+    expect(screen.queryByText('Bill E')).not.toBeInTheDocument()
   })
 
   it('lists the income still to come, which the free amount does not count', async () => {

@@ -25,13 +25,12 @@ import type { Account, DashboardSummary, InstalledPlugin, Invoice, InvoiceSummar
 
 const api = vi.hoisted(() => ({
   dashboard: { summary: vi.fn(), spendingByCategory: vi.fn(), projectedTransactions: vi.fn() },
-  budgets: { comparison: vi.fn() },
   accounts: { list: vi.fn() },
   invoices: { summary: vi.fn() },
   invoiceSchedules: { summary: vi.fn() },
   transactions: { list: vi.fn(), flaggedSummary: vi.fn() },
   reports: { plugin: vi.fn() },
-  recurring: { cardDetected: vi.fn() },
+  recurring: { cardDetected: vi.fn(), budgetReport: vi.fn() },
 }))
 vi.mock('@/lib/api', () => api)
 vi.mock('@/contexts/workspace-context', async (original) => ({
@@ -65,10 +64,12 @@ beforeEach(() => {
   privacy.on = false
 })
 
+const planned = (planned_outflow: number) => ({ months: [{ month: '2026-01-01', planned_outflow, planned_inflow: 36000 }] })
+
 describe('SpendingPaceWidget', () => {
-  it('compares a past month with the sum of its budgets', async () => {
+  it('compares a past month with its planned spending, not its planned income', async () => {
     api.dashboard.summary.mockResolvedValue(summary(0, 750))
-    api.budgets.comparison.mockResolvedValue([{ budget_amount: 600 }, { budget_amount: 400 }, { budget_amount: null }])
+    api.recurring.budgetReport.mockResolvedValue(planned(1000))
     renderWithProviders(<SpendingPaceWidget scope={PAST} />)
     expect(await screen.findByText(usd(750))).toBeInTheDocument()
     expect(screen.getByText(`/ ${usd(1000)}`)).toBeInTheDocument()
@@ -77,14 +78,14 @@ describe('SpendingPaceWidget', () => {
 
   it('says by how much the budget was passed', async () => {
     api.dashboard.summary.mockResolvedValue(summary(0, 1200))
-    api.budgets.comparison.mockResolvedValue([{ budget_amount: 1000 }])
+    api.recurring.budgetReport.mockResolvedValue(planned(1000))
     renderWithProviders(<SpendingPaceWidget scope={PAST} />)
     expect(await screen.findByText(t('widgets.spendingPace.over', { amount: usd(200) }))).toBeInTheDocument()
   })
 
   it("says the budgets couldn't load rather than that there are none", async () => {
     api.dashboard.summary.mockResolvedValue(summary(0, 300))
-    api.budgets.comparison.mockRejectedValue(new Error('offline'))
+    api.recurring.budgetReport.mockRejectedValue(new Error('offline'))
     renderWithProviders(<SpendingPaceWidget scope={PAST} />)
     expect(await screen.findByText(t('widgets.loadFailed'), {}, { timeout: 4000 })).toBeInTheDocument()
     expect(screen.queryByText(t('widgets.spendingPace.noBudget'))).not.toBeInTheDocument()
@@ -93,7 +94,7 @@ describe('SpendingPaceWidget', () => {
 
   it('asks for budgets when there are none', async () => {
     api.dashboard.summary.mockResolvedValue(summary(0, 300))
-    api.budgets.comparison.mockResolvedValue([])
+    api.recurring.budgetReport.mockResolvedValue(planned(0))
     renderWithProviders(<SpendingPaceWidget scope={PAST} />)
     expect(await screen.findByText(t('widgets.spendingPace.noBudget'))).toBeInTheDocument()
   })
