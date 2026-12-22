@@ -66,6 +66,13 @@ describe('People page, the day a person pays', () => {
     await userEvent.selectOptions(selects[1], '30')
     await waitFor(() => expect(mocks.update).toHaveBeenCalledWith('g1', 'shay', { charges_until_day: 30 }))
   })
+
+  it('saves the card bill cutoff instead of a fixed day', async () => {
+    renderWithProviders(<PeoplePage />)
+    const selects = (await screen.findAllByRole('combobox')) as HTMLSelectElement[]
+    await userEvent.selectOptions(selects[1], t('people.chargesByBill'))
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith('g1', 'shay', { charges_by_card_bill: true }))
+  })
 })
 
 

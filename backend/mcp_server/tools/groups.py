@@ -64,6 +64,7 @@ async def list_groups(
                         # The day of the month they pay what they owe, if any (ADR 0175).
                         "pays_on_day": m.pays_on_day,
                         "charges_until_day": m.charges_until_day,
+                        "charges_by_card_bill": bool(m.charges_by_card_bill),
                     }
                     for m in (g.members or [])
                 ],

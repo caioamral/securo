@@ -1,4 +1,4 @@
-# 0217. The dashboard sets each category against its average of the six closed months
+# 0218. The dashboard sets each category against its average of the six closed months
 
 - Status: Accepted
 - Date: 2026-12-22

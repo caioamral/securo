@@ -353,6 +353,13 @@ async def update_member(
         return None
 
     update_data = data.model_dump(exclude_unset=True)
+    # One cutoff at a time (ADR 0217): choosing one clears the other.
+    if update_data.get("charges_by_card_bill") is None:
+        update_data.pop("charges_by_card_bill", None)
+    if update_data.get("charges_by_card_bill"):
+        update_data["charges_until_day"] = None
+    elif update_data.get("charges_until_day") is not None:
+        update_data["charges_by_card_bill"] = False
     if update_data.get("email") is not None:
         update_data["email"] = str(update_data["email"])
     if "name" in update_data and update_data["name"]:

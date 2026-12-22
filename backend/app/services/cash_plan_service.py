@@ -1180,11 +1180,12 @@ async def _build_cash_plan(
     # What was bought on the cards this month, by category.
     card_month_spent: dict[uuid.UUID, Decimal] = defaultdict(Decimal)
     # The installments to come that have no row yet, for what people owe on them.
-    projected_rows: list[tuple[date, Transaction]] = []
+    projected_rows: list[tuple[date, Optional[date], Transaction]] = []
     if cards:
         for item in await projected_card_installments(session, workspace_id, cards, today):
             row, charged_on = item.row, item.charged_on
-            projected_rows.append((charged_on, row))
+            card = cards[item.account_id]
+            projected_rows.append((charged_on, None if card.assumed else card.close_of(item.bill_due), row))
             if charged_on <= horizon_end + timedelta(days=45):
                 value = await recurring_detector_service.amount_in_currency(session, row, currency)
                 if value is None:

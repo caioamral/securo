@@ -67,10 +67,11 @@ export default function PeoplePage() {
   // The day of the month a person pays what they owe (ADR 0175): the cash plan
   // counts it on that day; with none, it is listed apart and never projected.
   const setPaysOnDay = useMutation({
-    mutationFn: ({ person, ...fields }: { person: GroupMember; day?: number | null; until?: number | null }) =>
+    mutationFn: ({ person, ...fields }: { person: GroupMember; day?: number | null; until?: number | null; byBill?: boolean }) =>
       groupsApi.members.update(group!.id, person.id, {
         ...('day' in fields ? { pays_on_day: fields.day } : {}),
         ...('until' in fields ? { charges_until_day: fields.until } : {}),
+        ...('byBill' in fields ? { charges_by_card_bill: fields.byBill } : {}),
       }),
     onSuccess: () => {
       for (const key of ['people-group', 'cash-plan', 'forecast', 'dashboard', 'reports']) {
@@ -258,13 +259,18 @@ export default function PeoplePage() {
                         <span>{t('people.chargesUntil')}</span>
                         <select
                           className="rounded-md border border-border bg-card px-2 py-1 text-sm text-foreground disabled:opacity-60"
-                          value={person.charges_until_day ?? ''}
+                          value={person.charges_by_card_bill ? 'bill' : (person.charges_until_day ?? '')}
                           disabled={!canWrite || setPaysOnDay.isPending}
-                          onChange={(e) =>
-                            setPaysOnDay.mutate({ person, until: e.target.value === '' ? null : Number(e.target.value) })
-                          }
+                          onChange={(e) => {
+                            const value = e.target.value
+                            // The two cutoffs exclude each other; the server clears the one not chosen.
+                            if (value === 'bill') setPaysOnDay.mutate({ person, byBill: true })
+                            else if (value !== '') setPaysOnDay.mutate({ person, until: Number(value) })
+                            else setPaysOnDay.mutate({ person, until: null, byBill: false })
+                          }}
                         >
                           <option value="">{t('people.chargesUntilNone')}</option>
+                          <option value="bill">{t('people.chargesByBill')}</option>
                           {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
                             <option key={d} value={d}>
                               {t('people.paysOnDayEvery', { day: d })}
@@ -274,7 +280,7 @@ export default function PeoplePage() {
                       </label>
                     )}
                     {person.pays_on_day != null && (
-                      <p className="mt-1 text-[11px] text-muted-foreground">{t('people.chargesUntilHint')}</p>
+                      <p className="mt-1 text-[11px] text-muted-foreground">{t(person.charges_by_card_bill ? 'people.chargesByBillHint' : 'people.chargesUntilHint')}</p>
                     )}
                     {lines.length === 0 ? (
                       <div className="mt-2 text-sm text-muted-foreground">{t('people.even', 'Quites')}</div>

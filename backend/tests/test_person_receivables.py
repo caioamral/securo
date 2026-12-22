@@ -1,8 +1,14 @@
 """What the people you split with owe you, in the cash plan (ADR 0175)."""
+import uuid
 from datetime import date
 from decimal import Decimal
 
-from app.services import cash_plan_service, free_to_spend_service
+import pytest
+
+from app.models.account import Account
+from app.schemas.group import GroupMemberUpdate
+from app.services import card_bill_report_service, cash_plan_service, free_to_spend_service, group_service
+from app.services.credit_card_service import apply_effective_date
 from app.services.person_receivable_service import cutoff_before, next_pay_day, owed_until, receivables
 from tests.test_rule_people_actions import _tx, _world
 from app.schemas.transaction_split import TransactionSplitInput, TransactionSplitsInput
@@ -353,7 +359,7 @@ async def test_installments_not_charged_yet_are_owed_on_their_own_pay_days(sessi
     await _installments(session, test_user, test_workspace, account, shay, (date(2026, 11, 10),))
     row = (await session.execute(select(Transaction).where(Transaction.workspace_id == test_workspace.id))).scalars().first()
 
-    projected = [(date(2026, 12, 10), row), (date(2027, 1, 10), row), (date(2027, 2, 10), row)]
+    projected = [(date(2026, 12, 10), None, row), (date(2027, 1, 10), None, row), (date(2027, 2, 10), None, row)]
     rows, _ = await receivables(
         session, test_workspace.id, "BRL", TODAY, date(2027, 3, 31), projected_rows=projected
     )
@@ -364,3 +370,114 @@ async def test_installments_not_charged_yet_are_owed_on_their_own_pay_days(sessi
         (date(2027, 2, 5), Decimal("200.00")),
         (date(2027, 3, 5), Decimal("200.00")),
     ]
+
+
+async def _card(session, test_user, test_workspace, close_day=30, due_day=7, name="Cartão"):
+    card = Account(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name=name,
+        type="credit_card", balance=Decimal("0"), currency="BRL",
+        statement_close_day=close_day, payment_due_day=due_day,
+    )
+    session.add(card)
+    await session.flush()
+    return card
+
+
+async def _bought(session, test_user, test_workspace, account, shay, amount, day):
+    """A purchase wholly the person's, on the bill the card's cycle puts it on."""
+    tx = _tx(test_user, test_workspace, account, f"Compra {amount}", amount=amount, day=day)
+    apply_effective_date(tx, account)
+    session.add(tx)
+    await session.flush()
+    await split_service.replace_splits(
+        session, tx,
+        TransactionSplitsInput(
+            share_type="percent",
+            splits=[TransactionSplitInput(group_member_id=shay.id, share_pct=Decimal("100"))],
+        ),
+        test_user.id,
+    )
+    await session.flush()
+    return tx
+
+
+async def _due(session, test_workspace, horizon=date(2027, 3, 31)):
+    rows, _ = await receivables(session, test_workspace.id, "BRL", TODAY, horizon)
+    return [(r.date, r.amount) for r in rows]
+
+
+async def test_by_card_bill_a_purchase_is_owed_once_its_bill_closed(session, test_user, test_workspace):
+    account, _, _, shay = await _world(session, test_user, test_workspace)
+    shay.pays_on_day = 5
+    shay.charges_by_card_bill = True
+    card = await _card(session, test_user, test_workspace)
+    # Closes on the 30th: the 29th is on the bill closing 30/11, the 30th opens the next.
+    await _bought(session, test_user, test_workspace, card, shay, "100.00", 29)
+    await _bought(session, test_user, test_workspace, card, shay, "40.00", 30)
+    # Another card follows its own bill: 29/11 is on the one closing 10/12, after the pay day.
+    other = await _card(session, test_user, test_workspace, close_day=10, due_day=20, name="Outro")
+    await _bought(session, test_user, test_workspace, other, shay, "7.00", 29)
+    # Money from the account has no bill: by its date.
+    await _bought(session, test_user, test_workspace, account, shay, "5.00", 29)
+
+    assert await _due(session, test_workspace) == [
+        (date(2026, 12, 5), Decimal("105.00")),
+        (date(2027, 1, 5), Decimal("47.00")),
+    ]
+
+
+async def test_by_card_bill_moving_a_purchase_to_the_next_bill_moves_the_pay_day(
+    session, test_user, test_workspace
+):
+    _, _, _, shay = await _world(session, test_user, test_workspace)
+    shay.pays_on_day = 5
+    shay.charges_by_card_bill = True
+    card = await _card(session, test_user, test_workspace)
+    tx = await _bought(session, test_user, test_workspace, card, shay, "100.00", 29)
+    assert await _due(session, test_workspace) == [(date(2026, 12, 5), Decimal("100.00"))]
+
+    await card_bill_report_service.move_to_next_bill(session, test_workspace.id, tx.id)
+
+    assert await _due(session, test_workspace) == [(date(2027, 1, 5), Decimal("100.00"))]
+    plan = await cash_plan_service.build_cash_plan(session, test_workspace.id, months=3, reference_date=TODAY)
+    assert [
+        (i.date, i.amount) for m in plan.months for line in m.sheet if line.name == "Shay" for i in line.dated
+    ] == [(date(2027, 1, 5), Decimal("100.00"))]
+
+
+async def test_by_card_bill_an_installment_to_come_is_owed_after_its_bill_closes(
+    session, test_user, test_workspace
+):
+    account, _, _, shay = await _world(session, test_user, test_workspace)
+    shay.pays_on_day = 5
+    shay.charges_by_card_bill = True
+    row = await _bought(session, test_user, test_workspace, account, shay, "10.00", 10)
+
+    # Charged on 10/12 on the bill that closes on 30/12: paid on 5/1, not 5/12.
+    rows, _ = await receivables(
+        session, test_workspace.id, "BRL", TODAY, date(2027, 2, 28),
+        projected_rows=[(date(2026, 12, 10), date(2026, 12, 30), row)],
+    )
+
+    assert [(r.date, r.amount) for r in rows] == [
+        (date(2026, 12, 5), Decimal("10.00")),
+        (date(2027, 1, 5), Decimal("10.00")),
+    ]
+
+
+async def test_choosing_one_cutoff_clears_the_other(session, test_user, test_workspace):
+    _, group, _, shay = await _world(session, test_user, test_workspace)
+
+    async def update(**fields):
+        member = await group_service.update_member(
+            session, group.id, shay.id, test_workspace.id, GroupMemberUpdate(**fields)
+        )
+        assert member is not None
+        return member.charges_until_day, member.charges_by_card_bill
+
+    assert await update(charges_until_day=30) == (30, False)
+    assert await update(charges_by_card_bill=True) == (None, True)
+    assert await update(pays_on_day=5) == (None, True)
+    assert await update(charges_until_day=25) == (25, False)
+    with pytest.raises(ValueError):
+        GroupMemberUpdate(charges_until_day=30, charges_by_card_bill=True)
