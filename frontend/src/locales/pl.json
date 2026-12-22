@@ -6008,7 +6008,8 @@
     "monthResult": {
       "title": "Wynik miesiąca",
       "hint": "Przychody minus wydatki w tym miesiącu, w porównaniu z poprzednim.",
-      "previous": "{{amount}} w poprzednim miesiącu"
+      "previous": "{{amount}} w poprzednim miesiącu",
+      "through": "Up to {{current}}, against up to {{previous}}"
     },
     "upcoming": {
       "title": "Coming up",

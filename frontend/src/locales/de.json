@@ -5845,7 +5845,8 @@
     "monthResult": {
       "title": "Monatsergebnis",
       "hint": "Einnahmen minus Ausgaben in diesem Monat, verglichen mit dem Vormonat.",
-      "previous": "{{amount}} im Vormonat"
+      "previous": "{{amount}} im Vormonat",
+      "through": "Up to {{current}}, against up to {{previous}}"
     },
     "upcoming": {
       "title": "Coming up",

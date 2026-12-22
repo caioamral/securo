@@ -5925,7 +5925,8 @@
     "monthResult": {
       "title": "Підсумок місяця",
       "hint": "Доходи мінус витрати за цей місяць порівняно з минулим.",
-      "previous": "{{amount}} минулого місяця"
+      "previous": "{{amount}} минулого місяця",
+      "through": "Up to {{current}}, against up to {{previous}}"
     },
     "upcoming": {
       "title": "Coming up",
