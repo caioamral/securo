@@ -15,7 +15,7 @@ from app.core.app_clock import app_today
 from app.models.recurring_transaction import RecurringTransaction
 from app.services.cash_plan_service import build_cash_plan
 from tests.test_card_recurring import _tx
-from tests.test_cash_plan import _workspace
+from tests.test_cash_plan import _budget, _category, _workspace
 
 TODAY = app_today()
 
@@ -79,3 +79,45 @@ async def test_a_row_a_recurring_transaction_generated_is_not_counted_twice(sess
     plan = await build_cash_plan(session, ws.id, reference_date=TODAY, with_daily=True)
 
     assert Decimal("1200.00") <= _ahead(plan, day).outflow < Decimal("2400.00")
+
+
+def _next_month(day):
+    return (day.replace(day=1) + timedelta(days=32)).replace(day=5)
+
+
+@pytest.mark.asyncio
+async def test_money_already_in_does_not_come_in_again_on_its_competence_date(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    session.add(_tx(user_id, ws, checking, "Saldo", "5000.00", TODAY - timedelta(days=3), type="credit"))
+    competence = _next_month(TODAY)
+    before = await build_cash_plan(session, ws.id, reference_date=TODAY, with_daily=True)
+    session.add(
+        _tx(user_id, ws, checking, "Pix da empresa", "33000.00", TODAY, type="credit",
+            reporting_date_override=competence)
+    )
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY, with_daily=True)
+
+    assert plan.available_now == before.available_now + Decimal("33000.00")
+    assert _ahead(plan, competence).inflow == _ahead(before, competence).inflow
+
+
+@pytest.mark.asyncio
+async def test_money_paid_ahead_counts_toward_the_budget_of_its_competence_month(session):
+    user_id, ws, checking, _, _ = await _workspace(session)
+    competence = _next_month(TODAY)
+    groceries = _category(user_id, ws, "Groceries")
+    session.add(groceries)
+    session.add(_budget(user_id, ws, groceries, "1000.00", month=competence.replace(day=1)))
+    session.add(
+        _tx(user_id, ws, checking, "Feira", "400.00", TODAY, category_id=groceries.id,
+            reporting_date_override=competence)
+    )
+    await session.commit()
+
+    plan = await build_cash_plan(session, ws.id, reference_date=TODAY)
+
+    month = next(m for m in plan.months if m.month == competence.replace(day=1))
+    line = month.budget_lines[0]
+    assert (line.dated, line.remaining) == (Decimal("400.00"), Decimal("600.00"))
