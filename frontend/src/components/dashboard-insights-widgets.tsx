@@ -1,15 +1,19 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-import type { DashboardSummary } from '@/types'
+import { Link } from 'react-router-dom'
+
+import type { DashboardSummary, UpcomingItem, UpcomingSide } from '@/types'
 import { dashboard, groups as groupsApi, recurring, reports } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
 import { monthLabel, shiftMonth } from '@/lib/month-utils'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { usePeople } from '@/hooks/use-people'
+import { useHasModule } from '@/contexts/workspace-context'
+import { cn } from '@/lib/utils'
 import { useAfterPrimary } from '@/hooks/use-after-primary'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -27,8 +31,6 @@ function useSummary(scope: DashboardScope, month = scope.month) {
     queryFn: () => dashboard.summary(`${month}-01`, undefined, scope.activeAccountIds ?? undefined, scope.activeWalletIds ?? undefined),
   })
 }
-
-const MONTH_MS = 30 * 24 * 60 * 60 * 1000
 
 function useMoney(scope: DashboardScope) {
   const locale = useDisplayLocale()
@@ -183,84 +185,92 @@ export function OwedToMeWidget({ scope }: { scope: DashboardScope }) {
   )
 }
 
-/** Subscriptions, installments about to end, what is committed ahead, and bills that went up. */
-export function CommitmentsWidget({ scope }: { scope: DashboardScope }) {
+/**
+ * What is coming in and going out with a date, until the end of the month (to
+ * the 10th of the next one in its last ten days). Read from the cash plan, so
+ * the amounts are the Cash screen's own. Each flow is its own line; what does
+ * not fit says how many and how much, and links to the Cash screen.
+ */
+export function UpcomingWidget({ scope }: { scope: DashboardScope }) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const money = useMoney(scope)
-  const cards = useQuery({ queryKey: ['recurring', 'card-detected'], queryFn: () => recurring.cardDetected() })
-  const installments = useQuery({ queryKey: ['forecast', 'installments'], queryFn: () => recurring.installments() })
-  const loading = cards.isLoading || installments.isLoading
-  const failed = cards.isError || installments.isError
+  const hasModule = useHasModule()
+  // After the page's main figures: the plan behind it is one of the heavy reads.
+  const afterSummary = useAfterPrimary(['dashboard', 'summary'])
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ['dashboard', 'upcoming'],
+    queryFn: () => dashboard.upcoming(),
+    enabled: afterSummary,
+  })
+  const shortDay = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })
+  const cashLink = hasModule('reports') ? '/reports?tab=cash_plan' : null
 
-  const [today] = useState(() => Date.now())
-  const ending = (installments.data?.purchases ?? [])
-    .filter((p) => {
-      const left = new Date(p.ends_on).getTime() - today
-      return left >= -MONTH_MS && left <= 2 * MONTH_MS
-    })
-    .sort((a, b) => a.ends_on.localeCompare(b.ends_on))
-    .slice(0, 4)
-  const raised = (cards.data?.items ?? []).filter((i) => i.is_active && i.previous_amount).slice(0, 4)
-  const committed = (installments.data?.committed_by_month ?? []).slice(0, 3)
-  const subscriptions = Number(cards.data?.active_subscriptions_monthly ?? 0)
-  const nothing = subscriptions <= 0 && ending.length === 0 && raised.length === 0 && committed.length === 0
-  const date = (iso: string) => new Date(iso).toLocaleDateString(locale, { month: 'short', year: 'numeric' })
+  const title = t('widgets.upcoming.title')
+  if (isPending && !isError) {
+    return (
+      <WidgetCard title={title}>
+        <Skeleton className="h-40 w-full" />
+      </WidgetCard>
+    )
+  }
+  if (isError || !data) {
+    return (
+      <WidgetCard title={title}>
+        <Failed onRetry={() => void refetch()} />
+      </WidgetCard>
+    )
+  }
 
+  const subtitle = (item: UpcomingItem) => {
+    if (item.kind === 'bill') return t(item.estimated ? 'widgets.upcoming.cardEstimated' : 'widgets.upcoming.card')
+    if (item.kind === 'person') return t('widgets.upcoming.person')
+    return item.subtitle
+  }
+  const section = (label: string, side: UpcomingSide, sign: '+' | '-') => (
+    <section className="space-y-2" aria-label={label}>
+      <h3 className="text-xs font-semibold text-muted-foreground">
+        {label} · <span className="tabular-nums">{money(Number(side.total))}</span>
+      </h3>
+      <ul className="space-y-1.5">
+        {side.items.map((item, i) => (
+          <li key={`${item.date}-${item.title}-${i}`} className="flex items-baseline gap-3 text-sm">
+            <span className="w-11 shrink-0 text-xs tabular-nums text-muted-foreground">{shortDay(item.date)}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate">{item.kind === 'bill' ? t('widgets.upcoming.bill', { name: item.title }) : item.title}</span>
+              {subtitle(item) && <span className="block truncate text-xs text-muted-foreground">{subtitle(item)}</span>}
+            </span>
+            <span className={cn('shrink-0 font-semibold tabular-nums', sign === '+' && 'text-emerald-600 dark:text-emerald-400')}>
+              <span dir="ltr">{sign}{money(Number(item.amount))}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {side.hidden_count > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {t('widgets.upcoming.more', { count: side.hidden_count, amount: money(Number(side.hidden_total)) })}
+          {cashLink && (
+            <>
+              {' · '}
+              <Link to={cashLink} className="font-medium text-primary hover:underline">
+                {t('widgets.upcoming.openCash')} <span aria-hidden="true" className="rtl-mirror">&rarr;</span>
+              </Link>
+            </>
+          )}
+        </p>
+      )}
+    </section>
+  )
+
+  const nothing = data.outflow.items.length === 0 && data.inflow.items.length === 0
   return (
-    <WidgetCard title={t('widgets.commitments.title')} action={<CardLink to="/recurring" label={t('widgets.viewAll')} />}>
-      {loading ? (
-        <Skeleton className="h-24 w-full" />
-      ) : failed ? (
-        <Failed onRetry={() => { void cards.refetch(); void installments.refetch() }} />
-      ) : nothing ? (
-        <Empty>{t('widgets.commitments.empty')}</Empty>
+    <WidgetCard title={title} action={<span className="text-xs text-muted-foreground">{t('widgets.upcoming.until', { date: shortDay(data.window_end) })}</span>}>
+      {nothing ? (
+        <Empty>{t('widgets.upcoming.empty')}</Empty>
       ) : (
-        <div className="space-y-4 text-sm">
-          {subscriptions > 0 && (
-            <p>{t('widgets.commitments.subscriptions', { amount: money(subscriptions) })}</p>
-          )}
-          {committed.length > 0 && (
-            <div>
-              <p className="mb-1 text-xs font-semibold text-muted-foreground">{t('widgets.commitments.committed')}</p>
-              <ul className="space-y-1">
-                {committed.map((row) => (
-                  <li key={row.month} className="flex justify-between gap-3">
-                    <span className="capitalize">{monthLabel(row.month, locale)}</span>
-                    <span className="tabular-nums">{money(Number(row.amount))}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {ending.length > 0 && (
-            <div>
-              <p className="mb-1 text-xs font-semibold text-muted-foreground">{t('widgets.commitments.ending')}</p>
-              <ul className="space-y-1">
-                {ending.map((p) => (
-                  <li key={p.key} className="flex justify-between gap-3">
-                    <span className="truncate">{p.description} · {p.paid_installments}/{p.total_installments}</span>
-                    <span className="shrink-0 text-muted-foreground">{date(p.ends_on)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {raised.length > 0 && (
-            <div>
-              <p className="mb-1 text-xs font-semibold text-muted-foreground">{t('widgets.commitments.raised')}</p>
-              <ul className="space-y-1">
-                {raised.map((i) => (
-                  <li key={i.key} className="flex justify-between gap-3">
-                    <span className="truncate">{i.brand}</span>
-                    <span className="shrink-0 tabular-nums text-rose-600">
-                      {money(Number(i.previous_amount))} → {money(Number(i.last_amount))}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+        <div className="space-y-5">
+          {data.outflow.items.length > 0 && section(t('widgets.upcoming.out'), data.outflow, '-')}
+          {data.inflow.items.length > 0 && section(t('widgets.upcoming.in'), data.inflow, '+')}
         </div>
       )}
     </WidgetCard>

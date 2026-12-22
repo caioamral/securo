@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { CalendarCheck, CalendarClock, CalendarRange, ChartArea, ChartBarDecreasing, ChartColumnBig, ChartSpline, Coins, Sigma, CreditCard, FileClock, Flag, Gauge, HandCoins, Hourglass, Lightbulb, LayoutList, Network, PiggyBank, ShieldCheck, Receipt, Repeat, Scale, Sparkles, Table2, Tags, Target, Wallet, Waves } from 'lucide-react'
+import { CalendarClock, CalendarRange, ChartArea, ChartBarDecreasing, ChartColumnBig, ChartSpline, Coins, Sigma, CreditCard, FileClock, Flag, Gauge, HandCoins, Hourglass, Lightbulb, LayoutList, Network, PiggyBank, ShieldCheck, Receipt, Repeat, Scale, Sparkles, Table2, Tags, Target, Wallet, Waves } from 'lucide-react'
 
 import type { ModuleId } from '@/lib/modules'
 import type { InstalledPlugin, LocalizedText, PluginReportDefinition, PluginWidgetDefinition } from '@/types'
@@ -124,7 +124,7 @@ export const DASHBOARD_WIDGETS: WidgetEntry[] = [
   { id: 'overview', titleKey: 'library.widget.overview', descriptionKey: 'library.widget.overviewHint', icon: Wallet, span: 12, minSpan: 6 },
   { id: 'month-insights', titleKey: 'widgets.insights.title', descriptionKey: 'widgets.insights.hint', icon: Lightbulb, span: 6, minSpan: 4 },
   { id: 'cashflow-forecast', titleKey: 'widgets.cashflow.title', descriptionKey: 'widgets.cashflow.hint', icon: Waves, span: 6, minSpan: 4 },
-  { id: 'commitments', titleKey: 'widgets.commitments.title', descriptionKey: 'widgets.commitments.hint', icon: CalendarCheck, span: 6, minSpan: 4 },
+  { id: 'upcoming', titleKey: 'widgets.upcoming.title', descriptionKey: 'widgets.upcoming.hint', icon: CalendarClock, span: 6, minSpan: 4 },
   { id: 'owed-to-me', titleKey: 'widgets.owed.title', descriptionKey: 'widgets.owed.hint', icon: HandCoins, span: 6, minSpan: 4, requires: 'split_groups' },
   { id: 'trend-top-spend', titleKey: 'widgets.trend.title', descriptionKey: 'widgets.trend.hint', icon: ChartColumnBig, span: 12, minSpan: 6 },
   { id: 'uncategorized', titleKey: 'library.widget.uncategorized', descriptionKey: 'library.widget.uncategorizedHint', icon: Tags, span: 12, minSpan: 6 },
@@ -136,7 +136,6 @@ export const DASHBOARD_WIDGETS: WidgetEntry[] = [
   { id: 'spending-distribution', titleKey: 'widgets.distribution.title', descriptionKey: 'widgets.distribution.hint', icon: ChartBarDecreasing, span: 8, minSpan: 6, optional: true },
   { id: 'essential-cost', titleKey: 'widgets.essentialCost.title', descriptionKey: 'widgets.essentialCost.hint', icon: ShieldCheck, span: 4, minSpan: 4, optional: true, requires: 'reports' },
   { id: 'month-result', titleKey: 'widgets.monthResult.title', descriptionKey: 'widgets.monthResult.hint', icon: Scale, span: 4, minSpan: 4, optional: true },
-  { id: 'upcoming', titleKey: 'widgets.upcoming.title', descriptionKey: 'widgets.upcoming.hint', icon: CalendarClock, span: 4, minSpan: 4, optional: true },
   { id: 'flagged', titleKey: 'widgets.flagged.title', descriptionKey: 'widgets.flagged.hint', icon: Flag, span: 6, minSpan: 4, optional: true, requires: 'transactions' },
   { id: 'credit-cards', titleKey: 'widgets.cards.title', descriptionKey: 'widgets.cards.hint', icon: CreditCard, span: 4, minSpan: 4, optional: true },
   { id: 'assistant', titleKey: 'widgets.assistant.title', descriptionKey: 'widgets.assistant.libraryHint', icon: Sparkles, span: 6, minSpan: 4, optional: true, requires: 'assistant' },
@@ -175,6 +174,9 @@ export function defaultLayout(surface: Surface): LayoutItem[] {
  * (`null`), a plugin's item is kept as saved, so a change made meanwhile
  * can't drop it.
  */
+/** Widgets that were merged into another: a saved arrangement keeps the place of the old id. */
+const MERGED_WIDGETS: Record<string, string> = { commitments: 'upcoming' }
+
 export function resolveLayout(
   surface: Surface,
   saved: LayoutItem[] | null | undefined,
@@ -182,8 +184,11 @@ export function resolveLayout(
 ): LayoutItem[] {
   if (saved == null) return defaultLayout(surface)
   const known = new Set([...SURFACE_ENTRIES[surface], ...(extra ?? [])].map((entry) => entry.id))
+  const seen = new Set<string>()
   return saved
+    .map((item) => (MERGED_WIDGETS[item.id] ? { ...item, id: MERGED_WIDGETS[item.id] } : item))
     .filter((item) => known.has(item.id) || (extra === null && isPluginItemId(item.id)))
+    .filter((item) => !seen.has(item.id) && !!seen.add(item.id))
     .map((item) => (item.span !== undefined && SPANS.includes(item.span) ? item : { id: item.id }))
 }
 

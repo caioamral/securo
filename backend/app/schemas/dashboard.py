@@ -1,3 +1,5 @@
+from datetime import date
+from decimal import Decimal
 from typing import Optional
 
 from pydantic import BaseModel, Field
@@ -145,3 +147,34 @@ class GettingStartedProgress(BaseModel):
     rules_reviewed: bool = False
     insight_seen: bool = False
     trail_dismissed: bool = False
+
+
+class UpcomingItem(BaseModel):
+    """One dated flow of the "what is coming" card."""
+
+    date: date
+    title: str
+    # The category, for a flow that has one.
+    subtitle: Optional[str] = None
+    # "bill" (a card bill, named after the card), "person" (what a person you
+    # split with owes you) or "dated" (a recurring or planned flow).
+    kind: str
+    amount: Decimal
+    estimated: bool = False
+
+
+class UpcomingSide(BaseModel):
+    """One side of the card: the first flows, and what the rest adds up to."""
+
+    total: Decimal
+    items: list[UpcomingItem]
+    hidden_count: int = 0
+    hidden_total: Decimal = Decimal("0")
+
+
+class UpcomingResponse(BaseModel):
+    currency: str
+    today: date
+    window_end: date
+    outflow: UpcomingSide
+    inflow: UpcomingSide

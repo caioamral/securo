@@ -2005,6 +2005,32 @@ export interface RecurringMonthSummary {
   unconverted_count: number
 }
 
+/** One dated flow of the dashboard's "what is coming" card. */
+export interface UpcomingItem {
+  date: string
+  title: string
+  subtitle: string | null
+  /** `bill` (a card bill, titled by the card), `person` (what a person owes you) or `dated`. */
+  kind: 'bill' | 'person' | 'dated'
+  amount: string
+  estimated: boolean
+}
+
+export interface UpcomingSide {
+  total: string
+  items: UpcomingItem[]
+  hidden_count: number
+  hidden_total: string
+}
+
+export interface Upcoming {
+  currency: string
+  today: string
+  window_end: string
+  outflow: UpcomingSide
+  inflow: UpcomingSide
+}
+
 export interface ProjectedTransaction {
   recurring_id: string
   account_id: string | null

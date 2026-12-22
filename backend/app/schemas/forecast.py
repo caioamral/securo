@@ -239,6 +239,8 @@ class CashPlanSheetItem(BaseModel):
     date: date
     name: str
     amount: Decimal
+    # The category of the flow, when it has one (the dashboard's list names it).
+    category_id: Optional[uuid.UUID] = None
 
 
 class CashPlanDoneLine(BaseModel):

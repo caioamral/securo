@@ -439,6 +439,7 @@ HEAVY_VIEWS = [
     "/api/dashboard/balance-history",
     "/api/dashboard/balance-history/months",
     "/api/dashboard/projected-transactions",
+    "/api/dashboard/upcoming",
 ]
 
 

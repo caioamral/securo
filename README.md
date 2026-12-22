@@ -107,6 +107,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-22 · [#303](https://github.com/caioamral/securo/pull/303) · Dashboard: one "What is coming" card, read from the cash plan.** "Upcoming" and the old "What is coming" card become one: the dated money going out and coming in until the end of the month (until the 10th of the next one in the month's last ten days), with the Cash screen's own amounts. It shows the first 4 outflows and 2 inflows, each flow on its own line with its category (card bills on their due date, marked estimated while open; what a person owes marked as such), and sums up the rest with a link to the Cash screen.
+
 **2026-12-22 · [#302](https://github.com/caioamral/securo/pull/302) · CI: the backend test shards stop after 20 minutes.** Nothing changes in the app. A shard that hangs is now stopped after 20 minutes instead of running until its runner is lost, so its log has a chance to be saved.
 
 **2026-12-22 · [#301](https://github.com/caioamral/securo/pull/301) · Cash plan: money already moved is not counted again on its competence date.** A received or paid transaction given a competence date ahead showed up again as money still to come in or go out, so the projected balance counted it twice. It now stays out of the balance, still counts toward the budget of its competence month, and the Cash flow report keeps its bar on that date.

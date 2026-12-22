@@ -14,7 +14,6 @@ import {
   PluginWidget,
   SpendingDistributionWidget,
   SpendingPaceWidget,
-  UpcomingWidget,
   type DashboardScope,
 } from '@/components/dashboard-widgets'
 import { AssistantContext } from '@/contexts/assistant-context'
@@ -203,38 +202,6 @@ describe('MonthResultWidget', () => {
     renderWithProviders(<MonthResultWidget scope={PAST} />)
     expect(await screen.findByText(`+${usd(500)}`)).toBeInTheDocument()
     expect(await screen.findByText(t('widgets.monthResult.previous', { amount: usd(-200) }))).toBeInTheDocument()
-  })
-})
-
-describe('UpcomingWidget', () => {
-  it('lists what is due soonest first', async () => {
-    api.dashboard.projectedTransactions.mockResolvedValue([
-      { recurring_id: 'b', description: 'Gym', amount: 50, amount_primary: 50, currency: 'USD', type: 'debit', date: '2026-04-20', category_icon: null, category_color: null },
-      { recurring_id: 'a', description: 'Salary', amount: 3000, amount_primary: 3000, currency: 'USD', type: 'credit', date: '2026-04-05', category_icon: null, category_color: null },
-    ])
-    renderWithProviders(<UpcomingWidget scope={PAST} />)
-    const salary = await screen.findByText('Salary')
-    const gym = screen.getByText('Gym')
-    expect(salary.compareDocumentPosition(gym) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByText(`+${usd(3000)}`)).toBeInTheDocument()
-  })
-
-  it('keeps to the accounts in the active collection', async () => {
-    api.dashboard.projectedTransactions.mockResolvedValue([
-      { recurring_id: 'a', account_id: 'in', description: 'Rent', amount: 900, amount_primary: 900, currency: 'USD', type: 'debit', date: '2026-04-05', category_icon: null, category_color: null },
-      { recurring_id: 'b', account_id: 'out', description: 'Gym', amount: 50, amount_primary: 50, currency: 'USD', type: 'debit', date: '2026-04-06', category_icon: null, category_color: null },
-      { recurring_id: 'c', account_id: null, description: 'Cash', amount: 20, amount_primary: 20, currency: 'USD', type: 'debit', date: '2026-04-07', category_icon: null, category_color: null },
-    ])
-    renderWithProviders(<UpcomingWidget scope={{ ...PAST, activeAccountIds: ['in'] }} />)
-    expect(await screen.findByText('Rent')).toBeInTheDocument()
-    expect(screen.queryByText('Gym')).not.toBeInTheDocument()
-    expect(screen.queryByText('Cash')).not.toBeInTheDocument()
-  })
-
-  it('says when nothing is due', async () => {
-    api.dashboard.projectedTransactions.mockResolvedValue([])
-    renderWithProviders(<UpcomingWidget scope={PAST} />)
-    expect(await screen.findByText(t('widgets.upcoming.none', { days: 30 }))).toBeInTheDocument()
   })
 })
 

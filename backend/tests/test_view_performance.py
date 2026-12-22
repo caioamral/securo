@@ -311,3 +311,56 @@ async def test_the_separate_direction_categories_are_read_once_and_follow_a_writ
     test_categories[0].separate_directions = True
     await session.commit()
     assert await budget_service.separate_direction_ids(session, test_workspace.id) == frozenset({test_categories[0].id})
+
+
+# ---------------------------------------------------------------- the dashboard's "what is coming" card
+
+
+@pytest.mark.asyncio
+async def test_the_upcoming_card_adds_one_query_to_the_plan_and_stays_flat_as_flows_grow(session):
+    """The card reads the cash plan and names the categories of the few lines
+    it shows in one query: its statements are the plan's plus one, whether the
+    month holds two flows or fifteen."""
+    from app.models.category import Category
+    from app.models.recurring_transaction import RecurringTransaction
+    from app.services import cash_plan_service, upcoming_service
+    from tests.test_cash_plan import _workspace
+
+    today = date(2026, 11, 5)
+    user_id, ws, checking, _, _ = await _workspace(session)
+    category = Category(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Casa", icon="home", color="#000000")
+    session.add(category)
+
+    def flow(n: int) -> RecurringTransaction:
+        return RecurringTransaction(
+            id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, account_id=checking.id,
+            description=f"Conta {n}", amount=Decimal("10.00") + n, currency="BRL", type="debit",
+            frequency="monthly", day_of_month=10 + n % 15, start_date=date(2026, 1, 1),
+            next_occurrence=date(2026, 11, 10 + n % 15), is_active=True, category_id=category.id,
+        )
+
+    async def statements(fn) -> int:
+        session.expunge_all()
+        seen, stop = _count_statements(session)
+        try:
+            await fn()
+        finally:
+            stop()
+        return len(seen)
+
+    async def plan():
+        await cash_plan_service._build_cash_plan(session, ws.id, 2, today, False)
+
+    async def card():
+        await upcoming_service.get_upcoming(session, ws.id, today=today)
+
+    session.add_all([flow(1), flow(2)])
+    await session.commit()
+    few_plan, few_card = await statements(plan), await statements(card)
+    session.add_all([flow(n) for n in range(3, 16)])
+    await session.commit()
+    many_plan, many_card = await statements(plan), await statements(card)
+
+    assert few_card == few_plan + 1
+    assert many_card == many_plan + 1
+    assert many_plan == few_plan
