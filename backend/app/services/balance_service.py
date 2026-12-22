@@ -30,10 +30,12 @@ from typing import Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.account import Account
 from app.models.group import GroupMember
 from app.models.group_settlement import GroupSettlement
 from app.models.transaction import Transaction
 from app.models.transaction_split import TransactionSplit
+from app.services.credit_card_service import close_date_for_bill
 from app.services.fx_rate_service import convert as _fx_convert
 from app.services.fx_rate_service import convert_or_none as _fx_convert_or_none
 
@@ -47,6 +49,7 @@ async def compute_balances(
     workspace_id: uuid.UUID,
     user_id: uuid.UUID,
     split_windows: Optional[dict[uuid.UUID, list[date]]] = None,
+    by_card_bill: Optional[set[uuid.UUID]] = None,
 ) -> Optional[dict]:
     # Visible to anyone with read access to the group — workspace members
     # plus cross-workspace linked members. They all see the same
@@ -136,12 +139,25 @@ async def compute_balances(
     # Splits: each member's share of a transaction someone else paid is
     # what they owe the payer.
     splits_result = await session.execute(
-        select(TransactionSplit, Transaction.currency, Transaction.user_id, Transaction.type, Transaction.date)
+        select(
+            TransactionSplit,
+            Transaction.currency,
+            Transaction.user_id,
+            Transaction.type,
+            Transaction.date,
+            Transaction.effective_date,
+            Account.type,
+            Account.statement_close_day,
+            Account.payment_due_day,
+        )
         .join(Transaction, TransactionSplit.transaction_id == Transaction.id)
         .join(GroupMember, TransactionSplit.group_member_id == GroupMember.id)
+        .outerjoin(Account, Transaction.account_id == Account.id)
         .where(GroupMember.group_id == group_id)
     )
-    for split, currency, recorder_id, tx_type, tx_date in splits_result.all():
+    for split, currency, recorder_id, tx_type, tx_date, bill_due, account_type, close_day, due_day in (
+        splits_result.all()
+    ):
         recorder = member_by_user.get(recorder_id, default_payer)
         if split.group_member_id == recorder:
             continue
@@ -152,7 +168,19 @@ async def compute_balances(
             # caller paid (the member owes it), or an income the caller received
             # (the caller owes the member its share).
             sign = (-1 if tx_type == "credit" else 1) if recorder == caller else 0
-            idx = next((i for i, end in enumerate(member_windows) if tx_date <= end), None)
+            owed_on = tx_date
+            # A card purchase of a person who pays by the bill is owed once its
+            # bill closed: the stored bill, so a bank bill or a purchase moved
+            # to the next one counts (ADR 0216).
+            if (
+                split.group_member_id in (by_card_bill or ())
+                and account_type == "credit_card"
+                and close_day
+                and due_day
+                and bill_due
+            ):
+                owed_on = close_date_for_bill(bill_due, close_day)
+            idx = next((i for i, end in enumerate(member_windows) if owed_on <= end), None)
             if sign and idx is not None:
                 series = window_gross.setdefault(
                     (split.group_member_id, currency), [Decimal("0")] * len(member_windows)

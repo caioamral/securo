@@ -99,6 +99,10 @@ class GroupMember(Base):
     # `pays_on_day` is what was dated up to the last such day before it (a card
     # that closes on the 30th, paid on the 5th). Null: up to the day they pay.
     charges_until_day: Mapped[Optional[int]] = mapped_column(SmallInteger, nullable=True)
+    # Instead of one day: what they pay is what sits on the card bills closed
+    # by the day they pay, each purchase on its own card's bill (ADR 0216).
+    # Never set together with `charges_until_day`.
+    charges_by_card_bill: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )

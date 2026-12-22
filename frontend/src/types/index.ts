@@ -896,6 +896,7 @@ export interface GroupMember {
   pays_on_day?: number | null
   /** The day their bill closes: they pay what was dated up to it (ADR 0175). */
   charges_until_day?: number | null
+  charges_by_card_bill?: boolean
   created_at: string
 }
 

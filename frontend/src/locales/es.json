@@ -3595,6 +3595,8 @@
     "chargesUntil": "Cobra lo registrado hasta",
     "chargesUntilNone": "El día de pago",
     "chargesUntilHint": "El plan de caja cuenta lo registrado hasta ese día (por ejemplo, el cierre de su factura); las cuotas de meses posteriores aún no se deben.",
+    "chargesByBill": "Factura cerrada",
+    "chargesByBillHint": "Una compra con tarjeta entra cuando su factura ya cerró el día de pago, cada tarjeta en su ciclo; la que pasó a la siguiente factura también espera. Los demás gastos cuentan por su fecha.",
     "breakdown_details": "Show what counts",
     "breakdown_hideDetails": "Hide details",
     "breakdown_countingTitle": "What counts in the balance now",

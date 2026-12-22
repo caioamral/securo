@@ -10,6 +10,10 @@ one (a card that closes on the 30th, paid on the 5th: what was bought from the
 a later day). A person with no day is listed apart as "to receive, no date"
 and never projected: the plan does not guess when they will pay.
 
+A person with ``charges_by_card_bill`` has no cutoff day: a card purchase is
+owed on the first pay day on or after the close of the bill it sits on, every
+other row by its date (ADR 0216).
+
 Only a person who owes you counts. A negative balance (you owe them) is not an
 income, and the cash plan's outflows already hold what you pay.
 """
@@ -112,7 +116,7 @@ async def receivables(
     currency: str,
     today: date,
     horizon_end: Optional[date] = None,
-    projected_rows: Optional[list[tuple[date, Transaction]]] = None,
+    projected_rows: Optional[list[tuple[date, Optional[date], Transaction]]] = None,
 ) -> tuple[list[PersonReceivable], list[str]]:
     """Who owes you something, in ``currency``, and the currencies left out for
     want of a rate. A person with a day owes, on each day they pay up to
@@ -122,8 +126,10 @@ async def receivables(
     no people group, and the splits are read once whatever the horizon.
 
     ``projected_rows`` are the installments still to come that have no row yet,
-    each as (the day it is charged, the latest row of its purchase): they are
-    owed in the shares of that row's splits, as a row dated that day would be."""
+    each as (the day it is charged, the close of the bill it lands on or None
+    for a card with no cycle, the latest row of its purchase): they are owed in
+    the shares of that row's splits, as a row dated that day, on that bill,
+    would be."""
     group = await rule_people_service.people_group(session, workspace_id)
     if group is None:
         return [], []
@@ -140,15 +146,16 @@ async def receivables(
     cutoffs = {
         m.id: [owed_until(d, m.charges_until_day) for d in dated[m.id]] for m in members if m.id in dated
     }
+    by_bill = {m.id for m in members if m.charges_by_card_bill}
     balances = await balance_service.compute_balances(
-        session, group.id, workspace_id, group.user_id, split_windows=cutoffs
+        session, group.id, workspace_id, group.user_id, split_windows=cutoffs, by_card_bill=by_bill
     )
     if not balances:
         return [], []
 
     by_id = {m.id: m for m in members}
     if projected_rows and dated:
-        await _add_projected(session, balances["windows"], cutoffs, projected_rows)
+        await _add_projected(session, balances["windows"], cutoffs, by_bill, projected_rows)
     unconverted: set[str] = set()
     out: list[PersonReceivable] = []
 
@@ -203,14 +210,15 @@ async def _add_projected(
     session: AsyncSession,
     windows: dict,
     cutoffs: dict[uuid.UUID, list[date]],
-    projected_rows: list[tuple[date, Transaction]],
+    by_bill: set[uuid.UUID],
+    projected_rows: list[tuple[date, Optional[date], Transaction]],
 ) -> None:
     """Add the installments not charged yet to each dated person's windows: an
     installment repeats its purchase's latest row, so it is split the same way.
     One query for every row, whatever how many installments are ahead."""
-    by_row: dict[uuid.UUID, list[date]] = {}
-    for charged_on, row in projected_rows:
-        by_row.setdefault(row.id, []).append(charged_on)
+    by_row: dict[uuid.UUID, list[tuple[date, Optional[date]]]] = {}
+    for charged_on, bill_close, row in projected_rows:
+        by_row.setdefault(row.id, []).append((charged_on, bill_close))
     splits = await session.execute(
         select(TransactionSplit.transaction_id, TransactionSplit.group_member_id, TransactionSplit.share_amount)
         .where(
@@ -218,10 +226,11 @@ async def _add_projected(
             TransactionSplit.group_member_id.in_(list(cutoffs)),
         )
     )
-    currency_of = {row.id: row.currency for _, row in projected_rows}
+    currency_of = {row.id: row.currency for _, _, row in projected_rows}
     for tx_id, member_id, share in splits.all():
-        for charged_on in by_row[tx_id]:
-            idx = next((i for i, end in enumerate(cutoffs[member_id]) if charged_on <= end), None)
+        for charged_on, bill_close in by_row[tx_id]:
+            owed_on = bill_close if bill_close and member_id in by_bill else charged_on
+            idx = next((i for i, end in enumerate(cutoffs[member_id]) if owed_on <= end), None)
             if idx is None:
                 continue
             series = windows.setdefault(

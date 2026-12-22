@@ -75,7 +75,8 @@ async def build_settlements(
         for m in dated
     }
     balances = await balance_service.compute_balances(
-        session, group.id, workspace_id, group.user_id, split_windows=cutoffs
+        session, group.id, workspace_id, group.user_id, split_windows=cutoffs,
+        by_card_bill={m.id for m in dated if m.charges_by_card_bill},
     )
     if not balances:
         return [], []

@@ -233,3 +233,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0213](0213-a-removed-payee-is-recorded-on-the-synced-row.md) | A removed payee is recorded on the synced row, so a newer parser links only rows nobody emptied |
 | [0214](0214-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |
 | [0215](0215-the-dashboard-coming-up-card-reads-the-cash-plan.md) | The dashboard's "coming up" card reads the cash plan and shows the first dated flows |
+| [0216](0216-a-person-can-owe-by-the-card-bill.md) | A person can owe by the card bill instead of by a fixed day: each purchase on its own card, following a move to the next bill |

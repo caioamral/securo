@@ -82,6 +82,28 @@ async def test_a_person_s_days_are_proposed_then_set_only_with_apply(session, te
     assert (shay.pays_on_day, shay.charges_until_day) == (5, None)
 
 
+async def test_the_card_bill_cutoff_replaces_the_closing_day(session, test_user, test_workspace):
+    account, _, _, shay = await _world(session, test_user, test_workspace)
+    shay.pays_on_day, shay.charges_until_day = 5, 30
+    await session.commit()
+    ctx = CallContext(user_id=test_user.id, workspace_id=test_workspace.id, external=True)
+    propose = REGISTRY["propose_set_person_schedule"].handler
+
+    done = await propose(session=session, ctx=ctx, person="Shay", charges_by_card_bill=True, apply=True)
+
+    assert done["changes"] == {
+        "charges_until_day": {"from": 30, "to": None},
+        "charges_by_card_bill": {"from": False, "to": True},
+    }
+    await session.refresh(shay)
+    assert (shay.charges_until_day, shay.charges_by_card_bill) == (None, True)
+    groups = await REGISTRY["list_groups"].handler(session=session, ctx=ctx)
+    assert {m["name"]: m["charges_by_card_bill"] for m in groups["items"][0]["members"]}["Shay"] is True
+    assert "error" in await propose(
+        session=session, ctx=ctx, person="Shay", charges_until_day=30, charges_by_card_bill=True
+    )
+
+
 async def test_a_person_s_days_refuse_what_makes_no_sense(session, test_user, test_workspace):
     account, _, me, shay = await _world(session, test_user, test_workspace)
     await session.commit()
