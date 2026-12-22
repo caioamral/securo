@@ -3595,6 +3595,8 @@
     "chargesUntil": "Conta quanto datato fino al",
     "chargesUntilNone": "Il giorno del pagamento",
     "chargesUntilHint": "Il piano di cassa conta quanto è datato fino a questo giorno (ad esempio la chiusura del suo estratto); le rate dei mesi successivi non sono ancora dovute.",
+    "chargesByBill": "Estratto chiuso",
+    "chargesByBillHint": "Un acquisto con carta conta quando il suo estratto è già chiuso il giorno del pagamento, ogni carta col suo ciclo; quello spostato al successivo aspetta anch'esso. Le altre spese contano per data.",
     "breakdown_details": "Show what counts",
     "breakdown_hideDetails": "Hide details",
     "breakdown_countingTitle": "What counts in the balance now",

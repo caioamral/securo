@@ -3595,6 +3595,8 @@
     "chargesUntil": "Compte ce qui est daté jusqu'au",
     "chargesUntilNone": "Le jour du paiement",
     "chargesUntilHint": "Le plan de trésorerie compte ce qui est daté jusqu'à ce jour (par exemple la clôture de sa facture) ; les échéances des mois suivants ne sont pas encore dues.",
+    "chargesByBill": "Facture clôturée",
+    "chargesByBillHint": "Un achat par carte compte une fois sa facture clôturée au jour du paiement, chaque carte selon son cycle ; un achat reporté sur la facture suivante attend aussi. Les autres dépenses comptent à leur date.",
     "breakdown_details": "Show what counts",
     "breakdown_hideDetails": "Hide details",
     "breakdown_countingTitle": "What counts in the balance now",

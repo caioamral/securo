@@ -1349,6 +1349,7 @@ export interface GroupMemberPayload {
   is_self?: boolean
   pays_on_day?: number | null
   charges_until_day?: number | null
+  charges_by_card_bill?: boolean
 }
 
 export interface GroupSettlementPayload {

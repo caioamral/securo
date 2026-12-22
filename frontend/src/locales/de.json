@@ -3583,6 +3583,8 @@
     "chargesUntil": "Zählt, was datiert ist bis",
     "chargesUntilNone": "Der Zahltag",
     "chargesUntilHint": "Der Cash-Plan zählt, was bis zu diesem Tag datiert ist (zum Beispiel der Abschluss der Kartenabrechnung); Raten späterer Monate sind noch nicht fällig.",
+    "chargesByBill": "Abschluss",
+    "chargesByBillHint": "Ein Kartenkauf zählt, sobald seine Abrechnung am Zahltag abgeschlossen ist, je Karte nach ihrem Zyklus; ein in die nächste Abrechnung verschobener Kauf wartet mit. Andere Ausgaben zählen nach ihrem Datum.",
     "breakdown_details": "Show what counts",
     "breakdown_hideDetails": "Hide details",
     "breakdown_countingTitle": "What counts in the balance now",

@@ -333,6 +333,28 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         await session.flush()
         session.add(TransactionSplit(id=uuid.uuid4(), transaction_id=owed.id, workspace_id=workspace.id,
                                      group_member_id=who.id, share_amount=Decimal(amount)))
+    # Clara pays on the 1st and owes by the card bill (ADR 0217). The card closes on the 3rd:
+    # the 2nd of April is on the bill already closed, the 20th on the one closing 3 May, and
+    # the 1st of April moved to the next bill waits with it. All but the first are paid on 1 June.
+    clara = GroupMember(id=uuid.uuid4(), group_id=debtors.id, workspace_id=workspace.id, name="Clara",
+                        pays_on_day=1)
+    if hasattr(GroupMember, "charges_by_card_bill"):
+        clara.charges_by_card_bill = True
+    session.add(clara)
+    await session.flush()
+    for when, amount, moved_to in (("2026-04-02", "30.00", None), ("2026-04-20", "50.00", None),
+                                   ("2026-04-01", "7.00", date(2026, 5, 10))):
+        bought = Transaction(
+            id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, account_id=card.id,
+            description="Compra da Clara", amount=Decimal(amount), currency="BRL",
+            date=date.fromisoformat(when), type="debit", source="manual", status="posted",
+            amount_primary=Decimal(amount), fx_rate_used=Decimal("1"), is_read=True, effective_bill_date=moved_to,
+        )
+        apply_effective_date(bought, card)
+        session.add(bought)
+        await session.flush()
+        session.add(TransactionSplit(id=uuid.uuid4(), transaction_id=bought.id, workspace_id=workspace.id,
+                                     group_member_id=clara.id, share_amount=Decimal(amount)))
     # The user paid Bruno 40 in April, the other direction (ADR 0201): it shows as `paid`
     # in the settlements block and moves nothing else.
     session.add(GroupSettlement(

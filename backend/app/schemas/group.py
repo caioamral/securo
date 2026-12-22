@@ -3,7 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 from app.schemas.category import ICON_MAX_LENGTH
 
@@ -33,6 +33,11 @@ class GroupUpdate(BaseModel):
     is_archived: Optional[bool] = None
 
 
+def _refuse_two_cutoffs(until_day: Optional[int], by_card_bill: Optional[bool]) -> None:
+    if until_day is not None and by_card_bill:
+        raise ValueError("send charges_until_day or charges_by_card_bill, not both")
+
+
 class GroupMemberBase(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     linked_user_id: Optional[uuid.UUID] = None
@@ -40,10 +45,14 @@ class GroupMemberBase(BaseModel):
     is_self: bool = False
     pays_on_day: Optional[int] = Field(default=None, ge=1, le=31)
     charges_until_day: Optional[int] = Field(default=None, ge=1, le=31)
+    charges_by_card_bill: bool = False
 
 
 class GroupMemberCreate(GroupMemberBase):
-    pass
+    @model_validator(mode="after")
+    def _one_cutoff(self) -> "GroupMemberCreate":
+        _refuse_two_cutoffs(self.charges_until_day, self.charges_by_card_bill)
+        return self
 
 
 class GroupMemberUpdate(BaseModel):
@@ -53,6 +62,12 @@ class GroupMemberUpdate(BaseModel):
     is_self: Optional[bool] = None
     pays_on_day: Optional[int] = Field(default=None, ge=1, le=31)
     charges_until_day: Optional[int] = Field(default=None, ge=1, le=31)
+    charges_by_card_bill: Optional[bool] = None
+
+    @model_validator(mode="after")
+    def _one_cutoff(self) -> "GroupMemberUpdate":
+        _refuse_two_cutoffs(self.charges_until_day, self.charges_by_card_bill)
+        return self
 
 
 class GroupMemberRead(GroupMemberBase):

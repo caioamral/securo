@@ -3609,6 +3609,8 @@
     "chargesUntil": "Counts what was dated up to",
     "chargesUntilNone": "The day they pay",
     "chargesUntilHint": "The cash plan counts what is dated up to this day (for example when their card bill closes); installments of later months are not owed yet.",
+    "chargesByBill": "A closed card bill",
+    "chargesByBillHint": "A card purchase counts once its bill has closed by the pay day, on its own card; one moved to the next bill waits too. Other expenses count by their date.",
     "breakdown_details": "Show what counts",
     "breakdown_hideDetails": "Hide details",
     "breakdown_countingTitle": "What counts in the balance now",

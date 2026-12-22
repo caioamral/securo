@@ -234,3 +234,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0214](0214-closes-trusted-from-the-trades-that-agree.md) | A fill trusts a source's closes back to the trades that agree with them, in date order |
 | [0215](0215-the-dashboard-coming-up-card-reads-the-cash-plan.md) | The dashboard's "coming up" card reads the cash plan and shows the first dated flows |
 | [0216](0216-the-month-result-compares-up-to-the-same-day.md) | The month's result compares this month so far with the previous month up to the same day |
+| [0217](0217-a-person-can-owe-by-the-card-bill.md) | A person can owe by the card bill instead of by a fixed day: each purchase on its own card, following a move to the next bill |

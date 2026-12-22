@@ -468,7 +468,7 @@ function BillLine({
       setConfirming(false)
       toast.success(t('cardBills.moveToNextDone', { date: result.due_date, moved: result.moved }))
       invalidateFinancialQueries(queryClient)
-      for (const key of ['card-bills', 'forecast', 'debts', 'budget-report']) {
+      for (const key of ['card-bills', 'cash-plan', 'forecast', 'debts', 'budget-report']) {
         queryClient.invalidateQueries({ queryKey: [key] })
       }
     },

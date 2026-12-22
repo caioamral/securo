@@ -202,7 +202,7 @@ def _parts_of(
     + (
         "Add a person to the people you split with (the group `list_groups` marks `is_people_group`), creating "
         "that group, with you in it, the first time. Optionally `pays_on_day` and `charges_until_day` (1 to 31) "
-        "for the cash plan, as in propose_set_person_schedule. The same as adding someone on the People page. "
+        "or `charges_by_card_bill`, for the cash plan, as in propose_set_person_schedule. The same as adding someone on the People page. "
         "A person already there with that name is an error."
     ),
     parameters={
@@ -211,6 +211,10 @@ def _parts_of(
             "name": {"type": "string", "minLength": 1, "maxLength": 100},
             "pays_on_day": {**_DAY, "description": "The day of the month they pay you back."},
             "charges_until_day": {**_DAY, "description": "The day their bill closes."},
+            "charges_by_card_bill": {
+                "type": "boolean",
+                "description": "Owe each card purchase when its bill closes, instead of a fixed closing day.",
+            },
             "apply": _APPLY_FIELD,
         },
         "required": ["name"],
@@ -226,6 +230,7 @@ async def propose_add_person(
     name: str,
     pays_on_day: int | None = None,
     charges_until_day: int | None = None,
+    charges_by_card_bill: bool = False,
     apply: bool = False,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
@@ -235,14 +240,21 @@ async def propose_add_person(
     for label, day in (("pays_on_day", pays_on_day), ("charges_until_day", charges_until_day)):
         if day is not None and (isinstance(day, bool) or not isinstance(day, int) or not 1 <= day <= 31):
             return {"error": f"{label} must be a day of the month from 1 to 31"}
-    if charges_until_day is not None and pays_on_day is None:
+    if charges_until_day is not None and charges_by_card_bill:
+        return {"error": "send charges_until_day or charges_by_card_bill, not both"}
+    if (charges_until_day is not None or charges_by_card_bill) and pays_on_day is None:
         return {"error": "a closing day only matters with a pay day; set pays_on_day too"}
     group, members = await _people(session, ws_id)
     if any(m.name.strip().lower() == name.lower() for m in members):
         return {"error": f"{name} is already among the people"}
     preview: dict[str, Any] = {
         "kind": "add_person",
-        "person": {"name": name, "pays_on_day": pays_on_day, "charges_until_day": charges_until_day},
+        "person": {
+            "name": name,
+            "pays_on_day": pays_on_day,
+            "charges_until_day": charges_until_day,
+            "charges_by_card_bill": bool(charges_by_card_bill),
+        },
         "creates_group": group is None,
         "apply_endpoint": "POST /api/groups/{group_id}/members",
     }
@@ -266,7 +278,12 @@ async def propose_add_person(
         session,
         group.id,
         ws_id,
-        GroupMemberCreate(name=name, pays_on_day=pays_on_day, charges_until_day=charges_until_day),
+        GroupMemberCreate(
+            name=name,
+            pays_on_day=pays_on_day,
+            charges_until_day=charges_until_day,
+            charges_by_card_bill=bool(charges_by_card_bill),
+        ),
     )
     if created is None:
         return {**preview, "error": "the people group was not found"}

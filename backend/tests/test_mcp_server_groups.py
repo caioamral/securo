@@ -35,8 +35,8 @@ async def test_list_groups_serializes_group_with_members(session, test_user, mon
         is_archived=False,
         notes=None,
         members=[
-            SimpleNamespace(id=mid1, name="Tássio", is_self=True, pays_on_day=None, charges_until_day=None),
-            SimpleNamespace(id=mid2, name="Bia", is_self=False, pays_on_day=5, charges_until_day=30),
+            SimpleNamespace(id=mid1, name="Tássio", is_self=True, pays_on_day=None, charges_until_day=None, charges_by_card_bill=False),
+            SimpleNamespace(id=mid2, name="Bia", is_self=False, pays_on_day=5, charges_until_day=30, charges_by_card_bill=False),
         ],
     )
 
