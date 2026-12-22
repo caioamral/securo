@@ -232,12 +232,13 @@ async def test_a_split_card_purchase_still_pending_counts_only_the_owners_share(
     group = await group_service.create_group(
         session, test_workspace.id, test_user.id, GroupCreate(name="People", default_currency="BRL")
     )
-    members = [
-        await group_service.create_member(
+    members = []
+    for i, name in enumerate(("Me", "Friend")):
+        member = await group_service.create_member(
             session, group.id, test_workspace.id, GroupMemberCreate(name=name, is_self=(i == 0))
         )
-        for i, name in enumerate(("Me", "Friend"))
-    ]
+        assert member is not None
+        members.append(member)
     pending = _tx(
         test_user.id, test_workspace.id, card, "SPLIT PENDING", "100.00", TODAY,
         status="pending", category_id=groceries.id,
