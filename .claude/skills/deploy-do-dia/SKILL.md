@@ -33,7 +33,27 @@ Se não houver nenhuma PR nova além das `skip`, diga isso e pergunte se ainda a
 
 ### 2. Snapshot pré-deploy (minutos antes)
 
-Pelas ferramentas MCP do Securo (`mcp__Securo-5b4f_MCP__*`; se o servidor MCP estiver fora, diga e pare), leia **todos os números que as PRs da lista podem mexer, mais os controles**, conforme a lista de partida do passo 9 da skill `qa-numeros` (faturas, parcelamentos, painel e plano de caixa, assinaturas e hábitos, dívidas, Renda × Consumo, livre para gastar, relatórios, orçamentos, agendadas, contas e saldos). Guarde em arquivo no scratchpad da sessão, com: hora, "hoje" do servidor, commit da `main` e commit atualmente em produção. Leituras grandes (`get_cash_plan`) vão para disco e se comparam com `jq`.
+Pelas ferramentas MCP do Securo (`mcp__Securo-5b4f_MCP__*`; se o servidor MCP estiver fora, diga e pare), leia **só os números que as PRs da lista podem mexer, mais os controles**. **Não leia tudo "por garantia"**: cada leitura fria monta a tela inteira na memória do servidor (512 MB no plano Free, dividido com o worker), e parte não é devolvida. Em 22/12/2026, um snapshot com cerca de 125 leituras deixou o processo perto do limite e ele caiu por falta de memória minutos depois.
+
+Monte a lista pela tabela, juntando as linhas de todas as PRs (os nomes das telas são os do passo 9 da skill `qa-numeros`):
+
+| A PR mexe em | Leia |
+|---|---|
+| Receita, despesa, categorias | painel, categorias, Renda × Consumo, relatório de receitas × despesas, orçado × realizado |
+| Cartão e faturas | contas, faturas dos cartões (`get_card_bills`) |
+| Parcelamentos | `get_installments`, faturas |
+| Assinaturas e hábitos | `get_card_recurring` |
+| Dívidas e empréstimos | `get_debt_overview`, cronograma do empréstimo |
+| Ativos, caixinhas, aportes | ativos e aportes só dos ativos afetados, Renda × Consumo |
+| Previsão de caixa | `get_cash_plan`, livre para gastar |
+| Pessoas e divisões | saldos dos grupos |
+| Só desempenho, tela ou texto | nada além dos controles |
+
+- **Controles:** no máximo duas leituras pesadas (plano de caixa, dívidas, fluxo de caixa, Renda × Consumo, livre para gastar) além das que a tabela já pede.
+- **Cada tela uma vez.** Um mês que já vem dentro de outra resposta não se pede de novo (Renda × Consumo traz os meses anteriores). Transações: só as do período em disputa, para achar o que o sync trouxe.
+- **PR grande** (sync com o upstream, mudança em `_query_filters.py`): a lista é mais larga; junte todas as linhas que ela alcança e diga o que ficou de fora.
+
+Guarde em arquivo no scratchpad da sessão, com: hora, "hoje" do servidor, commit da `main`, commit atualmente em produção e a lista de leituras (o passo 5 repete exatamente as mesmas). Leituras grandes (`get_cash_plan`) vão para disco e se comparam com `jq`.
 
 Anote junto as **transações novas do sync** que entrarem entre as duas leituras (liste-as), porque dado novo pode entrar durante o dia e o sync pode reescrever dados.
 
@@ -49,7 +69,7 @@ Anote junto as **transações novas do sync** que entrarem entre as duas leitura
 
 ### 5. Snapshot pós-deploy e comparação
 
-Tire as mesmas leituras do passo 2 logo depois do `live` (com o cache quente se for preciso reabrir a tela uma vez). **Compare o salto pré × pós com a soma dos diffs declarados**, nunca com valores de dias antes: dado novo pode ter entrado durante o dia. Separe o que não vem do código: transações novas do sync entre as duas leituras, "hoje" andando, dados que o sync reescreve (ex.: dia de fechamento do cartão). Explique cada diferença com cálculo independente; controles precisam ficar iguais.
+Tire as mesmas leituras do passo 2, e só elas, logo depois do `live` (com o cache quente se for preciso reabrir a tela uma vez). **Compare o salto pré × pós com a soma dos diffs declarados**, nunca com valores de dias antes: dado novo pode ter entrado durante o dia. Separe o que não vem do código: transações novas do sync entre as duas leituras, "hoje" andando, dados que o sync reescreve (ex.: dia de fechamento do cartão). Explique cada diferença com cálculo independente; controles precisam ficar iguais.
 
 ### 6. Resumo ao mantenedor (curto)
 
