@@ -495,7 +495,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   // assistant among others (ADR 0073). Applied once the list of reports is
   // known, and again whenever the address asks for another one.
   const [searchParams] = useSearchParams()
-  // The cash flow report became part of the cash plan (ADR 0218).
+  // The cash flow report became part of the cash plan (ADR 0219).
   const askedTab = searchParams.get('tab')
   const urlTab = askedTab === 'cash_flow' ? 'cash_plan' : askedTab
   const urlRange = searchParams.get('range')

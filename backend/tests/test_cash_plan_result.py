@@ -1,5 +1,5 @@
 """The month's result, the part of it from transfers, and the balance of every
-day, on the Cash screen (ADR 0218)."""
+day, on the Cash screen (ADR 0219)."""
 import uuid
 from datetime import timedelta
 from decimal import Decimal

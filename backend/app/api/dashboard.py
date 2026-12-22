@@ -11,6 +11,7 @@ from app.api.reports import plugin_view_response
 from app.schemas.report import PluginReportResponse
 from app.schemas.dashboard import (
     BalanceHistory,
+    CategoryAverageResponse,
     DashboardSummary,
     GettingStartedProgress,
     MonthCompare,
@@ -19,7 +20,7 @@ from app.schemas.dashboard import (
     SpendingByCategory,
     UpcomingResponse,
 )
-from app.services import dashboard_service, getting_started_service, onboarding_trail_service, upcoming_service
+from app.services import budget_service, dashboard_service, getting_started_service, onboarding_trail_service, upcoming_service
 
 from app.core.view_cache import cached_view
 
@@ -39,6 +40,21 @@ async def get_summary(
     return await dashboard_service.get_summary(
         session, ctx.workspace.id, ctx.user_id, month, balance_date, account_ids,
         asset_group_ids,
+    )
+
+
+@router.get("/category-average", response_model=CategoryAverageResponse)
+@cached_view
+async def get_category_average(
+    month: Optional[date] = Query(None),
+    account_ids: Optional[list[uuid.UUID]] = Query(None),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Each category's monthly average over the six closed months before the
+    month, to set its spending against."""
+    return await budget_service.get_category_averages(
+        session, ctx.workspace.id, ctx.user_id, month, account_ids
     )
 
 

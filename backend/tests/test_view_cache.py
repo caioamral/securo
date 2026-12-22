@@ -438,6 +438,7 @@ HEAVY_VIEWS = [
     "/api/dashboard/balance-history",
     "/api/dashboard/balance-history/months",
     "/api/dashboard/projected-transactions",
+    "/api/dashboard/category-average",
     "/api/dashboard/month-compare",
     "/api/dashboard/upcoming",
 ]
@@ -1150,7 +1151,7 @@ async def test_by_default_every_recent_view_is_worked_out(
 async def test_the_cash_history_is_kept_but_not_worked_out_again_ahead_of_time(
     cache_on, client, auth_headers, session, test_user, test_account
 ):
-    """ADR 0218: it reads months of movements for a choice made now and then,
+    """ADR 0219: it reads months of movements for a choice made now and then,
     and the Cash flow report no screen reads any more is not kept at all."""
     assert (await client.get("/api/forecast/cash-plan/history", headers=auth_headers)).status_code == 200
     assert (await client.get("/api/reports/cash-flow", headers=auth_headers)).status_code == 200

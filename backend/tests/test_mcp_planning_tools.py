@@ -365,7 +365,7 @@ async def test_the_planning_reads_count_only_the_persons_own_part(session, ctx, 
 
 @pytest.mark.asyncio
 async def test_the_cash_tools_give_each_months_result_without_the_screens_day_line(session, ctx):
-    """ADR 0218."""
+    """ADR 0219."""
     plan = await REGISTRY["get_cash_plan"].handler(session=session, ctx=ctx, months=2)
     history = await REGISTRY["get_cash_plan_history"].handler(session=session, ctx=ctx, months=2)
 

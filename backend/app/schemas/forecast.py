@@ -402,7 +402,7 @@ class CashPlanMonth(BaseModel):
     done_lines: list[CashPlanDoneLine] = []
     # The month's result: how much the money in the accounts changes in the
     # month, all that came in less all that goes out, done and still to come. ``moved`` is the part of it that came back from (or went to,
-    # negative) investments and other categories treated as transfers (ADR 0218).
+    # negative) investments and other categories treated as transfers (ADR 0219).
     result: Decimal = Decimal("0")
     moved: Decimal = Decimal("0")
     # The money the month starts from (today's in the month under way, the
@@ -439,7 +439,7 @@ class CashPlanResponse(BaseModel):
     daily: list[CashPlanDaily] = Field(default_factory=list)
     # The balance at the end of each day after this month, up to the horizon,
     # one per day in order (``days`` holds this month's): the screen's line of
-    # the money over time, without a date on each (ADR 0218).
+    # the money over time, without a date on each (ADR 0219).
     balances_ahead: list[Decimal] = Field(default_factory=list)
     months: list[CashPlanMonth]
     agenda: list[CashPlanEvent]
@@ -484,7 +484,7 @@ class CashPlanHistoryResponse(BaseModel):
     # The balance of every day, only when asked for (``with_daily``).
     daily: list[CashPlanDaily] = Field(default_factory=list)
     # The balance at the end of each day from the first month's first day to
-    # yesterday's month end, one per day in order (ADR 0218).
+    # yesterday's month end, one per day in order (ADR 0219).
     balances: list[Decimal] = Field(default_factory=list)
     unconverted_currencies: list[str] = Field(default_factory=list)
 

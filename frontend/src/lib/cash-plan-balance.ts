@@ -14,7 +14,7 @@ const addDays = (iso: string, n: number) => new Date(Date.parse(iso.slice(0, 10)
 /** The money in the accounts day by day: the months already over (when asked
  *  for), this month, and the months ahead. Outside this month the balances come
  *  as one figure a day, in order, so their dates are counted from where each
- *  list starts (ADR 0218). */
+ *  list starts (ADR 0219). */
 export function balanceSeries(
   plan: Pick<CashPlan, 'today' | 'days' | 'balances_ahead'>,
   history?: Pick<CashPlanHistory, 'months' | 'balances'>,

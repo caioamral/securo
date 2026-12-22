@@ -5967,13 +5967,12 @@
       "awaiting": "Não contado, sem data: {{items}}"
     },
     "trend": {
-      "title": "Evolução e maiores gastos",
-      "hint": "Receitas contra despesas em seis meses, patrimônio e para onde foi o dinheiro do mês.",
+      "title": "Evolução",
+      "hint": "Receitas contra despesas em seis meses e o patrimônio.",
       "incomeVsExpenses": "Receitas e despesas, últimos 6 meses",
       "income": "Receitas",
       "expenses": "Despesas",
-      "netWorth": "O patrimônio foi de {{from}} para {{to}}.",
-      "topSpend": "Para onde foi o dinheiro deste mês"
+      "netWorth": "O patrimônio foi de {{from}} para {{to}}."
     },
     "essentialCost": {
       "title": "Custo de vida essencial",
@@ -5983,6 +5982,17 @@
       "average": "média dos últimos {{n}} meses fechados",
       "thisMonth": "neste mês até agora",
       "untyped": "Parte das despesas ainda não tem tipo."
+    },
+    "categoryAverage": {
+      "title": "Categorias contra a média",
+      "hint": "O gasto do mês em cada categoria contra a média dos seis meses fechados antes.",
+      "caption": "O traço é a média dos {{n}} meses fechados antes, com o valor embaixo.",
+      "average": "Média de {{amount}} nos {{n}} meses antes.",
+      "times": "{{times}}× a média",
+      "noAverage": "Sem média ainda",
+      "noHistory": "sem gasto antes",
+      "months": "{{n}} de {{total}} meses",
+      "others": "Mais {{n}} fora da lista."
     }
   },
   "offline": {

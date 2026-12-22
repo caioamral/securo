@@ -192,7 +192,7 @@ def build(page_key: Any, filters: Any = None) -> tuple[Page, str, dict[str, str]
             target = target[0]
         path = path.replace(":id", _id(target, page.id_param))
     if page.key == "reports":
-        # The Cash flow report became part of Cash (ADR 0218), which has its own
+        # The Cash flow report became part of Cash (ADR 0219), which has its own
         # month controls and takes no period from the link.
         if given.get("tab") in ("cash_flow", "cash_plan"):
             given["tab"] = "cash_plan"

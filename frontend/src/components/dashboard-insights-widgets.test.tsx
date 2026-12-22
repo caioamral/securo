@@ -3,8 +3,10 @@ import { screen } from '@testing-library/react'
 
 import {
   CashflowForecastWidget,
+  CategoryAverageWidget,
   MonthInsightsWidget,
   OwedToMeWidget,
+  TrendWidget,
   UpcomingWidget,
 } from '@/components/dashboard-insights-widgets'
 import type { DashboardScope } from '@/components/dashboard-widgets'
@@ -12,7 +14,7 @@ import { renderWithProviders, t } from '@/test/utils'
 import type { DashboardSummary, Upcoming } from '@/types'
 
 const api = vi.hoisted(() => ({
-  dashboard: { summary: vi.fn(), spendingByCategory: vi.fn(), monthlyTrend: vi.fn(), upcoming: vi.fn() },
+  dashboard: { summary: vi.fn(), spendingByCategory: vi.fn(), monthlyTrend: vi.fn(), upcoming: vi.fn(), categoryAverage: vi.fn() },
   recurring: { cardDetected: vi.fn(), installments: vi.fn(), cashflow: vi.fn(), cashPlan: vi.fn() },
   groups: { list: vi.fn(), balances: vi.fn() },
   reports: { netWorth: vi.fn() },
@@ -141,5 +143,57 @@ describe('CashflowForecastWidget', () => {
     api.recurring.cashPlan.mockResolvedValue({ ...plan, first_negative_date: null, lowest_balance: '40' })
     renderWithProviders(<CashflowForecastWidget scope={scope} />)
     expect(await screen.findByText(/No shortfall expected in the next 183 days/)).toBeInTheDocument()
+  })
+})
+
+describe('TrendWidget', () => {
+  it('shows the trend only, asking for no spending by category', async () => {
+    api.dashboard.monthlyTrend.mockResolvedValue([])
+    api.reports.netWorth.mockResolvedValue({ trend: [{ value: 100 }, { value: 250 }] })
+    renderWithProviders(<TrendWidget scope={scope} />)
+    expect(await screen.findByText(t('widgets.trend.netWorth', { from: '$100.00', to: '$250.00' }))).toBeInTheDocument()
+    expect(api.dashboard.spendingByCategory).not.toHaveBeenCalled()
+  })
+})
+
+describe('CategoryAverageWidget', () => {
+  const averages = {
+    month: '2026-03-01', months_analyzed: 6,
+    items: [
+      { category_id: 'Trip', average: 300, months_with_spend: 4 },
+      { category_id: 'Rent', average: 900, months_with_spend: 6 },
+      { category_id: 'Gifts', average: null, months_with_spend: 2 },
+    ],
+  }
+  const load = () => {
+    api.dashboard.summary.mockResolvedValue(summary(0, 0))
+    api.dashboard.spendingByCategory.mockResolvedValue([category('Rent', 900), category('Trip', 1200), category('Gifts', 80), category('Car', 40)])
+    api.dashboard.categoryAverage.mockResolvedValue(averages)
+  }
+
+  it('sets each category against its average and marks the unusual one', async () => {
+    load()
+    renderWithProviders(<CategoryAverageWidget scope={scope} />)
+    expect(await screen.findByText(t('widgets.categoryAverage.times', { times: '4.0' }))).toBeInTheDocument()
+    expect(screen.getByText(t('widgets.categoryAverage.average', { amount: '$300.00', n: 6 }))).toBeInTheDocument()
+    expect(screen.getByText(t('widgets.categoryAverage.caption', { n: 6 }))).toBeInTheDocument()
+    // Only the unusual one carries the multiplier.
+    expect(screen.getAllByText(/× the average/)).toHaveLength(1)
+    expect(api.dashboard.categoryAverage).toHaveBeenCalledWith('2026-03-01', undefined)
+  })
+
+  it('keeps those without an average apart, saying why', async () => {
+    load()
+    renderWithProviders(<CategoryAverageWidget scope={scope} />)
+    expect(await screen.findByText(t('widgets.categoryAverage.noAverage'))).toBeInTheDocument()
+    expect(screen.getByText(t('widgets.categoryAverage.months', { n: 2, total: 6 }))).toBeInTheDocument()
+    expect(screen.getByText(t('widgets.categoryAverage.noHistory'))).toBeInTheDocument()
+  })
+
+  it('loads nothing for a collection of wallets only', () => {
+    renderWithProviders(<CategoryAverageWidget scope={{ ...scope, noAccounts: true }} />)
+    expect(screen.getByText(t('widgets.insights.empty'))).toBeInTheDocument()
+    expect(api.dashboard.spendingByCategory).not.toHaveBeenCalled()
+    expect(api.dashboard.categoryAverage).not.toHaveBeenCalled()
   })
 })
