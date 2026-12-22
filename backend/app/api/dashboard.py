@@ -16,8 +16,9 @@ from app.schemas.dashboard import (
     MonthlyTrend,
     ProjectedTransaction,
     SpendingByCategory,
+    UpcomingResponse,
 )
-from app.services import dashboard_service, getting_started_service, onboarding_trail_service
+from app.services import dashboard_service, getting_started_service, onboarding_trail_service, upcoming_service
 
 from app.core.view_cache import cached_view
 
@@ -38,6 +39,17 @@ async def get_summary(
         session, ctx.workspace.id, ctx.user_id, month, balance_date, account_ids,
         asset_group_ids,
     )
+
+
+@router.get("/upcoming", response_model=UpcomingResponse)
+@cached_view
+async def get_upcoming(
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """The dated flows coming in and going out up to the end of the month (to
+    the 10th of the next one in its last days), read from the cash plan."""
+    return await upcoming_service.get_upcoming(session, ctx.workspace.id)
 
 
 @router.get("/getting-started", response_model=GettingStartedProgress)

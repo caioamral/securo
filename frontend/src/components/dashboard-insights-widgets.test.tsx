@@ -3,16 +3,16 @@ import { screen } from '@testing-library/react'
 
 import {
   CashflowForecastWidget,
-  CommitmentsWidget,
   MonthInsightsWidget,
   OwedToMeWidget,
+  UpcomingWidget,
 } from '@/components/dashboard-insights-widgets'
 import type { DashboardScope } from '@/components/dashboard-widgets'
-import { renderWithProviders } from '@/test/utils'
-import type { CardRecurringItem, DashboardSummary, InstallmentPurchase } from '@/types'
+import { renderWithProviders, t } from '@/test/utils'
+import type { DashboardSummary, Upcoming } from '@/types'
 
 const api = vi.hoisted(() => ({
-  dashboard: { summary: vi.fn(), spendingByCategory: vi.fn(), monthlyTrend: vi.fn() },
+  dashboard: { summary: vi.fn(), spendingByCategory: vi.fn(), monthlyTrend: vi.fn(), upcoming: vi.fn() },
   recurring: { cardDetected: vi.fn(), installments: vi.fn(), cashflow: vi.fn(), cashPlan: vi.fn() },
   groups: { list: vi.fn(), balances: vi.fn() },
   reports: { netWorth: vi.fn() },
@@ -68,21 +68,53 @@ describe('OwedToMeWidget', () => {
   })
 })
 
-describe('CommitmentsWidget', () => {
-  it('lists installments about to end and bills that went up', async () => {
-    const soon = new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
-    api.recurring.installments.mockResolvedValue({
-      purchases: [{ key: 'k', description: 'Sofa', paid_installments: 9, total_installments: 10, ends_on: soon } as InstallmentPurchase],
-      committed_by_month: [],
-    })
-    api.recurring.cardDetected.mockResolvedValue({
-      active_subscriptions_monthly: '40',
-      items: [{ key: 'e', brand: 'Efi', is_active: true, previous_amount: '29', last_amount: '65' } as CardRecurringItem],
-    })
-    renderWithProviders(<CommitmentsWidget scope={scope} />)
-    expect(await screen.findByText(/Sofa · 9\/10/)).toBeInTheDocument()
-    expect(screen.getByText('Efi')).toBeInTheDocument()
-    expect(screen.getByText(/\$29\.00 → \$65\.00/)).toBeInTheDocument()
+const upcoming = (over: Partial<Upcoming> = {}): Upcoming => ({
+  currency: 'USD',
+  today: '2026-12-22',
+  window_end: '2027-01-10',
+  outflow: { total: '30436.57', hidden_count: 10, hidden_total: '12127.45', items: [
+    { date: '2026-12-23', title: 'ITAU UNIBANCO S.A.', subtitle: 'Mortgage', kind: 'dated', amount: '4855.16', estimated: false },
+    { date: '2027-01-05', title: 'C6 Carbon', subtitle: null, kind: 'bill', amount: '10927.48', estimated: true },
+  ] },
+  inflow: { total: '23702.35', hidden_count: 4, hidden_total: '42.00', items: [
+    { date: '2027-01-05', title: 'Shay', subtitle: null, kind: 'person', amount: '3660.35', estimated: false },
+  ] },
+  ...over,
+})
+
+describe('UpcomingWidget', () => {
+  it('lists what goes out and what comes in, each flow on its own line, with the card marked as an estimate', async () => {
+    api.dashboard.upcoming.mockResolvedValue(upcoming())
+    renderWithProviders(<UpcomingWidget scope={scope} />)
+    expect(await screen.findByText('ITAU UNIBANCO S.A.')).toBeInTheDocument()
+    expect(screen.getByText('Mortgage')).toBeInTheDocument()
+    expect(screen.getByText(t('widgets.upcoming.bill', { name: 'C6 Carbon' }))).toBeInTheDocument()
+    expect(screen.getByText(t('widgets.upcoming.cardEstimated'))).toBeInTheDocument()
+    expect(screen.getByText('Shay')).toBeInTheDocument()
+    expect(screen.getByText(t('widgets.upcoming.person'))).toBeInTheDocument()
+    expect(screen.getByText(t('widgets.upcoming.until', { date: '01/10' }))).toBeInTheDocument()
+  })
+
+  it('says how many flows did not fit and how much they add up to', async () => {
+    api.dashboard.upcoming.mockResolvedValue(upcoming())
+    renderWithProviders(<UpcomingWidget scope={scope} />)
+    const hasText = (text: string) => (_: string, node: Element | null) =>
+      node?.tagName === 'P' && (node.textContent ?? '').startsWith(text)
+    expect(await screen.findByText(hasText(t('widgets.upcoming.more', { count: 10, amount: '$12,127.45' })))).toBeInTheDocument()
+    expect(screen.getByText(hasText(t('widgets.upcoming.more', { count: 4, amount: '$42.00' })))).toBeInTheDocument()
+  })
+
+  it('says when nothing dated is coming', async () => {
+    const none = { total: '0', items: [], hidden_count: 0, hidden_total: '0' }
+    api.dashboard.upcoming.mockResolvedValue(upcoming({ outflow: none, inflow: none }))
+    renderWithProviders(<UpcomingWidget scope={scope} />)
+    expect(await screen.findByText(t('widgets.upcoming.empty'))).toBeInTheDocument()
+  })
+
+  it('says so, with a retry, when it cannot load', async () => {
+    api.dashboard.upcoming.mockRejectedValue(new Error('boom'))
+    renderWithProviders(<UpcomingWidget scope={scope} />)
+    expect(await screen.findByRole('button', { name: t('common.retry') })).toBeInTheDocument()
   })
 })
 

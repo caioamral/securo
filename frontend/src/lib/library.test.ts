@@ -36,6 +36,13 @@ describe('library', () => {
     expect(resolveLayout('dashboard', [])).toEqual([])
   })
 
+  it('moves a saved "commitments" card to the merged "upcoming" one, once', () => {
+    expect(resolveLayout('dashboard', [{ id: 'goals' }, { id: 'commitments', span: 12 }, { id: 'overview' }])).toEqual([
+      { id: 'goals' }, { id: 'upcoming', span: 12 }, { id: 'overview' },
+    ])
+    expect(resolveLayout('dashboard', [{ id: 'upcoming' }, { id: 'commitments' }]).map((item) => item.id)).toEqual(['upcoming'])
+  })
+
   it('reads a width, never below the widget minimum', () => {
     expect(widgetSpan({ id: 'goals' }, entry('goals'))).toBe(12)
     expect(widgetSpan({ id: 'goals', span: 4 }, entry('goals'))).toBe(4)

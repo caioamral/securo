@@ -367,63 +367,6 @@ export function MonthResultWidget({ scope }: { scope: DashboardScope }) {
   )
 }
 
-const UPCOMING_DAYS = 30
-
-/** Recurring transactions due in the next 30 days. */
-export function UpcomingWidget({ scope }: { scope: DashboardScope }) {
-  const { t } = useTranslation()
-  const locale = useDisplayLocale()
-  const dateLocale = useDateLocale()
-  const { mask } = usePrivacyMode()
-  const today = new Date()
-  const iso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-  const from = iso(today)
-  const to = iso(new Date(today.getFullYear(), today.getMonth(), today.getDate() + UPCOMING_DAYS))
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['dashboard', 'projected-transactions', 'upcoming', from],
-    queryFn: () => dashboard.projectedTransactions({ from, to }),
-  })
-  // Within the active collection: a recurring transaction counts when its account is in it.
-  const scoped = scope.activeAccountIds
-    ? (data ?? []).filter((row) => row.account_id !== null && scope.activeAccountIds!.includes(row.account_id))
-    : (data ?? [])
-  const rows = [...scoped].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5)
-
-  return (
-    <WidgetCard title={t('widgets.upcoming.title')} action={<CardLink to="/recurring" label={t('widgets.viewAll')} />}>
-      {isLoading ? (
-        <Skeleton className="h-32 w-full" />
-      ) : isError ? (
-        <Failed onRetry={() => void refetch()} />
-      ) : rows.length === 0 ? (
-        <Empty>{t('widgets.upcoming.none', { days: UPCOMING_DAYS })}</Empty>
-      ) : (
-        <ul className="divide-y divide-border">
-          {rows.map((row) => {
-            const amount = Number(row.amount_primary ?? row.amount)
-            const currency = row.amount_primary != null ? scope.currency : row.currency
-            return (
-              <li key={`${row.recurring_id}-${row.date}`} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                <CategoryIcon icon={row.category_icon} color={row.category_color} size="sm" />
-                <span className="min-w-0 flex-1 truncate text-sm">{row.description}</span>
-                <span className={cn('text-sm font-semibold tabular-nums', row.type === 'credit' ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground')}>
-                  <span dir="ltr">
-                    {row.type === 'credit' ? '+' : '-'}
-                    {mask(formatCurrency(Math.abs(amount), currency, locale))}
-                  </span>
-                </span>
-                <span className="w-14 text-end text-xs tabular-nums text-muted-foreground">
-                  {new Date(`${row.date}T00:00:00`).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short' })}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </WidgetCard>
-  )
-}
-
 const FLAGGED_ROWS = 5
 
 /**

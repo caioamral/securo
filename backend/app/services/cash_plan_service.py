@@ -1582,13 +1582,19 @@ async def _build_cash_plan(
             elif e.from_person:
                 # What a person owes you on the day they pay: a line per person (ADR 0176).
                 key = ("person", e.name, e.direction)
-                sheet_dated[m][key].append(CashPlanSheetItem(date=e.date, name=e.name, amount=e.amount.quantize(CENT)))
+                sheet_dated[m][key].append(
+                    CashPlanSheetItem(date=e.date, name=e.name, amount=e.amount.quantize(CENT), category_id=e.category_id)
+                )
             elif e.category_id is not None and e.category_id in budget_cats.get(m, set()):
                 key = ("budget", e.category_id, e.direction)
-                sheet_dated[m][key].append(CashPlanSheetItem(date=e.date, name=e.name, amount=e.amount.quantize(CENT)))
+                sheet_dated[m][key].append(
+                    CashPlanSheetItem(date=e.date, name=e.name, amount=e.amount.quantize(CENT), category_id=e.category_id)
+                )
             else:
                 key = ("dated", e.name, e.direction)
-                sheet_dated[m][key].append(CashPlanSheetItem(date=e.date, name=e.name, amount=e.amount.quantize(CENT)))
+                sheet_dated[m][key].append(
+                    CashPlanSheetItem(date=e.date, name=e.name, amount=e.amount.quantize(CENT), category_id=e.category_id)
+                )
             sheet_due[m][key] += e.amount
             if e.direction == FlowDirectionEnum.INFLOW:
                 balance += e.amount

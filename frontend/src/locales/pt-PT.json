@@ -5865,9 +5865,18 @@
       "previous": "{{amount}} no mês passado"
     },
     "upcoming": {
-      "title": "Próximas",
-      "hint": "Transações recorrentes que vencem nos próximos 30 dias.",
-      "none": "Nada vence nos próximos {{days}} dias."
+      "title": "O que vem por aí",
+      "hint": "O dinheiro com data que vai sair e entrar até o fim do mês; nos últimos 10 dias, até o dia 10 do mês seguinte.",
+      "until": "Até {{date}}",
+      "out": "Vai sair",
+      "in": "Vai entrar",
+      "bill": "Fatura {{name}}",
+      "card": "cartão",
+      "cardEstimated": "cartão · estimada",
+      "person": "pessoa",
+      "more": "+ {{count}} mais · {{amount}}",
+      "openCash": "ver tudo no Caixa",
+      "empty": "Nada com data pela frente."
     },
     "cards": {
       "title": "Cartões de crédito",
@@ -5944,15 +5953,6 @@
       "youOwe": "Você deve",
       "empty": "Ninguém deve nada agora.",
       "someone": "Alguém"
-    },
-    "commitments": {
-      "title": "O que vem por aí",
-      "hint": "Assinaturas, parcelamentos perto do fim, o que já está comprometido e contas que subiram.",
-      "empty": "Nada comprometido pela frente.",
-      "subscriptions": "As assinaturas ativas custam {{amount}} por mês.",
-      "committed": "Já comprometido em parcelas",
-      "ending": "Parcelamentos acabando",
-      "raised": "Contas que ficaram mais caras"
     },
     "cashflow": {
       "title": "Previsão de caixa",

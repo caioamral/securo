@@ -145,6 +145,7 @@ import type {
   AssetReceived,
   AssetReceivedItem,
   InvestmentCommitments,
+  Upcoming,
   AssetIncomes,
   AllocationTargets,
   PortfolioPerformancePeriod,
@@ -1998,6 +1999,10 @@ export const dashboard = {
   monthlyTrend: async (months = 6, accountIds?: string[]): Promise<MonthlyTrend[]> => {
     const extra = acctIdsParam(accountIds)
     const { data } = await api.get('/dashboard/monthly-trend', { params: { months, ...(extra.params ?? {}) }, ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}) })
+    return data
+  },
+  upcoming: async (): Promise<Upcoming> => {
+    const { data } = await api.get('/dashboard/upcoming')
     return data
   },
   projectedTransactions: async (params?: { month?: string; account_id?: string; from?: string; to?: string }): Promise<ProjectedTransaction[]> => {

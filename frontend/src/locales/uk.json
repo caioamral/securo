@@ -5928,9 +5928,18 @@
       "previous": "{{amount}} минулого місяця"
     },
     "upcoming": {
-      "title": "Незабаром",
-      "hint": "Регулярні транзакції в найближчі 30 днів.",
-      "none": "У найближчі {{days}} днів нічого не треба платити."
+      "title": "Coming up",
+      "hint": "Dated money going out and coming in until the end of the month; in its last 10 days, until the 10th of the next one.",
+      "until": "Until {{date}}",
+      "out": "Going out",
+      "in": "Coming in",
+      "bill": "{{name}} bill",
+      "card": "card",
+      "cardEstimated": "card · estimated",
+      "person": "person",
+      "more": "+ {{count}} more · {{amount}}",
+      "openCash": "see all in Cash",
+      "empty": "Nothing dated is coming up."
     },
     "cards": {
       "title": "Кредитні картки",
@@ -6007,15 +6016,6 @@
       "youOwe": "You owe",
       "empty": "Nobody owes anything right now.",
       "someone": "Someone"
-    },
-    "commitments": {
-      "title": "Coming up",
-      "hint": "Subscriptions, installments ending soon, money already committed and bills that went up.",
-      "empty": "Nothing committed ahead.",
-      "subscriptions": "Active subscriptions cost {{amount}} a month.",
-      "committed": "Already committed in installments",
-      "ending": "Installments ending soon",
-      "raised": "Bills that went up"
     },
     "cashflow": {
       "title": "Cash forecast",
