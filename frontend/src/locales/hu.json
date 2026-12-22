@@ -5971,13 +5971,12 @@
       "awaiting": "Not counted, no date: {{items}}"
     },
     "trend": {
-      "title": "Trend and top spending",
-      "hint": "Income against spending for six months, net worth, and where the month's money goes.",
+      "title": "Trend",
+      "hint": "Income against spending for six months, and net worth.",
       "incomeVsExpenses": "Income and expenses, last 6 months",
       "income": "Income",
       "expenses": "Expenses",
-      "netWorth": "Net worth went from {{from}} to {{to}}.",
-      "topSpend": "Where this month's money went"
+      "netWorth": "Net worth went from {{from}} to {{to}}."
     },
     "essentialCost": {
       "title": "Alapvető megélhetési költség",
@@ -5987,6 +5986,17 @@
       "average": "a lezárt hónapok átlaga: {{n}}",
       "thisMonth": "ez a hónap eddig",
       "untyped": "A kiadások egy részének még nincs típusa."
+    },
+    "categoryAverage": {
+      "title": "Categories against the average",
+      "hint": "Each category's spending this month against the average of the six closed months before.",
+      "caption": "The tick is the average of the {{n}} closed months before, with its value under it.",
+      "average": "Average of {{amount}} over the {{n}} months before.",
+      "times": "{{times}}× the average",
+      "noAverage": "No average yet",
+      "noHistory": "no spending before",
+      "months": "{{n}} of {{total}} months",
+      "others": "{{n}} more not listed."
     }
   },
   "offline": {

@@ -302,6 +302,7 @@ async def test_time_the_reads(cache_on, session, client, test_user, test_workspa
         ("dashboard.projected", "/api/dashboard/projected-transactions", {"month": MONTH}),
         ("dashboard.upcoming", "/api/dashboard/upcoming", {}),
         ("dashboard.month-compare", "/api/dashboard/month-compare", {}),
+        ("dashboard.category-average", "/api/dashboard/category-average", {}),
         ("budgets.comparison", "/api/budgets/comparison", {"month": MONTH}),
         ("reports.net-worth", "/api/reports/net-worth", {"months": 6, "interval": "monthly"}),
         ("forecast.free-to-spend", "/api/forecast/free-to-spend", {}),

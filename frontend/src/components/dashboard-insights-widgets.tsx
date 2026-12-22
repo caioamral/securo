@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom'
 import type { DashboardSummary, UpcomingItem, UpcomingSide } from '@/types'
 import { dashboard, groups as groupsApi, recurring, reports } from '@/lib/api'
 import { formatCurrency } from '@/lib/format'
+import { compareWithAverage, type ComparedCategory } from '@/lib/category-average'
 import { monthLabel, shiftMonth } from '@/lib/month-utils'
 import { useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -353,11 +354,6 @@ export function TrendWidget({ scope }: { scope: DashboardScope }) {
     queryKey: ['reports', 'net-worth-widget', 6],
     queryFn: () => reports.netWorth(6, 'monthly'),
   })
-  const top = useQuery({
-    queryKey: ['dashboard', 'spending', scope.month, scope.activeAccountIds],
-    queryFn: () => dashboard.spendingByCategory(`${scope.month}-01`, accountIds),
-  })
-
   const bars = (trend.data ?? []).map((row) => ({
     label: monthLabel(row.month, locale),
     income: row.income,
@@ -366,8 +362,7 @@ export function TrendWidget({ scope }: { scope: DashboardScope }) {
   const points = worth.data?.trend ?? []
   const first = points[0]?.value
   const last = points[points.length - 1]?.value
-  const topCategories = [...(top.data ?? [])].sort((a, b) => b.total - a.total).slice(0, 5)
-  const loading = trend.isLoading || worth.isLoading || top.isLoading
+  const loading = trend.isLoading || worth.isLoading
 
   return (
     <WidgetCard title={t('widgets.trend.title')} action={<CardLink to="/reports" label={t('widgets.insights.reports')} />}>
@@ -376,46 +371,149 @@ export function TrendWidget({ scope }: { scope: DashboardScope }) {
       ) : trend.isError ? (
         <Failed onRetry={() => void trend.refetch()} />
       ) : (
-        <div className="grid gap-6 @2xl:grid-cols-2">
-          <div>
-            <p className="mb-2 text-xs font-semibold text-muted-foreground">{t('widgets.trend.incomeVsExpenses')}</p>
-            {bars.length === 0 ? (
-              <Empty>{t('widgets.insights.empty')}</Empty>
-            ) : (
-              <div className="h-44">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={bars}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                    <YAxis hide />
-                    <Tooltip formatter={(v) => money(Number(v))} />
-                    <Bar dataKey="income" name={t('widgets.trend.income')} fill="#10b981" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="expenses" name={t('widgets.trend.expenses')} fill="#f43f5e" radius={[3, 3, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-            {first != null && last != null && points.length > 1 && (
-              <p className="mt-3 text-sm">
-                {t('widgets.trend.netWorth', { from: money(first), to: money(last) })}
-              </p>
-            )}
-          </div>
-          <div>
-            <p className="mb-2 text-xs font-semibold text-muted-foreground">{t('widgets.trend.topSpend')}</p>
-            {topCategories.length === 0 ? (
-              <Empty>{t('widgets.insights.empty')}</Empty>
-            ) : (
-              <ul className="space-y-2 text-sm">
-                {topCategories.map((c) => (
-                  <li key={c.category_id ?? c.category_name} className="flex justify-between gap-3">
-                    <span className="truncate">{c.category_name}</span>
-                    <span className="tabular-nums">{money(c.total)}</span>
+        <div>
+          <p className="mb-2 text-xs font-semibold text-muted-foreground">{t('widgets.trend.incomeVsExpenses')}</p>
+          {bars.length === 0 ? (
+            <Empty>{t('widgets.insights.empty')}</Empty>
+          ) : (
+            <div className="h-44">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={bars}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                  <YAxis hide />
+                  <Tooltip formatter={(v) => money(Number(v))} />
+                  <Bar dataKey="income" name={t('widgets.trend.income')} fill="#10b981" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="expenses" name={t('widgets.trend.expenses')} fill="#f43f5e" radius={[3, 3, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+          {first != null && last != null && points.length > 1 && (
+            <p className="mt-3 text-sm">
+              {t('widgets.trend.netWorth', { from: money(first), to: money(last) })}
+            </p>
+          )}
+        </div>
+      )}
+    </WidgetCard>
+  )
+}
+
+/** A bar of the month's spending against the category's average: the tick stands at the average. */
+const BAR_SPAN = 2.4
+
+function AverageRow({ row, months, money, whole }: {
+  row: ComparedCategory
+  months: number
+  money: (value: number) => string
+  whole: (value: number) => string
+}) {
+  const { t } = useTranslation()
+  const locale = useDisplayLocale()
+  const tick = 100 / BAR_SPAN
+  const times = row.average ? (row.total / row.average).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : ''
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 @md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_7rem]">
+      <span className="truncate text-sm" title={row.name}>{row.name}</span>
+      <div className="relative order-last col-span-2 pb-4 pt-1 @md:order-none @md:col-span-1 @md:pt-0">
+        <div className="h-2 rounded-full bg-muted" aria-hidden="true">
+          <div
+            className={cn('h-full rounded-full', row.unusual ? 'bg-amber-500' : 'bg-muted-foreground/50')}
+            style={{ width: `${Math.min(100, (row.total / (row.average as number)) * tick)}%` }}
+          />
+        </div>
+        <span className="absolute top-px h-3.5 w-0.5 @md:-top-[3px] rounded-full bg-foreground" style={{ insetInlineStart: `${tick}%` }} aria-hidden="true" />
+        <span className="absolute top-4 -translate-x-1/2 @md:top-3 text-[10px] text-muted-foreground tabular-nums rtl:translate-x-1/2" style={{ insetInlineStart: `${tick}%` }} aria-hidden="true">
+          {whole(row.average as number)}
+        </span>
+        <span className="sr-only">{t('widgets.categoryAverage.average', { amount: money(row.average as number), n: months })}</span>
+      </div>
+      <div className="text-end">
+        <p className="text-sm font-semibold tabular-nums"><span dir="ltr">{money(row.total)}</span></p>
+        {row.unusual && (
+          <span className="mt-0.5 inline-block whitespace-nowrap rounded-full border border-amber-500/30 bg-amber-500/10 px-2 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+            {t('widgets.categoryAverage.times', { times })}
+          </span>
+        )}
+      </div>
+    </li>
+  )
+}
+
+/** This month's spending by category against each one's average of the six closed months before. */
+export function CategoryAverageWidget({ scope }: { scope: DashboardScope }) {
+  const { t } = useTranslation()
+  const locale = useDisplayLocale()
+  const money = useMoney(scope)
+  const { mask } = usePrivacyMode()
+  const whole = (value: number) => mask(value.toLocaleString(locale, { maximumFractionDigits: 0 }))
+  const accountIds = scope.activeAccountIds ?? undefined
+  const afterSummary = useAfterPrimary(['dashboard', 'summary'])
+  const spending = useQuery({
+    queryKey: ['dashboard', 'spending', scope.month, scope.activeAccountIds],
+    queryFn: () => dashboard.spendingByCategory(`${scope.month}-01`, accountIds),
+    enabled: !scope.noAccounts,
+  })
+  const averages = useQuery({
+    queryKey: ['dashboard', 'category-average', scope.month, scope.activeAccountIds],
+    queryFn: () => dashboard.categoryAverage(`${scope.month}-01`, accountIds),
+    enabled: !scope.noAccounts && afterSummary,
+  })
+  const failed = spending.isError || averages.isError
+  const loading = !scope.noAccounts && !failed && (!spending.data || !averages.data)
+  const { compared, fresh, others } = compareWithAverage(spending.data ?? [], averages.data?.items ?? [])
+  const months = averages.data?.months_analyzed ?? 0
+  const largest = Math.max(0, ...fresh.map((row) => row.total))
+
+  return (
+    <WidgetCard title={t('widgets.categoryAverage.title')} action={<CardLink to="/reports" label={t('widgets.insights.reports')} />}>
+      {loading ? (
+        <Skeleton className="h-40 w-full" />
+      ) : failed ? (
+        <Failed onRetry={() => { void spending.refetch(); void averages.refetch() }} />
+      ) : compared.length === 0 && fresh.length === 0 ? (
+        <Empty>{t('widgets.insights.empty')}</Empty>
+      ) : (
+        <div className="space-y-4">
+          {compared.length > 0 && (
+            <div className="space-y-3">
+              <p className="text-xs text-muted-foreground">{t('widgets.categoryAverage.caption', { n: months })}</p>
+              <ul className="space-y-2">
+                {compared.map((row) => <AverageRow key={row.id} row={row} months={months} money={money} whole={whole} />)}
+              </ul>
+            </div>
+          )}
+          {fresh.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground">{t('widgets.categoryAverage.noAverage')}</p>
+              <ul className="space-y-2">
+                {fresh.map((row) => (
+                  <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 @md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_7rem]">
+                    <span className="truncate text-sm" title={row.name}>{row.name}</span>
+                    <div className="order-last col-span-2 h-2 rounded-full bg-muted @md:order-none @md:col-span-1" aria-hidden="true">
+                      <div
+                        className="h-full rounded-full bg-muted-foreground/30"
+                        style={{
+                          width: `${largest > 0 ? (row.total / largest) * 100 : 0}%`,
+                          backgroundImage: 'repeating-linear-gradient(45deg, transparent 0 4px, var(--card) 4px 7px)',
+                        }}
+                      />
+                    </div>
+                    <div className="text-end">
+                      <p className="text-sm font-semibold tabular-nums"><span dir="ltr">{money(row.total)}</span></p>
+                      <span className="mt-0.5 inline-block whitespace-nowrap rounded-full border border-border bg-muted px-2 text-[11px] text-muted-foreground">
+                        {row.monthsWithSpend === 0
+                          ? t('widgets.categoryAverage.noHistory')
+                          : t('widgets.categoryAverage.months', { n: row.monthsWithSpend, total: months })}
+                      </span>
+                    </div>
                   </li>
                 ))}
               </ul>
-            )}
-          </div>
+            </div>
+          )}
+          {others > 0 && <p className="text-xs text-muted-foreground">{t('widgets.categoryAverage.others', { n: others })}</p>}
         </div>
       )}
     </WidgetCard>

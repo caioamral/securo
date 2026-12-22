@@ -30,6 +30,7 @@ const api = vi.hoisted(() => ({
     balanceHistoryMonths: vi.fn(),
     projectedTransactions: vi.fn(),
     upcoming: vi.fn(),
+    categoryAverage: vi.fn(),
   },
   transactions: { list: vi.fn(), calendar: vi.fn(), update: vi.fn(), get: vi.fn() },
   budgets: { comparison: vi.fn() },
@@ -189,6 +190,7 @@ beforeEach(() => {
   })
   api.dashboard.balanceHistoryMonths.mockResolvedValue([])
   api.dashboard.projectedTransactions.mockResolvedValue([])
+  api.dashboard.categoryAverage.mockResolvedValue({ month: '2026-03-01', months_analyzed: 6, items: [] })
   api.dashboard.upcoming.mockResolvedValue({
     currency: 'USD', today: '2026-03-10', window_end: '2026-03-31',
     outflow: { total: '0', items: [], hidden_count: 0, hidden_total: '0' },
@@ -1331,6 +1333,7 @@ describe('Dashboard arranged from the library', () => {
       t('widgets.cashflow.title'),
       t('widgets.upcoming.title'),
       t('widgets.trend.title'),
+      t('widgets.categoryAverage.title'),
       t('library.widget.uncategorized'),
       t('dashboard.spendingByCategory'),
       t('dashboard.balanceFlow'),

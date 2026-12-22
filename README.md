@@ -107,6 +107,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-22 · [#306](https://github.com/caioamral/securo/pull/306) · Dashboard: each category against its average.** "Trend and top spending" is now "Trend", and a new card, "Categories against the average", sets this month's spending in each category against its average of the six closed months before. A category above twice its average, and by at least 100, is marked and listed first; one with spending in fewer than three of those months is listed apart, with no multiplier.
+
 **2026-12-22 · [#305](https://github.com/caioamral/securo/pull/305) · Splits with people: owe by the card bill.** On the People page, "Counts what was dated up to" has a new choice, "A closed card bill": a card purchase is expected on the first pay day after the bill it sits on closes, each card on its own cycle, and a purchase moved to the next bill moves the pay day with it. Other expenses count by their date. It is off until chosen.
 
 **2026-12-22 · [#304](https://github.com/caioamral/securo/pull/304) · Dashboard: the month's result is compared up to the same day.** The optional "Month result" card sets this month so far against the previous month up to the same day (the whole month when it is shorter, and whole months when the month is over) instead of against the previous month whole, and shows the result large with income and spending as paired bars on one scale. It reads a new light route, `GET /api/dashboard/month-compare`, and shares the income/expense definition with the month summary, which moves no number.

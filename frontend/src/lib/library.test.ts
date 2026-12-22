@@ -43,6 +43,14 @@ describe('library', () => {
     expect(resolveLayout('dashboard', [{ id: 'upcoming' }, { id: 'commitments' }]).map((item) => item.id)).toEqual(['upcoming'])
   })
 
+  it('splits a saved "trend and top spending" card into the two that replace it, in its place', () => {
+    expect(resolveLayout('dashboard', [{ id: 'goals' }, { id: 'trend-top-spend', span: 12 }, { id: 'overview' }])).toEqual([
+      { id: 'goals' }, { id: 'trend', span: 12 }, { id: 'category-average' }, { id: 'overview' },
+    ])
+    // Once saved under the new ids, a card the person removed stays removed.
+    expect(resolveLayout('dashboard', [{ id: 'trend' }]).map((item) => item.id)).toEqual(['trend'])
+  })
+
   it('reads a width, never below the widget minimum', () => {
     expect(widgetSpan({ id: 'goals' }, entry('goals'))).toBe(12)
     expect(widgetSpan({ id: 'goals', span: 4 }, entry('goals'))).toBe(4)
