@@ -278,6 +278,26 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     ])
     await session.commit()
 
+    # A card purchase already made that the bank still reports as pending (ADR 0131), split
+    # equally with Shay: it counts as done, so only the owner's half is spent (the
+    # share-only rule reaches it as it reaches a posted row).
+    card_split = Transaction(
+        id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, account_id=card.id,
+        category_id=cats["shopping"].id, category_source="manual", description="Compra no cartão dividida (pendente)",
+        amount=Decimal("100.00"), currency="BRL", date=date(2026, 4, 20), type="debit", source="manual",
+        status="pending", amount_primary=Decimal("100.00"), fx_rate_used=Decimal("1"), is_read=True,
+    )
+    apply_effective_date(card_split, card)
+    session.add(card_split)
+    await session.flush()
+    session.add_all([
+        TransactionSplit(id=uuid.uuid4(), transaction_id=card_split.id, workspace_id=workspace.id,
+                         group_member_id=me.id, share_amount=Decimal("50.00")),
+        TransactionSplit(id=uuid.uuid4(), transaction_id=card_split.id, workspace_id=workspace.id,
+                         group_member_id=shay.id, share_amount=Decimal("50.00")),
+    ])
+    await session.commit()
+
     # What people owe you in the cash plan (ADR 0175): Ana pays all she owes on the 29th,
     # Bruno has no day so what he owes is listed apart. The main branch has no such
     # column, so the day is set only where the model knows it.

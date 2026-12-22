@@ -950,7 +950,7 @@
     "drillDownUncategorized": "Транзакції без категорії",
     "drillDownDay": "Транзакції — {{date}}",
     "drillDownTotal": "{{count}} транзакцій · {{total}}",
-    "drillDownSettledTotal": "Проведено · сума у зведенні",
+    "drillDownSettledTotal": "Враховано в підсумках",
     "drillDownPendingTotal": "Очікує розрахунку",
     "drillDownShownTotal": "Показана сума",
     "drillDownError": "Не вдалося завантажити транзакції. Спробуйте ще раз.",

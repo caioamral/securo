@@ -942,7 +942,7 @@
     "drillDownUncategorized": "अवर्गीकृत लेन-देन",
     "drillDownDay": "लेन-देन — {{date}}",
     "drillDownTotal": "{{count}} लेन-देन · {{total}}",
-    "drillDownSettledTotal": "निपटा · कार्ड कुल",
+    "drillDownSettledTotal": "कुल में गिना गया",
     "drillDownPendingTotal": "निपटान लंबित",
     "drillDownShownTotal": "दिखाया गया कुल",
     "drillDownError": "लेनदेन लोड नहीं हो सके। कृपया पुनः प्रयास करें।",

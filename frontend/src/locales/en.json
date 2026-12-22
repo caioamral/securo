@@ -944,7 +944,7 @@
     "drillDownUncategorized": "Uncategorized transactions",
     "drillDownDay": "Transactions — {{date}}",
     "drillDownTotal": "{{count}} transactions · {{total}}",
-    "drillDownSettledTotal": "Settled · card total",
+    "drillDownSettledTotal": "Counted in the totals",
     "drillDownPendingTotal": "Pending settlement",
     "drillDownShownTotal": "Total shown",
     "drillDownError": "Transactions could not be loaded. Please try again.",

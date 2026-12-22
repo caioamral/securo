@@ -942,7 +942,7 @@
     "drillDownUncategorized": "Niet-gecategoriseerde transacties",
     "drillDownDay": "Transacties — {{date}}",
     "drillDownTotal": "{{count}} transacties · {{total}}",
-    "drillDownSettledTotal": "Geboekt · samenvattingstotaal",
+    "drillDownSettledTotal": "Meegeteld in de totalen",
     "drillDownPendingTotal": "In afwachting van afrekening",
     "drillDownShownTotal": "Weergegeven totaal",
     "drillDownError": "Transacties konden niet worden geladen. Probeer het opnieuw.",

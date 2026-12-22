@@ -956,7 +956,7 @@
     "drillDownUncategorized": "תנועות ללא קטגוריה",
     "drillDownDay": "תנועות — {{date}}",
     "drillDownTotal": "{{count}} תנועות · {{total}}",
-    "drillDownSettledTotal": "נסגר · סה\"כ כרטיס",
+    "drillDownSettledTotal": "נספר בסכומים",
     "drillDownPendingTotal": "ממתין לסגירה",
     "drillDownShownTotal": "סה\"כ מוצג",
     "drillDownError": "לא ניתן לטעון את התנועות. נסו שוב.",

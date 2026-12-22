@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo, useState } from 'react'
+import { useContext, useEffect, useRef, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDisplayLocale, useDateLocale } from '@/hooks/use-display-locale'
 import { useQuery } from '@tanstack/react-query'
@@ -19,6 +19,8 @@ import { CategorySelect } from '@/components/category-select'
 import type { Account, Category, CategoryGroup, Transaction } from '@/types'
 import { formatCurrency, formatOutflow } from '@/lib/format'
 import { getAccountLabel } from '@/lib/account-utils'
+import { todayInTimezone } from '@/lib/date-utils'
+import { WorkspaceContext } from '@/contexts/workspace-context'
 
 export type DrillDownFilter = {
   title: string
@@ -77,6 +79,8 @@ type DisplayItem = {
   accountId: string | null
   isProjected: boolean
   isPending: boolean
+  // A pending card purchase already made: the totals count it as done.
+  countsAsDone: boolean
   attachmentCount: number
   transaction: Transaction | null
   /** Full amount of a split row when only one of its parts is listed. */
@@ -112,6 +116,12 @@ export function TransactionDrillDown({
   accounts?: Account[]
 }) {
   const { t } = useTranslation()
+  // The workspace's own day, as the server's "today"; the browser's while it is unknown.
+  const today = todayInTimezone(useContext(WorkspaceContext)?.current?.timezone)
+  const cardIds = useMemo(
+    () => new Set((accounts ?? []).filter((a) => a.type === 'credit_card').map((a) => a.id)),
+    [accounts],
+  )
   // Rows being saved, so a second pick can't race the first.
   const [savingIds, setSavingIds] = useState<ReadonlySet<string>>(() => new Set())
 
@@ -278,6 +288,9 @@ export function TransactionDrillDown({
         accountId: tx.account_id ?? null,
         isProjected: false,
         isPending: tx.status === 'pending',
+        // Same rule as the totals' `counts_as_done`: a card purchase made, not a recurring placeholder.
+        countsAsDone: tx.status === 'pending' && tx.source !== 'recurring' && tx.date <= today
+          && !!tx.account_id && cardIds.has(tx.account_id),
         attachmentCount: tx.attachment_count ?? 0,
         transaction: tx,
         partOf: isPart || reimbursed || reimbursedPrimary || (share != null && Math.abs(share) !== Math.abs(parentAmount))
@@ -333,6 +346,7 @@ export function TransactionDrillDown({
           accountId: pt.account_id ?? null,
           isProjected: true,
           isPending: false,
+          countsAsDone: false,
           attachmentCount: 0,
           partOf: share !== Math.abs(pt.amount) ? Math.abs(pt.amount) : null,
           transaction: null,
@@ -356,6 +370,7 @@ export function TransactionDrillDown({
           accountId: pt.account_id ?? null,
           isProjected: true,
           isPending: false,
+          countsAsDone: false,
           attachmentCount: 0,
           partOf: Math.abs(pt.amount),
           transaction: null,
@@ -377,6 +392,7 @@ export function TransactionDrillDown({
         accountId: pt.account_id ?? null,
         isProjected: true,
         isPending: false,
+          countsAsDone: false,
         attachmentCount: 0,
         partOf: null,
         transaction: null,
@@ -385,7 +401,7 @@ export function TransactionDrillDown({
 
     items.sort((a, b) => a.date.localeCompare(b.date))
     return items
-  }, [data, projectedTxs, filter, noAccounts, useViewerShare, user?.id])
+  }, [data, projectedTxs, filter, noAccounts, useViewerShare, user?.id, today, cardIds])
 
   const accountLabels = useMemo(
     () => new Map(

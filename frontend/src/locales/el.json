@@ -942,7 +942,7 @@
     "drillDownUncategorized": "Συναλλαγές χωρίς κατηγορία",
     "drillDownDay": "Συναλλαγές — {{date}}",
     "drillDownTotal": "{{count}} συναλλαγές · {{total}}",
-    "drillDownSettledTotal": "Διακανονισμένα · συνολικό ποσό",
+    "drillDownSettledTotal": "Μετράει στα σύνολα",
     "drillDownPendingTotal": "Εκκρεμεί διακανονισμός",
     "drillDownShownTotal": "Εμφανιζόμενο σύνολο",
     "drillDownError": "Δεν ήταν δυνατή η φόρτωση των συναλλαγών. Δοκιμάστε ξανά.",

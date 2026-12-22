@@ -944,7 +944,7 @@
     "drillDownUncategorized": "未分类交易",
     "drillDownDay": "交易记录 — {{date}}",
     "drillDownTotal": "{{count}} 笔交易 · {{total}}",
-    "drillDownSettledTotal": "已结算 · 刷卡总额",
+    "drillDownSettledTotal": "计入合计",
     "drillDownPendingTotal": "待结算",
     "drillDownShownTotal": "当前显示合计",
     "drillDownError": "无法加载交易记录，请重试。",

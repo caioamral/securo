@@ -215,3 +215,53 @@ async def test_the_mcp_aggregate_counts_what_the_screens_count(session, test_use
     assert await spent() == DONE
     assert await spent(status="posted") == Decimal("200.00")
     assert await spent(status="all") == DONE + 30 + 40
+
+
+@pytest.mark.asyncio
+async def test_a_split_card_purchase_still_pending_counts_only_the_owners_share(
+    session, test_user, test_workspace, frozen_today
+):
+    """The share-only rule reaches a card purchase that counts as done while it
+    is pending, as it does one that has posted: 100 split equally with a
+    friend is 50 spent, in the dashboard summary and in the category totals."""
+    from app.schemas.group import GroupCreate, GroupMemberCreate
+    from app.schemas.transaction_split import TransactionSplitInput, TransactionSplitsInput
+    from app.services import group_service, split_service
+
+    _, card, groceries = await _world(session, test_user.id, test_workspace.id)
+    group = await group_service.create_group(
+        session, test_workspace.id, test_user.id, GroupCreate(name="People", default_currency="BRL")
+    )
+    members = []
+    for i, name in enumerate(("Me", "Friend")):
+        member = await group_service.create_member(
+            session, group.id, test_workspace.id, GroupMemberCreate(name=name, is_self=(i == 0))
+        )
+        assert member is not None
+        members.append(member)
+    pending = _tx(
+        test_user.id, test_workspace.id, card, "SPLIT PENDING", "100.00", TODAY,
+        status="pending", category_id=groceries.id,
+    )
+    session.add(pending)
+    await session.commit()
+    await split_service.replace_splits(
+        session,
+        pending,
+        TransactionSplitsInput(
+            share_type="equal",
+            splits=[TransactionSplitInput(group_member_id=m.id) for m in members],
+        ),
+        test_user.id,
+    )
+    await session.commit()
+
+    summary = await dashboard_service.get_summary(session, test_workspace.id, test_user.id, month=MONTH)
+    # The done world is 300; the split purchase adds its half, not the 100 it cost.
+    assert summary.monthly_expenses == pytest.approx(float(DONE) + 50)
+    assert summary.monthly_expenses_primary == pytest.approx(float(DONE) + 50)
+
+    [groceries_total] = await dashboard_service.get_spending_by_category(
+        session, test_workspace.id, test_user.id, month=MONTH
+    )
+    assert groceries_total.total == pytest.approx(float(DONE) + 50)

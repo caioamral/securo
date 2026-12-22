@@ -972,7 +972,7 @@
     "drillDownTotal_few": "{{count}} transakce · {{total}}",
     "drillDownTotal_many": "{{count}} transakce · {{total}}",
     "drillDownTotal_other": "{{count}} transakcí · {{total}}",
-    "drillDownSettledTotal": "Zaúčtováno · souhrnná částka",
+    "drillDownSettledTotal": "Započteno do součtů",
     "drillDownPendingTotal": "Čeká na zaúčtování",
     "drillDownShownTotal": "Zobrazená částka",
     "drillDownError": "Transakce se nepodařilo načíst. Zkuste to znovu.",

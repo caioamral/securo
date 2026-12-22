@@ -944,7 +944,7 @@
     "drillDownUncategorized": "Kategorizálatlan tranzakciók",
     "drillDownDay": "Tranzakciók – {{date}}",
     "drillDownTotal": "{{count}} tranzakció · {{total}}",
-    "drillDownSettledTotal": "Kiegyenlítve · kártya összesen",
+    "drillDownSettledTotal": "Az összegekben szerepel",
     "drillDownPendingTotal": "Kiegyenlítésre vár",
     "drillDownShownTotal": "Megjelenített összeg",
     "drillDownError": "A tranzakciók betöltése sikertelen. Próbálja újra.",

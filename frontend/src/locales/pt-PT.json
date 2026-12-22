@@ -944,7 +944,7 @@
     "drillDownUncategorized": "Transações sem categoria",
     "drillDownDay": "Transações — {{date}}",
     "drillDownTotal": "{{count}} transações · {{total}}",
-    "drillDownSettledTotal": "Liquidado · valor resumido",
+    "drillDownSettledTotal": "Contado nos totais",
     "drillDownPendingTotal": "Pendente de liquidação",
     "drillDownShownTotal": "Total apresentado",
     "drillDownError": "Não foi possível carregar as transações. Tente novamente.",

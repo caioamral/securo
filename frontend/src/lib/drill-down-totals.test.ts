@@ -133,3 +133,19 @@ describe('sumDrillDownTotals with money back', () => {
     expect(sumDrillDownTotals([row('debit', 100), row('credit', 30)], 'USD').absTotal).toBe(130)
   })
 })
+
+describe('sumDrillDownTotals: a pending card purchase the totals count', () => {
+  it('lands with the rows that settled, not with the pending ones', () => {
+    const totals = sumDrillDownTotals(
+      [
+        { amount: 100, amountPrimary: 100, currency: 'BRL', isPending: false, isProjected: false },
+        { amount: 50, amountPrimary: 50, currency: 'BRL', isPending: true, isProjected: false, countsAsDone: true },
+        { amount: 30, amountPrimary: 30, currency: 'BRL', isPending: true, isProjected: false },
+      ],
+      'BRL',
+    )
+    expect(totals.postedTotal).toBe(150)
+    expect(totals.pendingTotal).toBe(30)
+    expect(totals.absTotal).toBe(180)
+  })
+})
