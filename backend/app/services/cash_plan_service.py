@@ -735,6 +735,16 @@ async def _in(session: AsyncSession, amount: Decimal, from_currency: str, curren
     return value
 
 
+def moved_in_lines(lines: list[CashPlanDoneLine]) -> Decimal:
+    """What a month's done lines brought back from (positive) or sent to
+    (negative) investments and other categories treated as transfers."""
+    return sum(
+        (line.amount if line.direction == FlowDirectionEnum.INFLOW else -line.amount
+         for line in lines if line.kind == "transfer"),
+        ZERO,
+    )
+
+
 async def build_cash_plan(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -1652,10 +1662,26 @@ async def _build_cash_plan(
         }
         return found.pop() if len(found) == 1 else None
 
+    # Read here so the categories treated as transfers are at hand for the
+    # months ahead too.
+    inputs = (
+        await month_inputs(session, workspace_id, liquid_ids, set(cards), month_start, today)
+        if liquid_ids else None
+    )
     done_in, done_out, done_lines, done_spending, done_committed = await _month_so_far(
         session, workspace_id, currency, month_start, today, liquid_ids, cards, category_names, unconverted,
-        _bill_held, payee_names, _bill_of_amount,
+        _bill_held, payee_names, _bill_of_amount, inputs,
     )
+    # What each month ahead still moves to or from those categories, by what
+    # has a date and by what the budget spreads.
+    transfer_categories = inputs.transfer_categories if inputs else set()
+    moved_ahead: dict[date, Decimal] = defaultdict(Decimal)
+    for e in future:
+        if e.category_id in transfer_categories:
+            moved_ahead[e.date.replace(day=1)] += e.amount if e.direction == FlowDirectionEnum.INFLOW else -e.amount
+    for (m, category_id, direction), value in budget_from_accounts.items():
+        if category_id in transfer_categories:
+            moved_ahead[m] += value if direction == FlowDirectionEnum.INFLOW else -value
     for (m, category_id, direction), value in budget_from_accounts.items():
         sheet_due[m][("budget", category_id, direction)] += value
 
@@ -1739,11 +1765,19 @@ async def _build_cash_plan(
     for n in range(months):
         m = add_months(month_start, n)
         row = month_rows.get(m, {})
+        balance = projected.get(_month_end(m), available).quantize(CENT)
+        start = previous_balance.quantize(CENT)
+        # Read off the balances, so it closes to the cent with them; the month
+        # under way counts what already happened too.
+        done = (done_in - done_out) if n == 0 else ZERO
+        moved_so_far = moved_in_lines(done_lines) if n == 0 else ZERO
         month_list.append(
             CashPlanMonth(
                 month=m,
                 inflow=Decimal(row.get("inflow", ZERO)).quantize(CENT),
                 outflow=Decimal(row.get("outflow", ZERO)).quantize(CENT),
+                result=(balance - start + done).quantize(CENT),
+                moved=(moved_so_far + moved_ahead.get(m, ZERO)).quantize(CENT),
                 bills=Decimal(row.get("bills", ZERO)).quantize(CENT),
                 typical_spending=Decimal(row.get("typical", ZERO)).quantize(CENT),
                 typical_income=Decimal(row.get("typical_income", ZERO)).quantize(CENT),
@@ -1752,14 +1786,14 @@ async def _build_cash_plan(
                 budget_income=Decimal(row.get("budget_income", ZERO)).quantize(CENT),
                 budget_spending=Decimal(row.get("budget_spending", ZERO)).quantize(CENT),
                 budget_lines=budget_lines.get(m, []),
-                balance=projected.get(_month_end(m), available).quantize(CENT),
+                balance=balance,
                 partial=n == 0,
                 done_inflow=done_in if n == 0 else ZERO,
                 done_outflow=done_out if n == 0 else ZERO,
                 done_spending=done_spending if n == 0 else ZERO,
                 done_committed=done_committed if n == 0 else ZERO,
                 done_lines=done_lines if n == 0 else [],
-                start=previous_balance.quantize(CENT),
+                start=start,
                 sheet=_sheet(m),
             )
         )
@@ -1811,6 +1845,7 @@ async def _build_cash_plan(
         daily_typical_income=daily_income,
         days=days,
         daily=daily,
+        balances_ahead=[v.quantize(CENT) for d, v in sorted(projected.items()) if d > _month_end(today)],
         months=month_list,
         agenda=agenda,
         bills=sorted((b for b in bills if b.due_date > today), key=lambda b: b.due_date),

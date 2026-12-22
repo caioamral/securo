@@ -1,6 +1,6 @@
 # 0138. The cash plan looks back and further ahead, without storing anything
 
-- Status: Accepted
+- Status: Accepted; the history is no longer warmed ([0218](0218-the-cash-screen-is-the-only-projection.md))
 - Date: 2026-12-13
 
 ## Context

@@ -79,7 +79,11 @@ async def get_income_expenses(
 
 @tool(
     name="get_cash_flow",
-    description="Forward-looking cash flow projection — current balance plus future bookings and recurring transactions.",
+    description=(
+        "Forward-looking balance chart. Prefer get_cash_plan (what the Cash screen shows, with each month's "
+        "result): from today on the two agree, but the past points here are worked back from the balance by "
+        "income and spending and are not what the accounts held (get_cash_plan_history has that)."
+    ),
     parameters={
         "type": "object",
         "properties": {

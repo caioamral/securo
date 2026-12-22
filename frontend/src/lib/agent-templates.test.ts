@@ -13,7 +13,7 @@ const KNOWN_BUILTIN_TOOLS = new Set([
   'aggregate',
   'get_account_summary',
   'get_budget_vs_actual',
-  'get_cash_flow',
+  'get_cash_plan_history',
   'get_dashboard_snapshot',
   'get_group_balances',
   'get_income_expenses',

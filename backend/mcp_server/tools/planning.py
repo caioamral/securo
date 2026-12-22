@@ -239,7 +239,9 @@ async def get_free_to_spend(*, session: AsyncSession, ctx: CallContext) -> dict[
     name="get_cash_plan",
     description=(
         "The money in the accounts day by day and month by month for the coming months, card bills on their "
-        "due dates, with what is expected in and out. A person you split with who owes you and has a day they "
+        "due dates, with what is expected in and out. Each month has its `result` (all that came in less all "
+        "that goes out, done and still to come) and `moved`, the part of it from or to investments and other "
+        "transfer categories. A person you split with who owes you and has a day they "
         "pay (`pays_on_day` in list_groups) is an income on every such day in the period, one per month: what "
         "was dated between their previous cutoff and this one (`charges_until_day`, the day their bill "
         "closes; without it, up to the day they pay; with `charges_by_card_bill`, what is on the card "
@@ -256,15 +258,18 @@ async def get_free_to_spend(*, session: AsyncSession, ctx: CallContext) -> dict[
 )
 async def get_cash_plan(*, session: AsyncSession, ctx: CallContext, months: int = 6) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
-    return _out(await cash_plan_service.build_cash_plan(session, ws_id, months=int(months)))
+    out = _out(await cash_plan_service.build_cash_plan(session, ws_id, months=int(months)))
+    out.pop("balances_ahead", None)  # the screen's line; get_cash_plan_daily gives every day
+    return out
 
 
 @tool(
     name="get_cash_plan_history",
     description=(
         "The Cash screen looking back: for each of the months before this one, the money in the accounts at the "
-        "start and at the end, what came in and what went out (moves between one's own accounts are neither), and "
-        "the part that was spending. Months back, up to 36, the current month not counted."
+        "start and at the end, what came in and what went out (moves between one's own accounts are neither), the "
+        "month's `result` (end less start), `moved` (the part from or to investments and other transfer categories) "
+        "and the part that was spending. Months back, up to 36, the current month not counted."
     ),
     parameters={
         "type": "object",
@@ -277,6 +282,7 @@ async def get_cash_plan_history(*, session: AsyncSession, ctx: CallContext, mont
     ws_id = await resolve_workspace_id(session, ctx)
     history = await cash_plan_history_service.build_cash_plan_history(session, ws_id, months=int(months))
     out = _out(history)
+    out.pop("balances", None)  # the screen's line; get_cash_plan_daily gives every day
     for row in out.get("months", []):
         row.pop("lines", None)  # the month's categories stay on the screen; the tool keeps the payload small
     return out

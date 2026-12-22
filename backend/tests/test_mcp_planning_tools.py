@@ -361,3 +361,14 @@ async def test_the_planning_reads_count_only_the_persons_own_part(session, ctx, 
         if line["category_name"] == test_categories[0].name
     ]
     assert actuals and actuals[-1] == Decimal("50.00")
+
+
+@pytest.mark.asyncio
+async def test_the_cash_tools_give_each_months_result_without_the_screens_day_line(session, ctx):
+    """ADR 0218."""
+    plan = await REGISTRY["get_cash_plan"].handler(session=session, ctx=ctx, months=2)
+    history = await REGISTRY["get_cash_plan_history"].handler(session=session, ctx=ctx, months=2)
+
+    assert "balances_ahead" not in plan and "balances" not in history
+    for month in [*plan["months"], *history["months"]]:
+        assert "result" in month and "moved" in month

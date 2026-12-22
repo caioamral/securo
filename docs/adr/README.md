@@ -235,3 +235,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0215](0215-the-dashboard-coming-up-card-reads-the-cash-plan.md) | The dashboard's "coming up" card reads the cash plan and shows the first dated flows |
 | [0216](0216-the-month-result-compares-up-to-the-same-day.md) | The month's result compares this month so far with the previous month up to the same day |
 | [0217](0217-a-person-can-owe-by-the-card-bill.md) | A person can owe by the card bill instead of by a fixed day: each purchase on its own card, following a move to the next bill |
+| [0218](0218-the-cash-screen-is-the-only-projection.md) | The Cash screen is the only screen of the money ahead, and shows each month's result |

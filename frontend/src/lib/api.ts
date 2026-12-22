@@ -2502,11 +2502,6 @@ export const reports = {
     })
     return data
   },
-  cashFlow: async (months = 6, interval = 'daily', baseline = false, accountIds?: string[]): Promise<ReportResponse> => {
-    const extra = acctIdsParam(accountIds)
-    const { data } = await api.get('/reports/cash-flow', { params: { months, interval, baseline, ...(extra.params ?? {}) }, ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}) })
-    return data
-  },
   // `month` is "YYYY-MM"; the response covers it and the `months - 1` before it.
   categoryStatement: async (month: string, months: number, accountIds?: string[], scope: 'mine' | 'all' | 'others' = 'mine'): Promise<CategoryStatementResponse> => {
     const extra = acctIdsParam(accountIds)

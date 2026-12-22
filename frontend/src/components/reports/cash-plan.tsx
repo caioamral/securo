@@ -2,14 +2,17 @@ import { Fragment, useContext, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import { Bar, BarChart, Cell, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { WorkspaceContext } from '@/contexts/workspace-context'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { recurring as recurringApi } from '@/lib/api'
+import { balanceSeries } from '@/lib/cash-plan-balance'
+import { axisMonthLabel } from '@/lib/date-utils'
 import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { CashPlanBalanceChart, CashPlanInOutChart } from '@/components/reports/cash-plan-charts'
 import { CashPlanDays } from '@/components/reports/cash-plan-days'
 import { CashPlanSheet, DoneList } from '@/components/reports/cash-plan-sheet'
 import { LoadingRegion, SkeletonReport } from '@/components/loading-skeleton'
@@ -53,6 +56,8 @@ export function CashPlanView() {
 
   const currency = data?.currency ?? 'BRL'
   const money = (v: string | number | null | undefined) => mask(formatCurrency(Number(v ?? 0), currency, locale))
+  // A result says which way it went.
+  const signed = (v: string | number | null | undefined) => (Number(v ?? 0) > 0 ? `+${money(v)}` : money(v))
   const dayOf = (iso: string) => asDate(iso).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' })
   const monthOf = (iso: string, opts: Intl.DateTimeFormatOptions = { month: 'short' }) =>
     asDate(iso).toLocaleDateString(dateLocale, opts)
@@ -72,6 +77,11 @@ export function CashPlanView() {
       mark: net.has(d.date) ? ((net.get(d.date) ?? 0) < 0 ? 'out' : 'in') : null,
     }))
   }, [data])
+
+  const balancePoints = useMemo(
+    () => (data ? balanceSeries(data, past > 0 ? history.data : undefined) : []),
+    [data, history.data, past],
+  )
 
   if (isLoading) {
     return (
@@ -94,10 +104,37 @@ export function CashPlanView() {
     .filter((d) => d.date >= data.today)
     .reduce<(typeof data.days)[number] | null>((low, d) => (low === null || Number(d.balance) < Number(low.balance) ? d : low), null)
 
+  const thisMonth = data.months[0]
+  const movedText = (moved: string | undefined) => {
+    const value = Number(moved ?? 0)
+    if (value === 0) return undefined
+    return t(value > 0 ? 'cashPlan.movedIn' : 'cashPlan.movedOut', { amount: money(Math.abs(value)) })
+  }
+  // In and out of a whole month: in the one under way, what happened and what is still due.
+  const flowOf = (m: CashPlanMonth) => ({
+    month: m.month,
+    inflow: Number(m.inflow) + (m.partial ? Number(m.done_inflow ?? 0) : 0),
+    outflow: Number(m.outflow) + (m.partial ? Number(m.done_outflow ?? 0) : 0),
+  })
+  const flows = [
+    ...pastRows.map((m) => ({ month: m.month, inflow: Number(m.inflow), outflow: Number(m.outflow) })),
+    ...data.months.map(flowOf),
+  ]
+
   return (
     <div className="space-y-5" data-testid="cash-plan">
       {view === 'daily' ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="cash-plan-month-stats">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" data-testid="cash-plan-month-stats">
+          {thisMonth && (
+            <Stat
+              label={t('cashPlan.monthResult')}
+              value={signed(thisMonth.result)}
+              negative={Number(thisMonth.result ?? 0) < 0}
+              positive={Number(thisMonth.result ?? 0) > 0}
+              sub={movedText(thisMonth.moved)}
+              testId="cash-plan-month-result"
+            />
+          )}
           <Stat label={t('cashPlan.inAccountsNow')} value={money(data.available_now)} testId="cash-plan-available" />
           <div className="rounded-xl border border-border bg-card p-4" data-testid="cash-plan-month-due">
             <p className="text-xs text-muted-foreground">{t('cashPlan.dueThisMonth')}</p>
@@ -263,119 +300,126 @@ export function CashPlanView() {
           )}
         </div>
       ) : (
-        <div className="rounded-xl border border-border bg-card p-5" aria-busy={isFetching || history.isFetching}>
+        <div className="rounded-xl border border-border bg-card p-3 sm:p-5" aria-busy={isFetching || history.isFetching}>
           {history.isLoading && (
             <LoadingRegion testId="cash-plan-history-skeleton">
               <SkeletonReport figures={0} rows={3} />
             </LoadingRegion>
           )}
-          <div className="h-48" data-testid="cash-plan-monthly-chart">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={[...pastRows, ...data.months].map((m) => ({ month: monthOf(m.month, { month: 'short', year: '2-digit' }), balance: Number(m.balance) }))}>
-                <XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={11} />
-                <YAxis hide />
-                <ReferenceLine y={0} stroke="var(--border)" />
-                <Tooltip formatter={(value) => money(Number(value))} />
-                <Bar dataKey="balance" name={t('cashPlan.stays')} radius={4}>
-                  {[...pastRows, ...data.months].map((m) => (
-                    <Cell key={m.month} fill={Number(m.balance) < 0 ? 'var(--chart-expense)' : 'var(--chart-income)'} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="space-y-6">
+            <CashPlanInOutChart
+              months={flows}
+              currency={currency}
+              money={money}
+              // More months behind than ahead: open on the latest, else on this month.
+              start={pastRows.length > data.months.length ? 'end' : 'start'}
+            />
+            <CashPlanBalanceChart points={balancePoints} today={data.today} currency={currency} money={money} />
           </div>
-          <table className="mt-4 w-full text-sm">
-            <thead>
-              <tr className="text-xs text-muted-foreground">
-                <th className="py-2 text-start font-medium">{t('cashPlan.month')}</th>
-                <th className="py-2 text-end font-medium">{t('cashPlan.dueInTitle')}</th>
-                <th className="py-2 text-end font-medium">{t('cashPlan.dueOutTitle')}</th>
-                <th className="py-2 text-end font-medium">{t('cashPlan.left')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {pastRows.map((m) => {
-                const open = openMonth === m.month
-                return (
-                  <Fragment key={m.month}>
-                    <tr data-testid="cash-plan-past-month" className="text-muted-foreground">
-                      <td className="py-2">
-                        <button
-                          type="button"
-                          className="inline-flex items-center gap-1 font-medium"
-                          aria-expanded={open}
-                          onClick={() => setOpenMonth(open ? null : m.month)}
-                        >
-                          {monthOf(m.month, { month: 'short', year: '2-digit' })}
-                          {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                        </button>
-                        <span className="ms-2 text-[11px]">{t('cashPlan.doneMonth')}</span>
-                      </td>
-                      <td className="py-2 text-end tabular-nums text-emerald-700 dark:text-emerald-400">{money(m.inflow)}</td>
-                      <td className="py-2 text-end tabular-nums">{money(m.outflow)}</td>
-                      <td className={cn('py-2 text-end font-semibold tabular-nums', Number(m.balance) < 0 && 'text-rose-600 dark:text-rose-400')}>
-                        {money(m.balance)}
-                      </td>
-                    </tr>
-                    {open && (
-                      <tr>
-                        <td colSpan={4} className="bg-muted/40 px-3 py-3">
-                          <DoneList month={{ done_lines: m.lines } as CashPlanMonth} money={money} dayOf={dayOf} />
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-xs sm:text-sm">
+              <thead>
+                <tr className="text-xs text-muted-foreground">
+                  <th className="py-2 text-start font-medium">{t('cashPlan.month')}</th>
+                  <th className="py-2 ps-1.5 sm:ps-2 text-end font-medium">{t('cashPlan.inTitle')}</th>
+                  <th className="py-2 ps-1.5 sm:ps-2 text-end font-medium">{t('cashPlan.outTitle')}</th>
+                  <th className="hidden py-2 ps-1.5 sm:ps-2 text-end font-medium sm:table-cell">{t('cashPlan.result')}</th>
+                  <th className="py-2 ps-1.5 sm:ps-2 text-end font-medium">{t('cashPlan.left')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {pastRows.map((m) => {
+                  const open = openMonth === m.month
+                  return (
+                    <Fragment key={m.month}>
+                      <tr data-testid="cash-plan-past-month" className="align-top text-muted-foreground">
+                        <td className="py-2">
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1 whitespace-nowrap font-medium"
+                            aria-expanded={open}
+                            onClick={() => setOpenMonth(open ? null : m.month)}
+                          >
+                            {axisMonthLabel(m.month, dateLocale)}
+                            {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                          </button>
+                          <span className="block text-[11px]">{t('cashPlan.doneMonth')}</span>
+                        </td>
+                        <td className="py-2 ps-1.5 sm:ps-2 text-end tabular-nums text-emerald-700 dark:text-emerald-400">{money(m.inflow)}</td>
+                        <td className="py-2 ps-1.5 sm:ps-2 text-end tabular-nums">{money(m.outflow)}</td>
+                        <ResultCell result={m.result} text={signed(m.result)} moved={movedText(m.moved)} />
+                        <td className={cn('py-2 ps-1.5 sm:ps-2 text-end font-semibold tabular-nums', Number(m.balance) < 0 && 'text-rose-600 dark:text-rose-400')}>
+                          {money(m.balance)}
+                          <PhoneResult result={m.result} text={signed(m.result)} />
                         </td>
                       </tr>
-                    )}
-                  </Fragment>
-                )
-              })}
-              {data.months.map((m) => {
-                const open = openMonth === m.month
-                return (
-                  <Fragment key={m.month}>
-                    <tr>
-                      <td className="py-2">
-                        <button
-                          type="button"
-                          className="inline-flex items-center gap-1 font-medium"
-                          aria-expanded={open}
-                          onClick={() => setOpenMonth(open ? null : m.month)}
-                        >
-                          {monthOf(m.month, { month: 'short', year: '2-digit' })}
-                          {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                        </button>
-                      </td>
-                      <td className="py-2 text-end tabular-nums text-emerald-700 dark:text-emerald-400">
-                        {Number(m.typical_income) > 0 && '~'}{money(m.inflow)}
-                        {m.partial && Number(m.done_inflow ?? 0) > 0 && (
-                          <span className="block text-[11px] font-normal text-muted-foreground">{t('cashPlan.alreadyIn', { amount: money(m.done_inflow ?? '0') })}</span>
-                        )}
-                        {Number(m.from_people ?? 0) > 0 && (
-                          <span className="block text-[11px] font-normal text-muted-foreground" data-testid="cash-plan-from-people">
-                            {t('cashPlan.includesPeople', { amount: money(m.from_people ?? '0') })}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-2 text-end tabular-nums">
-                        ~{money(m.outflow)}
-                        {m.partial && Number(m.done_outflow ?? 0) > 0 && (
-                          <span className="block text-[11px] text-muted-foreground">{t('cashPlan.alreadyOut', { amount: money(m.done_outflow ?? '0') })}</span>
-                        )}
-                      </td>
-                      <td className={cn('py-2 text-end font-semibold tabular-nums', Number(m.balance) < 0 && 'text-rose-600 dark:text-rose-400')}>
-                        {money(m.balance)}
-                      </td>
-                    </tr>
-                    {open && (
-                      <tr>
-                        <td colSpan={4} className="bg-muted/40 px-3 py-3">
-                          <CashPlanSheet month={m} plan={data} money={money} dayOf={dayOf} />
+                      {open && (
+                        <tr>
+                          <td colSpan={5} className="bg-muted/40 px-3 py-3">
+                            <DoneList month={{ done_lines: m.lines } as CashPlanMonth} money={money} dayOf={dayOf} />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
+                })}
+                {data.months.map((m) => {
+                  const open = openMonth === m.month
+                  const flow = flowOf(m)
+                  return (
+                    <Fragment key={m.month}>
+                      <tr className="align-top">
+                        <td className="py-2">
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1 whitespace-nowrap font-medium"
+                            aria-expanded={open}
+                            onClick={() => setOpenMonth(open ? null : m.month)}
+                          >
+                            {axisMonthLabel(m.month, dateLocale)}
+                            {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                          </button>
+                        </td>
+                        <td className="py-2 ps-1.5 sm:ps-2 text-end tabular-nums text-emerald-700 dark:text-emerald-400">
+                          {Number(m.typical_income) > 0 && '~'}{money(flow.inflow)}
+                          {m.partial && Number(m.done_inflow ?? 0) > 0 && (
+                            <span className="block text-[11px] font-normal text-muted-foreground">
+                              {t('cashPlan.doneAndDueIn', { done: money(m.done_inflow), due: money(m.inflow) })}
+                            </span>
+                          )}
+                          {Number(m.from_people ?? 0) > 0 && (
+                            <span className="block text-[11px] font-normal text-muted-foreground" data-testid="cash-plan-from-people">
+                              {t('cashPlan.includesPeople', { amount: money(m.from_people ?? '0') })}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2 ps-1.5 sm:ps-2 text-end tabular-nums">
+                          ~{money(flow.outflow)}
+                          {m.partial && Number(m.done_outflow ?? 0) > 0 && (
+                            <span className="block text-[11px] text-muted-foreground">
+                              {t('cashPlan.doneAndDueOut', { done: money(m.done_outflow), due: money(m.outflow) })}
+                            </span>
+                          )}
+                        </td>
+                        <ResultCell result={m.result} text={signed(m.result)} moved={movedText(m.moved)} />
+                        <td className={cn('py-2 ps-1.5 sm:ps-2 text-end font-semibold tabular-nums', Number(m.balance) < 0 && 'text-rose-600 dark:text-rose-400')}>
+                          {money(m.balance)}
+                          <PhoneResult result={m.result} text={signed(m.result)} />
                         </td>
                       </tr>
-                    )}
-                  </Fragment>
-                )
-              })}
-            </tbody>
-          </table>
+                      {open && (
+                        <tr>
+                          <td colSpan={5} className="bg-muted/40 px-3 py-3">
+                            <CashPlanSheet month={m} plan={data} money={money} dayOf={dayOf} />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
           <p className="mt-3 text-xs text-muted-foreground">{t('cashPlan.monthlyHint')}</p>
         </div>
       )}
@@ -383,11 +427,34 @@ export function CashPlanView() {
   )
 }
 
-function Stat({ label, value, negative, sub, testId }: { label: string; value: string; negative?: boolean; sub?: string; testId?: string }) {
+const resultColor = (value: number) =>
+  cn(value < 0 && 'text-rose-600 dark:text-rose-400', value > 0 && 'text-emerald-700 dark:text-emerald-400')
+
+/** On a phone the result has no column of its own: it sits under what is left. */
+function PhoneResult({ result, text }: { result: string | undefined; text: string }) {
+  return (
+    <span className={cn('block text-[11px] sm:hidden', resultColor(Number(result ?? 0)))} data-testid="cash-plan-result-phone">
+      {text}
+    </span>
+  )
+}
+
+/** A month's result, with the part of it that came from or went to investments below. */
+function ResultCell({ result, text, moved }: { result: string | undefined; text: string; moved: string | undefined }) {
+  const value = Number(result ?? 0)
+  return (
+    <td className="hidden py-2 ps-2 text-end font-semibold tabular-nums sm:table-cell" data-testid="cash-plan-result">
+      <span className={resultColor(value)}>{text}</span>
+      {moved && <span className="block text-[11px] font-normal text-muted-foreground">{moved}</span>}
+    </td>
+  )
+}
+
+function Stat({ label, value, negative, positive, sub, testId }: { label: string; value: string; negative?: boolean; positive?: boolean; sub?: string; testId?: string }) {
   return (
     <div className="rounded-xl border border-border bg-card p-4" data-testid={testId}>
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={cn('mt-1 text-2xl font-bold tabular-nums', negative && 'text-rose-600 dark:text-rose-400')}>{value}</p>
+      <p className={cn('mt-1 text-2xl font-bold tabular-nums', negative && 'text-rose-600 dark:text-rose-400', positive && 'text-emerald-700 dark:text-emerald-400')}>{value}</p>
       {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
     </div>
   )

@@ -81,10 +81,10 @@ PAGES: tuple[Page, ...] = (
          (Param("tab", "choice", "holdings or their transactions", ("holdings", "transactions")),
           Param("view", "choice", "net worth over time, or the portfolio's analysis, instead of the holdings",
                 ("net_worth", "analysis")))),
-    Page("reports", "/reports", "Reports", "income and expenses, cash flow forecast, "
+    Page("reports", "/reports", "Reports", "income and expenses, the cash plan (money in the accounts, ahead and back), "
          "money map of where money goes, statements (net worth is on the assets page)",
          (Param("tab", "choice", "which report",
-                ("income_expenses", "cash_flow", "money_map", "statement")),
+                ("income_expenses", "cash_plan", "money_map", "statement")),
           Param("range", "choice", "period shown; needs tab, and each report has its own periods",
                 ("this_month", "last_month", "30d", "3m", "6m", "12m", "ytd", "1y", "2y")))),
     Page("groups", "/groups", "Groups", "shared expenses with other people and who owes whom"),
@@ -99,7 +99,6 @@ _HISTORY = ("this_month", "last_month", "6m", "ytd", "1y", "2y")
 REPORT_RANGES = {
     "income_expenses": _HISTORY,
     "statement": _HISTORY,
-    "cash_flow": ("3m", "6m", "12m"),
     "money_map": ("this_month", "last_month", "30d", "3m", "6m", "ytd", "1y"),
 }
 _DATE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$")
@@ -192,6 +191,12 @@ def build(page_key: Any, filters: Any = None) -> tuple[Page, str, dict[str, str]
                 raise NavigationError(f"{page.title} shows one: give a single {page.id_param}")
             target = target[0]
         path = path.replace(":id", _id(target, page.id_param))
+    if page.key == "reports":
+        # The Cash flow report became part of Cash (ADR 0218), which has its own
+        # month controls and takes no period from the link.
+        if given.get("tab") in ("cash_flow", "cash_plan"):
+            given["tab"] = "cash_plan"
+            given.pop("range", None)
     known = {p.name: p for p in page.params}
     unknown = sorted(set(given) - set(known))
     if unknown:

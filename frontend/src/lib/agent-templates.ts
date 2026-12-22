@@ -120,7 +120,7 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
     systemPrompt: MONTHLY_REVIEW_PROMPT,
     tools: [
       'get_income_expenses',
-      'get_cash_flow',
+      'get_cash_plan_history',
       'get_net_worth',
       'get_dashboard_snapshot',
       'list_accounts',
