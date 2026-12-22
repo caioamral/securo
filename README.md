@@ -107,6 +107,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-22 · [#302](https://github.com/caioamral/securo/pull/302) · CI: the backend test shards stop after 20 minutes.** Nothing changes in the app. A shard that hangs is now stopped after 20 minutes instead of running until its runner is lost, so its log has a chance to be saved.
+
 **2026-12-22 · [#301](https://github.com/caioamral/securo/pull/301) · Cash plan: money already moved is not counted again on its competence date.** A received or paid transaction given a competence date ahead showed up again as money still to come in or go out, so the projected balance counted it twice. It now stays out of the balance, still counts toward the budget of its competence month, and the Cash flow report keeps its bar on that date.
 
 **2026-12-22 · [#300](https://github.com/caioamral/securo/pull/300) · Split card purchases that are still pending count only your share.** A card purchase the bank still reports as pending already counted as spent, but when it was split with someone the split took nothing off, so Expenses, spending by category and the budget held the whole amount. They now count your share, as a posted purchase does (in the Securo December books that was R$ 1,727.37). The panel that opens from the Expenses and Income cards also counts those pending card purchases in its first line, so its total matches the card, and what is still to leave the accounts (a bill that has not left, for instance) shows apart.
