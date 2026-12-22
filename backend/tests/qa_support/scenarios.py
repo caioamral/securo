@@ -333,7 +333,7 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         await session.flush()
         session.add(TransactionSplit(id=uuid.uuid4(), transaction_id=owed.id, workspace_id=workspace.id,
                                      group_member_id=who.id, share_amount=Decimal(amount)))
-    # Clara pays on the 1st and owes by the card bill (ADR 0216). The card closes on the 3rd:
+    # Clara pays on the 1st and owes by the card bill (ADR 0217). The card closes on the 3rd:
     # the 2nd of April is on the bill already closed, the 20th on the one closing 3 May, and
     # the 1st of April moved to the next bill waits with it. All but the first are paid on 1 June.
     clara = GroupMember(id=uuid.uuid4(), group_id=debtors.id, workspace_id=workspace.id, name="Clara",

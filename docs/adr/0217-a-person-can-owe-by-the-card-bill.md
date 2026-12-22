@@ -1,4 +1,4 @@
-# 0216. A person can owe by the card bill instead of by a fixed day
+# 0217. A person can owe by the card bill instead of by a fixed day
 
 - Status: Accepted
 - Date: 2026-12-22

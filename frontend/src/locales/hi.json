@@ -5846,7 +5846,8 @@
     "monthResult": {
       "title": "महीने का नतीजा",
       "hint": "इस महीने आय घटा खर्च, पिछले महीने की तुलना में।",
-      "previous": "पिछले महीने {{amount}}"
+      "previous": "पिछले महीने {{amount}}",
+      "through": "Up to {{current}}, against up to {{previous}}"
     },
     "upcoming": {
       "title": "Coming up",

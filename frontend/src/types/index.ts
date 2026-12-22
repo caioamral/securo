@@ -2024,6 +2024,20 @@ export interface UpcomingSide {
   hidden_total: string
 }
 
+/** A month's income and expenses up to a day, against the previous month up to the same day. */
+export interface MonthCompare {
+  currency: string
+  month: string
+  through_day: number
+  previous_through_day: number
+  income: number
+  expenses: number
+  result: number
+  previous_income: number
+  previous_expenses: number
+  previous_result: number
+}
+
 export interface Upcoming {
   currency: string
   today: string

@@ -171,7 +171,7 @@ async def compute_balances(
             owed_on = tx_date
             # A card purchase of a person who pays by the bill is owed once its
             # bill closed: the stored bill, so a bank bill or a purchase moved
-            # to the next one counts (ADR 0216).
+            # to the next one counts (ADR 0217).
             if (
                 split.group_member_id in (by_card_bill or ())
                 and account_type == "credit_card"

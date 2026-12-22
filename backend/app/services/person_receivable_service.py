@@ -12,7 +12,7 @@ and never projected: the plan does not guess when they will pay.
 
 A person with ``charges_by_card_bill`` has no cutoff day: a card purchase is
 owed on the first pay day on or after the close of the bill it sits on, every
-other row by its date (ADR 0216).
+other row by its date (ADR 0217).
 
 Only a person who owes you counts. A negative balance (you owe them) is not an
 income, and the cash plan's outflows already hold what you pay.

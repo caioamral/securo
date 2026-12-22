@@ -18,7 +18,7 @@ from app.models.bank_connection import BankConnection
 from app.models.transaction import Transaction
 from app.models.category import Category
 from app.models.recurring_transaction import RecurringTransaction
-from app.schemas.dashboard import DashboardSummary, SpendingByCategory, MonthlyTrend, ProjectedCategoryLine, ProjectedTransaction, DailyBalance, DailyBaseline, BalanceHistory
+from app.schemas.dashboard import DashboardSummary, MonthCompare, SpendingByCategory, MonthlyTrend, ProjectedCategoryLine, ProjectedTransaction, DailyBalance, DailyBaseline, BalanceHistory
 from app.services._query_filters import (
     without_payload,
     account_totals_aggregate_first,
@@ -389,6 +389,217 @@ async def count_pending_categorization(session: AsyncSession, workspace_id: uuid
     return int(count or 0)
 
 
+async def _period_pnl(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    user_id: uuid.UUID,
+    start: date,
+    end: date,
+    *,
+    today: date,
+    acct_filter: list,
+    filtered: bool,
+    accounting_mode: str,
+    report_date,
+    primary_currency: str,
+    viewer,
+) -> tuple[float, float, float, float]:
+    """Income and expenses of ``[start, end)``: ``(income, expenses,
+    income_primary, expenses_primary)``, the first two in each row's own
+    currency and the last two in the viewer's. One definition for the month
+    summary and the "up to day N" comparison, so both read the same number
+    (ADR 0131)."""
+    monthly_result = await session.execute(
+        with_category_lines(
+            select(
+                func.sum(income_amount(line_category_id(), line_amount())),
+                func.sum(case((Transaction.type == "debit", line_amount()), else_=0)),
+                func.sum(money_back_amount(line_category_id(), line_amount())),
+            ).select_from(Transaction)
+        )
+        .where(
+            Transaction.workspace_id == workspace_id,
+            report_date >= start,
+            report_date < end,
+            report_date <= today,
+            Transaction.source != "opening_balance",
+            counts_as_done(today),
+            counts_as_user_pnl(line_category_id()),
+            *acct_filter,
+        )
+    )
+    monthly_row = monthly_result.one()
+    monthly_income = float(monthly_row[0] or 0)
+    # Money back on spending (#1177) comes off the expenses.
+    monthly_expenses = float(monthly_row[1] or 0) - abs(float(monthly_row[2] or 0))
+
+    if not filtered:
+        # Subtract non-owner shares of the user's own split txs — they paid
+        # for the others, so those amounts aren't their actual cost.
+        own_offset_inc, own_offset_exp = await owner_split_offset_pnl(
+            session,
+            user_id,
+            start,
+            end,
+            use_effective_date=accounting_mode == "accrual",
+            workspace_id=workspace_id,
+        )
+        monthly_income -= own_offset_inc
+        monthly_expenses -= own_offset_exp
+
+        # Add the viewer's share from group splits where they're a linked
+        # member but not the owner. Their concert ticket paid by a friend
+        # is a real expense in their P/L picture.
+        shared_income, shared_expenses = await viewer_shared_pnl(
+            session, user_id, start, end,
+            use_effective_date=False,
+            exclude_workspace_id=workspace_id,
+        )
+        monthly_income += shared_income
+        monthly_expenses += shared_expenses
+
+    # Use amount_primary sums for more accurate multi-currency income/expenses.
+    # Use real-only totals (without projections) to avoid double-counting;
+    # the caller adds projections separately via convert().
+    monthly_income_primary = monthly_income
+    monthly_expenses_primary = monthly_expenses
+
+    # Use amount_primary sums for more accurate multi-currency income/expenses.
+    # Same rule as the native-currency totals above (``counts_as_done``). Another
+    # member's stamp is in their currency, so it is read in the viewer's.
+    primary_result = await session.execute(
+        with_category_lines(
+            select(
+                func.sum(income_amount(line_category_id(), line_amount_primary(viewer))),
+                func.sum(case((Transaction.type == "debit", line_amount_primary(viewer)), else_=0)),
+                func.sum(money_back_amount(line_category_id(), line_amount_primary(viewer))),
+            ).select_from(Transaction)
+        )
+        .where(
+            Transaction.workspace_id == workspace_id,
+            report_date >= start,
+            report_date < end,
+            report_date <= today,
+            Transaction.source != "opening_balance",
+            counts_as_done(today),
+            counts_as_user_pnl(line_category_id()),
+            Transaction.amount_primary.isnot(None),
+            *acct_filter,
+        )
+    )
+    primary_row = primary_result.one()
+    if primary_row[0] is not None or primary_row[1] is not None:
+        monthly_income_primary = float(primary_row[0] or 0)
+        monthly_expenses_primary = (
+            abs(float(primary_row[1] or 0)) - abs(float(primary_row[2] or 0))
+        )
+
+    if not filtered:
+        # Apply share-only offset in primary currency (FX-converted).
+        own_offset_inc_pri, own_offset_exp_pri = await owner_split_offset_pnl(
+            session,
+            user_id,
+            start,
+            end,
+            use_effective_date=accounting_mode == "accrual",
+            primary_currency=primary_currency,
+            workspace_id=workspace_id,
+            # The sum above leaves out rows with no stamp.
+            stamped_members_only=True,
+        )
+        monthly_income_primary -= own_offset_inc_pri
+        monthly_expenses_primary -= own_offset_exp_pri
+
+    # Add the viewer's shares of rows other people created in other
+    # workspaces, read in the viewer's currency at each row's date, like
+    # the rows the transactions list projects. Rows of this workspace are
+    # already in the sum above, whole, so they stay out here (#269).
+    # Gated under a collection filter — those parent transactions live in
+    # other users'/workspaces' accounts, outside the filtered account set.
+    if not filtered:
+        shared_inc_pri, shared_exp_pri = await viewer_shared_pnl(
+            session, user_id, start, end,
+            use_effective_date=accounting_mode == "accrual",
+            primary_currency=primary_currency,
+            exclude_workspace_id=workspace_id,
+        )
+        monthly_income_primary += shared_inc_pri
+        monthly_expenses_primary += shared_exp_pri
+
+    return monthly_income, monthly_expenses, monthly_income_primary, monthly_expenses_primary
+
+
+
+async def get_month_compare(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    user_id: uuid.UUID,
+    month: Optional[date] = None,
+    account_ids: Optional[list[uuid.UUID]] = None,
+    asset_group_ids: Optional[list[uuid.UUID]] = None,
+) -> MonthCompare:
+    """A month's income and expenses up to today's day, next to the previous
+    month's up to the same day (the whole month when it is shorter), so a month
+    that is half over is not set against a finished one. A month already over is
+    compared whole. Runs only the two income/expense sums, not the balances and
+    projections ``get_summary`` also builds, and reads them through the same
+    ``_period_pnl``."""
+    today = app_today()
+    if not month:
+        month = today.replace(day=1)
+    month_start, month_end = _month_range(month)
+    previous_start = (month_start - timedelta(days=1)).replace(day=1)
+    previous_days = (month_start - previous_start).days
+
+    if asset_group_ids is not None and account_ids is None:
+        account_ids = []
+    filtered = account_ids is not None
+    acct_filter = [Transaction.account_id.in_(account_ids)] if filtered else []
+
+    user = await session.get(User, user_id)
+    primary_currency = user.primary_currency if user else get_settings().default_currency
+    accounting_mode = await get_credit_card_accounting_mode(session)
+    report_date = reporting_date_col(accounting_mode)
+    viewer = await viewer_currency(session, primary_currency)
+
+    if month_end <= today:
+        through_day = (month_end - month_start).days
+    elif month_start > today:
+        through_day = 0
+    else:
+        through_day = today.day
+    # A month that is over is compared whole with the whole one before it.
+    previous_through = previous_days if month_end <= today else min(through_day, previous_days)
+    current_end = month_start + timedelta(days=through_day)
+    previous_end = previous_start + timedelta(days=previous_through)
+
+    async def period(start: date, end: date) -> tuple[float, float]:
+        if end <= start:
+            return 0.0, 0.0
+        _, _, income, expenses = await _period_pnl(
+            session, workspace_id, user_id, start, end,
+            today=today, acct_filter=acct_filter, filtered=filtered,
+            accounting_mode=accounting_mode, report_date=report_date,
+            primary_currency=primary_currency, viewer=viewer,
+        )
+        return round(income, 2), round(expenses, 2)
+
+    income, expenses = await period(month_start, current_end)
+    previous_income, previous_expenses = await period(previous_start, previous_end)
+    return MonthCompare(
+        currency=primary_currency,
+        month=month_start,
+        through_day=through_day,
+        previous_through_day=previous_through,
+        income=income,
+        expenses=expenses,
+        result=round(income - expenses, 2),
+        previous_income=previous_income,
+        previous_expenses=previous_expenses,
+        previous_result=round(previous_income - previous_expenses, 2),
+    )
+
+
 async def get_summary(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -544,54 +755,18 @@ async def get_summary(
     # Posted transactions, and card purchases already made that the bank still
     # reports as pending (ADR 0131), count in the actual period totals; the
     # other pending rows and future rows are layered into the forecast below.
-    monthly_result = await session.execute(
-        with_category_lines(
-            select(
-                func.sum(income_amount(line_category_id(), line_amount())),
-                func.sum(case((Transaction.type == "debit", line_amount()), else_=0)),
-                func.sum(money_back_amount(line_category_id(), line_amount())),
-            ).select_from(Transaction)
-        )
-        .where(
-            Transaction.workspace_id == workspace_id,
-            report_date >= month_start,
-            report_date < month_end,
-            report_date <= today,
-            Transaction.source != "opening_balance",
-            counts_as_done(today),
-            counts_as_user_pnl(line_category_id()),
-            *acct_filter,
-        )
+    viewer = await viewer_currency(session, primary_currency)
+    (
+        monthly_income,
+        monthly_expenses,
+        monthly_income_primary,
+        monthly_expenses_primary,
+    ) = await _period_pnl(
+        session, workspace_id, user_id, month_start, month_end,
+        today=today, acct_filter=acct_filter, filtered=filtered,
+        accounting_mode=accounting_mode, report_date=report_date,
+        primary_currency=primary_currency, viewer=viewer,
     )
-    monthly_row = monthly_result.one()
-    monthly_income = float(monthly_row[0] or 0)
-    # Money back on spending (#1177) comes off the expenses.
-    monthly_expenses = float(monthly_row[1] or 0) - abs(float(monthly_row[2] or 0))
-
-    if not filtered:
-        # Subtract non-owner shares of the user's own split txs — they paid
-        # for the others, so those amounts aren't their actual cost.
-        own_offset_inc, own_offset_exp = await owner_split_offset_pnl(
-            session,
-            user_id,
-            month_start,
-            month_end,
-            use_effective_date=accounting_mode == "accrual",
-            workspace_id=workspace_id,
-        )
-        monthly_income -= own_offset_inc
-        monthly_expenses -= own_offset_exp
-
-        # Add the viewer's share from group splits where they're a linked
-        # member but not the owner. Their concert ticket paid by a friend
-        # is a real expense in their P/L picture.
-        shared_income, shared_expenses = await viewer_shared_pnl(
-            session, user_id, month_start, month_end,
-            use_effective_date=False,
-            exclude_workspace_id=workspace_id,
-        )
-        monthly_income += shared_income
-        monthly_expenses += shared_expenses
 
     # Keep actual and forecast totals separate. Pending rows, future-dated
     # installments and generate-ahead rows belong only to the projected view.
@@ -654,8 +829,6 @@ async def get_summary(
             .select_from(Account)
             .where(Account.workspace_id == workspace_id)
         ) or 0
-
-    viewer = await viewer_currency(session, primary_currency)
 
     # Pending categorization: uncategorized rows that count toward the
     # user's P/L. That is the same filter the uncategorized list behind the
@@ -748,73 +921,7 @@ async def get_summary(
         or investment_fx_fallback
     )
 
-    # Convert income/expenses to primary currency using amount_primary when available
-    # Use real-only totals (without projections) to avoid double-counting;
-    # projections are added separately below via convert().
-    monthly_income_primary = real_monthly_income
-    monthly_expenses_primary = real_monthly_expenses
-
-    # Use amount_primary sums for more accurate multi-currency income/expenses.
-    # Same rule as the native-currency totals above (``counts_as_done``). Another
-    # member's stamp is in their currency, so it is read in the viewer's.
-    primary_result = await session.execute(
-        with_category_lines(
-            select(
-                func.sum(income_amount(line_category_id(), line_amount_primary(viewer))),
-                func.sum(case((Transaction.type == "debit", line_amount_primary(viewer)), else_=0)),
-                func.sum(money_back_amount(line_category_id(), line_amount_primary(viewer))),
-            ).select_from(Transaction)
-        )
-        .where(
-            Transaction.workspace_id == workspace_id,
-            report_date >= month_start,
-            report_date < month_end,
-            report_date <= today,
-            Transaction.source != "opening_balance",
-            counts_as_done(today),
-            counts_as_user_pnl(line_category_id()),
-            Transaction.amount_primary.isnot(None),
-            *acct_filter,
-        )
-    )
-    primary_row = primary_result.one()
-    if primary_row[0] is not None or primary_row[1] is not None:
-        monthly_income_primary = float(primary_row[0] or 0)
-        monthly_expenses_primary = (
-            abs(float(primary_row[1] or 0)) - abs(float(primary_row[2] or 0))
-        )
-
-    if not filtered:
-        # Apply share-only offset in primary currency (FX-converted).
-        own_offset_inc_pri, own_offset_exp_pri = await owner_split_offset_pnl(
-            session,
-            user_id,
-            month_start,
-            month_end,
-            use_effective_date=accounting_mode == "accrual",
-            primary_currency=primary_currency,
-            workspace_id=workspace_id,
-            # The sum above leaves out rows with no stamp.
-            stamped_members_only=True,
-        )
-        monthly_income_primary -= own_offset_inc_pri
-        monthly_expenses_primary -= own_offset_exp_pri
-
-    # Add the viewer's shares of rows other people created in other
-    # workspaces, read in the viewer's currency at each row's date, like
-    # the rows the transactions list projects. Rows of this workspace are
-    # already in the sum above, whole, so they stay out here (#269).
-    # Gated under a collection filter — those parent transactions live in
-    # other users'/workspaces' accounts, outside the filtered account set.
-    if not filtered:
-        shared_inc_pri, shared_exp_pri = await viewer_shared_pnl(
-            session, user_id, month_start, month_end,
-            use_effective_date=accounting_mode == "accrual",
-            primary_currency=primary_currency,
-            exclude_workspace_id=workspace_id,
-        )
-        monthly_income_primary += shared_inc_pri
-        monthly_expenses_primary += shared_exp_pri
+    # Income and expenses in the primary currency come from `_period_pnl` above.
 
     projected_income_primary = monthly_income_primary
     projected_expenses_primary = monthly_expenses_primary

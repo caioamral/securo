@@ -6058,7 +6058,8 @@
     "monthResult": {
       "title": "Výsledek měsíce",
       "hint": "Příjmy minus výdaje tento měsíc ve srovnání s minulým.",
-      "previous": "{{amount}} minulý měsíc"
+      "previous": "{{amount}} minulý měsíc",
+      "through": "Up to {{current}}, against up to {{previous}}"
     },
     "upcoming": {
       "title": "Coming up",

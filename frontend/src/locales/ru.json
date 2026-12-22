@@ -5927,7 +5927,8 @@
     "monthResult": {
       "title": "Итог месяца",
       "hint": "Доходы минус расходы за этот месяц в сравнении с прошлым.",
-      "previous": "{{amount}} в прошлом месяце"
+      "previous": "{{amount}} в прошлом месяце",
+      "through": "Up to {{current}}, against up to {{previous}}"
     },
     "upcoming": {
       "title": "Coming up",

@@ -14,6 +14,7 @@ import { foldIntoSlots, rowsThatFit } from '@/lib/breakdown-rows'
 import { monthLastDay, shiftMonth } from '@/lib/month-utils'
 import { useDisplayLocale, useDateLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
+import { useAfterPrimary } from '@/hooks/use-after-primary'
 import { useAssistant } from '@/contexts/assistant-context'
 import { useHasModule, useWorkspace } from '@/contexts/workspace-context'
 import { readHidden, storageKey } from '@/lib/card-recurring-hidden'
@@ -28,7 +29,7 @@ import { extractApiError } from '@/lib/api-errors'
 import type { PluginWidgetEntry } from '@/lib/library'
 import { localized } from '@/lib/localized-text'
 import { pluginWidgetWindow } from '@/lib/plugin-report-view'
-import type { DashboardSummary, InvoiceDirection, Transaction } from '@/types'
+import type { DashboardSummary, InvoiceDirection, MonthCompare, Transaction } from '@/types'
 
 /**
  * What the dashboard is looking at, for widgets that fetch their own data.
@@ -94,7 +95,6 @@ function useSummary(scope: DashboardScope, month = scope.month) {
 }
 
 const expensesOf = (summary?: DashboardSummary) => Number(summary?.monthly_expenses_primary ?? summary?.monthly_expenses ?? 0)
-const incomeOf = (summary?: DashboardSummary) => Number(summary?.monthly_income_primary ?? summary?.monthly_income ?? 0)
 
 function todayMonth() {
   const today = new Date()
@@ -319,48 +319,73 @@ function BreakdownRow({ icon, name, share, amount, width, color }: {
   )
 }
 
-/** The month so far: what came in, what went out, and the result against last month. */
+/** One month's figure in the comparison: its name, a bar on the shared scale and the amount. */
+function CompareBar({ label, value, max, strong, money }: { label: string; value: number; max: number; strong: boolean; money: (value: number) => string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-9 shrink-0 text-xs text-muted-foreground">{label}</span>
+      <div className="h-2.5 flex-1 rounded-full bg-muted" aria-hidden="true">
+        <div className={cn('h-full rounded-full', strong ? 'bg-foreground/80' : 'bg-muted-foreground/30')} style={{ width: `${max > 0 ? Math.min(100, (value / max) * 100) : 0}%` }} />
+      </div>
+      <span className={cn('w-24 shrink-0 text-end text-sm tabular-nums', strong ? 'font-semibold' : 'text-muted-foreground')}><span dir="ltr">{money(value)}</span></span>
+    </div>
+  )
+}
+
+/** The month so far against the previous month up to the same day: the result, then income and spending side by side. */
 export function MonthResultWidget({ scope }: { scope: DashboardScope }) {
   const { t } = useTranslation()
   const locale = useDisplayLocale()
   const { mask } = usePrivacyMode()
-  const { data: summary, isLoading, isError, refetch } = useSummary(scope)
-  const { data: previous } = useSummary(scope, shiftMonth(scope.month, -1))
-  const income = incomeOf(summary)
-  const expenses = expensesOf(summary)
-  const result = income - expenses
-  const before = previous ? incomeOf(previous) - expensesOf(previous) : null
+  const afterSummary = useAfterPrimary(['dashboard', 'summary'])
+  const accountIds = scope.activeAccountIds ?? undefined
+  const walletIds = scope.activeWalletIds ?? undefined
+  const { data, isLoading, isError, refetch } = useQuery<MonthCompare>({
+    queryKey: ['dashboard', 'month-compare', scope.month, scope.activeAccountIds, scope.activeWalletIds],
+    queryFn: () => dashboard.monthCompare(`${scope.month}-01`, accountIds, walletIds),
+    enabled: afterSummary,
+  })
   const money = (value: number) => mask(formatCurrency(value, scope.currency, locale))
+  const signed = (value: number) => `${value > 0 ? '+' : ''}${money(value)}`
+  const short = (month: string) => new Date(`${month}-02T00:00:00`).toLocaleDateString(locale, { month: 'short' }).replace('.', '')
+  const day = (month: string, dayOfMonth: number) =>
+    new Date(`${month}-${String(Math.max(dayOfMonth, 1)).padStart(2, '0')}T00:00:00`).toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })
+  const previousMonth = shiftMonth(scope.month, -1)
+  const max = data ? Math.max(data.income, data.expenses, data.previous_income, data.previous_expenses) : 0
 
   return (
-    <WidgetCard title={t('widgets.monthResult.title')}>
-      {isLoading ? (
+    <WidgetCard
+      title={t('widgets.monthResult.title')}
+      action={data && data.through_day > 0 ? (
+        <span className="text-xs text-muted-foreground">
+          {t('widgets.monthResult.through', { current: day(scope.month, data.through_day), previous: day(previousMonth, data.previous_through_day) })}
+        </span>
+      ) : undefined}
+    >
+      {isLoading || !afterSummary ? (
         <Skeleton className="h-24 w-full" />
-      ) : isError ? (
+      ) : isError || !data ? (
         <Failed onRetry={() => void refetch()} />
       ) : (
         <div className="flex flex-1 flex-col justify-between gap-4">
           <div>
-            <p className={cn('text-2xl font-bold tabular-nums', result < 0 ? 'text-rose-500' : 'text-foreground')}>
-              <span dir="ltr">
-                {result > 0 ? '+' : ''}
-                {money(result)}
-              </span>
+            <p className="text-2xl font-bold tabular-nums">
+              <span dir="ltr">{signed(data.result)}</span>
             </p>
-            {before !== null && (
-              <p className="mt-1 text-xs text-muted-foreground tabular-nums">{t('widgets.monthResult.previous', { amount: money(before) })}</p>
-            )}
+            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+              {t('widgets.monthResult.previous', { amount: signed(data.previous_result) })}
+            </p>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-xs text-muted-foreground">{t('dashboard.monthlyIncome')}</p>
-              <p className="text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-400"><span dir="ltr">+{money(income)}</span></p>
+          {[
+            { key: 'in', label: t('dashboard.monthlyIncome'), now: data.income, before: data.previous_income },
+            { key: 'out', label: t('dashboard.monthlyExpenses'), now: data.expenses, before: data.previous_expenses },
+          ].map((row) => (
+            <div key={row.key} className="space-y-1.5">
+              <p className="text-xs text-muted-foreground">{row.label}</p>
+              <CompareBar label={short(scope.month)} value={row.now} max={max} strong money={money} />
+              <CompareBar label={short(previousMonth)} value={row.before} max={max} strong={false} money={money} />
             </div>
-            <div>
-              <p className="text-xs text-muted-foreground">{t('dashboard.monthlyExpenses')}</p>
-              <p className="text-sm font-semibold tabular-nums text-rose-500"><span dir="ltr">-{money(expenses)}</span></p>
-            </div>
-          </div>
+          ))}
         </div>
       )}
     </WidgetCard>

@@ -5845,8 +5845,9 @@
     },
     "monthResult": {
       "title": "Month result",
-      "hint": "Income minus spending this month, compared with last month.",
-      "previous": "{{amount}} last month"
+      "hint": "The month's result so far, next to the previous month up to the same day.",
+      "previous": "{{amount}} last month",
+      "through": "Up to {{current}}, against up to {{previous}}"
     },
     "upcoming": {
       "title": "Coming up",

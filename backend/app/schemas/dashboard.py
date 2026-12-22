@@ -5,6 +5,22 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 
+class MonthCompare(BaseModel):
+    """A month's income and expenses up to a day, next to the previous month's
+    up to the same day (the whole month when it is shorter)."""
+
+    currency: str
+    month: date
+    through_day: int
+    previous_through_day: int
+    income: float
+    expenses: float
+    result: float
+    previous_income: float
+    previous_expenses: float
+    previous_result: float
+
+
 class DashboardSummary(BaseModel):
     total_balance: dict[str, float]  # currency -> amount
     total_balance_primary: float = 0.0  # consolidated in primary currency

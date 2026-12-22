@@ -23,7 +23,7 @@ import { pluginWidgetEntries } from '@/lib/library'
 import type { Account, DashboardSummary, InstalledPlugin, Invoice, InvoiceSummary, Transaction } from '@/types'
 
 const api = vi.hoisted(() => ({
-  dashboard: { summary: vi.fn(), spendingByCategory: vi.fn(), projectedTransactions: vi.fn() },
+  dashboard: { summary: vi.fn(), spendingByCategory: vi.fn(), projectedTransactions: vi.fn(), monthCompare: vi.fn() },
   accounts: { list: vi.fn() },
   invoices: { summary: vi.fn() },
   invoiceSchedules: { summary: vi.fn() },
@@ -197,11 +197,41 @@ describe('SpendingDistributionWidget', () => {
 })
 
 describe('MonthResultWidget', () => {
-  it('shows income minus spending, and last month for comparison', async () => {
-    api.dashboard.summary.mockImplementation(async (month: string) => (month === '2026-03-01' ? summary(2000, 1500) : summary(1000, 1200)))
+  const compare = (over: Record<string, number> = {}) => ({
+    currency: 'USD', month: '2026-03-01', through_day: 22, previous_through_day: 22,
+    income: 1000, expenses: 500, result: 500, previous_income: 800, previous_expenses: 1000, previous_result: -200,
+    ...over,
+  })
+
+  it('shows the result so far and the previous month up to the same day', async () => {
+    api.dashboard.summary.mockResolvedValue(summary(0, 0))
+    api.dashboard.monthCompare.mockResolvedValue(compare())
     renderWithProviders(<MonthResultWidget scope={PAST} />)
     expect(await screen.findByText(`+${usd(500)}`)).toBeInTheDocument()
-    expect(await screen.findByText(t('widgets.monthResult.previous', { amount: usd(-200) }))).toBeInTheDocument()
+    expect(screen.getByText(t('widgets.monthResult.previous', { amount: usd(-200) }))).toBeInTheDocument()
+    expect(screen.getByText(t('widgets.monthResult.through', { current: '03/22', previous: '02/22' }))).toBeInTheDocument()
+    expect(api.dashboard.monthCompare).toHaveBeenCalledWith('2026-03-01', undefined, undefined)
+  })
+
+  it('lists income and spending for both months on one scale', async () => {
+    api.dashboard.summary.mockResolvedValue(summary(0, 0))
+    api.dashboard.monthCompare.mockResolvedValue(compare())
+    renderWithProviders(<MonthResultWidget scope={PAST} />)
+    await screen.findByText(`+${usd(500)}`)
+    expect(screen.getByText(t('dashboard.monthlyIncome'))).toBeInTheDocument()
+    expect(screen.getByText(t('dashboard.monthlyExpenses'))).toBeInTheDocument()
+    // 1000 income now, 800 income before, 500 spent now, 1000 spent before.
+    expect(screen.getAllByText(usd(1000))).toHaveLength(2)
+    expect(screen.getByText(usd(800))).toBeInTheDocument()
+    expect(screen.getByText(usd(500), { selector: 'span span' })).toBeInTheDocument()
+  })
+
+  it('asks for the collection it is scoped to', async () => {
+    api.dashboard.summary.mockResolvedValue(summary(0, 0))
+    api.dashboard.monthCompare.mockResolvedValue(compare())
+    renderWithProviders(<MonthResultWidget scope={{ ...PAST, activeAccountIds: ['a1'], activeWalletIds: ['w1'] }} />)
+    await screen.findByText(`+${usd(500)}`)
+    expect(api.dashboard.monthCompare).toHaveBeenCalledWith('2026-03-01', ['a1'], ['w1'])
   })
 })
 

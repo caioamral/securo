@@ -5864,8 +5864,9 @@
     },
     "monthResult": {
       "title": "Resultado do mês",
-      "hint": "Receitas menos gastos neste mês, comparado ao mês passado.",
-      "previous": "{{amount}} no mês passado"
+      "hint": "O resultado do mês até hoje, ao lado do mês anterior até o mesmo dia.",
+      "previous": "{{amount}} no mês anterior",
+      "through": "Até {{current}}, contra até {{previous}}"
     },
     "upcoming": {
       "title": "O que vem por aí",
