@@ -957,7 +957,7 @@
     "drillDownTotal_few": "{{count}} transakcie · {{total}}",
     "drillDownTotal_many": "{{count}} transakcie · {{total}}",
     "drillDownTotal_other": "{{count}} transakcií · {{total}}",
-    "drillDownSettledTotal": "Zúčtované · súhrnná suma",
+    "drillDownSettledTotal": "Započítané do súčtov",
     "drillDownPendingTotal": "Čaká na zúčtovanie",
     "drillDownShownTotal": "Zobrazená suma",
     "drillDownError": "Transakcie sa nepodarilo načítať. Skúste to znova.",

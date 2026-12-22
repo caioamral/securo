@@ -947,7 +947,7 @@
     "drillDownUncategorized": "未分類交易",
     "drillDownDay": "交易記錄 — {{date}}",
     "drillDownTotal": "{{count}} 筆交易 · {{total}}",
-    "drillDownSettledTotal": "已結算 · 簽帳總額",
+    "drillDownSettledTotal": "計入合計",
     "drillDownPendingTotal": "待結算",
     "drillDownShownTotal": "目前顯示合計",
     "drillDownError": "無法載入交易記錄，請重試。",

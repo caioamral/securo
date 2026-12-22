@@ -1118,7 +1118,7 @@ async def _owner_split_rows(
     primary_currency: Optional[str] = None,
     stamped_members_only: bool = False,
 ):
-    """One row per posted split transaction of the user's: the non-owner
+    """One row per split transaction of the user's that counts as done: the non-owner
     shares summed in the row's own currency, next to what is needed to
     bring them into the primary currency. With a workspace, the split
     expenses its other members paid are included
@@ -1147,7 +1147,10 @@ async def _owner_split_rows(
         date_col >= month_start,
         date_col < month_end,
         date_col <= app_today(),
-        Transaction.status == "posted",
+        # The rows the totals count as done: posted, and a card purchase already
+        # made that is still pending (ADR 0131). Left at ``posted``, such a
+        # purchase counted whole while its split took nothing off.
+        counts_as_done(app_today()),
         counts_as_user_pnl(Transaction.category_id),
     )
     filters = (Transaction.user_id == user_id, *row_filters)

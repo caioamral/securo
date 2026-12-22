@@ -32,6 +32,7 @@ A pending row is not always money spent, though. A recurring placeholder (`sourc
 - A hold the merchant cancels and the bank never removes stays counted until the row goes, as it already did in the card's balance. Enable Banking removes such rows (`_expire_cancelled_holds`); with Pluggy they are removed when the provider drops them.
 - A pending row on any other kind of account is still forecast. A bank that keeps checking-account debits pending past their date would need its own decision.
 - A new query that totals what was spent uses `counts_as_done`, not `Transaction.status == "posted"`.
+- The share-only rule follows the same line: what a split takes off the owner's total (`_owner_split_rows`, and so the offsets by category and the other members' shares) is read for every row `counts_as_done` counts. Left at `posted`, a pending card purchase split with a friend counted whole while its split took nothing off (#300).
 
 ## Enforced by
 

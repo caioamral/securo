@@ -10,6 +10,13 @@ export type DrillDownTotalsItem = {
   isPending: boolean
   isProjected: boolean
   type?: 'debit' | 'credit'
+  /**
+   * The row counts in the dashboard's and the reports' totals although it is
+   * still pending: a card purchase already made (`counts_as_done`, ADR 0131).
+   * It lands with the rows that settled, so the first line of the footer is
+   * what the card above shows.
+   */
+  countsAsDone?: boolean
 }
 
 export type DrillDownTotals = {
@@ -60,7 +67,7 @@ export function sumDrillDownTotals(
       totals.absTotal += counted
       totals.netTotal += item.type === 'credit' ? amount : -amount
       if (item.isProjected) totals.projectedTotal += counted
-      else if (item.isPending) totals.pendingTotal += counted
+      else if (item.isPending && !item.countsAsDone) totals.pendingTotal += counted
       else totals.postedTotal += counted
       return totals
     },

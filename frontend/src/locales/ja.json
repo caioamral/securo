@@ -945,7 +945,7 @@
     "drillDownUncategorized": "未分類の取引",
     "drillDownDay": "取引 — {{date}}",
     "drillDownTotal": "{{count}}件 · {{total}}",
-    "drillDownSettledTotal": "決済済み · カード請求合計",
+    "drillDownSettledTotal": "合計に含まれる",
     "drillDownPendingTotal": "未決済",
     "drillDownShownTotal": "表示合計",
     "drillDownError": "取引を読み込めませんでした。もう一度お試しください。",

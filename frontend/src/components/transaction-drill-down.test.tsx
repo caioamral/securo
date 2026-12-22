@@ -660,4 +660,35 @@ describe('TransactionDrillDown', () => {
     expect(screen.getByText(/Bank date: 3\/30\/2026/)).toBeInTheDocument()
     expect(screen.getAllByText(/Bank date:/).length).toBe(1)
   })
+  it('counts a pending card purchase with the settled rows and keeps the other pending ones apart', async () => {
+    const tx = (overrides: Record<string, unknown>) => ({
+      id: 'tx', description: 'Row', date: '2020-01-05', reporting_date_override: null,
+      type: 'debit', amount: 100, amount_primary: 100, currency: 'USD', status: 'posted',
+      category: null, attachment_count: 0, splits: [], viewer_share: null, is_shared: false,
+      user_id: 'me', source: 'sync', account_id: 'checking', ...overrides,
+    })
+    vi.mocked(transactions.list).mockResolvedValue({
+      items: [
+        tx({ id: 'a', description: 'Posted' }),
+        tx({ id: 'b', description: 'Card purchase made', status: 'pending', account_id: 'card', amount: 50, amount_primary: 50 }),
+        tx({ id: 'c', description: 'Bill still to leave', status: 'pending', amount: 30, amount_primary: 30 }),
+      ],
+      total: 3,
+    } as never)
+    const accounts = [{ id: 'checking', type: 'checking' }, { id: 'card', type: 'credit_card' }] as never
+
+    renderWithProviders(
+      <TransactionDrillDown
+        filter={{ title: 'Expenses', type: 'debit', from: '2020-01-01', to: '2020-01-31' }}
+        onClose={vi.fn()}
+        accounts={accounts}
+      />,
+    )
+
+    await screen.findByText('Card purchase made')
+    const counted = screen.getByText(t('dashboard.drillDownSettledTotal')).parentElement as HTMLElement
+    expect(within(counted).getByText('$150.00')).toBeInTheDocument()
+    const pending = screen.getByText(t('dashboard.drillDownPendingTotal')).parentElement as HTMLElement
+    expect(within(pending).getByText('$30.00')).toBeInTheDocument()
+  })
 })
