@@ -25,6 +25,7 @@ from app.schemas.budget import (
     BudgetUpdate,
     BudgetVsActual,
 )
+from app.schemas.dashboard import CategoryAverage, CategoryAverageResponse
 from app.services.budget_cut_service import apply_cut
 from app.services.budget_recurring_service import budget_recurring
 from app.services.budget_card_subscription_service import budget_card_subscriptions
@@ -900,6 +901,192 @@ def _add_months(d: date, n: int) -> date:
     return date(index // 12, index % 12 + 1, 1)
 
 
+def _window_spending_parts(workspace_id: uuid.UUID, viewer, report_date, window_start: date, window_end: date, today: date):
+    """The net amount of a line (spending, less money back) and the rows of a
+    window that count as spending: one definition for the budget suggestions and
+    the dashboard's category averages."""
+    net_expr = case(
+        (Transaction.type == "debit", line_primary_or_amount(viewer)),
+        (is_money_back(line_category_id()), -line_primary_or_amount(viewer)),
+        else_=0,
+    )
+    window_filters = (
+        Transaction.workspace_id == workspace_id,
+        report_date >= window_start,
+        report_date < window_end,
+        report_date <= today,
+        line_category_id().isnot(None),
+        counts_as_done(today),
+        counts_as_user_pnl(line_category_id()),
+    )
+    return net_expr, window_filters
+
+
+async def _closed_month_net_spending(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    user_id: uuid.UUID,
+    *,
+    window_start: date,
+    window_end: date,
+    today: date,
+    viewer,
+    primary_currency: str,
+    accounting_mode: str,
+    report_date,
+    account_ids: Optional[list[uuid.UUID]] = None,
+) -> tuple[dict[str, Decimal], dict[tuple[str, date], Decimal]]:
+    """Net spending per category over ``[window_start, window_end)``: the total
+    of the window, and per month (keyed by category and the month's first day).
+    Own split shares come off the total and the viewer's shares of other
+    people's rows are added to both, except under an account filter, which reads
+    the accounts' rows as they are (like the spending by category)."""
+    net_expr, window_filters = _window_spending_parts(workspace_id, viewer, report_date, window_start, window_end, today)
+    filtered = account_ids is not None
+    if account_ids is not None:
+        window_filters = (*window_filters, Transaction.account_id.in_(account_ids))
+
+    spending_result = await session.execute(
+        with_category_lines(
+            select(line_category_id(), func.sum(net_expr)).select_from(Transaction)
+        )
+        .where(*window_filters)
+        .group_by(line_category_id())
+    )
+    total_by_cat: dict[str, Decimal] = {}
+    for cat_uuid, net in spending_result.all():
+        total_by_cat[str(cat_uuid)] = net or Decimal("0")
+
+    # Net per category and day in SQL, rolled up to months in Python (SQLite
+    # and Postgres do not share a portable month-truncation function). The
+    # "has spending" check runs on the month total, so a debit and an equal
+    # refund later in the same month leave that month without data.
+    daily_result = await session.execute(
+        with_category_lines(
+            select(line_category_id(), report_date, func.sum(net_expr)).select_from(Transaction)
+        )
+        .where(*window_filters)
+        .group_by(line_category_id(), report_date)
+    )
+    monthly_net: dict[tuple[str, date], Decimal] = {}
+    for cat_uuid, d, net in daily_result.all():
+        key = (str(cat_uuid), d.replace(day=1))
+        monthly_net[key] = monthly_net.get(key, Decimal("0")) + (net or Decimal("0"))
+
+    own_offset = {} if filtered else await owner_split_offset_by_category(
+        session,
+        user_id,
+        window_start,
+        window_end,
+        use_effective_date=accounting_mode == "accrual",
+        primary_currency=primary_currency,
+        workspace_id=workspace_id,
+    )
+    for cat_uuid, total in own_offset.items():
+        if cat_uuid is None:
+            continue
+        cat_id = str(cat_uuid)
+        net = total_by_cat.get(cat_id, Decimal("0")) - Decimal(str(total))
+        total_by_cat[cat_id] = net
+
+    from app.services._query_filters import (
+        _viewer_shared_filters,
+        resolve_viewer_category_map,
+        viewer_shares_in_primary,
+    )
+
+    shared_where = (
+        *_viewer_shared_filters(
+            user_id,
+            window_start,
+            window_end,
+            use_effective_date=accounting_mode == "accrual",
+            exclude_workspace_id=workspace_id,
+        ),
+        counts_as_spending(Transaction.category_id),
+    )
+    shared_by_day_cat = {} if filtered else await viewer_shares_in_primary(
+        session,
+        (report_date, Transaction.category_id),
+        shared_where,
+        primary_currency,
+        viewer,
+    )
+    if shared_by_day_cat:
+        shared_cat_ids = {
+            cat_uuid for (_d, cat_uuid) in shared_by_day_cat if cat_uuid is not None
+        }
+        sugg_cat_map = await resolve_viewer_category_map(
+            session, shared_cat_ids, workspace_id
+        )
+        for (d, cat_uuid), (_income, expense) in shared_by_day_cat.items():
+            if not expense:
+                continue
+            mapped_cat = sugg_cat_map.get(cat_uuid) if cat_uuid is not None else None
+            if mapped_cat is None:
+                continue
+            cat_id = str(mapped_cat.id)
+            total_by_cat[cat_id] = total_by_cat.get(cat_id, Decimal("0")) + expense
+            month_start = d.replace(day=1)
+            key = (cat_id, month_start)
+            monthly_net[key] = monthly_net.get(key, Decimal("0")) + expense
+    return total_by_cat, monthly_net
+
+
+# The dashboard sets each category's spending against its average of the
+# closed months before. Fewer months with spending than this is no usual amount.
+AVERAGE_MONTHS = 6
+AVERAGE_MIN_MONTHS = 3
+
+
+async def get_category_averages(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    user_id: uuid.UUID,
+    month: Optional[date] = None,
+    account_ids: Optional[list[uuid.UUID]] = None,
+) -> CategoryAverageResponse:
+    """Each category's monthly average over the six closed months before
+    ``month``, on the base of the budget suggestions (installments and recurring
+    charges included, since the month set against it has them too). The average
+    is the window's net spending divided by the months analyzed, and is None for
+    a category with spending in fewer than three of them. A category with none
+    is not listed."""
+    today = app_today()
+    target = (month or today).replace(day=1)
+    analyzed = [
+        _add_months(target, -offset)
+        for offset in range(1, AVERAGE_MONTHS + 1)
+        if _add_months(target, 1 - offset) <= today
+    ]
+    if not analyzed:
+        return CategoryAverageResponse(month=target, months_analyzed=0, items=[])
+
+    primary_currency = await _primary_currency(session, user_id)
+    viewer = await viewer_currency(session, primary_currency)
+    accounting_mode = await get_credit_card_accounting_mode(session)
+    total_by_cat, monthly_net = await _closed_month_net_spending(
+        session, workspace_id, user_id,
+        window_start=min(analyzed), window_end=_add_months(max(analyzed), 1), today=today,
+        viewer=viewer, primary_currency=primary_currency, accounting_mode=accounting_mode,
+        report_date=reporting_date_col(accounting_mode), account_ids=account_ids,
+    )
+
+    months_with_spend: dict[str, int] = {}
+    for (cat_id, _month), net in monthly_net.items():
+        if net > 0:
+            months_with_spend[cat_id] = months_with_spend.get(cat_id, 0) + 1
+
+    items = []
+    for cat_id, count in sorted(months_with_spend.items()):
+        average = None
+        total = total_by_cat.get(cat_id, Decimal("0"))
+        if count >= AVERAGE_MIN_MONTHS and total > 0:
+            average = float((total / len(analyzed)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+        items.append(CategoryAverage(category_id=cat_id, average=average, months_with_spend=count))
+    return CategoryAverageResponse(month=target, months_analyzed=len(analyzed), items=items)
+
+
 async def get_budget_suggestions(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -954,105 +1141,12 @@ async def get_budget_suggestions(
     )
     all_categories = cats_result.all()
 
-    net_expr = case(
-        (Transaction.type == "debit", line_primary_or_amount(viewer)),
-        (is_money_back(line_category_id()), -line_primary_or_amount(viewer)),
-        else_=0,
+    net_expr, window_filters = _window_spending_parts(workspace_id, viewer, report_date, window_start, window_end, today)
+    total_by_cat, monthly_net = await _closed_month_net_spending(
+        session, workspace_id, user_id, window_start=window_start, window_end=window_end,
+        today=today, viewer=viewer, primary_currency=primary_currency,
+        accounting_mode=accounting_mode, report_date=report_date,
     )
-    window_filters = (
-        Transaction.workspace_id == workspace_id,
-        report_date >= window_start,
-        report_date < window_end,
-        report_date <= today,
-        line_category_id().isnot(None),
-        counts_as_done(today),
-        counts_as_user_pnl(line_category_id()),
-    )
-
-    spending_result = await session.execute(
-        with_category_lines(
-            select(line_category_id(), func.sum(net_expr)).select_from(Transaction)
-        )
-        .where(*window_filters)
-        .group_by(line_category_id())
-    )
-    total_by_cat: dict[str, Decimal] = {}
-    for cat_uuid, net in spending_result.all():
-        total_by_cat[str(cat_uuid)] = net or Decimal("0")
-
-    # Net per category and day in SQL, rolled up to months in Python (SQLite
-    # and Postgres do not share a portable month-truncation function). The
-    # "has spending" check runs on the month total, so a debit and an equal
-    # refund later in the same month leave that month without data.
-    daily_result = await session.execute(
-        with_category_lines(
-            select(line_category_id(), report_date, func.sum(net_expr)).select_from(Transaction)
-        )
-        .where(*window_filters)
-        .group_by(line_category_id(), report_date)
-    )
-    monthly_net: dict[tuple[str, date], Decimal] = {}
-    for cat_uuid, d, net in daily_result.all():
-        key = (str(cat_uuid), d.replace(day=1))
-        monthly_net[key] = monthly_net.get(key, Decimal("0")) + (net or Decimal("0"))
-
-    own_offset = await owner_split_offset_by_category(
-        session,
-        user_id,
-        window_start,
-        window_end,
-        use_effective_date=accounting_mode == "accrual",
-        primary_currency=primary_currency,
-        workspace_id=workspace_id,
-    )
-    for cat_uuid, total in own_offset.items():
-        if cat_uuid is None:
-            continue
-        cat_id = str(cat_uuid)
-        net = total_by_cat.get(cat_id, Decimal("0")) - Decimal(str(total))
-        total_by_cat[cat_id] = net
-
-    from app.services._query_filters import (
-        _viewer_shared_filters,
-        resolve_viewer_category_map,
-        viewer_shares_in_primary,
-    )
-
-    shared_where = (
-        *_viewer_shared_filters(
-            user_id,
-            window_start,
-            window_end,
-            use_effective_date=accounting_mode == "accrual",
-            exclude_workspace_id=workspace_id,
-        ),
-        counts_as_spending(Transaction.category_id),
-    )
-    shared_by_day_cat = await viewer_shares_in_primary(
-        session,
-        (report_date, Transaction.category_id),
-        shared_where,
-        primary_currency,
-        viewer,
-    )
-    if shared_by_day_cat:
-        shared_cat_ids = {
-            cat_uuid for (_d, cat_uuid) in shared_by_day_cat if cat_uuid is not None
-        }
-        sugg_cat_map = await resolve_viewer_category_map(
-            session, shared_cat_ids, workspace_id
-        )
-        for (d, cat_uuid), (_income, expense) in shared_by_day_cat.items():
-            if not expense:
-                continue
-            mapped_cat = sugg_cat_map.get(cat_uuid) if cat_uuid is not None else None
-            if mapped_cat is None:
-                continue
-            cat_id = str(mapped_cat.id)
-            total_by_cat[cat_id] = total_by_cat.get(cat_id, Decimal("0")) + expense
-            month_start = d.replace(day=1)
-            key = (cat_id, month_start)
-            monthly_net[key] = monthly_net.get(key, Decimal("0")) + expense
 
     # Installments are not averaged: the ones already paid leave the history
     # and the ones due in the month come from what is scheduled (ADR 0102).

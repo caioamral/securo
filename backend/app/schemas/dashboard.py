@@ -80,6 +80,21 @@ class SpendingByCategory(BaseModel):
     percentage: float
 
 
+class CategoryAverage(BaseModel):
+    """A category's monthly average over the closed months before a month;
+    None when it had spending in too few of them for one."""
+
+    category_id: str
+    average: Optional[float] = None
+    months_with_spend: int
+
+
+class CategoryAverageResponse(BaseModel):
+    month: date
+    months_analyzed: int
+    items: list[CategoryAverage]
+
+
 class MonthlyTrend(BaseModel):
     month: str  # "2026-01"
     income: float

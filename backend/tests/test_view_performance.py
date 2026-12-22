@@ -405,3 +405,35 @@ async def test_the_month_comparison_is_lighter_than_two_summaries_and_flat_as_ro
 
     assert many == few
     assert many < await statements(summaries)
+
+
+@pytest.mark.asyncio
+async def test_the_category_averages_stay_flat_as_months_and_rows_grow(session, test_user, test_workspace):
+    """Six closed months of spending are summed in SQL: the statements are the
+    same for three rows in one month as for sixty across all of them."""
+    from app.services.budget_service import get_category_averages
+    from tests.test_dashboard_service import _add_txn, _make_account, _make_category
+
+    account = await _make_account(session, test_user.id, "Average")
+    category = await _make_category(session, test_user.id, "Mercado")
+    month = app_today().replace(day=1)
+
+    async def statements() -> int:
+        session.expunge_all()
+        seen, stop = _count_statements(session)
+        try:
+            await get_category_averages(session, test_workspace.id, test_user.id)
+        finally:
+            stop()
+        return len(seen)
+
+    last = month - timedelta(days=1)
+    for n in range(3):
+        await _add_txn(session, test_user.id, account.id, 10 + n, "debit", last, category_id=category.id)
+    few = await statements()
+    for n in range(60):
+        await _add_txn(
+            session, test_user.id, account.id, 5 + n, "debit",
+            month - timedelta(days=1 + n * 3), category_id=category.id,
+        )
+    assert await statements() == few

@@ -2037,6 +2037,19 @@ export interface MonthCompare {
   previous_result: number
 }
 
+/** A category's monthly average over the closed months before a month. */
+export interface CategoryAverage {
+  category_id: string
+  average: number | null
+  months_with_spend: number
+}
+
+export interface CategoryAverageResponse {
+  month: string
+  months_analyzed: number
+  items: CategoryAverage[]
+}
+
 export interface Upcoming {
   currency: string
   today: string

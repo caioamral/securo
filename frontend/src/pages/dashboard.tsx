@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { ProjectedTransactionBadge } from '@/components/projected-transaction-badge'
 import { PaybackBadge } from '@/components/payback-badge'
-import { CashflowForecastWidget, MonthInsightsWidget, OwedToMeWidget, TrendWidget, UpcomingWidget } from '@/components/dashboard-insights-widgets'
+import { CashflowForecastWidget, CategoryAverageWidget, MonthInsightsWidget, OwedToMeWidget, TrendWidget, UpcomingWidget } from '@/components/dashboard-insights-widgets'
 import { EssentialCostWidget } from '@/components/essential-cost-widget'
 import { FreeToSpendWidget } from '@/components/free-to-spend-widget'
 import {
@@ -956,7 +956,8 @@ export default function DashboardPage() {
     'month-insights': <MonthInsightsWidget scope={widgetScope} />,
     'cashflow-forecast': <CashflowForecastWidget scope={widgetScope} />,
     'owed-to-me': <OwedToMeWidget scope={widgetScope} />,
-    'trend-top-spend': <TrendWidget scope={widgetScope} />,
+    trend: <TrendWidget scope={widgetScope} />,
+    'category-average': <CategoryAverageWidget scope={widgetScope} />,
     'spending-pace': <SpendingPaceWidget scope={widgetScope} />,
     'spending-distribution': <SpendingDistributionWidget scope={widgetScope} />,
     'month-result': <MonthResultWidget scope={widgetScope} />,

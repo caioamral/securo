@@ -126,7 +126,8 @@ export const DASHBOARD_WIDGETS: WidgetEntry[] = [
   { id: 'cashflow-forecast', titleKey: 'widgets.cashflow.title', descriptionKey: 'widgets.cashflow.hint', icon: Waves, span: 6, minSpan: 4 },
   { id: 'upcoming', titleKey: 'widgets.upcoming.title', descriptionKey: 'widgets.upcoming.hint', icon: CalendarClock, span: 6, minSpan: 4 },
   { id: 'owed-to-me', titleKey: 'widgets.owed.title', descriptionKey: 'widgets.owed.hint', icon: HandCoins, span: 6, minSpan: 4, requires: 'split_groups' },
-  { id: 'trend-top-spend', titleKey: 'widgets.trend.title', descriptionKey: 'widgets.trend.hint', icon: ChartColumnBig, span: 12, minSpan: 6 },
+  { id: 'trend', titleKey: 'widgets.trend.title', descriptionKey: 'widgets.trend.hint', icon: ChartColumnBig, span: 6, minSpan: 4 },
+  { id: 'category-average', titleKey: 'widgets.categoryAverage.title', descriptionKey: 'widgets.categoryAverage.hint', icon: Scale, span: 6, minSpan: 4 },
   { id: 'uncategorized', titleKey: 'library.widget.uncategorized', descriptionKey: 'library.widget.uncategorizedHint', icon: Tags, span: 12, minSpan: 6 },
   { id: 'spending-by-category', titleKey: 'dashboard.spendingByCategory', descriptionKey: 'library.widget.spendingByCategoryHint', icon: ChartColumnBig, span: 6, minSpan: 4, tall: true },
   { id: 'balance-flow', titleKey: 'dashboard.balanceFlow', descriptionKey: 'library.widget.balanceFlowHint', icon: ChartSpline, span: 6, minSpan: 6, tall: true },
@@ -177,6 +178,10 @@ export function defaultLayout(surface: Surface): LayoutItem[] {
 /** Widgets that were merged into another: a saved arrangement keeps the place of the old id. */
 const MERGED_WIDGETS: Record<string, string> = { commitments: 'upcoming' }
 
+/** A widget that became several: a saved arrangement gets them all in its place,
+ *  the first keeping the saved width. */
+const SPLIT_WIDGETS: Record<string, string[]> = { 'trend-top-spend': ['trend', 'category-average'] }
+
 export function resolveLayout(
   surface: Surface,
   saved: LayoutItem[] | null | undefined,
@@ -186,6 +191,7 @@ export function resolveLayout(
   const known = new Set([...SURFACE_ENTRIES[surface], ...(extra ?? [])].map((entry) => entry.id))
   const seen = new Set<string>()
   return saved
+    .flatMap((item) => SPLIT_WIDGETS[item.id]?.map((id, index) => (index === 0 ? { ...item, id } : { id })) ?? [item])
     .map((item) => (MERGED_WIDGETS[item.id] ? { ...item, id: MERGED_WIDGETS[item.id] } : item))
     .filter((item) => known.has(item.id) || (extra === null && isPluginItemId(item.id)))
     .filter((item) => !seen.has(item.id) && !!seen.add(item.id))

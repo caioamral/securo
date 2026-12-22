@@ -146,6 +146,7 @@ import type {
   AssetReceivedItem,
   InvestmentCommitments,
   MonthCompare,
+  CategoryAverageResponse,
   Upcoming,
   AssetIncomes,
   AllocationTargets,
@@ -2012,6 +2013,11 @@ export const dashboard = {
       },
       ...(hasFilter ? { paramsSerializer: { indexes: null as null } } : {}),
     })
+    return data
+  },
+  categoryAverage: async (month?: string, accountIds?: string[]): Promise<CategoryAverageResponse> => {
+    const extra = acctIdsParam(accountIds)
+    const { data } = await api.get('/dashboard/category-average', { params: { month, ...(extra.params ?? {}) }, ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}) })
     return data
   },
   upcoming: async (): Promise<Upcoming> => {
