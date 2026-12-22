@@ -5863,7 +5863,8 @@
     "monthResult": {
       "title": "Resultado del mes",
       "hint": "Ingresos menos gastos este mes, comparado con el mes pasado.",
-      "previous": "{{amount}} el mes pasado"
+      "previous": "{{amount}} el mes pasado",
+      "through": "Up to {{current}}, against up to {{previous}}"
     },
     "upcoming": {
       "title": "Coming up",

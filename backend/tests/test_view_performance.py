@@ -18,9 +18,11 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
+
 from sqlalchemy import and_, func, select
 
 from app.core import session_memo
+from app.core.app_clock import app_today
 from app.models.budget import Budget
 from app.models.fx_rate import FxRate
 from app.services import budget_service, fx_rate_service
@@ -364,3 +366,42 @@ async def test_the_upcoming_card_adds_one_query_to_the_plan_and_stays_flat_as_fl
     assert few_card == few_plan + 1
     assert many_card == many_plan + 1
     assert many_plan == few_plan
+
+
+@pytest.mark.asyncio
+async def test_the_month_comparison_is_lighter_than_two_summaries_and_flat_as_rows_grow(session, test_user, test_workspace):
+    """The "up to day N" card runs only the income/expense sums of two periods:
+    fewer statements than the two month summaries it replaces, and the same
+    number whether the month holds three rows or sixty."""
+    from app.services.dashboard_service import get_month_compare, get_summary
+    from tests.test_dashboard_service import _add_txn, _make_account
+
+    account = await _make_account(session, test_user.id, "Compare")
+    today = app_today()
+    previous = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
+
+    async def statements(fn) -> int:
+        session.expunge_all()
+        seen, stop = _count_statements(session)
+        try:
+            await fn()
+        finally:
+            stop()
+        return len(seen)
+
+    async def compare():
+        await get_month_compare(session, test_workspace.id, test_user.id)
+
+    async def summaries():
+        await get_summary(session, test_workspace.id, test_user.id, today.replace(day=1))
+        await get_summary(session, test_workspace.id, test_user.id, previous)
+
+    for n in range(3):
+        await _add_txn(session, test_user.id, account.id, 10 + n, "debit", today.replace(day=1))
+    few = await statements(compare)
+    for n in range(60):
+        await _add_txn(session, test_user.id, account.id, 5 + n, "debit" if n % 2 else "credit", previous)
+    many = await statements(compare)
+
+    assert many == few
+    assert many < await statements(summaries)

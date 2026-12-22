@@ -5844,7 +5844,8 @@
     "monthResult": {
       "title": "Havi eredmény",
       "hint": "Bevételek mínusz kiadások ebben a hónapban, az előzőhöz képest.",
-      "previous": "{{amount}} az előző hónapban"
+      "previous": "{{amount}} az előző hónapban",
+      "through": "Up to {{current}}, against up to {{previous}}"
     },
     "upcoming": {
       "title": "Coming up",

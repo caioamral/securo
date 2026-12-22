@@ -5844,7 +5844,8 @@
     "monthResult": {
       "title": "Αποτέλεσμα μήνα",
       "hint": "Έσοδα μείον έξοδα αυτόν τον μήνα, σε σχέση με τον προηγούμενο.",
-      "previous": "{{amount}} τον προηγούμενο μήνα"
+      "previous": "{{amount}} τον προηγούμενο μήνα",
+      "through": "Up to {{current}}, against up to {{previous}}"
     },
     "upcoming": {
       "title": "Coming up",

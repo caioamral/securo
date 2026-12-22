@@ -5844,7 +5844,8 @@
     "monthResult": {
       "title": "本月结余",
       "hint": "本月收入减去支出，并与上月对比。",
-      "previous": "上月 {{amount}}"
+      "previous": "上月 {{amount}}",
+      "through": "Up to {{current}}, against up to {{previous}}"
     },
     "upcoming": {
       "title": "Coming up",

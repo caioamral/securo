@@ -5886,7 +5886,8 @@
     "monthResult": {
       "title": "תוצאת החודש",
       "hint": "הכנסות פחות הוצאות החודש, בהשוואה לחודש שעבר.",
-      "previous": "{{amount}} בחודש שעבר"
+      "previous": "{{amount}} בחודש שעבר",
+      "through": "Up to {{current}}, against up to {{previous}}"
     },
     "upcoming": {
       "title": "Coming up",

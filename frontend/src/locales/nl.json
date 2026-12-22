@@ -5846,7 +5846,8 @@
     "monthResult": {
       "title": "Maandresultaat",
       "hint": "Inkomsten min uitgaven deze maand, vergeleken met vorige maand.",
-      "previous": "{{amount}} vorige maand"
+      "previous": "{{amount}} vorige maand",
+      "through": "Up to {{current}}, against up to {{previous}}"
     },
     "upcoming": {
       "title": "Coming up",

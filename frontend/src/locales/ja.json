@@ -5844,7 +5844,8 @@
     "monthResult": {
       "title": "今月の収支",
       "hint": "今月の収入から支出を引いた額を先月と比較します。",
-      "previous": "先月 {{amount}}"
+      "previous": "先月 {{amount}}",
+      "through": "Up to {{current}}, against up to {{previous}}"
     },
     "upcoming": {
       "title": "Coming up",

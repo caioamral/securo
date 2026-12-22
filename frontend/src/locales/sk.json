@@ -6040,7 +6040,8 @@
     "monthResult": {
       "title": "Výsledok mesiaca",
       "hint": "Príjmy mínus výdavky tento mesiac v porovnaní s minulým.",
-      "previous": "{{amount}} minulý mesiac"
+      "previous": "{{amount}} minulý mesiac",
+      "through": "Up to {{current}}, against up to {{previous}}"
     },
     "upcoming": {
       "title": "Coming up",

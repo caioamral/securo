@@ -145,6 +145,7 @@ import type {
   AssetReceived,
   AssetReceivedItem,
   InvestmentCommitments,
+  MonthCompare,
   Upcoming,
   AssetIncomes,
   AllocationTargets,
@@ -1999,6 +2000,18 @@ export const dashboard = {
   monthlyTrend: async (months = 6, accountIds?: string[]): Promise<MonthlyTrend[]> => {
     const extra = acctIdsParam(accountIds)
     const { data } = await api.get('/dashboard/monthly-trend', { params: { months, ...(extra.params ?? {}) }, ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}) })
+    return data
+  },
+  monthCompare: async (month?: string, accountIds?: string[], assetGroupIds?: string[]): Promise<MonthCompare> => {
+    const hasFilter = (accountIds && accountIds.length > 0) || (assetGroupIds && assetGroupIds.length > 0)
+    const { data } = await api.get('/dashboard/month-compare', {
+      params: {
+        month,
+        ...(accountIds && accountIds.length > 0 ? { account_ids: accountIds } : {}),
+        ...(assetGroupIds && assetGroupIds.length > 0 ? { asset_group_ids: assetGroupIds } : {}),
+      },
+      ...(hasFilter ? { paramsSerializer: { indexes: null as null } } : {}),
+    })
     return data
   },
   upcoming: async (): Promise<Upcoming> => {

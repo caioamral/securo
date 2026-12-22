@@ -13,6 +13,7 @@ from app.schemas.dashboard import (
     BalanceHistory,
     DashboardSummary,
     GettingStartedProgress,
+    MonthCompare,
     MonthlyTrend,
     ProjectedTransaction,
     SpendingByCategory,
@@ -38,6 +39,22 @@ async def get_summary(
     return await dashboard_service.get_summary(
         session, ctx.workspace.id, ctx.user_id, month, balance_date, account_ids,
         asset_group_ids,
+    )
+
+
+@router.get("/month-compare", response_model=MonthCompare)
+@cached_view
+async def get_month_compare(
+    month: Optional[date] = Query(None),
+    account_ids: Optional[list[uuid.UUID]] = Query(None),
+    asset_group_ids: Optional[list[uuid.UUID]] = Query(None),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """The month's income and expenses up to today's day, against the previous
+    month up to the same day."""
+    return await dashboard_service.get_month_compare(
+        session, ctx.workspace.id, ctx.user_id, month, account_ids, asset_group_ids
     )
 
 
