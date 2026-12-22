@@ -107,6 +107,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-22 · [#304](https://github.com/caioamral/securo/pull/304) · Dashboard: the month's result is compared up to the same day.** The optional "Month result" card sets this month so far against the previous month up to the same day (the whole month when it is shorter, and whole months when the month is over) instead of against the previous month whole, and shows the result large with income and spending as paired bars on one scale. It reads a new light route, `GET /api/dashboard/month-compare`, and shares the income/expense definition with the month summary, which moves no number.
+
 **2026-12-22 · [#303](https://github.com/caioamral/securo/pull/303) · Dashboard: one "What is coming" card, read from the cash plan.** "Upcoming" and the old "What is coming" card become one: the dated money going out and coming in until the end of the month (until the 10th of the next one in the month's last ten days), with the Cash screen's own amounts. It shows the first 4 outflows and 2 inflows, each flow on its own line with its category (card bills on their due date, marked estimated while open; what a person owes marked as such), and sums up the rest with a link to the Cash screen.
 
 **2026-12-22 · [#302](https://github.com/caioamral/securo/pull/302) · CI: the backend test shards stop after 20 minutes.** Nothing changes in the app. A shard that hangs is now stopped after 20 minutes instead of running until its runner is lost, so its log has a chance to be saved.
