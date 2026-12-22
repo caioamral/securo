@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { CalendarClock, CalendarRange, ChartArea, ChartBarDecreasing, ChartColumnBig, ChartSpline, Coins, Sigma, CreditCard, FileClock, Flag, Gauge, HandCoins, Hourglass, Lightbulb, LayoutList, Network, PiggyBank, ShieldCheck, Receipt, Repeat, Scale, Sparkles, Table2, Tags, Target, Wallet, Waves } from 'lucide-react'
+import { CalendarClock, ChartArea, ChartBarDecreasing, ChartColumnBig, ChartSpline, Coins, Sigma, CreditCard, FileClock, Flag, Gauge, HandCoins, Hourglass, Lightbulb, LayoutList, Network, PiggyBank, ShieldCheck, Receipt, Repeat, Scale, Sparkles, Table2, Tags, Target, Wallet, Waves } from 'lucide-react'
 
 import type { ModuleId } from '@/lib/modules'
 import type { InstalledPlugin, LocalizedText, PluginReportDefinition, PluginWidgetDefinition } from '@/types'
@@ -152,7 +152,6 @@ export const REPORTS: LibraryEntry[] = [
   { id: 'income_expenses', titleKey: 'reports.incomeExpenses', descriptionKey: 'library.report.incomeExpensesHint', icon: PiggyBank },
   { id: 'cash_plan', titleKey: 'reports.cashPlan', descriptionKey: 'library.report.cashPlanHint', icon: Wallet },
   { id: 'budget_report', titleKey: 'reports.budgetReport', descriptionKey: 'library.report.budgetReportHint', icon: Scale },
-  { id: 'cash_flow', titleKey: 'reports.cashFlow', descriptionKey: 'library.report.cashFlowHint', icon: CalendarRange },
   { id: 'money_map', titleKey: 'reports.moneyMap', descriptionKey: 'library.report.moneyMapHint', icon: Network },
   { id: 'statement', titleKey: 'reports.statement', descriptionKey: 'library.report.statementHint', icon: Table2 },
 ]
@@ -175,8 +174,8 @@ export function defaultLayout(surface: Surface): LayoutItem[] {
  * (`null`), a plugin's item is kept as saved, so a change made meanwhile
  * can't drop it.
  */
-/** Widgets that were merged into another: a saved arrangement keeps the place of the old id. */
-const MERGED_WIDGETS: Record<string, string> = { commitments: 'upcoming' }
+/** Widgets and reports merged into another: a saved arrangement keeps the place of the old id. */
+const MERGED_ITEMS: Record<string, string> = { commitments: 'upcoming', cash_flow: 'cash_plan' }
 
 /** A widget that became several: a saved arrangement gets them all in its place,
  *  the first keeping the saved width. */
@@ -192,7 +191,7 @@ export function resolveLayout(
   const seen = new Set<string>()
   return saved
     .flatMap((item) => SPLIT_WIDGETS[item.id]?.map((id, index) => (index === 0 ? { ...item, id } : { id })) ?? [item])
-    .map((item) => (MERGED_WIDGETS[item.id] ? { ...item, id: MERGED_WIDGETS[item.id] } : item))
+    .map((item) => (MERGED_ITEMS[item.id] ? { ...item, id: MERGED_ITEMS[item.id] } : item))
     .filter((item) => known.has(item.id) || (extra === null && isPluginItemId(item.id)))
     .filter((item) => !seen.has(item.id) && !!seen.add(item.id))
     .map((item) => (item.span !== undefined && SPANS.includes(item.span) ? item : { id: item.id }))

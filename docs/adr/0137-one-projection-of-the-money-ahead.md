@@ -1,6 +1,6 @@
 # 0137. One projection of the money ahead: the cash flow report reads the cash plan
 
-- Status: Accepted
+- Status: Accepted; the report's screen is removed by [0219](0219-the-cash-screen-is-the-only-projection.md)
 - Date: 2026-12-13
 
 ## Context

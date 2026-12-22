@@ -138,9 +138,14 @@ def test_report_periods_match_the_page():
         return tuple(re.findall(r"key: '([a-z0-9_]+)'", block))
 
     assert app_map.REPORT_RANGES["income_expenses"] == keys("HISTORICAL_RANGE_OPTIONS")
-    assert app_map.REPORT_RANGES["cash_flow"] == keys("FORWARD_RANGE_OPTIONS")
     assert app_map.REPORT_RANGES["money_map"] == keys("MONEY_MAP_RANGE_OPTIONS")
 
+
+
+@pytest.mark.parametrize("tab", ["cash_flow", "cash_plan"])
+def test_the_old_cash_flow_report_opens_cash_and_drops_its_period(tab):
+    _, url, _ = app_map.build("reports", {"tab": tab, "range": "6m"})
+    assert url == "/reports?tab=cash_plan"
 
 
 def test_names_from_the_data_tools_are_read_as_the_pages_own():

@@ -109,18 +109,18 @@ describe('useLayout', () => {
 
     let release: () => void = () => {}
     server.holds.reports = new Promise((done) => { release = done })
-    act(() => result.current.reports.save([{ id: 'cash_flow' }]))
+    act(() => result.current.reports.save([{ id: 'money_map' }]))
     act(() => result.current.dashboard.save([{ id: 'overview' }]))
 
     // The dashboard save landed and was read back; the pending report choice stays.
     await waitFor(() => expect(server.saved.dashboard).toEqual([{ id: 'overview' }]))
     await new Promise((done) => setTimeout(done, 20))
-    expect(result.current.reports.ids).toEqual(['cash_flow'])
+    expect(result.current.reports.ids).toEqual(['money_map'])
     expect(result.current.dashboard.ids).toEqual(['overview'])
 
     release()
-    await waitFor(() => expect(server.saved.reports).toEqual([{ id: 'cash_flow' }]))
-    expect(result.current.reports.ids).toEqual(['cash_flow'])
+    await waitFor(() => expect(server.saved.reports).toEqual([{ id: 'money_map' }]))
+    expect(result.current.reports.ids).toEqual(['money_map'])
   })
 
   it('sends saves to a surface in the order they were made', async () => {

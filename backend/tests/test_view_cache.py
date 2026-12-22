@@ -431,7 +431,6 @@ HEAVY_VIEWS = [
     "/api/reports/data-range",
     "/api/reports/net-worth",
     "/api/reports/income-expenses",
-    "/api/reports/cash-flow",
     "/api/reports/category-statement",
     "/api/dashboard/summary",
     "/api/dashboard/spending-by-category",
@@ -1146,3 +1145,16 @@ async def test_by_default_every_recent_view_is_worked_out(
     await client.get("/api/forecast/installments", headers=auth_headers)
     await _add_transaction(session, test_user, test_account)
     assert await view_cache.warm_once(TestSessionLocal) == 2
+
+
+@pytest.mark.asyncio
+async def test_the_cash_history_is_kept_but_not_worked_out_again_ahead_of_time(
+    cache_on, client, auth_headers, session, test_user, test_account
+):
+    """ADR 0219: it reads months of movements for a choice made now and then,
+    and the Cash flow report no screen reads any more is not kept at all."""
+    assert (await client.get("/api/forecast/cash-plan/history", headers=auth_headers)).status_code == 200
+    assert (await client.get("/api/reports/cash-flow", headers=auth_headers)).status_code == 200
+    await _add_transaction(session, test_user, test_account)
+
+    assert await view_cache.warm_once(TestSessionLocal) == 0

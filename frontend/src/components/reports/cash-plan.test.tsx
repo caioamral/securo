@@ -336,7 +336,10 @@ describe('CashPlanView', () => {
     await screen.findByTestId('cash-plan')
 
     await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
-    expect(screen.getByText(t('cashPlan.alreadyOut', { amount: 'R$1,450.00' }))).toBeInTheDocument()
+    // Out in this month is what went plus what is still due, with each part below.
+    expect(screen.getByText('~R$16,450.00')).toBeInTheDocument()
+    expect(screen.getByText(t('cashPlan.doneAndDueOut', { done: 'R$1,450.00', due: 'R$15,000.00' }))).toBeInTheDocument()
+    expect(screen.getByText(t('cashPlan.doneAndDueIn', { done: 'R$8,000.00', due: 'R$6,000.00' }))).toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { expanded: false })[0])
 
     const done = screen.getByTestId('cash-plan-done')
@@ -366,8 +369,8 @@ describe('CashPlanView', () => {
       currency: 'BRL',
       today: '2026-12-13',
       months: [
-        { month: '2026-10-01', start: '1000.00', balance: '1500.00', inflow: '5000.00', outflow: '4500.00', spending: '4000.00', committed: '0.00', lines: [] },
-        { month: '2026-11-01', start: '1500.00', balance: '900.00', inflow: '4000.00', outflow: '4600.00', spending: '4600.00', committed: '0.00', lines: [] },
+        { month: '2026-10-01', start: '1000.00', balance: '1500.00', inflow: '5000.00', outflow: '4500.00', spending: '4000.00', committed: '0.00', result: '500.00', lines: [] },
+        { month: '2026-11-01', start: '1500.00', balance: '900.00', inflow: '4000.00', outflow: '4600.00', spending: '4600.00', committed: '0.00', result: '-600.00', lines: [] },
       ],
     })
     const { user } = renderWithProviders(<CashPlanView />)
@@ -381,7 +384,42 @@ describe('CashPlanView', () => {
     const rows = await screen.findAllByTestId('cash-plan-past-month')
     expect(rows).toHaveLength(2)
     expect(rows[1]).toHaveTextContent('R$900.00')
+    expect(within(rows[0]).getByTestId('cash-plan-result')).toHaveTextContent('+R$500.00')
+    expect(within(rows[1]).getByTestId('cash-plan-result')).toHaveTextContent('-R$600.00')
     expect(rows[0]).toHaveTextContent(t('cashPlan.doneMonth'))
+  })
+
+  it('shows the month\'s result, with what came out of or went into investments', async () => {
+    const months = plan().months.map((m, i) => (i === 0 ? { ...m, result: '1234.50', moved: '800.00' } : m))
+    api.recurring.cashPlan.mockResolvedValue(plan({ months }))
+    renderWithProviders(<CashPlanView />)
+
+    const card = await screen.findByTestId('cash-plan-month-result')
+    expect(card).toHaveTextContent(t('cashPlan.monthResult'))
+    expect(card).toHaveTextContent('+R$1,234.50')
+    expect(card).toHaveTextContent(t('cashPlan.movedIn', { amount: 'R$800.00' }))
+  })
+
+  it('says a month lost money, and that part of it was invested', async () => {
+    api.recurring.cashPlan.mockResolvedValue(
+      plan({ months: plan().months.map((m) => ({ ...m, result: '-950.25', moved: '-300.00' })) }),
+    )
+    const { user } = renderWithProviders(<CashPlanView />)
+    const card = await screen.findByTestId('cash-plan-month-result')
+    expect(card).toHaveTextContent('-R$950.25')
+    expect(card).toHaveTextContent(t('cashPlan.movedOut', { amount: 'R$300.00' }))
+
+    await user.click(screen.getByRole('button', { name: t('cashPlan.monthly') }))
+
+    const results = screen.getAllByTestId('cash-plan-result')
+    expect(results).toHaveLength(2)
+    expect(results[1]).toHaveTextContent('-R$950.25')
+    expect(results[1]).toHaveTextContent(t('cashPlan.movedOut', { amount: 'R$300.00' }))
+    // A phone has no room for the column: the result goes under what is left.
+    expect(screen.getAllByTestId('cash-plan-result-phone').map((el) => el.textContent)).toEqual(['-R$950.25', '-R$950.25'])
+    // Month by month, in and out and the balance over time each have a chart.
+    expect(screen.getByTestId('cash-plan-in-out')).toBeInTheDocument()
+    expect(screen.getByTestId('cash-plan-balance')).toBeInTheDocument()
   })
 
   it('names the cards whose bills sit on an assumed cycle', async () => {

@@ -165,7 +165,9 @@ async def get_cash_plan(
 
 
 @router.get("/cash-plan/history", response_model=CashPlanHistoryResponse)
-@cached_view
+# Kept, but not worked out again in the background after each change: it reads
+# months of movements for a choice a person makes now and then (ADR 0219).
+@cached_view(remember=False)
 async def get_cash_plan_history(
     months: int = Query(6, ge=1, le=36, description="Months back, not counting the current one"),
     ctx: WorkspaceContext = Depends(current_workspace),

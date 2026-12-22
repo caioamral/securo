@@ -183,8 +183,9 @@ async def get_income_expenses(
     )
 
 
+# No screen reads this any more (ADR 0219): not kept, so the background pass
+# forgets the questions it remembered and stops reading for them.
 @router.get("/cash-flow", response_model=ReportResponse)
-@cached_view
 async def get_cash_flow(
     months: int = Query(6, ge=1, le=12),
     interval: str = Query("daily", pattern="^(daily|weekly|monthly)$"),

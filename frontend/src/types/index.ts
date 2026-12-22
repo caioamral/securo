@@ -2779,13 +2779,6 @@ export interface ReportMeta {
   series_keys: string[]
   currency: string
   interval: string
-  forecast_start_date?: string | null
-  baseline_active?: boolean
-  baseline_lookback_days?: number | null
-  runway_date?: string | null
-  lowest_balance?: number | null
-  lowest_balance_date?: string | null
-  held_installments?: number | null
 }
 
 export interface ReportCompositionItem {
@@ -3898,6 +3891,10 @@ export interface CashPlanMonth {
   done_spending?: string
   done_committed?: string
   done_lines?: CashPlanDoneLine[]
+  /** How much the money in the accounts changes in the month (ADR 0219). */
+  result?: string
+  /** The part of `result` from (or to, negative) investments and transfers. */
+  moved?: string
   start?: string
   sheet?: CashPlanSheetLine[]
 }
@@ -3911,12 +3908,16 @@ export interface CashPlanHistoryMonth {
   spending: string
   committed: string
   lines: CashPlanDoneLine[]
+  result?: string
+  moved?: string
 }
 
 export interface CashPlanHistory {
   currency: string
   today: string
   months: CashPlanHistoryMonth[]
+  /** The balance at the end of each day, from the first month's first day. */
+  balances?: string[]
 }
 
 export interface CashPlanSheetItem {
@@ -4064,6 +4065,8 @@ export interface CashPlan {
   daily_typical_spending: string
   daily_typical_income: string
   days: { date: string; balance: string; actual: boolean }[]
+  /** The balance at the end of each day after this month, one per day. */
+  balances_ahead?: string[]
   months: CashPlanMonth[]
   agenda: CashPlanEvent[]
   bills: CashPlanBill[]

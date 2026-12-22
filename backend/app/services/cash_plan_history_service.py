@@ -36,6 +36,7 @@ from app.services.cash_plan_service import (
     _month_so_far,
     month_inputs,
     _payee_names,
+    moved_in_lines,
 )
 from app.services.cashflow_forecast_service import _LIQUID_ACCOUNT_TYPES, liquid_and_card_balances
 from app.services.loan_schedule import add_months
@@ -139,16 +140,20 @@ async def build_cash_plan_history(
             payee_names,
             inputs=inputs,
         )
+        start = _balance_on(m - timedelta(days=1)).quantize(CENT)
+        balance = _balance_on(end).quantize(CENT)
         rows.append(
             CashPlanHistoryMonth(
                 month=m,
-                start=_balance_on(m - timedelta(days=1)).quantize(CENT),
-                balance=_balance_on(end).quantize(CENT),
+                start=start,
+                balance=balance,
                 inflow=came,
                 outflow=went,
                 spending=spending,
                 committed=committed,
                 lines=lines,
+                result=balance - start,
+                moved=moved_in_lines(lines).quantize(CENT),
             )
         )
 
@@ -174,5 +179,8 @@ async def build_cash_plan_history(
         today=today,
         months=rows,
         daily=daily,
+        balances=[
+            _balance_on(first + timedelta(days=i)).quantize(CENT) for i in range((month_start - first).days)
+        ],
         unconverted_currencies=sorted(unconverted),
     )

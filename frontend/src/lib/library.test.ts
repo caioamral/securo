@@ -18,7 +18,7 @@ describe('library', () => {
   })
 
   it("defaults to everything Securo has, in Securo's order", () => {
-    expect(defaultLayout('reports').map((item) => item.id)).toEqual(['income_expenses', 'cash_plan', 'budget_report', 'cash_flow', 'money_map', 'statement'])
+    expect(defaultLayout('reports').map((item) => item.id)).toEqual(['income_expenses', 'cash_plan', 'budget_report', 'money_map', 'statement'])
     expect(resolveLayout('dashboard', null)).toEqual(DASHBOARD_WIDGETS.filter((widget) => !widget.optional).map((widget) => ({ id: widget.id })))
     // New widgets wait in the library instead of appearing on everyone's dashboard.
     expect(resolveLayout('dashboard', null).map((item) => item.id)).not.toContain('spending-pace')
@@ -41,6 +41,11 @@ describe('library', () => {
       { id: 'goals' }, { id: 'upcoming', span: 12 }, { id: 'overview' },
     ])
     expect(resolveLayout('dashboard', [{ id: 'upcoming' }, { id: 'commitments' }]).map((item) => item.id)).toEqual(['upcoming'])
+  })
+
+  it('opens a saved "cash_flow" report as the cash plan it became part of, once', () => {
+    expect(resolveLayout('reports', [{ id: 'money_map' }, { id: 'cash_flow' }]).map((item) => item.id)).toEqual(['money_map', 'cash_plan'])
+    expect(resolveLayout('reports', [{ id: 'cash_flow' }, { id: 'cash_plan' }]).map((item) => item.id)).toEqual(['cash_plan'])
   })
 
   it('splits a saved "trend and top spending" card into the two that replace it, in its place', () => {

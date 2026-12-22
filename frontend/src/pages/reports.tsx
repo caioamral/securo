@@ -18,11 +18,9 @@ import {
   Tooltip,
   Legend,
   ReferenceLine,
-  Rectangle,
   ResponsiveContainer,
-  type BarShapeProps,
 } from 'recharts'
-import { AlertCircle, CalendarDays, ChevronLeft, ChevronRight, HelpCircle, LibraryBig, X } from 'lucide-react'
+import { AlertCircle, CalendarDays, ChevronLeft, ChevronRight, LibraryBig, X } from 'lucide-react'
 import { useLayout } from '@/hooks/use-layout'
 import { SortableItem, SortableList } from '@/components/sortable-list'
 import { usePluginReports } from '@/hooks/use-plugin-reports'
@@ -37,7 +35,6 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { Hint } from '@/components/ui/tooltip'
-import { InfoTip, INFO_TIP_TAP_AREA } from '@/components/ui/info-tip'
 import { PageHeader } from '@/components/page-header'
 import { CashflowSankey } from '@/components/reports/CashflowSankey'
 import { CashPlanView } from '@/components/reports/cash-plan'
@@ -50,8 +47,7 @@ import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useAuth } from '@/contexts/auth-context'
 import { useCollectionFilter } from '@/contexts/collection-filter-context'
 import type { ReportResponse, CategoryTrendItem } from '@/types'
-import { formatCompactCurrency, formatCurrency, formatOutflow, formatPercent, ltrAmount } from '@/lib/format'
-import { cashFlowBar, cashFlowTopSeries } from '@/lib/cash-flow-bars'
+import { formatCompactCurrency, formatCurrency, formatPercent } from '@/lib/format'
 import { localDateString, todayInTimezone } from '@/lib/date-utils'
 import { monthLabel } from '@/lib/month-utils'
 import { clampPeriodWindow, explicitWindow, periodWindow, windowMonths, type PeriodPreset } from '@/lib/report-period'
@@ -128,7 +124,7 @@ const HISTORICAL_INTERVAL_OPTIONS = [
   { key: 'yearly', value: 'yearly' },
 ] as const
 
-const CASH_FLOW_INTERVAL_OPTIONS = [
+const FORWARD_INTERVAL_OPTIONS = [
   { key: 'daily', value: 'daily' },
   { key: 'weekly', value: 'weekly' },
   { key: 'monthly', value: 'monthly' },
@@ -142,8 +138,7 @@ const INTERVAL_LABELS: Record<string, string> = {
 }
 
 // The presets and intervals show short labels (3M, YTD, D, W...). Each one gets
-// its full name in a tooltip. Cash Flow looks forward, so its presets read as
-// the coming months, and the other tabs read as the months just past.
+// its full name in a tooltip, read as the months just past.
 const RANGE_HINTS: Record<string, string> = {
   '30d': 'rangeHint30d',
   '3m': 'rangeHintLast3m',
@@ -151,12 +146,6 @@ const RANGE_HINTS: Record<string, string> = {
   '1y': 'rangeHintLast12m',
   '2y': 'rangeHintLast24m',
   ytd: 'rangeHintYtd',
-}
-
-const FORWARD_RANGE_HINTS: Record<string, string> = {
-  '3m': 'rangeHintNext3m',
-  '6m': 'rangeHintNext6m',
-  '12m': 'rangeHintNext12m',
 }
 
 const INTERVAL_HINTS: Record<string, string> = {
@@ -180,8 +169,7 @@ const RANGE_LABELS: Record<string, string> = {
 }
 
 // Sentinel key for the "custom range" preset. Kept out of the preset arrays
-// above so we can decide per-tab whether it's actually offered (cash flow,
-// which is a forecast, still uses forward-only presets).
+// above so we can decide per-tab whether it's actually offered.
 const CUSTOM_RANGE_KEY = 'custom'
 
 // Mirrors the backend's `_MAX_CUSTOM_RANGE_YEARS` (backend/app/api/reports.py)
@@ -204,7 +192,7 @@ interface ReportTab {
   enabled: boolean
   rangeOptions: readonly RangeOption[]
   intervalOptions: readonly { key: string; value: string }[]
-  /** Cash flow is a forward-only forecast, so it's the only tab that can't offer a past-only calendar range. */
+  /** The cash plan and the budget report draw their own month controls, with no calendar range. */
   supportsCustomRange: boolean
   /** Preset selected when switching to this tab drops the current preset, or when Reset+Apply clears a custom range on it. */
   fallbackRangeKey: string
@@ -226,7 +214,7 @@ const REPORT_TABS: ReportTab[] = [
   // 0078). It reads its own endpoint and draws its own controls.
   {
     key: 'cash_plan', labelKey: 'reports.cashPlan', enabled: true,
-    rangeOptions: FORWARD_RANGE_OPTIONS, intervalOptions: CASH_FLOW_INTERVAL_OPTIONS,
+    rangeOptions: FORWARD_RANGE_OPTIONS, intervalOptions: FORWARD_INTERVAL_OPTIONS,
     supportsCustomRange: false, fallbackRangeKey: '6m', fallbackInterval: 'daily',
   },
   // The budget against what happened, accounts and cards apart (ADR 0081).
@@ -235,11 +223,6 @@ const REPORT_TABS: ReportTab[] = [
     key: 'budget_report', labelKey: 'reports.budgetReport', enabled: true,
     rangeOptions: HISTORICAL_RANGE_OPTIONS, intervalOptions: HISTORICAL_INTERVAL_OPTIONS,
     supportsCustomRange: false, fallbackRangeKey: '1y', fallbackInterval: 'monthly',
-  },
-  {
-    key: 'cash_flow', labelKey: 'reports.cashFlow', enabled: true,
-    rangeOptions: FORWARD_RANGE_OPTIONS, intervalOptions: CASH_FLOW_INTERVAL_OPTIONS,
-    supportsCustomRange: false, fallbackRangeKey: '6m', fallbackInterval: 'daily',
   },
   {
     key: 'money_map', labelKey: 'reports.moneyMap', enabled: true,
@@ -359,7 +342,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   // window has been stepped back. 0 means the window still ends today.
   const [periodOffset, setPeriodOffset] = useState(initialRange.periodOffset ?? 0)
   const [activeTab, setActiveTab] = useState(shownTabs[0].key)
-  // Each tab keeps its own range: Cash Flow clamping to its forward presets
+  // Each tab keeps its own range: the cash plan clamping to its forward presets
   // must not overwrite what Net Worth was showing.
   useEffect(() => {
     saveReportsRange(activeTab, { rangeKey, from: customFrom, to: customTo, interval, periodOffset })
@@ -367,7 +350,6 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   const [compositionView, setCompositionView] = useState<string>('netWorth')
   const [sparklineView, setSparklineView] = useState<'byExpenses' | 'byIncome'>('byExpenses')
   const [sparklinePage, setSparklinePage] = useState(0)
-  const [cashFlowBaseline, setCashFlowBaseline] = useState(false)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [statementMonth, setStatementMonth] = useState(currentMonth)
   const [statementSettings, setStatementSettings] = useState(loadStatementSettings)
@@ -381,7 +363,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   const acctIds = activeAccountIds ?? undefined
   const walletIds = activeWalletIds ?? undefined
   // Wallet-only collection (active, zero accounts): the account-based reports
-  // (income/expenses, cash flow) have no data — only net worth (which includes
+  // (income/expenses, the Money Map) have no data — only net worth (which includes
   // the wallets' assets) is meaningful.
   const noAccounts = activeAccountIds !== null && activeAccountIds.length === 0
 
@@ -389,7 +371,6 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   const isPluginReport = isPluginItemId(activeTab)
   const pluginReport = isPluginReport ? (pluginReports ?? []).find((entry) => entry.id === activeTab) : undefined
 
-  const isCashFlow = activeTab === 'cash_flow'
   const isCashPlan = activeTab === 'cash_plan'
   const isBudgetReport = activeTab === 'budget_report'
   // Income × Consumption (ADR 0082) reads its own endpoint and draws its own month controls.
@@ -399,9 +380,8 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   const isMoneyMap = activeTab === 'money_map'
   const isStatement = activeTab === 'statement'
   const rangeOptions = currentTab.rangeOptions
-  // Cash flow's forecast presets don't make sense with a past-only calendar
-  // range, so custom is only offered for the historical tabs (Net Worth,
-  // Income vs Expenses, Money Map).
+  // Custom is only offered for the historical tabs (Net Worth, Income vs
+  // Expenses, Money Map).
   const supportsCustomRange = currentTab.supportsCustomRange
   const intervalOptions = currentTab.intervalOptions
   const isCustomRange = supportsCustomRange && rangeKey === CUSTOM_RANGE_KEY
@@ -420,11 +400,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
         : selectedRange.days
           ? { kind: 'days', days: selectedRange.days }
           : { kind: 'rolling', months: selectedRange.months }
-  // Cash Flow is a forward projection with no period navigation: it never
-  // takes a stepped window, even if an offset was carried over from another tab.
-  const navWindow = isCashFlow
-    ? null
-    : periodWindow(periodPreset, todayInTimezone(timeZone), periodOffset, { from: customFrom, to: customTo })
+  const navWindow = periodWindow(periodPreset, todayInTimezone(timeZone), periodOffset, { from: customFrom, to: customTo })
   // In custom mode, translate the picked span into an equivalent `months`
   // value so downstream logic (interval bucketing, forecast fan-out) keeps
   // working. Backend uses start_date/end_date directly when they're set.
@@ -476,7 +452,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
     if (remembered) {
       setRangeKey(remembered.rangeKey)
       setInterval(remembered.interval)
-      setPeriodOffset(nextTab.key === 'cash_flow' ? 0 : (remembered.periodOffset ?? 0))
+      setPeriodOffset(remembered.periodOffset ?? 0)
       if (remembered.rangeKey === CUSTOM_RANGE_KEY) {
         setCustomFrom(remembered.from)
         setCustomTo(remembered.to)
@@ -489,8 +465,6 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
       nextTab.rangeOptions.some((r) => r.key === rangeKey)
     if (!stillValid) {
       setRangeKey(nextTab.fallbackRangeKey)
-      setPeriodOffset(0)
-    } else if (nextTab.key === 'cash_flow') {
       setPeriodOffset(0)
     }
     if (!nextTab.intervalOptions.some((i) => i.value === interval)) {
@@ -521,7 +495,9 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   // assistant among others (ADR 0073). Applied once the list of reports is
   // known, and again whenever the address asks for another one.
   const [searchParams] = useSearchParams()
-  const urlTab = searchParams.get('tab')
+  // The cash flow report became part of the cash plan (ADR 0219).
+  const askedTab = searchParams.get('tab')
+  const urlTab = askedTab === 'cash_flow' ? 'cash_plan' : askedTab
   const urlRange = searchParams.get('range')
   // Net worth moved to the Assets page: an old link to it lands there.
   const navigate = useNavigate()
@@ -558,8 +534,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
 
   // Year picker (issue #765): one entry per year the workspace's data
   // covers, from this year back to the oldest transaction. Hidden until the
-  // data spans at least two years, and never on Cash Flow, which has no
-  // custom range a picked year can be committed into.
+  // data spans at least two years, on the tabs that take a custom range.
   const { data: dataRange } = useQuery({
     queryKey: ['reports', 'data-range'],
     queryFn: reports.dataRange,
@@ -589,13 +564,11 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   }
 
   const { data, isLoading: reportLoading, isError, error, refetch } = useQuery<ReportResponse>({
-    queryKey: ['reports', activeTab, rangeKey, months, period ?? null, days ?? null, interval, isCashFlow ? cashFlowBaseline : false, activeAccountIds, activeWalletIds, apiStart ?? null, apiEnd ?? null],
+    queryKey: ['reports', activeTab, rangeKey, months, period ?? null, days ?? null, interval, activeAccountIds, activeWalletIds, apiStart ?? null, apiEnd ?? null],
     queryFn: () =>
-      isCashFlow
-        ? reports.cashFlow(months, interval, cashFlowBaseline, acctIds)
-        : activeTab === 'income_expenses' || isMoneyMap
-          ? reports.incomeExpenses(months, interval, acctIds, period, days, apiStart, apiEnd, !isCustomRange)
-          : reports.netWorth(months, interval, acctIds, walletIds, period, apiStart, apiEnd),
+      activeTab === 'income_expenses' || isMoneyMap
+        ? reports.incomeExpenses(months, interval, acctIds, period, days, apiStart, apiEnd, !isCustomRange)
+        : reports.netWorth(months, interval, acctIds, walletIds, period, apiStart, apiEnd),
     // Only request a custom report with both committed endpoints.
     enabled: currentTab.enabled && reportsLayout.ready && activeShown && !isStatement && !isCashPlan && !isBudgetReport && !isIncomeConsumption && !isPluginReport && !(noAccounts && activeTab !== 'net_worth') && (!isCustomRange || hasCustomRange),
   })
@@ -607,16 +580,9 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   const trend = data?.trend ?? []
   const meta = data?.meta
 
-  // For cash flow we split the line at `forecast_start_date` so the past
-  // section renders solid and the forward projection renders dashed.
-  // The boundary point is duplicated in both series so the line visually
-  // connects without a gap.
-  const forecastStart = meta?.forecast_start_date ?? null
   const NEGATIVE_SERIES = new Set(['liabilities'])
 
   const chartData = trend.map((dp) => {
-    const isPast = forecastStart ? dp.date < forecastStart : false
-    const isBoundary = forecastStart ? dp.date === forecastStart : false
     const breakdowns = meta?.type === 'net_worth'
       ? Object.fromEntries(Object.entries(dp.breakdowns).map(([k, v]) => [k, NEGATIVE_SERIES.has(k) ? -v : v]))
       : dp.breakdowns
@@ -624,44 +590,15 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
       date: dp.date,
       value: dp.value,
       change: dp.change ?? null,
-      valuePast: isPast || isBoundary ? dp.value : null,
-      valueForecast: !isPast ? dp.value : null,
       ...breakdowns,
     } as Record<string, string | number | null> & { date: string }
   })
-  // Cash-flow columns are drawn as ranges ending at net flow; see cashFlowBar.
-  type BarChartDatum = Record<string, string | number | null | [number, number]> & { date: string }
-  const barChartData: BarChartDatum[] = chartData.map((point): BarChartDatum =>
-    meta?.type === 'cash_flow' ? { ...point, ...cashFlowBar(point.inflow, point.outflow) } : point,
-  )
   const netWorthDomain = getNetWorthDomain(
     chartData
       .map((point) => point.value)
       .filter((value): value is number => typeof value === 'number'),
   )
 
-  // Cash-flow runway: the first projected day below zero and the lowest
-  // point of the horizon, both computed day by day on the backend.
-  const runwayDate = meta?.type === 'cash_flow' ? meta.runway_date ?? null : null
-  const lowestBalance = meta?.type === 'cash_flow' ? meta.lowest_balance ?? null : null
-  const lowestBalanceDate = meta?.type === 'cash_flow' ? meta.lowest_balance_date ?? null : null
-  // The backend reports today as the runway date when the balance is already
-  // below zero, which is a different thing to say than "it will go negative".
-  // It reckons that day in the workspace's own timezone, so this has to as
-  // well: a browser already past midnight would otherwise call tomorrow's
-  // crossing a balance that is negative today.
-  const alreadyNegative = runwayDate !== null && runwayDate <= todayInTimezone(timeZone)
-  // Day and month are enough inside the current year; a longer horizon reaches
-  // into the next one, where the year stops being obvious.
-  const formatDay = (iso: string) => {
-    const day = new Date(iso + 'T00:00:00')
-    const sameYear = day.getFullYear() === new Date().getFullYear()
-    return day.toLocaleDateString(dateLocale, {
-      day: 'numeric',
-      month: 'short',
-      ...(sameYear ? {} : { year: 'numeric' }),
-    })
-  }
 
   const allBreakdowns = summary?.breakdowns ?? []
   const breakdownData = allBreakdowns.filter((b) => b.value > 0)
@@ -711,7 +648,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   // Composition toggle options per report type
   const compositionOptions = activeTab === 'net_worth'
     ? ['netWorth', 'assetsAndAccounts', 'liabilities'] as const
-    : activeTab === 'income_expenses' || activeTab === 'cash_flow'
+    : activeTab === 'income_expenses'
       ? ['net', 'byIncome', 'byExpenses'] as const
       : ['summary', 'detailed'] as const
 
@@ -725,8 +662,8 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   })()
 
 
-  // Normalize a breakdown key to its composition group. Cash flow exposes its
-  // income/expense breakdowns under projected* keys, but composition items are
+  // Normalize a breakdown key to its composition group. The forecast part of
+  // income and expenses comes under projected* keys, but composition items are
   // tagged with the plain group, so the two must be reconciled to line up.
   const groupOf = (key: string) =>
     key === 'projectedIncome' ? 'income'
@@ -735,7 +672,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
 
   // Inner ring — summary view (high-level breakdown), filtered by toggle state for net_worth
   const innerDonutData = (() => {
-    const excludedKeys = new Set(['netIncome', 'startingBalance', 'endingBalance'])
+    const excludedKeys = new Set(['netIncome'])
     return compositionBreakdownData
       .filter((b) => !excludedKeys.has(b.key) && (!activeCompositionGroups || activeCompositionGroups.has(groupOf(b.key))))
       .map((b) => ({
@@ -751,7 +688,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   // snapshot), sorted the same way compositionDetail sorts, so colors don't
   // shift when switching between dates.
   const netWorthColorMap = (() => {
-    const excludedKeys = new Set(['netIncome', 'startingBalance', 'endingBalance'])
+    const excludedKeys = new Set(['netIncome'])
     const groupOrder = breakdownData
       .filter((b) => !excludedKeys.has(b.key) && (!activeCompositionGroups || activeCompositionGroups.has(groupOf(b.key))))
       .map((b) => groupOf(b.key))
@@ -776,7 +713,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   const compositionDetail = (() => {
     if (activeComposition.length === 0) return []
 
-    const excludedKeys = new Set(['netIncome', 'startingBalance', 'endingBalance'])
+    const excludedKeys = new Set(['netIncome'])
     const activeGroups = new Set(
       compositionBreakdownData
         .filter((b) => !excludedKeys.has(b.key) && (!activeCompositionGroups || activeCompositionGroups.has(groupOf(b.key))))
@@ -792,7 +729,6 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
           : null
         return g ? `${t('reports.uncategorized')} · ${g}` : t('reports.uncategorized')
       }
-      if (c.key === 'baseline') return t('reports.baseline')
       return c.label
     }
 
@@ -822,7 +758,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   const outerDonutData = (() => {
     if (compositionDetail.length === 0) return []
 
-    const excludedKeys = new Set(['netIncome', 'startingBalance', 'endingBalance'])
+    const excludedKeys = new Set(['netIncome'])
     const innerGroups = [
       ...new Set(
         compositionBreakdownData
@@ -899,54 +835,6 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
           />
         ) : isCashPlan || isBudgetReport || isIncomeConsumption ? undefined : (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {isCashFlow && (
-              <div
-                className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  cashFlowBaseline
-                    ? 'border-primary/40 bg-primary/10 text-primary'
-                    : 'border-border bg-card text-muted-foreground'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => setCashFlowBaseline((v) => !v)}
-                  className="group flex items-center gap-2 hover:text-foreground transition-colors"
-                  aria-pressed={cashFlowBaseline}
-                >
-                  <span
-                    className={`relative inline-flex h-3.5 w-6 shrink-0 items-center rounded-full transition-colors ${
-                      // Off, the track is muted-foreground so it holds 3:1 against the
-                      // card and the white knob in both themes (WCAG 1.4.11; bg-muted
-                      // gave 1.1:1). Hover moves it a step, still above 3:1.
-                      cashFlowBaseline
-                        ? 'bg-primary group-hover:bg-primary/85'
-                        : 'bg-muted-foreground group-hover:bg-foreground/70 dark:group-hover:bg-foreground/45'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-2.5 w-2.5 transform rounded-full bg-white shadow-sm transition-transform ${
-                        cashFlowBaseline ? 'translate-x-3 rtl:-translate-x-3' : 'translate-x-0.5 rtl:-translate-x-0.5'
-                      }`}
-                    />
-                  </span>
-                  {t('reports.includeEstimate')}
-                </button>
-                {/* Only the "?" opens the explanation, and only it lights up. Hover
-                    and focus show it; a click or a tap pins it, since a tooltip
-                    never opens on touch. */}
-                <InfoTip label={t('reports.includeEstimateHelp')}>
-                  <button
-                    type="button"
-                    aria-label={t('reports.includeEstimateHelp')}
-                    // On a phone the 44 px tap area would reach the label, so the "?"
-                    // moves 8 px further from it there.
-                    className={`${INFO_TIP_TAP_AREA} inline-flex rounded-sm opacity-60 transition hover:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:text-foreground max-sm:ms-2`}
-                  >
-                    <HelpCircle className="h-3.5 w-3.5" />
-                  </button>
-                </InfoTip>
-              </div>
-            )}
             {/* On a phone the presets, the custom range and the year picker do
                 not fit in one row, and a row that cannot shrink pushes the whole
                 page sideways. The group keeps the viewport width and scrolls
@@ -956,7 +844,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
               data-testid="reports-range-bar"
             >
               {rangeOptions.map((opt) => {
-                const hint = (isCashFlow ? FORWARD_RANGE_HINTS : RANGE_HINTS)[opt.key]
+                const hint = RANGE_HINTS[opt.key]
                 const button = (
                   <button
                     key={opt.key}
@@ -1035,40 +923,36 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
               )}
             </div>
             {/* Period navigation (issue #519): step the active window back and
-                forward through history, labeled with the period it shows. The
-                Cash Flow tab is a forward-only forecast, so it has no past to
-                step through. */}
-            {!isCashFlow && (
-              <div
-                className="flex items-center rounded-lg border border-border bg-card overflow-hidden"
-                data-testid="reports-period-nav"
+                forward through history, labeled with the period it shows. */}
+            <div
+              className="flex items-center rounded-lg border border-border bg-card overflow-hidden"
+              data-testid="reports-period-nav"
               >
-                <Hint label={t('reports.periodPrev')}>
-                  <button
-                    type="button"
-                    aria-label={t('reports.periodPrev')}
-                    onClick={() => { setPeriodOffset((o) => o - 1); setSelectedDate(null) }}
-                    className="px-2 py-1.5 text-muted-foreground transition-colors hover:text-foreground hover:bg-muted/50"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                </Hint>
-                <span className="min-w-24 px-1 text-center text-xs font-semibold tabular-nums" data-testid="reports-period-label">
-                  {periodLabel}
-                </span>
-                <Hint label={t('reports.periodNext')}>
-                  <button
-                    type="button"
-                    aria-label={t('reports.periodNext')}
-                    disabled={periodOffset === 0}
-                    onClick={() => { setPeriodOffset((o) => o + 1); setSelectedDate(null) }}
-                    className="px-2 py-1.5 text-muted-foreground transition-colors hover:text-foreground hover:bg-muted/50 disabled:opacity-40 disabled:hover:bg-transparent"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </Hint>
+              <Hint label={t('reports.periodPrev')}>
+                <button
+                  type="button"
+                  aria-label={t('reports.periodPrev')}
+                  onClick={() => { setPeriodOffset((o) => o - 1); setSelectedDate(null) }}
+                  className="px-2 py-1.5 text-muted-foreground transition-colors hover:text-foreground hover:bg-muted/50"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+              </Hint>
+              <span className="min-w-24 px-1 text-center text-xs font-semibold tabular-nums" data-testid="reports-period-label">
+                {periodLabel}
+              </span>
+              <Hint label={t('reports.periodNext')}>
+                <button
+                  type="button"
+                  aria-label={t('reports.periodNext')}
+                  disabled={periodOffset === 0}
+                  onClick={() => { setPeriodOffset((o) => o + 1); setSelectedDate(null) }}
+                  className="px-2 py-1.5 text-muted-foreground transition-colors hover:text-foreground hover:bg-muted/50 disabled:opacity-40 disabled:hover:bg-transparent"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </Hint>
               </div>
-            )}
             <div className={`flex items-center rounded-lg border border-border bg-card overflow-hidden ${isMoneyMap || isPluginReport ? 'hidden' : ''}`}>
               {intervalOptions.map((opt) => (
                 <Hint key={opt.key} label={t(`reports.${INTERVAL_HINTS[opt.key]}`)}>
@@ -1222,7 +1106,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                   <span className="whitespace-nowrap">
                     {mask(`${changePrefix}${formatCurrency(summary?.change_amount ?? 0, userCurrency, locale)}`)}
                   </span>
-                  {' '}{t(meta?.type === 'cash_flow' ? 'reports.vsToday' : 'reports.vsStart')}
+                  {' '}{t('reports.vsStart')}
                 </p>
                 {/* Same estimate note as the dashboard total (#1165), as
                     visible text so touch users can read it. */}
@@ -1250,38 +1134,6 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                     </p>
                   </div>
                 ))}
-                {/* Cash flow only: the lowest point of the projection. It keeps
-                    one permanent slot and lets the label and the colour carry
-                    the state, instead of a banner that comes and goes. */}
-                {lowestBalance !== null && lowestBalanceDate && (
-                  <div className="min-w-0" data-testid="cash-flow-runway">
-                    <div className="flex items-center gap-1.5 mb-0.5">
-                      <div
-                        className={`w-2.5 h-2.5 rounded-full shrink-0 ${runwayDate ? 'bg-rose-500' : 'bg-muted-foreground/40'}`}
-                      />
-                      <p className="text-xs font-medium text-muted-foreground">
-                        {!runwayDate
-                          ? t('reports.lowestBalance')
-                          : alreadyNegative
-                            ? t('reports.runwayAlreadyNegative')
-                            : t('reports.runwayNegativeOn', { date: formatDay(runwayDate) })}
-                      </p>
-                    </div>
-                    <p
-                      className={`text-lg font-bold tabular-nums ${runwayDate ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'}`}
-                    >
-                      {mask(formatCurrency(lowestBalance, userCurrency, locale))}
-                      {/* The day the balance bottoms out, but only when the
-                          label is not already naming the day it crosses zero.
-                          Two dates side by side read as one fact, not two. */}
-                      {!runwayDate || alreadyNegative ? (
-                        <span className="ms-1.5 text-xs font-medium text-muted-foreground">
-                          {formatDay(lowestBalanceDate)}
-                        </span>
-                      ) : null}
-                    </p>
-                  </div>
-                )}
               </div>
             </div>
           )}
@@ -1362,14 +1214,6 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                   </span>
                 </div>
               )}
-              {meta.type === 'cash_flow' && (
-                <div className="flex items-center gap-1.5">
-                  <div className="w-3 h-0 border-t-2 border-dashed" style={{ borderColor: 'var(--chart-1)' }} />
-                  <span className="text-[11px] text-muted-foreground">
-                    {meta.baseline_active ? t('reports.forecastBaseline') : t('reports.forecast')}
-                  </span>
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -1379,115 +1223,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
               <Skeleton className="h-full w-full" />
             </div>
           ) : chartData.length > 0 ? (
-            meta?.type === 'cash_flow' ? (() => {
-              const startingBalance = summary?.breakdowns.find((b) => b.key === 'startingBalance')?.value ?? 0
-              return (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="cashFlowGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.2} />
-                        <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0.02} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis
-                      dataKey="date"
-                      tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
-                      axisLine={false}
-                      tickLine={false}
-                      interval="preserveStartEnd"
-                    />
-                    <YAxis
-                      tickFormatter={(v) => {
-                        if (privacyMode) return ''
-                        if (v === 0) return '0'
-                        return formatCompactCurrency(v, userCurrency, locale)
-                      }}
-                      tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
-                      axisLine={false}
-                      tickLine={false}
-                      width={64}
-                      tickCount={5}
-                    />
-                    <Tooltip
-                      content={({ active, payload, label }) => {
-                        if (!active || !payload || payload.length === 0) return null
-                        const point = payload[0].payload as Record<string, number>
-                        const balance = point.value ?? 0
-                        const inflow = point.inflow ?? 0
-                        const outflow = point.outflow ?? 0
-                        return (
-                          <div style={tooltipStyle} className="px-3 py-2">
-                            <p className="text-xs font-medium mb-1">{label}</p>
-                            <p className="text-xs font-medium text-foreground">
-                              {t('reports.balance', { defaultValue: 'Balance' })}:{' '}
-                              {privacyMode ? MASK : formatCurrency(balance, userCurrency, locale)}
-                            </p>
-                            {inflow > 0 && (
-                              <p className="text-xs" style={{ color: 'var(--chart-income)' }}>
-                                {t('reports.inflow')}:{' '}
-                                {privacyMode ? MASK : ltrAmount(`+${formatCurrency(inflow, userCurrency, locale)}`)}
-                              </p>
-                            )}
-                            {outflow > 0 && (
-                              <p className="text-xs" style={{ color: 'var(--chart-expense)' }}>
-                                {t('reports.outflow')}:{' '}
-                                {privacyMode ? MASK : formatOutflow(outflow, userCurrency, locale)}
-                              </p>
-                            )}
-                          </div>
-                        )
-                      }}
-                    />
-                    <ReferenceLine
-                      y={startingBalance}
-                      stroke="var(--muted-foreground)"
-                      strokeDasharray="4 4"
-                      strokeOpacity={0.5}
-                    />
-                    {lowestBalance !== null && lowestBalance < 0 && (
-                      <ReferenceLine y={0} stroke="var(--chart-expense)" strokeOpacity={0.6} />
-                    )}
-                    {forecastStart && (
-                      <ReferenceLine
-                        x={forecastStart}
-                        stroke="var(--muted-foreground)"
-                        strokeDasharray="3 3"
-                        strokeOpacity={0.6}
-                        label={{
-                          value: t('reports.today'),
-                          position: 'insideTopRight',
-                          fill: 'var(--muted-foreground)',
-                          fontSize: 10,
-                        }}
-                      />
-                    )}
-                    <Area
-                      type="monotone"
-                      dataKey="valuePast"
-                      stroke="var(--chart-1)"
-                      strokeWidth={2.5}
-                      fill="url(#cashFlowGrad)"
-                      dot={false}
-                      activeDot={{ r: 4, fill: 'var(--chart-1)' }}
-                      isAnimationActive={false}
-                      connectNulls={false}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="valueForecast"
-                      stroke="var(--chart-1)"
-                      strokeWidth={2.5}
-                      strokeDasharray="6 3"
-                      fill="url(#cashFlowGrad)"
-                      fillOpacity={0.4}
-                      dot={false}
-                      activeDot={{ r: 4, fill: 'var(--chart-1)' }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              )
-            })() : meta?.type === 'income_expenses' ? (
+            meta?.type === 'income_expenses' ? (
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
                 <XAxis
@@ -1759,9 +1495,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                                   ? snapshotTrendPoint.value
                                   : innerDonutData.reduce((s, d) => s + d.value, 0)
                                 : compositionView === 'netWorth' || compositionView === 'net' || !compositionView
-                                  ? meta?.type === 'cash_flow'
-                                    ? (summary?.change_amount ?? 0)
-                                    : (summary?.primary_value ?? 0)
+                                  ? (summary?.primary_value ?? 0)
                                   : innerDonutData.reduce((s, d) => s + d.value, 0),
                               userCurrency, locale
                             ))}
@@ -1846,9 +1580,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
               <p className="text-sm font-semibold text-foreground">
                 {meta?.type === 'income_expenses'
                   ? t('reports.categoryTrends')
-                  : meta?.type === 'cash_flow'
-                    ? t('reports.inflowOutflow')
-                    : t('reports.evolution')}
+                  : t('reports.evolution')}
               </p>
               {selectedDate && (
                 <button
@@ -2017,9 +1749,9 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
             ) : chartData.length > 0 && meta ? (
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart
-                  data={barChartData}
+                  data={chartData}
                   margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
-                  stackOffset={meta.type === 'cash_flow' ? 'none' : 'sign'}
+                  stackOffset="sign"
                   onClick={(payload) => {
                     const date = payload?.activeLabel as string | undefined
                     if (!date) return
@@ -2050,55 +1782,18 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                   <Tooltip
                     content={({ active, payload, label }) => {
                       if (!active || !payload) return null
-                      const items = payload.filter((p) => {
-                        if (p.value === null || p.value === undefined) return false
-                        return Array.isArray(p.value)
-                          ? p.value[0] !== p.value[1]
-                          : (p.value as number) !== 0
-                      })
-                      // A period with nothing to draw, e.g. a month with no
-                      // cash flow at all, gets no tooltip.
+                      const items = payload.filter((p) => p.value !== null && p.value !== undefined && (p.value as number) !== 0)
+                      // A period with nothing to draw gets no tooltip.
                       if (items.length === 0) return null
-                      const hovered = items[0].payload as BarChartDatum
-                      const cashFlowPoint = meta.type === 'cash_flow'
-                        ? cashFlowBar(hovered.inflowAmount, hovered.outflowAmount)
-                        : null
-                      const netFlowColor = !cashFlowPoint || cashFlowPoint.netFlow === 0
-                        ? 'var(--muted-foreground)'
-                        : cashFlowPoint.netFlow > 0 ? 'var(--chart-income)' : 'var(--chart-expense)'
-                      // Cash-flow bars carry ranges, and a zero-height segment
-                      // drops out of `items`; list both amounts from the period
-                      // itself so the net flow always has both of its terms.
-                      const rows = cashFlowPoint
-                        ? [
-                            { key: 'inflow', name: 'inflow', color: 'var(--chart-income)', value: cashFlowPoint.inflowAmount },
-                            { key: 'outflow', name: 'outflow', color: 'var(--chart-expense)', value: -cashFlowPoint.outflowAmount },
-                          ]
-                        : items.map((p) => ({
-                            key: p.dataKey as string,
-                            name: p.name,
-                            color: p.color,
-                            value: p.value as number,
-                          }))
                       return (
                         <div style={tooltipStyle} className="px-3 py-2">
                           <p className="text-xs font-medium mb-1">{label}</p>
-                          {rows.map((row) => (
-                            <p key={row.key} className="text-xs" style={{ color: row.color }}>
-                              {t(`reports.${row.key}`, { defaultValue: row.name })}:{' '}
-                              {privacyMode ? MASK : formatCurrency(row.value, userCurrency, locale)}
+                          {items.map((p) => (
+                            <p key={p.dataKey as string} className="text-xs" style={{ color: p.color }}>
+                              {t(`reports.${p.dataKey as string}`, { defaultValue: p.name })}:{' '}
+                              {privacyMode ? MASK : formatCurrency(p.value as number, userCurrency, locale)}
                             </p>
                           ))}
-                          {cashFlowPoint && (
-                            <p
-                              data-testid="cash-flow-net"
-                              className="text-xs font-medium"
-                              style={{ color: netFlowColor }}
-                            >
-                              {t('reports.netFlow')}:{' '}
-                              {privacyMode ? MASK : formatCurrency(cashFlowPoint.netFlow, userCurrency, locale)}
-                            </p>
-                          )}
                         </div>
                       )
                     }}
@@ -2111,18 +1806,11 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                   />
                   {(() => {
                     const isNetWorth = meta.type === 'net_worth'
-                    const allSeries = meta.type === 'cash_flow'
-                      ? [
-                          { key: 'inflow', color: 'var(--chart-income)' },
-                          { key: 'outflow', color: 'var(--chart-expense)' },
-                        ]
-                      : meta.series_keys.map((k) => ({ key: k, color: colorMap[k] || 'var(--chart-1)' }))
+                    const allSeries = meta.series_keys.map((k) => ({ key: k, color: colorMap[k] || 'var(--chart-1)' }))
                     const filteredSeries = allSeries.filter(({ key }) =>
-                      barChartData.some((d) => {
+                      chartData.some((d) => {
                         const v = d[key]
-                        return Array.isArray(v)
-                          ? v[0] !== v[1]
-                          : typeof v === 'number' && v !== 0
+                        return typeof v === 'number' && v !== 0
                       })
                     )
                     const positiveKeys = isNetWorth ? filteredSeries.filter(({ key }) => !NEGATIVE_SERIES.has(key)) : filteredSeries
@@ -2130,11 +1818,10 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                     const lastPositiveKey = positiveKeys.at(-1)?.key ?? null
                     const lastNegativeKey = negativeKeys.at(-1)?.key ?? null
                     return filteredSeries.map(({ key, color }) => {
-                      const isCashFlowChart = meta.type === 'cash_flow'
                       let radius: [number, number, number, number] = [0, 0, 0, 0]
                       if (isNetWorth && NEGATIVE_SERIES.has(key) && key === lastNegativeKey) {
                         radius = [4, 4, 0, 0]
-                      } else if (!isCashFlowChart && key === lastPositiveKey) {
+                      } else if (key === lastPositiveKey) {
                         radius = [4, 4, 0, 0]
                       }
                       return (
@@ -2145,16 +1832,8 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                           fill={color}
                           radius={radius}
                           maxBarSize={32}
-                          shape={isCashFlowChart
-                            ? (props: BarShapeProps) => (
-                                <Rectangle
-                                  {...props}
-                                  radius={cashFlowTopSeries(props.payload) === key ? [4, 4, 0, 0] : 0}
-                                />
-                              )
-                            : undefined}
                         >
-                          {selectedDate && barChartData.map((d) => (
+                          {selectedDate && chartData.map((d) => (
                             <Cell
                               key={d.date}
                               fill={color}

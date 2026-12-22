@@ -16,7 +16,6 @@ const api = vi.hoisted(() => ({
   reports: {
     netWorth: vi.fn(),
     incomeExpenses: vi.fn(),
-    cashFlow: vi.fn(),
     dataRange: vi.fn(),
     plugin: vi.fn(),
   },
@@ -79,6 +78,13 @@ function emptyReport(type: string): ReportResponse {
   }
 }
 
+const emptyPlan = {
+  workspace_id: 'ws-1', currency: 'BRL', today: '2026-12-08', available_now: '100.00', card_debt: '0',
+  end_of_month: '50.00', lowest_balance: '50.00', lowest_date: '2026-12-31', first_negative_date: null,
+  daily_typical_spending: '1.00', days: [], months: [], agenda: [], bills: [],
+  cards_without_cycle: [], unconverted_currencies: [],
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 8, 12, 12))
@@ -95,7 +101,7 @@ beforeEach(() => {
     comparison: null, trend: null, bridge: null, unconverted_currencies: [],
     seasonality: { state: 'waiting', history_months: 0, required_months: 12, shown_from: null, typical: null, months: [] },
   })
-  api.reports.cashFlow.mockResolvedValue(emptyReport('cash_flow'))
+  api.recurring.cashPlan.mockResolvedValue(emptyPlan)
   // No data by default: the year picker stays hidden unless a test opts in.
   api.reports.dataRange.mockResolvedValue({ min_date: null, max_date: null })
   api.info.get.mockResolvedValue({ features: { plugins: false } })
@@ -146,15 +152,7 @@ describe('Reports page — Custom range segment', () => {
     ).toHaveTextContent(`${fmt(`${year}-01-01`)} - ${fmt('2026-09-12')}`)
   })
 
-  it('is not offered on the Cash Flow tab', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
 
-    await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
-
-    await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
-    expect(screen.queryByRole('button', { name: t('reports.customRange') })).not.toBeInTheDocument()
-  })
 })
 
 
@@ -248,10 +246,6 @@ it('preserves saved custom dates across supported tabs and preset dismissal', as
   await user.click(screen.getByRole('button', { name: t('transactions.filtersBar.apply') }))
   await waitFor(() => expect(api.reports.incomeExpenses.mock.calls.at(-1)?.slice(5, 7))
     .toEqual(['2026-01-01', '2026-09-12']))
-  await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
-  await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
-  expect(screen.queryByRole('button', { name: t('reports.customRange') })).not.toBeInTheDocument()
-  expect(api.reports.cashFlow.mock.calls.at(-1)?.[0]).toBe(6)
 })
 
 describe('Reports page: short preset and interval labels', () => {
@@ -293,7 +287,6 @@ describe('Reports page: short preset and interval labels', () => {
     ['reports.netWorth', 'reports.rangeYtd', 'reports.rangeHintYtd'],
     ['reports.netWorth', 'reports.range2y', 'reports.rangeHintLast24m'],
     ['reports.moneyMap', 'reports.range30d', 'reports.rangeHint30d'],
-    ['reports.cashFlow', 'reports.range12m', 'reports.rangeHintNext12m'],
   ])('on %s, %s names itself in full', async (tab, label, hint) => {
     // Net worth lives on the Assets page; the other tabs open from the Reports page.
     const { user } = renderWithProviders(tab === 'reports.netWorth' ? <ReportsPage only="net_worth" /> : <ReportsPage />)
@@ -318,63 +311,7 @@ describe('Reports page: short preset and interval labels', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent(t('library.manageReports'))
   })
 
-  it('opens the Include estimate explanation from its "?" button', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
-    await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
-    await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
 
-    const help = screen.getByRole('button', { name: t('reports.includeEstimateHelp') })
-    expect(help).not.toHaveAttribute('title')
-
-    await user.hover(help)
-
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(t('reports.includeEstimateHelp'))
-  })
-
-  // A Radix tooltip ignores touch and closes on click, so the "?" used to do
-  // nothing when clicked or tapped, and a phone had no way to read it.
-  it('opens the Include estimate explanation on a click and a tap, without flipping the switch', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
-    await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
-    await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
-
-    const help = screen.getByRole('button', { name: t('reports.includeEstimateHelp') })
-    const toggle = screen.getByRole('button', { name: t('reports.includeEstimate') })
-    const pressed = toggle.getAttribute('aria-pressed')
-
-    await user.click(help)
-    expect(await screen.findByRole('dialog')).toHaveTextContent(t('reports.includeEstimateHelp'))
-    await user.click(help)
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-
-    await user.pointer([{ keys: '[TouchA]', target: help }])
-    expect(await screen.findByRole('dialog')).toHaveTextContent(t('reports.includeEstimateHelp'))
-    expect(toggle).toHaveAttribute('aria-pressed', pressed)
-  })
-
-  // docs/DESIGN.md asks a 44 px tap area on a phone; the 14 px icon keeps its size.
-  it('gives the Include estimate "?" a 44 px tap area on a phone, clear of the switch label', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
-    await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
-    await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
-
-    const help = screen.getByRole('button', { name: t('reports.includeEstimateHelp') })
-    expect(help).toHaveClass('relative', 'after:size-11', 'sm:after:hidden', 'max-sm:ms-2')
-  })
-
-  it('reads the Cash Flow presets as the coming months', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
-    await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
-    await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
-
-    await user.hover(screen.getByRole('button', { name: t('reports.range6m') }))
-
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(t('reports.rangeHintNext6m'))
-  })
 })
 
 describe('Reports page — query failure', () => {
@@ -422,98 +359,6 @@ describe('Reports page — query failure', () => {
     await user.click(screen.getByRole('button', { name: t('reports.range6m') }))
     await waitFor(() => expect(screen.queryByText('end_date must be on or before today')).not.toBeInTheDocument())
     expect(screen.getByRole('button', { name: t('reports.range6m') })).toHaveClass('bg-primary')
-  })
-})
-
-describe('Reports page, cash-flow runway', () => {
-  async function openCashFlow(meta: Partial<ReportResponse['meta']>) {
-    const report = emptyReport('cash_flow')
-    api.reports.cashFlow.mockResolvedValue({ ...report, meta: { ...report.meta, ...meta } })
-    const { user } = renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
-    await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
-    return screen.findByTestId('cash-flow-runway')
-  }
-
-  it('names the day the balance goes negative and its lowest point', async () => {
-    const callout = await openCashFlow({
-      runway_date: '2099-10-05',
-      lowest_balance: -500,
-      lowest_balance_date: '2099-12-20',
-    })
-
-    expect(callout).toHaveTextContent(t('reports.runwayNegativeOn', { date: 'Oct 5, 2099' }))
-    expect(callout).toHaveTextContent('-$500.00')
-    // Only the crossing date is shown: a second date next to the amount reads
-    // as part of the same sentence rather than as the bottom of the dip.
-    expect(callout).not.toHaveTextContent('Dec 20')
-  })
-
-  it('reads today in the workspace timezone, not the browser one', async () => {
-    // 23:30 UTC on the 13th is already the 14th fourteen hours ahead, so the
-    // same crossing date is "already negative" there and still ahead in UTC.
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    vi.setSystemTime(new Date('2026-10-13T23:30:00Z'))
-    try {
-      api.timezones.list.mockResolvedValue({ timezones: [], default: 'Pacific/Kiritimati' })
-      const ahead = await openCashFlow({
-        runway_date: '2026-10-14',
-        lowest_balance: -10,
-        lowest_balance_date: '2026-10-14',
-      })
-      await waitFor(() => expect(ahead).toHaveTextContent(t('reports.runwayAlreadyNegative')))
-
-      cleanup()
-      api.timezones.list.mockResolvedValue({ timezones: [], default: 'UTC' })
-      const behind = await openCashFlow({
-        runway_date: '2026-10-14',
-        lowest_balance: -10,
-        lowest_balance_date: '2026-10-14',
-      })
-      await waitFor(() =>
-        expect(behind).toHaveTextContent(t('reports.runwayNegativeOn', { date: 'Oct 14' })),
-      )
-    } finally {
-      vi.useRealTimers()
-      api.timezones.list.mockResolvedValue({ timezones: [], default: null })
-    }
-  })
-
-  it('says the balance is already negative rather than naming today', async () => {
-    const callout = await openCashFlow({
-      runway_date: '2020-01-02',
-      lowest_balance: -500,
-      lowest_balance_date: '2020-01-31',
-    })
-
-    expect(callout).toHaveTextContent(t('reports.runwayAlreadyNegative'))
-    expect(callout).not.toHaveTextContent(t('reports.runwayNegativeOn', { date: 'Jan 2' }))
-  })
-
-  it.each([
-    [400, '$400.00'],
-    [0, '$0.00'],
-  ])('reports a lowest balance of %d as never going below zero', async (lowest, amount) => {
-    const callout = await openCashFlow({
-      runway_date: null,
-      lowest_balance: lowest,
-      lowest_balance_date: '2026-12-01',
-    })
-
-    expect(callout).toHaveTextContent(t('reports.lowestBalance'))
-    expect(callout).toHaveTextContent(amount)
-    expect(callout).toHaveTextContent('Dec 1')
-  })
-
-  it('is not shown on the other tabs', async () => {
-    api.reports.netWorth.mockResolvedValue({
-      ...emptyReport('net_worth'),
-      meta: { ...emptyReport('net_worth').meta, lowest_balance: 1, lowest_balance_date: '2026-10-01' },
-    })
-    renderWithProviders(<ReportsPage only="net_worth" />)
-    await screen.findAllByText('$1,000.00')
-
-    expect(screen.queryByTestId('cash-flow-runway')).not.toBeInTheDocument()
   })
 })
 
@@ -583,29 +428,7 @@ describe('Reports page: month presets and period navigation (issue #519)', () =>
     expect(screen.getByTestId('reports-period-label')).toHaveTextContent('Aug 2025 - Feb 2026')
   })
 
-  it('does not carry a stepped window into the Cash Flow forecast', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
-    await screen.findByRole('heading', { name: t('reports.incomeExpenses') })
-    await user.click(screen.getByRole('button', { name: t('reports.moneyMap') }))
-    await user.click(screen.getByRole('button', { name: '6M' }))
-    await user.click(screen.getByRole('button', { name: 'Previous period' }))
 
-    await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
-    await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
-
-    expect(api.reports.cashFlow.mock.calls.at(-1)?.[0]).toBe(6)
-  })
-
-  it('hides period navigation on the forward-only Cash Flow tab', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
-    await screen.findByRole('heading', { name: t('reports.incomeExpenses') })
-    await user.click(screen.getByRole('button', { name: t('reports.moneyMap') }))
-    expect(screen.getByRole('button', { name: 'Previous period' })).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
-    expect(screen.queryByRole('button', { name: 'Previous period' })).not.toBeInTheDocument()
-    expect(screen.queryByTestId('reports-period-nav')).not.toBeInTheDocument()
-  })
 })
 
 describe('Reports page - year picker (issue #765)', () => {
@@ -676,23 +499,10 @@ describe('Reports page - year picker (issue #765)', () => {
     expect(screen.queryByRole('button', { name: t('reports.year') })).not.toBeInTheDocument()
   })
 
-  it('is not offered on the forward-only Cash Flow tab', async () => {
-    const { user } = renderWithProviders(<ReportsPage />)
-    await user.click(await screen.findByRole('button', { name: t('reports.moneyMap') }))
-    const trigger = await screen.findByRole('button', { name: t('reports.year') })
-    expect(trigger).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
-    await screen.findByRole('heading', { name: t('reports.cashFlow') })
-    expect(screen.queryByRole('button', { name: t('reports.year') })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: `${t('reports.year')} 2026` })).not.toBeInTheDocument()
-  })
 })
 
-describe('Reports page, cash-flow bars end at net flow (issue #1241)', () => {
-  const INFLOW_COLOR = 'var(--chart-income)'
-  const OUTFLOW_COLOR = 'var(--chart-expense)'
-
+describe('Reports page, net worth bars', () => {
   // Bars grow in over animation frames. Report every frame as long past the
   // animation so the chart lands on its final geometry straight away.
   beforeEach(() => {
@@ -701,9 +511,6 @@ describe('Reports page, cash-flow bars end at net flow (issue #1241)', () => {
     vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id))
   })
   afterEach(() => vi.unstubAllGlobals())
-
-  type Segment = { y: number; height: number; rounded: boolean }
-  type Column = { x: number; width: number; inflow?: Segment; outflow?: Segment }
 
   function report(type: string, trend: Array<{ date: string; breakdowns: Record<string, number> }>, seriesKeys: string[] = []) {
     const base = emptyReport(type)
@@ -714,19 +521,11 @@ describe('Reports page, cash-flow bars end at net flow (issue #1241)', () => {
     }
   }
 
-  async function openTab(tab?: string) {
-    // No tab: net worth, as the Assets page shows it.
-    const { user, container } = renderWithProviders(tab ? <ReportsPage /> : <ReportsPage only="net_worth" />)
-    await waitFor(() => expect(tab ? api.recurring.incomeConsumption : api.reports.netWorth).toHaveBeenCalled())
-    if (tab) await user.click(screen.getByRole('button', { name: t(tab) }))
+  // Net worth, as the Assets page shows it.
+  async function openNetWorth() {
+    const { container } = renderWithProviders(<ReportsPage only="net_worth" />)
+    await waitFor(() => expect(api.reports.netWorth).toHaveBeenCalled())
     return container
-  }
-
-  async function openCashFlowBars(periods: Array<[date: string, inflow: number, outflow: number]>) {
-    api.reports.cashFlow.mockResolvedValue(
-      report('cash_flow', periods.map(([date, inflow, outflow]) => ({ date, breakdowns: { inflow, outflow } }))),
-    )
-    return barChart(await openTab('reports.cashFlow'))
   }
 
   // Tabs draw other charts too (balance projection, composition); the
@@ -751,19 +550,6 @@ describe('Reports page, cash-flow bars end at net flow (issue #1241)', () => {
     return { y: Math.min(y, y + height), height: Math.abs(height) }
   }
 
-  function columns(chart: HTMLElement): Column[] {
-    const byX = new Map<number, Column>()
-    for (const path of chart.querySelectorAll('.recharts-bar-rectangle path')) {
-      const x = Number(path.getAttribute('x'))
-      const column = byX.get(x) ?? { x, width: Number(path.getAttribute('width')) }
-      const segment: Segment = { ...box(path), rounded: path.getAttribute('d')!.includes('A') }
-      if (path.getAttribute('fill') === 'var(--chart-income)') column.inflow = segment
-      else column.outflow = segment
-      byX.set(x, column)
-    }
-    return [...byX.values()].sort((a, b) => a.x - b.x)
-  }
-
   // jsdom has no layout, which leaves Recharts unable to map the pointer to a
   // period. Give the chart the same box the test viewport renders it at.
   function hoverAt(chart: HTMLElement, clientX: number) {
@@ -776,201 +562,17 @@ describe('Reports page, cash-flow bars end at net flow (issue #1241)', () => {
     return chart.querySelector<HTMLElement>('.recharts-tooltip-wrapper')!
   }
 
-  async function hoverColumn(chart: HTMLElement, column: Column) {
+  async function hoverColumn(chart: HTMLElement, column: { x: number; width: number }) {
     const tooltip = hoverAt(chart, column.x + column.width / 2)
     await waitFor(() => expect(tooltip).not.toBeEmptyDOMElement())
     return tooltip
   }
 
-  function periodX(chart: HTMLElement, date: string) {
-    const tick = Array.from(chart.querySelectorAll('.recharts-xAxis-tick-labels text'))
-      .find((text) => text.textContent === date)!
-    return Number(tick.getAttribute('x'))
-  }
-
-  it('ends a surplus above zero, a deficit below it and break-even exactly on it', async () => {
-    const chart = await openCashFlowBars([
-      ['2026-10-01', 3000, 2500],
-      ['2026-11-01', 2500, 3000],
-      ['2026-12-01', 2000, 2000],
-    ])
-
-    await waitFor(() => {
-      const zero = zeroLine(chart)
-      const [surplus, deficit, breakEven] = columns(chart)
-      const pxPerUnit = surplus.inflow!.height / 3000
-
-      expect(surplus.inflow!.y).toBeCloseTo(zero - 500 * pxPerUnit)
-      expect(deficit.inflow!.y).toBeCloseTo(zero + 500 * pxPerUnit)
-      expect(breakEven.inflow!.y).toBeCloseTo(zero)
-    })
-  })
-
-  it('keeps the inflow and outflow segments at their own lengths, stacked without a gap', async () => {
-    const chart = await openCashFlowBars([['2026-10-01', 3000, 2500]])
-
-    await waitFor(() => {
-      const [{ inflow, outflow }] = columns(chart)
-
-      expect(inflow!.height / outflow!.height).toBeCloseTo(3000 / 2500)
-      expect(outflow!.y).toBeCloseTo(inflow!.y + inflow!.height)
-    })
-  })
-
-  it('rounds whichever segment ends at net flow', async () => {
-    const chart = await openCashFlowBars([
-      ['2026-10-01', 3000, 2500],
-      ['2026-11-01', 0, 1000],
-    ])
-
-    await waitFor(() => {
-      const zero = zeroLine(chart)
-      const [mixed, outflowOnly] = columns(chart)
-
-      expect(mixed.inflow!.rounded).toBe(true)
-      expect(mixed.outflow!.rounded).toBe(false)
-      expect(outflowOnly.inflow).toBeUndefined()
-      expect(outflowOnly.outflow!.rounded).toBe(true)
-      expect(outflowOnly.outflow!.y).toBeGreaterThan(zero)
-    })
-  })
-
-  it('lists inflow, outflow and a net flow coloured by its sign in the tooltip', async () => {
-    const chart = await openCashFlowBars([
-      ['2026-10-01', 3000, 2500],
-      ['2026-11-01', 2500, 3000],
-    ])
-    let surplus!: Column
-    let deficit!: Column
-    await waitFor(() => {
-      ;[surplus, deficit] = columns(chart)
-      expect(deficit).toBeDefined()
-    })
-
-    let tooltip = await hoverColumn(chart, deficit)
-    expect(tooltip).toHaveTextContent('2026-11-01')
-    expect(within(tooltip).getByText(`${t('reports.inflow')}: $2,500.00`)).toHaveStyle({ color: INFLOW_COLOR })
-    expect(within(tooltip).getByText(`${t('reports.outflow')}: -$3,000.00`)).toHaveStyle({ color: OUTFLOW_COLOR })
-    expect(within(tooltip).getByText(`${t('reports.netFlow')}: -$500.00`)).toHaveStyle({ color: OUTFLOW_COLOR })
-
-    tooltip = await hoverColumn(chart, surplus)
-    await waitFor(() => expect(tooltip).toHaveTextContent('2026-10-01'))
-    expect(within(tooltip).getByText(`${t('reports.netFlow')}: $500.00`)).toHaveStyle({ color: INFLOW_COLOR })
-  })
-
-  it('lists both amounts in the tooltip when a period has only one of them', async () => {
-    const chart = await openCashFlowBars([
-      ['2026-10-01', 1200, 0],
-      ['2026-11-01', 0, 800],
-    ])
-    let inflowOnly!: Column
-    let outflowOnly!: Column
-    await waitFor(() => {
-      ;[inflowOnly, outflowOnly] = columns(chart)
-      expect(outflowOnly).toBeDefined()
-    })
-
-    let tooltip = await hoverColumn(chart, inflowOnly)
-    expect(within(tooltip).getByText(`${t('reports.inflow')}: $1,200.00`)).toBeInTheDocument()
-    expect(within(tooltip).getByText(`${t('reports.outflow')}: $0.00`)).toHaveStyle({ color: OUTFLOW_COLOR })
-    expect(within(tooltip).getByText(`${t('reports.netFlow')}: $1,200.00`)).toBeInTheDocument()
-
-    tooltip = await hoverColumn(chart, outflowOnly)
-    await waitFor(() => expect(tooltip).toHaveTextContent('2026-11-01'))
-    expect(within(tooltip).getByText(`${t('reports.inflow')}: $0.00`)).toHaveStyle({ color: INFLOW_COLOR })
-    expect(within(tooltip).getByText(`${t('reports.outflow')}: -$800.00`)).toBeInTheDocument()
-    expect(within(tooltip).getByText(`${t('reports.netFlow')}: -$800.00`)).toBeInTheDocument()
-  })
-
-  it('lists the outflow in the tooltip even when the range has none to draw', async () => {
-    const chart = await openCashFlowBars([['2026-10-01', 1200, 0]])
-    let column!: Column
-    await waitFor(() => {
-      ;[column] = columns(chart)
-      expect(column.inflow).toBeDefined()
-    })
-    expect(column.outflow).toBeUndefined()
-
-    const tooltip = await hoverColumn(chart, column)
-    expect(within(tooltip).getByText(`${t('reports.outflow')}: $0.00`)).toBeInTheDocument()
-  })
-
-  it('shows a zero net flow in the tooltip for a break-even period', async () => {
-    const chart = await openCashFlowBars([['2026-10-01', 2000, 2000]])
-    let column!: Column
-    await waitFor(() => {
-      ;[column] = columns(chart)
-      expect(column.inflow!.y).toBeCloseTo(zeroLine(chart))
-    })
-
-    const tooltip = await hoverColumn(chart, column)
-    expect(within(tooltip).getByText(`${t('reports.netFlow')}: $0.00`)).toHaveStyle({ color: 'var(--muted-foreground)' })
-  })
-
-  it('leaves a month with no cash flow empty, without a bar or a tooltip', async () => {
-    const chart = await openCashFlowBars([
-      ['2026-10-01', 3000, 2500],
-      ['2026-11-01', 0, 0],
-      ['2026-12-01', 2500, 3000],
-    ])
-    let surplus!: Column
-    await waitFor(() => {
-      const drawn = columns(chart)
-      expect(drawn.map(({ x, width }) => x + width / 2)).toEqual([
-        periodX(chart, '2026-10-01'),
-        periodX(chart, '2026-12-01'),
-      ])
-      ;[surplus] = drawn
-    })
-
-    const tooltip = await hoverColumn(chart, surplus)
-    expect(tooltip).toHaveTextContent('2026-10-01')
-
-    hoverAt(chart, periodX(chart, '2026-11-01'))
-    await waitFor(() => expect(tooltip).toBeEmptyDOMElement())
-  })
-
-  it('draws no bars and no tooltip when the whole range has no cash flow', async () => {
-    api.reports.cashFlow.mockResolvedValue(report('cash_flow', [
-      { date: '2026-10-01', breakdowns: { inflow: 0, outflow: 0 } },
-      { date: '2026-11-01', breakdowns: { inflow: 0, outflow: 0 } },
-    ]))
-    const container = await openTab('reports.cashFlow')
-    // The balance projection is the tab's area chart; the other one holds the bars.
-    const chart = await waitFor(() => {
-      const found = Array.from(container.querySelectorAll<HTMLElement>('.recharts-wrapper'))
-        .find((wrapper) => !wrapper.querySelector('.recharts-area') && wrapper.querySelector('.recharts-xAxis-tick-labels text'))
-      expect(found).toBeDefined()
-      return found!
-    })
-
-    expect(chart.querySelectorAll('.recharts-bar-rectangle path')).toHaveLength(0)
-    const tooltip = hoverAt(chart, periodX(chart, '2026-10-01'))
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(tooltip).toBeEmptyDOMElement()
-  })
-
-  it('masks every tooltip amount in privacy mode', async () => {
-    privacy.on = true
-    const chart = await openCashFlowBars([['2026-10-01', 3000, 2500]])
-    let column!: Column
-    await waitFor(() => {
-      ;[column] = columns(chart)
-      expect(column.outflow).toBeDefined()
-    })
-
-    const tooltip = await hoverColumn(chart, column)
-    expect(within(tooltip).getByText(`${t('reports.inflow')}: ••••`)).toBeInTheDocument()
-    expect(within(tooltip).getByText(`${t('reports.outflow')}: ••••`)).toBeInTheDocument()
-    expect(within(tooltip).getByText(`${t('reports.netFlow')}: ••••`)).toBeInTheDocument()
-    expect(tooltip).not.toHaveTextContent('$')
-  })
-
   it('keeps the Net Worth bars stacked by sign, without a net flow row', async () => {
     api.reports.netWorth.mockResolvedValue(
       report('net_worth', [{ date: '2026-08-01', breakdowns: { accounts: 3000, liabilities: 2500 } }], ['accounts', 'liabilities']),
     )
-    const chart = await barChart(await openTab())
+    const chart = await barChart(await openNetWorth())
     const segments = () => Array.from(chart.querySelectorAll('.recharts-bar-rectangle path'), box)
       .sort((a, b) => a.y - b.y)
     await waitFor(() => {
@@ -989,8 +591,6 @@ describe('Reports page, cash-flow bars end at net flow (issue #1241)', () => {
     })
     expect(tooltip).toHaveTextContent(`${t('reports.accounts')}: $3,000.00`)
     expect(tooltip).toHaveTextContent(`${t('reports.liabilities')}: -$2,500.00`)
-    expect(tooltip).not.toHaveTextContent(t('reports.netFlow'))
-    expect(screen.queryByTestId('cash-flow-net')).not.toBeInTheDocument()
   })
 })
 
@@ -1001,14 +601,15 @@ describe('Reports page arranged from the library', () => {
       .getAllByRole('button')
       .map((b) => b.textContent)
       .filter((label) => REPORT_LABELS.includes(label ?? ''))
-  const REPORT_LABELS = ['Income × Consumption', 'Cash Flow', 'Money Map']
+  const REPORT_LABELS = ['Income × Consumption', 'Cash', 'Money Map']
 
   it('lists the reports someone kept, in their order, and opens on the first', async () => {
-    layouts.saved = { reports: [{ id: 'cash_flow' }, { id: 'income_expenses' }] }
+    layouts.saved = { reports: [{ id: 'money_map' }, { id: 'income_expenses' }] }
     renderWithProviders(<ReportsPage />)
-    await waitFor(() => expect(tabs()).toEqual(['Cash Flow', 'Income × Consumption']))
-    await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
+    await waitFor(() => expect(tabs()).toEqual(['Money Map', 'Income × Consumption']))
+    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
     // A report left out never loads.
+    expect(api.recurring.cashPlan).not.toHaveBeenCalled()
     expect(api.reports.netWorth).not.toHaveBeenCalled()
   })
 
@@ -1020,7 +621,8 @@ describe('Reports page arranged from the library', () => {
 
 describe('Reports page period bar on a phone', () => {
   // Income × Consumption draws its own month controls (ADR 0082), so it has no range bar.
-  const TABS = ['Cash Flow', 'Money Map']
+  // The cash plan draws its own controls too, which leaves the Money Map.
+  const TABS = ['Money Map']
 
   it('keeps the presets in a bar that scrolls instead of widening the page', async () => {
     // Two years of data: the year picker shows up, which is the widest the bar
@@ -1042,14 +644,11 @@ describe('Reports page period bar on a phone', () => {
       const buttons = within(bar!).getAllByRole('button')
       expect(buttons.length).toBeGreaterThanOrEqual(3)
       for (const button of buttons) expect(button).toHaveClass('shrink-0')
-      // The two that fell off the screen are still there to reach, in the tabs
-      // that offer them: Cash Flow has no custom range and no year picker.
-      if (tab !== 'Cash Flow') {
-        expect(within(bar!).getByRole('button', { name: t('reports.customRange') })).toBeInTheDocument()
-        expect(
-          within(bar!).getByRole('button', { name: new RegExp(`^(${t('reports.year')})`) }),
-        ).toBeInTheDocument()
-      }
+      // The two that fell off the screen are still there to reach.
+      expect(within(bar!).getByRole('button', { name: t('reports.customRange') })).toBeInTheDocument()
+      expect(
+        within(bar!).getByRole('button', { name: new RegExp(`^(${t('reports.year')})`) }),
+      ).toBeInTheDocument()
     }
   })
 
@@ -1212,8 +811,8 @@ it('opening the same link again brings its report back after another was picked'
     { route: '/reports?tab=money_map&range=6m' },
   )
   await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
-  await user.click(screen.getByRole('button', { name: t('reports.cashFlow') }))
-  await waitFor(() => expect(api.reports.cashFlow).toHaveBeenCalled())
+  await user.click(screen.getByRole('button', { name: t('reports.cashPlan') }))
+  await screen.findByTestId('cash-plan-available')
   await user.click(screen.getByRole('link', { name: 'again' }))
   expect(await screen.findByRole('heading', { name: t('reports.moneyMap') })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: t('reports.range6m') })).toHaveClass('bg-primary')
@@ -1227,7 +826,7 @@ it('a link to a report wins over a saved layout that starts elsewhere', async ()
   await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
   await act(async () => { await new Promise((r) => setTimeout(r, 300)) })
   expect(screen.getByRole('heading', { name: t('reports.moneyMap') })).toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: t('reports.cashFlow') })).not.toBeInTheDocument()
+  expect(screen.queryByTestId('cash-plan')).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: t('reports.range6m') })).toHaveClass('bg-primary')
   layouts.saved = {}
 })
@@ -1259,12 +858,6 @@ function LocationProbe() {
 
 describe('Reports page, Cash tab', () => {
   it('shows the cash plan and none of the report presets', async () => {
-    api.recurring.cashPlan.mockResolvedValue({
-      workspace_id: 'ws-1', currency: 'BRL', today: '2026-12-08', available_now: '100.00', card_debt: '0',
-      end_of_month: '50.00', lowest_balance: '50.00', lowest_date: '2026-12-31', first_negative_date: null,
-      daily_typical_spending: '1.00', days: [], months: [], agenda: [], bills: [],
-      cards_without_cycle: [], unconverted_currencies: [],
-    })
     const { user } = renderWithProviders(<ReportsPage />)
     await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
 
@@ -1272,6 +865,14 @@ describe('Reports page, Cash tab', () => {
 
     expect(await screen.findByTestId('cash-plan-available')).toHaveTextContent('R$100.00')
     expect(screen.queryByTestId('reports-range-bar')).not.toBeInTheDocument()
-    expect(api.reports.cashFlow).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('reports-period-nav')).not.toBeInTheDocument()
+  })
+
+  it.each(['cash_flow', 'cash_plan'])('opens on a link to ?tab=%s', async (tab) => {
+    renderWithProviders(<ReportsPage />, { route: `/reports?tab=${tab}&range=12m` })
+
+    expect(await screen.findByTestId('cash-plan-available')).toHaveTextContent('R$100.00')
+    // The cash flow report became part of the cash plan: there is no tab of its own.
+    expect(screen.queryByRole('button', { name: 'Cash Flow' })).not.toBeInTheDocument()
   })
 })
