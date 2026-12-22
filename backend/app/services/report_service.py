@@ -1969,12 +1969,17 @@ async def get_cash_flow_report(
     # (``held_applied``), and the ones the walk dates past the chart are taken
     # out below; the debt is not counted from today and again on each date.
     held_applied = 0.0
+    # Money already moved whose competence date is still ahead: a bar there,
+    # never a second move of the balance.
+    moved_ahead: list[tuple[date, float, bool]] = []
     for report_date, balance_date, tx_type, amt, amt_primary, ccy, held in posted_result.all():
         amount_primary = await _line_primary(amt, amt_primary, ccy)
         if amount_primary == 0:
             continue
         if chart_start <= report_date <= end:
             _add_flow(report_date, amount_primary, tx_type == "credit")
+            if balance_date <= today < report_date:
+                moved_ahead.append((report_date, amount_primary, tx_type == "credit"))
         if chart_start < balance_date <= end:
             _add_balance_flow(balance_date, amount_primary, tx_type == "credit")
             if held and balance_date > today:
@@ -2158,6 +2163,9 @@ async def get_cash_flow_report(
                     _add_flow(row.date, float(row.outflow), False)
                     _add_balance_flow(row.date, float(row.inflow), True)
                     _add_balance_flow(row.date, float(row.outflow), False)
+            # The plan leaves these out, as its balance already has them.
+            for d, amount_primary, is_credit in moved_ahead:
+                _add_flow(d, amount_primary, is_credit)
 
     # 3b. Invoices still owed, on the day they were promised for. An
     #     invoice is a claim rather than a movement, which is why it never

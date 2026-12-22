@@ -592,6 +592,11 @@ async def test_cash_flow_override_moves_reporting_bucket_not_balance(
     assert (
         trend[reporting_date.isoformat()].breakdowns["outflow"] - trend[after].breakdowns["outflow"]
     ) == pytest.approx(100.0)
+    if status == "posted":
+        # The money left on the bank date: the competence date moves no balance.
+        before = (reporting_date - timedelta(days=1)).isoformat()
+        typical = trend[after].breakdowns["outflow"]
+        assert trend[before].value - trend[reporting_date.isoformat()].value == pytest.approx(typical, abs=0.01)
     assert trend[(bank_date - timedelta(days=1)).isoformat()].value == pytest.approx(1000.0)
 
 

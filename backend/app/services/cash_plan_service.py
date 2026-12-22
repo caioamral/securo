@@ -936,7 +936,11 @@ async def _build_cash_plan(
     # 1b. Rows already registered with a day ahead (a debit the person
     #     scheduled, a transfer booked for later), read from their own day, or
     #     from the competence date when one was set. A row a recurring
-    #     transaction generated is left out: the record above counts it.
+    #     transaction generated is left out: the record above counts it. A
+    #     posted row whose bank date has passed is money already in the
+    #     balance: a competence date ahead makes it count toward that month's
+    #     budget, never move again.
+    ahead_of_month: dict[tuple[date, Optional[uuid.UUID]], Decimal] = defaultdict(Decimal)  # income
     from app.services.budget_report_service import _period_col
 
     registered = (
@@ -962,6 +966,10 @@ async def _build_cash_plan(
         day = tx.reporting_date_override or tx.date
         direction = FlowDirectionEnum.INFLOW if tx.type == "credit" else FlowDirectionEnum.OUTFLOW
         _dated(day, tx.category_id, value, direction)
+        if tx.status == "posted" and tx.date <= today:
+            if direction == FlowDirectionEnum.INFLOW:
+                ahead_of_month[(day.replace(day=1), tx.category_id)] += value
+            continue
         events.append(
             CashPlanEvent(
                 date=day,
@@ -1321,6 +1329,10 @@ async def _build_cash_plan(
             and e.category_id not in budget_cats.get(key, set())
         ):
             dated_outside[key] += e.amount
+    # Income already received for a month ahead comes off it the same way.
+    for (key, category_id), value in ahead_of_month.items():
+        if category_id not in budget_cats.get(key, set()):
+            dated_outside[key] += value
     if any(budget.values()):
         month_sides: dict[tuple[uuid.UUID, str], Decimal] = defaultdict(Decimal)
         names, income_cats, month_actual = await budget_history(

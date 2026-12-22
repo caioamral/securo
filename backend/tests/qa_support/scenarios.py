@@ -102,6 +102,12 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     tx(checking, "2026-03-31", "Mercado fim de março", "180.00", "debit", "groceries")
     tx(checking, "2026-04-01", "Mercado início de abril", "220.50", "debit", "groceries")
     tx(checking, "2026-04-05", "Salário", "5000.00", "credit", "salary")
+    # Already in and already out, with a competence date next month: the balance has them,
+    # May counts them toward its budgets and the cash plan never moves them again.
+    tx(checking, "2026-04-27", "Pix adiantado de maio", "2000.00", "credit", "salary",
+       reporting_date_override=date(2026, 5, 5))
+    tx(checking, "2026-04-27", "Mercado pago adiantado", "60.00", "debit", "groceries",
+       reporting_date_override=date(2026, 5, 6))
     # A type of its own over the category's (ADR 0124): reducible food, this one cuttable.
     tx(checking, "2026-04-12", "Restaurante", "90.00", "debit", "food", spending_type_override="cuttable")
     tx(checking, "2026-04-13", "Estorno restaurante", "40.00", "credit", "food")
