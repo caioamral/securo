@@ -239,4 +239,5 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0219](0219-the-cash-screen-is-the-only-projection.md) | The Cash screen is the only screen of the money ahead, and shows each month's result |
 | [0220](0220-the-mirror-of-a-reserve-move-is-ignored.md) | The mirror of a reserve move is ignored: the row the bank writes beside each cofrinho move leaves the account's balance |
 | [0221](0221-a-reserve-move-is-dated-by-the-balance-that-shows-it.md) | A reserve move is dated by the balance that shows it: money taken out on the day of the first balance is not a loss |
+| [0222](0222-each-month-measures-the-holdings-with-a-value-in-it.md) | Each month measures the holdings with a value in it, and says how much of the portfolio they are |
 | [0223](0223-the-money-map-reads-income-and-consumption.md) | The Money Map reads what Income × Consumption reads: only what happened, investing apart from the result, round trips out, and every node opens |

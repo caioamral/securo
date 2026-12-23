@@ -1,11 +1,12 @@
 """MCP read tools of the portfolio's Analysis tab (ADR 0133, ADR 0134)."""
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
 
 import mcp_server.tools  # noqa: F401
+from app.core.app_clock import app_today
 from app.models.asset import Asset
 from app.models.asset_value import AssetValue
 from app.services.module_service import ModuleId
@@ -81,6 +82,33 @@ async def test_monthly_returns_takes_the_periods_holdings_and_method(session, te
         session=session, ctx=_ctx(test_user, test_workspace), asset_ids=["00000000-0000-0000-0000-000000000001"]
     )
     assert stranger["items"] == []
+
+
+async def test_the_returns_say_how_much_of_the_portfolio_they_read(session, test_user, test_workspace):
+    """A holding first valued today is out of the return until then, by name (ADR 0222)."""
+    today = app_today()
+    for name, dates in (("Fundo", (200, 100, 0)), ("Debenture", (0,))):
+        asset = Asset(
+            id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name=name, type="fund",
+            currency=test_workspace.default_currency, valuation_method="manual", position=0,
+            purchase_date=today - timedelta(days=200), purchase_price=Decimal("1000"),
+        )
+        asset.values = [
+            AssetValue(asset_id=asset.id, workspace_id=test_workspace.id, amount=Decimal("1000") + 200 - ago,
+                       date=today - timedelta(days=ago), source="manual")
+            for ago in dates
+        ]
+        session.add(asset)
+    await session.commit()
+    ctx = _ctx(test_user, test_workspace)
+    monthly = await REGISTRY["get_portfolio_monthly_returns"].handler(session=session, ctx=ctx, months=3)
+    first = monthly["items"][0]
+    assert 45 < first["coverage_percent"] < 60
+    assert [(row["name"], row["first_value_on"]) for row in first["left_out"]] == [("Debenture", today.isoformat())]
+    assert monthly["coverage_percent"] <= first["coverage_percent"]
+    whole = await REGISTRY["get_portfolio_performance"].handler(session=session, ctx=ctx, period="1y")
+    assert whole["portfolio_return"] == pytest.approx(20.0, abs=0.01)
+    assert whole["coverage_percent"] < 60 and whole["coverage"][0]["left_out"][0]["name"] == "Debenture"
 
 
 async def test_monthly_returns_takes_the_scope(session, test_user, test_workspace):

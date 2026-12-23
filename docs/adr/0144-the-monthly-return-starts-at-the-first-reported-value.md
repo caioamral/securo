@@ -1,6 +1,6 @@
 # 0144. The monthly return starts at the first reported value
 
-- Status: Accepted
+- Status: Accepted, its single start for the whole portfolio superseded by [0222](0222-each-month-measures-the-holdings-with-a-value-in-it.md)
 - Date: 2026-12-13
 - Builds on: [0133](0133-the-portfolio-read-as-a-whole.md), [0142](0142-the-monthly-return-against-the-ipca-and-only-what-has-a-price.md)
 

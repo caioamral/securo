@@ -56,6 +56,12 @@ const allocation: PortfolioAllocation = {
 }
 
 
+// The month-by-month table starts hidden, behind its button.
+async function openMonthly() {
+  fireEvent.click(await screen.findByRole('button', { name: /^See month by month/ }))
+  return screen.getByRole('table')
+}
+
 const noTargets = { currency: 'BRL', total: '0.00', tolerance_pp: 5, targets: [], rows: [], out_of_plan_count: 0 }
 
 const noCommitments = {
@@ -196,7 +202,7 @@ describe('PortfolioAnalysis', () => {
     api.assets.incomes.mockResolvedValue(noIncomes)
     renderWithProviders(<PortfolioAnalysis />)
 
-    const table = await screen.findByRole('table')
+    const table = await openMonthly()
     const rows = within(table).getAllByRole('row')
     expect(rows).toHaveLength(4)
     expect(within(rows[1]).getByText('(so far)')).toBeInTheDocument()
@@ -264,7 +270,7 @@ describe('PortfolioAnalysis', () => {
     api.assets.incomes.mockResolvedValue(noIncomes)
     renderWithProviders(<PortfolioAnalysis />)
 
-    await screen.findByRole('table')
+    await openMonthly()
     fireEvent.click(screen.getByRole('tab', { name: 'Money-weighted' }))
     expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(12, { assetIds: [], method: 'mwr', scope: 'liquid' })
 
@@ -284,7 +290,7 @@ describe('PortfolioAnalysis', () => {
     api.assets.incomes.mockResolvedValue(noIncomes)
     renderWithProviders(<PortfolioAnalysis />)
 
-    await screen.findByRole('table')
+    await openMonthly()
     const scope = screen.getByRole('tablist', { name: 'Scope' })
     fireEvent.click(within(scope).getByRole('tab', { name: 'Illiquid only' }))
     expect(api.assets.analysisMonthlyReturns).toHaveBeenLastCalledWith(12, { assetIds: [], method: 'twr', scope: 'illiquid' })
@@ -314,7 +320,7 @@ describe('PortfolioAnalysis', () => {
     }))
     renderWithProviders(<PortfolioAnalysis />)
 
-    await screen.findByRole('table')
+    await openMonthly()
     fireEvent.click(screen.getByRole('button', { name: 'All holdings' }))
     fireEvent.click(await screen.findByLabelText('Fund A'))
     fireEvent.change(screen.getByLabelText('Name this selection (e.g. Retirement)'), { target: { value: 'Funds' } })
@@ -344,7 +350,7 @@ describe('PortfolioAnalysis', () => {
     api.assets.incomes.mockResolvedValue(noIncomes)
     renderWithProviders(<PortfolioAnalysis />)
 
-    await screen.findByRole('table')
+    await openMonthly()
     expect(screen.getByText(/Left out of the comparison, valued at what was paid into them/)).toBeInTheDocument()
     // With the CDI off, the table reads the IPCA.
     fireEvent.click(within(screen.getByRole('group', { name: 'Compare with' })).getByRole('button', { name: 'CDI' }))
@@ -368,10 +374,50 @@ describe('PortfolioAnalysis', () => {
     api.assets.incomes.mockResolvedValue(noIncomes)
     renderWithProviders(<PortfolioAnalysis />)
 
-    await screen.findByRole('table')
+    await openMonthly()
     expect(screen.getByText(/Measured from .*only purchase prices were known/)).toBeInTheDocument()
     const rows = within(screen.getByRole('table')).getAllByRole('row')
     expect(rows).toHaveLength(2)
     expect(within(rows[1]).getByText(/\(from /)).toBeInTheDocument()
+  })
+
+  it('says how much each month covers and what was left out', async () => {
+    const left = [
+      { asset_id: 'b', name: 'Debenture', first_value_on: '2026-03-05' },
+      { asset_id: 'c', name: 'Sold stock', first_value_on: null },
+    ]
+    api.assets.analysisAllocation.mockResolvedValue(allocation)
+    api.assets.analysisMonthlyReturns.mockImplementation(async (m: number) => ({
+      ...monthly(m),
+      items: [
+        { month: '2026-02-01', portfolio: 0.9, cdi: 1, excess: -0.1, partial: false, incomes: '0', coverage_percent: 38.4, left_out: left },
+        { month: '2026-03-01', portfolio: 0.3, cdi: 0.2, excess: 0.1, partial: true, incomes: '0', coverage_percent: 100, left_out: [] },
+      ],
+      coverage_percent: 38.4,
+    }))
+    api.assets.analysisCommitments.mockResolvedValue(noCommitments)
+    api.assets.analysisTargets.mockResolvedValue(noTargets)
+    api.assets.incomes.mockResolvedValue(noIncomes)
+    renderWithProviders(<PortfolioAnalysis />)
+
+    const toggle = await screen.findByRole('button', { name: 'See month by month (2 months)' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByText('Lowest coverage')).toBeInTheDocument()
+    expect(screen.getByText('38.4%')).toBeInTheDocument()
+
+    fireEvent.click(toggle)
+    // It opens on the latest month with something left out.
+    expect(screen.getByRole('heading', { name: 'Left out in Feb 26' })).toBeInTheDocument()
+    expect(screen.getByText('First value on Mar 05, 2026')).toBeInTheDocument()
+    expect(screen.getByText('No price history')).toBeInTheDocument()
+
+    // One under the month (phone) and one in the column (wider): both pick the month.
+    fireEvent.click(screen.getAllByRole('button', { name: 'See what was left out in Mar 26: 100% covered' })[0])
+    expect(screen.getByRole('heading', { name: 'Left out in Mar 26' })).toBeInTheDocument()
+    expect(screen.getByText(/The whole portfolio was measured/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide month by month' }))
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 })
