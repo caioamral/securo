@@ -100,6 +100,7 @@ class _RefundCandidate(NamedTuple):
     amount: Decimal
     type: str
     date: date
+    description: str
 
 
 async def _refunded_on_cards(
@@ -120,14 +121,19 @@ async def _refunded_on_cards(
     if not card_ids:
         return set()
     pad = timedelta(days=REFUND_PAD_DAYS)
-    # Matching a refund reads five columns of each row, so it reads only those
+    # Matching a refund reads six columns of each row, so it reads only those
     # instead of loading the whole transaction (ADR 0169).
     rows = [
         _RefundCandidate(*row)
         for row in (
             await session.execute(
                 select(
-                    Transaction.id, Transaction.account_id, Transaction.amount, Transaction.type, Transaction.date
+                    Transaction.id,
+                    Transaction.account_id,
+                    Transaction.amount,
+                    Transaction.type,
+                    Transaction.date,
+                    Transaction.description,
                 ).where(
                     Transaction.workspace_id == workspace_id,
                     Transaction.account_id.in_(card_ids),

@@ -173,6 +173,11 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     tx(card, "2026-04-02", "Compra antes do fechamento", "150.00", "debit", "shopping")
     tx(card, "2026-04-04", "Compra depois do fechamento", "75.30", "debit", "shopping")
     tx(card, "2026-04-15", "Compra uncategorized", "33.33", "debit")
+    # Two purchases of the same amount, only the second given back (ADR 0222): the
+    # refund names the app, so the fuel stays spent.
+    tx(card, "2026-04-07", "POSTO ESQUINA", "50.00", "debit", "food")
+    tx(card, "2026-04-12", "APP LIVROS SAO PAULO BRA", "50.00", "debit", "subscriptions")
+    tx(card, "2026-04-12", "APP LIVROS SAO PAULO BRA", "50.00", "credit")
     # Two card habits (more than 3 purchases a month) that are one seller in two machines.
     # The merge (ADR 0203) joins them in the habits; the main branch has no such table.
     for month in ("2026-01", "2026-02", "2026-03", "2026-04"):
