@@ -9,6 +9,7 @@ from app.core.app_clock import app_today
 from app.core.database import get_async_session
 from app.core.workspace_context import WorkspaceContext, current_workspace
 from app.core.feature_flags import feature_flag
+from app.schemas.money_map import MoneyMapGroup, MoneyMapResponse, MoneyMapTransactionsResponse
 from app.schemas.report import (
     CategoryStatementResponse,
     PluginReportResponse,
@@ -16,7 +17,7 @@ from app.schemas.report import (
     ReportDataRange,
     ReportResponse,
 )
-from app.services import category_statement_service, plugin_report_service, report_service
+from app.services import category_statement_service, money_map_service, plugin_report_service, report_service
 
 from app.core.view_cache import cached_view
 
@@ -219,6 +220,49 @@ async def get_category_statement(
         session, ctx.workspace.id, ctx.user_id, selected, months,
         primary_currency=ctx.user.primary_currency, account_ids=account_ids,
         scope=scope,
+    )
+
+
+def _money_map_range(start_date: date | None, end_date: date | None) -> tuple[date, date]:
+    """The range asked for, or the current month up to today."""
+    start, end = _resolve_custom_range(start_date, end_date)
+    today = app_today()
+    return start or today.replace(day=1), end or today
+
+
+@router.get("/money-map", response_model=MoneyMapResponse)
+@cached_view
+async def get_money_map(
+    start_date: date | None = Query(None),
+    end_date: date | None = Query(None),
+    account_ids: Optional[list[uuid.UUID]] = Query(None),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Where the money came from and where it went between two dates, by
+    category (ADR 0221); the current month up to today by default."""
+    start, end = _money_map_range(start_date, end_date)
+    return await money_map_service.build_money_map(session, ctx.workspace.id, start, end, account_ids)
+
+
+@router.get("/money-map/transactions", response_model=MoneyMapTransactionsResponse)
+@cached_view(remember=False)
+async def get_money_map_transactions(
+    group: MoneyMapGroup = Query(...),
+    key: str | None = Query(
+        None, max_length=36, description="A category's id or `uncategorized`; without it, the whole group."
+    ),
+    start_date: date | None = Query(None),
+    end_date: date | None = Query(None),
+    account_ids: Optional[list[uuid.UUID]] = Query(None),
+    ctx: WorkspaceContext = Depends(current_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """The transactions one node of the Money Map is made of. They add up to
+    the node (ADR 0221)."""
+    start, end = _money_map_range(start_date, end_date)
+    return await money_map_service.node_transactions(
+        session, ctx.workspace.id, start, end, group, key, account_ids
     )
 
 

@@ -432,6 +432,7 @@ HEAVY_VIEWS = [
     "/api/reports/net-worth",
     "/api/reports/income-expenses",
     "/api/reports/category-statement",
+    "/api/reports/money-map",
     "/api/dashboard/summary",
     "/api/dashboard/spending-by-category",
     "/api/dashboard/monthly-trend",

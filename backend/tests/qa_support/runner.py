@@ -54,6 +54,7 @@ READS: list[tuple[str, str, dict]] = [
     ("reports.income-expenses", "/api/reports/income-expenses", {"months": 6, "interval": "monthly"}),
     ("reports.cash-flow", "/api/reports/cash-flow", {"months": 6, "interval": "monthly"}),
     ("reports.category-statement", "/api/reports/category-statement", {"month": MONTH[:7], "months": 3}),
+    ("reports.money-map", "/api/reports/money-map", {"start_date": MONTH, "end_date": "2026-04-28"}),
     ("forecast.cash-plan", "/api/forecast/cash-plan", {"months": 6}),
     ("forecast.free-to-spend", "/api/forecast/free-to-spend", {}),
     ("forecast.budget-report", "/api/forecast/budget-report", {"month": MONTH}),

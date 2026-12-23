@@ -165,6 +165,9 @@ import type {
   MonthlyTrend,
   BalanceHistory,
   PaginatedTransactions,
+  MoneyMapGroup,
+  MoneyMapResponse,
+  MoneyMapTransactions,
   ReportResponse,
   PluginReportResponse,
   CategoryStatementResponse,
@@ -2479,31 +2482,22 @@ export const reports = {
     })
     return data
   },
-  // `days` requests an exact rolling window ending today, instead of the
-  // month-aligned window `months` produces. `startDate`/`endDate` (both
-  // required together) pin the window to an explicit calendar range and
-  // override the preset selectors on the backend.
-  incomeExpenses: async (
-    months = 12,
-    interval = 'monthly',
-    accountIds?: string[],
-    period?: 'ytd',
-    days?: number,
-    startDate?: string,
-    endDate?: string,
-    // A preset sent as explicit dates (This Month, a window stepped back)
-    // keeps its projections; a custom range is actuals only.
-    includeForecasts = false,
-  ): Promise<ReportResponse> => {
+  // Where the money came from and went, by category (ADR 0221).
+  moneyMap: async (startDate: string, endDate: string, accountIds?: string[]): Promise<MoneyMapResponse> => {
     const extra = acctIdsParam(accountIds)
-    const { data } = await api.get('/reports/income-expenses', {
-      params: {
-        months, interval, period, days,
-        ...(startDate && endDate
-          ? { start_date: startDate, end_date: endDate, ...(includeForecasts ? { include_forecasts: true } : {}) }
-          : {}),
-        ...(extra.params ?? {}),
-      },
+    const { data } = await api.get('/reports/money-map', {
+      params: { start_date: startDate, end_date: endDate, ...(extra.params ?? {}) },
+      ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}),
+    })
+    return data
+  },
+  // The rows of one node, or of a whole group without `key`.
+  moneyMapTransactions: async (
+    startDate: string, endDate: string, group: MoneyMapGroup, key?: string, accountIds?: string[],
+  ): Promise<MoneyMapTransactions> => {
+    const extra = acctIdsParam(accountIds)
+    const { data } = await api.get('/reports/money-map/transactions', {
+      params: { start_date: startDate, end_date: endDate, group, key, ...(extra.params ?? {}) },
       ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}),
     })
     return data

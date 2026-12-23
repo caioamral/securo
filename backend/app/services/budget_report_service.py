@@ -157,6 +157,29 @@ async def _done(
     as_of: Optional[date] = None,
     scope: own_share_service.Scope = "mine",
 ) -> list[tuple[Transaction, Decimal, bool, uuid.UUID]]:
+    """What was done in a category between ``start`` and ``end``: the parts of
+    :func:`done_parts` that have one."""
+    parts = await done_parts(
+        session, workspace_id, currency, liquid_ids, card_ids, start, end, unconverted,
+        category_id=category_id, as_of=as_of, scope=scope,
+    )
+    return [(tx, signed, on_card, part) for tx, signed, on_card, part in parts if part is not None]
+
+
+async def done_parts(
+    session: AsyncSession,
+    workspace_id: uuid.UUID,
+    currency: str,
+    liquid_ids: set[uuid.UUID],
+    card_ids: set[uuid.UUID],
+    start: date,
+    end: date,
+    unconverted: set[str],
+    category_id: Optional[uuid.UUID] = None,
+    as_of: Optional[date] = None,
+    scope: own_share_service.Scope = "mine",
+    uncategorized: bool = False,
+) -> list[tuple[Transaction, Decimal, bool, Optional[uuid.UUID]]]:
     """What was done between ``start`` and ``end``: each part of a
     transaction that counts, signed (in minus out) in ``currency``, whether
     it was on a card, and its category. A row split across categories gives
@@ -166,7 +189,8 @@ async def _done(
     :func:`counts_as_done` counts on ``as_of`` (today by default): posted
     rows, and card purchases already made that are still pending (ADR 0131).
     ``scope`` says whose part is read (ADR 0178): the person's own (the default),
-    the others', or the whole row."""
+    the others', or the whole row. ``uncategorized`` reads instead only the
+    parts with no category, which the Money Map shows (ADR 0221)."""
     if not (liquid_ids or card_ids) or start > end:
         return []
     as_of = as_of or app_today()
@@ -180,7 +204,7 @@ async def _done(
             Transaction.account_id.in_(liquid_ids | card_ids),
             Transaction.source != "opening_balance",
             counts_as_done(as_of),
-            reportable.c.category_id.isnot(None),
+            reportable.c.category_id.is_(None) if uncategorized else reportable.c.category_id.isnot(None),
             _period_col() >= start,
             _period_col() <= end,
         )
@@ -188,7 +212,7 @@ async def _done(
     )
     if category_id is not None:
         query = query.where(reportable.c.category_id == category_id)
-    out: list[tuple[Transaction, Decimal, bool, uuid.UUID]] = []
+    out: list[tuple[Transaction, Decimal, bool, Optional[uuid.UUID]]] = []
     undone = await _refunded_on_cards(session, workspace_id, card_ids, start, end, as_of)
     found = (await session.execute(query)).all()
     # Only the person's own part is consumed or earned (ADR 0173).

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 
 import { CashflowSankey } from '@/components/reports/CashflowSankey'
@@ -9,8 +9,10 @@ function item(group: string, key: string, label: string, value: number): ReportC
   return { group, key, label, value, color: '#000000' }
 }
 
-function render(composition: ReportCompositionItem[]) {
-  renderWithProviders(<CashflowSankey composition={composition} currency="USD" locale="en-US" />)
+function render(composition: ReportCompositionItem[], onSelect?: (items: ReportCompositionItem[]) => void) {
+  return renderWithProviders(
+    <CashflowSankey composition={composition} currency="USD" locale="en-US" onSelect={onSelect} />,
+  )
 }
 
 // The chart only lays out with a measured width, which jsdom never has, so
@@ -73,5 +75,63 @@ describe('CashflowSankey accessible table (#252)', () => {
     // on a 390px screen. The wrapper is what keeps it off the layout.
     expect(table).not.toHaveClass('sr-only')
     expect(table.parentElement).toHaveClass('sr-only')
+  })
+})
+
+describe('CashflowSankey opened by its nodes (ADR 0221)', () => {
+  afterEach(() => vi.restoreAllMocks())
+  // jsdom measures nothing: give the box a width, so the diagram is drawn.
+  const drawn = () =>
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 900 } as DOMRect)
+
+  it('hands over the item of a node, by click and by keyboard', async () => {
+    drawn()
+    const onSelect = vi.fn()
+    const salary = item('income', 'salary', 'Salary', 1000)
+    const rent = item('expenses', 'rent', 'Rent', 400)
+    const { user } = render([salary, rent], onSelect)
+
+    await user.click(screen.getByRole('button', { name: /^Rent/ }))
+    expect(onSelect.mock.lastCall?.[0].map((i: ReportCompositionItem) => i.key)).toEqual(['rent'])
+
+    screen.getByRole('button', { name: /^Salary/ }).focus()
+    await user.keyboard('{Enter}')
+    expect(onSelect.mock.lastCall?.[0].map((i: ReportCompositionItem) => i.key)).toEqual(['salary'])
+    // What is left over is no category: there is nothing to open.
+    expect(screen.queryByRole('button', { name: /^Surplus/ })).not.toBeInTheDocument()
+  })
+
+  it('hands over every category folded into Other', async () => {
+    drawn()
+    const onSelect = vi.fn()
+    const spending = Array.from({ length: 12 }, (_, i) => item('expenses', `c${i}`, `Category ${i}`, 100 - i))
+    const { user } = render([item('income', 'salary', 'Salary', 5000), ...spending], onSelect)
+
+    await user.click(screen.getByRole('button', { name: /^Other/ }))
+
+    expect(onSelect.mock.lastCall?.[0].map((i: ReportCompositionItem) => i.key)).toEqual(['c8', 'c9', 'c10', 'c11'])
+  })
+
+  it('stays an image, with nothing to press, when nothing opens', () => {
+    drawn()
+    render([item('income', 'salary', 'Salary', 1000)])
+
+    expect(screen.getByRole('img')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+})
+
+describe('CashflowSankey money that moved in', () => {
+  it('draws each under its own name and counts it as covering the month', () => {
+    render([
+      item('moved_in', 'loan', 'Loan repaid', 300),
+      item('moved_in', 'refund', 'Company refund', 200),
+      item('expenses', 'rent', 'Rent', 500),
+    ])
+
+    expect(screen.getByText('Loan repaid')).toBeInTheDocument()
+    expect(screen.getByText('Company refund')).toBeInTheDocument()
+    expect(screen.queryByText('Deficit')).not.toBeInTheDocument()
+    expect(screen.queryByText('Surplus')).not.toBeInTheDocument()
   })
 })
