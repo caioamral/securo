@@ -99,8 +99,12 @@ class _Answer:
 
 @pytest.fixture
 def no_file(monkeypatch):
-    monkeypatch.setattr(tesouro_direto, "_file_cache", {"ts": 0.0, "file": None, "encoding": "latin1"})
+    cache = {"ts": 0.0, "file": None, "encoding": "latin1"}
+    monkeypatch.setattr(tesouro_direto, "_file_cache", cache)
     monkeypatch.setattr(tesouro_direto, "_latest_cache", {"ts": 0.0, "quotes": None})
+    yield
+    if cache["file"] is not None:
+        cache["file"].close()
 
 
 def test_the_file_is_streamed_once_for_every_bond(monkeypatch, no_file):
