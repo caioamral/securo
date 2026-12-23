@@ -137,7 +137,7 @@ def test_merging_brands_gives_the_same_brands_as_before():
         assert all(new[k] == old[k] for k in old)
 
 
-def test_pairing_refunds_gives_the_same_pairs_as_before():
+def test_pairing_refunds_that_name_nobody_gives_the_same_pairs_as_before():
     rng = random.Random(11)
     cards = [uuid.uuid4() for _ in range(3)]
     for _ in range(300):
@@ -148,6 +148,7 @@ def test_pairing_refunds_gives_the_same_pairs_as_before():
                 account_id=rng.choice(cards),
                 amount=Decimal(rng.choice([10, 20, 98, 150])),
                 date=date(2026, 1, 1) + timedelta(days=rng.randint(0, 60)),
+                description=rng.choice(["Refund", ""]),
             )
             for _ in range(rng.randint(0, 40))
         ]
@@ -436,4 +437,47 @@ async def test_the_category_averages_stay_flat_as_months_and_rows_grow(session, 
             session, test_user.id, account.id, 5 + n, "debit",
             month - timedelta(days=1 + n * 3), category_id=category.id,
         )
+    assert await statements() == few
+
+
+@pytest.mark.asyncio
+async def test_the_money_map_and_a_node_opened_stay_flat_as_rows_grow(session):
+    """ADR 0223: the map reads its month in the same number of statements
+    whatever its rows and categories, and so does a node opened from it."""
+    from app.services.money_map_service import build_money_map, node_transactions
+    from tests.test_card_recurring import _tx
+    from tests.test_cash_plan import _category, _workspace
+
+    user_id, ws, checking, _, card = await _workspace(session)
+    today = date(2026, 11, 20)
+
+    async def add(rows: int) -> None:
+        for n in range(rows):
+            spent, invested = _category(user_id, ws, f"Spent {rows}-{n}"), _category(user_id, ws, f"In {rows}-{n}")
+            invested.treat_as_transfer = invested.counts_as_saved = True
+            session.add_all([spent, invested])
+            for account, category in ((checking, spent), (card, spent), (checking, None), (checking, invested)):
+                session.add(_tx(
+                    user_id, ws, account, f"ROW {n}", str(10 + n), date(2026, 11, 1 + n % 19),
+                    category_id=category.id if category else None,
+                ))
+        await session.commit()
+
+    workspace_id = ws.id
+
+    async def statements() -> int:
+        session.expunge_all()
+        seen, stop = _count_statements(session)
+        try:
+            start = date(2026, 11, 1)
+            report = await build_money_map(session, workspace_id, start, today, reference_date=today)
+            await node_transactions(session, workspace_id, start, today, "expenses", reference_date=today)
+        finally:
+            stop()
+        assert report.nodes
+        return len(seen)
+
+    await add(19)  # every day of the month so far, so both reads see the same bills
+    few = await statements()
+    await add(60)
     assert await statements() == few

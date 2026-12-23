@@ -1093,7 +1093,7 @@ class CompositeMarketPriceProvider(MarketPriceProvider):
         return {symbol.upper(): (q.pu_base if q else None) for symbol, q in quotes.items()}
 
     async def _tesouro_closes(self, symbol: str, start: date, end: date) -> Optional[DailyCloses]:
-        """A Treasury bond's official daily prices (ADR 0223). Bonds never split."""
+        """A Treasury bond's official daily prices (ADR 0225). Bonds never split."""
         from app.providers.tesouro_direto import get_tesouro_direto_provider
 
         if not _tesouro_enabled():

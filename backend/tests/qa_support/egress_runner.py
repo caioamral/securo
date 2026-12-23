@@ -100,6 +100,7 @@ async def test_egress(cache_on, session, client, test_user, test_workspace, auth
         ("dashboard.projected", "/api/dashboard/projected-transactions", {"month": MONTH}),
         ("budgets.comparison", "/api/budgets/comparison", {"month": MONTH}),
         ("reports.net-worth", "/api/reports/net-worth", {"months": 6, "interval": "monthly"}),
+        ("reports.money-map", "/api/reports/money-map", {}),
         ("forecast.free-to-spend", "/api/forecast/free-to-spend", {}),
         ("forecast.cash-plan", "/api/forecast/cash-plan", {"months": 6}),
         ("forecast.card-recurring", "/api/forecast/card-recurring", {}),

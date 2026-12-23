@@ -754,7 +754,7 @@ def filled_prices_count(
     """
     if not any(kind != "split" for _, kind, *_ in ledger):
         # A Treasury bond the bank sends without trades keeps what each day's
-        # units were worth, checked when it was filled in (ADR 0223).
+        # units were worth, checked when it was filled in (ADR 0225).
         return treasury_symbol(asset) is not None
     return _ledger_valued(asset, provider_units, ledger)
 
@@ -949,7 +949,7 @@ async def _load_asset_native_values(
                 if not is_historical_seed(asset, row[0], index == 0, index < value_counts.get(aid, 0) - 1)
             ]
         if filled_gross[aid] and not txs_by_aid.get(aid):
-            # Filled in without trades to replay: read as stored (ADR 0223).
+            # Filled in without trades to replay: read as stored (ADR 0225).
             gross_rows = sorted([*gross_rows, *filled_gross[aid]], key=itemgetter(0))
         if use_gross:
             series = estimate_gross_value_series(gross_rows)

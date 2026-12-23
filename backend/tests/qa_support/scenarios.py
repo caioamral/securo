@@ -170,9 +170,19 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     await session.flush()
     tx(checking, "2026-04-20", "Aplicação CDB", "500.00", "debit", "investments")
     tx(checking, "2026-04-22", "Parcela consórcio", "350.00", "debit", "investments", asset_id=consortium.id)
+    # Taken back from an investment, and money that went in and came back the same
+    # day: the Money Map keeps the first and leaves the pair out (ADR 0223).
+    tx(checking, "2026-04-23", "Resgate do CDB", "170.00", "credit", "investments")
+    tx(checking, "2026-04-24", "Aplicação automática", "640.00", "debit", "investments")
+    tx(checking, "2026-04-24", "Resgate automático", "640.00", "credit", "investments")
     tx(card, "2026-04-02", "Compra antes do fechamento", "150.00", "debit", "shopping")
     tx(card, "2026-04-04", "Compra depois do fechamento", "75.30", "debit", "shopping")
     tx(card, "2026-04-15", "Compra uncategorized", "33.33", "debit")
+    # Two purchases of the same amount, only the second given back (ADR 0224): the
+    # refund names the app, so the fuel stays spent.
+    tx(card, "2026-04-07", "POSTO ESQUINA", "50.00", "debit", "food")
+    tx(card, "2026-04-12", "APP LIVROS SAO PAULO BRA", "50.00", "debit", "subscriptions")
+    tx(card, "2026-04-12", "APP LIVROS SAO PAULO BRA", "50.00", "credit")
     # Two card habits (more than 3 purchases a month) that are one seller in two machines.
     # The merge (ADR 0203) joins them in the habits; the main branch has no such table.
     for month in ("2026-01", "2026-02", "2026-03", "2026-04"):

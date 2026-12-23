@@ -6,7 +6,7 @@ import {
   wrapLabelLines,
   type ColumnLabelPlacement,
 } from '@/lib/sankey-labels'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   sankey as d3Sankey,
@@ -47,6 +47,8 @@ interface SankeyNodeDatum {
   name: string
   color: string
   side: 'income' | 'center' | 'expense' | 'investment'
+  /** What the node stands for: one item, or the ones folded into it. */
+  items?: ReportCompositionItem[]
 }
 
 interface SankeyLinkDatum {
@@ -73,16 +75,21 @@ function formatMoney(value: number, currency: string, locale: string, compact: b
   }).format(value))
 }
 
+interface FoldedItem extends ReportCompositionItem {
+  items: ReportCompositionItem[]
+}
+
 /** Sort largest-first, then fold everything past the cap into a single "Other". */
-function collapse(items: ReportCompositionItem[], otherLabel: string): ReportCompositionItem[] {
+function collapse(items: ReportCompositionItem[], otherLabel: string): FoldedItem[] {
   const sorted = [...items].sort((a, b) => b.value - a.value)
-  if (sorted.length <= MAX_NODES_PER_SIDE) return sorted
-  const top = sorted.slice(0, MAX_NODES_PER_SIDE - 1)
+  const alone = (item: ReportCompositionItem): FoldedItem => ({ ...item, items: [item] })
+  if (sorted.length <= MAX_NODES_PER_SIDE) return sorted.map(alone)
+  const top = sorted.slice(0, MAX_NODES_PER_SIDE - 1).map(alone)
   const rest = sorted.slice(MAX_NODES_PER_SIDE - 1)
   const otherValue = rest.reduce((s, c) => s + c.value, 0)
   return [
     ...top,
-    { key: 'other', label: otherLabel, value: otherValue, color: NEUTRAL_COLOR, group: rest[0].group },
+    { key: 'other', label: otherLabel, value: otherValue, color: NEUTRAL_COLOR, group: rest[0].group, items: rest },
   ]
 }
 
@@ -90,9 +97,14 @@ interface CashflowSankeyProps {
   composition: ReportCompositionItem[]
   currency: string
   locale: string
+  /** Opens a node, by click, tap, Enter or Space: the item it stands for, or
+   *  the ones folded into "Other". Surplus and deficit have none. */
+  onSelect?: (items: ReportCompositionItem[]) => void
 }
 
-export function CashflowSankey({ composition, currency, locale }: CashflowSankeyProps) {
+/** Groups of `composition`: `income`, `withdrawals` (folded into one node) and
+ *  `moved_in` (each its own node) come in; `expenses` and `investments` go out. */
+export function CashflowSankey({ composition, currency, locale, onSelect }: CashflowSankeyProps) {
   const { t } = useTranslation()
   const { privacyMode, MASK } = usePrivacyMode()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -115,28 +127,34 @@ export function CashflowSankey({ composition, currency, locale }: CashflowSankey
   const { nodes: rawNodes, links: rawLinks, hasData } = useMemo(() => {
     const income = collapse(
       composition.filter((c) => c.group === 'income' && c.value > 0),
-      t('reports.other'),
+      t('reports.mapOthers'),
     )
     const expense = collapse(
       composition.filter((c) => c.group === 'expenses' && c.value > 0),
-      t('reports.other'),
+      t('reports.mapOthers'),
     )
     // Investments are a third outflow lane — money set aside, neither spent nor
     // surplus. Treated like Sure's "Investment Contributions" node.
     const investment = collapse(
       composition.filter((c) => c.group === 'investments' && c.value > 0),
-      t('reports.other'),
+      t('reports.mapOthers'),
     )
 
     // Money taken out of investments pays for the month without being income
     // (#1418). It enters as one source beside income, so spending it shows as
     // drawn from savings rather than as a deficit.
-    const totalWithdraw = composition
-      .filter((c) => c.group === 'withdrawals' && c.value > 0)
-      .reduce((s, c) => s + c.value, 0)
+    const withdrawals = composition.filter((c) => c.group === 'withdrawals' && c.value > 0)
+    const totalWithdraw = withdrawals.reduce((s, c) => s + c.value, 0)
+    // Other money that came in without being earned: a loan paid back, a
+    // redemption filed on its own. Blue like the money it is the return of.
+    const movedIn = collapse(
+      composition.filter((c) => c.group === 'moved_in' && c.value > 0),
+      t('reports.mapOthers'),
+    )
 
     if (
-      income.length === 0 && expense.length === 0 && investment.length === 0 && totalWithdraw === 0
+      income.length === 0 && expense.length === 0 && investment.length === 0 && totalWithdraw === 0 &&
+      movedIn.length === 0
     ) {
       return { nodes: [] as SankeyNodeDatum[], links: [] as SankeyLinkDatum[], hasData: false }
     }
@@ -146,7 +164,10 @@ export function CashflowSankey({ composition, currency, locale }: CashflowSankey
     const totalInvest = investment.reduce((s, c) => s + c.value, 0)
     // Surplus is what's left after BOTH spending and investing — so investing
     // shrinks surplus instead of silently inflating it.
-    const net = totalIncome + totalWithdraw - totalExpense - totalInvest
+    const totalMovedIn = movedIn.reduce((s, c) => s + c.value, 0)
+    // Under half a cent it is only what adding floats leaves behind.
+    const left = totalIncome + totalWithdraw + totalMovedIn - totalExpense - totalInvest
+    const net = Math.abs(left) < 0.005 ? 0 : left
 
     const nodes: SankeyNodeDatum[] = []
     const links: SankeyLinkDatum[] = []
@@ -159,7 +180,7 @@ export function CashflowSankey({ composition, currency, locale }: CashflowSankey
 
     const labelFor = (c: ReportCompositionItem) =>
       c.key === 'uncategorized' ? t('reports.uncategorized')
-        : c.key === 'other' ? t('reports.other')
+        : c.key === 'other' ? t('reports.mapOthers')
           : c.label
     const isNeutral = (c: ReportCompositionItem) => c.key === 'uncategorized' || c.key === 'other'
 
@@ -169,6 +190,7 @@ export function CashflowSankey({ composition, currency, locale }: CashflowSankey
         name: labelFor(c),
         color: isNeutral(c) ? NEUTRAL_COLOR : INCOME_COLOR,
         side: 'income',
+        items: c.items,
       }),
     )
 
@@ -178,8 +200,19 @@ export function CashflowSankey({ composition, currency, locale }: CashflowSankey
         name: t('reports.investmentWithdrawals'),
         color: INVEST_COLOR,
         side: 'income',
+        items: withdrawals,
       })
     }
+
+    movedIn.forEach((c, i) =>
+      pushNode({
+        id: `mv-${c.key}-${i}`,
+        name: labelFor(c),
+        color: isNeutral(c) ? NEUTRAL_COLOR : INVEST_COLOR,
+        side: 'income',
+        items: c.items,
+      }),
+    )
 
     // Deficit appears as an inflow on the income side so the centre balances.
     if (net < 0) {
@@ -201,15 +234,17 @@ export function CashflowSankey({ composition, currency, locale }: CashflowSankey
         name: labelFor(c),
         color: isNeutral(c) ? NEUTRAL_COLOR : EXPENSE_COLOR,
         side: 'expense',
+        items: c.items,
       }),
     )
 
     investment.forEach((c, i) =>
       pushNode({
         id: `inv-${c.key}-${i}`,
-        name: c.key === 'other' ? t('reports.other') : c.label,
+        name: c.key === 'other' ? t('reports.mapOthers') : c.label,
         color: c.key === 'other' ? NEUTRAL_COLOR : INVEST_COLOR,
         side: 'investment',
+        items: c.items,
       }),
     )
 
@@ -223,6 +258,9 @@ export function CashflowSankey({ composition, currency, locale }: CashflowSankey
     if (totalWithdraw > 0) {
       links.push({ source: indexOf.get('withdrawals')!, target: centerIdx, value: totalWithdraw })
     }
+    movedIn.forEach((c, i) =>
+      links.push({ source: indexOf.get(`mv-${c.key}-${i}`)!, target: centerIdx, value: c.value }),
+    )
     if (net < 0) {
       links.push({ source: indexOf.get('deficit')!, target: centerIdx, value: -net })
     }
@@ -366,6 +404,8 @@ export function CashflowSankey({ composition, currency, locale }: CashflowSankey
   const investOut = outBy((n) => n.side === 'investment')
   const surplusOut = outBy((n) => n.id === 'surplus')
 
+  const open = (node: SankeyNodeDatum) => (onSelect && node.items ? () => onSelect(node.items!) : undefined)
+
   const linkDimmed = (i: number) => hover !== null && !activeLinks.has(i)
   const nodeDimmed = (idx: number) => hover !== null && !activeNodes.has(idx)
 
@@ -378,7 +418,8 @@ export function CashflowSankey({ composition, currency, locale }: CashflowSankey
         <svg
           width={width}
           height={height}
-          role="img"
+          // As an image its nodes would be out of reach of a screen reader.
+          role={onSelect ? 'group' : 'img'}
           aria-label={t('reports.flowChartAria')}
           onMouseLeave={() => setHover(null)}
         >
@@ -406,6 +447,8 @@ export function CashflowSankey({ composition, currency, locale }: CashflowSankey
             {layout.links.map((link, i) => {
               const dimmed = linkDimmed(i)
               const active = hover !== null && activeLinks.has(i)
+              const target = link.target as SankeyNodeDatum
+              const openLink = open(target.id === 'center' ? (link.source as SankeyNodeDatum) : target)
               const pct = total > 0 ? ((link.value / total) * 100).toFixed(1) : '0'
               return (
                 <path
@@ -414,7 +457,8 @@ export function CashflowSankey({ composition, currency, locale }: CashflowSankey
                   stroke={`url(#flow-grad-${i})`}
                   strokeOpacity={dimmed ? 0.07 : active ? 0.6 : 0.4}
                   strokeWidth={Math.max(1.5, link.width ?? 1)}
-                  style={{ transition: 'stroke-opacity 0.2s ease' }}
+                  style={{ transition: 'stroke-opacity 0.2s ease', cursor: openLink ? 'pointer' : undefined }}
+                  onClick={openLink}
                 >
                   <title>
                     {(link.target as SankeyNodeDatum).id === 'center'
@@ -487,12 +531,48 @@ export function CashflowSankey({ composition, currency, locale }: CashflowSankey
               const label = labels.get(i)
               const labelLines = label?.lines ?? [node.name]
               const labelY = label?.y ?? (y0 + y1) / 2
+              const openNode = open(node)
+              // The whole label is the target, not only the thin bar, and it is
+              // never lower than a finger needs unless a neighbour is closer.
+              const labelTop = labelY - LABEL_LINE_HEIGHT / 2
+              const labelBottom = labelTop + LABEL_LINE_HEIGHT * (labelLines.length + 1)
+              const targetWidth = Math.min(width / 2 - 24, 190)
               return (
                 <g
                   key={i}
-                  style={{ transition: 'opacity 0.2s ease', opacity: dimmed ? 0.35 : 1 }}
+                  style={{
+                    transition: 'opacity 0.2s ease',
+                    opacity: dimmed ? 0.35 : 1,
+                    cursor: openNode ? 'pointer' : undefined,
+                  }}
                   onMouseEnter={() => setHover({ kind: 'node', index: i })}
+                  {...(openNode && {
+                    role: 'button',
+                    tabIndex: 0,
+                    'aria-label': t('reports.mapOpenNode', { name: node.name, amount: fmtAmount(node.value ?? 0) }),
+                    className: 'group/node outline-none',
+                    onClick: openNode,
+                    onFocus: () => setHover({ kind: 'node', index: i }),
+                    onBlur: () => setHover(null),
+                    onKeyDown: (e: KeyboardEvent) => {
+                      if (e.key !== 'Enter' && e.key !== ' ') return
+                      e.preventDefault()
+                      openNode()
+                    },
+                  })}
                 >
+                  {openNode && (
+                    <rect
+                      x={onLeft ? x0 - 4 : x1 + 4 - targetWidth}
+                      y={Math.min(y0, labelTop) - 3}
+                      width={targetWidth}
+                      height={Math.max(y1, labelBottom) - Math.min(y0, labelTop) + 6}
+                      rx={6}
+                      fill="transparent"
+                      strokeWidth={2}
+                      className="stroke-transparent group-focus-visible/node:stroke-ring"
+                    />
+                  )}
                   <rect x={x0} y={y0} width={Math.max(1, x1 - x0)} height={nodeHeight} fill={node.color} rx={3}>
                     <title>{node.name}: {fmtAmount(node.value ?? 0)}</title>
                   </rect>

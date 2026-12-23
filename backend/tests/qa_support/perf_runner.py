@@ -259,6 +259,7 @@ async def test_time_the_reads(cache_on, session, client, test_user, test_workspa
     for name, path, query in (
         ("forecast.debts", "/api/forecast/debts", {}),
         ("forecast.income-consumption", "/api/forecast/income-consumption", {"month": MONTH}),
+        ("reports.money-map", "/api/reports/money-map", {}),
         ("budgets.close.current", "/api/budgets/close/2026-04-01", {}),
         ("forecast.cash-plan", "/api/forecast/cash-plan", {"months": 6}),
         ("forecast.free-to-spend", "/api/forecast/free-to-spend", {}),

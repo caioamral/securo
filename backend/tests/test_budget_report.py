@@ -298,6 +298,29 @@ async def test_linking_by_hand_turns_the_guess_into_a_link(client: AsyncClient, 
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "refund_line",
+    ["BOOK APP SAO PAULO BRA", "Estorno BOOK APP"],
+)
+async def test_a_refund_takes_out_the_charge_it_names_not_an_older_one_of_the_same_amount(session, refund_line):
+    user_id, ws, _, _, card = await _workspace(session)
+    fuel = _category(user_id, ws, "Fuel")
+    apps = _category(user_id, ws, "Apps")
+    session.add_all([fuel, apps])
+    session.add(_card_tx(user_id, ws, card, "CORNER GAS STATION", "50.00", MONTH, category_id=fuel.id))
+    later = MONTH + timedelta(days=4)
+    session.add(_card_tx(user_id, ws, card, "BOOK APP SAO PAULO BRA", "50.00", later, category_id=apps.id))
+    session.add(_card_tx(user_id, ws, card, refund_line, "50.00", later, type="credit"))
+    await session.commit()
+
+    report = await build_budget_report(session, ws.id, reference_date=TODAY)
+
+    [month] = report.months
+    assert {line.category_name for line in month.lines} == {"Fuel"}
+    assert month.unbudgeted_outflow == Decimal("50.00")
+
+
+@pytest.mark.asyncio
 async def test_a_card_fee_and_its_refund_leave_the_report_together(session):
     user_id, ws, _, _, card = await _workspace(session)
     fee = _category(user_id, ws, "Card fee")

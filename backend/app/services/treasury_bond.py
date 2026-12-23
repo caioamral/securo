@@ -1,4 +1,4 @@
-"""A Treasury bond a bank connection reports, and its official price (ADR 0223).
+"""A Treasury bond a bank connection reports, and its official price (ADR 0225).
 
 A bank gives a Tesouro Direto bond a name, a maturity date, the units held and
 what was paid, and often no trades. That is enough to find the bond in the

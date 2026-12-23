@@ -1,4 +1,4 @@
-# 0223. A synced Treasury bond is filled in from the Treasury's official prices
+# 0225. A synced Treasury bond is filled in from the Treasury's official prices
 
 - Status: Accepted
 - Date: 2026-12-23

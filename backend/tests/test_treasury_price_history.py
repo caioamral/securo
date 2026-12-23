@@ -1,4 +1,4 @@
-"""Filling a synced Treasury bond from the Treasury's official prices (ADR 0223)."""
+"""Filling a synced Treasury bond from the Treasury's official prices (ADR 0225)."""
 
 import uuid
 from datetime import date, timedelta

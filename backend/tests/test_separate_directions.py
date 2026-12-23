@@ -14,6 +14,7 @@ from sqlalchemy import delete
 
 from app.models.budget import Budget
 from app.models.recurring_transaction import RecurringTransaction
+from app.models.user import User
 from app.schemas.budget import BudgetCreate
 from app.schemas.category import CategoryUpdate
 from app.schemas.forecast import FlowDirectionEnum
@@ -28,6 +29,14 @@ def _side_budget(user_id, ws, category, amount, direction, month=MONTH):
     budget = _budget(user_id, ws, category, amount, month=month)
     budget.direction = direction
     return budget
+
+
+def _viewer_in_reais(user_id):
+    """The budgets page reads in the viewer's currency, and a user with none reads in the
+    default (USD): these amounts would then hold only while no test left a dollar rate behind."""
+    return User(
+        id=user_id, email=f"{user_id}@example.com", hashed_password="x", preferences={"currency_display": "BRL"}
+    )
 
 
 async def _shay(session):
@@ -117,6 +126,7 @@ async def test_the_cash_plan_receives_what_the_inflow_budget_plans(session):
 @pytest.mark.asyncio
 async def test_the_budgets_page_gives_a_row_per_side(session):
     user_id, ws, checking, card, shay = await _shay(session)
+    session.add(_viewer_in_reais(user_id))
     session.add(_side_budget(user_id, ws, shay, "2547.00", "inflow"))
     session.add(_tx(user_id, ws, checking, "PIX SHAY", "2547.00", MONTH, type="credit", category_id=shay.id))
     session.add(_tx(user_id, ws, checking, "CLINIC NOW", "1100.00", MONTH, category_id=shay.id))
@@ -307,6 +317,7 @@ async def test_the_cash_plan_counts_a_dated_redemption_inside_its_budget(session
 @pytest.mark.asyncio
 async def test_the_budgets_page_marks_investment_rows(session):
     user_id, ws, checking, savings, invested, _ = await _investments(session)
+    session.add(_viewer_in_reais(user_id))
     session.add(_side_budget(user_id, ws, invested, "5000.00", "outflow"))
     session.add(_tx(user_id, ws, checking, "APLICACAO", "5000.00", MONTH, category_id=invested.id))
     await session.commit()
