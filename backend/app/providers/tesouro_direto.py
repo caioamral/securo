@@ -3,14 +3,17 @@ from __future__ import annotations
 import asyncio
 import csv
 import hashlib
-import io
 import re
+import tempfile
+import threading
 import time
 import unicodedata
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
-from typing import Optional
+from typing import IO, Optional
+
 import requests
 
 from app.core.app_clock import app_today
@@ -30,6 +33,16 @@ TESOURO_SYMBOL_PREFIX = "TD"
 # instances since get_tesouro_direto_provider() returns a fresh one each call.
 _CACHE_TTL_SECONDS = 6 * 60 * 60
 _latest_cache: dict = {"ts": 0.0, "quotes": None}
+
+# The file itself (about 15 MB), kept on disk for the same time, so filling in
+# several bonds downloads it once. It is an unnamed temporary file, read line
+# by line and never held in memory. One reader at a time: they share its position.
+_file_cache: dict = {"ts": 0.0, "file": None, "encoding": "latin1"}
+_file_lock = threading.Lock()
+_CHUNK_BYTES = 256 * 1024
+# Far above the file's size: a runaway answer stops instead of filling the disk.
+_MAX_FILE_BYTES = 200 * 1024 * 1024
+
 
 def tesouro_symbol_for(title_type: str, maturity_date: date) -> str:
     """Return a compact market-price symbol for a Tesouro Direto bond.
@@ -158,15 +171,35 @@ class TesouroDiretoProvider:
         cached = _latest_cache["quotes"]
         if cached is not None and (now - _latest_cache["ts"]) < _CACHE_TTL_SECONDS:
             return cached
-        csv_text = await asyncio.to_thread(self._download_csv)
-        quotes = self._build_latest(csv_text)
+        quotes = await asyncio.to_thread(self._read_file, self._build_latest)
         _latest_cache["quotes"] = quotes
         _latest_cache["ts"] = now
         return quotes
 
-    def _build_latest(self, csv_text: str) -> list[TesouroDiretoQuote]:
+    async def get_history(self, symbol: str) -> list[tuple[date, Decimal]]:
+        """The bond's official price on every business day it was quoted, oldest first.
+
+        Empty when the file has no such bond.
+        """
+        try:
+            title_hash, maturity_date = parse_tesouro_symbol(symbol)
+        except ValueError:
+            return []
+
+        def of_bond(lines: Iterable[str]) -> list[tuple[date, Decimal]]:
+            prices: dict[date, Decimal] = {}
+            for quote in self._iter_quotes(lines, maturity=maturity_date):
+                if tesouro_symbol_for(quote.title_type, quote.maturity_date).split(":")[1] == title_hash:
+                    prices[quote.price_date] = quote.pu_base
+            return sorted(prices.items())
+
+        if self._csv_text is not None:
+            return of_bond(self._csv_text.splitlines())
+        return await asyncio.to_thread(self._read_file, of_bond)
+
+    def _build_latest(self, lines: str | Iterable[str]) -> list[TesouroDiretoQuote]:
         latest: dict[tuple[str, date], TesouroDiretoQuote] = {}
-        for quote in self._iter_quotes(csv_text):
+        for quote in self._iter_quotes(lines):
             key = (_normalize(quote.title_type), quote.maturity_date)
             if key not in latest or quote.price_date > latest[key].price_date:
                 latest[key] = quote
@@ -216,25 +249,56 @@ class TesouroDiretoProvider:
                 latest[key] = quote
         return sorted(latest.values(), key=lambda q: (q.title_type, q.maturity_date))
 
-    def _download_csv(self) -> str:
-        response = requests.get(
-            self.url,
-            headers={"User-Agent": "Securo TesouroDiretoProvider"},
-            timeout=30,
-        )
-        response.raise_for_status()
-        response.encoding = response.encoding or "latin1"
-        return response.text
+    def _read_file(self, read):
+        """``read`` the official file's lines, downloading it when there is none recent."""
+        with _file_lock:
+            now = time.monotonic()
+            if _file_cache["file"] is None or now - _file_cache["ts"] >= _CACHE_TTL_SECONDS:
+                fresh, encoding = self._download()
+                if _file_cache["file"] is not None:
+                    _file_cache["file"].close()
+                _file_cache.update(ts=now, file=fresh, encoding=encoding)
+            file, encoding = _file_cache["file"], _file_cache["encoding"]
+            file.seek(0)
+            return read(line.decode(encoding, errors="replace") for line in file)
 
-    def _iter_quotes(self, csv_text: str):
-        if not csv_text.strip():
+    def _download(self) -> tuple[IO[bytes], str]:
+        file = tempfile.TemporaryFile()
+        try:
+            with requests.get(
+                self.url,
+                headers={"User-Agent": "Securo TesouroDiretoProvider"},
+                timeout=30,
+                stream=True,
+            ) as response:
+                response.raise_for_status()
+                size = 0
+                for chunk in response.iter_content(_CHUNK_BYTES):
+                    size += len(chunk)
+                    if size > _MAX_FILE_BYTES:
+                        raise requests.RequestException("the Tesouro Direto file is larger than expected")
+                    file.write(chunk)
+                return file, response.encoding or "latin1"
+        except BaseException:
+            file.close()
+            raise
+
+    def _iter_quotes(
+        self, text: str | Iterable[str], maturity: Optional[date] = None
+    ) -> Iterator[TesouroDiretoQuote]:
+        """The rows as quotes; with ``maturity``, only those of bonds due that day."""
+        lines = iter(text.splitlines() if isinstance(text, str) else text)
+        header = next((line for line in lines if line.strip()), None)
+        if header is None:
             return
-        sample = csv_text[:2048]
-        dialect = csv.Sniffer().sniff(sample, delimiters=";,\t")
-        reader = csv.DictReader(io.StringIO(csv_text), dialect=dialect)
-        if not reader.fieldnames:
-            return
-        header_map = {_header_key(name): name for name in reader.fieldnames}
+        dialect = csv.Sniffer().sniff(header, delimiters=";,\t")
+        if maturity is not None:
+            # Most rows are other bonds': they are dropped before being parsed.
+            written = (maturity.strftime("%d/%m/%Y"), maturity.isoformat())
+            lines = (line for line in lines if written[0] in line or written[1] in line)
+        fieldnames = next(csv.reader([header], dialect=dialect))
+        reader = csv.DictReader(lines, fieldnames=fieldnames, dialect=dialect)
+        header_map = {_header_key(name): name for name in fieldnames}
         title_col = header_map.get("tipotitulo")
         maturity_col = header_map.get("datavencimento")
         price_date_col = header_map.get("database")
@@ -254,7 +318,7 @@ class TesouroDiretoProvider:
             return
         for row in reader:
             try:
-                yield TesouroDiretoQuote(
+                quote = TesouroDiretoQuote(
                     title_type=(row.get(title_col) or "").strip(),
                     maturity_date=_parse_date(row.get(maturity_col) or ""),
                     price_date=_parse_date(row.get(price_date_col) or ""),
@@ -262,6 +326,8 @@ class TesouroDiretoProvider:
                 )
             except ValueError:
                 continue
+            if maturity is None or quote.maturity_date == maturity:
+                yield quote
 
 
 def get_tesouro_direto_provider() -> TesouroDiretoProvider:

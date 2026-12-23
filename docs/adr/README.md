@@ -240,3 +240,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0220](0220-the-mirror-of-a-reserve-move-is-ignored.md) | The mirror of a reserve move is ignored: the row the bank writes beside each cofrinho move leaves the account's balance |
 | [0221](0221-a-reserve-move-is-dated-by-the-balance-that-shows-it.md) | A reserve move is dated by the balance that shows it: money taken out on the day of the first balance is not a loss |
 | [0222](0222-each-month-measures-the-holdings-with-a-value-in-it.md) | Each month measures the holdings with a value in it, and says how much of the portfolio they are |
+| [0223](0223-treasury-bonds-are-filled-from-the-official-price.md) | A synced Treasury bond is filled in from the Treasury's official prices, when they confirm what was paid |

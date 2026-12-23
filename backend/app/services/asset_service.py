@@ -46,6 +46,7 @@ from app.schemas.asset import (
     MarketSymbolMatch,
 )
 from app.services import asset_classification
+from app.services.treasury_bond import treasury_symbol
 from app.services.ordering import place_in_order
 from app.services.reserve_contribution_service import return_unmeasured
 from app.services.asset_group_service import ensure_group_in_workspace
@@ -752,7 +753,9 @@ def filled_prices_count(
     and the fill offers a gap only when it holds.
     """
     if not any(kind != "split" for _, kind, *_ in ledger):
-        return False
+        # A Treasury bond the bank sends without trades keeps what each day's
+        # units were worth, checked when it was filled in (ADR 0223).
+        return treasury_symbol(asset) is not None
     return _ledger_valued(asset, provider_units, ledger)
 
 
@@ -842,6 +845,7 @@ async def _load_asset_native_values(
     # recognized as the first of the holding's own values.
     market_prices: dict[str, list[tuple[date, Decimal]]] = {str(a.id): [] for a in assets}
     filled_dates: dict[str, set[date]] = {str(a.id): set() for a in assets}
+    filled_gross: dict[str, list[GrossValueRecord]] = {str(a.id): [] for a in assets}
     value_counts: dict[str, int] = {}
     reported_on = reported_dates(rows, date_at=1, source_at=5, key_at=0)
     for aid, d, amt, price, gross_amount, source in rows:
@@ -857,6 +861,7 @@ async def _load_asset_native_values(
             if price is not None:
                 market_prices[str(aid)].append((d, Decimal(str(price))))
             filled_dates[str(aid)].add(d)
+            filled_gross[str(aid)].append((d, amt, gross_amount))
         else:
             gross_raw[str(aid)].append((d, amt, gross_amount))
 
@@ -922,6 +927,7 @@ async def _load_asset_native_values(
             # nothing about how much was held then.
             raw[aid] = [row for row in raw[aid] if row[0] not in filled_dates[aid]]
             market_prices[aid] = []
+            filled_gross[aid] = []
         if (market_priced and not by_connection) or (
             by_connection and _ledger_valued(asset, provider_units, ledgers.get(aid, []))
         ):
@@ -942,6 +948,9 @@ async def _load_asset_native_values(
                 for index, row in enumerate(gross_rows)
                 if not is_historical_seed(asset, row[0], index == 0, index < value_counts.get(aid, 0) - 1)
             ]
+        if filled_gross[aid] and not txs_by_aid.get(aid):
+            # Filled in without trades to replay: read as stored (ADR 0223).
+            gross_rows = sorted([*gross_rows, *filled_gross[aid]], key=itemgetter(0))
         if use_gross:
             series = estimate_gross_value_series(gross_rows)
         else:

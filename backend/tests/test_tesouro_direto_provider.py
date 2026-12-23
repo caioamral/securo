@@ -3,6 +3,12 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
+import asyncio
+
+import pytest
+import requests
+
+from app.providers import tesouro_direto
 from app.providers.tesouro_direto import TesouroDiretoProvider, parse_brl_decimal, tesouro_symbol_for
 
 
@@ -59,3 +65,70 @@ def test_find_price_by_symbol_resolves_compact_market_price_symbol():
     assert quote is not None
     assert quote.title_type == "Tesouro Selic"
     assert quote.pu_base == Decimal("15130.10")
+
+
+def test_history_lists_one_bonds_official_prices_oldest_first():
+    history = asyncio.run(
+        TesouroDiretoProvider(csv_text=CSV).get_history(tesouro_symbol_for("Tesouro Selic", date(2029, 3, 1)))
+    )
+    assert history == [(date(2026, 6, 17), Decimal("15123.45")), (date(2026, 6, 18), Decimal("15130.10"))]
+    # Another title due the same day is another bond.
+    other = tesouro_symbol_for("Tesouro Prefixado", date(2029, 3, 1))
+    assert asyncio.run(TesouroDiretoProvider(csv_text=CSV).get_history(other)) == []
+
+
+class _Answer:
+    encoding = "latin1"
+
+    def __init__(self, body: bytes) -> None:
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def raise_for_status(self) -> None:
+        pass
+
+    def iter_content(self, size: int):
+        for start in range(0, len(self.body), 50):
+            yield self.body[start:start + 50]
+
+
+@pytest.fixture
+def no_file(monkeypatch):
+    monkeypatch.setattr(tesouro_direto, "_file_cache", {"ts": 0.0, "file": None, "encoding": "latin1"})
+    monkeypatch.setattr(tesouro_direto, "_latest_cache", {"ts": 0.0, "quotes": None})
+
+
+def test_the_file_is_streamed_once_for_every_bond(monkeypatch, no_file):
+    calls = []
+
+    def get(url, **kwargs):
+        calls.append(kwargs["stream"])
+        return _Answer(CSV.encode("latin1"))
+
+    monkeypatch.setattr(requests, "get", get)
+
+    async def read():
+        provider = TesouroDiretoProvider()
+        selic = await provider.get_history(tesouro_symbol_for("Tesouro Selic", date(2029, 3, 1)))
+        ipca = await provider.get_history(tesouro_symbol_for("Tesouro IPCA+", date(2035, 5, 15)))
+        return len(selic), len(ipca), len(await provider._latest_quotes())
+
+    assert asyncio.run(read()) == (2, 1, 2)
+    assert calls == [True]
+
+
+def test_a_failed_download_is_not_kept(monkeypatch, no_file):
+    def fail(url, **kwargs):
+        raise requests.ConnectionError("down")
+
+    monkeypatch.setattr(requests, "get", fail)
+    symbol = tesouro_symbol_for("Tesouro Selic", date(2029, 3, 1))
+    with pytest.raises(requests.RequestException):
+        asyncio.run(TesouroDiretoProvider().get_history(symbol))
+    monkeypatch.setattr(requests, "get", lambda url, **kwargs: _Answer(CSV.encode("latin1")))
+    assert len(asyncio.run(TesouroDiretoProvider().get_history(symbol))) == 2
