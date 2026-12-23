@@ -86,6 +86,11 @@ export function EvolutionCard({
           <p className="text-xs text-muted-foreground">{t('assets.analysis.scopeNote')}</p>
         )}
       </div>
+      {data?.coverage_percent != null && data.coverage_percent < 100 && (
+        <p className="text-xs text-muted-foreground">
+          {t('assets.analysis.lowestCoverage')}: {data.coverage_percent.toLocaleString(locale, { maximumFractionDigits: 1 })}%
+        </p>
+      )}
       {performance.isLoading && <Skeleton className="h-64 w-full" />}
       {performance.isError && <p className="text-sm text-destructive">{t('assets.analysis.failed')}</p>}
       {data && rows.length < 2 && <p className="text-sm text-muted-foreground">{t('assets.performanceNoData')}</p>}

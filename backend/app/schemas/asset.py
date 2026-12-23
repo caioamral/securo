@@ -468,6 +468,28 @@ class MoneyWeightedSeriesRead(BaseModel):
     benchmark_flows: dict[str, list[tuple[float, float]]] = Field(default_factory=dict)
 
 
+class LeftOutHoldingRead(BaseModel):
+    """A holding the return leaves out for part of a month, or all of it."""
+
+    asset_id: uuid.UUID
+    name: str
+    #: The day of its first value from the bank or the market, from when it
+    #: counts; None when it never had one.
+    first_value_on: Optional[_date] = None
+
+
+class CoverageMonthRead(BaseModel):
+    """How much of what was held in a month the return reads (ADR 0222)."""
+
+    #: First day of the month.
+    month: _date
+    #: Value of the holdings measured ÷ value of all those held, in percent,
+    #: averaged over the days measured. One with no value yet counts at what
+    #: was paid for it.
+    percent: float
+    left_out: list[LeftOutHoldingRead] = Field(default_factory=list)
+
+
 class PortfolioPerformanceRead(BaseModel):
     benchmark_symbol: Optional[str] = None
     benchmark_provider: Optional[str] = None
@@ -486,11 +508,14 @@ class PortfolioPerformanceRead(BaseModel):
     # Only for the money-weighted method, so the client can measure a range.
     money_weighted: Optional[MoneyWeightedSeriesRead] = None
     risk: Optional[PortfolioRiskRead] = None
-    #: The first day every holding in the period had a valuation the market or
-    #: the bank reported, not only the price it was bought for. Before it the
-    #: series carries purchase prices flat, so a return read there is not a
-    #: measure of those days (the analysis tab's months start here, ADR 0144).
+    #: Set when holdings were held before any had a value the bank or the
+    #: market reported: the day the first one did, where the series starts
+    #: (ADR 0222).
     observed_from: Optional[_date] = None
+    #: Each month of the series with something held: the return reads only the holdings with a value.
+    coverage: list[CoverageMonthRead] = Field(default_factory=list)
+    #: The lowest month's coverage.
+    coverage_percent: Optional[float] = None
 
 
 class AssetValueCreate(BaseModel):

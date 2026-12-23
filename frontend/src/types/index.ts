@@ -2604,6 +2604,8 @@ export interface PortfolioPerformance {
   points: PortfolioPerformancePoint[]
   money_weighted?: MoneyWeightedSeries | null
   risk?: PortfolioRisk | null
+  /** The lowest month's coverage: how much of what was held the return reads. */
+  coverage_percent?: number | null
 }
 
 export interface AssetPriceRefreshResult {
@@ -4588,6 +4590,13 @@ export interface PortfolioAllocation {
   unclassified_count: number
 }
 
+/** A holding a month's return leaves out, and from when it counts (null: never valued). */
+export interface LeftOutHolding {
+  asset_id: string
+  name: string
+  first_value_on: string | null
+}
+
 export interface MonthlyReturn {
   month: string
   portfolio: number | null
@@ -4600,6 +4609,9 @@ export interface MonthlyReturn {
   incomes: string
   /** The month is measured from this day: the first with a value the bank or the market reported. */
   measured_from?: string | null
+  /** How much of what was held the month reads, by value, in percent (ADR 0222). */
+  coverage_percent?: number | null
+  left_out?: LeftOutHolding[]
 }
 
 export type AssetIncomeKind = 'dividend' | 'jcp' | 'income' | 'coupon' | 'amortization' | 'tax'
@@ -4755,6 +4767,8 @@ export interface PortfolioMonthlyReturns {
   excluded_count?: number
   /** The months before this day are not measured: only purchase prices were known. */
   observed_from?: string | null
+  /** The lowest coverage among the months measured. */
+  coverage_percent?: number | null
   incomes_total: string
 }
 

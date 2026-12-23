@@ -418,15 +418,12 @@ async def build_monthly_returns(
         provider=provider,
         method=method,
     )
-    # Before every holding had a value the bank or the market reported, the
-    # series carries purchase prices flat: those months read 0% and the years
-    # of gain land on the day of the first sync. They are not measured (ADR 0144).
+    # Each month reads only the holdings that already had a value the bank or
+    # the market reported, and says how much of the portfolio they are; one
+    # with none has no return (ADR 0222).
     observed_from = performance.observed_from
-    if observed_from is not None and observed_from <= performance.start_date:
-        observed_from = None
+    coverage = {item.month: item for item in performance.coverage if item.percent}
     portfolio = _series(performance.points, None)
-    if observed_from is not None:
-        portfolio = [point for point in portfolio if point[0] >= observed_from]
     cdi = _series(performance.points, CDI_KEY) if with_cdi else []
     inflation: Optional[dict[date, Decimal]] = None
     if with_cdi:
@@ -442,7 +439,8 @@ async def build_monthly_returns(
         # CDI over the same days; a month's IPCA cannot be cut, so that month
         # is not compared with it.
         cut = observed_from if observed_from is not None and start < observed_from <= end else None
-        mine = _month_return(portfolio, start, end)
+        covered = coverage.get(start)
+        mine = _month_return(portfolio, start, end) if covered is not None else None
         index = _month_return(cdi, cut or start, end)
         prices = float(inflation[start]) if inflation and start in inflation else None
         measured = prices if cut is None else None
@@ -456,6 +454,8 @@ async def build_monthly_returns(
                 ipca_excess=round(mine - measured, 4) if mine is not None and measured is not None else None,
                 partial=(end == today and _next_month(start) - timedelta(days=1) != today) or cut is not None,
                 measured_from=cut,
+                coverage_percent=covered.percent if covered else None,
+                left_out=covered.left_out if covered else [],
             )
         )
 
@@ -501,6 +501,10 @@ async def build_monthly_returns(
         months_compared_ipca=len(against_ipca),
         excluded_count=excluded,
         observed_from=observed_from,
+        coverage_percent=min(
+            (item.coverage_percent for item in items if item.portfolio is not None and item.coverage_percent is not None),
+            default=None,
+        ),
         items=items,
         portfolio_return=portfolio_return,
         cdi_return=cdi_return,
