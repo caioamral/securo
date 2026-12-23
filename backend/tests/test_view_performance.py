@@ -441,7 +441,7 @@ async def test_the_category_averages_stay_flat_as_months_and_rows_grow(session, 
 
 @pytest.mark.asyncio
 async def test_the_money_map_and_a_node_opened_stay_flat_as_rows_grow(session):
-    """ADR 0221: the map reads its month in the same number of statements
+    """ADR 0223: the map reads its month in the same number of statements
     whatever its rows and categories, and so does a node opened from it."""
     from app.services.money_map_service import build_money_map, node_transactions
     from tests.test_card_recurring import _tx

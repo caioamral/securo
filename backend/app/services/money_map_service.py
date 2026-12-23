@@ -1,4 +1,4 @@
-"""The Money Map: where the money came from and where it went (ADR 0221).
+"""The Money Map: where the money came from and where it went (ADR 0223).
 
 What was earned and spent is what Income × Consumption reads
 (``income_consumption_service._items``): a card purchase on the day it was

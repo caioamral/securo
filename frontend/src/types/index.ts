@@ -2783,7 +2783,7 @@ export interface ReportMeta {
 
 export type MoneyMapGroup = 'income' | 'expenses' | 'contributions' | 'withdrawals' | 'moved_in' | 'moved_out'
 
-/** One category on one side of the Money Map (ADR 0221). `amount` is in the
+/** One category on one side of the Money Map (ADR 0223). `amount` is in the
  *  group's direction: negative in `expenses` when more came back than went out. */
 export interface MoneyMapNode {
   group: MoneyMapGroup

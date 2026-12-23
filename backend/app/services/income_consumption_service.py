@@ -97,7 +97,7 @@ class _Item:
     installment_number: Optional[int] = None
     # The transaction's own spending type over its category's (ADR 0124).
     spending_type: Optional[str] = None
-    # Where it came from, for the views that open a figure into its rows (ADR 0221).
+    # Where it came from, for the views that open a figure into its rows (ADR 0223).
     transaction_id: Optional[uuid.UUID] = None
     account_id: Optional[uuid.UUID] = None
 

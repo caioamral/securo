@@ -78,7 +78,7 @@ describe('CashflowSankey accessible table (#252)', () => {
   })
 })
 
-describe('CashflowSankey opened by its nodes (ADR 0221)', () => {
+describe('CashflowSankey opened by its nodes (ADR 0223)', () => {
   afterEach(() => vi.restoreAllMocks())
   // jsdom measures nothing: give the box a width, so the diagram is drawn.
   const drawn = () =>

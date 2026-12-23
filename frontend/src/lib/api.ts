@@ -2482,7 +2482,7 @@ export const reports = {
     })
     return data
   },
-  // Where the money came from and went, by category (ADR 0221).
+  // Where the money came from and went, by category (ADR 0223).
   moneyMap: async (startDate: string, endDate: string, accountIds?: string[]): Promise<MoneyMapResponse> => {
     const extra = acctIdsParam(accountIds)
     const { data } = await api.get('/reports/money-map', {

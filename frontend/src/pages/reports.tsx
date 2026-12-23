@@ -375,7 +375,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   const isBudgetReport = activeTab === 'budget_report'
   // Income × Consumption (ADR 0082) reads its own endpoint and draws its own month controls.
   const isIncomeConsumption = activeTab === 'income_expenses'
-  // The Money Map reads its own endpoint too (ADR 0221), over the range picked here.
+  // The Money Map reads its own endpoint too (ADR 0223), over the range picked here.
   const isMoneyMap = activeTab === 'money_map'
   const isStatement = activeTab === 'statement'
   const rangeOptions = currentTab.rangeOptions

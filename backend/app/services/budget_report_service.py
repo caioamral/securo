@@ -190,7 +190,7 @@ async def done_parts(
     rows, and card purchases already made that are still pending (ADR 0131).
     ``scope`` says whose part is read (ADR 0178): the person's own (the default),
     the others', or the whole row. ``uncategorized`` reads instead only the
-    parts with no category, which the Money Map shows (ADR 0221)."""
+    parts with no category, which the Money Map shows (ADR 0223)."""
     if not (liquid_ids or card_ids) or start > end:
         return []
     as_of = as_of or app_today()

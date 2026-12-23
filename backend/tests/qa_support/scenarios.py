@@ -171,7 +171,7 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     tx(checking, "2026-04-20", "Aplicação CDB", "500.00", "debit", "investments")
     tx(checking, "2026-04-22", "Parcela consórcio", "350.00", "debit", "investments", asset_id=consortium.id)
     # Taken back from an investment, and money that went in and came back the same
-    # day: the Money Map keeps the first and leaves the pair out (ADR 0221).
+    # day: the Money Map keeps the first and leaves the pair out (ADR 0223).
     tx(checking, "2026-04-23", "Resgate do CDB", "170.00", "credit", "investments")
     tx(checking, "2026-04-24", "Aplicação automática", "640.00", "debit", "investments")
     tx(checking, "2026-04-24", "Resgate automático", "640.00", "credit", "investments")
@@ -443,7 +443,12 @@ async def _mercado_pago_reserve(session, ids) -> None:
     a transfer one, as the person's own rows are. Once the named rows are
     linked to the reserve, the reserve has a gain and the withdrawal comes
     off what was saved. The mirrors are ignored (ADR 0220), so the account held
-    1,500 before the deposit and 300 between the two moves, not today's 500.
+    1,500 before Casamento's deposit and 300 between its two moves, not today's
+    500.
+
+    The second reserve, Viagem, had 1,000 taken out on the day of its first
+    balance, which the bank read before the move (ADR 0221): the money out shows
+    a day later and is not a loss.
     """
     from app.models.account_reserved_balance import AccountReservedBalance
     from app.models.bank_connection import BankConnection
@@ -468,6 +473,21 @@ async def _mercado_pago_reserve(session, ids) -> None:
         id=uuid.uuid4(), workspace_id=workspace_id, account_id=wallet.id, external_id="wedding",
         name="Casamento", currency="BRL", amount=Decimal("1003.00"),
     ))
+    session.add(AccountReservedBalance(
+        id=uuid.uuid4(), workspace_id=workspace_id, account_id=wallet.id, external_id="trip",
+        name="Viagem", currency="BRL", amount=Decimal("5015.00"),
+    ))
+    trip = Asset(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=workspace_id, name="Viagem",
+        type="investment", currency="BRL", valuation_method="manual", source="pluggy",
+        connection_id=connection.id, external_id="reserve:edge-mp-acc:trip:BRL",
+        external_metadata={"type": "FIXED_INCOME", "subtype": "RESERVE"}, position=91,
+    )
+    session.add(trip)
+    await session.flush()
+    for when, amount in (("2026-04-14", "6000.00"), ("2026-04-15", "5002.00"), ("2026-04-28", "5015.00")):
+        session.add(AssetValue(asset_id=trip.id, workspace_id=workspace_id, amount=Decimal(amount),
+                               date=date.fromisoformat(when), source="pluggy"))
     reserve = Asset(
         id=uuid.uuid4(), user_id=user_id, workspace_id=workspace_id, name="Casamento",
         type="investment", currency="BRL", valuation_method="manual", source="pluggy",
@@ -482,6 +502,10 @@ async def _mercado_pago_reserve(session, ids) -> None:
         # Older history, as a connected account has, so the opening balance is
         # dated before the month the dashboard shows.
         ("2026-02-10", "Rendimentos", "10.00", "credit", None),
+        ("2026-03-10", "Dinheiro reservado Viagem", "5990.00", "debit", "investments"),
+        ("2026-03-10", "Dinheiro reservado", "5990.00", "credit", "transfers"),
+        ("2026-04-14", "Dinheiro retirado Viagem", "1000.00", "credit", "transfers"),
+        ("2026-04-14", "Dinheiro retirado", "1000.00", "debit", "transfers"),
         ("2026-04-08", "Dinheiro reservado Casamento", "1200.00", "debit", "investments"),
         ("2026-04-08", "Dinheiro reservado", "1200.00", "credit", "transfers"),
         ("2026-04-20", "Dinheiro retirado Casamento", "200.00", "credit", "transfers"),

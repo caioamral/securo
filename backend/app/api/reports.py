@@ -240,7 +240,7 @@ async def get_money_map(
     session: AsyncSession = Depends(get_async_session),
 ):
     """Where the money came from and where it went between two dates, by
-    category (ADR 0221); the current month up to today by default."""
+    category (ADR 0223); the current month up to today by default."""
     start, end = _money_map_range(start_date, end_date)
     return await money_map_service.build_money_map(session, ctx.workspace.id, start, end, account_ids)
 
@@ -259,7 +259,7 @@ async def get_money_map_transactions(
     session: AsyncSession = Depends(get_async_session),
 ):
     """The transactions one node of the Money Map is made of. They add up to
-    the node (ADR 0221)."""
+    the node (ADR 0223)."""
     start, end = _money_map_range(start_date, end_date)
     return await money_map_service.node_transactions(
         session, ctx.workspace.id, start, end, group, key, account_ids

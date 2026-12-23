@@ -190,6 +190,68 @@ def snapshot_balance_flows(
     return flows
 
 
+def reserve_linked_flows(
+    moves: list[tuple[date, Decimal]],
+    snapshots: list[tuple[date, float]],
+) -> list[tuple[date, Decimal]]:
+    """Date each linked move of a reserve where its balance reflects it (ADR 0221).
+
+    ``moves`` holds ``(date, signed cash)`` and ``snapshots`` the balances the
+    bank reported, ``(date, value)`` ascending. The day's balance is read at
+    some hour, before or after that day's moves, so a move can show only in a
+    later one. A reserve's yield is known to be small: a change in balance that
+    its yield does not explain is a move, and the waiting moves, in order, whose
+    cash adds up to it land there. A balance read between two moves of one day
+    so shows only the second one later.
+
+    A move no balance shows within a week lands on the first balance on or
+    after its own day, as it always did. One of the first balance's own day was
+    then already in that balance and is left out, like the ones before it. A
+    move the balance has not caught up with yet waits: it is left out while the
+    balance has not moved since.
+    """
+    if not snapshots:
+        return []
+    first_day = snapshots[0][0]
+    waiting = sorted((move for move in moves if move[0] >= first_day), key=lambda move: move[0])
+    flows: list[tuple[date, Decimal]] = []
+
+    def land_on_own_day(day: date, cash: Decimal) -> None:
+        if day > first_day:
+            flows.append((next(point for point, _ in snapshots if point >= day), cash))
+
+    # The last balance that moved by more than its yield with no move to match.
+    last_unmatched = first_day
+    for (previous_day, previous), (point_date, value) in zip(snapshots, snapshots[1:]):
+        while waiting and point_date - waiting[0][0] > _SHOWN_WITHIN:
+            land_on_own_day(*waiting.pop(0))
+        change = value - previous
+        elapsed = max((point_date - previous_day).days, 1)
+        explained = max(value, previous) * _RESERVE_MAX_DAILY_YIELD * elapsed + 0.01
+        eligible = [move for move in waiting if move[0] <= point_date]
+        # Any run of consecutive moves, so the first day's, which the first
+        # balance may already hold, do not hide the ones after them.
+        best: Optional[tuple[int, int]] = None
+        best_distance = abs(change)
+        for start in range(len(eligible)):
+            cash = 0.0
+            for end in range(start, len(eligible)):
+                cash += float(eligible[end][1])
+                distance = abs(change - cash)
+                if distance <= explained and distance < best_distance:
+                    best, best_distance = (start, end + 1), distance
+        if best is not None:
+            flows.extend((point_date, cash) for _, cash in eligible[best[0] : best[1]])
+            del waiting[best[0] : best[1]]
+        elif abs(change) > explained:
+            last_unmatched = point_date
+    for day, cash in waiting:
+        if day <= last_unmatched:
+            land_on_own_day(day, cash)
+    flows.sort(key=lambda item: item[0])
+    return flows
+
+
 def snapshot_ledger_flows(
     trades: list[tuple[date, Decimal, Decimal]],
     snapshots: list[tuple[date, float, Optional[float]]],
@@ -1413,6 +1475,7 @@ async def _cash_flows(
         use_gross=use_gross_values,
     )
     fixed_income_quantities = await _snapshot_quantities(session, synced_fixed_income, end_date)
+    reserve_balances: dict[uuid.UUID, list[tuple[date, float]]] = {}
     for asset in synced_fixed_income:
         # Last-write-wins for providers that update a same-day snapshot.
         values_by_date = {point_date: value for point_date, value in native_values[str(asset.id)]}
@@ -1424,6 +1487,7 @@ async def _cash_flows(
         # A reserve whose moves are linked to it (ADR 0202) takes them as its
         # flows, below, instead of guessing them from the balance.
         if is_reserve(asset) and asset.contributed_amount is not None:
+            reserve_balances[asset.id] = [(point_date, value) for point_date, value, _ in points]
             continue
         for point_date, native_flow in snapshot_balance_flows(points, reserve=is_reserve(asset)):
             await add_flow(asset, point_date, Decimal(str(native_flow)))
@@ -1529,7 +1593,9 @@ async def _cash_flows(
                     record(point_date, value)
                 break
             if first_seen is not None and asset.contributed_amount is not None:
-                await _record_linked_contributions(session, asset, first_seen, add_flow)
+                await _record_linked_contributions(
+                    session, asset, first_seen, add_flow, reserve_balances.get(asset.id, [])
+                )
 
         if asset.sell_date is None:
             continue
@@ -1598,23 +1664,29 @@ async def _record_incomes(session, asset_ids, start_date: date, end_date: date, 
             record(day, -per_day[day])
 
 
-async def _record_linked_contributions(session, asset: Asset, first_seen: date, add_flow) -> None:
+async def _record_linked_contributions(
+    session, asset: Asset, first_seen: date, add_flow, reserve_balances: list[tuple[date, float]]
+) -> None:
     """Payments linked to a holding without a ledger are money in or out (ADR 0090).
 
     Without them a payment would read as the holding's gain. One dated on or
     before the holding's first valuation is part of that valuation when the
-    holding is worth what was paid in or is a bank reserve, and moves to
-    that day otherwise.
+    holding is worth what was paid in, and moves to that day otherwise. A bank
+    reserve's are dated by the balances that show them (``reserve_linked_flows``).
     """
     from app.services import asset_contribution_service
 
-    # A reserve's first valuation is the bank's balance, which already holds
-    # what went in before it (ADR 0202).
-    already_valued = asset.valuation_method == "contributions" or is_reserve(asset)
-    for item in await asset_contribution_service.contributions(session, asset):
+    items = await asset_contribution_service.contributions(session, asset)
+    if is_reserve(asset) and reserve_balances:
+        balances = [point for point in reserve_balances if point[0] >= first_seen]
+        moves = [(item.transaction.date, item.amount) for item in items]
+        for day, cash in reserve_linked_flows(moves, balances):
+            await add_flow(asset, day, cash)
+        return
+    for item in items:
         day = item.transaction.date
         if day <= first_seen:
-            if already_valued:
+            if asset.valuation_method == "contributions" or is_reserve(asset):
                 continue
             day = first_seen
         await add_flow(asset, day, item.amount)

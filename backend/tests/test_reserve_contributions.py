@@ -8,7 +8,7 @@ from decimal import Decimal
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from sqlalchemy import event, select
+from sqlalchemy import delete, event, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.app_clock import app_today
@@ -526,3 +526,39 @@ async def test_the_analysis_takes_the_linked_deposit_as_money_in_once(
     # About 0.25% earned (in percent): not a 500 deposit read twice (a large
     # loss) nor read as yield (a large gain).
     assert result.portfolio_return == pytest.approx(0.25005, abs=1e-4)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("first_balance", ["60000.00", "50000.00"])
+async def test_a_withdrawal_on_the_day_of_the_first_balance_is_not_a_loss(
+    session: AsyncSession, test_user, test_workspace, first_balance
+):
+    """The bank's first balance may be read before or after that day's moves (ADR 0221)."""
+    _conn, account = await _connect(session, test_user, test_workspace)
+    wedding = (await _reserves(session, test_workspace.id))["Casamento"]
+    end = app_today()
+    first = end - timedelta(days=5)
+    await session.execute(delete(AssetValue).where(AssetValue.asset_id == wedding.id))
+    for day, amount in (
+        (first, first_balance),
+        (first + timedelta(days=1), "50020.00"),
+        (end, "50100.00"),
+    ):
+        session.add(AssetValue(
+            asset_id=wedding.id, workspace_id=test_workspace.id, amount=Decimal(amount), date=day, source="pluggy",
+        ))
+    await session.commit()
+    rows = [
+        await _row(session, account, "Dinheiro reservado Casamento", "59000.00", "debit", 40),
+        await _row(session, account, "Dinheiro retirado Casamento", "1000.00", "credit", 5),
+        await _row(session, account, "Dinheiro retirado Casamento", "9000.00", "credit", 5),
+    ]
+    await asset_contribution_service.link(session, test_workspace.id, wedding, [row.id for row in rows])
+    await session.commit()
+
+    result = await get_portfolio_performance(
+        session, test_workspace.id, test_user.id, "BRL", "yahoo", "^FLAT", "3m",
+        end_date=end, asset_ids=[wedding.id], provider=_FlatHistory(),  # type: ignore[arg-type]
+    )
+    # 100 earned on 50,000 or, over the day of the withdrawal, on 60,000.
+    assert result.portfolio_return == pytest.approx(0.2, abs=0.02)

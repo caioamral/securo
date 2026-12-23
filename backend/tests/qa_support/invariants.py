@@ -203,7 +203,7 @@ def shared_purchase_reads_the_same_own_part(reads: dict) -> tuple[bool, str]:
 
 def money_map_agrees_with_income_consumption(reads: dict) -> tuple[bool, str]:
     """The map's nodes add up to its totals and, less what has no category, its income and
-    spending are the month's in Income × Consumption (ADR 0221)."""
+    spending are the month's in Income × Consumption (ADR 0223)."""
     body = _body(reads, "reports.money-map")
     other = _body(reads, "forecast.income-consumption")
     if not body or not other:

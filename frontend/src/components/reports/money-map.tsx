@@ -26,7 +26,7 @@ const LEGEND = [
   ['reports.deficit', 'var(--chart-2)'],
 ] as const
 
-/** The Money Map (ADR 0221): the period's result, the diagram of where the
+/** The Money Map (ADR 0223): the period's result, the diagram of where the
  *  money came from and went, and each node opened into its transactions. */
 export function MoneyMapView({ from, to, accountIds }: { from: string; to: string; accountIds?: string[] }) {
   const { t } = useTranslation()

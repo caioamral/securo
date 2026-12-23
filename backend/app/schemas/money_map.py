@@ -1,4 +1,4 @@
-"""Where the money came from and where it went in a period (ADR 0221)."""
+"""Where the money came from and where it went in a period (ADR 0223)."""
 import uuid
 from datetime import date
 from decimal import Decimal

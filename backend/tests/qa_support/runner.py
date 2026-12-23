@@ -38,6 +38,8 @@ READS: list[tuple[str, str, dict]] = [
     ("assets", "/api/assets", {}),
     # The portfolio's Analysis tab (ADR 0133). Its month-by-month return reads the CDI from
     # outside, so it stays out of the frozen world.
+    # The same engine with nothing to compare reads no index, so its return is here instead.
+    ("assets.performance", "/api/assets/performance", {"period": "1y"}),
     ("assets.allocation", "/api/assets/analysis/allocation", {}),
     ("assets.commitments", "/api/assets/analysis/commitments", {"months": 36}),
     ("assets.targets", "/api/assets/analysis/targets", {}),
