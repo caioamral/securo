@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+
+import { moneyMapFlows } from '@/lib/money-map'
+import type { MoneyMapNode, MoneyMapResponse } from '@/types'
+
+const labels = {
+  contributions: 'Invested', withdrawals: 'Withdrawals', uncategorized: 'Uncategorized',
+  reversed: (name: string) => `${name} (reversed)`,
+}
+
+const node = (group: MoneyMapNode['group'], key: string, amount: string, name: string | null = key): MoneyMapNode => ({
+  group, key, amount, name, category_id: name ? key : null, icon: null, color: null, count: 1,
+})
+
+const report = (nodes: MoneyMapNode[], totals: Partial<MoneyMapResponse> = {}): MoneyMapResponse => ({
+  start: '2026-11-01', end: '2026-11-30', currency: 'BRL', income: '0', expenses: '0', result: '0',
+  contributions: '0', withdrawals: '0', moved_in: '0', moved_out: '0', surplus: '0', round_trips: '0',
+  round_trip_count: 0, nodes, unconverted_currencies: [], ...totals,
+})
+
+describe('moneyMapFlows', () => {
+  it('folds what was invested into one flow that opens the whole group', () => {
+    const flows = moneyMapFlows(
+      report([node('contributions', 'stocks', '300.00'), node('contributions', 'flat', '200.00')], {
+        contributions: '500.00',
+      }),
+      labels,
+    )
+
+    expect(flows).toHaveLength(1)
+    expect(flows[0]).toMatchObject({ group: 'investments', label: 'Invested', value: 500 })
+    expect(flows[0].target).toMatchObject({ group: 'contributions' })
+    expect(flows[0].target.key).toBeUndefined()
+  })
+
+  it('keeps money lent and paid back under its own name', () => {
+    const flows = moneyMapFlows(report([node('moved_out', 'lent', '50.00'), node('moved_in', 'lent', '20.00')]), labels)
+
+    expect(flows.map((f) => [f.group, f.label, f.value])).toEqual([
+      ['investments', 'lent', 50], ['moved_in', 'lent', 20],
+    ])
+  })
+
+  it('draws a category that got back more than it spent on the other side', () => {
+    const [flow] = moneyMapFlows(report([node('expenses', 'clothes', '-200.00')]), labels)
+
+    expect(flow).toMatchObject({ group: 'income', label: 'clothes (reversed)', value: 200 })
+    expect(flow.target).toMatchObject({ group: 'expenses', key: 'clothes', reversed: true })
+  })
+
+  it('names what has no category and drops what came to zero', () => {
+    const flows = moneyMapFlows(
+      report([node('expenses', 'uncategorized', '10.00', null), node('expenses', 'even', '0.00')]), labels,
+    )
+
+    expect(flows.map((f) => [f.key, f.label])).toEqual([['uncategorized', 'Uncategorized']])
+  })
+})

@@ -155,7 +155,7 @@ export default function TransactionsPage() {
     const initial = searchParams.get('category_id')
     return initial ? [initial] : []
   })
-  const [filterUncategorized, setFilterUncategorized] = useState<boolean>(false)
+  const [filterUncategorized, setFilterUncategorized] = useState<boolean>(() => searchParams.get('uncategorized') === '1')
   const [filterFlag, setFilterFlag] = useState<FlagFilter>(() => parseFlagFilter(searchParams.get('flagged')))
   // Seed the date range from the URL, else the range last used on this page
   // (issue #1053), else the current month. Done in the initializer so it

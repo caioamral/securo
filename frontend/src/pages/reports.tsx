@@ -36,11 +36,11 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { Hint } from '@/components/ui/tooltip'
 import { PageHeader } from '@/components/page-header'
-import { CashflowSankey } from '@/components/reports/CashflowSankey'
 import { CashPlanView } from '@/components/reports/cash-plan'
 import { BudgetReportView } from '@/components/reports/budget-report'
 import { IncomeExpenseStatement, StatementControls } from '@/components/reports/IncomeExpenseStatement'
 import { IncomeConsumptionView } from '@/components/reports/income-consumption'
+import { MoneyMapView } from '@/components/reports/money-map'
 import { loadStatementSettings, saveStatementSettings, type StatementSettings } from '@/lib/category-statement'
 import { currentMonth } from '@/lib/month-utils'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -375,8 +375,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   const isBudgetReport = activeTab === 'budget_report'
   // Income × Consumption (ADR 0082) reads its own endpoint and draws its own month controls.
   const isIncomeConsumption = activeTab === 'income_expenses'
-  // The Money Map (Sankey) tab is driven by the same income/expenses
-  // composition, aggregated over the selected historical range.
+  // The Money Map reads its own endpoint too (ADR 0223), over the range picked here.
   const isMoneyMap = activeTab === 'money_map'
   const isStatement = activeTab === 'statement'
   const rangeOptions = currentTab.rangeOptions
@@ -419,13 +418,14 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
     : selectedRange.months
   const months = navWindow ? windowMonths(navWindow) : isCustomRange ? customMonths : selectedRange.months
   const period = navWindow || isCustomRange ? undefined : selectedRange.period
-  const days = navWindow || isCustomRange ? undefined : selectedRange.days
   const apiStart = navWindow ? navWindow.from : hasCustomRange ? customFrom : undefined
   const apiEnd = navWindow ? navWindow.to : hasCustomRange ? customTo : undefined
-  // A plugin's report only takes dates: the window the page shows, presets included.
-  const pickedPluginWindow = isPluginReport
+  // A plugin's report and the Money Map only take dates: the window the page
+  // shows, presets included.
+  const pickedWindow = isPluginReport || isMoneyMap
     ? explicitWindow(periodPreset, todayInTimezone(timeZone), periodOffset, { from: customFrom, to: customTo })
     : null
+  const pickedPluginWindow = isPluginReport ? pickedWindow : null
   // A plugin's report reads at most two years (ADR 0028). A 2Y preset or a
   // wider custom range is trimmed rather than left to fail on every tab.
   const pluginWindow = pickedPluginWindow ? clampPeriodWindow(pickedPluginWindow) : null
@@ -564,13 +564,11 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   }
 
   const { data, isLoading: reportLoading, isError, error, refetch } = useQuery<ReportResponse>({
-    queryKey: ['reports', activeTab, rangeKey, months, period ?? null, days ?? null, interval, activeAccountIds, activeWalletIds, apiStart ?? null, apiEnd ?? null],
+    queryKey: ['reports', activeTab, rangeKey, months, period ?? null, interval, activeAccountIds, activeWalletIds, apiStart ?? null, apiEnd ?? null],
     queryFn: () =>
-      activeTab === 'income_expenses' || isMoneyMap
-        ? reports.incomeExpenses(months, interval, acctIds, period, days, apiStart, apiEnd, !isCustomRange)
-        : reports.netWorth(months, interval, acctIds, walletIds, period, apiStart, apiEnd),
+      reports.netWorth(months, interval, acctIds, walletIds, period, apiStart, apiEnd),
     // Only request a custom report with both committed endpoints.
-    enabled: currentTab.enabled && reportsLayout.ready && activeShown && !isStatement && !isCashPlan && !isBudgetReport && !isIncomeConsumption && !isPluginReport && !(noAccounts && activeTab !== 'net_worth') && (!isCustomRange || hasCustomRange),
+    enabled: currentTab.enabled && reportsLayout.ready && activeShown && !isStatement && !isCashPlan && !isBudgetReport && !isIncomeConsumption && !isMoneyMap && !isPluginReport && !(noAccounts && activeTab !== 'net_worth') && (!isCustomRange || hasCustomRange),
   })
 
   // Waiting on the saved list of reports counts as loading, not as an empty report.
@@ -1035,6 +1033,11 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
       {isCashPlan && <CashPlanView />}
       {isBudgetReport && <BudgetReportView />}
       {isIncomeConsumption && <IncomeConsumptionView />}
+      {isMoneyMap && (noAccounts || !pickedWindow ? (
+        <p className="py-10 text-center text-sm text-muted-foreground">{t('reports.noData')}</p>
+      ) : (
+        <MoneyMapView from={pickedWindow.from} to={pickedWindow.to} accountIds={acctIds} />
+      ))}
 
       {isPluginReport && pluginReport && (noAccounts ? (
         // A collection with no accounts: nothing to add up, as on Securo's own tabs.
@@ -1049,7 +1052,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
         />
       ))}
 
-      {!isStatement && !isCashPlan && !isBudgetReport && !isIncomeConsumption && !isPluginReport && isError && (
+      {!isStatement && !isCashPlan && !isBudgetReport && !isIncomeConsumption && !isMoneyMap && !isPluginReport && isError && (
         <div className="flex items-center justify-between gap-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-lg px-4 py-2.5 mb-5">
           <div className="flex items-center gap-2.5 min-w-0">
             <AlertCircle size={16} className="shrink-0 text-rose-600 dark:text-rose-400" />
@@ -1067,7 +1070,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
         </div>
       )}
 
-      {!isStatement && !isCashPlan && !isBudgetReport && !isIncomeConsumption && !isPluginReport && !isError && (
+      {!isStatement && !isCashPlan && !isBudgetReport && !isIncomeConsumption && !isMoneyMap && !isPluginReport && !isError && (
       <>
       {/* Hero Card */}
       <div className="bg-card rounded-xl border border-border shadow-sm mb-5">
@@ -1140,44 +1143,6 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
         </div>
       </div>
 
-      {/* Flow (Sankey) */}
-      {isMoneyMap && (
-        <div className="bg-card rounded-xl border border-border shadow-sm mb-5">
-          <div className="px-5 pt-5 pb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <p className="text-sm font-semibold text-foreground">
-              {t('reports.moneyMap')}
-            </p>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
-              <div className="flex items-center gap-1.5">
-                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--chart-income)' }} />
-                <span className="text-[11px] text-muted-foreground">{t('reports.income')}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--chart-expense)' }} />
-                <span className="text-[11px] text-muted-foreground">{t('reports.expenses')}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--chart-5)' }} />
-                <span className="text-[11px] text-muted-foreground">{t('reports.investments')}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--chart-2)' }} />
-                <span className="text-[11px] text-muted-foreground">{t('reports.deficit')}</span>
-              </div>
-            </div>
-          </div>
-          <div className="px-3 pb-5">
-            {isLoading ? (
-              <div className="px-2"><Skeleton className="h-[360px] w-full" /></div>
-            ) : (
-              <CashflowSankey composition={composition} currency={userCurrency} locale={locale} />
-            )}
-          </div>
-        </div>
-      )}
-
-      {!isMoneyMap && (
-      <>
       {/* Main Trend Chart */}
       <div className="bg-card rounded-xl border border-border shadow-sm mb-5">
         <div className="px-5 pt-5 pb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -1868,8 +1833,6 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
           )}
         </div>
       </div>
-      </>
-      )}
       </>
       )}
     </div>

@@ -2783,6 +2783,54 @@ export interface ReportMeta {
   interval: string
 }
 
+export type MoneyMapGroup = 'income' | 'expenses' | 'contributions' | 'withdrawals' | 'moved_in' | 'moved_out'
+
+/** One category on one side of the Money Map (ADR 0223). `amount` is in the
+ *  group's direction: negative in `expenses` when more came back than went out. */
+export interface MoneyMapNode {
+  group: MoneyMapGroup
+  key: string
+  category_id: string | null
+  name: string | null
+  icon: string | null
+  color: string | null
+  amount: string
+  count: number
+}
+
+export interface MoneyMapResponse {
+  start: string
+  end: string
+  currency: string
+  income: string
+  expenses: string
+  result: string
+  contributions: string
+  withdrawals: string
+  moved_in: string
+  moved_out: string
+  surplus: string
+  round_trips: string
+  round_trip_count: number
+  nodes: MoneyMapNode[]
+  unconverted_currencies: string[]
+}
+
+export interface MoneyMapTransactions {
+  currency: string
+  total: string
+  transactions: {
+    transaction_id: string
+    date: string
+    name: string
+    account_name: string
+    category_name: string | null
+    amount: string
+    whole: string | null
+    whole_currency: string | null
+  }[]
+}
+
 export interface ReportCompositionItem {
   key: string
   label: string

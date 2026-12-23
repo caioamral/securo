@@ -23,6 +23,7 @@ PLANNING_TOOLS = [
     "get_budget_rollover_summary",
     "get_month_close",
     "get_category_statement",
+    "get_money_map",
     "get_getting_started",
     "get_debt_overview",
 ]
@@ -72,6 +73,8 @@ def test_budget_tools_follow_the_budgets_module():
         ("get_month_close", {}),
         ("get_month_close", {"month": "2026-11-01"}),
         ("get_category_statement", {"month": "2026-11"}),
+        ("get_money_map", {}),
+        ("get_money_map", {"group": "expenses", "key": "uncategorized"}),
         ("get_getting_started", {}),
         ("get_debt_overview", {}),
     ],
@@ -102,6 +105,25 @@ async def test_category_detail_of_a_real_category(session, ctx, test_categories)
 async def test_category_statement_rejects_bad_month(session, ctx):
     with pytest.raises(ToolInputError):
         await REGISTRY["get_category_statement"].handler(session=session, ctx=ctx, month="2026-13")
+
+
+@pytest.mark.asyncio
+async def test_money_map_opens_a_node_and_refuses_what_it_cannot_read(session, ctx, test_transactions):
+    from datetime import timedelta
+
+    from app.core.app_clock import app_today
+
+    handler = REGISTRY["get_money_map"].handler
+    dates = {"date_from": (app_today() - timedelta(days=90)).isoformat(), "date_to": app_today().isoformat()}
+    report = await handler(session=session, ctx=ctx, **dates)
+    assert report["nodes"]
+    for node in report["nodes"]:
+        opened = await handler(session=session, ctx=ctx, group=node["group"], key=node["key"], **dates)
+        assert opened["total"] == node["amount"]
+        assert len(opened["transactions"]) == node["count"]
+    for bad in ({"group": "savings"}, {"key": "uncategorized"}, {"date_from": "2026-12-31", "date_to": "2026-01-01"}):
+        with pytest.raises(ToolInputError):
+            await handler(session=session, ctx=ctx, **bad)
 
 
 @pytest.mark.asyncio

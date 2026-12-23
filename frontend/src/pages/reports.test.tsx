@@ -15,7 +15,7 @@ const layouts = vi.hoisted(() => ({
 const api = vi.hoisted(() => ({
   reports: {
     netWorth: vi.fn(),
-    incomeExpenses: vi.fn(),
+    moneyMap: vi.fn(),
     dataRange: vi.fn(),
     plugin: vi.fn(),
   },
@@ -68,6 +68,12 @@ vi.mock('@/hooks/use-privacy-mode', () => ({
   usePrivacyMode: () => ({ mask: (value: string) => value, privacyMode: privacy.on, MASK: '••••' }),
 }))
 
+const emptyMap = {
+  start: '2026-09-01', end: '2026-09-12', currency: 'USD', income: '0', expenses: '0', result: '0',
+  contributions: '0', withdrawals: '0', moved_in: '0', moved_out: '0', surplus: '0', round_trips: '0',
+  round_trip_count: 0, nodes: [], unconverted_currencies: [],
+}
+
 function emptyReport(type: string): ReportResponse {
   return {
     summary: { primary_value: 1000, change_amount: 100, change_percent: 5, breakdowns: [] },
@@ -93,7 +99,7 @@ beforeEach(() => {
   layouts.saves = []
   privacy.on = false
   api.reports.netWorth.mockResolvedValue(emptyReport('net_worth'))
-  api.reports.incomeExpenses.mockResolvedValue(emptyReport('income_expenses'))
+  api.reports.moneyMap.mockResolvedValue(emptyMap)
   // Income × Consumption (the first tab) reads its own endpoint (ADR 0082): nothing recorded yet.
   api.recurring.incomeConsumption.mockResolvedValue({
     workspace_id: 'ws-1', currency: 'USD', today: '2026-09-12', month: '2026-08-01', first_month: null, months: [],
@@ -182,9 +188,9 @@ it.each(['Cancel', 'Escape', 'outside'] as const)(
 )
 
 it.each([
-  ['reports.netWorth', 'reports.range1y', 12],
-  ['reports.moneyMap', 'reports.range3m', 3],
-] as const)('Reset then Apply restores the fallback for %s', async (tab, fallback, months) => {
+  ['reports.netWorth', 'reports.range1y', [undefined, undefined]],
+  ['reports.moneyMap', 'reports.range3m', ['2026-06-01', '2026-09-12']],
+] as const)('Reset then Apply restores the fallback for %s', async (tab, fallback, dates) => {
   const { user } = renderWithProviders(tab === 'reports.netWorth' ? <ReportsPage only="net_worth" /> : <ReportsPage />)
   if (tab !== 'reports.netWorth') {
     await user.click(screen.getByRole('button', { name: t(tab) }))
@@ -192,18 +198,17 @@ it.each([
   const custom = screen.getByRole('button', { name: t('reports.customRange') })
   await user.click(custom)
   await user.click(screen.getByRole('button', { name: t('transactions.filtersBar.apply') }))
-  const reportApi = tab === 'reports.netWorth' ? api.reports.netWorth : api.reports.incomeExpenses
-  // Both report calls carry the window at positions 5 and 6.
-  await waitFor(() => expect(reportApi.mock.calls.at(-1)?.slice(5, 7)).toEqual([
-    '2026-01-01', '2026-09-12',
-  ]))
+  // Net worth carries the window at positions 5 and 6; the Money Map takes only dates.
+  const asked = () => tab === 'reports.netWorth'
+    ? api.reports.netWorth.mock.calls.at(-1)?.slice(5, 7)
+    : api.reports.moneyMap.mock.calls.at(-1)?.slice(0, 2)
+  await waitFor(() => expect(asked()).toEqual(['2026-01-01', '2026-09-12']))
   await user.click(custom)
   await user.click(screen.getByRole('button', { name: t('transactions.filtersBar.reset') }))
   await user.click(screen.getByRole('button', { name: t('transactions.filtersBar.apply') }))
   await waitFor(() => {
     expect(screen.getByRole('button', { name: t(fallback) })).toHaveClass('bg-primary')
-    expect(reportApi.mock.calls.at(-1)?.[0]).toBe(months)
-    expect(reportApi.mock.calls.at(-1)?.slice(5, 7)).toEqual([undefined, undefined])
+    expect(asked()).toEqual(dates)
   })
   expect(custom).toHaveTextContent(t('reports.customRange'))
 })
@@ -229,23 +234,24 @@ it('preserves saved custom dates across supported tabs and preset dismissal', as
   await user.click(screen.getByRole('button', { name: t('transactions.filtersBar.apply') }))
   for (const tab of ['reports.moneyMap']) {
     await user.click(screen.getByRole('button', { name: t(tab) }))
-    await waitFor(() => expect(api.reports.incomeExpenses.mock.calls.at(-1)?.slice(5, 7))
+    await waitFor(() => expect(api.reports.moneyMap.mock.calls.at(-1)?.slice(0, 2))
       .toEqual(['2026-01-01', '2026-09-12']))
     expect(custom).toHaveClass('bg-primary')
   }
   await user.click(screen.getByRole('button', { name: t('reports.range6m') }))
-  await waitFor(() => expect(api.reports.incomeExpenses.mock.calls.at(-1)?.slice(5, 7))
-    .toEqual([undefined, undefined]))
-  const count = api.reports.incomeExpenses.mock.calls.length
+  await waitFor(() => expect(api.reports.moneyMap.mock.calls.at(-1)?.slice(0, 2))
+    .toEqual(['2026-03-01', '2026-09-12']))
+  const count = api.reports.moneyMap.mock.calls.length
   await user.click(custom)
   await user.click(screen.getByRole('button', { name: t('transactions.filtersBar.reset') }))
   await user.click(screen.getByRole('button', { name: t('transactions.filtersBar.cancel') }))
-  expect(api.reports.incomeExpenses).toHaveBeenCalledTimes(count)
+  expect(api.reports.moneyMap).toHaveBeenCalledTimes(count)
   expect(screen.getByRole('button', { name: t('reports.range6m') })).toHaveClass('bg-primary')
   await user.click(custom)
   await user.click(screen.getByRole('button', { name: t('transactions.filtersBar.apply') }))
-  await waitFor(() => expect(api.reports.incomeExpenses.mock.calls.at(-1)?.slice(5, 7))
-    .toEqual(['2026-01-01', '2026-09-12']))
+  // Already read: the range comes back from the cache.
+  await waitFor(() => expect(custom).toHaveClass('bg-primary'))
+  expect(screen.getByRole('button', { name: t('reports.range6m') })).not.toHaveClass('bg-primary')
 })
 
 describe('Reports page: short preset and interval labels', () => {
@@ -379,20 +385,20 @@ describe('Reports page: month presets and period navigation (issue #519)', () =>
     expect(screen.getByTestId('reports-period-label')).toHaveTextContent('August 2026')
   })
 
-  it('asks for projections on This Month but not on a custom range (issue #1408)', async () => {
+  it('asks the Money Map for the dates of This Month and of a custom range', async () => {
     const { user } = renderWithProviders(<ReportsPage />)
     await screen.findByRole('heading', { name: t('reports.incomeExpenses') })
     await user.click(screen.getByRole('button', { name: t('reports.moneyMap') }))
 
     await user.click(screen.getByRole('button', { name: 'This Month' }))
-    await waitFor(() => expect(api.reports.incomeExpenses.mock.calls.at(-1)?.slice(5)).toEqual([
-      '2026-09-01', '2026-09-12', true,
+    await waitFor(() => expect(api.reports.moneyMap.mock.calls.at(-1)?.slice(0, 2)).toEqual([
+      '2026-09-01', '2026-09-12',
     ]))
 
     await user.click(screen.getByRole('button', { name: t('reports.customRange') }))
     await user.click(screen.getByRole('button', { name: t('transactions.filtersBar.apply') }))
-    await waitFor(() => expect(api.reports.incomeExpenses.mock.calls.at(-1)?.slice(5)).toEqual([
-      '2026-01-01', '2026-09-12', false,
+    await waitFor(() => expect(api.reports.moneyMap.mock.calls.at(-1)?.slice(0, 2)).toEqual([
+      '2026-01-01', '2026-09-12',
     ]))
   })
 
@@ -607,7 +613,7 @@ describe('Reports page arranged from the library', () => {
     layouts.saved = { reports: [{ id: 'money_map' }, { id: 'income_expenses' }] }
     renderWithProviders(<ReportsPage />)
     await waitFor(() => expect(tabs()).toEqual(['Money Map', 'Income × Consumption']))
-    await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
+    await waitFor(() => expect(api.reports.moneyMap).toHaveBeenCalled())
     // A report left out never loads.
     expect(api.recurring.cashPlan).not.toHaveBeenCalled()
     expect(api.reports.netWorth).not.toHaveBeenCalled()
@@ -733,7 +739,7 @@ describe('Reports page: a plugin\'s report', () => {
     expect(await screen.findByText('Vet')).toBeInTheDocument()
     // The default 1Y preset, sent as dates like every stepped window.
     expect(api.reports.plugin).toHaveBeenCalledWith('maria/casa', 'pets', '2025-09-01', '2026-09-12', undefined, 'reports')
-    expect(api.reports.incomeExpenses).not.toHaveBeenCalled()
+    expect(api.reports.moneyMap).not.toHaveBeenCalled()
   })
 
   it("isn't a tab until someone adds it, and a removed plugin's tab is left out", async () => {
@@ -799,9 +805,9 @@ describe('Reports page: a plugin\'s report', () => {
 
 it('opens on the report and period a link names (ADR 0073)', async () => {
   renderWithProviders(<ReportsPage />, { route: '/reports?tab=money_map&range=6m' })
-  await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
+  await waitFor(() => expect(api.reports.moneyMap).toHaveBeenCalled())
   // Six months, as the link asked, not the tab's own default.
-  await waitFor(() => expect(api.reports.incomeExpenses.mock.calls.at(-1)?.[0]).toBe(6))
+  await waitFor(() => expect(api.reports.moneyMap.mock.calls.at(-1)?.[0]).toBe('2026-03-01'))
   expect(screen.getByRole('button', { name: t('reports.range6m') })).toHaveClass('bg-primary')
 })
 
@@ -810,7 +816,7 @@ it('opening the same link again brings its report back after another was picked'
     <><ReportsPage /><Link to="/reports?tab=money_map&range=6m">again</Link></>,
     { route: '/reports?tab=money_map&range=6m' },
   )
-  await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
+  await waitFor(() => expect(api.reports.moneyMap).toHaveBeenCalled())
   await user.click(screen.getByRole('button', { name: t('reports.cashPlan') }))
   await screen.findByTestId('cash-plan-available')
   await user.click(screen.getByRole('link', { name: 'again' }))
@@ -823,7 +829,7 @@ it('a link to a report wins over a saved layout that starts elsewhere', async ()
   layouts.saved = { reports: [{ id: 'cash_flow' }, { id: 'money_map' }] }
   renderWithProviders(<ReportsPage />, { route: '/reports?tab=money_map&range=6m' })
   // Wait for the page to settle on the saved layout, then check the link still won.
-  await waitFor(() => expect(api.reports.incomeExpenses).toHaveBeenCalled())
+  await waitFor(() => expect(api.reports.moneyMap).toHaveBeenCalled())
   await act(async () => { await new Promise((r) => setTimeout(r, 300)) })
   expect(screen.getByRole('heading', { name: t('reports.moneyMap') })).toBeInTheDocument()
   expect(screen.queryByTestId('cash-plan')).not.toBeInTheDocument()
@@ -836,7 +842,7 @@ it('opens Income × Consumption from a link, with its own month controls (ADR 00
   await waitFor(() => expect(api.recurring.incomeConsumption).toHaveBeenCalled())
   expect(screen.getByRole('heading', { name: t('reports.incomeExpenses') })).toBeInTheDocument()
   expect(screen.queryByTestId('reports-range-bar')).not.toBeInTheDocument()
-  expect(api.reports.incomeExpenses).not.toHaveBeenCalled()
+  expect(api.reports.moneyMap).not.toHaveBeenCalled()
 })
 
 it('sends an old link to net worth to the Assets page, where it lives now', async () => {
