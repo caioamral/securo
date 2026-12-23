@@ -307,6 +307,11 @@ async def get_asset_contributions(
         "Returns cover the requested period and use the workspace's currency. "
         "The summary omits the chart series by default; set include_series true "
         "only when the individual portfolio and benchmark points are needed. "
+        "Each holding counts from its first value the bank or the market reported (ADR 0222): "
+        "`coverage` says, per month, how much of what was held is measured (`percent`, by value) "
+        "and which holdings are left out (`left_out`, with `first_value_on`, null when it never had "
+        "one); `coverage_percent` is the lowest month. Say it when it is well below 100. "
+        "`observed_from`, when set, is the day the series starts because no holding had a value before. "
         "Use list_assets for current holdings and cost basis, not this tool."
     ),
     parameters={

@@ -2604,6 +2604,8 @@ export interface PortfolioPerformance {
   points: PortfolioPerformancePoint[]
   money_weighted?: MoneyWeightedSeries | null
   risk?: PortfolioRisk | null
+  /** The lowest month's coverage: how much of what was held the return reads. */
+  coverage_percent?: number | null
 }
 
 export interface AssetPriceRefreshResult {
@@ -2779,6 +2781,54 @@ export interface ReportMeta {
   series_keys: string[]
   currency: string
   interval: string
+}
+
+export type MoneyMapGroup = 'income' | 'expenses' | 'contributions' | 'withdrawals' | 'moved_in' | 'moved_out'
+
+/** One category on one side of the Money Map (ADR 0223). `amount` is in the
+ *  group's direction: negative in `expenses` when more came back than went out. */
+export interface MoneyMapNode {
+  group: MoneyMapGroup
+  key: string
+  category_id: string | null
+  name: string | null
+  icon: string | null
+  color: string | null
+  amount: string
+  count: number
+}
+
+export interface MoneyMapResponse {
+  start: string
+  end: string
+  currency: string
+  income: string
+  expenses: string
+  result: string
+  contributions: string
+  withdrawals: string
+  moved_in: string
+  moved_out: string
+  surplus: string
+  round_trips: string
+  round_trip_count: number
+  nodes: MoneyMapNode[]
+  unconverted_currencies: string[]
+}
+
+export interface MoneyMapTransactions {
+  currency: string
+  total: string
+  transactions: {
+    transaction_id: string
+    date: string
+    name: string
+    account_name: string
+    category_name: string | null
+    amount: string
+    whole: string | null
+    whole_currency: string | null
+  }[]
 }
 
 export interface ReportCompositionItem {
@@ -4588,6 +4638,13 @@ export interface PortfolioAllocation {
   unclassified_count: number
 }
 
+/** A holding a month's return leaves out, and from when it counts (null: never valued). */
+export interface LeftOutHolding {
+  asset_id: string
+  name: string
+  first_value_on: string | null
+}
+
 export interface MonthlyReturn {
   month: string
   portfolio: number | null
@@ -4600,6 +4657,9 @@ export interface MonthlyReturn {
   incomes: string
   /** The month is measured from this day: the first with a value the bank or the market reported. */
   measured_from?: string | null
+  /** How much of what was held the month reads, by value, in percent (ADR 0222). */
+  coverage_percent?: number | null
+  left_out?: LeftOutHolding[]
 }
 
 export type AssetIncomeKind = 'dividend' | 'jcp' | 'income' | 'coupon' | 'amortization' | 'tax'
@@ -4755,6 +4815,8 @@ export interface PortfolioMonthlyReturns {
   excluded_count?: number
   /** The months before this day are not measured: only purchase prices were known. */
   observed_from?: string | null
+  /** The lowest coverage among the months measured. */
+  coverage_percent?: number | null
   incomes_total: string
 }
 

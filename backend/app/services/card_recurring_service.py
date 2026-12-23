@@ -902,7 +902,7 @@ def refund_pairs(txs: Sequence[Any]) -> dict[uuid.UUID, uuid.UUID]:
     Each credit undoes at most one debit: the same card, the same amount, on
     the same day or shortly after the charge. A credit goes first to a charge
     of its own name; only one that finds none goes to the oldest charge of its
-    amount, whatever the name (ADR 0222). It reads only ``id``, ``account_id``,
+    amount, whatever the name (ADR 0224). It reads only ``id``, ``account_id``,
     ``amount``, ``type``, ``date`` and ``description`` of each row, so a
     transaction or a light row of those columns both do.
     """

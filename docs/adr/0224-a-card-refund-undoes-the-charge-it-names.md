@@ -1,4 +1,4 @@
-# 0222. A card refund undoes the charge it names
+# 0224. A card refund undoes the charge it names
 
 - Status: Accepted
 - Date: 2026-12-23

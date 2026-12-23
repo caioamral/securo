@@ -201,6 +201,27 @@ def shared_purchase_reads_the_same_own_part(reads: dict) -> tuple[bool, str]:
     return len(values) == 1, ", ".join(f"{k} {v}" for k, v in sorted(seen.items()))
 
 
+def money_map_agrees_with_income_consumption(reads: dict) -> tuple[bool, str]:
+    """The map's nodes add up to its totals and, less what has no category, its income and
+    spending are the month's in Income × Consumption (ADR 0223)."""
+    body = _body(reads, "reports.money-map")
+    other = _body(reads, "forecast.income-consumption")
+    if not body or not other:
+        return True, "not on this version"
+    problems = []
+    month = next(m for m in other["months"] if m["month"] == other["month"])
+    for group, field in (("income", "income"), ("expenses", "consumption")):
+        nodes = [n for n in body["nodes"] if n["group"] == group]
+        if abs(sum(num(n["amount"]) for n in nodes) - num(body[group])) > CENT:
+            problems.append(f"{group} nodes off")
+        filed = sum(num(n["amount"]) for n in nodes if n["key"] != "uncategorized")
+        if abs(filed - num(month[field])) > CENT:
+            problems.append(f"{group} {filed} != {month[field]}")
+    if abs(num(body["income"]) - num(body["expenses"]) - num(body["result"])) > CENT:
+        problems.append("result off")
+    return not problems, "; ".join(problems) or f"result {body['result']}, surplus {body['surplus']}"
+
+
 CHECKS: list[tuple[str, Callable[[dict], tuple[bool, str]]]] = [
     ("every read answers 200", reads_succeed),
     ("transactions: net = income - expense", summary_net_is_income_minus_expense),
@@ -212,6 +233,7 @@ CHECKS: list[tuple[str, Callable[[dict], tuple[bool, str]]]] = [
     ("free to spend starts from the dashboard's cash", free_to_spend_starts_from_cash),
     ("debts: totals are the rows, installments within what is left", debts_add_up),
     ("allocation: exposure = wealth + the contracts Debts lists", exposure_adds_the_contracts_debts_lists),
+    ("money map = income × consumption, nodes add up", money_map_agrees_with_income_consumption),
     ("income × consumption: spending types add up to the consumption", spending_types_add_up_to_consumption),
     ("budget vs. actual: spending types add up to the month", budget_types_add_up_to_the_month),
     ("tighter suggestion: the categories' cuts add up to the cut", cut_adds_up),

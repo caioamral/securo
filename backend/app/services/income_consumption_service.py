@@ -97,6 +97,9 @@ class _Item:
     installment_number: Optional[int] = None
     # The transaction's own spending type over its category's (ADR 0124).
     spending_type: Optional[str] = None
+    # Where it came from, for the views that open a figure into its rows (ADR 0223).
+    transaction_id: Optional[uuid.UUID] = None
+    account_id: Optional[uuid.UUID] = None
 
 
 @dataclass
@@ -186,6 +189,8 @@ async def _read_items(
                     number,
                     # Each installment counts in its month, in its own type (ADR 0124).
                     spending_type=tx.spending_type_override,
+                    transaction_id=tx.id,
+                    account_id=tx.account_id,
                 )
             )
             continue
@@ -197,6 +202,8 @@ async def _read_items(
                 name,
                 on_card,
                 spending_type=tx.spending_type_override,
+                transaction_id=tx.id,
+                account_id=tx.account_id,
             )
         )
 

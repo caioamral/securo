@@ -1,4 +1,4 @@
-"""Which charge a card refund undoes (ADR 0222)."""
+"""Which charge a card refund undoes (ADR 0224)."""
 
 import uuid
 from datetime import date

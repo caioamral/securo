@@ -665,8 +665,10 @@ async def test_risk_starts_when_the_scope_has_an_observed_valuation(
         end_date=end,
     )
 
-    assert result.start_date == start
+    # The month since it was bought is not measured: only its price was known (ADR 0222).
+    assert result.start_date == result.observed_from == observed
     assert result.valuation_start_date == observed
+    assert result.portfolio_return == pytest.approx(10.0)
     assert result.risk is not None
     assert result.risk.start_date == observed
     assert result.risk.observations == 1
@@ -1076,7 +1078,7 @@ async def test_a_benchmark_whose_last_close_is_yesterday_keeps_its_1y_annualized
 
 
 @pytest.mark.asyncio
-async def test_sparse_synced_history_jumps_to_time_weighted_return(
+async def test_a_purchase_price_and_one_value_are_not_a_return(
     session: AsyncSession, test_user: User, test_workspace
 ):
     sync_date = date.today()
@@ -1167,14 +1169,12 @@ async def test_sparse_synced_history_jumps_to_time_weighted_return(
         end_date=sync_date,
         provider=provider,  # type: ignore[arg-type]
     )
-    assert result.portfolio_return == pytest.approx(7.5)
-    # The index itself: 100 -> 110.
-    assert result.benchmark_return == pytest.approx(10.0)
-    assert next(point for point in result.points if point.date == later).portfolio == 0.0
-    assert result.points[-1].portfolio == pytest.approx(7.5)
-    # A sparse sync has one real valuation after the historical seed. The
-    # performance return can use that jump, but risk cannot invent a path from
-    # the flat display points before it.
+    # Each holding has one real value after the price it was bought for, today:
+    # nothing is measured yet, and the jump from the price is not today's gain
+    # (ADR 0222).
+    assert result.observed_from == sync_date
+    assert result.portfolio_return is None
+    assert all(point.portfolio == 0.0 for point in result.points)
     assert result.risk is None
     assert result.benchmarks[0].risk is None
 
@@ -1753,7 +1753,7 @@ async def test_synced_ledger_counts_purchases_exactly(
             source="pluggy",
         )
         for trade_date, quantity, price, fee in [
-            (date(2026, 9, 2), "228", "109.69", "4.50"),
+            (date(2026, 9, 20), "228", "109.69", "4.50"),
             (date(2026, 9, 28), "81", "110.78", "0"),
         ]
     )
@@ -1764,7 +1764,7 @@ async def test_synced_ledger_counts_purchases_exactly(
     )
     # The period opens at zero the day before the first buy; each interval
     # compounds net of the money added, the first buy's commission included.
-    assert result.start_date == date(2026, 9, 1)
+    assert result.start_date == date(2026, 9, 19)
     assert result.valuation_start_date == date(2026, 9, 25)
     growth = (
         25009.32
@@ -1857,8 +1857,8 @@ async def test_observed_boundary_keeps_holdings_present_at_the_requested_start(
 async def test_holding_without_price_history_does_not_flatten_the_others(
     session: AsyncSession, test_user: User, test_workspace
 ):
-    """Issue #2506: one holding bought long ago whose only stored value is
-    today's moves the observation boundary to today. The other holdings'
+    """Issue #2506: one holding bought long ago has only today's value stored.
+    The other holdings'
     daily prices before it are still the portfolio's path, not one straight
     line from the start to today."""
     start, end = date(2026, 1, 1), date(2026, 1, 11)
@@ -1927,18 +1927,20 @@ async def test_holding_without_price_history_does_not_flatten_the_others(
         session, test_workspace.id, test_user.id, "BRL", [], "3m", end_date=end
     )
 
-    # The holding without history still limits the observed window.
-    assert result.valuation_start_date == end
+    # The two priced holdings are measured from the start; the third joins on
+    # its first value, which is not a gain (ADR 0222).
+    assert result.valuation_start_date == start and result.observed_from is None
     by_date = {point.date: point.portfolio for point in result.points}
     # Every day the other holdings were priced is on the chart: the book is
-    # 2500 + 5 a day (the new holding at its cost until it is valued).
-    for offset in range(1, (end - start).days):
+    # 2000 + 5 a day.
+    for offset in range(1, (end - start).days + 1):
         day = start + timedelta(days=offset)
-        assert by_date[day] == pytest.approx(5 * offset / 2500 * 100, abs=1e-6)
-    # The new holding's first value still counts, on the day it is observed.
-    assert result.portfolio_return == pytest.approx(
-        (2500 + 5 * 10 + 100) / 2500 * 100 - 100, abs=1e-6
-    )
+        assert by_date[day] == pytest.approx(5 * offset / 2000 * 100, abs=1e-6)
+    assert result.portfolio_return == pytest.approx(5 * 10 / 2000 * 100, abs=1e-6)
+    # Until then it counts at its cost in what is left out: 500 of about 2500,
+    # over 10 of the 11 days.
+    assert result.coverage_percent == pytest.approx(82.1)
+    assert [(item.name, item.first_value_on) for item in result.coverage[0].left_out] == [("NEW3", end)]
 
 
 @pytest.mark.asyncio
@@ -2151,7 +2153,7 @@ async def test_placeholder_after_partial_redemption_is_not_a_valuation(
         )
         for point_date, amount in [
             (date(2026, 7, 1), "10000"),
-            (date(2026, 8, 3), "10121.52"),
+            (date(2026, 7, 6), "10121.52"),
             (date(2026, 9, 1), "10232.16"),
         ]
     )
@@ -3429,11 +3431,11 @@ async def test_max_period_with_one_valuation_is_dated_from_it(
 
 
 @pytest.mark.asyncio
-async def test_max_period_of_a_manual_holding_starts_at_its_purchase_cost(
+async def test_max_period_of_a_manual_holding_starts_at_its_first_value(
     session: AsyncSession, test_user: User, test_workspace
 ):
-    """No trades, but a purchase price and date: Max opens at that cost, the
-    same opening the longest preset already uses, so it reads as return on cost."""
+    """No trades, but a purchase price and date months before the first value:
+    Max opens at that value, as the longest preset does (ADR 0222)."""
     end = date(2026, 4, 1)
     bought = date(2026, 1, 1)
     asset = Asset(
@@ -3470,9 +3472,9 @@ async def test_max_period_of_a_manual_holding_starts_at_its_purchase_cost(
         for period in ("max", "5y")
     ]
 
-    assert since_start.start_date == five_years.start_date == bought
-    assert since_start.portfolio_return == pytest.approx(32.0)
-    assert five_years.portfolio_return == pytest.approx(32.0)
+    assert since_start.start_date == five_years.start_date == date(2026, 3, 1)
+    assert since_start.portfolio_return == pytest.approx(10.0)
+    assert five_years.portfolio_return == pytest.approx(10.0)
 
 
 @pytest.mark.asyncio

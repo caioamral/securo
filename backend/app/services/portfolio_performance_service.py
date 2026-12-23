@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import calendar
 from bisect import bisect_right
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 import logging
 import uuid
@@ -33,6 +33,8 @@ from app.providers.benchmark import (
 from app.schemas.asset import (
     BenchmarkPerformanceRead,
     BenchmarkSourceError,
+    CoverageMonthRead,
+    LeftOutHoldingRead,
     MoneyWeightedSeriesRead,
     PerformanceMethod,
     PortfolioPerformancePoint,
@@ -459,7 +461,22 @@ async def _asset_observation_starts(
     end_date: date,
     trend_rows: Sequence[dict],
 ) -> dict[str, date]:
-    """Return the first observed valuation date for each asset.
+    """The first observed valuation date of each asset, or its purchase date
+    when it has none."""
+    starts = await _observed_dates(session, assets, end_date, trend_rows)
+    for asset in assets:
+        if asset.purchase_date is not None:
+            starts.setdefault(str(asset.id), asset.purchase_date)
+    return starts
+
+
+async def _observed_dates(
+    session: AsyncSession,
+    assets: list[Asset],
+    end_date: date,
+    trend_rows: Sequence[dict],
+) -> dict[str, date]:
+    """The first observed valuation date of each asset that has one.
 
     A filled-in day observes the holding only where the trend values it:
     the ledger may no longer hold shares on a day filled earlier.
@@ -534,9 +551,6 @@ async def _asset_observation_starts(
                 continue
             starts[str(asset.id)] = point_date
             break
-        else:
-            if asset.purchase_date is not None:
-                starts[str(asset.id)] = asset.purchase_date
     return starts
 
 
@@ -549,6 +563,104 @@ def _first_positive_dates(assets: list[Asset], trend_rows: list[dict]) -> dict[s
             if asset_id not in starts and float(row.get(asset_id, 0.0) or 0.0) > 0:
                 starts[asset_id] = point_date
     return starts
+
+
+class Measured(NamedTuple):
+    """Which holdings the return reads, and from when (ADR 0222)."""
+
+    #: First day each holding counts. Before it only its price of purchase was known.
+    since: dict[str, date]
+    #: The ones that count later than they were first held: they join the
+    #: series that day, at the value they then have.
+    joining: dict[str, date]
+    #: Held, but never valued by the bank or the market: not in the return.
+    never: set[str]
+    #: No holding was ever valued: they are all read from their trades.
+    nothing_valued: bool = False
+
+
+def _measured_holdings(
+    assets: list[Asset],
+    first_positive_dates: dict[str, date],
+    observed: dict[str, date],
+    start: date,
+    end_date: date,
+) -> Measured:
+    """Decide from when each holding is measured.
+
+    A holding is measured from its first value the bank or the market
+    reported. When that comes within a week of the purchase, the purchase
+    price is as good a value and it is measured from there, so what the first
+    days earned or a commission cost still counts. One worth what was paid into
+    it (a consortium) is always at its value. With no holding ever
+    valued, all of them are read from their trades, as there is nothing else.
+    """
+    since: dict[str, date] = {}
+    joining: dict[str, date] = {}
+    never: set[str] = set()
+    for asset in assets:
+        key = str(asset.id)
+        held_from = first_positive_dates.get(key)
+        if held_from is None:
+            continue
+        seen = observed.get(key)
+        until = seen or min(asset.sell_date or end_date, end_date)
+        paid_in = asset.valuation_method == "contributions"
+        if paid_in or until - held_from <= _SHOWN_WITHIN or (seen is not None and seen <= start):
+            since[key] = held_from
+        elif seen is not None:
+            since[key] = joining[key] = seen
+        else:
+            never.add(key)
+    if not since:
+        return Measured(dict(first_positive_dates), {}, set(), nothing_valued=True)
+    return Measured(since, joining, never)
+
+
+def _coverage_by_month(
+    dates: list[date],
+    measured_value: Callable[[date], float],
+    unmeasured_values: Callable[[date], dict[str, float]],
+    holdings: dict[str, tuple[str, Optional[date]]],
+) -> list[CoverageMonthRead]:
+    """How much of what was held each month the return reads, by value,
+    averaged over the month's days; and the holdings it leaves out. A month
+    with nothing held is not listed."""
+    days: dict[date, list[float]] = {}
+    left_out: dict[date, set[str]] = {}
+    for index, start in enumerate(dates):
+        # Each valuation holds until the next one; the last day counts itself.
+        stop = dates[index + 1] if index + 1 < len(dates) else start + timedelta(days=1)
+        inside = max(measured_value(start), 0.0)
+        outside = {key: value for key, value in unmeasured_values(start).items() if value > _EMPTY_VALUE}
+        while start < stop:
+            month = start.replace(day=1)
+            until = min(stop, _add_months(month, 1))
+            span = (until - start).days
+            totals = days.setdefault(month, [0.0, 0.0])
+            totals[0] += inside * span
+            totals[1] += sum(outside.values()) * span
+            left_out.setdefault(month, set()).update(outside)
+            start = until
+    result = []
+    for month, (inside, outside_total) in sorted(days.items()):
+        if inside + outside_total <= 0:
+            continue
+        percent = round(inside / (inside + outside_total) * 100.0, 1)
+        # Rounding never says all, or nothing, when it is not so.
+        if outside_total > 0 and inside > 0:
+            percent = min(max(percent, 0.1), 99.9)
+        result.append(
+            CoverageMonthRead(
+                month=month,
+                percent=percent,
+                left_out=[
+                    LeftOutHoldingRead(asset_id=uuid.UUID(key), name=holdings[key][0], first_value_on=holdings[key][1])
+                    for key in sorted(left_out.get(month, ()), key=lambda item: holdings[item][0].casefold())
+                ],
+            )
+        )
+    return result
 
 
 def _initial_observation_boundary(
@@ -601,6 +713,7 @@ def time_weighted_returns(
     fees: Optional[dict[date, float]] = None,
     opening: Optional[dict[date, float]] = None,
     intraday: Optional[dict[date, list[IntradayTrade]]] = None,
+    joining: Optional[dict[date, float]] = None,
 ) -> list[tuple[date, float]]:
     """Cumulative time-weighted return, the standard measure brokers report.
 
@@ -625,7 +738,11 @@ def time_weighted_returns(
     made. Each one ends a sub-period: what was held is marked to the trade's
     price, and the trade then joins or leaves the base at that price. The
     rest of the day, up to the valuation, is measured on what is left.
+
+    ``joining`` is the value of holdings that enter the series at the day's
+    close: the day is measured without them, the next one with them.
     """
+    joining = joining or {}
     if withdrawals is None:
         withdrawals = {d: -flow for d, flow in contributions.items() if flow < 0}
         contributions = {d: flow for d, flow in contributions.items() if flow > 0}
@@ -638,7 +755,7 @@ def time_weighted_returns(
     previous_value = max(values[0][1], 0.0)
     output = [(values[0][0], 0.0)]
     for point_date, current_value in values[1:]:
-        ending = max(current_value, 0.0) + withdrawals.get(point_date, 0.0)
+        ending = max(current_value - joining.get(point_date, 0.0), 0.0) + withdrawals.get(point_date, 0.0)
         cash = contributions.get(point_date, 0.0)
         fee = min(fees.get(point_date, 0.0), cash)
         bought = cash - fee
@@ -1222,6 +1339,7 @@ async def _cash_flows(
     use_gross_values: bool = False,
     liquidate_on_sale_day: bool = False,
     include_incomes: bool = False,
+    joining: Optional[dict[str, date]] = None,
 ) -> CashFlows:
     """Money moved into and out of the holdings, per date.
 
@@ -1234,7 +1352,16 @@ async def _cash_flows(
     sell_date, when the performance series values it at 0. With
     ``liquidate_on_sale_day`` the proceeds leave on sell_date itself, the day
     the portfolio chart drops the holding (the "Invested" line needs that).
+
+    ``joining`` holds the day a holding enters the series at its value (ADR
+    0222): what moved in it up to that day is in that value, and is left out.
     """
+    joining = joining or {}
+
+    def counts(asset_id: uuid.UUID, on: date) -> bool:
+        joined = joining.get(str(asset_id))
+        return joined is None or on > joined
+
     asset_ids = [asset.id for asset in assets]
     tx_rows = list(
         (
@@ -1278,7 +1405,7 @@ async def _cash_flows(
         at_open: bool = False,
         trade_date: Optional[date] = None,
     ) -> None:
-        if not start_date < point_date <= end_date:
+        if not start_date < point_date <= end_date or not counts(asset.id, point_date):
             return
         converted = await in_primary(native_flow, asset.currency, point_date)
         converted_fee = await in_primary(fee, asset.currency, point_date) if fee else 0.0
@@ -1355,7 +1482,7 @@ async def _cash_flows(
         if asset.valuation_method == "market_price":
             held_before = positions.get(asset.id, Decimal("0"))
             positions[asset.id] = held_before + (quantity if tx.kind == "buy" else -quantity)
-            if start_date < tx.date <= end_date:
+            if start_date < tx.date <= end_date and counts(asset.id, tx.date):
                 price = Decimal(str(tx.price))
                 written_off = 0.0
                 if price > 0:
@@ -1589,7 +1716,7 @@ async def _cash_flows(
                 if value <= 0:
                     continue
                 first_seen = point_date
-                if start_date < point_date <= end_date:
+                if start_date < point_date <= end_date and aid not in joining:
                     record(point_date, value)
                 break
             if first_seen is not None and asset.contributed_amount is not None:
@@ -1641,21 +1768,23 @@ async def _cash_flows(
             record(liquidation_date, -proceeds)
 
     if include_incomes:
-        await _record_incomes(session, asset_ids, start_date, end_date, in_primary, record)
+        await _record_incomes(session, asset_ids, start_date, end_date, in_primary, record, counts)
 
     return flows
 
 
-async def _record_incomes(session, asset_ids, start_date: date, end_date: date, in_primary, record) -> None:
+async def _record_incomes(
+    session, asset_ids, start_date: date, end_date: date, in_primary, record, counts
+) -> None:
     """Payouts leave the holdings on the day they were paid (ADR 0139),
     netted per day across holdings so a coupon and its withheld tax are one
     amount."""
     from app.services import asset_income_service
 
     per_day: dict[date, float] = {}
-    for by_date in (await asset_income_service.by_asset_and_date(session, asset_ids)).values():
+    for asset_id, by_date in (await asset_income_service.by_asset_and_date(session, asset_ids)).items():
         for day, items in by_date.items():
-            if not start_date < day <= end_date:
+            if not start_date < day <= end_date or not counts(asset_id, day):
                 continue
             for amount, currency in items:
                 per_day[day] = per_day.get(day, 0.0) + await in_primary(amount, currency, day)
@@ -1892,10 +2021,28 @@ async def get_portfolio_performance_multi(
         .scalars()
         .all()
     )
-    observation_starts = await _asset_observation_starts(
-        session, assets, last_date, raw_trend
-    )
-    first_positive_dates = _first_positive_dates(assets, raw_trend)
+    observed = await _observed_dates(session, assets, last_date, raw_trend)
+    held_from = _first_positive_dates(assets, raw_trend)
+    measured = _measured_holdings(assets, held_from, observed, portfolio_start, last_date)
+    # Each holding counts from its first real value (ADR 0222); the series
+    # starts at the first one, and a benchmark is compared from there too.
+    all_assets = assets
+    assets = [asset for asset in all_assets if str(asset.id) not in measured.never]
+    observed_from: Optional[date] = None
+    first_measured = min(measured.since.values(), default=portfolio_start)
+    if first_measured > max(portfolio_start, min(held_from.values(), default=portfolio_start)):
+        observed_from = first_measured
+        portfolio_start = (
+            first_measured
+            if first_measured in measured.joining.values()
+            # Opened at zero the day before, so the first buy is money put in.
+            else first_measured - timedelta(days=1)
+        )
+    joining = {key: day for key, day in measured.joining.items() if day > portfolio_start}
+    first_positive_dates = measured.since
+    observation_starts = {
+        key: max(observed.get(key, day), day) for key, day in measured.since.items()
+    }
     observation_boundary = _initial_observation_boundary(
         portfolio_start,
         last_date,
@@ -1911,11 +2058,12 @@ async def get_portfolio_performance_multi(
         last_date,
         use_gross_values=True,
         include_incomes=True,
+        joining=measured.joining,
     )
 
     rows_by_date = {date.fromisoformat(str(row["date"])): row for row in raw_trend}
 
-    def asset_value(asset: Asset, target: date) -> float:
+    def held_value(asset: Asset, target: date) -> float:
         # The trend's dates are ascending: use its last row on or before target.
         index = bisect_right(trend_dates, target)
         if index == 0:
@@ -1925,8 +2073,31 @@ async def get_portfolio_performance_multi(
         row = rows_by_date[trend_dates[index - 1]]
         return float(row.get(str(asset.id), 0.0) or 0.0)
 
+    def asset_value(asset: Asset, target: date) -> float:
+        joined = measured.joining.get(str(asset.id))
+        return 0.0 if joined is not None and target < joined else held_value(asset, target)
+
     def snapshot(target: date) -> float:
         return sum(asset_value(asset, target) for asset in assets)
+
+    unmeasured = [
+        (asset, measured.joining.get(str(asset.id)))
+        for asset in all_assets
+        if measured.nothing_valued or str(asset.id) in measured.never or str(asset.id) in measured.joining
+    ]
+
+    def unmeasured_values(target: date) -> dict[str, float]:
+        return {
+            str(asset.id): held_value(asset, target)
+            for asset, joined in unmeasured
+            if joined is None or target < joined
+        }
+
+    joined_values: dict[date, float] = {}
+    for asset in assets:
+        day = joining.get(str(asset.id))
+        if day is not None:
+            joined_values[day] = joined_values.get(day, 0.0) + asset_value(asset, day)
 
     # Every valuation day of the period is a point, also before the
     # observation boundary: one holding valued only recently must not erase
@@ -1948,10 +2119,22 @@ async def get_portfolio_performance_multi(
             and not any(since <= d < shown for since, shown in pending_openings)
         }
         | {d for d in flows.dates if portfolio_start < d <= last_date}
+        | set(joined_values)
     )
     sorted_dates = sorted(portfolio_dates)
     portfolio_values = [(d, snapshot(d)) for d in sorted_dates]
     money_flows = flows.legs()
+    for day, value in joined_values.items():
+        put_in, taken_out = money_flows.get(day, (0.0, 0.0))
+        money_flows[day] = (put_in + value, taken_out)
+    value_on = dict(portfolio_values)
+    coverage = _coverage_by_month(
+        # Not the empty day the series may open with.
+        [day for day in sorted_dates if observed_from is None or day >= observed_from],
+        lambda day: 0.0 if measured.nothing_valued else value_on[day],
+        unmeasured_values,
+        {str(asset.id): (asset.name, observed.get(str(asset.id))) for asset in all_assets},
+    )
     # A total exit: money moved and nothing is left, whatever the sale
     # brought in (a write-off sells for nothing) and whatever was held
     # before (a same-day round trip from an empty portfolio).
@@ -1989,6 +2172,7 @@ async def get_portfolio_performance_multi(
             fees=fees,
             opening=opening,
             intraday=intraday,
+            joining=joined_values,
         )
     benchmark_returns: dict[str, list[tuple[date, float]]] = {}
     benchmark_starts: dict[str, date] = {}
@@ -2148,7 +2332,8 @@ async def get_portfolio_performance_multi(
         # The legacy scalar still refers to the first requested benchmark.
         # Never substitute a different successful benchmark for a failed one.
         point.benchmark = point.benchmarks.get(primary_key) if primary_key else None
-    portfolio_return = portfolio_returns[-1][1] if portfolio_returns else None
+    # A series that starts today has nothing measured yet, which is not 0%.
+    portfolio_return = portfolio_returns[-1][1] if portfolio_start < last_date and portfolio_returns else None
     portfolio_risk = None
     risk_start = None
     if method == "twr":
@@ -2246,7 +2431,9 @@ async def get_portfolio_performance_multi(
         points=points,
         money_weighted=money_weighted,
         risk=portfolio_risk,
-        observed_from=observation_boundary,
+        observed_from=observed_from,
+        coverage=coverage,
+        coverage_percent=min((item.percent for item in coverage), default=None),
     )
 
 
