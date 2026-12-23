@@ -3100,6 +3100,73 @@ def test_reserve_deposit_is_a_flow_not_yield():
     ]
     # Other fixed income keeps reading a rise as gain.
     assert snapshot_balance_flows(points) == [(date(2026, 12, 4), pytest.approx(-500.8))]
+def _december(day: int) -> date:
+    return date(2026, 12, day)
+
+
+@pytest.mark.parametrize(
+    ("moves", "balances", "expected"),
+    [
+        pytest.param(
+            [(14, "-1000"), (14, "-9000")],
+            [(14, 60000.0), (15, 50020.0), (16, 50040.0)],
+            [(15, "-1000"), (15, "-9000")],
+            id="first balance read before that day's withdrawals",
+        ),
+        pytest.param(
+            [(14, "-1000"), (14, "-9000")],
+            [(14, 50000.0), (15, 50020.0), (16, 50040.0)],
+            [],
+            id="first balance read after them",
+        ),
+        pytest.param(
+            [(14, "-1000"), (14, "-9000")],
+            [(14, 59000.0), (15, 50020.0)],
+            [(15, "-9000")],
+            id="first balance read between them",
+        ),
+        pytest.param(
+            [(14, "3000"), (14, "-1000")],
+            [(14, 50000.0), (15, 52020.0)],
+            [(15, "3000"), (15, "-1000")],
+            id="a deposit and a withdrawal the same day",
+        ),
+        pytest.param(
+            [(10, "50000"), (14, "2000"), (15, "500")],
+            [(14, 52000.0), (15, 52520.0)],
+            [(15, "500")],
+            id="moves the first balance holds do not hide the next",
+        ),
+        pytest.param(
+            [(15, "-9000")],
+            [(14, 60000.0), (15, 60020.0), (16, 51040.0)],
+            [(16, "-9000")],
+            id="a later day's balance read before its move",
+        ),
+        pytest.param(
+            [(14, "1000"), (15, "-9000")],
+            [(13, 60000.0), (14, 60020.0), (15, 61040.0)],
+            [(15, "1000")],
+            id="today's move not in the balance yet",
+        ),
+        pytest.param(
+            [(15, "-9000")],
+            [(14, 60000.0), (15, 58000.0), (28, 58500.0)],
+            [(15, "-9000")],
+            id="no balance shows it: its own day",
+        ),
+    ],
+)
+def test_a_reserve_move_lands_on_the_balance_that_shows_it(moves, balances, expected):
+    from app.services.portfolio_performance_service import reserve_linked_flows
+
+    result = reserve_linked_flows(
+        [(_december(day), Decimal(cash)) for day, cash in moves],
+        [(_december(day), value) for day, value in balances],
+    )
+    assert result == [(_december(day), Decimal(cash)) for day, cash in expected]
+
+
 def _lagging_buy_fixture(ws, user_id, *, with_priced: bool, fee: Decimal = Decimal("0")):
     """A synced holding whose Jan 2 purchase only shows in the Jan 4 snapshot,
     optionally next to a stock valued every day (issue #2529)."""

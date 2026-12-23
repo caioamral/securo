@@ -238,4 +238,5 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0218](0218-the-dashboard-sets-categories-against-their-average.md) | The dashboard sets each category against its average of the six closed months |
 | [0219](0219-the-cash-screen-is-the-only-projection.md) | The Cash screen is the only screen of the money ahead, and shows each month's result |
 | [0220](0220-the-mirror-of-a-reserve-move-is-ignored.md) | The mirror of a reserve move is ignored: the row the bank writes beside each cofrinho move leaves the account's balance |
+| [0221](0221-a-reserve-move-is-dated-by-the-balance-that-shows-it.md) | A reserve move is dated by the balance that shows it: money taken out on the day of the first balance is not a loss |
 | [0222](0222-a-card-refund-undoes-the-charge-it-names.md) | A card refund undoes the charge it names, and only without one the oldest charge of its amount |
