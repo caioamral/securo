@@ -6,6 +6,8 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
+from app.schemas.asset import LeftOutHoldingRead
+
 
 class AllocationHolding(BaseModel):
     """One holding behind a slice, so a wrong class or liquidity can be found."""
@@ -90,9 +92,14 @@ class MonthlyReturn(BaseModel):
     #: coupons, net of the tax withheld; ADR 0139), in the viewer's currency.
     incomes: Decimal = Decimal("0")
     #: The month's measurement starts on this day, not on the 1st: the first
-    #: day every holding had a reported value (ADR 0144). The CDI is taken over
+    #: day any holding had a reported value (ADR 0222). The CDI is taken over
     #: the same days and the month is not compared with the IPCA.
     measured_from: Optional[date] = None
+    #: How much of what was held the month's return reads, by value, averaged
+    #: over its days, in percent; None in a month with no return (ADR 0222).
+    coverage_percent: Optional[float] = None
+    #: The holdings left out for part of the month or all of it.
+    left_out: list[LeftOutHoldingRead] = Field(default_factory=list)
 
 
 class PortfolioMonthlyReturnsRead(BaseModel):
@@ -122,10 +129,12 @@ class PortfolioMonthlyReturnsRead(BaseModel):
     months_above_ipca: int = 0
     months_compared_ipca: int = 0
     holdings_count: int = 0
-    #: When the range starts before every holding had a value the bank or the
-    #: market reported (only a purchase price), the day it did; the months
-    #: before it are not measured (ADR 0144). None when the whole range is.
+    #: When the range starts with holdings but none with a value the bank or
+    #: the market reported (only purchase prices), the day the first one had
+    #: it; the months before are not measured (ADR 0222).
     observed_from: Optional[date] = None
+    #: The lowest coverage among the months measured.
+    coverage_percent: Optional[float] = None
     #: Holdings left out of the comparison because their value is only what was
     #: paid into them (a fund paid in by capital calls): they have no market return.
     excluded_count: int = 0

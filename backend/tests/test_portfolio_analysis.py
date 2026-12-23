@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.account import Account
 from app.models.asset import Asset
+from app.models.asset_transaction import AssetTransaction
 from app.models.asset_value import AssetValue
 from app.models.transaction import Transaction
 from app.models.user import User
@@ -256,6 +257,97 @@ async def test_months_before_the_first_reported_value_are_not_measured(
     assert result.months_compared_ipca == 0 and result.real_return is None
     assert result.portfolio_return == pytest.approx(0.5, abs=0.01)
     assert result.months_compared == 1
+
+
+async def _late_bond_world(session: AsyncSession, user: User, workspace) -> dict[str, Asset]:
+    """A fund valued since January, a bond bought in 2024 and first valued on
+    16 February, and a stock bought and sold that nobody ever valued."""
+
+    def synced(name: str, bought: date, price: str, **fields) -> Asset:
+        return Asset(
+            id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name=name, type="investment",
+            currency="BRL", valuation_method="manual", position=0, source="pluggy",
+            external_metadata={"type": "FIXED_INCOME"}, purchase_date=bought, purchase_price=Decimal(price), **fields,
+        )
+
+    fund = synced("CDB Alfa", date(2025, 12, 30), "1000")
+    bond = synced("Debenture Beta", date(2024, 2, 1), "3000")
+    sold = Asset(
+        id=uuid.uuid4(), user_id=user.id, workspace_id=workspace.id, name="Gama", type="stock", currency="BRL",
+        valuation_method="market_price", ticker="GAMA3", position=0, sell_date=date(2026, 1, 31),
+    )
+    session.add_all([fund, bond, sold])
+    await session.flush()
+    for asset, when, value in (
+        (fund, date(2025, 12, 31), "1000"), (fund, date(2026, 1, 31), "1010"),
+        (fund, date(2026, 2, 15), "1010"), (fund, date(2026, 2, 28), "1020.10"), (fund, date(2026, 3, 13), "1020.10"),
+        (bond, date(2024, 2, 1), "3000"), (bond, date(2026, 2, 16), "4000"),
+        (bond, date(2026, 2, 28), "4000"), (bond, date(2026, 3, 13), "4080"),
+    ):
+        session.add(AssetValue(asset_id=asset.id, workspace_id=workspace.id, amount=Decimal(value), date=when, source="sync"))
+    for kind, when, price in (("buy", date(2024, 5, 2), "50"), ("sell", date(2026, 1, 31), "90")):
+        session.add(AssetTransaction(
+            asset_id=sold.id, workspace_id=workspace.id, kind=kind, quantity=Decimal("40"), price=Decimal(price), date=when,
+        ))
+    await session.commit()
+    return {"fund": fund, "bond": bond, "sold": sold}
+
+
+@pytest.mark.parametrize("method", ["twr", "mwr"])
+async def test_each_month_reads_the_holdings_with_a_value_in_it(
+    session: AsyncSession, test_user: User, test_workspace, method
+):
+    """A late holding neither hides the months of the others nor brings years
+    of gain into the month it is first valued (ADR 0222)."""
+    held = await _late_bond_world(session, test_user, test_workspace)
+    result = await build_monthly_returns(
+        session, test_workspace.id, test_user.id, "BRL", 12, today=TODAY, provider=FakeCdi([]), method=method
+    )
+    by_month = {item.month: item for item in result.items}
+    jan, feb, mar = by_month[date(2026, 1, 1)], by_month[date(2026, 2, 1)], by_month[date(2026, 3, 1)]
+    if method == "twr":
+        assert jan.portfolio == pytest.approx(1.0, abs=0.001)
+        # The fund's 10.10 on a book of 5010 once the bond joined at 4000, which is not a gain.
+        assert feb.portfolio == pytest.approx(10.10 / 5010 * 100, abs=0.001)
+        assert mar.portfolio == pytest.approx(80 / 5020.10 * 100, abs=0.001)
+        assert result.portfolio_return == pytest.approx(2.816, abs=0.01)
+    else:
+        # 100.10 earned on about 2,350 invested on average: the 4000 count from
+        # the 16th, and the 1000 the bond gained before are nowhere.
+        assert result.portfolio_return == pytest.approx(4.13, abs=0.1)
+
+    # January: the fund's 1000 of the 6000 held, the other two at their cost.
+    assert jan.coverage_percent == pytest.approx(16.7, abs=0.2)
+    assert [(item.asset_id, item.first_value_on) for item in jan.left_out] == [
+        (held["bond"].id, date(2026, 2, 16)), (held["sold"].id, None),
+    ]
+    # February: 15 days without the bond, 13 with it.
+    assert feb.coverage_percent is not None and 40 < feb.coverage_percent < 75
+    assert [item.name for item in feb.left_out] == ["Debenture Beta"]
+    assert mar.coverage_percent == 100.0 and mar.left_out == []
+    assert result.coverage_percent == by_month[date(2025, 12, 1)].coverage_percent == pytest.approx(16.7)
+    # Before the fund there was the bond, at its price: not measured.
+    assert by_month[date(2025, 11, 1)].portfolio is None
+    assert result.observed_from == date(2025, 12, 30)
+
+
+async def test_a_sold_holding_without_values_never_reaches_the_return(
+    session: AsyncSession, test_user: User, test_workspace
+):
+    """On its own, the bond is read from its first value; the stock sold with
+    no value ever, only from its trades, and its months are not measured."""
+    held = await _late_bond_world(session, test_user, test_workspace)
+    bond = await build_monthly_returns(
+        session, test_workspace.id, test_user.id, "BRL", 12, today=TODAY, provider=FakeCdi([]),
+        asset_ids=[held["bond"].id],
+    )
+    assert bond.observed_from == date(2026, 2, 16)
+    assert bond.portfolio_return == pytest.approx(2.0, abs=0.01)
+    sold = await build_monthly_returns(
+        session, test_workspace.id, test_user.id, "BRL", 12, today=TODAY, provider=FakeCdi([]),
+        asset_ids=[held["sold"].id],
+    )
+    assert all(item.portfolio is None for item in sold.items) and sold.coverage_percent is None
 
 
 async def test_a_seed_the_purchase_price_no_longer_matches_is_not_measured(

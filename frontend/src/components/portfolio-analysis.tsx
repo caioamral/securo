@@ -3,7 +3,7 @@
 // assets being paid off ask for against the liquid reserve (ADR 0134), and the
 // distance from the person's target allocation (ADR 0135), and what the holdings
 // paid out (ADR 0139), counted in the return.
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -413,6 +413,20 @@ function MonthlyReturnsCard({ months, method, scope, picked, index }: { months: 
   const { mask } = usePrivacyMode()
   const { data, isLoading, isError } = useMonthlyReturns(months, method, scope, picked)
   const measured = (data?.items ?? []).filter(item => item.portfolio != null)
+  const [open, setOpen] = useState(false)
+  const [pickedMonth, setPickedMonth] = useState<string | null>(null)
+  const detailId = useId()
+  const newestFirst = [...measured].reverse()
+  // What was left out: the month clicked, else the latest one with something out.
+  const detail = newestFirst.find(item => item.month === pickedMonth)
+    ?? newestFirst.find(item => (item.left_out ?? []).length > 0)
+    ?? newestFirst[0]
+  const share = (value: number) => `${value.toLocaleString(locale, { maximumFractionDigits: 1 })}%`
+  const coverageButton = (item: MonthlyReturn, covered: number) => ({
+    'aria-label': t('assets.analysis.coverageOf', { month: monthLabel(item.month, locale), pct: share(covered) }),
+    'aria-pressed': detail?.month === item.month,
+    onClick: () => setPickedMonth(item.month),
+  })
   const ipca = index === 'ipca'
   const indexName = ipca ? 'IPCA' : 'CDI'
   const indexColor = ipca ? IPCA_COLOR : CDI_COLOR
@@ -451,7 +465,7 @@ function MonthlyReturnsCard({ months, method, scope, picked, index }: { months: 
       )}
       {data && measured.length > 0 && (
         <>
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-5">
             <div>
               <dt className="text-xs text-muted-foreground">{portfolioName}</dt>
               <dd className="text-lg font-semibold tabular-nums text-foreground">{pct(data.portfolio_return, locale, true)}</dd>
@@ -489,7 +503,14 @@ function MonthlyReturnsCard({ months, method, scope, picked, index }: { months: 
                     : '—'}
               </dd>
             </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">{t('assets.analysis.lowestCoverage')}</dt>
+              <dd className="text-lg font-semibold tabular-nums text-foreground">
+                {data.coverage_percent != null ? share(data.coverage_percent) : '—'}
+              </dd>
+            </div>
           </dl>
+          <p className="text-xs text-muted-foreground">{t('assets.analysis.coverageHint')}</p>
           {Number(data.incomes_total) > 0 && (
             <p className="text-xs text-muted-foreground">
               {t('assets.analysis.incomesIncluded', { total: paid(data.incomes_total) })}
@@ -564,40 +585,102 @@ function MonthlyReturnsCard({ months, method, scope, picked, index }: { months: 
               </li>
             )}
           </ul>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th scope="col" className="py-2 text-left font-medium">{t('assets.analysis.month')}</th>
-                  <th scope="col" className="py-2 text-right font-medium">{portfolioName}</th>
-                  <th scope="col" className="py-2 text-right font-medium">{indexName}</th>
-                  <th scope="col" className="py-2 text-right font-medium">{t('assets.analysis.difference')}</th>
-                  <th scope="col" className="py-2 text-right font-medium">{t('assets.incomes.title')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...measured].reverse().map(item => (
-                  <tr key={item.month} className="border-b border-border/60 last:border-0">
-                    <td className="whitespace-nowrap py-1.5 pr-3 text-foreground">
-                      {monthLabel(item.month, locale)}
-                      {item.measured_from ? (
-                        <span className="ml-1 text-xs text-muted-foreground">
-                          ({t('assets.analysis.measuredFrom', { date: dayLabel(item.measured_from, locale) })})
-                        </span>
-                      ) : (
-                        item.partial && <span className="ml-1 text-xs text-muted-foreground">({t('assets.analysis.partial')})</span>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-foreground">{pct(item.portfolio, locale)}</td>
-                    <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground">{pct(indexOf(item), locale)}</td>
-                    <td className={`whitespace-nowrap py-1.5 pl-3 text-right tabular-nums ${excessOf(item) == null ? 'text-muted-foreground' : (excessOf(item) ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                      {excessOf(item) == null ? '—' : `${pct(excessOf(item), locale, true).replace('%', '')} p.p.`}
-                    </td>
-                    <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground">{paid(item.incomes)}</td>
+          <Button variant="outline" size="sm" className="h-11 sm:h-8" aria-expanded={open} aria-controls={detailId} onClick={() => setOpen(!open)}>
+            <ChevronDown aria-hidden="true" className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+            {open
+              ? t('assets.analysis.hideMonthly')
+              : t('assets.analysis.showMonthly', { months: t('assets.analysis.months', { count: measured.length }) })}
+          </Button>
+          <div id={detailId} hidden={!open}>
+            {open && (
+            <div className="flex flex-wrap items-start gap-6">
+              <div className="min-w-0 flex-[3_1_520px] overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border text-xs text-muted-foreground">
+                    <th scope="col" className="py-2 text-left font-medium">{t('assets.analysis.month')}</th>
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">{portfolioName}</th>
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">{indexName}</th>
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">{t('assets.analysis.difference')}</th>
+                    <th scope="col" className="py-2 pl-3 text-right font-medium">{t('assets.incomes.title')}</th>
+                    <th scope="col" className="hidden py-2 pl-3 text-right font-medium sm:table-cell">{t('assets.analysis.coverage')}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {newestFirst.map(item => (
+                    <tr key={item.month} className="border-b border-border/60 last:border-0">
+                      <td className="whitespace-nowrap py-1.5 pr-3 text-foreground">
+                        {monthLabel(item.month, locale)}
+                        {item.measured_from ? (
+                          <span className="ml-1 text-xs text-muted-foreground">
+                            ({t('assets.analysis.measuredFrom', { date: dayLabel(item.measured_from, locale) })})
+                          </span>
+                        ) : (
+                          item.partial && <span className="ml-1 text-xs text-muted-foreground">({t('assets.analysis.partial')})</span>
+                        )}
+                        {/* On a phone the last column would be off the screen: the coverage sits under the month. */}
+                        {item.coverage_percent != null && (
+                          <button
+                            type="button"
+                            className="flex min-h-11 items-center gap-1 text-xs text-muted-foreground sm:hidden"
+                            {...coverageButton(item, item.coverage_percent)}
+                          >
+                            {t('assets.analysis.coverage')}
+                            <span className="tabular-nums text-foreground underline decoration-muted-foreground underline-offset-4">{share(item.coverage_percent)}</span>
+                          </button>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-foreground">{pct(item.portfolio, locale)}</td>
+                      <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground">{pct(indexOf(item), locale)}</td>
+                      <td className={`whitespace-nowrap py-1.5 pl-3 text-right tabular-nums ${excessOf(item) == null ? 'text-muted-foreground' : (excessOf(item) ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                        {excessOf(item) == null ? '—' : `${pct(excessOf(item), locale, true).replace('%', '')} p.p.`}
+                      </td>
+                      <td className="whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-muted-foreground">{paid(item.incomes)}</td>
+                      <td className="hidden whitespace-nowrap py-1.5 pl-3 text-right tabular-nums text-foreground sm:table-cell">
+                        {item.coverage_percent == null ? '—' : (
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-2 rounded py-1 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                            {...coverageButton(item, item.coverage_percent)}
+                          >
+                            <span aria-hidden="true" className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-muted sm:block">
+                              <span className="block h-full rounded-full bg-primary" style={{ width: `${item.coverage_percent}%` }} />
+                            </span>
+                            <span className="min-w-12 underline decoration-muted-foreground underline-offset-4">{share(item.coverage_percent)}</span>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+              {detail?.coverage_percent != null && (
+                <section aria-live="polite" className="flex-[1_1_240px] rounded-xl border border-border p-4">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {t('assets.analysis.leftOutTitle', { month: monthLabel(detail.month, locale) })}
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    {(detail.left_out ?? []).length > 0
+                      ? t('assets.analysis.leftOutNote', { pct: share(detail.coverage_percent) })
+                      : t('assets.analysis.leftOutNone')}
+                  </p>
+                  <ul className="mt-3 max-h-80 space-y-2 overflow-y-auto text-sm">
+                    {(detail.left_out ?? []).map(holding => (
+                      <li key={holding.asset_id}>
+                        <span className="block font-medium text-foreground">{holding.name}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {holding.first_value_on
+                            ? t('assets.analysis.firstValueOn', { date: dayLabel(holding.first_value_on, locale) })
+                            : t('assets.analysis.neverValued')}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+            )}
           </div>
         </>
       )}
