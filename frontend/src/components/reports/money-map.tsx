@@ -94,7 +94,7 @@ export function MoneyMapView({ from, to, accountIds }: { from: string; to: strin
     <>
       <Summary data={isLoading ? undefined : data} money={money} />
       <div className="bg-card rounded-xl border border-border shadow-sm mb-5">
-        <div className="px-5 pt-5 pb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="px-5 pt-5 pb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <p className="text-sm font-semibold text-foreground">{t('reports.moneyMap')}</p>
           <div
             role="group"
