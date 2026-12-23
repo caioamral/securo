@@ -19,8 +19,10 @@ from app.models.transaction import Transaction
 from app.providers.base import AccountData, ConnectionData, ReservedBalanceData
 from app.providers.benchmark import BenchmarkHistoryPoint
 from app.services import asset_contribution_service, reserve_contribution_service
+from app.services.account_service import sync_opening_balance_for_connected_account
 from app.services.asset_service import _asset_to_read
 from app.services.connection_service import handle_oauth_callback, sync_connection
+from app.services.dashboard_service import _account_balance_at
 from app.services.portfolio_performance_service import get_portfolio_performance
 from app.services.reserve_contribution_service import (
     MEASURED_KEY,
@@ -185,7 +187,7 @@ def test_a_gain_is_believable_only_within_what_a_reserve_earns():
 
 
 @pytest.mark.asyncio
-async def test_the_named_rows_are_linked_and_the_mirrors_left_alone(
+async def test_only_the_named_rows_are_linked(
     session: AsyncSession, test_user, test_workspace
 ):
     conn, account = await _connect(session, test_user, test_workspace)
@@ -333,6 +335,107 @@ async def test_matching_costs_the_same_queries_for_more_reserves_and_rows(
     # Refreshing each linked reserve reads its links: one more per reserve,
     # never one per row.
     assert many - few <= 2 * (6 - 1)
+
+
+# --- the mirrors -----------------------------------------------------------------
+
+
+async def _ignored(session, account) -> list[tuple[str, str, Decimal]]:
+    rows = (
+        await session.execute(
+            select(Transaction).where(Transaction.account_id == account.id, Transaction.is_ignored.is_(True))
+        )
+    ).scalars()
+    return sorted((row.description, row.type, row.amount) for row in rows)
+
+
+async def _balance_on(session, account, days_ago) -> float:
+    day = app_today() - timedelta(days=days_ago)
+    return await _account_balance_at(session, account, day)
+
+
+@pytest.mark.asyncio
+async def test_the_mirrors_leave_the_past_balances_right(session: AsyncSession, test_user, test_workspace):
+    conn, account = await _connect(session, test_user, test_workspace)
+    await _pair(session, account, "Casamento", "1200.00", True, 60)
+    await _pair(session, account, "Casamento", "210.00", False, 30)
+    # The opening balance as a sync computes it, the mirrors still counted:
+    # the account would have held today's 1000 all along.
+    await sync_opening_balance_for_connected_account(session, account)
+    assert await _balance_on(session, account, 61) == pytest.approx(1000.0)
+
+    await _sync(session, conn, test_user, test_workspace)
+
+    assert await _ignored(session, account) == [
+        ("Dinheiro reservado", "credit", Decimal("1200.00")),
+        ("Dinheiro retirado", "debit", Decimal("210.00")),
+    ]
+    assert await _balance_on(session, account, 61) == pytest.approx(1990.0)
+    assert await _balance_on(session, account, 45) == pytest.approx(790.0)
+    assert await _balance_on(session, account, 0) == pytest.approx(1000.0)
+    # The opening balance was rewritten, so the rows still add up to the bank's.
+    rows = (
+        await session.execute(
+            select(Transaction).where(Transaction.account_id == account.id, Transaction.is_ignored.is_(False))
+        )
+    ).scalars()
+    assert sum(r.amount if r.type == "credit" else -r.amount for r in rows) == Decimal("1000.00")
+
+
+@pytest.mark.asyncio
+async def test_a_mirror_brought_back_stays(session: AsyncSession, test_user, test_workspace):
+    conn, account = await _connect(session, test_user, test_workspace)
+    await _pair(session, account, "Casamento", "995.00", True, 20)
+    # An unrelated row the bank words the same way, the same day and amount.
+    spare = await _row(session, account, "Dinheiro reservado", "995.00", "credit", 20)
+    await _sync(session, conn, test_user, test_workspace)
+    assert len(await _ignored(session, account)) == 1
+
+    mirror = (
+        await session.execute(select(Transaction).where(Transaction.is_ignored.is_(True)))
+    ).scalar_one()
+    mirror.is_ignored = False
+    await session.commit()
+    await _sync(session, conn, test_user, test_workspace)
+
+    # Neither taken again nor replaced by the spare row.
+    assert await _ignored(session, account) == []
+    await session.refresh(spare)
+    assert spare.is_ignored is False
+
+
+@pytest.mark.asyncio
+async def test_each_move_takes_its_own_mirror(session: AsyncSession, test_user, test_workspace):
+    conn, account = await _connect(session, test_user, test_workspace)
+    # Two equal deposits the same day, one mirror with the name and one without.
+    await _row(session, account, "Dinheiro reservado Casamento", "50.00", "debit", 9)
+    await _row(session, account, "Dinheiro reservado Macbook", "50.00", "debit", 9)
+    await _row(session, account, "Dinheiro reservado Casamento", "50.00", "credit", 9)
+    await _row(session, account, "Dinheiro reservado", "50.00", "credit", 9)
+    # A pocket that is not a reserve any more (renamed at the bank).
+    await _pair(session, account, "Salário Nov", "70.00", True, 8)
+    # Money out of one reserve into another: the withdrawal came with no mirror.
+    await _row(session, account, "Dinheiro retirado Cofrinho Mercado Livre", "80.00", "credit", 7)
+    await _pair(session, account, "Casamento", "80.00", True, 7)
+    # Words of a mirror with no named row beside them.
+    await _row(session, account, "Dinheiro reservado", "33.00", "credit", 6)
+
+    await _sync(session, conn, test_user, test_workspace)
+
+    assert await _ignored(session, account) == [
+        ("Dinheiro reservado", "credit", Decimal("50.00")),
+        ("Dinheiro reservado", "credit", Decimal("70.00")),
+        ("Dinheiro reservado", "credit", Decimal("80.00")),
+        ("Dinheiro reservado Casamento", "credit", Decimal("50.00")),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_another_bank_keeps_its_rows(session: AsyncSession, test_user, test_workspace):
+    conn, account = await _connect(session, test_user, test_workspace, institution="Nubank", account_name="Nubank")
+    await _pair(session, account, "Casamento", "990.00", True, 20)
+    await reserve_contribution_service.match(session, conn)
+    assert await _ignored(session, account) == []
 
 
 # --- the analysis ----------------------------------------------------------------
