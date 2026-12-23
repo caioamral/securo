@@ -885,13 +885,26 @@ async def _amount_billed(
 REFUND_WITHIN_DAYS = (-3, 10)  # a refund comes the same day or shortly after the charge
 
 
+# What a bank writes before, or instead of, the name on a credit.
+_REFUND_WORDS = re.compile(r"\b(?:estorno|reembolso|devolucao|devolução|refund|reversal)\b", re.IGNORECASE)
+
+
+def _refund_name(description: Optional[str]) -> str:
+    """Who a charge or its refund names, the same on both: "Estorno Tarifa
+    Anuidade" and "Tarifa Anuidade". Empty when it names nobody ("Refund")."""
+    name = _REFUND_WORDS.sub(" ", description or "").strip()
+    return brand_key(name) if name else ""
+
+
 def refund_pairs(txs: Sequence[Any]) -> dict[uuid.UUID, uuid.UUID]:
     """Debit id -> the id of the credit that undid it, on one card.
 
     Each credit undoes at most one debit: the same card, the same amount, on
-    the same day or shortly after the charge. It reads only ``id``, ``account_id``,
-    ``amount``, ``type`` and ``date`` of each row, so a transaction or a light
-    row of those columns both do.
+    the same day or shortly after the charge. A credit goes first to a charge
+    of its own name; only one that finds none goes to the oldest charge of its
+    amount, whatever the name (ADR 0224). It reads only ``id``, ``account_id``,
+    ``amount``, ``type``, ``date`` and ``description`` of each row, so a
+    transaction or a light row of those columns both do.
     """
     # The credits that could undo a debit, by card and amount, in their order:
     # the first one in the window is the one the whole list would give.
@@ -901,14 +914,29 @@ def refund_pairs(txs: Sequence[Any]) -> dict[uuid.UUID, uuid.UUID]:
             credits[(t.account_id, t.amount)].append(t)
     pairs: dict[uuid.UUID, uuid.UUID] = {}
     low, high = REFUND_WITHIN_DAYS
-    for tx in sorted((t for t in txs if t.type == "debit"), key=lambda t: t.date):
-        candidates = credits.get((tx.account_id, tx.amount))
-        if not candidates:
-            continue
-        undone = next((c for c in candidates if low <= (c.date - tx.date).days <= high), None)
-        if undone is not None:
-            candidates.remove(undone)
-            pairs[tx.id] = undone.id
+    debits = sorted(
+        (t for t in txs if t.type == "debit" and (t.account_id, t.amount) in credits), key=lambda t: t.date
+    )
+    for by_name in (True, False):
+        for tx in debits:
+            candidates = credits[(tx.account_id, tx.amount)]
+            if tx.id in pairs or not candidates:
+                continue
+            name = _refund_name(tx.description) if by_name else ""
+            if by_name and not name:
+                continue
+            undone = next(
+                (
+                    c
+                    for c in candidates
+                    if low <= (c.date - tx.date).days <= high
+                    and (not by_name or _refund_name(c.description) == name)
+                ),
+                None,
+            )
+            if undone is not None:
+                candidates.remove(undone)
+                pairs[tx.id] = undone.id
     return pairs
 
 

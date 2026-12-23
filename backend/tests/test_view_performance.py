@@ -137,7 +137,7 @@ def test_merging_brands_gives_the_same_brands_as_before():
         assert all(new[k] == old[k] for k in old)
 
 
-def test_pairing_refunds_gives_the_same_pairs_as_before():
+def test_pairing_refunds_that_name_nobody_gives_the_same_pairs_as_before():
     rng = random.Random(11)
     cards = [uuid.uuid4() for _ in range(3)]
     for _ in range(300):
@@ -148,6 +148,7 @@ def test_pairing_refunds_gives_the_same_pairs_as_before():
                 account_id=rng.choice(cards),
                 amount=Decimal(rng.choice([10, 20, 98, 150])),
                 date=date(2026, 1, 1) + timedelta(days=rng.randint(0, 60)),
+                description=rng.choice(["Refund", ""]),
             )
             for _ in range(rng.randint(0, 40))
         ]
