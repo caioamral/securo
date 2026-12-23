@@ -237,3 +237,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0217](0217-a-person-can-owe-by-the-card-bill.md) | A person can owe by the card bill instead of by a fixed day: each purchase on its own card, following a move to the next bill |
 | [0218](0218-the-dashboard-sets-categories-against-their-average.md) | The dashboard sets each category against its average of the six closed months |
 | [0219](0219-the-cash-screen-is-the-only-projection.md) | The Cash screen is the only screen of the money ahead, and shows each month's result |
+| [0220](0220-the-mirror-of-a-reserve-move-is-ignored.md) | The mirror of a reserve move is ignored: the row the bank writes beside each cofrinho move leaves the account's balance |

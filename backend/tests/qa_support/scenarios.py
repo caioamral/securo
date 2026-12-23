@@ -437,7 +437,8 @@ async def _mercado_pago_reserve(session, ids) -> None:
     deposit is in a category that already counts as saved, the withdrawal in
     a transfer one, as the person's own rows are. Once the named rows are
     linked to the reserve, the reserve has a gain and the withdrawal comes
-    off what was saved.
+    off what was saved. The mirrors are ignored (ADR 0220), so the account held
+    1,500 before the deposit and 300 between the two moves, not today's 500.
     """
     from app.models.account_reserved_balance import AccountReservedBalance
     from app.models.bank_connection import BankConnection
@@ -453,7 +454,7 @@ async def _mercado_pago_reserve(session, ids) -> None:
     await session.flush()
     wallet = Account(
         id=uuid.uuid4(), user_id=user_id, workspace_id=workspace_id, name="Mercado Pago",
-        type="checking", balance=Decimal("0"), currency="BRL", connection_id=connection.id,
+        type="checking", balance=Decimal("500.00"), currency="BRL", connection_id=connection.id,
         external_id="edge-mp-acc",
     )
     session.add(wallet)
@@ -473,6 +474,9 @@ async def _mercado_pago_reserve(session, ids) -> None:
     session.add(AssetValue(asset_id=reserve.id, workspace_id=workspace_id, amount=Decimal("1003.00"),
                            date=date(2026, 4, 28), source="pluggy"))
     for when, description, amount, kind, category in (
+        # Older history, as a connected account has, so the opening balance is
+        # dated before the month the dashboard shows.
+        ("2026-02-10", "Rendimentos", "10.00", "credit", None),
         ("2026-04-08", "Dinheiro reservado Casamento", "1200.00", "debit", "investments"),
         ("2026-04-08", "Dinheiro reservado", "1200.00", "credit", "transfers"),
         ("2026-04-20", "Dinheiro retirado Casamento", "200.00", "credit", "transfers"),
@@ -481,7 +485,7 @@ async def _mercado_pago_reserve(session, ids) -> None:
         value = Decimal(amount)
         row = Transaction(
             id=uuid.uuid4(), user_id=user_id, workspace_id=workspace_id, account_id=wallet.id,
-            category_id=cats[category].id, category_source="manual", description=description,
+            category_id=cats[category].id if category else None, category_source="manual", description=description,
             amount=value, currency="BRL", date=date.fromisoformat(when), type=kind, source="sync",
             status="posted", amount_primary=value, fx_rate_used=Decimal("1"), is_read=True,
         )
