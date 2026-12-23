@@ -3304,6 +3304,17 @@
     "mapHowCard": "Una compra con tarjeta cuenta el día en que se hizo y cada cuota en su mes. El pago de la factura queda fuera, para no contar nada dos veces.",
     "mapHowShare": "En lo que se divide con alguien, solo cuenta tu parte.",
     "mapHowMoves": "Los movimientos entre tus cuentas quedan fuera, igual que lo invertido que volvió el mismo día por el mismo importe.",
+    "mapHowNature": "Naturaleza: cada gasto está en un solo grupo, el primero que encaje: deuda, cuotas, suscripción, factura recurrente, hábito, puntual.",
+    "mapViewBy": "Ver gastos por",
+    "mapNature": "Naturaleza",
+    "mapNatures": {
+      "debt": "Deudas",
+      "installment": "Cuotas",
+      "subscription": "Suscripciones",
+      "recurring": "Facturas recurrentes",
+      "habit": "Hábitos",
+      "one_off": "Puntuales"
+    },
     "mapRoundTrips": "{{amount}} fueron a inversiones y volvieron el mismo día. No están en ningún lado.",
     "mapReversed": "{{name}} (devuelto)",
     "mapOpenNode": "{{name}}, {{amount}}: ver qué contiene",

@@ -182,7 +182,7 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
       c.key === 'uncategorized' ? t('reports.uncategorized')
         : c.key === 'other' ? t('reports.mapOthers')
           : c.label
-    const isNeutral = (c: ReportCompositionItem) => c.key === 'uncategorized' || c.key === 'other'
+    const isNeutral = (c: ReportCompositionItem) => ['uncategorized', 'untyped', 'other'].includes(c.key)
 
     income.forEach((c, i) =>
       pushNode({

@@ -3291,6 +3291,17 @@
     "mapHowCard": "カードの買い物は購入日に、分割払いは各回をその月に計上します。カード請求の支払いは二重計上を防ぐため含みません。",
     "mapHowShare": "誰かと分けたものは、自分の分だけを計上します。",
     "mapHowMoves": "自分の口座間の移動は含みません。同じ日に同じ金額で投資して戻ったお金も同様です。",
+    "mapHowNature": "性質：各支出は、借入、分割払い、サブスクリプション、定期的な請求、習慣、単発の順で最初に当てはまる一つのグループにだけ入ります。",
+    "mapViewBy": "支出の表示単位",
+    "mapNature": "性質",
+    "mapNatures": {
+      "debt": "借入",
+      "installment": "分割払い",
+      "subscription": "サブスクリプション",
+      "recurring": "定期的な請求",
+      "habit": "習慣",
+      "one_off": "単発"
+    },
     "mapRoundTrips": "{{amount}} が投資に回り、同じ日に戻りました。どちら側にも含まれません。",
     "mapReversed": "{{name}}（返金）",
     "mapOpenNode": "{{name}}、{{amount}}：内訳を見る",

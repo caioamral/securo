@@ -166,6 +166,7 @@ import type {
   BalanceHistory,
   PaginatedTransactions,
   MoneyMapGroup,
+  MoneyMapGroupBy,
   MoneyMapResponse,
   MoneyMapTransactions,
   ReportResponse,
@@ -2483,21 +2484,29 @@ export const reports = {
     return data
   },
   // Where the money came from and went, by category (ADR 0223).
-  moneyMap: async (startDate: string, endDate: string, accountIds?: string[]): Promise<MoneyMapResponse> => {
+  moneyMap: async (
+    startDate: string, endDate: string, groupBy: MoneyMapGroupBy, accountIds?: string[],
+  ): Promise<MoneyMapResponse> => {
     const extra = acctIdsParam(accountIds)
     const { data } = await api.get('/reports/money-map', {
-      params: { start_date: startDate, end_date: endDate, ...(extra.params ?? {}) },
+      params: { start_date: startDate, end_date: endDate, group_by: groupBy, ...(extra.params ?? {}) },
       ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}),
     })
     return data
   },
-  // The rows of one node, or of a whole group without `key`.
+  // The rows of one node, of one category of it, or of a whole group without `key`.
   moneyMapTransactions: async (
-    startDate: string, endDate: string, group: MoneyMapGroup, key?: string, accountIds?: string[],
+    startDate: string,
+    endDate: string,
+    node: { group: MoneyMapGroup; key?: string; category?: string; groupBy: MoneyMapGroupBy },
+    accountIds?: string[],
   ): Promise<MoneyMapTransactions> => {
     const extra = acctIdsParam(accountIds)
     const { data } = await api.get('/reports/money-map/transactions', {
-      params: { start_date: startDate, end_date: endDate, group, key, ...(extra.params ?? {}) },
+      params: {
+        start_date: startDate, end_date: endDate, group: node.group, key: node.key, category: node.category,
+        group_by: node.groupBy, ...(extra.params ?? {}),
+      },
       ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}),
     })
     return data

@@ -241,3 +241,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0221](0221-a-reserve-move-is-dated-by-the-balance-that-shows-it.md) | A reserve move is dated by the balance that shows it: money taken out on the day of the first balance is not a loss |
 | [0222](0222-each-month-measures-the-holdings-with-a-value-in-it.md) | Each month measures the holdings with a value in it, and says how much of the portfolio they are |
 | [0223](0223-the-money-map-reads-income-and-consumption.md) | The Money Map reads what Income × Consumption reads: only what happened, investing apart from the result, round trips out, and every node opens |
+| [0225](0225-the-money-map-groups-spending-by-type-and-nature.md) | The Money Map groups spending by category, spending type or nature: one selector, each expense in one nature, the same totals |

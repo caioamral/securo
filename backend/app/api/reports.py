@@ -9,7 +9,7 @@ from app.core.app_clock import app_today
 from app.core.database import get_async_session
 from app.core.workspace_context import WorkspaceContext, current_workspace
 from app.core.feature_flags import feature_flag
-from app.schemas.money_map import MoneyMapGroup, MoneyMapResponse, MoneyMapTransactionsResponse
+from app.schemas.money_map import MoneyMapGroup, MoneyMapGroupBy, MoneyMapResponse, MoneyMapTransactionsResponse
 from app.schemas.report import (
     CategoryStatementResponse,
     PluginReportResponse,
@@ -235,14 +235,18 @@ def _money_map_range(start_date: date | None, end_date: date | None) -> tuple[da
 async def get_money_map(
     start_date: date | None = Query(None),
     end_date: date | None = Query(None),
+    group_by: MoneyMapGroupBy = Query("category"),
     account_ids: Optional[list[uuid.UUID]] = Query(None),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
-    """Where the money came from and where it went between two dates, by
-    category (ADR 0223); the current month up to today by default."""
+    """Where the money came from and where it went between two dates (ADR
+    0223); the current month up to today by default. ``group_by`` groups the
+    spending by category, spending type or nature (ADR 0225)."""
     start, end = _money_map_range(start_date, end_date)
-    return await money_map_service.build_money_map(session, ctx.workspace.id, start, end, account_ids)
+    return await money_map_service.build_money_map(
+        session, ctx.workspace.id, start, end, account_ids, group_by=group_by
+    )
 
 
 @router.get("/money-map/transactions", response_model=MoneyMapTransactionsResponse)
@@ -250,8 +254,12 @@ async def get_money_map(
 async def get_money_map_transactions(
     group: MoneyMapGroup = Query(...),
     key: str | None = Query(
-        None, max_length=36, description="A category's id or `uncategorized`; without it, the whole group."
+        None, max_length=36, description="The node's `key`, read with the same `group_by`; without it, the whole group."
     ),
+    category: str | None = Query(
+        None, max_length=36, description="Only this category of the node: its id or `uncategorized`."
+    ),
+    group_by: MoneyMapGroupBy = Query("category"),
     start_date: date | None = Query(None),
     end_date: date | None = Query(None),
     account_ids: Optional[list[uuid.UUID]] = Query(None),
@@ -262,7 +270,7 @@ async def get_money_map_transactions(
     the node (ADR 0223)."""
     start, end = _money_map_range(start_date, end_date)
     return await money_map_service.node_transactions(
-        session, ctx.workspace.id, start, end, group, key, account_ids
+        session, ctx.workspace.id, start, end, group, key, account_ids, group_by=group_by, category=category
     )
 
 

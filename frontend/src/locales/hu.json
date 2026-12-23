@@ -3291,6 +3291,17 @@
     "mapHowCard": "A kártyás vásárlás a vásárlás napján számít, minden részlet a saját hónapjában. A kártyaszámla befizetése kimarad, hogy semmi ne számítson kétszer.",
     "mapHowShare": "A mással megosztott tételekből csak a te részed számít.",
     "mapHowMoves": "A saját számláid közötti mozgások kimaradnak, ahogy az azonos napon, azonos összegben befektetett és visszatért pénz is.",
+    "mapHowNature": "Jelleg: minden kiadás csak egy csoportban van, az első megfelelőben: tartozás, részlet, előfizetés, ismétlődő számla, szokás, egyszeri.",
+    "mapViewBy": "Kiadások megtekintése",
+    "mapNature": "Jelleg",
+    "mapNatures": {
+      "debt": "Tartozások",
+      "installment": "Részletek",
+      "subscription": "Előfizetések",
+      "recurring": "Ismétlődő számlák",
+      "habit": "Szokások",
+      "one_off": "Egyszeri"
+    },
     "mapRoundTrips": "{{amount}} befektetésbe ment és még aznap visszajött. Egyik oldalon sem szerepel.",
     "mapReversed": "{{name}} (visszatérítve)",
     "mapOpenNode": "{{name}}, {{amount}}: tartalom megtekintése",

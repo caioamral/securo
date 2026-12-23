@@ -3291,6 +3291,17 @@
     "mapHowCard": "信用卡消費計入購買當天，每期分期計入各自月份。信用卡還款不計入，以免重複計算。",
     "mapHowShare": "與他人分攤的部分，只計你自己的份額。",
     "mapHowMoves": "你自己帳戶之間的轉帳不計入，同一天以相同金額投出又收回的錢也不計入。",
+    "mapHowNature": "性質：每筆支出只歸入一個組別，按順序取第一個符合的：債務、分期、訂閱、定期帳單、習慣、一次性。",
+    "mapViewBy": "支出檢視方式",
+    "mapNature": "性質",
+    "mapNatures": {
+      "debt": "債務",
+      "installment": "分期",
+      "subscription": "訂閱",
+      "recurring": "定期帳單",
+      "habit": "習慣",
+      "one_off": "一次性"
+    },
     "mapRoundTrips": "{{amount}} 投出後當天收回，兩邊都不計入。",
     "mapReversed": "{{name}}（退回）",
     "mapOpenNode": "{{name}}，{{amount}}：查看明細",
