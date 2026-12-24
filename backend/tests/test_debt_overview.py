@@ -89,6 +89,54 @@ async def test_a_loan_ahead_of_schedule_owes_less_interest(session):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("method", ["price", "sac"])
+async def test_a_readjusted_loan_reads_the_interest_its_own_screen_shows(session, method):
+    """A yearly index raised the balance and the payment: the interest left, the
+    next 12 months' and what was paid come from the readjusted contract."""
+    from app.services.account_service import get_loan_schedule
+
+    first = add_months(TODAY, -5)
+    readjusted_on = add_months(TODAY, -2)
+    terms = _contract(term=36, method=method, first=first)
+    user_id, ws, *_ = await _workspace(session)
+    loan = _loan(user_id, ws, **terms, loan_readjustments=[{"date": readjusted_on.isoformat(), "percent": "10"}])
+    rows = loan_schedule.build_schedule(
+        principal=Decimal("12000"), rate_percent=Decimal("1"), rate_period="monthly", term_months=36,
+        first_payment_date=first, method=method,
+        readjustments=[loan_schedule.Readjustment(date=readjusted_on, percent=Decimal("10"))],
+    )
+    due = [row for row in rows if row.due_date < TODAY]
+    session.add(loan)
+    session.add(_owe(user_id, ws, loan, str(due[-1].balance)))
+    await session.commit()
+
+    [item] = (await build_debt_overview(session, ws.id)).with_interest
+    left = [row for row in rows if row.due_date >= TODAY]
+    # On schedule, so what is left is the contract's own rows, to the cent.
+    assert item.interest_remaining == sum((row.interest for row in left), Decimal("0"))
+    assert item.interest_next_12m == sum((row.interest for row in left[:12]), Decimal("0"))
+    assert item.interest_paid_12m == sum((row.interest for row in rows if row.due_date <= TODAY), Decimal("0"))
+    screen = await get_loan_schedule(session, loan.id, ws.id)
+    assert screen is not None and item.interest_remaining is not None
+    assert float(item.interest_remaining) == screen["projected_remaining_interest"]
+
+
+@pytest.mark.asyncio
+async def test_a_payment_below_the_interest_still_answers(session):
+    """The balance grew past what the payment covers: no payoff to project, and
+    the overview still answers instead of failing."""
+    user_id, ws, *_ = await _workspace(session)
+    loan = _loan(user_id, ws, **_contract(term=360))
+    session.add(loan)
+    session.add(_owe(user_id, ws, loan, "90000.00"))
+    await session.commit()
+
+    [item] = (await build_debt_overview(session, ws.id)).with_interest
+    assert item.interest_remaining == Decimal("0")
+    assert item.payoff_date is not None
+
+
+@pytest.mark.asyncio
 async def test_a_loan_without_terms_says_what_is_missing(session):
     user_id, ws, *_ = await _workspace(session)
     loan = _loan(user_id, ws)

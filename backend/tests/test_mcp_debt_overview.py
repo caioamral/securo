@@ -73,3 +73,27 @@ async def test_the_tool_lists_the_monthly_cost_item_by_item(session, test_user, 
     parts = result["monthly_cost_parts"]
     assert {p["group"] for p in parts} == {"contracts"}
     assert sum(Decimal(str(p["amount"])) for p in parts) == Decimal(str(result["summary"]["monthly_cost"]))
+
+
+@pytest.mark.asyncio
+async def test_a_readjusted_loan_has_the_same_interest_in_both_loan_tools(session, test_user, test_workspace):
+    from app.services.loan_schedule import add_months
+
+    loan = Account(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Apartamento", type="loan",
+        balance=Decimal("0"), currency=test_workspace.default_currency or "BRL", loan_kind="mortgage",
+        loan_original_amount=Decimal("12000.00"), loan_interest_rate=Decimal("1"), loan_rate_period="monthly",
+        loan_term_months=36, loan_first_payment_date=add_months(TODAY, -5), loan_amortization="price",
+        loan_readjustments=[{"date": add_months(TODAY, -2).isoformat(), "percent": "10"}],
+    )
+    session.add(loan)
+    await session.flush()
+    tx = _tx(test_user.id, test_workspace, loan, "Contrato", "11000.00", TODAY - timedelta(days=4))
+    tx.currency = loan.currency
+    session.add(tx)
+    await session.commit()
+
+    ctx = CallContext(user_id=test_user.id, workspace_id=test_workspace.id, conversation_id=uuid.uuid4())
+    [debt] = (await REGISTRY["get_debt_overview"].handler(session=session, ctx=ctx))["with_interest"]
+    schedule = await REGISTRY["get_loan_schedule"].handler(session=session, ctx=ctx, account_id=loan.id)
+    assert float(debt["interest_remaining"]) == schedule["projected_remaining_interest"]

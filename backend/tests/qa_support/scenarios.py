@@ -241,6 +241,14 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
                        loan_first_payment_date=date(2024, 6, 10), loan_amortization="price")
     await session.flush()
     tx(contract, "2026-04-12", "Saldo inicial", "14500.00", "debit", source="opening_balance")
+    # A loan corrected by an index once, which the debts read as its own screen does.
+    indexed = account("Empréstimo com reajuste", "loan", "BRL", loan_kind="personal",
+                      loan_original_amount=Decimal("12000"), loan_interest_rate=Decimal("1"),
+                      loan_rate_period="monthly", loan_term_months=36,
+                      loan_first_payment_date=date(2025, 11, 10), loan_amortization="price",
+                      loan_readjustments=[{"date": "2026-02-10", "percent": "10"}])
+    await session.flush()
+    tx(indexed, "2026-04-12", "Saldo inicial", "11000.00", "debit", source="opening_balance")
     # Split across categories (ADR 0017): the row has no category, its lines do.
     split = tx(checking, "2026-04-08", "Mercado e casa", "200.00", "debit")
     # Rent received on a recurring record, in a category the budget does not list, while the

@@ -175,6 +175,33 @@ async def _allocated_interest(
     return {loan_id: _dec(total) for loan_id, total in rows}
 
 
+def _interest_to_pay(acc: dict, schedule: dict, debt: Decimal, method: str) -> tuple[Decimal, Decimal]:
+    """The interest left on the loan, all of it and over the next 12 payments.
+
+    Read from the loan screen's own projection, which counts the contract's
+    readjustments, so the two never disagree. A payment that does not cover the
+    interest has no projection to a payoff; what the contract charges until
+    then is estimated from the balance.
+    """
+    projected = [_dec(row["interest"]) for row in schedule["projected_installments"]]
+    if projected:
+        return sum(projected, ZERO), sum(projected[:12], ZERO)
+    rate_percent = _dec(acc["loan_interest_rate"])
+    rows = loan_schedule.build_schedule(
+        principal=_dec(acc["loan_original_amount"]),
+        rate_percent=rate_percent,
+        rate_period=acc["loan_rate_period"],
+        term_months=acc["loan_term_months"],
+        first_payment_date=acc["loan_first_payment_date"],
+        method=method,
+    )
+    rate = loan_schedule.monthly_rate(rate_percent, acc["loan_rate_period"])
+    return (
+        loan_schedule.remaining_interest(rows, debt, method, rate),
+        loan_schedule.remaining_interest(rows, debt, method, rate, months=12),
+    )
+
+
 async def _loan_item(
     session: AsyncSession,
     workspace_id: uuid.UUID,
@@ -213,24 +240,12 @@ async def _loan_item(
         return item
 
     method = acc["loan_amortization"]
-    rows = loan_schedule.build_schedule(
-        principal=_dec(acc["loan_original_amount"]),
-        rate_percent=_dec(rate_entered),
-        rate_period=acc["loan_rate_period"],
-        term_months=acc["loan_term_months"],
-        first_payment_date=acc["loan_first_payment_date"],
-        method=method,
-    )
-    rate = loan_schedule.monthly_rate(_dec(rate_entered), acc["loan_rate_period"])
     next_payment = schedule.get("next_payment")
     payment = _dec(next_payment["payment"]) if next_payment else _dec(schedule.get("monthly_payment"))
     item.monthly_payment = await to_ws(payment, currency)
-    item.interest_remaining = await to_ws(
-        loan_schedule.remaining_interest(rows, debt, method, rate), currency
-    )
-    item.interest_next_12m = await to_ws(
-        loan_schedule.remaining_interest(rows, debt, method, rate, months=12), currency
-    )
+    remaining, next_12m = _interest_to_pay(acc, schedule, debt, method)
+    item.interest_remaining = await to_ws(remaining, currency)
+    item.interest_next_12m = await to_ws(next_12m, currency)
     item.payoff_date = schedule.get("projected_payoff_date") or schedule.get("payoff_date")
     original = _dec(acc["loan_original_amount"])
     if original > 0:
@@ -239,7 +254,7 @@ async def _loan_item(
     if acc["id"] in allocated:
         paid = allocated[acc["id"]]
     else:
-        paid = sum((row.interest for row in rows if since < row.due_date <= today), ZERO)
+        paid = sum((_dec(row["interest"]) for row in schedule["installments"] if since < row["due_date"] <= today), ZERO)
         item.interest_paid_estimated = paid > 0
     item.interest_paid_12m = await to_ws(paid, currency) or ZERO
     return item
