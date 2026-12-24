@@ -245,3 +245,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0225](0225-treasury-bonds-are-filled-from-the-official-price.md) | A synced Treasury bond is filled in from the Treasury's official prices, when they confirm what was paid |
 | [0226](0226-the-money-map-groups-spending-by-type-and-nature.md) | The Money Map groups spending by category, spending type or nature: one selector, each expense in one nature, the same totals |
 | [0227](0227-a-loan-owes-its-contract-before-its-opening-balance.md) | Before its opening balance, a loan owes what its contract says, in the net worth only |
+| [0229](0229-net-worth-is-broken-down-by-class-with-the-own-part.md) | The net worth is broken down in bars by class, a financed asset by the person's own part |

@@ -3272,15 +3272,7 @@
     "byIncome": "Per entrate",
     "byExpenses": "Per spese",
     "net": "Netto",
-    "assetsAndAccounts": "Attività e Conti",
-    "youOwn": "Hai",
-    "youOwe": "Devi",
-    "youOwned": "Avevi",
-    "youOwed": "Dovevi",
     "other": "Altro",
-    "otherAccounts": "Altri Conti",
-    "otherAssets": "Altre Attività",
-    "otherLiabilities": "Altre Passività",
     "otherIncome": "Altre Entrate",
     "otherExpenses": "Altre Spese",
     "uncategorized": "Senza categoria",
@@ -3393,7 +3385,29 @@
       "others": "Solo degli altri"
     },
     "statementScopeAllNote": "Tutto conta la riga intera, quindi ciò che gli altri hanno restituito o ti devono si mescola e le righe sono collocate per il valore intero.",
-    "statementScopeOthersNote": "Solo la parte che è di altre persone, come spese: nessuna entrata. È ciò che hai anticipato per gli altri."
+    "statementScopeOthersNote": "Solo la parte che è di altre persone, come spese: nessuna entrata. È ciò che hai anticipato per gli altri.",
+    "netWorthBars": {
+      "owned": "Ciò che è tuo",
+      "debts": "Debiti",
+      "otherDebts": "Altri debiti",
+      "yourPart": "{{name}} (la tua parte)",
+      "worthLessDebt": "Vale {{worth}} − prestito {{debt}}",
+      "kinds": {
+        "fixed_income": "Reddito fisso",
+        "stocks": "Azioni",
+        "funds": "Fondi",
+        "pension": "Previdenza",
+        "crypto": "Cripto",
+        "real_estate": "Immobili",
+        "in_payment": "In pagamento",
+        "vehicle": "Veicoli",
+        "other": "Altro",
+        "cash": "Denaro nei conti",
+        "credit_card": "Carte",
+        "loan": "Prestiti",
+        "other_debt": "Conti in rosso"
+      }
+    }
   },
   "payees": {
     "noPayeeFound": "Nessun beneficiario trovato.",

@@ -3259,15 +3259,7 @@
     "byIncome": "Bevételek szerint",
     "byExpenses": "Kiadások szerint",
     "net": "Nettó",
-    "assetsAndAccounts": "Eszközök és számlák",
-    "youOwn": "Vagyonod",
-    "youOwe": "Tartozásod",
-    "youOwned": "Vagyonod volt",
-    "youOwed": "Tartozásod volt",
     "other": "Egyéb",
-    "otherAccounts": "Egyéb számlák",
-    "otherAssets": "Egyéb eszközök",
-    "otherLiabilities": "Egyéb kötelezettségek",
     "otherIncome": "Egyéb bevételek",
     "otherExpenses": "Egyéb kiadások",
     "uncategorized": "Kategorizálatlan",
@@ -3380,7 +3372,29 @@
       "others": "Only others'"
     },
     "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
-    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others.",
+    "netWorthBars": {
+      "owned": "Ami az öné",
+      "debts": "Tartozások",
+      "otherDebts": "Egyéb tartozások",
+      "yourPart": "{{name}} (az ön része)",
+      "worthLessDebt": "Érték {{worth}} − hitel {{debt}}",
+      "kinds": {
+        "fixed_income": "Fix kamatozású",
+        "stocks": "Részvények",
+        "funds": "Alapok",
+        "pension": "Nyugdíj",
+        "crypto": "Kripto",
+        "real_estate": "Ingatlan",
+        "in_payment": "Törlesztés alatt",
+        "vehicle": "Járművek",
+        "other": "Egyéb",
+        "cash": "Pénz a számlákon",
+        "credit_card": "Kártyák",
+        "loan": "Hitelek",
+        "other_debt": "Mínuszos számlák"
+      }
+    }
   },
   "payees": {
     "noPayeeFound": "Nincs ilyen partner.",

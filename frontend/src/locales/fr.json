@@ -3272,15 +3272,7 @@
     "byIncome": "Par revenus",
     "byExpenses": "Par dépenses",
     "net": "Net",
-    "assetsAndAccounts": "Actifs et comptes",
-    "youOwn": "Ce que vous possédez",
-    "youOwe": "Ce que vous devez",
-    "youOwned": "Ce que vous possédiez",
-    "youOwed": "Ce que vous deviez",
     "other": "Autre",
-    "otherAccounts": "Autres comptes",
-    "otherAssets": "Autres actifs",
-    "otherLiabilities": "Autres passifs",
     "otherIncome": "Autres revenus",
     "otherExpenses": "Autres dépenses",
     "uncategorized": "Non catégorisé",
@@ -3393,7 +3385,29 @@
       "others": "Seulement celle des autres"
     },
     "statementScopeAllNote": "Tout compte la ligne entière : ce que les autres ont remboursé ou vous doivent se mêle, et les lignes sont placées selon le total.",
-    "statementScopeOthersNote": "Seulement la part qui revient à d'autres, en dépenses : pas de revenu. C'est ce que vous avez avancé pour les autres."
+    "statementScopeOthersNote": "Seulement la part qui revient à d'autres, en dépenses : pas de revenu. C'est ce que vous avez avancé pour les autres.",
+    "netWorthBars": {
+      "owned": "Ce qui est à vous",
+      "debts": "Dettes",
+      "otherDebts": "Autres dettes",
+      "yourPart": "{{name}} (votre part)",
+      "worthLessDebt": "Vaut {{worth}} − prêt {{debt}}",
+      "kinds": {
+        "fixed_income": "Revenu fixe",
+        "stocks": "Actions",
+        "funds": "Fonds",
+        "pension": "Retraite",
+        "crypto": "Crypto",
+        "real_estate": "Immobilier",
+        "in_payment": "En cours de paiement",
+        "vehicle": "Véhicules",
+        "other": "Autres",
+        "cash": "Argent sur les comptes",
+        "credit_card": "Cartes",
+        "loan": "Prêts",
+        "other_debt": "Comptes à découvert"
+      }
+    }
   },
   "payees": {
     "noPayeeFound": "Aucun bénéficiaire trouvé.",

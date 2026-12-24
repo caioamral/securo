@@ -3259,15 +3259,7 @@
     "byIncome": "आय के अनुसार",
     "byExpenses": "खर्च के अनुसार",
     "net": "निवल",
-    "assetsAndAccounts": "संपत्तियाँ और खाते",
-    "youOwn": "आपके पास",
-    "youOwe": "आप पर बकाया",
-    "youOwned": "आपके पास था",
-    "youOwed": "आप पर बकाया था",
     "other": "अन्य",
-    "otherAccounts": "अन्य खाते",
-    "otherAssets": "अन्य संपत्तियाँ",
-    "otherLiabilities": "अन्य देनदारियाँ",
     "otherIncome": "अन्य आय",
     "otherExpenses": "अन्य खर्च",
     "uncategorized": "अवर्गीकृत",
@@ -3380,7 +3372,29 @@
       "others": "Only others'"
     },
     "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
-    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others.",
+    "netWorthBars": {
+      "owned": "जो आपका है",
+      "debts": "कर्ज़",
+      "otherDebts": "अन्य कर्ज़",
+      "yourPart": "{{name}} (आपका हिस्सा)",
+      "worthLessDebt": "मूल्य {{worth}} − ऋण {{debt}}",
+      "kinds": {
+        "fixed_income": "फिक्स्ड इनकम",
+        "stocks": "शेयर",
+        "funds": "फंड",
+        "pension": "पेंशन",
+        "crypto": "क्रिप्टो",
+        "real_estate": "रियल एस्टेट",
+        "in_payment": "भुगतान में",
+        "vehicle": "वाहन",
+        "other": "अन्य",
+        "cash": "खातों में पैसा",
+        "credit_card": "कार्ड",
+        "loan": "ऋण",
+        "other_debt": "ऋणात्मक खाते"
+      }
+    }
   },
   "payees": {
     "noPayeeFound": "कोई प्राप्तकर्ता नहीं मिला।",

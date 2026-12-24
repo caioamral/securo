@@ -49,6 +49,7 @@ from app.services.admin_service import get_credit_card_accounting_mode
 from app.services.category_defaults import DEFAULT_CATEGORIES, name_variants
 from app.services.reimbursement_netting import reimbursement_offset_parts
 from app.services.account_service import get_account_name
+from app.services.asset_classification import net_worth_kind
 from app.services.asset_service import (
     _fill_forward_at,
     _load_asset_native_values,
@@ -154,6 +155,47 @@ async def _get_report_assets(
     return assets, await _load_asset_native_values(session, assets)
 
 
+_DEBT_KINDS = {"credit_card", "loan"}
+
+
+def _offset_secured_debts(
+    composition: list[ReportCompositionItem], secured: list[tuple[ReportCompositionItem, str]]
+) -> None:
+    """Take each loan off the asset it pays for, up to the asset's value (ADR 0229).
+
+    The asset's item is replaced, never changed: a trend shares it between
+    snapshots, and the debt is another one on each of them. An asset outside
+    the composition (not held yet, or outside the collection) offsets nothing.
+    """
+    position = {item.key: i for i, item in enumerate(composition) if item.group == "assets"}
+    for debt, asset_key in secured:
+        index = position.get(asset_key)
+        if index is None:
+            continue
+        asset = composition[index]
+        part = round(min(debt.value, asset.value - asset.offset), 2)
+        debt.offset = part
+        composition[index] = asset.model_copy(update={"offset": round(asset.offset + part, 2)})
+
+
+def net_worth_by_kind(composition: list[ReportCompositionItem]) -> dict[str, list[dict]]:
+    """The net worth's bars: what is owned, a financed asset by the person's own
+    part, and the debts no asset answers for. Largest first."""
+    sums: dict[str, dict[str, Decimal]] = {"owned": {}, "debts": {}}
+    for item in composition:
+        side = sums["debts" if item.group == "liabilities" else "owned"]
+        key = item.kind or "other"
+        side[key] = side.get(key, Decimal("0")) + Decimal(str(item.value)) - Decimal(str(item.offset))
+    return {
+        name: [
+            {"kind": kind, "value": float(value)}
+            for kind, value in sorted(side.items(), key=lambda pair: (-pair[1], pair[0]))
+            if value > 0
+        ]
+        for name, side in sums.items()
+    }
+
+
 async def _net_worth_at(
     session: AsyncSession, workspace_id: uuid.UUID, cutoff: date,
     primary_currency: str = "USD",
@@ -206,6 +248,8 @@ async def _net_worth_at(
     accounts_total = 0.0
     liabilities_total = 0.0
     composition: list[ReportCompositionItem] = []
+    # Debts of an asset, with the asset's key.
+    secured: list[tuple[ReportCompositionItem, str]] = []
 
     # Cards on one consolidated credit line (same shared_balance_group) each
     # carry the whole line's debt, so they are summed as one item, the same way
@@ -255,7 +299,10 @@ async def _net_worth_at(
                     value=round(converted_val, 2),
                     color=_ACCOUNT_TYPE_COLORS.get(account.type, "#6B7280"),
                     group="liabilities",
+                    kind=account.type if account.type in _DEBT_KINDS else "other_debt",
                 ))
+                if account.secured_asset_id is not None:
+                    secured.append((composition[-1], str(account.secured_asset_id)))
         else:
             accounts_total += converted_val
             if converted_val > 0:
@@ -265,6 +312,7 @@ async def _net_worth_at(
                     value=round(converted_val, 2),
                     color=_ACCOUNT_TYPE_COLORS.get(account.type, "#6B7280"),
                     group="accounts",
+                    kind="cash",
                 ))
 
     # Per-asset composition at the cutoff date, from the same series as the
@@ -303,11 +351,15 @@ async def _net_worth_at(
                 value=converted_val,
                 color=_ASSET_TYPE_COLORS.get(asset.type, "#6B7280"),
                 group="assets",
+                kind=net_worth_kind(asset),
             )
             composition.append(item)
             # In another currency the day's rate changes the value too.
             if last_items is not None and asset.currency == primary_currency:
                 last_items[key] = (amount, converted, item)
+
+    if secured:
+        _offset_secured_debts(composition, secured)
 
     assets_total = float(assets_sum.quantize(Decimal("0.01")))
     net_worth = accounts_total + assets_total - liabilities_total

@@ -289,6 +289,19 @@ def class_of(asset: Asset) -> tuple[str, str]:
     return "other", "default"
 
 
+# The classes as the net worth's bars group them (ADR 0229): fewer than the
+# portfolio's, since the bars also hold houses, cars and cash.
+_NET_WORTH_GROUP = {
+    "rf_pos": "fixed_income", "rf_pre": "fixed_income", "rf_inflation": "fixed_income",
+    "stocks_br": "stocks", "stocks_intl": "stocks", "reits_br": "funds",
+}
+
+
+def net_worth_kind(asset: Asset) -> str:
+    asset_class, _ = class_of(asset)
+    return _NET_WORTH_GROUP.get(asset_class, asset_class)
+
+
 # --- liquidity ----------------------------------------------------------------
 
 

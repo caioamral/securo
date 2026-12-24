@@ -3372,15 +3372,7 @@
     "byIncome": "Przychody",
     "byExpenses": "Wydatki",
     "net": "Netto",
-    "assetsAndAccounts": "Aktywa i Konta",
-    "youOwn": "Posiadasz",
-    "youOwe": "Jesteś winien",
-    "youOwned": "Posiadałeś",
-    "youOwed": "Byłeś winien",
     "other": "Inne",
-    "otherAccounts": "Inne Konta",
-    "otherAssets": "Inne Aktywa",
-    "otherLiabilities": "Inne Zobowiązania",
     "otherIncome": "Inne Przychody",
     "otherExpenses": "Inne Wydatki",
     "uncategorized": "Nieskategoryzowane",
@@ -3493,7 +3485,29 @@
       "others": "Only others'"
     },
     "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
-    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others.",
+    "netWorthBars": {
+      "owned": "Co jest twoje",
+      "debts": "Długi",
+      "otherDebts": "Pozostałe długi",
+      "yourPart": "{{name}} (twoja część)",
+      "worthLessDebt": "Wartość {{worth}} − kredyt {{debt}}",
+      "kinds": {
+        "fixed_income": "Instrumenty dłużne",
+        "stocks": "Akcje",
+        "funds": "Fundusze",
+        "pension": "Emerytura",
+        "crypto": "Krypto",
+        "real_estate": "Nieruchomości",
+        "in_payment": "W spłacie",
+        "vehicle": "Pojazdy",
+        "other": "Inne",
+        "cash": "Pieniądze na kontach",
+        "credit_card": "Karty",
+        "loan": "Kredyty",
+        "other_debt": "Konta na minusie"
+      }
+    }
   },
   "payees": {
     "noPayeeFound": "Nie znaleziono odbiorcy.",

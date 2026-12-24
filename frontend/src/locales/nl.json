@@ -3261,15 +3261,7 @@
     "byIncome": "Op inkomen",
     "byExpenses": "Door uitgaven",
     "net": "Netto",
-    "assetsAndAccounts": "Activa en rekeningen",
-    "youOwn": "U bezit",
-    "youOwe": "U bent het verschuldigd",
-    "youOwned": "U bezat",
-    "youOwed": "U was het verschuldigd",
     "other": "Anders",
-    "otherAccounts": "Andere rekeningen",
-    "otherAssets": "Andere activa",
-    "otherLiabilities": "Andere verplichtingen",
     "otherIncome": "Andere inkomsten",
     "otherExpenses": "Andere uitgaven",
     "uncategorized": "Niet gecategoriseerd",
@@ -3382,7 +3374,29 @@
       "others": "Only others'"
     },
     "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
-    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others.",
+    "netWorthBars": {
+      "owned": "Wat van jou is",
+      "debts": "Schulden",
+      "otherDebts": "Overige schulden",
+      "yourPart": "{{name}} (jouw deel)",
+      "worthLessDebt": "Waard {{worth}} − lening {{debt}}",
+      "kinds": {
+        "fixed_income": "Vastrentend",
+        "stocks": "Aandelen",
+        "funds": "Fondsen",
+        "pension": "Pensioen",
+        "crypto": "Crypto",
+        "real_estate": "Vastgoed",
+        "in_payment": "In afbetaling",
+        "vehicle": "Voertuigen",
+        "other": "Overig",
+        "cash": "Geld op rekeningen",
+        "credit_card": "Kaarten",
+        "loan": "Leningen",
+        "other_debt": "Rekeningen in het rood"
+      }
+    }
   },
   "payees": {
     "noPayeeFound": "Geen begunstigde gevonden.",
