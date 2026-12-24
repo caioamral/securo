@@ -9,6 +9,10 @@ the installments and subscriptions still to come, the card part of the budget
 and the pace of the purchases outside it. The pace leaves out every category
 with a budget, and a budget with no card part is taken as spent by what was
 bought on a card in it, so nothing is expected twice.
+
+With the people in it (ADR 0230) the map also expects what they pay on their
+day, as the plan does, and their part of what still falls on the cards; the
+bridge then has nothing of theirs left to explain.
 """
 import uuid
 from collections import defaultdict
@@ -23,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.account import Account
 from app.models.category import Category
 from app.models.recurring_transaction import RecurringTransaction
+from app.models.transaction import Transaction
 from app.schemas.forecast import (
     CardRecurringKindEnum,
     CashPlanCategoryAmount,
@@ -39,6 +44,7 @@ from app.schemas.money_map import (
     MoneyMapNature,
 )
 from app.services import own_share_service, recurring_detector_service
+from app.services._query_filters import without_payload
 from app.services.budget_report_service import _period, done_parts
 from app.services.card_recurring_service import brand_key, detect_card_recurring
 from app.services.cash_plan_service import (
@@ -56,7 +62,18 @@ from app.services.cash_plan_service import (
 )
 from app.services.income_consumption_service import _clean_description, _is_installment, _items
 from app.services.loan_schedule import add_months
-from app.services.money_map_service import CENT, ZERO, _account_ids, _card_natures, _Map, _moved, _Part
+from app.services.money_map_service import (
+    CENT,
+    PEOPLE,
+    ZERO,
+    _account_ids,
+    _card_natures,
+    _Map,
+    _moved,
+    _Part,
+    people_parts,
+    shared_out,
+)
 from app.services.recurring_transaction_service import get_occurrences_in_range
 
 # The horizon the dashboard's cards read, so the plan is worked out once (ADR 0169).
@@ -65,6 +82,9 @@ _BRIDGE_ORDER: tuple[MoneyMapBridgeKey, ...] = (
     "card_purchases", "card_bills", "budget_on_card", "withdrawals", "contributions", "moved", "people", "other_month",
     "own_accounts",
 )
+
+# The groups in the map's result.
+_RESULT = PEOPLE | {"income", "expenses"}
 
 
 @dataclass
@@ -90,7 +110,7 @@ class Ahead:
 
     def _cards_ahead(self) -> Decimal:
         return -sum(
-            (part.signed for part in self.parts if part.on_card and part.group in ("income", "expenses")), ZERO
+            (part.signed for part in self.parts if part.on_card and part.group in _RESULT), ZERO
         ).quantize(CENT)
 
 
@@ -106,10 +126,15 @@ class _Flags:
 class _Filing:
     """Files what is to come on the side of the map its category is on."""
 
-    def __init__(self, found: _Map, flags: dict[uuid.UUID, _Flags], end: date):
+    def __init__(
+        self, found: _Map, flags: dict[uuid.UUID, _Flags], end: date,
+        person_of: Optional[dict[uuid.UUID, uuid.UUID]] = None,
+    ):
         self.rules = found.rules
         self.flags = flags
         self.end = end
+        # Each group member's person; None when the map leaves the people out.
+        self.person_of = person_of
         self.parts: list[_Part] = []
 
     def group(self, category_id: Optional[uuid.UUID], signed: Decimal, into_asset: bool) -> Optional[MoneyMapGroup]:
@@ -155,10 +180,26 @@ class _Filing:
         self.parts.append(part)
         return True
 
+    def add_others(
+        self, kind: MoneyMapForecastKind, category_id: Optional[uuid.UUID], signed: Decimal,
+        shares: list[own_share_service.OthersShare], name: Optional[str], on: date,
+    ) -> None:
+        """The part of a card charge to come that is other people's."""
+        if self.person_of is None:
+            return
+        for share, value in shared_out(signed, shares):
+            self.parts.append(
+                _Part(
+                    None, None, "advanced", category_id, on, -value, on_card=True, ahead=kind, name=name,
+                    person=share.person,
+                )
+            )
+
 
 async def read_ahead(
-    session: AsyncSession, workspace_id: uuid.UUID, currency: str, found: _Map, today: date
+    session: AsyncSession, workspace_id: uuid.UUID, currency: str, found: _Map, today: date, people: bool = False
 ) -> Ahead:
+    """``people``: ``found`` has the others' parts in it, so what is to come has too."""
     unconverted: set[str] = set()
     tomorrow, end = today + timedelta(days=1), _month_end(today)
     plan = await build_cash_plan(session, workspace_id, months=PLAN_MONTHS, reference_date=today)
@@ -186,10 +227,15 @@ async def read_ahead(
             )
         ).scalars()
     }
-    filing = _Filing(found, flags, end)
+    person_of = (await own_share_service.people(session, workspace_id))[0] if people else None
+    filing = _Filing(found, flags, end, person_of)
     steps: dict[MoneyMapBridgeKey, Decimal] = defaultdict(Decimal)
 
     booked = await _booked(session, workspace_id, currency, found, liquid_ids, card_ids, tomorrow, end, today, unconverted)
+    if people:
+        booked += await _booked_for_others(
+            session, workspace_id, currency, liquid_ids, card_ids, tomorrow, end, today, unconverted
+        )
     if card_ids:
         await _on_the_cards(
             session, workspace_id, currency, filing, plan, month, rules, card_ids, today, unconverted
@@ -203,7 +249,7 @@ async def read_ahead(
 
     # From here on, only why the two results differ.
     for part in found.parts + parts:
-        if part.group in ("income", "expenses"):
+        if part.group in _RESULT:
             steps["card_purchases"] -= part.signed if part.on_card else ZERO
         elif not part.on_card:
             key: MoneyMapBridgeKey = "moved"
@@ -252,6 +298,35 @@ async def _booked(
     return filing.parts + moved
 
 
+async def _booked_for_others(
+    session: AsyncSession, workspace_id: uuid.UUID, currency: str, liquid_ids: set[uuid.UUID],
+    card_ids: set[uuid.UUID], tomorrow: date, end: date, today: date, unconverted: set[str],
+) -> list[_Part]:
+    """The others' part of the rows :func:`_booked` reads."""
+    if tomorrow > end:
+        return []
+    parts = await people_parts(
+        session, workspace_id, currency, liquid_ids, card_ids, tomorrow, tomorrow, end, end, unconverted
+    )
+    rows = {
+        tx.id: tx for tx in (
+            await session.execute(
+                select(Transaction).options(without_payload())
+                .where(Transaction.id.in_({part.transaction_id for part in parts}))
+            )
+        ).scalars()
+    } if parts else {}
+    payee_names = await _payee_names(session, workspace_id) if parts else {}
+    out = []
+    for part in parts:
+        tx = rows[part.transaction_id] if part.transaction_id else None
+        if tx is None or (not part.on_card and tx.date > today):
+            continue
+        part.ahead, part.name = "booked", _shown_name(tx, payee_names)
+        out.append(part)
+    return out
+
+
 def _through_the_accounts(
     filing: _Filing, plan: CashPlanResponse, month: CashPlanMonth, rules: dict[uuid.UUID, RecurringTransaction],
     on_cards: dict[uuid.UUID, Decimal], today: date, steps: dict[MoneyMapBridgeKey, Decimal],
@@ -266,7 +341,15 @@ def _through_the_accounts(
         if event.kind == CashPlanEventKind.BILL or (signed < 0 and _is_bill_payment(event.name)):
             steps["card_bills"] += signed
         elif event.from_person:
-            steps["people"] += signed
+            if filing.person_of is None or event.person_id is None:
+                steps["people"] += signed
+                continue
+            filing.parts.append(
+                _Part(
+                    None, None, "paid_back", None, event.date, signed, ahead="dated", name=event.name,
+                    person=filing.person_of.get(event.person_id, event.person_id),
+                )
+            )
         else:
             rule = rules.get(event.recurring_id) if event.recurring_id else None
             # As the row will be filed once it is done (ADR 0226).
@@ -311,13 +394,28 @@ def _whole(lines: list[CashPlanCategoryAmount], total: Decimal) -> Iterable[tupl
     return [pair for pair in amounts if pair[1]]
 
 
+def _average_shares(
+    ids: Iterable[uuid.UUID], fractions: dict[uuid.UUID, Decimal],
+    others: dict[uuid.UUID, list[own_share_service.OthersShare]],
+) -> list[own_share_service.OthersShare]:
+    """Whose the others' part of several charges read as one is."""
+    parts: dict[Optional[uuid.UUID], Decimal] = defaultdict(Decimal)
+    for tx_id in ids:
+        for share in others.get(tx_id, []):
+            parts[share.person] += share.weight * (1 - fractions.get(tx_id, Decimal(1)))
+    total = sum(parts.values(), ZERO)
+    return [
+        own_share_service.OthersShare(person, value / total, False) for person, value in parts.items()
+    ] if total else []
+
+
 async def _on_the_cards(
     session: AsyncSession, workspace_id: uuid.UUID, currency: str, filing: _Filing, plan: CashPlanResponse,
     month: CashPlanMonth, rules: dict[uuid.UUID, RecurringTransaction], card_ids: set[uuid.UUID], today: date,
     unconverted: set[str],
 ) -> None:
-    """What is still to be bought on the cards this month, only the person's
-    own part."""
+    """What is still to be bought on the cards this month: the person's own
+    part and, when the map has the people, theirs of what is already split."""
     tomorrow, end = today + timedelta(days=1), _month_end(today)
     cards = {
         account.id: _Card(account)
@@ -361,28 +459,39 @@ async def _on_the_cards(
             if day > today:
                 coming.append((item, day))
             months_on += 1
-    fractions = await own_share_service.fractions_for_ids(
-        session, workspace_id,
-        {i.row.id for i in installments} | {tx_id for item, _ in coming for tx_id in item.transaction_ids},
+    charged = {i.row.id for i in installments} | {tx_id for item, _ in coming for tx_id in item.transaction_ids}
+    fractions = await own_share_service.fractions_for_ids(session, workspace_id, charged)
+    others = (
+        await own_share_service.others_shares(session, workspace_id, charged) if filing.person_of is not None else {}
     )
     payee_names = await _payee_names(session, workspace_id) if installments else {}
     for due in installments:
         value = await recurring_detector_service.amount_in_currency(session, due.row, currency)
         if value is None:
             unconverted.add(due.row.currency)
-        elif own := value * fractions.get(due.row.id, Decimal(1)):
+            continue
+        name = f"{_clean_description(_shown_name(due.row, payee_names))} {due.number}/{due.total}"
+        own = value * fractions.get(due.row.id, Decimal(1))
+        if own:
             filing.add(
-                "installment", due.row.category_id, -own, nature="installment",
-                name=f"{_clean_description(_shown_name(due.row, payee_names))} {due.number}/{due.total}",
-                on=due.charged_on, on_card=True,
+                "installment", due.row.category_id, -own, nature="installment", name=name, on=due.charged_on,
+                on_card=True,
             )
+        filing.add_others(
+            "installment", due.row.category_id, own - value, others.get(due.row.id, []), name, due.charged_on
+        )
     for item, day in coming:
-        if own := item.monthly_cost * own_share_service.average_fraction(item.transaction_ids, fractions):
+        name = item.display_name or (item.merchant_names[-1] if item.merchant_names else item.brand)
+        own = item.monthly_cost * own_share_service.average_fraction(item.transaction_ids, fractions)
+        if own:
             filing.add(
-                "subscription", item.category_id, -own, nature="subscription",
-                name=item.display_name or (item.merchant_names[-1] if item.merchant_names else item.brand),
-                on=day, on_card=True,
+                "subscription", item.category_id, -own, nature="subscription", name=name, on=day, on_card=True
             )
+        # Each charge's others' part counts the same, as its own part does.
+        filing.add_others(
+            "subscription", item.category_id, own - item.monthly_cost,
+            _average_shares(item.transaction_ids, fractions, others), name, day,
+        )
 
     for line in month.sheet:
         if line.kind == "budget" and line.card_undated > 0:

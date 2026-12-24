@@ -254,6 +254,34 @@ def money_map_reaches_the_cash_plan(reads: dict) -> tuple[bool, str]:
     return not problems, "; ".join(problems) or f"{body['result']} -> {ahead['cash_result']} ({lines})"
 
 
+def money_map_people_add_to_the_own_part(reads: dict) -> tuple[bool, str]:
+    """With the people in it the map keeps the person's own side as it was, its result differs by
+    what was paid back less what was advanced, and its bridge still ends on the cash plan's
+    result, with nothing left unexplained that was not before (ADR 0230)."""
+    problems, notes = [], []
+    for name, own in (("reports.money-map.people", "reports.money-map"), ("reports.money-map.people-forecast", "reports.money-map.forecast")):
+        body, mine = _body(reads, name), _body(reads, own)
+        if not body or not mine or body.get("scope") != "all":
+            return True, "not on this version"
+        for group in ("paid_back", "advanced"):
+            if abs(sum(num(n["amount"]) for n in body["nodes"] if n["group"] == group) - num(body[group])) > CENT:
+                problems.append(f"{group} nodes off")
+        if [n for n in body["nodes"] if n["group"] not in ("paid_back", "advanced")] != mine["nodes"]:
+            problems.append("the own side moved")
+        if abs(num(body["result"]) - num(mine["result"]) - num(body["paid_back"]) + num(body["advanced"])) > CENT:
+            problems.append("result off")
+        if body.get("forecast"):
+            lines = {line["key"]: num(line["amount"]) for line in body["forecast"]["bridge"]}
+            before = {line["key"]: num(line["amount"]) for line in mine["forecast"]["bridge"]}
+            if abs(num(body["result"]) + sum(lines.values()) - num(body["forecast"]["cash_result"])) > CENT:
+                problems.append("bridge off")
+            if abs(lines.get("other", 0) - before.get("other", 0)) > CENT:
+                problems.append(f"unexplained {lines.get('other', 0)}, was {before.get('other', 0)}")
+            notes.append(f"people line {before.get('people', 0)} -> {lines.get('people', 0)}")
+        notes.append(f"advanced {body['advanced']}, back {body['paid_back']}")
+    return not problems, "; ".join(problems) or "; ".join(notes)
+
+
 CHECKS: list[tuple[str, Callable[[dict], tuple[bool, str]]]] = [
     ("every read answers 200", reads_succeed),
     ("transactions: net = income - expense", summary_net_is_income_minus_expense),
@@ -267,6 +295,7 @@ CHECKS: list[tuple[str, Callable[[dict], tuple[bool, str]]]] = [
     ("allocation: exposure = wealth + the contracts Debts lists", exposure_adds_the_contracts_debts_lists),
     ("money map = income × consumption, nodes add up", money_map_agrees_with_income_consumption),
     ("money map to the end of the month = cash plan, by the bridge", money_map_reaches_the_cash_plan),
+    ("money map with the people = the own part + theirs", money_map_people_add_to_the_own_part),
     ("income × consumption: spending types add up to the consumption", spending_types_add_up_to_consumption),
     ("budget vs. actual: spending types add up to the month", budget_types_add_up_to_the_month),
     ("tighter suggestion: the categories' cuts add up to the cut", cut_adds_up),

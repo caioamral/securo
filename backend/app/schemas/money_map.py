@@ -7,7 +7,12 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
-MoneyMapGroup = Literal["income", "expenses", "contributions", "withdrawals", "moved_in", "moved_out"]
+MoneyMapGroup = Literal[
+    "income", "expenses", "contributions", "withdrawals", "moved_in", "moved_out", "paid_back", "advanced",
+]
+# Whose part the map reads (ADR 0230): the person's own, or that and, in nodes
+# apart, what was paid for others and what they paid back.
+MoneyMapScope = Literal["mine", "all"]
 
 # What the spending is grouped by (ADR 0226); everything else stays by category.
 MoneyMapGroupBy = Literal["category", "spending_type", "nature"]
@@ -26,11 +31,12 @@ MoneyMapBridgeKey = Literal[
 
 
 class MoneyMapCategory(BaseModel):
-    """A category's part. ``key`` is its id, or ``uncategorized``."""
+    """A category's part. ``key`` is its id, or ``uncategorized``; in
+    ``paid_back`` and ``advanced`` a person's, or ``reimbursed``."""
 
     key: str
     category_id: Optional[uuid.UUID] = None
-    name: Optional[str] = None  # None: no category
+    name: Optional[str] = None  # None: no category, or no person
     icon: Optional[str] = None
     color: Optional[str] = None
     amount: Decimal
@@ -71,6 +77,8 @@ class MoneyMapForecast(BaseModel):
     withdrawals: Decimal
     moved_in: Decimal
     moved_out: Decimal
+    paid_back: Decimal = Decimal("0")
+    advanced: Decimal = Decimal("0")
     cash_result: Decimal
     bridge: list[MoneyMapBridgeLine]
 
@@ -82,11 +90,17 @@ class MoneyMapResponse(BaseModel):
     ``result`` is ``income`` less ``expenses``. ``surplus`` is what was left
     after the money that moves: ``result`` plus what came back
     (``withdrawals``, ``moved_in``) less what was set aside or lent
-    (``contributions``, ``moved_out``)."""
+    (``contributions``, ``moved_out``).
+
+    With ``scope`` ``all`` there are also ``advanced``, what was paid for
+    other people, and ``paid_back``, what they gave back: both are in
+    ``result``, and ``income`` and ``expenses`` are still only the person's
+    own (ADR 0230)."""
 
     start: date
     end: date
     currency: str
+    scope: MoneyMapScope = "mine"
     income: Decimal
     expenses: Decimal
     result: Decimal
@@ -94,6 +108,8 @@ class MoneyMapResponse(BaseModel):
     withdrawals: Decimal
     moved_in: Decimal
     moved_out: Decimal
+    paid_back: Decimal = Decimal("0")
+    advanced: Decimal = Decimal("0")
     surplus: Decimal
     # Money that went into an investment and came back on the same day in the
     # same amount: on neither side, said apart.

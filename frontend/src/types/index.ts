@@ -2786,11 +2786,16 @@ export interface ReportMeta {
 }
 
 export type MoneyMapGroup = 'income' | 'expenses' | 'contributions' | 'withdrawals' | 'moved_in' | 'moved_out'
+  | 'paid_back' | 'advanced'
+
+/** Whose part the Money Map reads (ADR 0230): `all` adds the people, apart. */
+export type MoneyMapScope = 'mine' | 'all'
 
 /** What the Money Map's spending is grouped by (ADR 0226). */
 export type MoneyMapGroupBy = 'category' | 'spending_type' | 'nature'
 
-/** One node on one side of the Money Map (ADR 0223): a category, or a spending
+/** One node on one side of the Money Map (ADR 0223): a category, a person
+ *  (`paid_back` and `advanced`; `reimbursed` names no one), or a spending
  *  type or nature with the `categories` inside it. `amount` is in the group's
  *  direction: negative in `expenses` when more came back than went out. */
 export interface MoneyMapNode extends MoneyMapCategory {
@@ -2829,6 +2834,7 @@ export interface MoneyMapResponse {
   start: string
   end: string
   currency: string
+  scope: MoneyMapScope
   income: string
   expenses: string
   result: string
@@ -2836,6 +2842,9 @@ export interface MoneyMapResponse {
   withdrawals: string
   moved_in: string
   moved_out: string
+  /** What people gave back and what was paid for them: zero unless `scope` is `all`. */
+  paid_back: string
+  advanced: string
   surplus: string
   round_trips: string
   round_trip_count: number

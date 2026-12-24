@@ -11,7 +11,7 @@ import uuid
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import NamedTuple, Optional
+from typing import Collection, NamedTuple, Optional
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -185,6 +185,7 @@ async def done_parts(
     as_of: Optional[date] = None,
     scope: own_share_service.Scope = "mine",
     uncategorized: bool = False,
+    only: Optional[Collection[uuid.UUID]] = None,
 ) -> list[tuple[Transaction, Decimal, bool, Optional[uuid.UUID]]]:
     """What was done between ``start`` and ``end``: each part of a
     transaction that counts, signed (in minus out) in ``currency``, whether
@@ -196,8 +197,9 @@ async def done_parts(
     rows, and card purchases already made that are still pending (ADR 0131).
     ``scope`` says whose part is read (ADR 0178): the person's own (the default),
     the others', or the whole row. ``uncategorized`` reads instead only the
-    parts with no category, which the Money Map shows (ADR 0223)."""
-    if not (liquid_ids or card_ids) or start > end:
+    parts with no category, which the Money Map shows (ADR 0223), and
+    ``only`` keeps to those transactions."""
+    if not (liquid_ids or card_ids) or start > end or (only is not None and not only):
         return []
     as_of = as_of or app_today()
     reportable = recurring_detector_service.category_parts(workspace_id)
@@ -218,6 +220,8 @@ async def done_parts(
     )
     if category_id is not None:
         query = query.where(reportable.c.category_id == category_id)
+    if only is not None:
+        query = query.where(Transaction.id.in_(only))
     out: list[tuple[Transaction, Decimal, bool, Optional[uuid.UUID]]] = []
     undone = await _refunded_on_cards(session, workspace_id, card_ids, start, end, as_of)
     found = (await session.execute(query)).all()

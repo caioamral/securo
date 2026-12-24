@@ -14,8 +14,9 @@ reads them row by row, which is what a planning screen needs.
 """
 import uuid
 from collections import defaultdict
+from dataclasses import dataclass
 from decimal import Decimal
-from typing import Iterable, Literal
+from typing import Iterable, Literal, Optional
 
 from sqlalchemy import func, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,6 +30,7 @@ from app.models.transaction_split import TransactionSplit
 Scope = Literal["all", "mine", "others"]
 ONE = Decimal("1")
 ZERO = Decimal("0")
+CENT = Decimal("0.01")
 
 
 async def rows_with_others_share(session: AsyncSession, workspace_id: uuid.UUID) -> frozenset[uuid.UUID]:
@@ -139,6 +141,96 @@ async def others_by_transaction(
         if name not in names[tx_id]:
             names[tx_id].append(name)
     return dict(names)
+
+
+@dataclass(frozen=True)
+class OthersShare:
+    """A part of a row that is not its owner's, and whose it is."""
+
+    # Who, the same in every group; None for a reimbursement, which names no one.
+    person: Optional[uuid.UUID]
+    # Of the part that is not the owner's, 0 to 1: a row's shares add up to 1.
+    weight: Decimal
+    # Someone paying back, or money given back: not something paid for them.
+    settles: bool
+
+
+async def people(session: AsyncSession, workspace_id: uuid.UUID) -> tuple[dict[uuid.UUID, uuid.UUID], dict[uuid.UUID, str]]:
+    """Each group member's person, and each person's name (ADR 0230). A
+    member is of one group, so the same name in several groups is one person,
+    known by the first of its members."""
+    from app.models.group import GroupMember
+
+    person_of: dict[uuid.UUID, uuid.UUID] = {}
+    names: dict[uuid.UUID, str] = {}
+    first: dict[str, uuid.UUID] = {}
+    rows = await session.execute(
+        select(GroupMember.id, GroupMember.name)
+        .where(GroupMember.workspace_id == workspace_id)
+        .order_by(GroupMember.created_at, GroupMember.id)
+    )
+    for member_id, name in rows.all():
+        person = first.setdefault(" ".join(name.split()).casefold(), member_id)
+        person_of[member_id] = person
+        names.setdefault(person, name)
+    return person_of, names
+
+
+async def others_shares(
+    session: AsyncSession, workspace_id: uuid.UUID, ids: Iterable[uuid.UUID]
+) -> dict[uuid.UUID, list[OthersShare]]:
+    """Whose the part of each row that is not its owner's is (what
+    :func:`my_share_fractions` takes off): the people it is split with, the
+    ones it settles with, and what a reimbursement gives back. Only the rows
+    that have such a part are asked about: a few queries whatever the size."""
+    from app.models.group import Group, GroupMember
+
+    touched = await rows_with_others_share(session, workspace_id)
+    wanted = [i for i in set(ids) if i in touched]
+    if not wanted:
+        return {}
+    person_of, _ = await people(session, workspace_id)
+    parts: dict[uuid.UUID, dict[tuple[Optional[uuid.UUID], bool], Decimal]] = defaultdict(lambda: defaultdict(Decimal))
+    split = await session.execute(
+        select(
+            TransactionSplit.transaction_id, TransactionSplit.group_member_id, TransactionSplit.share_amount,
+            GroupMember.linked_user_id, GroupMember.is_self, Group.user_id, Transaction.user_id,
+        )
+        .join(Transaction, Transaction.id == TransactionSplit.transaction_id)
+        .join(GroupMember, GroupMember.id == TransactionSplit.group_member_id)
+        .join(Group, Group.id == GroupMember.group_id)
+        .where(TransactionSplit.transaction_id.in_(wanted))
+    )
+    for tx_id, member_id, share, linked_to, is_self, group_owner, owner in split.all():
+        # The owner's own members, as `forecast_owner_share_fractions` reads them.
+        if linked_to == owner or (is_self and group_owner == owner):
+            continue
+        parts[tx_id][(person_of.get(member_id, member_id), False)] += Decimal(str(share))
+    settled = await session.execute(
+        select(GroupSettlement.receiver_transaction_id, GroupSettlement.from_member_id, GroupSettlement.amount)
+        .join(Transaction, Transaction.id == GroupSettlement.receiver_transaction_id)
+        .where(GroupSettlement.receiver_transaction_id.in_(wanted), Transaction.type == "credit")
+    )
+    for tx_id, member_id, amount in settled.all():
+        parts[tx_id][(person_of.get(member_id, member_id), True)] += Decimal(str(amount))
+    # What neither says was netted by a reimbursement.
+    mine = await fractions_for_ids(session, workspace_id, wanted)
+    amounts = {
+        tx_id: abs(Decimal(str(amount)))
+        for tx_id, amount in (
+            await session.execute(select(Transaction.id, Transaction.amount).where(Transaction.id.in_(wanted)))
+        ).all()
+    }
+    out: dict[uuid.UUID, list[OthersShare]] = {}
+    for tx_id in wanted:
+        named = {key: value for key, value in parts.get(tx_id, {}).items() if value}
+        left = (ONE - mine.get(tx_id, ONE)) * amounts.get(tx_id, ZERO) - sum(named.values(), ZERO)
+        if left >= CENT:
+            named[(None, True)] = left
+        total = sum(named.values(), ZERO)
+        if total > 0:
+            out[tx_id] = [OthersShare(person, value / total, settles) for (person, settles), value in named.items()]
+    return out
 
 
 def average_fraction(ids: Iterable[uuid.UUID], fractions: dict[uuid.UUID, Decimal]) -> Decimal:

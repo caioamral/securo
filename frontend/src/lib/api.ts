@@ -167,7 +167,7 @@ import type {
   PaginatedTransactions,
   MoneyMapGroup,
   MoneyMapGroupBy,
-  MoneyMapResponse,
+  MoneyMapResponse, MoneyMapScope,
   MoneyMapTransactions,
   ReportResponse,
   PluginReportResponse,
@@ -2486,11 +2486,12 @@ export const reports = {
   // Where the money came from and went, by category (ADR 0223).
   moneyMap: async (
     startDate: string, endDate: string, groupBy: MoneyMapGroupBy, accountIds?: string[], forecast = false,
+    scope: MoneyMapScope = 'mine',
   ): Promise<MoneyMapResponse> => {
     const extra = acctIdsParam(accountIds)
     const { data } = await api.get('/reports/money-map', {
       params: {
-        start_date: startDate, end_date: endDate, group_by: groupBy, forecast: forecast || undefined,
+        start_date: startDate, end_date: endDate, group_by: groupBy, forecast: forecast || undefined, scope,
         ...(extra.params ?? {}),
       },
       ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}),
@@ -2504,12 +2505,13 @@ export const reports = {
     node: { group: MoneyMapGroup; key?: string; category?: string; groupBy: MoneyMapGroupBy },
     accountIds?: string[],
     forecast = false,
+    scope: MoneyMapScope = 'mine',
   ): Promise<MoneyMapTransactions> => {
     const extra = acctIdsParam(accountIds)
     const { data } = await api.get('/reports/money-map/transactions', {
       params: {
         start_date: startDate, end_date: endDate, group: node.group, key: node.key, category: node.category,
-        group_by: node.groupBy, forecast: forecast || undefined, ...(extra.params ?? {}),
+        group_by: node.groupBy, forecast: forecast || undefined, scope, ...(extra.params ?? {}),
       },
       ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}),
     })

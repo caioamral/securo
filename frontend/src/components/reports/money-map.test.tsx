@@ -17,7 +17,7 @@ const node = (group: MoneyMapNode['group'], key: string, amount: string, name: s
 })
 
 const report: MoneyMapResponse = {
-  start: '2026-11-01', end: '2026-11-30', currency: 'USD', income: '5000.00', expenses: '1066.00', result: '3934.00',
+  start: '2026-11-01', end: '2026-11-30', currency: 'USD', scope: 'mine', paid_back: '0.00', advanced: '0.00', income: '5000.00', expenses: '1066.00', result: '3934.00',
   contributions: '700.00', withdrawals: '0.00', moved_in: '0.00', moved_out: '0.00', surplus: '3234.00',
   round_trips: '90.00', round_trip_count: 1, unconverted_currencies: [],
   nodes: [
@@ -72,7 +72,7 @@ describe('MoneyMapView', () => {
       'href', '/transactions?category_id=Category 0&from=2026-11-01&to=2026-11-30',
     )
     expect(api.reports.moneyMapTransactions).toHaveBeenCalledWith(
-      '2026-11-01', '2026-11-30', { group: 'expenses', key: 'Category 0', groupBy: 'category' }, undefined, false,
+      '2026-11-01', '2026-11-30', { group: 'expenses', key: 'Category 0', groupBy: 'category' }, undefined, false, 'mine',
     )
   })
 
@@ -103,7 +103,45 @@ describe('MoneyMapView', () => {
     expect(await dialog.findByText(/Stocks/)).toBeInTheDocument()
     expect(dialog.queryByRole('link')).not.toBeInTheDocument()
     expect(api.reports.moneyMapTransactions).toHaveBeenLastCalledWith(
-      '2026-11-01', '2026-11-30', { group: 'contributions', groupBy: 'category' }, undefined, false,
+      '2026-11-01', '2026-11-30', { group: 'contributions', groupBy: 'category' }, undefined, false, 'mine',
+    )
+  })
+
+  it('adds the people only when asked, each opened into what was paid for them', async () => {
+    api.reports.moneyMap.mockImplementation(async (_from, _to, _groupBy, _accounts, _forecast, scope) =>
+      scope === 'mine' ? report : {
+        ...report, scope, advanced: '80.00', paid_back: '50.00', result: '3904.00',
+        nodes: [
+          ...report.nodes, node('advanced', 'p1', '80.00', 'Ana'), node('paid_back', 'p1', '30.00', 'Ana'),
+          node('paid_back', 'reimbursed', '20.00', null),
+        ],
+      },
+    )
+    const { user } = open()
+
+    expect(await screen.findByRole('button', { name: t('reports.scope.mine') })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('button', { name: /Ana/ })).not.toBeInTheDocument()
+    expect(screen.queryByTestId('money-map-scope-note')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: t('reports.scope.all') }))
+
+    expect(await screen.findByTestId('money-map-scope-note')).toHaveTextContent(t('reports.mapAllNote'))
+    expect(screen.getByTestId('reports-headline')).toHaveTextContent('$3,904.00')
+    const summary = within(screen.getByTestId('money-map-summary'))
+    expect(summary.getByText(t('reports.mapAdvancedTotal'))).toBeInTheDocument()
+    expect(summary.getByText(t('reports.mapPaidBackTotal'))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: new RegExp(`^${t('reports.mapPaidBack', { name: 'Ana' })}`) })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: new RegExp(`^${t('reports.mapReimbursed')}`) })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: new RegExp(`^${t('reports.mapAdvancedTo', { name: 'Ana' })}`) }))
+
+    const dialog = within(await screen.findByRole('dialog'))
+    // Whose it is says nothing of what it was: the category stays with the row.
+    expect(await dialog.findByText(/Stocks/)).toBeInTheDocument()
+    expect(dialog.getByText(t('reports.mapPeopleNote'))).toBeInTheDocument()
+    expect(dialog.queryByRole('link')).not.toBeInTheDocument()
+    expect(api.reports.moneyMapTransactions).toHaveBeenLastCalledWith(
+      '2026-11-01', '2026-11-30', { group: 'advanced', key: 'p1', groupBy: 'category' }, undefined, false, 'all',
     )
   })
 
@@ -135,7 +173,7 @@ describe('MoneyMapView', () => {
     expect(dialog.queryByRole('link')).not.toBeInTheDocument()
     expect(api.reports.moneyMapTransactions).toHaveBeenLastCalledWith(
       '2026-11-01', '2026-11-30',
-      { group: 'expenses', key: 'subscription', category: 'Video', groupBy: 'nature' }, undefined, false,
+      { group: 'expenses', key: 'subscription', category: 'Video', groupBy: 'nature' }, undefined, false, 'mine',
     )
   })
 
@@ -158,7 +196,7 @@ describe('MoneyMapView', () => {
       ],
       forecast: {
         today: '2026-11-18', result_today: '4700.00', income: '0.00', expenses: '600.00', contributions: '0.00',
-        withdrawals: '0.00', moved_in: '0.00', moved_out: '0.00', cash_result: '4250.00',
+        withdrawals: '0.00', moved_in: '0.00', moved_out: '0.00', paid_back: '0.00', advanced: '0.00', cash_result: '4250.00',
         bridge: [
           { key: 'card_purchases', amount: '250.00', forecast: '100.00' },
           { key: 'other', amount: '-100.00', forecast: '0' },
@@ -177,13 +215,13 @@ describe('MoneyMapView', () => {
       expect(await screen.findByText(t('reports.mapResultEnd'))).toBeInTheDocument()
       expect(screen.getByTestId('reports-headline')).toHaveTextContent('$4,100.00')
       expect(screen.getByTestId('money-map-note')).toHaveTextContent('$4,700.00')
-      expect(api.reports.moneyMap).toHaveBeenLastCalledWith('2026-11-01', '2026-11-18', 'category', undefined, true)
+      expect(api.reports.moneyMap).toHaveBeenLastCalledWith('2026-11-01', '2026-11-18', 'category', undefined, true, 'mine')
       expect(screen.getAllByTestId('flow-forecast')).toHaveLength(1)
 
       await user.click(screen.getByRole('button', { name: t('reports.mapUpToToday') }))
 
       expect(await screen.findByText(t('reports.mapResult'))).toBeInTheDocument()
-      expect(api.reports.moneyMap).toHaveBeenLastCalledWith('2026-11-01', '2026-11-18', 'category', undefined, false)
+      expect(api.reports.moneyMap).toHaveBeenLastCalledWith('2026-11-01', '2026-11-18', 'category', undefined, false, 'mine')
       expect(screen.queryByTestId('money-map-bridge')).not.toBeInTheDocument()
       expect(screen.queryByTestId('flow-forecast')).not.toBeInTheDocument()
     })

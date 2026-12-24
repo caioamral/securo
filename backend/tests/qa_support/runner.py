@@ -60,6 +60,8 @@ READS: list[tuple[str, str, dict]] = [
     ("reports.money-map.types", "/api/reports/money-map", {"start_date": MONTH, "end_date": "2026-04-28", "group_by": "spending_type"}),
     ("reports.money-map.natures", "/api/reports/money-map", {"start_date": MONTH, "end_date": "2026-04-28", "group_by": "nature"}),
     ("reports.money-map.forecast", "/api/reports/money-map", {"start_date": MONTH, "end_date": "2026-04-28", "forecast": "true"}),
+    ("reports.money-map.people", "/api/reports/money-map", {"start_date": MONTH, "end_date": "2026-04-28", "scope": "all"}),
+    ("reports.money-map.people-forecast", "/api/reports/money-map", {"start_date": MONTH, "end_date": "2026-04-28", "forecast": "true", "scope": "all"}),
     ("forecast.cash-plan", "/api/forecast/cash-plan", {"months": 6}),
     ("forecast.free-to-spend", "/api/forecast/free-to-spend", {}),
     ("forecast.budget-report", "/api/forecast/budget-report", {"month": MONTH}),
