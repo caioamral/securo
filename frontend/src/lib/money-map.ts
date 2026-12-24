@@ -13,6 +13,8 @@ export interface MapTarget {
   inside?: MapTarget[]
   categoryId?: string | null
   amount: number
+  /** The part of `amount` still to come. */
+  forecast: number
   /** Drawn on the other side: more money went the opposite way. */
   reversed: boolean
 }
@@ -42,7 +44,7 @@ interface Labels {
 
 function targetOf(node: MoneyMapNode, labels: Labels): MapTarget {
   const amount = Number(node.amount)
-  const target = { group: node.group, key: node.key, amount, reversed: amount < 0 }
+  const target = { group: node.group, key: node.key, amount, forecast: Number(node.forecast ?? 0), reversed: amount < 0 }
   if (!node.categories.length) return { ...target, title: node.name, categoryId: node.category_id }
   return {
     ...target,
@@ -50,9 +52,15 @@ function targetOf(node: MoneyMapNode, labels: Labels): MapTarget {
     // Seen from the node's side, so they add up to it.
     inside: node.categories.map((category) => ({
       ...target, title: category.name, category: category.key, amount: Number(category.amount),
+      forecast: Number(category.forecast ?? 0),
     })),
   }
 }
+
+/** How much of a flow's width is forecast: a refund can leave it on the other
+ *  side of zero, or past the whole. */
+const forecastWidth = (target: MapTarget) =>
+  Math.min(Math.max(target.reversed ? -target.forecast : target.forecast, 0), Math.abs(target.amount))
 
 /** The map's nodes as the flows the diagram draws (ADR 0223): money invested
  *  is one flow, and so is money taken back; every other category is its own.
@@ -64,13 +72,16 @@ export function moneyMapFlows(report: MoneyMapResponse, labels: Labels): MapFlow
   for (const group of ['contributions', 'withdrawals'] as const) {
     const amount = Number(report[group])
     if (amount <= 0) continue
+    const forecast = Number(report.forecast?.[group] ?? 0)
+    const target = { title: labels[group], group, amount, forecast, reversed: false }
     flows.push({
       group: LANE[group],
       key: group,
       label: labels[group],
       value: amount,
       color: '',
-      target: { title: labels[group], group, amount, reversed: false },
+      forecast: forecastWidth(target),
+      target,
     })
   }
   for (const node of report.nodes) {
@@ -84,6 +95,7 @@ export function moneyMapFlows(report: MoneyMapResponse, labels: Labels): MapFlow
       label: target.reversed ? labels.reversed(name) : name,
       value: Math.abs(target.amount),
       color: node.color ?? '',
+      forecast: forecastWidth(target),
       target,
     })
   }

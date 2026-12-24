@@ -998,7 +998,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
       {isMoneyMap && (noAccounts || !pickedWindow ? (
         <p className="py-10 text-center text-sm text-muted-foreground">{t('reports.noData')}</p>
       ) : (
-        <MoneyMapView from={pickedWindow.from} to={pickedWindow.to} accountIds={acctIds} />
+        <MoneyMapView from={pickedWindow.from} to={pickedWindow.to} today={todayStr} accountIds={acctIds} />
       ))}
 
       {isPluginReport && pluginReport && (noAccounts ? (

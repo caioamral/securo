@@ -237,15 +237,21 @@ async def get_money_map(
     end_date: date | None = Query(None),
     group_by: MoneyMapGroupBy = Query("category"),
     account_ids: Optional[list[uuid.UUID]] = Query(None),
+    forecast: bool = Query(
+        False,
+        description="Add what the month under way still expects. Ignored for any other range, or with `account_ids`.",
+    ),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
     """Where the money came from and where it went between two dates (ADR
     0223); the current month up to today by default. ``group_by`` groups the
-    spending by category, spending type or nature (ADR 0226)."""
+    spending by category, spending type or nature (ADR 0226). ``forecast``
+    takes the month under way to its end, with the way from its result to the
+    cash plan's (ADR 0228)."""
     start, end = _money_map_range(start_date, end_date)
     return await money_map_service.build_money_map(
-        session, ctx.workspace.id, start, end, account_ids, group_by=group_by
+        session, ctx.workspace.id, start, end, account_ids, group_by=group_by, forecast=forecast
     )
 
 
@@ -263,14 +269,19 @@ async def get_money_map_transactions(
     start_date: date | None = Query(None),
     end_date: date | None = Query(None),
     account_ids: Optional[list[uuid.UUID]] = Query(None),
+    forecast: bool = Query(
+        False,
+        description="Add what the month under way still expects. Ignored for any other range, or with `account_ids`.",
+    ),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
-    """The transactions one node of the Money Map is made of. They add up to
-    the node (ADR 0223)."""
+    """The transactions one node of the Money Map is made of and, with
+    ``forecast``, what it still expects. They add up to the node (ADR 0223)."""
     start, end = _money_map_range(start_date, end_date)
     return await money_map_service.node_transactions(
-        session, ctx.workspace.id, start, end, group, key, account_ids, group_by=group_by, category=category
+        session, ctx.workspace.id, start, end, group, key, account_ids, group_by=group_by, category=category,
+        forecast=forecast,
     )
 
 

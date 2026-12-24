@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react'
+import { AlertCircle, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { CashflowSankey } from '@/components/reports/CashflowSankey'
 import { LoadingRegion, SkeletonRows } from '@/components/loading-skeleton'
@@ -15,9 +15,10 @@ import { reports } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
 import { formatCurrency } from '@/lib/format'
 import { moneyMapFlows, type MapFlow, type MapTarget } from '@/lib/money-map'
+import { monthRange } from '@/lib/month-utils'
 import { SPENDING_TYPE_KEY } from '@/lib/spending-types'
 import { cn } from '@/lib/utils'
-import type { MoneyMapGroupBy, MoneyMapResponse, SpendingType } from '@/types'
+import type { MoneyMapForecast, MoneyMapForecastKind, MoneyMapGroupBy, MoneyMapResponse, SpendingType } from '@/types'
 
 type Money = (value: string | number, currency?: string) => string
 
@@ -34,19 +35,75 @@ const VIEWS: [MoneyMapGroupBy, string][] = [
   ['nature', 'reports.mapNature'],
 ]
 
+// A dated bill, an installment or a subscription goes by its own name.
+const FORECAST_NAME: Partial<Record<MoneyMapForecastKind, string>> = {
+  booked: 'reports.mapBooked',
+  budget: 'reports.mapBudgetLeft',
+  typical: 'reports.mapPace',
+}
+
+const HATCHED: React.CSSProperties = {
+  backgroundColor: 'color-mix(in srgb, var(--muted-foreground) 30%, transparent)',
+  backgroundImage: 'repeating-linear-gradient(135deg, var(--muted-foreground) 0 1.5px, transparent 1.5px 4px)',
+}
+
+/** A choice between a few ways to see the map. */
+function Segments<T extends string>({ label, options, value, onChange }: {
+  label: string
+  options: [T, string][]
+  value: T
+  onChange: (value: T) => void
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex w-full rounded-lg bg-muted p-0.5 text-xs font-medium sm:w-auto"
+    >
+      {options.map(([key, text]) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={value === key}
+          onClick={() => onChange(key)}
+          className={cn(
+            'min-h-11 flex-1 whitespace-nowrap rounded-md px-3 transition-colors sm:min-h-8',
+            value === key
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:bg-card hover:text-foreground',
+          )}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** The Money Map (ADR 0223): the period's result, the diagram of where the
  *  money came from and went, and each node opened into its transactions. */
-export function MoneyMapView({ from, to, accountIds }: { from: string; to: string; accountIds?: string[] }) {
+export function MoneyMapView({ from, to, today, accountIds }: {
+  from: string
+  to: string
+  today: string
+  accountIds?: string[]
+}) {
   const { t } = useTranslation()
   const { mask } = usePrivacyMode()
   const locale = useDisplayLocale()
   const [groupBy, setGroupBy] = useState<MoneyMapGroupBy>('category')
+  // The month under way goes to its end unless asked not to (ADR 0228); it is
+  // of every account, as the budget and the cash plan are.
+  const [until, setUntil] = useState<'month_end' | 'today'>('month_end')
+  const month = monthRange(today.slice(0, 7))
+  const underWay = from === month.from && to >= today && to <= month.to && !accountIds
+  const forecast = underWay && until === 'month_end'
   const { data, isLoading, isPlaceholderData, isError, error, refetch } = useQuery({
-    queryKey: ['reports', 'money-map', from, to, accountIds ?? null, groupBy],
-    queryFn: () => reports.moneyMap(from, to, groupBy, accountIds),
+    queryKey: ['reports', 'money-map', from, to, accountIds ?? null, forecast, groupBy],
+    queryFn: () => reports.moneyMap(from, to, groupBy, accountIds, forecast),
     // Another view of the same period only redraws the spending.
     placeholderData: (previous, query) =>
-      query && String(query.queryKey.slice(2, 5)) === String([from, to, accountIds ?? null]) ? previous : undefined,
+      query && String(query.queryKey.slice(2, 6)) === String([from, to, accountIds ?? null, forecast]) ? previous : undefined,
   })
   // What was opened: one node, or the nodes folded into "Other".
   const [opened, setOpened] = useState<MapTarget[] | null>(null)
@@ -96,27 +153,21 @@ export function MoneyMapView({ from, to, accountIds }: { from: string; to: strin
       <div className="bg-card rounded-xl border border-border shadow-sm mb-5">
         <div className="px-5 pt-5 pb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <p className="text-sm font-semibold text-foreground">{t('reports.moneyMap')}</p>
-          <div
-            role="group"
-            aria-label={t('reports.mapViewBy')}
-            className="flex w-full rounded-lg bg-muted p-0.5 text-xs font-medium sm:w-auto"
-          >
-            {VIEWS.map(([view, label]) => (
-              <button
-                key={view}
-                type="button"
-                aria-pressed={groupBy === view}
-                onClick={() => setGroupBy(view)}
-                className={cn(
-                  'min-h-11 flex-1 whitespace-nowrap rounded-md px-3 transition-colors sm:min-h-8',
-                  groupBy === view
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:bg-card hover:text-foreground',
-                )}
-              >
-                {t(label)}
-              </button>
-            ))}
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            {underWay && (
+              <Segments
+                label={t('reports.mapPeriod')}
+                options={[['today', t('reports.mapUpToToday')], ['month_end', t('reports.mapMonthEnd')]]}
+                value={until}
+                onChange={setUntil}
+              />
+            )}
+            <Segments
+              label={t('reports.mapViewBy')}
+              options={VIEWS.map(([view, label]) => [view, t(label)])}
+              value={groupBy}
+              onChange={setGroupBy}
+            />
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
             {LEGEND.map(([label, color]) => (
@@ -125,6 +176,12 @@ export function MoneyMapView({ from, to, accountIds }: { from: string; to: strin
                 <span className="text-[11px] text-muted-foreground">{t(label)}</span>
               </div>
             ))}
+            {forecast && (
+              <div className="flex items-center gap-1.5">
+                <div className="h-2.5 w-2.5 rounded-sm" style={HATCHED} />
+                <span className="text-[11px] text-muted-foreground">{t('reports.mapForecast')}</span>
+              </div>
+            )}
           </div>
         </div>
         <div className="px-3 pb-5">
@@ -156,16 +213,65 @@ export function MoneyMapView({ from, to, accountIds }: { from: string; to: strin
           )}
         </div>
       </div>
+      {data?.forecast && <Bridge result={data.result} forecast={data.forecast} money={money} />}
       <TargetDialog
         targets={opened}
         groupBy={groupBy}
         from={from}
         to={to}
+        until={data?.forecast ? data.end : to}
+        forecast={forecast}
         accountIds={accountIds}
         money={money}
         onClose={() => setOpened(null)}
       />
     </>
+  )
+}
+
+/** Line by line, why the map's result is not the cash plan's (ADR 0228). */
+function Bridge({ result, forecast, money }: { result: string; forecast: MoneyMapForecast; money: Money }) {
+  const { t } = useTranslation()
+  const cash = t('reports.cashPlan')
+  const signed = (value: string) => `${Number(value) > 0 ? '+' : ''}${money(value)}`
+  return (
+    <section
+      aria-labelledby="money-map-bridge"
+      data-testid="money-map-bridge"
+      className="bg-card rounded-xl border border-border shadow-sm mb-5 px-5 py-4"
+    >
+      <h2 id="money-map-bridge" className="text-sm font-semibold text-foreground">{t('reports.mapBridge', { cash })}</h2>
+      <p className="mt-0.5 text-xs text-muted-foreground">{t('reports.mapBridgeNote', { cash })}</p>
+      <dl className="mt-3 divide-y divide-border text-sm">
+        <div className="flex items-baseline justify-between gap-3 py-2 font-semibold">
+          <dt>{t('reports.mapBridgeStart')}</dt>
+          <dd className="shrink-0 tabular-nums">{money(result)}</dd>
+        </div>
+        {forecast.bridge.map((line) => (
+          <div key={line.key} className="flex items-baseline justify-between gap-3 py-2">
+            <dt className={cn('min-w-0', line.key === 'other' ? 'text-foreground' : 'text-muted-foreground')}>
+              {t(`reports.mapBridgeLines.${line.key}`, { cash })}
+              {Number(line.forecast) !== 0 && (
+                <span className="block text-xs">{t('reports.mapForecastPart', { amount: money(line.forecast) })}</span>
+              )}
+            </dt>
+            <dd className="shrink-0 tabular-nums">{signed(line.amount)}</dd>
+          </div>
+        ))}
+        <div className="flex items-baseline justify-between gap-3 py-2 font-semibold">
+          <dt>
+            <Link
+              to="/reports?tab=cash_plan"
+              className="inline-flex min-h-11 items-center gap-1 text-primary hover:underline sm:min-h-0"
+            >
+              {t('reports.mapBridgeEnd', { cash })}
+              <ArrowRight size={14} className="rtl-mirror" aria-hidden="true" />
+            </Link>
+          </dt>
+          <dd className="shrink-0 tabular-nums" data-testid="money-map-bridge-end">{money(forecast.cash_result)}</dd>
+        </div>
+      </dl>
+    </section>
   )
 }
 
@@ -200,12 +306,14 @@ function Summary({ data, money }: { data?: MoneyMapResponse; money: Money }) {
       <div className="px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-0.5">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('reports.mapResult')}</p>
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              {t(data.forecast ? 'reports.mapResultEnd' : 'reports.mapResult')}
+            </p>
             <InfoTip
               className="max-w-sm"
               label={
                 <span className="block space-y-1.5">
-                  {['mapHowResult', 'mapHowSurplus', 'mapHowCard', 'mapHowShare', 'mapHowMoves', 'mapHowNature'].map((key) => (
+                  {[data.forecast ? 'mapHowForecast' : 'mapHowResult', 'mapHowSurplus', 'mapHowCard', 'mapHowShare', 'mapHowMoves', 'mapHowNature'].map((key) => (
                     <span key={key} className="block">{t(`reports.${key}`)}</span>
                   ))}
                 </span>
@@ -223,7 +331,15 @@ function Summary({ data, money }: { data?: MoneyMapResponse; money: Money }) {
           <p className="text-2xl sm:text-3xl font-bold tabular-nums text-foreground whitespace-nowrap" data-testid="reports-headline">
             {money(data.result)}
           </p>
-          <p className="text-xs text-muted-foreground mt-0.5">{t('reports.mapResultNote')}</p>
+          <p className="text-xs text-muted-foreground mt-0.5" data-testid="money-map-note">
+            {data.forecast
+              ? t('reports.mapSoFar', {
+                  result: money(data.forecast.result_today),
+                  income: money(data.forecast.income),
+                  expenses: money(data.forecast.expenses),
+                })
+              : t('reports.mapResultNote')}
+          </p>
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-3">
           {figures.map((figure) => (
@@ -246,6 +362,8 @@ function TargetDialog({
   groupBy,
   from,
   to,
+  until,
+  forecast,
   accountIds,
   money,
   onClose,
@@ -254,6 +372,9 @@ function TargetDialog({
   groupBy: MoneyMapGroupBy
   from: string
   to: string
+  /** The last day shown: with the forecast, the month's. */
+  until: string
+  forecast: boolean
   accountIds?: string[]
   money: Money
   onClose: () => void
@@ -285,7 +406,7 @@ function TargetDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl" data-testid="money-map-detail">
         <DialogHeader>
           <DialogTitle>{target ?? root ? nameOf((target ?? root)!) : t('reports.mapOthers')}</DialogTitle>
-          <DialogDescription>{`${day(from)} – ${day(to)}`}</DialogDescription>
+          <DialogDescription>{`${day(from)} – ${day(until)}`}</DialogDescription>
         </DialogHeader>
         {picked && (
           <button
@@ -305,6 +426,7 @@ function TargetDialog({
             groupBy={groupBy}
             from={from}
             to={to}
+            forecast={forecast}
             accountIds={accountIds}
             money={money}
             day={day}
@@ -319,7 +441,14 @@ function TargetDialog({
                     onClick={() => setPicked(one)}
                     className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-2 text-start text-sm hover:bg-muted"
                   >
-                    <span className="min-w-0 flex-1 break-words">{nameOf(one)}</span>
+                    <span className="min-w-0 flex-1 break-words">
+                      {nameOf(one)}
+                      {one.forecast !== 0 && (
+                        <span className="block text-xs text-muted-foreground">
+                          {t('reports.mapForecastPart', { amount: money(one.reversed ? -one.forecast : one.forecast) })}
+                        </span>
+                      )}
+                    </span>
                     <span className="shrink-0 font-semibold tabular-nums">{money(valueOf(one))}</span>
                     <ChevronRight size={16} className="rtl-mirror shrink-0 text-muted-foreground" aria-hidden="true" />
                   </button>
@@ -331,6 +460,19 @@ function TargetDialog({
         )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Heads what already happened, or what is still to come. */
+function Part({ label, value, hatched = false }: { label: string; value: string; hatched?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-b border-border pb-1.5 text-xs font-medium text-muted-foreground">
+      <span className="flex items-center gap-1.5">
+        {hatched && <span className="h-2.5 w-2.5 rounded-sm" style={HATCHED} aria-hidden="true" />}
+        {label}
+      </span>
+      <span className="tabular-nums">{value}</span>
+    </div>
   )
 }
 
@@ -349,6 +491,7 @@ function TargetRows({
   groupBy,
   from,
   to,
+  forecast,
   accountIds,
   money,
   day,
@@ -357,6 +500,7 @@ function TargetRows({
   groupBy: MoneyMapGroupBy
   from: string
   to: string
+  forecast: boolean
   accountIds?: string[]
   money: Money
   day: (iso: string) => string
@@ -364,12 +508,12 @@ function TargetRows({
   const { t } = useTranslation()
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: [
-      'reports', 'money-map', 'transactions', from, to, accountIds ?? null, groupBy, target.group,
+      'reports', 'money-map', 'transactions', from, to, accountIds ?? null, forecast, groupBy, target.group,
       target.key ?? null, target.category ?? null,
     ],
     queryFn: () =>
       reports.moneyMapTransactions(
-        from, to, { group: target.group, key: target.key, category: target.category, groupBy }, accountIds,
+        from, to, { group: target.group, key: target.key, category: target.category, groupBy }, accountIds, forecast,
       ),
   })
   if (isLoading) {
@@ -393,8 +537,13 @@ function TargetRows({
   const side = target.reversed ? -1 : 1
   // That page cannot tell one nature or type of a category from another.
   const filter = target.category ? null : target.categoryId ? `category_id=${target.categoryId}` : target.key ? 'uncategorized=1' : null
+  const expected = data.forecast ?? []
+  const stillToCome = expected.reduce((sum, row) => sum + Number(row.amount), 0)
   return (
     <div>
+      {expected.length > 0 && data.transactions.length > 0 && (
+        <Part label={t('reports.mapDone')} value={money((Number(data.total) - stillToCome) * side)} />
+      )}
       <ul className="divide-y divide-border">
         {data.transactions.map((tx, i) => (
           <li key={`${tx.transaction_id}-${i}`} className="flex items-start gap-3 py-2.5 text-sm">
@@ -416,6 +565,28 @@ function TargetRows({
           </li>
         ))}
       </ul>
+      {expected.length > 0 && (
+        <div data-testid="money-map-forecast-rows" className={cn(data.transactions.length > 0 && 'mt-4')}>
+          <Part label={t('reports.mapForecast')} value={money(stillToCome * side)} hatched />
+          <ul className="divide-y divide-border">
+            {expected.map((row, i) => (
+              <li key={i} className="flex items-start gap-3 py-2.5 text-sm">
+                <div className="min-w-0 flex-1">
+                  <p className="break-words font-medium">
+                    {row.name ?? t(FORECAST_NAME[row.kind] ?? 'reports.mapForecast')}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {row.date ? day(row.date) : t('reports.mapSpread')}
+                    {row.on_card && ` · ${t('accounts.typeCreditCard')}`}
+                    {!target.key && row.category_name && ` · ${row.category_name}`}
+                  </p>
+                </div>
+                <p className="shrink-0 font-semibold tabular-nums">{money(Number(row.amount) * side)}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <Total value={money(Number(data.total) * side)} />
       {filter && (
         <Link
