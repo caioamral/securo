@@ -3293,6 +3293,17 @@
     "mapHowCard": "刷卡消费计入购买当天，每期分期计入各自月份。信用卡还款不计入，以免重复计算。",
     "mapHowShare": "与他人分摊的部分，只计你自己的份额。",
     "mapHowMoves": "你自己账户之间的转账不计入，同一天以相同金额投出又收回的钱也不计入。",
+    "mapHowNature": "性质：每笔支出只归入一个组，按顺序取第一个符合的：债务、分期、订阅、定期账单、习惯、一次性。",
+    "mapViewBy": "支出查看方式",
+    "mapNature": "性质",
+    "mapNatures": {
+      "debt": "债务",
+      "installment": "分期",
+      "subscription": "订阅",
+      "recurring": "定期账单",
+      "habit": "习惯",
+      "one_off": "一次性"
+    },
     "mapRoundTrips": "{{amount}} 投出后当天收回，两边都不计入。",
     "mapReversed": "{{name}}（退回）",
     "mapOpenNode": "{{name}}，{{amount}}：查看明细",

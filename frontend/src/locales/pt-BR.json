@@ -3306,6 +3306,17 @@
     "mapHowCard": "A compra no cartão conta no dia em que foi feita, e cada parcela no seu mês. O pagamento da fatura fica de fora, para nada contar duas vezes.",
     "mapHowShare": "No que é dividido com alguém, só a sua parte conta.",
     "mapHowMoves": "Trocas entre as suas contas ficam de fora, assim como o que foi investido e voltou no mesmo dia, no mesmo valor.",
+    "mapHowNature": "Natureza: cada gasto fica em um grupo só, o primeiro que servir: dívida, parcelamento, assinatura, conta recorrente, hábito, avulso.",
+    "mapViewBy": "Ver gastos por",
+    "mapNature": "Natureza",
+    "mapNatures": {
+      "debt": "Dívidas",
+      "installment": "Parcelamentos",
+      "subscription": "Assinaturas",
+      "recurring": "Contas recorrentes",
+      "habit": "Hábitos",
+      "one_off": "Avulsos"
+    },
     "mapRoundTrips": "{{amount}} foram para investimentos e voltaram no mesmo dia. Não entram em nenhum lado.",
     "mapReversed": "{{name}} (devolvido)",
     "mapOpenNode": "{{name}}, {{amount}}: ver o que tem dentro",

@@ -2082,7 +2082,7 @@ async def _account_balance_at(
         )
         return historical
     else:
-        # A loan's days before its opening balance come from its contract (ADR 0226).
+        # A loan's days before its opening balance come from its contract (ADR 0227).
         loan = (await loans_before_opening(session, [account], cutoff, today)).get(account.id)
         if loan is not None and (owed := loan.signed_balance(cutoff)) is not None:
             return owed
@@ -2193,7 +2193,7 @@ async def _account_balances_at(
         bucket = connected if account.connection_id else manual
         bucket.setdefault(account.currency, []).append(account)
 
-    # A loan's days before its opening balance come from its contract (ADR 0226).
+    # A loan's days before its opening balance come from its contract (ADR 0227).
     loans = await loans_before_opening(session, accounts, wanted[0], today)
 
     for currency, group in manual.items():
@@ -2350,7 +2350,7 @@ async def _balances_by_currency_for_types(
     passes ``accounts``.
 
     ``loans_from_contract`` reads a loan's days before its opening balance from
-    its contract, as the net worth report does (ADR 0226). Only a net worth may
+    its contract, as the net worth report does (ADR 0227). Only a net worth may
     ask for it: a caller that walks on from this balance with the ledger's rows
     would count the debt again on the opening balance's day.
     """

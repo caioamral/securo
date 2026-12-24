@@ -1,4 +1,4 @@
-"""A hand-kept loan's past, before its opening balance, in the net worth (ADR 0226)."""
+"""A hand-kept loan's past, before its opening balance, in the net worth (ADR 0227)."""
 
 import uuid
 from datetime import date, timedelta

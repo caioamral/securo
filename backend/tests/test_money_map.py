@@ -1,13 +1,18 @@
-"""The Money Map: where the money came from and where it went (ADR 0223)."""
+"""The Money Map: where the money came from and where it went (ADR 0223, 0226)."""
 import uuid
 from datetime import date
 from decimal import Decimal
 
 import pytest
 
+from app.models.account import Account
 from app.models.asset import Asset
+from app.models.card_recurring_hidden import CardRecurringHidden
 from app.models.group import Group, GroupMember
+from app.models.mortgage_payment_allocation import MortgagePaymentAllocation
+from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction_split import TransactionSplit
+from app.services.card_recurring_service import detect_card_recurring
 from app.services.income_consumption_service import build_income_consumption
 from app.services.money_map_service import build_money_map, node_transactions
 from tests.test_card_recurring import _tx
@@ -255,3 +260,140 @@ async def test_the_routes_answer_and_check_the_range(client, auth_headers, test_
         assert (await client.get("/api/reports/money-map", params=params, headers=auth_headers)).status_code == 422
     bad = await client.get("/api/reports/money-map/transactions", params={"group": "x"}, headers=auth_headers)
     assert bad.status_code == 422
+
+
+async def _by(session, ws, group_by, **kw):
+    """The expenses' nodes of a view, after checking that they, the
+    categories in them and the rows of both add up, and that the view
+    changes no total."""
+    report = await _map(session, ws, group_by=group_by, **kw)
+    plain = await _map(session, ws, **kw)
+    assert report.model_dump(exclude={"nodes"}) == plain.model_dump(exclude={"nodes"})
+    others = [[n for n in r.nodes if n.group != "expenses"] for r in (report, plain)]
+    assert others[0] == others[1]
+    nodes = [n for n in report.nodes if n.group == "expenses"]
+    assert sum((n.amount for n in nodes), Decimal("0")) == report.expenses
+
+    async def rows(key, category=None):
+        return await node_transactions(
+            session, ws.id, START, END, "expenses", key, reference_date=TODAY, group_by=group_by, category=category
+        )
+
+    seen = []
+    for node in nodes:
+        opened = await rows(node.key)
+        assert (opened.total, len(opened.transactions)) == (node.amount, node.count)
+        seen += [t.transaction_id for t in opened.transactions]
+        assert sum((c.amount for c in node.categories), Decimal("0")) == node.amount
+        for category in node.categories:
+            inside = await rows(node.key, category.key)
+            assert (inside.total, len(inside.transactions)) == (category.amount, category.count)
+    assert len(seen) == len(set(seen))
+    return {n.key: n for n in nodes}
+
+
+@pytest.mark.asyncio
+async def test_spending_by_type_takes_the_transactions_own_type_first(session):
+    user_id, ws, _, _, cats, tx = await _scene(session)
+    cats["groceries"].spending_type = "essential_variable"
+    tx("PARTY", "200.00", 9, "groceries", spending_type_override="cuttable")
+    tx("GIFT", "30.00", 9, spending_type_override="cuttable")
+    tx("UNKNOWN", "70.00", 10)
+    await session.commit()
+
+    nodes = await _by(session, ws, "spending_type")
+
+    assert {key: node.amount for key, node in nodes.items()} == {
+        "essential_variable": Decimal("2000.00"), "cuttable": Decimal("230.00"), "untyped": Decimal("70.00"),
+    }
+    assert [(c.name, c.amount) for c in nodes["cuttable"].categories] == [
+        ("Groceries", Decimal("200.00")), (None, Decimal("30.00")),
+    ]
+
+
+async def _natures_scene(session):
+    """One expense of each nature, and those that could be of two."""
+    user_id, ws, checking, card, cats, tx = await _scene(session)
+    loan = Account(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Loan", type="loan", balance=Decimal("0"),
+        currency="BRL",
+    )
+    session.add(loan)
+    await session.flush()
+
+    def bill(name, **kw):
+        row = RecurringTransaction(
+            id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, account_id=checking.id, description=name,
+            amount=Decimal("100.00"), currency="BRL", type="debit", frequency="monthly",
+            start_date=date(2026, 1, 10), next_occurrence=date(2026, 12, 10), **kw,
+        )
+        session.add(row)
+        return row
+
+    rent, loan_bill, streaming = bill("RENT"), bill("LOAN BILL", loan_account_id=loan.id), bill("NETFLIX")
+    await session.flush()
+    tx("RENT", "1000.00", 10, recurring_transaction_id=rent.id)
+    tx("LOAN BILL", "800.00", 10, recurring_transaction_id=loan_bill.id)
+    split = tx("BANK", "400.00", 11)
+    await session.flush()
+    session.add(MortgagePaymentAllocation(
+        id=uuid.uuid4(), workspace_id=ws.id, payment_transaction_id=split.id, loan_account_id=loan.id,
+        principal_amount=Decimal("300.00"), interest_amount=Decimal("100.00"),
+    ))
+    session.add(_card_tx(
+        user_id, ws, card, "SOFA 02/10", "150.00", date(2026, 11, 7), installment_number=2, total_installments=10,
+    ))
+    for month in range(6, 12):
+        # Registered as a bill too: a subscription comes first.
+        session.add(_card_tx(
+            user_id, ws, card, "NETFLIX.COM", "44.90", date(2026, month, 17), recurring_transaction_id=streaming.id,
+        ))
+        for day in (3, 9, 15, 22):
+            session.add(_card_tx(
+                user_id, ws, card, "DL*UberRides", f"{12 + month * 1.3 + day * 0.7:.2f}", date(2026, month, day),
+            ))
+    await session.commit()
+    return user_id, ws, card
+
+
+@pytest.mark.asyncio
+async def test_each_expense_is_of_one_nature(session):
+    _, ws, _ = await _natures_scene(session)
+
+    nodes = await _by(session, ws, "nature")
+
+    rides = sum((Decimal(f"{12 + 11 * 1.3 + day * 0.7:.2f}") for day in (3, 9, 15, 22)), Decimal("0"))
+    assert {key: (node.amount, node.count) for key, node in nodes.items()} == {
+        "debt": (Decimal("1200.00"), 2),
+        "recurring": (Decimal("1000.00"), 1),
+        "installment": (Decimal("150.00"), 1),
+        "subscription": (Decimal("44.90"), 1),
+        "habit": (rides, 4),
+        "one_off": (Decimal("2000.00"), 2),
+    }
+    assert [c.name for c in nodes["one_off"].categories] == ["Groceries"]
+
+
+@pytest.mark.asyncio
+async def test_what_the_person_said_is_no_subscription_falls_to_the_next_nature(session):
+    user_id, ws, _ = await _natures_scene(session)
+    found = await detect_card_recurring(session, ws.id, reference_date=TODAY)
+    for item in found.items:
+        session.add(CardRecurringHidden(id=uuid.uuid4(), workspace_id=ws.id, key=item.key))
+    await session.commit()
+
+    nodes = await _by(session, ws, "nature")
+
+    assert {"subscription", "habit"}.isdisjoint(nodes)
+    assert nodes["recurring"].amount == Decimal("1044.90")
+
+
+@pytest.mark.asyncio
+async def test_a_period_older_than_the_detections_year_keeps_its_natures(session):
+    _, ws, _ = await _natures_scene(session)
+
+    report = await build_money_map(
+        session, ws.id, START, END, reference_date=date(2028, 2, 1), group_by="nature"
+    )
+
+    assert {"subscription", "habit"} <= {n.key for n in report.nodes}

@@ -115,7 +115,7 @@ async def test_the_net_worth_report_answers_a_daily_ten_year_range(
 async def test_a_loan_reads_its_contract_before_its_opening_balance_on_postgres(
     session, test_user, test_workspace,
 ):
-    """The batch and the single read agree on a loan's past (ADR 0226)."""
+    """The batch and the single read agree on a loan's past (ADR 0227)."""
     today = app_today()
     loan = Account(
         id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Loan", type="loan",

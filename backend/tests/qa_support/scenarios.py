@@ -234,7 +234,7 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     # all of it consumption, the principal also set aside (ADR 0128).
     installment = tx(checking, "2026-04-15", "Prestação financiamento", "1200.00", "debit", "housing")
     # A loan added with what is owed today and its whole contract, of two years ago: before
-    # its opening balance the net worth reads the contract (ADR 0226).
+    # its opening balance the net worth reads the contract (ADR 0227).
     contract = account("Empréstimo com contrato", "loan", "BRL", loan_kind="personal",
                        loan_original_amount=Decimal("24000"), loan_interest_rate=Decimal("1"),
                        loan_rate_period="monthly", loan_term_months=48,

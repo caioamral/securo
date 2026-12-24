@@ -1,4 +1,4 @@
-"""What a hand-kept loan owed before its opening balance (ADR 0226).
+"""What a hand-kept loan owed before its opening balance (ADR 0227).
 
 A loan added today with what is owed today has nothing in the ledger before
 that day, so a past net worth counted the house and not its debt. When the

@@ -103,7 +103,7 @@ Each line names the area, its first file, the ADRs that explain it and the map f
 - **Income × Consumption**: `app/services/income_consumption_service.py`; ADR 0082, 0122, 0125, 0128, 0130. **The person's own part and scopes**: `app/services/own_share_service.py`; ADR 0173, 0178, 0179, 0180.
 - **Debts**: `app/services/debt_overview_service.py`; ADR 0126, 0140, 0180. **Cash plan**: `app/services/cash_plan_service.py`; ADR 0079, 0080, 0137, 0138, 0147, 0175, 0176, 0185. **Free to spend**: `app/services/free_to_spend_service.py`; ADR 0085.
 - **Closing the month**: `app/services/month_close_service.py`; ADR 0086, 0087, 0088, 0118. **Card bills**: `app/services/card_bill_report_service.py`; ADR 0148.
-- **Reports, dashboard, forecast**: `app/services/report_service.py`, `app/services/dashboard_service.py`. **Money Map**: `app/services/money_map_service.py`; ADR 0223. **Heavy-view cache and request timing**: `app/core/view_cache.py`, `app/core/request_timing.py`, in `docs/performance.md`; ADR 0098, 0099, 0169 to 0171, 0186 to 0196.
+- **Reports, dashboard, forecast**: `app/services/report_service.py`, `app/services/dashboard_service.py`. **Money Map**: `app/services/money_map_service.py`; ADR 0223, 0226. **Heavy-view cache and request timing**: `app/core/view_cache.py`, `app/core/request_timing.py`, in `docs/performance.md`; ADR 0098, 0099, 0169 to 0171, 0186 to 0196.
 
 ### Backend, assets: `docs/map/backend-assets.md`
 

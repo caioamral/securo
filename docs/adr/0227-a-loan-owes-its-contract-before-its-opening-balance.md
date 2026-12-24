@@ -1,4 +1,4 @@
-# 0226. Before its opening balance, a loan owes what its contract says
+# 0227. Before its opening balance, a loan owes what its contract says
 
 - Status: Accepted
 - Date: 2026-12-24

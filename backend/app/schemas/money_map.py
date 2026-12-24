@@ -8,15 +8,15 @@ from pydantic import BaseModel, Field
 
 MoneyMapGroup = Literal["income", "expenses", "contributions", "withdrawals", "moved_in", "moved_out"]
 
+# What the spending is grouped by (ADR 0226); everything else stays by category.
+MoneyMapGroupBy = Literal["category", "spending_type", "nature"]
+# Each expense is of one nature, the first that fits in this order.
+MoneyMapNature = Literal["debt", "installment", "subscription", "recurring", "habit", "one_off"]
 
-class MoneyMapNode(BaseModel):
-    """One category on one side of the map.
 
-    ``amount`` is in the group's own direction, so a spending category that
-    got back more than it spent is negative in ``expenses``. ``key`` is the
-    category's id, or ``uncategorized``; with ``group`` it names the node."""
+class MoneyMapCategory(BaseModel):
+    """A category's part. ``key`` is its id, or ``uncategorized``."""
 
-    group: MoneyMapGroup
     key: str
     category_id: Optional[uuid.UUID] = None
     name: Optional[str] = None  # None: no category
@@ -24,6 +24,19 @@ class MoneyMapNode(BaseModel):
     color: Optional[str] = None
     amount: Decimal
     count: int  # transactions in it
+
+
+class MoneyMapNode(MoneyMapCategory):
+    """One node on one side of the map: a category, or with the spending
+    grouped another way a spending type (``untyped`` for none) or a nature.
+
+    ``amount`` is in the group's own direction, so a spending category that
+    got back more than it spent is negative in ``expenses``. With ``group``,
+    ``key`` names the node."""
+
+    group: MoneyMapGroup
+    # The categories inside a spending type or a nature; they add up to it.
+    categories: list[MoneyMapCategory] = Field(default_factory=list)
 
 
 class MoneyMapResponse(BaseModel):

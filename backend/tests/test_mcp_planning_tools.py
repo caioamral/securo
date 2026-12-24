@@ -121,7 +121,18 @@ async def test_money_map_opens_a_node_and_refuses_what_it_cannot_read(session, c
         opened = await handler(session=session, ctx=ctx, group=node["group"], key=node["key"], **dates)
         assert opened["total"] == node["amount"]
         assert len(opened["transactions"]) == node["count"]
-    for bad in ({"group": "savings"}, {"key": "uncategorized"}, {"date_from": "2026-12-31", "date_to": "2026-01-01"}):
+    for group_by in ("spending_type", "nature"):
+        view = await handler(session=session, ctx=ctx, group_by=group_by, **dates)
+        assert view["expenses"] == report["expenses"]
+        [node, *_] = [n for n in view["nodes"] if n["group"] == "expenses"]
+        category = node["categories"][0]
+        opened = await handler(
+            session=session, ctx=ctx, group="expenses", key=node["key"], category=category["key"], group_by=group_by,
+            **dates,
+        )
+        assert opened["total"] == category["amount"]
+    for bad in ({"group": "savings"}, {"key": "uncategorized"}, {"category": "uncategorized"}, {"group_by": "payee"}, 
+                {"date_from": "2026-12-31", "date_to": "2026-01-01"}):
         with pytest.raises(ToolInputError):
             await handler(session=session, ctx=ctx, **bad)
 
