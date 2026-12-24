@@ -232,6 +232,28 @@ def money_map_agrees_with_income_consumption(reads: dict) -> tuple[bool, str]:
     return not problems, "; ".join(problems) or f"result {body['result']}, surplus {body['surplus']}"
 
 
+def money_map_reaches_the_cash_plan(reads: dict) -> tuple[bool, str]:
+    """The map to the end of the month is what is done plus what is forecast, and
+    its bridge ends on the cash plan's result (ADR 0228)."""
+    body, done, plan = (_body(reads, name) for name in ("reports.money-map.forecast", "reports.money-map", "forecast.cash-plan"))
+    if not body or not body.get("forecast"):
+        return True, "not on this version"
+    ahead, problems = body["forecast"], []
+    for group in ("income", "expenses", "contributions", "withdrawals", "moved_in", "moved_out"):
+        nodes = [n for n in body["nodes"] if n["group"] == group]
+        if abs(sum(num(n["amount"]) for n in nodes) - num(body[group])) > CENT:
+            problems.append(f"{group} nodes off")
+        if done and abs(num(body[group]) - num(ahead[group]) - num(done[group])) > CENT:
+            problems.append(f"{group} is not done + forecast")
+    steps = sum(num(line["amount"]) for line in ahead["bridge"])
+    if abs(num(body["result"]) + steps - num(ahead["cash_result"])) > CENT:
+        problems.append("bridge off")
+    if plan and abs(num(min(plan["months"], key=lambda m: m["month"])["result"]) - num(ahead["cash_result"])) > CENT:
+        problems.append("not the cash plan's result")
+    lines = ", ".join(f"{line['key']} {line['amount']}" for line in ahead["bridge"])
+    return not problems, "; ".join(problems) or f"{body['result']} -> {ahead['cash_result']} ({lines})"
+
+
 CHECKS: list[tuple[str, Callable[[dict], tuple[bool, str]]]] = [
     ("every read answers 200", reads_succeed),
     ("transactions: net = income - expense", summary_net_is_income_minus_expense),
@@ -244,6 +266,7 @@ CHECKS: list[tuple[str, Callable[[dict], tuple[bool, str]]]] = [
     ("debts: totals are the rows, installments within what is left", debts_add_up),
     ("allocation: exposure = wealth + the contracts Debts lists", exposure_adds_the_contracts_debts_lists),
     ("money map = income × consumption, nodes add up", money_map_agrees_with_income_consumption),
+    ("money map to the end of the month = cash plan, by the bridge", money_map_reaches_the_cash_plan),
     ("income × consumption: spending types add up to the consumption", spending_types_add_up_to_consumption),
     ("budget vs. actual: spending types add up to the month", budget_types_add_up_to_the_month),
     ("tighter suggestion: the categories' cuts add up to the cut", cut_adds_up),

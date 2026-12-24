@@ -2805,8 +2805,25 @@ export interface MoneyMapCategory {
   icon: string | null
   color: string | null
   amount: string
+  /** The part of `amount` still to come this month (ADR 0228). */
+  forecast?: string
   count: number
 }
+
+export type MoneyMapBridgeKey =
+  | 'card_purchases' | 'card_bills' | 'budget_on_card' | 'withdrawals' | 'contributions' | 'moved' | 'people'
+  | 'other_month' | 'own_accounts' | 'other'
+
+/** What the month under way still expects, by total, and the way from the
+ *  map's result to the cash plan's (ADR 0228). */
+export interface MoneyMapForecast extends Record<MoneyMapGroup, string> {
+  today: string
+  result_today: string
+  cash_result: string
+  bridge: { key: MoneyMapBridgeKey; amount: string; forecast: string }[]
+}
+
+export type MoneyMapForecastKind = 'booked' | 'dated' | 'installment' | 'subscription' | 'budget' | 'typical'
 
 export interface MoneyMapResponse {
   start: string
@@ -2824,6 +2841,7 @@ export interface MoneyMapResponse {
   round_trip_count: number
   nodes: MoneyMapNode[]
   unconverted_currencies: string[]
+  forecast?: MoneyMapForecast | null
 }
 
 export interface MoneyMapTransactions {
@@ -2839,6 +2857,16 @@ export interface MoneyMapTransactions {
     whole: string | null
     whole_currency: string | null
   }[]
+  /** What it still expects this month (ADR 0228). */
+  forecast?: {
+    kind: MoneyMapForecastKind
+    name: string | null
+    /** Null when it is spread over the days left. */
+    date: string | null
+    on_card: boolean
+    category_name: string | null
+    amount: string
+  }[]
 }
 
 export interface ReportCompositionItem {
@@ -2847,6 +2875,8 @@ export interface ReportCompositionItem {
   value: number
   color: string
   group: string
+  /** The part of `value` that is still forecast: drawn hatched. */
+  forecast?: number
 }
 
 export interface CategoryTrendItem {

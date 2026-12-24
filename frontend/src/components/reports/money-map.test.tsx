@@ -43,7 +43,8 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-const open = () => renderWithProviders(<MoneyMapView from="2026-11-01" to="2026-11-30" />)
+const open = (today = '2026-12-09', to = '2026-11-30', accountIds?: string[]) =>
+  renderWithProviders(<MoneyMapView from="2026-11-01" to={to} today={today} accountIds={accountIds} />)
 
 describe('MoneyMapView', () => {
   it('heads the map with the result it draws, and says what went and came back', async () => {
@@ -71,7 +72,7 @@ describe('MoneyMapView', () => {
       'href', '/transactions?category_id=Category 0&from=2026-11-01&to=2026-11-30',
     )
     expect(api.reports.moneyMapTransactions).toHaveBeenCalledWith(
-      '2026-11-01', '2026-11-30', { group: 'expenses', key: 'Category 0', groupBy: 'category' }, undefined,
+      '2026-11-01', '2026-11-30', { group: 'expenses', key: 'Category 0', groupBy: 'category' }, undefined, false,
     )
   })
 
@@ -102,7 +103,7 @@ describe('MoneyMapView', () => {
     expect(await dialog.findByText(/Stocks/)).toBeInTheDocument()
     expect(dialog.queryByRole('link')).not.toBeInTheDocument()
     expect(api.reports.moneyMapTransactions).toHaveBeenLastCalledWith(
-      '2026-11-01', '2026-11-30', { group: 'contributions', groupBy: 'category' }, undefined,
+      '2026-11-01', '2026-11-30', { group: 'contributions', groupBy: 'category' }, undefined, false,
     )
   })
 
@@ -134,7 +135,7 @@ describe('MoneyMapView', () => {
     expect(dialog.queryByRole('link')).not.toBeInTheDocument()
     expect(api.reports.moneyMapTransactions).toHaveBeenLastCalledWith(
       '2026-11-01', '2026-11-30',
-      { group: 'expenses', key: 'subscription', category: 'Video', groupBy: 'nature' }, undefined,
+      { group: 'expenses', key: 'subscription', category: 'Video', groupBy: 'nature' }, undefined, false,
     )
   })
 
@@ -145,5 +146,92 @@ describe('MoneyMapView', () => {
     await user.click(await screen.findByRole('button', { name: t('common.retry') }))
 
     expect(await screen.findByTestId('reports-headline')).toBeInTheDocument()
+  })
+
+  describe('in the month under way', () => {
+    const ahead: MoneyMapResponse = {
+      ...report, income: '5000.00', expenses: '900.00', result: '4100.00', surplus: '4100.00', contributions: '0.00',
+      round_trip_count: 0,
+      nodes: [
+        node('income', 'Salary', '5000.00'),
+        { ...node('expenses', 'Home', '900.00'), forecast: '600.00' },
+      ],
+      forecast: {
+        today: '2026-11-18', result_today: '4700.00', income: '0.00', expenses: '600.00', contributions: '0.00',
+        withdrawals: '0.00', moved_in: '0.00', moved_out: '0.00', cash_result: '4250.00',
+        bridge: [
+          { key: 'card_purchases', amount: '250.00', forecast: '100.00' },
+          { key: 'other', amount: '-100.00', forecast: '0' },
+        ],
+      },
+    }
+    const underWay = () => open('2026-11-18', '2026-11-18')
+
+    beforeEach(() => {
+      api.reports.moneyMap.mockImplementation((...args: unknown[]) => Promise.resolve(args[4] ? ahead : report))
+    })
+
+    it('opens at the end of the month, and goes back to today', async () => {
+      const { user } = underWay()
+
+      expect(await screen.findByText(t('reports.mapResultEnd'))).toBeInTheDocument()
+      expect(screen.getByTestId('reports-headline')).toHaveTextContent('$4,100.00')
+      expect(screen.getByTestId('money-map-note')).toHaveTextContent('$4,700.00')
+      expect(api.reports.moneyMap).toHaveBeenLastCalledWith('2026-11-01', '2026-11-18', 'category', undefined, true)
+      expect(screen.getAllByTestId('flow-forecast')).toHaveLength(1)
+
+      await user.click(screen.getByRole('button', { name: t('reports.mapUpToToday') }))
+
+      expect(await screen.findByText(t('reports.mapResult'))).toBeInTheDocument()
+      expect(api.reports.moneyMap).toHaveBeenLastCalledWith('2026-11-01', '2026-11-18', 'category', undefined, false)
+      expect(screen.queryByTestId('money-map-bridge')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('flow-forecast')).not.toBeInTheDocument()
+    })
+
+    it('goes line by line from its result to the one of Cash', async () => {
+      underWay()
+
+      const bridge = within(await screen.findByTestId('money-map-bridge'))
+      expect(bridge.getByText('+$250.00')).toBeInTheDocument()
+      expect(bridge.getByText(t('reports.mapForecastPart', { amount: '$100.00' }))).toBeInTheDocument()
+      expect(bridge.getByText(t('reports.mapBridgeLines.other'))).toBeInTheDocument()
+      expect(bridge.getByText('-$100.00')).toBeInTheDocument()
+      expect(bridge.getByTestId('money-map-bridge-end')).toHaveTextContent('$4,250.00')
+      expect(bridge.getByRole('link')).toHaveAttribute('href', '/reports?tab=cash_plan')
+    })
+
+    it('parts what is done from what is forecast inside a node', async () => {
+      api.reports.moneyMapTransactions.mockResolvedValue({
+        ...rows('300.00'), total: '900.00',
+        forecast: [
+          { kind: 'dated', name: 'RENT', date: '2026-11-25', on_card: false, category_name: 'Home', amount: '500.00' },
+          { kind: 'budget', name: null, date: null, on_card: true, category_name: 'Home', amount: '100.00' },
+        ],
+      })
+      const { user } = underWay()
+
+      await user.click(await screen.findByRole('button', { name: /^Home/ }))
+
+      const dialog = within(await screen.findByRole('dialog'))
+      expect(await dialog.findByText(t('reports.mapDone'))).toBeInTheDocument()
+      const expected = within(dialog.getByTestId('money-map-forecast-rows'))
+      expect(expected.getByText('$600.00')).toBeInTheDocument()
+      expect(expected.getByText('RENT')).toBeInTheDocument()
+      expect(expected.getByText(t('reports.mapBudgetLeft'))).toBeInTheDocument()
+      expect(expected.getByText(new RegExp(t('reports.mapSpread')))).toBeInTheDocument()
+      expect(dialog.getByTestId('money-map-detail-total')).toHaveTextContent('$900.00')
+    })
+
+    it('forecasts nothing for some accounts only, or for a closed month', async () => {
+      const { unmount } = open('2026-11-18', '2026-11-18', ['a1'])
+      expect(await screen.findByTestId('reports-headline')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: t('reports.mapMonthEnd') })).not.toBeInTheDocument()
+      unmount()
+
+      open()
+      expect(await screen.findByTestId('reports-headline')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: t('reports.mapMonthEnd') })).not.toBeInTheDocument()
+      for (const call of api.reports.moneyMap.mock.calls) expect(call[4]).toBe(false)
+    })
   })
 })

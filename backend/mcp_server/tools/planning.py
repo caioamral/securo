@@ -555,11 +555,14 @@ async def get_category_statement(
         "expenses are read as in get_income_consumption: only the person's own part, a card purchase on its "
         "day, each installment in its month, no card bill payments or moves between own accounts; what has no "
         "category (`key` `uncategorized`) is added here. A negative amount in `expenses` is a category that got back more than it "
-        "spent. `round_trips` is money invested and back on the same day, in no node. Only what is done, no "
-        "forecast. Dates default to the current month up to today. With `group` (and `key`, from a node) it "
-        "lists the transactions behind that node instead, which add up to it. `group_by` turns the nodes of "
+        "spent. `round_trips` is money invested and back on the same day, in no node. Only what is done, "
+        "unless `forecast` is true: then the month under way is taken to its end, each amount with its `forecast` "
+        "part (dated bills, what is left of the budget, the pace of the last months, a card's next installments "
+        "and subscriptions), and `forecast.bridge` says line by line why the map's result differs from the month's "
+        "result in get_cash_plan. Dates default to the current month up to today. With `group` (and `key`, from a node) it "
+        "lists the transactions behind that node instead (and what it still expects, with `forecast`), which add up to it. `group_by` turns the nodes of "
         "`expenses` into spending types (`spending_type`; `untyped` for none) or natures (`nature`: `debt`, "
-        "`installment`, `subscription`, `recurring` a registered bill, `habit` a card habit, `one_off` the rest; "
+        "`installment`, `subscription`, `recurring` a registered bill, `habit` a card habit, `one_off` the rest, `budget` what is left of a budget, only forecast; "
         "each expense is in the first that fits), with the `categories` inside each and the same totals; to open "
         "one, send the same `group_by`, and `category` for one category of it."
     ),
@@ -577,6 +580,10 @@ async def get_category_statement(
             "category": {
                 "type": "string", "description": "A `key` from the node's `categories`; needs `group`.",
             },
+            "forecast": {
+                "type": "boolean", "default": False,
+                "description": "The month under way to its end; refused for any other dates.",
+            },
         },
         "additionalProperties": False,
     },
@@ -592,6 +599,7 @@ async def get_money_map(
     key: str | None = None,
     group_by: str = "category",
     category: str | None = None,
+    forecast: bool = False,
 ) -> dict[str, Any]:
     if group_by not in get_args(MoneyMapGroupBy):
         raise ToolInputError("group_by must be one of " + ", ".join(get_args(MoneyMapGroupBy)))
@@ -604,13 +612,18 @@ async def get_money_map(
     start = parse_date(date_from) or end.replace(day=1)
     if start > end:
         raise ToolInputError("date_from must be on or before date_to, and not after today")
+    if forecast and not money_map_service.can_forecast(start, end, today, None):
+        raise ToolInputError("forecast is only for the current month: leave the dates out")
     ws_id = await resolve_workspace_id(session, ctx)
     by = cast(MoneyMapGroupBy, group_by)
     if group is None:
-        return _out(await money_map_service.build_money_map(session, ws_id, start, end, group_by=by))
+        return _out(
+            await money_map_service.build_money_map(session, ws_id, start, end, group_by=by, forecast=forecast)
+        )
     return _out(
         await money_map_service.node_transactions(
-            session, ws_id, start, end, cast(MoneyMapGroup, group), key, group_by=by, category=category
+            session, ws_id, start, end, cast(MoneyMapGroup, group), key, group_by=by, category=category,
+            forecast=forecast,
         )
     )
 

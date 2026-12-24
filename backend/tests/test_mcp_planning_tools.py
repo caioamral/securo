@@ -75,6 +75,7 @@ def test_budget_tools_follow_the_budgets_module():
         ("get_category_statement", {"month": "2026-11"}),
         ("get_money_map", {}),
         ("get_money_map", {"group": "expenses", "key": "uncategorized"}),
+        ("get_money_map", {"forecast": True}),
         ("get_getting_started", {}),
         ("get_debt_overview", {}),
     ],
@@ -405,3 +406,22 @@ async def test_the_cash_tools_give_each_months_result_without_the_screens_day_li
     assert "balances_ahead" not in plan and "balances" not in history
     for month in [*plan["months"], *history["months"]]:
         assert "result" in month and "moved" in month
+
+
+@pytest.mark.asyncio
+async def test_money_map_to_the_end_of_the_month_reaches_the_cash_plan(session, ctx, test_transactions):
+    from decimal import Decimal
+
+    handler = REGISTRY["get_money_map"].handler
+    report = await handler(session=session, ctx=ctx, forecast=True)
+    plan = await REGISTRY["get_cash_plan"].handler(session=session, ctx=ctx, months=2)
+
+    ahead = report["forecast"]
+    assert ahead["cash_result"] == plan["months"][0]["result"]
+    steps = sum((Decimal(str(line["amount"])) for line in ahead["bridge"]), Decimal("0"))
+    assert Decimal(str(report["result"])) + steps == Decimal(str(ahead["cash_result"]))
+    for node in report["nodes"]:
+        opened = await handler(session=session, ctx=ctx, group=node["group"], key=node["key"], forecast=True)
+        assert opened["total"] == node["amount"]
+    with pytest.raises(ToolInputError):
+        await handler(session=session, ctx=ctx, forecast=True, date_from="2020-01-01")

@@ -473,6 +473,8 @@ async def test_the_money_map_and_a_node_opened_stay_flat_as_rows_grow(session):
             report = await build_money_map(session, workspace_id, start, today, reference_date=today)
             await node_transactions(session, workspace_id, start, today, "expenses", reference_date=today)
             await build_money_map(session, workspace_id, start, today, reference_date=today, group_by="nature")
+            # To the end of the month, with the cash plan behind it (ADR 0228).
+            await build_money_map(session, workspace_id, start, today, reference_date=today, forecast=True)
         finally:
             stop()
         assert report.nodes
