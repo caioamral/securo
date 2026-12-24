@@ -2884,6 +2884,10 @@ export interface ReportCompositionItem {
   value: number
   color: string
   group: string
+  /** Net worth only: the bar the item belongs to (ADR 0229). */
+  kind?: string | null
+  /** Net worth only: the part a loan and the asset it pays for cancel out. */
+  offset?: number
   /** The part of `value` that is still forecast: drawn hatched. */
   forecast?: number
 }

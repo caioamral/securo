@@ -28,7 +28,10 @@ def _serialize_report(r: Any) -> dict[str, Any]:
     description=(
         "Net worth time series over the last N months. Use to answer 'how is my net worth trending?' "
         "A loan kept by hand with its contract filled in counts, on the days before its opening balance, "
-        "what the contract says was owed."
+        "what the contract says was owed. `by_kind` is today's net worth by class, as the screen's bars: `owned` (a "
+        "financed house or car counts only the person's own part, value less its loan) and `debts` (the ones no asset "
+        "answers for); `owned` less `debts` is the net worth. In `composition`, `offset` is the part a loan and its "
+        "asset cancel out."
     ),
     parameters={
         "type": "object",
@@ -51,7 +54,7 @@ async def get_net_worth(
     rep = await report_service.get_net_worth_report(
         session, ws_id, ctx.user_id, months=int(months), interval=interval, currency=_pri_currency(ctx)
     )
-    return _serialize_report(rep)
+    return {**_serialize_report(rep), "by_kind": report_service.net_worth_by_kind(rep.composition)}
 
 
 @tool(

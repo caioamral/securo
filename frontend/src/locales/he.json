@@ -3286,15 +3286,7 @@
     "byIncome": "לפי הכנסות",
     "byExpenses": "לפי הוצאות",
     "net": "נטו",
-    "assetsAndAccounts": "נכסים וחשבונות",
-    "youOwn": "בבעלותך",
-    "youOwe": "את/ה חייב/ת",
-    "youOwned": "היה בבעלותך",
-    "youOwed": "היית חייב/ת",
     "other": "אחר",
-    "otherAccounts": "חשבונות אחרים",
-    "otherAssets": "נכסים אחרים",
-    "otherLiabilities": "התחייבויות אחרות",
     "otherIncome": "הכנסות אחרות",
     "otherExpenses": "הוצאות אחרות",
     "uncategorized": "ללא קטגוריה",
@@ -3447,7 +3439,29 @@
       "others": "רק של אחרים"
     },
     "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
-    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others.",
+    "netWorthBars": {
+      "owned": "מה ששלך",
+      "debts": "חובות",
+      "otherDebts": "חובות אחרים",
+      "yourPart": "{{name}} (החלק שלך)",
+      "worthLessDebt": "שווי {{worth}} − הלוואה {{debt}}",
+      "kinds": {
+        "fixed_income": "הכנסה קבועה",
+        "stocks": "מניות",
+        "funds": "קרנות",
+        "pension": "פנסיה",
+        "crypto": "קריפטו",
+        "real_estate": "נדל\"ן",
+        "in_payment": "בתשלום",
+        "vehicle": "רכבים",
+        "other": "אחר",
+        "cash": "כסף בחשבונות",
+        "credit_card": "כרטיסים",
+        "loan": "הלוואות",
+        "other_debt": "חשבונות במינוס"
+      }
+    }
   },
   "payees": {
     "noPayeeFound": "לא נמצא מוטב.",

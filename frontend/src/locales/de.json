@@ -3260,15 +3260,7 @@
     "byIncome": "Nach Einnahmen",
     "byExpenses": "Nach Ausgaben",
     "net": "Netto",
-    "assetsAndAccounts": "Vermögenswerte & Konten",
-    "youOwn": "Dein Besitz",
-    "youOwe": "Deine Schulden",
-    "youOwned": "Dein Besitz (ehem.)",
-    "youOwed": "Deine Schulden (ehem.)",
     "other": "Sonstiges",
-    "otherAccounts": "Andere Konten",
-    "otherAssets": "Andere Vermögenswerte",
-    "otherLiabilities": "Andere Verbindlichkeiten",
     "otherIncome": "Andere Einnahmen",
     "otherExpenses": "Andere Ausgaben",
     "uncategorized": "Nicht kategorisiert",
@@ -3421,7 +3413,29 @@
       "others": "Nur der anderen"
     },
     "statementScopeAllNote": "Alles zählt die ganze Zeile, daher vermischt sich, was andere zurückgezahlt haben oder Ihnen schulden, und Zeilen werden nach dem Gesamtwert eingeordnet.",
-    "statementScopeOthersNote": "Nur der Anteil anderer Personen, als Ausgaben: keine Einnahmen. Es ist, was Sie für andere vorgestreckt haben."
+    "statementScopeOthersNote": "Nur der Anteil anderer Personen, als Ausgaben: keine Einnahmen. Es ist, was Sie für andere vorgestreckt haben.",
+    "netWorthBars": {
+      "owned": "Was dir gehört",
+      "debts": "Schulden",
+      "otherDebts": "Weitere Schulden",
+      "yourPart": "{{name}} (dein Anteil)",
+      "worthLessDebt": "Wert {{worth}} − Kredit {{debt}}",
+      "kinds": {
+        "fixed_income": "Festverzinslich",
+        "stocks": "Aktien",
+        "funds": "Fonds",
+        "pension": "Altersvorsorge",
+        "crypto": "Krypto",
+        "real_estate": "Immobilien",
+        "in_payment": "In Abzahlung",
+        "vehicle": "Fahrzeuge",
+        "other": "Sonstige",
+        "cash": "Geld auf Konten",
+        "credit_card": "Karten",
+        "loan": "Kredite",
+        "other_debt": "Überzogene Konten"
+      }
+    }
   },
   "payees": {
     "noPayeeFound": "Kein Zahlungsempfänger gefunden.",

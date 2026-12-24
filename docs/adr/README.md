@@ -246,4 +246,5 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0226](0226-the-money-map-groups-spending-by-type-and-nature.md) | The Money Map groups spending by category, spending type or nature: one selector, each expense in one nature, the same totals |
 | [0227](0227-a-loan-owes-its-contract-before-its-opening-balance.md) | Before its opening balance, a loan owes what its contract says, in the net worth only |
 | [0228](0228-the-money-map-goes-to-the-end-of-the-month.md) | The Money Map goes to the end of the month under way with the cash plan's forecast, and shows line by line why its result differs from Cash |
+| [0229](0229-net-worth-is-broken-down-by-class-with-the-own-part.md) | The net worth is broken down in bars by class, a financed asset by the person's own part |
 | [0230](0230-the-money-map-shows-the-people-as-nodes.md) | The Money Map with everything in it shows each person as a node, what was paid for them and what they paid back, and keeps the person's own side as it is |

@@ -33,6 +33,13 @@ class ReportCompositionItem(BaseModel):
     value: float
     color: str
     group: str
+    # Net worth only (ADR 0229): the bar the item belongs to (`fixed_income`,
+    # `real_estate`, `cash`, `credit_card`...), and the part of `value` a loan
+    # and the asset it pays for cancel out. Both carry the same `offset`, so
+    # `value - offset` is the person's own part of a house and what is left of
+    # its debt.
+    kind: str | None = None
+    offset: float = 0.0
 
 
 class ReportDataPoint(BaseModel):
