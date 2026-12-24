@@ -263,6 +263,7 @@ async def test_time_the_reads(cache_on, session, client, test_user, test_workspa
         ("reports.money-map.types", "/api/reports/money-map", {"group_by": "spending_type"}),
         ("reports.money-map.natures", "/api/reports/money-map", {"group_by": "nature"}),
         ("reports.money-map.forecast", "/api/reports/money-map", {"forecast": "true"}),
+        ("reports.money-map.people", "/api/reports/money-map", {"forecast": "true", "scope": "all"}),
         ("budgets.close.current", "/api/budgets/close/2026-04-01", {}),
         ("forecast.cash-plan", "/api/forecast/cash-plan", {"months": 6}),
         ("forecast.free-to-spend", "/api/forecast/free-to-spend", {}),

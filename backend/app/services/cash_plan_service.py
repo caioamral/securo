@@ -1568,6 +1568,7 @@ async def _build_cash_plan(
                     direction=FlowDirectionEnum.INFLOW,
                     amount=owed.amount,
                     from_person=True,
+                    person_id=owed.member_id,
                 )
             )
 

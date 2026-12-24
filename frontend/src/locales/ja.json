@@ -3292,6 +3292,16 @@
     "mapHowSurplus": "黒字 = 収支に戻ったお金（投資の引き出し、返済された貸付、会社からの払い戻し）を足し、積立や貸付を引いた額です。",
     "mapHowCard": "カードの買い物は購入日に、分割払いは各回をその月に計上します。カード請求の支払いは二重計上を防ぐため含みません。",
     "mapHowShare": "誰かと分けたものは、自分の分だけを計上します。",
+    "mapPaidBack": "{{name}}からの返済",
+    "mapAdvancedTo": "{{name}}への立替",
+    "mapPaidBackTotal": "他の人からの返済",
+    "mapAdvancedTotal": "他の人への立替",
+    "mapReimbursed": "払い戻し",
+    "mapPeople": "人",
+    "mapOtherPeople": "その他の人",
+    "mapPeopleNote": "ある月に立て替えた分が別の月に返されることもあります。両側が一致する必要はありません。",
+    "mapAllNote": "他の人への立替と、返済された分を含みます。",
+    "mapHowAll": "誰かと分けたものは、自分の分が自分の支出です。立て替えた分と返済された分は人ごとに別に表示され、どちらも収支に含まれます。",
     "mapHowMoves": "自分の口座間の移動は含みません。同じ日に同じ金額で投資して戻ったお金も同様です。",
     "mapHowNature": "性質：各支出は、借入、分割払い、サブスクリプション、定期的な請求、習慣、単発の順で最初に当てはまる一つのグループにだけ入ります。",
     "mapViewBy": "支出の表示単位",
@@ -3404,10 +3414,10 @@
     "cashPlan": "Cash",
     "budgetReport": "予算と実績",
     "scope": {
-      "label": "Whose part",
-      "mine": "Only mine",
-      "all": "Everything",
-      "others": "Only others'"
+      "label": "誰の分か",
+      "mine": "自分の分のみ",
+      "all": "すべて",
+      "others": "他の人の分のみ"
     },
     "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
     "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."

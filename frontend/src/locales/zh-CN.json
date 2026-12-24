@@ -3292,6 +3292,16 @@
     "mapHowSurplus": "结余 = 结果加上收回的钱（赎回投资、归还的借款、公司报销），减去存下或借出的钱。",
     "mapHowCard": "刷卡消费计入购买当天，每期分期计入各自月份。信用卡还款不计入，以免重复计算。",
     "mapHowShare": "与他人分摊的部分，只计你自己的份额。",
+    "mapPaidBack": "{{name}} 已还",
+    "mapAdvancedTo": "为 {{name}} 垫付",
+    "mapPaidBackTotal": "他人归还",
+    "mapAdvancedTotal": "为他人垫付",
+    "mapReimbursed": "报销",
+    "mapPeople": "人员",
+    "mapOtherPeople": "其他人",
+    "mapPeopleNote": "某个月垫付的钱可能在另一个月归还，两边不必相等。",
+    "mapAllNote": "包含您为他人垫付的和他们归还的金额。",
+    "mapHowAll": "与他人分摊的部分，您的份额是您的支出。您为他人垫付的和他们归还的，按每个人的名字单独列出，两者都计入结果。",
     "mapHowMoves": "你自己账户之间的转账不计入，同一天以相同金额投出又收回的钱也不计入。",
     "mapHowNature": "性质：每笔支出只归入一个组，按顺序取第一个符合的：债务、分期、订阅、定期账单、习惯、一次性。",
     "mapViewBy": "支出查看方式",
@@ -3404,10 +3414,10 @@
     "cashPlan": "Cash",
     "budgetReport": "预算与实际",
     "scope": {
-      "label": "Whose part",
-      "mine": "Only mine",
-      "all": "Everything",
-      "others": "Only others'"
+      "label": "谁的份额",
+      "mine": "仅我的",
+      "all": "全部",
+      "others": "仅他人的"
     },
     "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
     "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."

@@ -26,6 +26,7 @@ import type { ReportCompositionItem } from '@/types'
 const INCOME_COLOR = 'var(--chart-income)' // emerald: money in
 const EXPENSE_COLOR = 'var(--chart-expense)' // rose: money out
 const INVEST_COLOR = 'var(--chart-5)' // sky blue: money set aside (investments)
+const PEOPLE_COLOR = 'var(--chart-6)' // violet: paid for other people, or paid back by them
 const CENTER_COLOR = 'color-mix(in srgb, var(--chart-income), black 18%)' // deeper emerald: the cash-flow hub
 const SURPLUS_COLOR = 'var(--chart-income)' // emerald: leftover income
 const DEFICIT_COLOR = 'var(--chart-2)' // amber: overspend drawn from reserves
@@ -46,7 +47,7 @@ interface SankeyNodeDatum {
   id: string
   name: string
   color: string
-  side: 'income' | 'center' | 'expense' | 'investment'
+  side: 'income' | 'center' | 'expense' | 'investment' | 'people'
   /** What the node stands for: one item, or the ones folded into it. */
   items?: ReportCompositionItem[]
   /** How much of its value is forecast. */
@@ -68,6 +69,7 @@ type Hover =
   | { kind: 'node'; index: number }
   | { kind: 'expenses' }
   | { kind: 'investments' }
+  | { kind: 'people' }
   | { kind: 'surplus' }
 
 function formatMoney(value: number, currency: string, locale: string, compact: boolean) {
@@ -107,7 +109,8 @@ interface CashflowSankeyProps {
 }
 
 /** Groups of `composition`: `income`, `withdrawals` (folded into one node) and
- *  `moved_in` (each its own node) come in; `expenses` and `investments` go out. */
+ *  `moved_in` (each its own node) come in; `expenses` and `investments` go out.
+ *  `people_in` and `people_out` are other people's money, a node each. */
 export function CashflowSankey({ composition, currency, locale, onSelect }: CashflowSankeyProps) {
   const { t } = useTranslation()
   const { privacyMode, MASK } = usePrivacyMode()
@@ -156,9 +159,19 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
       t('reports.mapOthers'),
     )
 
+    // Other people's money: what they paid back, and what was paid for them (ADR 0230).
+    const peopleIn = collapse(
+      composition.filter((c) => c.group === 'people_in' && c.value > 0),
+      t('reports.mapOtherPeople'),
+    )
+    const peopleOut = collapse(
+      composition.filter((c) => c.group === 'people_out' && c.value > 0),
+      t('reports.mapOtherPeople'),
+    )
+
     if (
       income.length === 0 && expense.length === 0 && investment.length === 0 && totalWithdraw === 0 &&
-      movedIn.length === 0
+      movedIn.length === 0 && peopleIn.length === 0 && peopleOut.length === 0
     ) {
       return { nodes: [] as SankeyNodeDatum[], links: [] as SankeyLinkDatum[], hasData: false }
     }
@@ -170,7 +183,8 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
     // shrinks surplus instead of silently inflating it.
     const totalMovedIn = movedIn.reduce((s, c) => s + c.value, 0)
     // Under half a cent it is only what adding floats leaves behind.
-    const left = totalIncome + totalWithdraw + totalMovedIn - totalExpense - totalInvest
+    const totalPeople = peopleIn.reduce((s, c) => s + c.value, 0) - peopleOut.reduce((s, c) => s + c.value, 0)
+    const left = totalIncome + totalWithdraw + totalMovedIn + totalPeople - totalExpense - totalInvest
     const net = Math.abs(left) < 0.005 ? 0 : left
 
     const nodes: SankeyNodeDatum[] = []
@@ -221,6 +235,17 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
       }),
     )
 
+    const pushPerson = (prefix: string, side: SankeyNodeDatum['side']) => (c: FoldedItem, i: number) =>
+      pushNode({
+        id: `${prefix}-${c.key}-${i}`,
+        name: c.label,
+        color: c.key === 'other' ? NEUTRAL_COLOR : PEOPLE_COLOR,
+        side,
+        items: c.items,
+        forecast: forecastOf(c.items),
+      })
+    peopleIn.forEach(pushPerson('pb', 'income'))
+
     // Deficit appears as an inflow on the income side so the centre balances.
     if (net < 0) {
       pushNode({ id: 'deficit', name: t('reports.deficit'), color: DEFICIT_COLOR, side: 'income' })
@@ -257,6 +282,8 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
       }),
     )
 
+    peopleOut.forEach(pushPerson('ad', 'people'))
+
     if (net > 0) {
       pushNode({ id: 'surplus', name: t('reports.surplus'), color: SURPLUS_COLOR, side: 'expense' })
     }
@@ -270,6 +297,9 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
     movedIn.forEach((c, i) =>
       links.push({ source: indexOf.get(`mv-${c.key}-${i}`)!, target: centerIdx, value: c.value }),
     )
+    peopleIn.forEach((c, i) =>
+      links.push({ source: indexOf.get(`pb-${c.key}-${i}`)!, target: centerIdx, value: c.value }),
+    )
     if (net < 0) {
       links.push({ source: indexOf.get('deficit')!, target: centerIdx, value: -net })
     }
@@ -278,6 +308,9 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
     )
     investment.forEach((c, i) =>
       links.push({ source: centerIdx, target: indexOf.get(`inv-${c.key}-${i}`)!, value: c.value }),
+    )
+    peopleOut.forEach((c, i) =>
+      links.push({ source: centerIdx, target: indexOf.get(`ad-${c.key}-${i}`)!, value: c.value }),
     )
     if (net > 0) {
       links.push({ source: centerIdx, target: indexOf.get('surplus')!, value: net })
@@ -289,7 +322,7 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
   // Tall enough that the busier side's nodes don't crowd; grows with node count.
   const maxSide = useMemo(() => {
     const incomeCount = rawNodes.filter((n) => n.side === 'income').length
-    const outflowCount = rawNodes.filter((n) => n.side === 'expense' || n.side === 'investment').length
+    const outflowCount = rawNodes.filter((n) => n.side !== 'income' && n.side !== 'center').length
     return Math.max(incomeCount, outflowCount, 1)
   }, [rawNodes])
   // The height the chart starts from, before its labels may ask for more. It
@@ -376,6 +409,7 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
         if (hover.kind === 'node') on = s.index === hover.index || tg.index === hover.index
         else if (hover.kind === 'expenses') on = s.id === 'center' && tg.side === 'expense' && tg.id !== 'surplus'
         else if (hover.kind === 'investments') on = s.id === 'center' && tg.side === 'investment'
+        else if (hover.kind === 'people') on = s.id === 'center' && tg.side === 'people'
         else if (hover.kind === 'surplus') on = tg.id === 'surplus'
         if (on) {
           links.add(i)
@@ -400,9 +434,9 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
   const fmtAmount = (v: number) =>
     privacyMode ? MASK : formatMoney(v, currency, locale, true)
 
-  // The centre bar's outflow split: spent (red) vs invested (teal) vs kept
-  // (green). Links attach top→bottom in node order (expenses, investments,
-  // surplus), so stacking the bar's colours in that order lines up with where
+  // The centre bar's outflow split: spent (red) vs invested (teal) vs paid
+  // for others (violet) vs kept (green). Links attach top→bottom in node order
+  // (expenses, investments, people, surplus), so stacking the bar's colours in that order lines up with where
   // the flows actually leave the hub.
   const outBy = (pred: (n: SankeyNodeDatum) => boolean) => layout
     ? layout.links
@@ -411,6 +445,7 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
     : 0
   const expenseOut = outBy((n) => n.side === 'expense' && n.id !== 'surplus')
   const investOut = outBy((n) => n.side === 'investment')
+  const peopleOut = outBy((n) => n.side === 'people')
   const surplusOut = outBy((n) => n.id === 'surplus')
 
   /** The share of a flow that is forecast, 0 to 1. */
@@ -516,20 +551,22 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
               const dimmed = nodeDimmed(i)
               const nodeWidthPx = Math.max(1, x1 - x0)
 
-              // Centre bar is split into spent (red), invested (teal) and kept
-              // (green) zones, each its own hover target so the cursor can
+              // Centre bar is split into spent (red), invested (teal), paid for
+              // others (violet) and kept (green) zones, each its own hover target so the cursor can
               // isolate ALL of that flow type at once. Label sits in the top
               // gutter. Segments are stacked in the same order the links leave
-              // the hub (expenses, investments, surplus).
+              // the hub (expenses, investments, people, surplus).
               if (isCenter) {
                 const cx = (x0 + x1) / 2
-                const out = expenseOut + investOut + surplusOut || 1
+                const out = expenseOut + investOut + peopleOut + surplusOut || 1
                 const redH = nodeHeight * (expenseOut / out)
                 const tealH = nodeHeight * (investOut / out)
+                const violetH = nodeHeight * (peopleOut / out)
                 const segments = [
                   { h: redH, fill: EXPENSE_COLOR, hover: { kind: 'expenses' } as Hover, title: t('reports.expenses'), val: expenseOut },
                   { h: tealH, fill: INVEST_COLOR, hover: { kind: 'investments' } as Hover, title: t('reports.investments'), val: investOut },
-                  { h: Math.max(0, nodeHeight - redH - tealH), fill: SURPLUS_COLOR, hover: { kind: 'surplus' } as Hover, title: t('reports.surplus'), val: surplusOut },
+                  { h: violetH, fill: PEOPLE_COLOR, hover: { kind: 'people' } as Hover, title: t('reports.mapAdvancedTotal'), val: peopleOut },
+                  { h: Math.max(0, nodeHeight - redH - tealH - violetH), fill: SURPLUS_COLOR, hover: { kind: 'surplus' } as Hover, title: t('reports.surplus'), val: surplusOut },
                 ]
                 let segY = y0
                 return (

@@ -14,6 +14,9 @@ totals never change.
 
 It shows what is done and, when asked for the month under way, what is
 still to come (ADR 0228, ``money_map_forecast_service``).
+
+With the scope ``all`` it adds, one node a person, what was paid for others
+and what they paid back (ADR 0230). The person's own spending stays as it is.
 """
 import uuid
 from collections import defaultdict
@@ -46,10 +49,11 @@ from app.schemas.money_map import (
     MoneyMapNature,
     MoneyMapNode,
     MoneyMapResponse,
+    MoneyMapScope,
     MoneyMapTransaction,
     MoneyMapTransactionsResponse,
 )
-from app.services import account_service, card_recurring_service, recurring_detector_service
+from app.services import account_service, card_recurring_service, own_share_service, recurring_detector_service
 from app.services._query_filters import counts_as_done, without_payload
 from app.services.budget_report_service import _period, _period_col, done_parts
 from app.services.cash_plan_service import _month_end, _payee_names, _shown_name
@@ -61,11 +65,14 @@ ZERO = Decimal("0")
 CENT = Decimal("0.01")
 UNCATEGORIZED = "uncategorized"
 UNTYPED = "untyped"
+REIMBURSED = "reimbursed"
 # The groups where money comes in; in the others it goes out.
-_INFLOW: frozenset[MoneyMapGroup] = frozenset({"income", "withdrawals", "moved_in"})
+_INFLOW: frozenset[MoneyMapGroup] = frozenset({"income", "withdrawals", "moved_in", "paid_back"})
 _GROUPS: tuple[MoneyMapGroup, ...] = (
-    "income", "expenses", "contributions", "withdrawals", "moved_in", "moved_out",
+    "income", "expenses", "contributions", "withdrawals", "moved_in", "moved_out", "paid_back", "advanced",
 )
+# Whose nodes are people, not categories (ADR 0230).
+PEOPLE: frozenset[MoneyMapGroup] = frozenset({"paid_back", "advanced"})
 
 
 @dataclass
@@ -89,9 +96,13 @@ class _Part:
     name: Optional[str] = None
     nature: MoneyMapNature = "one_off"
     undated: bool = False
+    # In the people's groups only: whose it is, None for a reimbursement.
+    person: Optional[uuid.UUID] = None
 
     @property
     def key(self) -> str:
+        if self.group in PEOPLE:
+            return str(self.person) if self.person else REIMBURSED
         return str(self.category_id) if self.category_id else UNCATEGORIZED
 
     @property
@@ -128,6 +139,83 @@ async def _parts(
     )
 
 
+async def _with_people(
+    session: AsyncSession, workspace_id: uuid.UUID, currency: str, found: _Map, start: date, end: date, today: date
+) -> _Map:
+    """The map with the others' parts in it (ADR 0230), kept per data version."""
+
+    async def read() -> _Map:
+        unconverted: set[str] = set()
+        liquid_ids, card_ids = await _account_ids(session, workspace_id)
+        parts = await people_parts(
+            session, workspace_id, currency, liquid_ids, card_ids, _read_from(start, end, today), start, end, today,
+            unconverted,
+        )
+        return _Map(
+            found.parts + parts, found.round_trips, sorted({*found.unconverted, *unconverted}), found.rules
+        )
+
+    return await shared_result(
+        "money_map_people", workspace_id, {"currency": currency, "start": start, "end": end, "today": today}, read
+    )
+
+
+async def people_parts(
+    session: AsyncSession, workspace_id: uuid.UUID, currency: str, liquid_ids: set[uuid.UUID],
+    card_ids: set[uuid.UUID], read_from: date, start: date, end: date, as_of: date, unconverted: set[str],
+) -> list[_Part]:
+    """What of each row done from ``start`` to ``end`` is someone else's, by
+    person: the very part the own reading leaves out. A split is what was
+    paid for them (less what of it was refunded); a settlement or a
+    reimbursement is money given back. ``read_from`` is where the own reading
+    starts, so a purchase refunded on the card is left out of both."""
+    touched = await own_share_service.rows_with_others_share(session, workspace_id)
+    if not touched:
+        return []
+    rows = []
+    for uncategorized in (False, True):
+        rows += [
+            row for row in await done_parts(
+                session, workspace_id, currency, liquid_ids, card_ids, start if uncategorized else read_from, end,
+                unconverted, as_of=as_of, scope="others", uncategorized=uncategorized, only=touched,
+            )
+            if start <= _period(row[0]) <= end
+        ]
+    shares = await own_share_service.others_shares(session, workspace_id, {tx.id for tx, *_ in rows})
+    out: list[_Part] = []
+    for tx, signed, on_card, category_id in rows:
+        for share, value in shared_out(signed, shares.get(tx.id, [])):
+            group: MoneyMapGroup = "paid_back" if share.settles and signed > 0 else "advanced"
+            out.append(
+                _Part(
+                    tx.id, tx.account_id, group, category_id, _period(tx), value if group in _INFLOW else -value,
+                    on_card=on_card, person=share.person,
+                )
+            )
+    return out
+
+
+def shared_out(
+    signed: Decimal, shares: list[own_share_service.OthersShare]
+) -> list[tuple[own_share_service.OthersShare, Decimal]]:
+    """An amount by whose it is, in whole cents but for the last, which takes
+    what is left, so they add up to it."""
+    out, left = [], signed
+    for index, share in enumerate(shares, start=1):
+        value = left if index == len(shares) else (signed * share.weight).quantize(CENT)
+        left -= value
+        out.append((share, value))
+    return out
+
+
+def _read_from(start: date, end: date, today: date) -> date:
+    """Where the own reading starts: the window Income × Consumption reads for
+    the end's month. Whether a category is income depends on it, so both
+    screens file it the same way."""
+    last_closed = add_months(today.replace(day=1), -1)
+    return min(add_months(min(end.replace(day=1), last_closed), -(SEASON_YEARS_FROM - 1)), start.replace(day=1))
+
+
 async def _account_ids(session: AsyncSession, workspace_id: uuid.UUID) -> tuple[set[uuid.UUID], set[uuid.UUID]]:
     """The accounts the person spends from, and the cards."""
     # Only which accounts, not their balances, which cost several queries each.
@@ -144,13 +232,7 @@ async def _read_parts(
     unconverted: set[str] = set()
     liquid_ids, card_ids = await _account_ids(session, workspace_id)
 
-    # The same window Income × Consumption reads for the end's month: whether a
-    # category is income depends on it, so both screens file it the same way.
-    last_closed = add_months(today.replace(day=1), -1)
-    read_from = add_months(min(end.replace(day=1), last_closed), -(SEASON_YEARS_FROM - 1))
-    items, _ = await _items(
-        session, workspace_id, currency, min(read_from, start.replace(day=1)), today, unconverted
-    )
+    items, _ = await _items(session, workspace_id, currency, _read_from(start, end, today), today, unconverted)
     two_sided, income_categories, is_income = await _income_rule(session, workspace_id, items)
 
     type_of: dict[Optional[uuid.UUID], str] = {
@@ -422,14 +504,18 @@ def can_forecast(start: date, end: date, today: date, account_ids: Optional[Iter
     return start == today.replace(day=1) and today <= end <= _month_end(today) and account_ids is None
 
 
-async def _ahead(session: AsyncSession, workspace_id: uuid.UUID, currency: str, found: _Map, today: date):
+async def _ahead(
+    session: AsyncSession, workspace_id: uuid.UUID, currency: str, found: _Map, today: date, scope: MoneyMapScope
+):
     """What the month still expects, kept per data version (ADR 0169): the
     map and each node opened from it read the same."""
     from app.services import money_map_forecast_service
 
     return await shared_result(
-        "money_map_ahead", workspace_id, {"currency": currency, "today": today},
-        lambda: money_map_forecast_service.read_ahead(session, workspace_id, currency, found, today),
+        "money_map_ahead", workspace_id, {"currency": currency, "today": today, "scope": scope},
+        lambda: money_map_forecast_service.read_ahead(
+            session, workspace_id, currency, found, today, people=scope == "all"
+        ),
     )
 
 
@@ -442,21 +528,25 @@ async def build_money_map(
     reference_date: Optional[date] = None,
     group_by: MoneyMapGroupBy = "category",
     forecast: bool = False,
+    scope: MoneyMapScope = "mine",
 ) -> MoneyMapResponse:
     """The map from ``start`` to ``end``, never past today; ``account_ids``
     keeps only the rows of those accounts, ``group_by`` says what the
     spending's nodes are. ``forecast`` adds what the month under way still
-    expects, and is ignored where :func:`can_forecast` says no (ADR 0228)."""
+    expects, and is ignored where :func:`can_forecast` says no (ADR 0228).
+    ``scope`` ``all`` adds the people's nodes (ADR 0230)."""
     today = reference_date or app_today()
     forecast = forecast and can_forecast(start, end, today, account_ids)
     end = min(end, today)
     currency = await _currency(session, workspace_id)
     found = await _parts(session, workspace_id, currency, start, end, today)
+    if scope == "all":
+        found = await _with_people(session, workspace_id, currency, found, start, end, today)
     if account_ids is not None:
         account_ids = set(account_ids)
     parts = _in_accounts(found.parts, account_ids)
     round_trips = _in_accounts(found.round_trips, account_ids)
-    ahead = await _ahead(session, workspace_id, currency, found, today) if forecast else None
+    ahead = await _ahead(session, workspace_id, currency, found, today, scope) if forecast else None
     if ahead is not None:
         parts = parts + ahead.parts
 
@@ -479,8 +569,14 @@ async def build_money_map(
             )
         ).all()
     } if ids else {}
+    names = (
+        (await own_share_service.people(session, workspace_id))[1] if any(part.person for part in parts) else {}
+    )
 
     def category_of(own: list[_Part]) -> MoneyMapCategory:
+        if own[0].group in PEOPLE:
+            person = own[0].person
+            return MoneyMapCategory(key=own[0].key, name=names.get(person) if person else None, **figures(own))
         category_id = own[0].category_id
         name, icon, color = categories.get(category_id, (None, None, None)) if category_id else (None, None, None)
         return MoneyMapCategory(
@@ -513,7 +609,7 @@ async def build_money_map(
         )
     nodes.sort(key=lambda n: (_GROUPS.index(n.group), -n.amount, n.name or "", n.key))
 
-    result = totals["income"] - totals["expenses"]
+    result = totals["income"] + totals["paid_back"] - totals["expenses"] - totals["advanced"]
     surplus = (
         result + totals["withdrawals"] + totals["moved_in"] - totals["contributions"] - totals["moved_out"]
     )
@@ -522,7 +618,9 @@ async def build_money_map(
         still = {group: _total(p for p in ahead.parts if p.group == group) for group in _GROUPS}
         outlook = MoneyMapForecast(
             today=today,
-            result_today=(result - still["income"] + still["expenses"]).quantize(CENT),
+            result_today=(
+                result - still["income"] - still["paid_back"] + still["expenses"] + still["advanced"]
+            ).quantize(CENT),
             cash_result=ahead.cash_result,
             bridge=ahead.bridge(result.quantize(CENT)),
             **still,
@@ -532,6 +630,7 @@ async def build_money_map(
         end=_month_end(today) if ahead is not None else end,
         forecast=outlook,
         currency=currency,
+        scope=scope,
         result=result.quantize(CENT),
         surplus=surplus.quantize(CENT),
         round_trips=sum((part.amount for part in round_trips), ZERO).quantize(CENT),
@@ -554,20 +653,23 @@ async def node_transactions(
     group_by: MoneyMapGroupBy = "category",
     category: Optional[str] = None,
     forecast: bool = False,
+    scope: MoneyMapScope = "mine",
 ) -> MoneyMapTransactionsResponse:
     """The rows of one node, newest first, or of a whole group without
     ``key``. They add up to what the map shows for it. ``group_by`` is the
-    one the node was read with, and so is ``forecast``; ``category`` keeps
+    one the node was read with, and so are ``forecast`` and ``scope``; ``category`` keeps
     one category of it."""
     today = reference_date or app_today()
     forecast = forecast and can_forecast(start, end, today, account_ids)
     end = min(end, today)
     currency = await _currency(session, workspace_id)
     found = await _parts(session, workspace_id, currency, start, end, today)
+    if scope == "all":
+        found = await _with_people(session, workspace_id, currency, found, start, end, today)
     inside = await _grouping(session, workspace_id, found, start, end, today, group_by)
     rows = _in_accounts(found.parts, account_ids)
     if forecast:
-        rows = rows + (await _ahead(session, workspace_id, currency, found, today)).parts
+        rows = rows + (await _ahead(session, workspace_id, currency, found, today, scope)).parts
     parts = [
         part for part in rows
         if part.group == group

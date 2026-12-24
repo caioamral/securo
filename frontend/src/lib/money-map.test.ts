@@ -4,6 +4,7 @@ import { moneyMapFlows } from '@/lib/money-map'
 import type { MoneyMapNode, MoneyMapResponse } from '@/types'
 
 const labels = {
+  person: (group: string, name: string | null) => `${group} ${name ?? 'no one'}`,
   contributions: 'Invested', withdrawals: 'Withdrawals', uncategorized: 'Uncategorized',
   reversed: (name: string) => `${name} (reversed)`, grouped: (key: string) => key.toUpperCase(),
 }
@@ -13,7 +14,7 @@ const node = (group: MoneyMapNode['group'], key: string, amount: string, name: s
 })
 
 const report = (nodes: MoneyMapNode[], totals: Partial<MoneyMapResponse> = {}): MoneyMapResponse => ({
-  start: '2026-11-01', end: '2026-11-30', currency: 'BRL', income: '0', expenses: '0', result: '0',
+  start: '2026-11-01', end: '2026-11-30', currency: 'BRL', scope: 'mine', paid_back: '0', advanced: '0', income: '0', expenses: '0', result: '0',
   contributions: '0', withdrawals: '0', moved_in: '0', moved_out: '0', surplus: '0', round_trips: '0',
   round_trip_count: 0, nodes, unconverted_currencies: [], ...totals,
 })
@@ -69,6 +70,15 @@ describe('moneyMapFlows', () => {
     expect(flow.target.inside).toMatchObject([
       { title: 'taxi', key: 'habit', category: 'taxi', amount: 10, reversed: true },
       { title: 'food', key: 'habit', category: 'food', amount: -30, reversed: true },
+    ])
+  })
+
+  it('draws people on lanes of their own, on the other side when more came back than was paid', () => {
+    const flows = moneyMapFlows(report([
+      node('advanced', 'p1', '80.00'), node('advanced', 'p2', '-10.00'), node('paid_back', 'reimbursed', '30.00', null),
+    ]), labels)
+    expect(flows.map((flow) => [flow.group, flow.value, flow.target.title])).toEqual([
+      ['people_out', 80, 'advanced p1'], ['people_in', 10, 'advanced p2'], ['people_in', 30, 'paid_back no one'],
     ])
   })
 })

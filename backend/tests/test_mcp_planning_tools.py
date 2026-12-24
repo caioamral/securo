@@ -76,6 +76,7 @@ def test_budget_tools_follow_the_budgets_module():
         ("get_money_map", {}),
         ("get_money_map", {"group": "expenses", "key": "uncategorized"}),
         ("get_money_map", {"forecast": True}),
+        ("get_money_map", {"forecast": True, "scope": "all"}),
         ("get_getting_started", {}),
         ("get_debt_overview", {}),
     ],
@@ -132,7 +133,7 @@ async def test_money_map_opens_a_node_and_refuses_what_it_cannot_read(session, c
             **dates,
         )
         assert opened["total"] == category["amount"]
-    for bad in ({"group": "savings"}, {"key": "uncategorized"}, {"category": "uncategorized"}, {"group_by": "payee"}, 
+    for bad in ({"group": "savings"}, {"key": "uncategorized"}, {"category": "uncategorized"}, {"group_by": "payee"}, {"scope": "others"},
                 {"date_from": "2026-12-31", "date_to": "2026-01-01"}):
         with pytest.raises(ToolInputError):
             await handler(session=session, ctx=ctx, **bad)
@@ -425,3 +426,33 @@ async def test_money_map_to_the_end_of_the_month_reaches_the_cash_plan(session, 
         assert opened["total"] == node["amount"]
     with pytest.raises(ToolInputError):
         await handler(session=session, ctx=ctx, forecast=True, date_from="2020-01-01")
+
+
+@pytest.mark.asyncio
+async def test_money_map_with_the_people_opens_a_persons_node(session, ctx, test_transactions):
+    from datetime import timedelta
+    from decimal import Decimal
+
+    from app.core.app_clock import app_today
+    from app.models.group import Group, GroupMember
+    from app.models.transaction_split import TransactionSplit
+
+    bought = next(tx for tx in test_transactions if tx.type == "debit" and tx.date <= app_today())
+    group = Group(user_id=ctx.user_id, workspace_id=ctx.workspace_id, name="People")
+    session.add(group)
+    await session.flush()
+    ana = GroupMember(group_id=group.id, workspace_id=ctx.workspace_id, name="Ana")
+    session.add(ana)
+    await session.flush()
+    session.add(TransactionSplit(
+        transaction_id=bought.id, workspace_id=ctx.workspace_id, group_member_id=ana.id, share_amount=Decimal("5.00")
+    ))
+    await session.commit()
+
+    handler = REGISTRY["get_money_map"].handler
+    dates = {"date_from": (app_today() - timedelta(days=90)).isoformat(), "date_to": app_today().isoformat()}
+    report = await handler(session=session, ctx=ctx, scope="all", **dates)
+    [node] = [n for n in report["nodes"] if n["group"] == "advanced"]
+    assert (node["name"], Decimal(str(node["amount"]))) == ("Ana", Decimal("5.00"))
+    opened = await handler(session=session, ctx=ctx, scope="all", group="advanced", key=node["key"], **dates)
+    assert [t["transaction_id"] for t in opened["transactions"]] == [str(bought.id)]

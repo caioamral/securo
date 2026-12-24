@@ -444,12 +444,20 @@ async def test_the_category_averages_stay_flat_as_months_and_rows_grow(session, 
 async def test_the_money_map_and_a_node_opened_stay_flat_as_rows_grow(session):
     """ADR 0223: the map reads its month in the same number of statements
     whatever its rows and categories, and so does a node opened from it."""
+    from app.models.group import Group, GroupMember
+    from app.models.transaction_split import TransactionSplit
     from app.services.money_map_service import build_money_map, node_transactions
     from tests.test_card_recurring import _tx
     from tests.test_cash_plan import _category, _workspace
 
     user_id, ws, checking, _, card = await _workspace(session)
     today = date(2026, 11, 20)
+    group = Group(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="People")
+    session.add(group)
+    await session.flush()
+    ana = GroupMember(id=uuid.uuid4(), group_id=group.id, workspace_id=ws.id, name="Ana")
+    session.add(ana)
+    await session.flush()
 
     async def add(rows: int) -> None:
         for n in range(rows):
@@ -457,10 +465,17 @@ async def test_the_money_map_and_a_node_opened_stay_flat_as_rows_grow(session):
             invested.treat_as_transfer = invested.counts_as_saved = True
             session.add_all([spent, invested])
             for account, category in ((checking, spent), (card, spent), (checking, None), (checking, invested)):
-                session.add(_tx(
+                row = _tx(
                     user_id, ws, account, f"ROW {n}", str(10 + n), date(2026, 11, 1 + n % 19),
                     category_id=category.id if category else None,
-                ))
+                )
+                session.add(row)
+                if category is spent:
+                    await session.flush()
+                    session.add(TransactionSplit(
+                        id=uuid.uuid4(), transaction_id=row.id, workspace_id=ws.id, group_member_id=ana.id,
+                        share_amount=Decimal("5.00"),
+                    ))
         await session.commit()
 
     workspace_id = ws.id
@@ -475,9 +490,14 @@ async def test_the_money_map_and_a_node_opened_stay_flat_as_rows_grow(session):
             await build_money_map(session, workspace_id, start, today, reference_date=today, group_by="nature")
             # To the end of the month, with the cash plan behind it (ADR 0228).
             await build_money_map(session, workspace_id, start, today, reference_date=today, forecast=True)
+            # And with the people in it (ADR 0230).
+            people = await build_money_map(
+                session, workspace_id, start, today, reference_date=today, forecast=True, scope="all"
+            )
+            await node_transactions(session, workspace_id, start, today, "advanced", reference_date=today, scope="all")
         finally:
             stop()
-        assert report.nodes
+        assert report.nodes and people.advanced > 0
         return len(seen)
 
     await add(19)  # every day of the month so far, so both reads see the same bills

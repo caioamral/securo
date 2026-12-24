@@ -9,7 +9,7 @@ from app.core.app_clock import app_today
 from app.core.database import get_async_session
 from app.core.workspace_context import WorkspaceContext, current_workspace
 from app.core.feature_flags import feature_flag
-from app.schemas.money_map import MoneyMapGroup, MoneyMapGroupBy, MoneyMapResponse, MoneyMapTransactionsResponse
+from app.schemas.money_map import MoneyMapGroup, MoneyMapGroupBy, MoneyMapResponse, MoneyMapScope, MoneyMapTransactionsResponse
 from app.schemas.report import (
     CategoryStatementResponse,
     PluginReportResponse,
@@ -241,6 +241,7 @@ async def get_money_map(
         False,
         description="Add what the month under way still expects. Ignored for any other range, or with `account_ids`.",
     ),
+    scope: MoneyMapScope = Query("mine", description="`all` adds what was paid for others and what they paid back."),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
@@ -248,10 +249,11 @@ async def get_money_map(
     0223); the current month up to today by default. ``group_by`` groups the
     spending by category, spending type or nature (ADR 0226). ``forecast``
     takes the month under way to its end, with the way from its result to the
-    cash plan's (ADR 0228)."""
+    cash plan's (ADR 0228). ``scope`` ``all`` adds what was paid for other
+    people and what they paid back, a node each (ADR 0230)."""
     start, end = _money_map_range(start_date, end_date)
     return await money_map_service.build_money_map(
-        session, ctx.workspace.id, start, end, account_ids, group_by=group_by, forecast=forecast
+        session, ctx.workspace.id, start, end, account_ids, group_by=group_by, forecast=forecast, scope=scope
     )
 
 
@@ -273,6 +275,7 @@ async def get_money_map_transactions(
         False,
         description="Add what the month under way still expects. Ignored for any other range, or with `account_ids`.",
     ),
+    scope: MoneyMapScope = Query("mine", description="`all` adds what was paid for others and what they paid back."),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
@@ -281,7 +284,7 @@ async def get_money_map_transactions(
     start, end = _money_map_range(start_date, end_date)
     return await money_map_service.node_transactions(
         session, ctx.workspace.id, start, end, group, key, account_ids, group_by=group_by, category=category,
-        forecast=forecast,
+        forecast=forecast, scope=scope,
     )
 
 

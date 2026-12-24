@@ -354,8 +354,9 @@ class CashPlanEvent(BaseModel):
     bill: Optional[CashPlanBill] = None
     # The category of a dated flow, when it has one.
     category_id: Optional[uuid.UUID] = None
-    # What a person you split with owes you on the day they pay (ADR 0176).
+    # What a person you split with owes you on the day they pay (ADR 0176), and which group member they are.
     from_person: bool = False
+    person_id: Optional[uuid.UUID] = Field(default=None, exclude=True)
     # Where a dated flow comes from: its recurring record and the asset it pays into.
     recurring_id: Optional[uuid.UUID] = Field(default=None, exclude=True)
     asset_id: Optional[uuid.UUID] = Field(default=None, exclude=True)
