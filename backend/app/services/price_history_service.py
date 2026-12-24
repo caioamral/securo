@@ -47,7 +47,7 @@ from __future__ import annotations
 import bisect
 import uuid
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from functools import cache
@@ -63,6 +63,7 @@ from app.models.asset import ASSET_PRICE_DECIMALS, Asset
 from app.models.asset_transaction import AssetTransaction
 from app.models.asset_value import AssetValue
 from app.providers.market_price import DailyCloses, MarketPriceProvider
+from app.providers.tesouro_direto import is_tesouro_symbol
 from app.services.asset_service import (
     MARKET_HISTORY_SOURCE,
     SplitRecord,
@@ -74,6 +75,7 @@ from app.services.asset_service import (
     is_historical_seed,
     split_units,
 )
+from app.services.treasury_bond import net_of_income_tax, treasury_symbol
 from app.services.workspace_status_service import SUSPENDED_DETAIL, hold_active
 
 HISTORY_SOURCE = MARKET_HISTORY_SOURCE
@@ -88,6 +90,11 @@ MAX_CLOSE_LAG = timedelta(days=7)
 # Two answers about the same instrument agree this closely; two different
 # instruments (two share classes of one company) rarely do.
 SAME_INSTRUMENT_TOLERANCE = Decimal("0.01")
+# A Treasury bond without trades is taken as one purchase, so its official
+# price must match closely what was paid per unit (a bond is bought through the
+# day, at a price a little off the morning's) and what the bank first reported.
+LOT_PRICE_TOLERANCE = Decimal("0.03")
+LOT_VALUE_TOLERANCE = Decimal("0.02")
 # How often a fill fetches again when the holding changed during a fetch.
 _FETCH_ATTEMPTS = 2
 
@@ -119,6 +126,8 @@ class StoredPoint:
     amount: Decimal
     price: Optional[Decimal]
     source: str
+    # Before the taxes and fees the provider takes off, when it says so.
+    gross: Optional[Decimal] = None
 
 
 class Shares:
@@ -484,6 +493,8 @@ class HoldingGap:
     # The holding's own market symbol, when it has one.
     symbol: Optional[str]
     has_filled_values: bool
+    # The symbol is a Treasury bond, priced by the Treasury's own file.
+    official: bool = False
 
 
 @dataclass(frozen=True)
@@ -507,14 +518,57 @@ def _may_have_history(asset: Asset, provider: MarketPriceProvider) -> bool:
     """
     if asset.is_archived or asset.type in _OFF_MARKET_TYPES:
         return False
+    symbol = treasury_symbol(asset)
+    if symbol is not None:
+        return provider.has_daily_closes(symbol)
     if asset.source != "manual" and _is_fixed_income(asset):
         return False
     if asset.valuation_method == "market_price":
-        # Its own ticker is its price source; one with no history (a
-        # Treasury bond) has nothing to fill from.
+        # Its own ticker is its price source; one with no history has
+        # nothing to fill from.
         return bool(asset.ticker) and provider.has_daily_closes(asset.ticker or "")
     # A connected holding: whether its trades value it is decided with them.
     return _replays_provider_ledger(asset)
+
+
+def _own_symbol(asset: Asset) -> Optional[str]:
+    """The symbol the holding is filled from whatever the person picks: its
+    ticker while that prices it, or the Treasury's for a synced bond."""
+    if asset.valuation_method == "market_price":
+        return asset.ticker or None
+    return treasury_symbol(asset)
+
+
+def _single_purchase(asset: Asset, ledger: Ledger) -> Optional[TxRecord]:
+    """The one purchase a Treasury bond sent without trades is taken as.
+
+    The bank gives the units, the date and the total paid. Whether they are
+    one purchase is checked against the official price (``_lot_agrees``)."""
+    if ledger[0] or ledger[1] or treasury_symbol(asset) is None:
+        return None
+    if not asset.units or not asset.purchase_date or not asset.purchase_price:
+        return None
+    units, paid = Decimal(str(asset.units)), Decimal(str(asset.purchase_price))
+    if units <= 0 or paid <= 0:
+        return None
+    return asset.purchase_date, "buy", units, paid / units
+
+
+def _lot_agrees(lot: TxRecord, reference: StoredPoint, history: Optional[DailyCloses]) -> Optional[bool]:
+    """Whether the official prices confirm the purchase and the bank's first
+    value. None when the file has no price near one of the two days."""
+    if history is None:
+        return None
+    day, _, units, paid = lot
+    closes = _Closes(history)
+    bought_at, reported_at = closes.on(day), closes.on(reference.date)
+    if paid is None or bought_at is None or reported_at is None:
+        return None
+    value = reference.gross if reference.gross is not None else reference.amount
+    return (
+        abs(paid - bought_at) <= LOT_PRICE_TOLERANCE * bought_at
+        and abs(value - units * reported_at) <= LOT_VALUE_TOLERANCE * units * reported_at
+    )
 
 
 def _search_query(asset: Asset) -> str:
@@ -571,14 +625,21 @@ async def _load(
     else:
         value_rows = (
             await session.execute(
-                select(AssetValue.asset_id, AssetValue.date, AssetValue.amount, AssetValue.price, AssetValue.source)
+                select(
+                    AssetValue.asset_id, AssetValue.date, AssetValue.amount, AssetValue.price, AssetValue.source,
+                    AssetValue.gross_amount,
+                )
                 .where(AssetValue.asset_id.in_(ids))
                 .order_by(AssetValue.asset_id, AssetValue.date, AssetValue.id)
             )
         ).all()
-    for aid, d, amount, price, source in value_rows:
+    for aid, d, amount, price, source, *rest in value_rows:
+        gross = rest[0] if rest else None
         points[aid].append(
-            StoredPoint(d, Decimal(str(amount)), Decimal(str(price)) if price is not None else None, source)
+            StoredPoint(
+                d, Decimal(str(amount)), Decimal(str(price)) if price is not None else None, source,
+                Decimal(str(gross)) if gross is not None else None,
+            )
         )
     by_id = {a.id: a for a in assets}
     trade_rows = await session.execute(
@@ -609,7 +670,8 @@ def _gap_for(
     asset: Asset, points: list[StoredPoint], ledger: Ledger, rows: ProviderRows
 ) -> tuple[Optional[Gap], Shares]:
     trades, splits = ledger
-    shares = Shares(trades, splits)
+    lot = _single_purchase(asset, ledger)
+    shares = Shares([lot] if lot else trades, splits)
 
     def is_seed(point: StoredPoint, index: int, count: int) -> bool:
         return is_historical_seed(asset, point.date, index == 0, index < count - 1)
@@ -651,7 +713,8 @@ async def list_gaps(
                 start=gap.start,
                 end=gap.open_until,
                 query=_search_query(asset),
-                symbol=asset.ticker if asset.valuation_method == "market_price" else None,
+                symbol=(symbol := _own_symbol(asset)),
+                official=is_tesouro_symbol(symbol),
                 has_filled_values=any(p.source == HISTORY_SOURCE for p in points[asset.id]),
             )
         )
@@ -700,7 +763,7 @@ def _fingerprint(asset: Asset, gap: Gap, provider: MarketPriceProvider) -> tuple
     """Everything the fetched history and its checks depend on: the gap, the
     price source and whether the holding can be filled at all."""
     return (
-        gap.start, gap.reference.date, asset.valuation_method, asset.ticker, asset.currency,
+        gap.start, gap.reference.date, asset.valuation_method, _own_symbol(asset) or asset.ticker, asset.currency,
         _may_have_history(asset, provider),
     )
 
@@ -715,7 +778,8 @@ async def fill_from_symbol(
     """Store ``symbol``'s closes for the holding's gap. None for an unknown holding.
 
     A market-priced holding is filled from its own ticker, whatever
-    ``symbol`` says: the ticker is its price source. The market source is
+    ``symbol`` says: the ticker is its price source. A synced Treasury bond is
+    filled from its official price the same way. The market source is
     asked outside any lock, so a slow or throttled answer never holds up a
     sync. Under the lock the holding is read again: if what the history was
     asked for changed meanwhile, it is fetched again.
@@ -736,7 +800,7 @@ async def fill_from_symbol(
         # End the read (nothing is pending) so no transaction stays open
         # across the call; a commit, unlike a rollback, leaves loaded objects usable.
         await session.commit()
-        source_symbol = asset.ticker if asset.valuation_method == "market_price" and asset.ticker else symbol
+        source_symbol = _own_symbol(asset) or symbol
         # From a little before the gap, so a purchase on a weekend or a holiday
         # has the close before it to be checked against.
         history = await provider.get_daily_closes(source_symbol, gap.start - MAX_CLOSE_LAG, gap.reference.date)
@@ -750,7 +814,7 @@ async def fill_from_symbol(
             await session.commit()
             return FillResult("no_gap", 0)
         if _fingerprint(asset, gap, provider) == asked:
-            return await _store(session, asset, gap, shares, ledgers[asset.id][0], points[asset.id], history)
+            return await _store(session, asset, gap, shares, ledgers[asset.id], points[asset.id], history)
         await session.commit()  # releases the lock before fetching again
     return FillResult("no_data", 0)
 
@@ -786,11 +850,23 @@ async def _store(
     asset: Asset,
     gap: Gap,
     shares: Shares,
-    trades: list[TxRecord],
+    ledger: Ledger,
     points: list[StoredPoint],
     history: Optional[DailyCloses],
 ) -> FillResult:
     occupied = {p.date for p in points}
+    trades = ledger[0]
+    lot = _single_purchase(asset, ledger)
+    taxed = gap.reference.gross is not None and gap.reference.gross > gap.reference.amount
+    if lot is not None:
+        agrees = _lot_agrees(lot, gap.reference, history)
+        if not agrees:
+            await session.commit()
+            return FillResult("no_data" if agrees is None else "mismatch", 0)
+        trades = [lot]
+        if gap.reference.gross is not None:
+            # The official price is before taxes: it is set against the same.
+            gap = replace(gap, reference=replace(gap.reference, amount=gap.reference.gross))
     plan = plan_fill(
         gap, history, asset.currency, shares, trades, occupied,
         filled=[(p.date, p.price) for p in points if p.source == HISTORY_SOURCE and p.price is not None],
@@ -801,12 +877,17 @@ async def _store(
     # Every row of the plan fits its columns (_column_row).
     for day, amount, price in plan.rows if plan.status in ("filled", "trades_disagree") else []:
         # A market value is before any tax or fee: it is its own gross value.
+        gross = amount
+        if lot is not None and taxed:
+            # The bank reports this bond net of income tax, so its earlier
+            # days are too: else the first reported day would show a drop.
+            amount = net_of_income_tax(gross, lot[2] * (lot[3] or Decimal(0)), lot[0], day).quantize(_AMOUNT_QUANT)
         session.add(
             AssetValue(
                 asset_id=asset.id,
                 workspace_id=asset.workspace_id,
                 amount=amount,
-                gross_amount=amount,
+                gross_amount=gross,
                 price=price,
                 date=day,
                 source=HISTORY_SOURCE,

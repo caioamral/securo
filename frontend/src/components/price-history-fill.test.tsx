@@ -109,6 +109,25 @@ describe('HoldingPriceHistory', () => {
   })
 })
 
+describe('a Treasury bond', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('is filled from the official price with no symbol to pick, and explains a mismatch', async () => {
+    serve({ gaps: [{ ...syncedGap, asset_id: 'bond', name: 'Tesouro Selic 2029', symbol: 'TD:abc:2029-03-01', official: true }], filled_asset_ids: [] })
+    vi.mocked(priceHistory.fill).mockResolvedValue({ status: 'mismatch', filled: 0 })
+    renderWithProviders(<HoldingPriceHistory assetId="bond" canWrite dateLocale="en-US" />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Fill in from market history' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/Official Tesouro Direto price/)).toBeInTheDocument()
+    expect(within(dialog).queryByText(/TD:/)).not.toBeInTheDocument()
+    expect(assets.marketSearch).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Fill in from market history' }))
+    await waitFor(() => expect(priceHistory.fill).toHaveBeenCalledWith('bond', 'TD:abc:2029-03-01'))
+    expect(await within(dialog).findByRole('status')).toHaveTextContent(/probably bought in parts/)
+  })
+})
+
 describe('PerformancePriceHistoryNotice', () => {
   beforeEach(() => vi.clearAllMocks())
 

@@ -2653,6 +2653,8 @@ export interface HoldingGap {
   /** The holding's own market symbol, used without a search. */
   symbol: string | null
   has_filled_values: boolean
+  /** The symbol is a Treasury bond, priced by the Treasury's own file. */
+  official?: boolean
 }
 
 export interface PriceHistoryGaps {
