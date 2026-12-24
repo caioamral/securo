@@ -156,3 +156,28 @@ async def test_soap_distinguishes_no_data_from_service_failure(missing):
         else:
             with pytest.raises(BenchmarkProviderError):
                 await loader.history(date(2026, 1, 2), date(2026, 1, 3))
+
+
+async def test_an_error_page_with_a_made_up_encoding_is_a_failed_source():
+    """The Central Bank's error page claims ``encoding="pt-br"``, which the XML
+    parser refuses with a LookupError: the next source answers, nothing breaks."""
+    page = b'<?xml version="1.0" encoding="pt-br"?>\r\n<html><body>Error</body></html>'
+
+    def respond(request):
+        if request.method == "POST":
+            return httpx.Response(200, content=page)
+        return httpx.Response(200, json=[
+            {"data": "02/01/2026", "valor": "0.1"}, {"data": "05/01/2026", "valor": "0.2"},
+        ])
+
+    fallback = DailyRateSource(
+        name="Test JSON", url="https://json.example/history",
+        date_field="data", rate_field="valor", date_format="%d/%m/%Y",
+    )
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        points = await DailyRateHistoryLoader((source(), fallback), client=client).history(
+            date(2026, 1, 1), date(2026, 1, 6)
+        )
+        assert [point.date for point in points] == [date(2026, 1, 2), date(2026, 1, 5)]
+        with pytest.raises(BenchmarkProviderError):
+            await source().rows(client, date(2026, 1, 1), date(2026, 1, 6))

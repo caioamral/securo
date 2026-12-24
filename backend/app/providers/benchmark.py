@@ -428,7 +428,10 @@ class SGSSoapRateSource(DailyRateSource):
         # SGS uses HTTP 500 with a SOAP business fault for empty date ranges.
         if response.status_code not in (200, 500):
             response.raise_for_status()
-        envelope = ET.fromstring(response.content)
+        try:
+            envelope = ET.fromstring(response.content)
+        except LookupError as exc:  # an error page claiming an encoding that does not exist
+            raise BenchmarkProviderError(f"Unreadable SOAP answer from {self.name}") from exc
         fault = envelope.find(".//{http://schemas.xmlsoap.org/soap/envelope/}Fault")
         if fault is not None:
             message = fault.findtext("faultstring", "")
