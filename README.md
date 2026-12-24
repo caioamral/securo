@@ -108,7 +108,7 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
-**2026-12-23 · [#314](https://github.com/caioamral/securo/pull/314) · Money Map: spending by type and by nature.** A selector on the map draws the spending by category, by spending type or by nature: debts, installments, subscriptions, recurring bills, habits and one-off purchases, each expense in one group only. A group opens into its categories and each of those into its transactions. The totals are the same in the three views. The assistant reads them with `get_money_map` (ADR 0225).
+**2026-12-24 · [#314](https://github.com/caioamral/securo/pull/314) · Money Map: spending by type and by nature.** A selector on the map draws the spending by category, by spending type or by nature: debts, installments, subscriptions, recurring bills, habits and one-off purchases, each expense in one group only. A group opens into its categories and each of those into its transactions. The totals are the same in the three views. The assistant reads them with `get_money_map` (ADR 0225).
 
 **2026-12-23 · [#311](https://github.com/caioamral/securo/pull/311) · A card refund undoes the purchase it names.** When two card purchases of the same amount fell close together and one was given back, the refund could take out the other: a real expense left the reports and the returned purchase stayed as spent. The refund now goes first to the purchase of its own name, and only without one to the oldest of that amount. Income × Consumption, budget vs. actual and closing the month change in months with that coincidence.
 
