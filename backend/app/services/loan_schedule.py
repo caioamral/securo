@@ -6,6 +6,7 @@ compares the two (ahead or behind, projected payoff from the real balance).
 """
 
 import calendar
+from bisect import bisect_left
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
@@ -157,6 +158,25 @@ def build_schedule(
             )
         )
     return schedule
+
+
+def stored_readjustments(stored: Optional[list]) -> list[Readjustment]:
+    """The readjustments as an account keeps them, with dates and percents as text."""
+    return [
+        Readjustment(date=date.fromisoformat(row["date"]), percent=Decimal(row["percent"])) for row in stored or []
+    ]
+
+
+def scheduled_balance_on(schedule: list[Installment], day: date, due_dates: Optional[list[date]] = None) -> Decimal:
+    """What the contract owes on ``day``: an installment due that day is not
+    paid yet, and only the readjustments dated by then are in force.
+
+    ``due_dates`` are the schedule's, for a caller that asks many days."""
+    index = bisect_left(due_dates if due_dates is not None else [row.due_date for row in schedule], day)
+    if index == len(schedule):
+        return schedule[-1].balance
+    current = schedule[index]
+    return _cents(current.balance_before * _factor([r for r in current.readjustments if r.date <= day]))
 
 
 @dataclass(frozen=True)
@@ -352,11 +372,9 @@ def summarize(
 ) -> LoanSummary:
     due = [row for row in schedule if row.due_date < today]
     upcoming = [row for row in schedule if row.due_date >= today]
-    current = upcoming[0] if upcoming else schedule[-1]
-    # The readjustments in force today, without the ones dated after it, which
-    # the real balance cannot hold yet.
-    in_force = _factor([readjustment for readjustment in current.readjustments if readjustment.date <= today])
-    scheduled_balance = _cents(current.balance_before * in_force) if upcoming else current.balance
+    # With the readjustments in force today, without the ones dated after it,
+    # which the real balance cannot hold yet.
+    scheduled_balance = scheduled_balance_on(schedule, today)
     paid_off = actual_balance <= 0
 
     rows: list[Installment] = []
