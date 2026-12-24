@@ -70,12 +70,18 @@ export default function DebtsPage() {
           )}
         </div>
         <TabsContent value="overview" className="space-y-6">
+          <div className="flex justify-end">
+            <NumberHistoryButton view="get_debt_overview" scope={scope} />
+          </div>
           <DebtsOverviewTab scope={scope} />
         </TabsContent>
         {showCardTabs && (
           <>
             <TabsContent value="bills">
               <div className="max-w-4xl">
+                <div className="flex justify-end">
+                  <NumberHistoryButton view="get_card_bills" scope={scope} />
+                </div>
                 <CardBillsOverview scope={scope} />
               </div>
             </TabsContent>

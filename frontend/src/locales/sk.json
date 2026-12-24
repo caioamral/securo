@@ -7387,7 +7387,15 @@
     "variation": "Zmena o {{percent}} %",
     "screens": {
       "get_card_recurring": "Návyky a predplatné",
-      "get_installments": "Splátky"
+      "get_installments": "Splátky",
+      "get_cash_plan": "Cash",
+      "get_budget_report": "Rozpočet vs. skutočnosť",
+      "get_income_consumption": "Príjmy × Spotreba",
+      "get_category_statement": "Výkaz",
+      "get_money_map": "Mapa peňazí",
+      "get_debt_overview": "Dlhy",
+      "get_card_bills": "Card bills",
+      "budget_comparison": "Rozpočty"
     },
     "figures": {
       "habits_monthly_active": "Návyky, mesačné náklady",
@@ -7400,7 +7408,31 @@
       "remaining_total": "Splátky, zostávajúci súčet",
       "purchases": "Nákupy na splátky",
       "next_month_committed": "Viazané na budúci mesiac",
-      "loans": "Pôžičky"
+      "loans": "Pôžičky",
+      "available_now": "Teraz na účtoch",
+      "month_inflow": "Príjmy v mesiaci",
+      "month_outflow": "Výdavky v mesiaci",
+      "lowest_balance": "Najnižší zostatok",
+      "end_of_month": "Zostatok na konci mesiaca",
+      "planned_outflow": "Rozpočtované výdavky",
+      "actual_outflow": "Skutočné výdavky",
+      "unbudgeted_outflow": "Výdavky mimo rozpočtu",
+      "planned_inflow": "Očakávané príjmy",
+      "actual_inflow": "Prijaté príjmy",
+      "income": "Príjmy",
+      "expenses": "Výdavky",
+      "consumption": "Spotreba",
+      "net": "Výsledok",
+      "surplus": "Prebytok",
+      "total_debt": "Celkový dlh",
+      "total_commitments": "Záväzky spolu",
+      "grand_total": "Celkom dlhujete",
+      "monthly_cost": "Mesačné náklady",
+      "interest_next_12m": "Úroky, ďalších 12 mesiacov",
+      "current_bills": "Otvorené výpisy",
+      "next_bills": "Nasledujúce výpisy",
+      "budgeted": "Rozpočtované",
+      "spent": "Minuté v rozpočtoch"
     }
   }
 }

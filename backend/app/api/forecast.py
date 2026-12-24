@@ -118,7 +118,7 @@ async def get_installments(
 
 
 @router.get("/card-bills", response_model=CardBillsResponse)
-@cached_view
+@cached_view(toplines=number_history_service.card_bills_toplines)
 async def get_card_bills(
     account_id: Optional[uuid.UUID] = Query(None, description="The card opened; default: the first one"),
     due_date: Optional[date] = Query(None, description="The bill opened, by due date; default: the open one"),
@@ -154,7 +154,7 @@ async def move_card_purchases_to_next_bill(
 
 
 @router.get("/cash-plan", response_model=CashPlanResponse)
-@cached_view
+@cached_view(toplines=number_history_service.cash_plan_toplines)
 async def get_cash_plan(
     months: int = Query(6, ge=1, le=36, description="Months ahead, the current one included"),
     ctx: WorkspaceContext = Depends(current_workspace),
@@ -180,7 +180,7 @@ async def get_cash_plan_history(
 
 
 @router.get("/debts", response_model=DebtOverviewResponse)
-@cached_view
+@cached_view(toplines=number_history_service.debt_overview_toplines)
 async def get_debt_overview(
     scope: Scope = Query("all", description="Whose part is read (ADR 0180): all, mine or others."),
     ctx: WorkspaceContext = Depends(current_workspace),
@@ -205,7 +205,7 @@ async def get_free_to_spend(
 
 
 @router.get("/income-consumption", response_model=IncomeConsumptionResponse)
-@cached_view
+@cached_view(toplines=number_history_service.income_consumption_toplines)
 async def get_income_consumption(
     month: Optional[date] = Query(None, description="The month to show (any day in it); the last closed month by default."),
     scope: Literal["mine", "all", "others"] = Query(
@@ -223,7 +223,7 @@ async def get_income_consumption(
 
 
 @router.get("/budget-report", response_model=BudgetReportResponse)
-@cached_view
+@cached_view(toplines=number_history_service.budget_report_toplines)
 async def get_budget_report(
     month: Optional[date] = Query(None, description="The last month shown (any day in it); default: this month"),
     months: int = Query(1, ge=1, le=12, description="Months shown, ending at `month`"),

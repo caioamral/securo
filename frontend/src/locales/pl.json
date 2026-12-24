@@ -7355,7 +7355,15 @@
     "variation": "Zmiana o {{percent}}%",
     "screens": {
       "get_card_recurring": "Nawyki i subskrypcje",
-      "get_installments": "Zakupy ratalne"
+      "get_installments": "Zakupy ratalne",
+      "get_cash_plan": "Cash",
+      "get_budget_report": "Budżet a wykonanie",
+      "get_income_consumption": "Dochody × Konsumpcja",
+      "get_category_statement": "Zestawienie",
+      "get_money_map": "Mapa Pieniędzy",
+      "get_debt_overview": "Długi",
+      "get_card_bills": "Card bills",
+      "budget_comparison": "Budżety"
     },
     "figures": {
       "habits_monthly_active": "Nawyki, koszt miesięczny",
@@ -7368,7 +7376,31 @@
       "remaining_total": "Zakupy ratalne, pozostała kwota",
       "purchases": "Zakupy na raty",
       "next_month_committed": "Zobowiązane na przyszły miesiąc",
-      "loans": "Pożyczki"
+      "loans": "Pożyczki",
+      "available_now": "Teraz na kontach",
+      "month_inflow": "Wpływy w miesiącu",
+      "month_outflow": "Wydatki w miesiącu",
+      "lowest_balance": "Najniższe saldo",
+      "end_of_month": "Saldo na koniec miesiąca",
+      "planned_outflow": "Wydatki w budżecie",
+      "actual_outflow": "Wydatki rzeczywiste",
+      "unbudgeted_outflow": "Wydatki bez budżetu",
+      "planned_inflow": "Przewidywane przychody",
+      "actual_inflow": "Otrzymane przychody",
+      "income": "Przychody",
+      "expenses": "Wydatki",
+      "consumption": "Konsumpcja",
+      "net": "Wynik",
+      "surplus": "Nadwyżka",
+      "total_debt": "Całkowite zadłużenie",
+      "total_commitments": "Zobowiązania łącznie",
+      "grand_total": "Razem do spłaty",
+      "monthly_cost": "Koszt miesięczny",
+      "interest_next_12m": "Odsetki, następne 12 miesięcy",
+      "current_bills": "Otwarte rachunki",
+      "next_bills": "Kolejne rachunki",
+      "budgeted": "Zaplanowano",
+      "spent": "Wydano w budżetach"
     }
   }
 }

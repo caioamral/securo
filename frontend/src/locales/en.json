@@ -7167,7 +7167,15 @@
     "variation": "Moved {{percent}}%",
     "screens": {
       "get_card_recurring": "Habits and subscriptions",
-      "get_installments": "Installments"
+      "get_installments": "Installments",
+      "get_cash_plan": "Cash",
+      "get_budget_report": "Budget vs. actual",
+      "get_income_consumption": "Income × Consumption",
+      "get_category_statement": "Statement",
+      "get_money_map": "Money Map",
+      "get_debt_overview": "Debts",
+      "get_card_bills": "Card bills",
+      "budget_comparison": "Budgets"
     },
     "figures": {
       "habits_monthly_active": "Habits, monthly cost",
@@ -7180,7 +7188,31 @@
       "remaining_total": "Installments, total remaining",
       "purchases": "Installment purchases",
       "next_month_committed": "Committed next month",
-      "loans": "Loans"
+      "loans": "Loans",
+      "available_now": "In the accounts now",
+      "month_inflow": "Money in this month",
+      "month_outflow": "Money out this month",
+      "lowest_balance": "Lowest balance",
+      "end_of_month": "Balance at month end",
+      "planned_outflow": "Budgeted spending",
+      "actual_outflow": "Actual spending",
+      "unbudgeted_outflow": "Spending without a budget",
+      "planned_inflow": "Expected income",
+      "actual_inflow": "Income received",
+      "income": "Income",
+      "expenses": "Expenses",
+      "consumption": "Consumption",
+      "net": "Net",
+      "surplus": "Surplus",
+      "total_debt": "Total debt",
+      "total_commitments": "Total commitments",
+      "grand_total": "Total owed",
+      "monthly_cost": "Monthly cost",
+      "interest_next_12m": "Interest, next 12 months",
+      "current_bills": "Open bills",
+      "next_bills": "Following bills",
+      "budgeted": "Budgeted",
+      "spent": "Spent against budgets"
     }
   }
 }

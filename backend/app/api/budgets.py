@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.module_gate import require_module
 from app.core.view_cache import cached_view
+from app.services import number_history_service
 from app.services.module_service import ModuleId
 from app.core.database import get_async_session
 from app.core.workspace_context import (
@@ -132,7 +133,7 @@ async def delete_budget(
 
 
 @router.get("/comparison", response_model=list[BudgetVsActual])
-@cached_view
+@cached_view(toplines=number_history_service.budget_comparison_toplines)
 async def budget_comparison(
     month: Optional[date] = Query(None),
     ctx: WorkspaceContext = Depends(current_workspace),

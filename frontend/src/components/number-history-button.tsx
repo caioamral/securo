@@ -23,13 +23,50 @@ const MONEY = new Set([
   'subscriptions_annual',
   'remaining_total',
   'next_month_committed',
+  'available_now',
+  'month_inflow',
+  'month_outflow',
+  'lowest_balance',
+  'end_of_month',
+  'planned_outflow',
+  'actual_outflow',
+  'unbudgeted_outflow',
+  'planned_inflow',
+  'actual_inflow',
+  'income',
+  'expenses',
+  'consumption',
+  'net',
+  'surplus',
+  'total_debt',
+  'total_commitments',
+  'grand_total',
+  'monthly_cost',
+  'interest_next_12m',
+  'current_bills',
+  'next_bills',
+  'budgeted',
+  'spent',
 ])
+
+/** The reads that keep a history. */
+export type HistoryView =
+  | 'get_card_recurring'
+  | 'get_installments'
+  | 'get_cash_plan'
+  | 'get_budget_report'
+  | 'get_income_consumption'
+  | 'get_category_statement'
+  | 'get_money_map'
+  | 'get_debt_overview'
+  | 'get_card_bills'
+  | 'budget_comparison'
 
 /**
  * The "History" button of a screen (ADR 0198, 0204): opens the kept top figures
  * of the screen. Nothing is requested until it opens, so the screen itself asks
- * for nothing more. `view` is the read's name (get_card_recurring,
- * get_installments); `only` keeps the figures whose name starts with it.
+ * for nothing more. `view` is the read's name; `only` keeps the figures whose
+ * name starts with it.
  */
 export function NumberHistoryButton(props: HistoryProps) {
   const { t } = useTranslation()
@@ -47,7 +84,7 @@ export function NumberHistoryButton(props: HistoryProps) {
 }
 
 interface HistoryProps {
-  view: 'get_card_recurring' | 'get_installments'
+  view: HistoryView
   scope?: string
   only?: string
 }
@@ -99,7 +136,9 @@ function HistoryDialog({ view, scope = 'all', only, onClose }: HistoryProps & { 
           ) : (
             records.map((r) => (
               <div key={`${r.question_key}-${r.recorded_at}`} className="space-y-1.5 rounded-lg border border-border p-3">
-                <p className="text-xs text-muted-foreground">{when(r.recorded_at)}</p>
+                <p className="text-xs text-muted-foreground">
+                  {[when(r.recorded_at), r.question.period].filter(Boolean).join(' · ')}
+                </p>
                 {r.changes.map((c) => {
                   const moved = percentMoved(c)
                   const big = limit > 0 && moved !== null && Math.abs(moved) >= limit
