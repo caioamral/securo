@@ -3309,20 +3309,12 @@
     "byIncome": "За доходами",
     "byExpenses": "За витратами",
     "net": "Чистий",
-    "assetsAndAccounts": "Активи та рахунки",
-    "youOwn": "Вам належить",
-    "youOwe": "Ви винні",
     "other": "Інше",
-    "otherAccounts": "Інші рахунки",
-    "otherAssets": "Інші активи",
-    "otherLiabilities": "Інші зобов'язання",
     "otherIncome": "Інші доходи",
     "otherExpenses": "Інші витрати",
     "uncategorized": "Без категорії",
     "categoryTrends": "Тренди категорій",
     "asOf": "на {{date}}",
-    "youOwned": "Активи",
-    "youOwed": "Зобов'язання",
     "surplus": "Профіцит",
     "deficit": "Дефіцит",
     "investmentWithdrawals": "Виведення з інвестицій",
@@ -3461,7 +3453,29 @@
       "others": "Only others'"
     },
     "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
-    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others.",
+    "netWorthBars": {
+      "owned": "Що належить вам",
+      "debts": "Борги",
+      "otherDebts": "Інші борги",
+      "yourPart": "{{name}} (ваша частка)",
+      "worthLessDebt": "Коштує {{worth}} − кредит {{debt}}",
+      "kinds": {
+        "fixed_income": "Облігації",
+        "stocks": "Акції",
+        "funds": "Фонди",
+        "pension": "Пенсія",
+        "crypto": "Крипто",
+        "real_estate": "Нерухомість",
+        "in_payment": "У виплаті",
+        "vehicle": "Транспорт",
+        "other": "Інше",
+        "cash": "Гроші на рахунках",
+        "credit_card": "Картки",
+        "loan": "Кредити",
+        "other_debt": "Рахунки в мінусі"
+      }
+    }
   },
   "payees": {
     "noPayeeFound": "Отримувача не знайдено.",

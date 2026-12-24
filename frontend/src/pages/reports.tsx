@@ -41,6 +41,7 @@ import { BudgetReportView } from '@/components/reports/budget-report'
 import { IncomeExpenseStatement, StatementControls } from '@/components/reports/IncomeExpenseStatement'
 import { IncomeConsumptionView } from '@/components/reports/income-consumption'
 import { MoneyMapView } from '@/components/reports/money-map'
+import { NetWorthBreakdown } from '@/components/net-worth-breakdown'
 import { loadStatementSettings, saveStatementSettings, type StatementSettings } from '@/lib/category-statement'
 import { currentMonth } from '@/lib/month-utils'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
@@ -59,13 +60,6 @@ import {
   shouldFillNetWorthArea,
 } from '@/lib/net-worth-chart-utils'
 
-// A small qualitative palette of well-separated hues for the composition
-// detail ring. Capped to a handful of slices, distinct colours make each
-// holding easy to match against its legend entry (which a same-hue ramp
-// across 15+ near-identical slices never could).
-// Twelve distinct series colors from the theme (index.css), so a theme
-// recolors every chart without the chart knowing.
-const SLICE_COLORS = Array.from({ length: 12 }, (_, i) => `var(--chart-${i + 1})`)
 const OTHER_SLICE_COLOR = 'var(--chart-muted)'
 // Money in and out keep the theme's colors in the bars and in their legend;
 // projections are a lighter shade of the same color.
@@ -347,7 +341,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   useEffect(() => {
     saveReportsRange(activeTab, { rangeKey, from: customFrom, to: customTo, interval, periodOffset })
   }, [activeTab, rangeKey, customFrom, customTo, interval, periodOffset])
-  const [compositionView, setCompositionView] = useState<string>('netWorth')
+  const [compositionView, setCompositionView] = useState<string>('net')
   const [sparklineView, setSparklineView] = useState<'byExpenses' | 'byIncome'>('byExpenses')
   const [sparklinePage, setSparklinePage] = useState(0)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
@@ -445,7 +439,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   const handleSelectTab = (key: string) => {
     const nextTab = allTabs.find((tab) => tab.key === key) ?? shownTabs[0]
     setActiveTab(key)
-    setCompositionView(key === 'net_worth' ? 'netWorth' : 'net')
+    setCompositionView('net')
     setSparklinePage(0)
     setSelectedDate(null)
     const remembered = storedReportsRange(nextTab)
@@ -609,10 +603,6 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   const snapshotTrendPoint = selectedDate
     ? (trend.find((dp) => dp.date === selectedDate) ?? null)
     : null
-  const isHistoricalSnapshot =
-    snapshotTrendPoint !== null &&
-    selectedDate !== trend[trend.length - 1]?.date
-
   const snapshotBreakdownData = snapshotTrendPoint
     ? Object.entries(snapshotTrendPoint.breakdowns)
         .map(([key, rawValue]) => {
@@ -644,16 +634,12 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   const composition = data?.composition ?? []
 
   // Composition toggle options per report type
-  const compositionOptions = activeTab === 'net_worth'
-    ? ['netWorth', 'assetsAndAccounts', 'liabilities'] as const
-    : activeTab === 'income_expenses'
-      ? ['net', 'byIncome', 'byExpenses'] as const
-      : ['summary', 'detailed'] as const
+  const compositionOptions = activeTab === 'income_expenses'
+    ? ['net', 'byIncome', 'byExpenses'] as const
+    : ['summary', 'detailed'] as const
 
   // Which breakdown groups are visible in each toggle state. null = show all.
   const activeCompositionGroups: Set<string> | null = (() => {
-    if (compositionView === 'assetsAndAccounts') return new Set(['accounts', 'assets'])
-    if (compositionView === 'liabilities') return new Set(['liabilities'])
     if (compositionView === 'byIncome') return new Set(['income'])
     if (compositionView === 'byExpenses') return new Set(['expenses'])
     return null
@@ -668,7 +654,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
       : key === 'projectedExpenses' ? 'expenses'
         : key
 
-  // Inner ring — summary view (high-level breakdown), filtered by toggle state for net_worth
+  // Inner ring — summary view (high-level breakdown), filtered by toggle state
   const innerDonutData = (() => {
     const excludedKeys = new Set(['netIncome'])
     return compositionBreakdownData
@@ -681,33 +667,12 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   })()
 
   const activeComposition = snapshotTrendPoint?.composition ?? composition
-
-  // Build a stable key → color map from the full composition range (never the
-  // snapshot), sorted the same way compositionDetail sorts, so colors don't
-  // shift when switching between dates.
-  const netWorthColorMap = (() => {
-    const excludedKeys = new Set(['netIncome'])
-    const groupOrder = breakdownData
-      .filter((b) => !excludedKeys.has(b.key) && (!activeCompositionGroups || activeCompositionGroups.has(groupOf(b.key))))
-      .map((b) => groupOf(b.key))
-    const activeGroups = new Set(groupOrder)
-    const sorted = [...composition]
-      .filter((c) => activeGroups.has(c.group))
-      .sort((a, b) => {
-        const ga = groupOrder.indexOf(a.group)
-        const gb = groupOrder.indexOf(b.group)
-        if (ga !== gb) return ga - gb
-        return b.value - a.value
-      })
-    const map = new Map<string, string>()
-    sorted.forEach((c, i) => map.set(c.key, SLICE_COLORS[i % SLICE_COLORS.length]))
-    return map
-  })()
+  const shownBreakdowns: Record<string, number> = snapshotTrendPoint?.breakdowns
+    ?? Object.fromEntries(allBreakdowns.map((b) => [b.key, b.value]))
 
   // Full detail — every holding in the active group(s), largest first, labelled
   // and coloured. The donut draws only the top slice of this; the legend popover
-  // lists all of it. Net worth items get a distinct palette (the long tail falls
-  // back to the neutral colour); income/expense items keep the user's category colour.
+  // lists all of it, in the user's category colours.
   const compositionDetail = (() => {
     if (activeComposition.length === 0) return []
 
@@ -745,7 +710,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
       .map((c) => ({
         name: itemLabel(c),
         value: c.value,
-        color: activeTab === 'net_worth' ? (netWorthColorMap.get(c.key) ?? OTHER_SLICE_COLOR) : c.color,
+        color: c.color,
         group: c.group,
       }))
   })()
@@ -776,12 +741,9 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
     const totalValue = [...innerGroupValue.values()].reduce((s, v) => s + v, 0)
 
     const otherLabel = (g: string) =>
-      g === 'accounts' ? t('reports.otherAccounts')
-        : g === 'assets' ? t('reports.otherAssets')
-          : g === 'liabilities' ? t('reports.otherLiabilities')
-            : g === 'income' ? t('reports.otherIncome')
-              : g === 'expenses' ? t('reports.otherExpenses')
-                : t('reports.other')
+      g === 'income' ? t('reports.otherIncome')
+        : g === 'expenses' ? t('reports.otherExpenses')
+          : t('reports.other')
 
     const byGroup = new Map<string, typeof compositionDetail>()
     for (const g of innerGroups) byGroup.set(g, [])
@@ -1321,7 +1283,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                 <span className="text-xs text-primary font-medium">{t('reports.asOf', { date: selectedDate })}</span>
               )}
             </div>
-            <div className="flex items-stretch rounded-lg border border-border bg-muted/30 overflow-hidden w-fit">
+            {activeTab !== 'net_worth' && <div className="flex items-stretch rounded-lg border border-border bg-muted/30 overflow-hidden w-fit">
               {compositionOptions.map((opt) => (
                 <button
                   key={opt}
@@ -1336,10 +1298,27 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                   {t(`reports.${opt}`)}
                 </button>
               ))}
-            </div>
+            </div>}
           </div>
           <div className="px-1 pb-4">
-            {isLoading ? (
+            {activeTab === 'net_worth' ? (
+              isLoading ? (
+                <div className="space-y-3 px-4 py-2">
+                  {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-7 w-full" />)}
+                </div>
+              ) : activeComposition.length > 0 ? (
+                <NetWorthBreakdown
+                  composition={activeComposition}
+                  gross={(shownBreakdowns.accounts ?? 0) + (shownBreakdowns.assets ?? 0)}
+                  liabilities={shownBreakdowns.liabilities ?? 0}
+                  netWorth={snapshotTrendPoint?.value ?? summary?.primary_value ?? 0}
+                  money={(value) => mask(formatCurrency(value, userCurrency, locale))}
+                  locale={locale}
+                />
+              ) : (
+                <p className="text-muted-foreground text-sm text-center py-16">{t('reports.noData')}</p>
+              )
+            ) : isLoading ? (
               <div className="flex flex-col items-center px-4 py-2">
                 <div className="relative" style={{ width: 200, height: 200 }}>
                   <Skeleton className="w-full h-full rounded-full" />
@@ -1352,7 +1331,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                   </div>
                 </div>
                 <div className="flex flex-wrap justify-center gap-x-3 gap-y-1.5 mt-3">
-                  {Array.from({ length: activeTab === 'net_worth' ? 3 : 2 }).map((_, i) => (
+                  {Array.from({ length: 2 }).map((_, i) => (
                     <div key={i} className="flex items-center gap-1.5">
                       <Skeleton className="w-2 h-2 rounded-full shrink-0" />
                       <Skeleton className="h-2 w-14" />
@@ -1444,11 +1423,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                         </PieChart>
                         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none" style={{ zIndex: 0 }}>
                           <span className="text-[10px] text-muted-foreground">
-                            {compositionView === 'assetsAndAccounts'
-                              ? t(isHistoricalSnapshot ? 'reports.youOwned' : 'reports.youOwn', { defaultValue: isHistoricalSnapshot ? 'You Owned' : 'You Own' })
-                              : compositionView === 'liabilities'
-                                ? t(isHistoricalSnapshot ? 'reports.youOwed' : 'reports.youOwe', { defaultValue: isHistoricalSnapshot ? 'You Owed' : 'You Owe' })
-                                : compositionView === 'byIncome' ? t('reports.income')
+                            {compositionView === 'byIncome' ? t('reports.income')
                                 : compositionView === 'byExpenses' ? t('reports.expenses')
                                 : meta?.type === 'income_expenses' ? t('reports.netIncome')
                                 : t(currentTab.labelKey)}
@@ -1456,10 +1431,10 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                           <span className="text-base font-bold text-foreground tabular-nums">
                             {mask(formatCompactCurrency(
                               snapshotTrendPoint
-                                ? compositionView === 'netWorth' || compositionView === 'net' || !compositionView
+                                ? compositionView === 'net' || !compositionView
                                   ? snapshotTrendPoint.value
                                   : innerDonutData.reduce((s, d) => s + d.value, 0)
-                                : compositionView === 'netWorth' || compositionView === 'net' || !compositionView
+                                : compositionView === 'net' || !compositionView
                                   ? (summary?.primary_value ?? 0)
                                   : innerDonutData.reduce((s, d) => s + d.value, 0),
                               userCurrency, locale

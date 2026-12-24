@@ -3259,15 +3259,7 @@
     "byIncome": "By Income",
     "byExpenses": "By Expenses",
     "net": "Net",
-    "assetsAndAccounts": "Assets & Accounts",
-    "youOwn": "You Own",
-    "youOwe": "You Owe",
-    "youOwned": "You Owned",
-    "youOwed": "You Owed",
     "other": "Other",
-    "otherAccounts": "Other Accounts",
-    "otherAssets": "Other Assets",
-    "otherLiabilities": "Other Liabilities",
     "otherIncome": "Other Income",
     "otherExpenses": "Other Expenses",
     "uncategorized": "Uncategorized",
@@ -3410,7 +3402,29 @@
       "others": "Only others'"
     },
     "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
-    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others.",
+    "netWorthBars": {
+      "owned": "What is yours",
+      "debts": "Debts",
+      "otherDebts": "Other debts",
+      "yourPart": "{{name}} (your part)",
+      "worthLessDebt": "Worth {{worth}} − loan {{debt}}",
+      "kinds": {
+        "fixed_income": "Fixed income",
+        "stocks": "Stocks",
+        "funds": "Funds",
+        "pension": "Pension",
+        "crypto": "Crypto",
+        "real_estate": "Real estate",
+        "in_payment": "Being paid off",
+        "vehicle": "Vehicle",
+        "other": "Other",
+        "cash": "Money in accounts",
+        "credit_card": "Cards",
+        "loan": "Loans",
+        "other_debt": "Overdrawn accounts"
+      }
+    }
   },
   "payees": {
     "noPayeeFound": "No payee found.",

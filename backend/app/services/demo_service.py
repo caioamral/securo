@@ -800,6 +800,8 @@ class _Seeder:
             purchase_price=price, purchase_price_primary=price, source="manual",
         )
         self.session.add(vehicle)
+        await self.session.flush()
+        car.secured_asset_id = vehicle.id
         worth = Decimal(price)
         for month in [m for m in self.months() if m >= _month_start(opened, 0)] or [self.today]:
             self.session.add(AssetValue(asset_id=vehicle.id, workspace_id=self.workspace.id, amount=worth, date=month, source="manual"))

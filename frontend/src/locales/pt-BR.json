@@ -3272,15 +3272,7 @@
     "byIncome": "Por Receita",
     "byExpenses": "Por Despesa",
     "net": "Líquido",
-    "assetsAndAccounts": "Ativos e Contas",
-    "youOwn": "Você Tem",
-    "youOwe": "Você Deve",
-    "youOwned": "Você Tinha",
-    "youOwed": "Você Devia",
     "other": "Outros",
-    "otherAccounts": "Outras Contas",
-    "otherAssets": "Outros Ativos",
-    "otherLiabilities": "Outros Passivos",
     "otherIncome": "Outras Receitas",
     "otherExpenses": "Outras Despesas",
     "uncategorized": "Sem categoria",
@@ -3423,7 +3415,29 @@
       "others": "Só dos outros"
     },
     "statementScopeAllNote": "Tudo conta a linha inteira, então o que os outros devolveram ou te devem entra misturado e as linhas são colocadas pelo valor inteiro.",
-    "statementScopeOthersNote": "Só a parte que é de outras pessoas, como despesa: não há renda. É o que você adiantou para os outros."
+    "statementScopeOthersNote": "Só a parte que é de outras pessoas, como despesa: não há renda. É o que você adiantou para os outros.",
+    "netWorthBars": {
+      "owned": "O que é seu",
+      "debts": "Dívidas",
+      "otherDebts": "Outras dívidas",
+      "yourPart": "{{name}} (sua parte)",
+      "worthLessDebt": "Vale {{worth}} − financiamento {{debt}}",
+      "kinds": {
+        "fixed_income": "Renda fixa",
+        "stocks": "Ações",
+        "funds": "Fundos",
+        "pension": "Previdência",
+        "crypto": "Cripto",
+        "real_estate": "Imóveis",
+        "in_payment": "Em pagamento",
+        "vehicle": "Veículos",
+        "other": "Outros",
+        "cash": "Dinheiro em conta",
+        "credit_card": "Cartões",
+        "loan": "Empréstimos e financiamentos",
+        "other_debt": "Contas no negativo"
+      }
+    }
   },
   "payees": {
     "noPayeeFound": "Nenhuma pessoa encontrada.",

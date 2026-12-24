@@ -3259,15 +3259,7 @@
     "byIncome": "按收入",
     "byExpenses": "按支出",
     "net": "净额",
-    "assetsAndAccounts": "资产与账户",
-    "youOwn": "持有资产",
-    "youOwe": "当前负债",
-    "youOwned": "曾持有资产",
-    "youOwed": "当时负债",
     "other": "其他",
-    "otherAccounts": "其他账户",
-    "otherAssets": "其他资产",
-    "otherLiabilities": "其他负债",
     "otherIncome": "其他收入",
     "otherExpenses": "其他支出",
     "uncategorized": "未分类",
@@ -3410,7 +3402,29 @@
       "others": "Only others'"
     },
     "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
-    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others.",
+    "netWorthBars": {
+      "owned": "属于你的",
+      "debts": "债务",
+      "otherDebts": "其他债务",
+      "yourPart": "{{name}}（你的部分）",
+      "worthLessDebt": "价值 {{worth}} − 贷款 {{debt}}",
+      "kinds": {
+        "fixed_income": "固定收益",
+        "stocks": "股票",
+        "funds": "基金",
+        "pension": "养老金",
+        "crypto": "加密货币",
+        "real_estate": "房产",
+        "in_payment": "付款中",
+        "vehicle": "车辆",
+        "other": "其他",
+        "cash": "账户资金",
+        "credit_card": "信用卡",
+        "loan": "贷款",
+        "other_debt": "透支账户"
+      }
+    }
   },
   "payees": {
     "noPayeeFound": "未找到交易对象。",

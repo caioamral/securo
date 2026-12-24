@@ -3259,15 +3259,7 @@
     "byIncome": "収入別",
     "byExpenses": "支出別",
     "net": "純額",
-    "assetsAndAccounts": "資産と口座",
-    "youOwn": "あなたの資産",
-    "youOwe": "あなたの負債",
-    "youOwned": "期間開始時の資産",
-    "youOwed": "期間開始時の負債",
     "other": "その他",
-    "otherAccounts": "その他の口座",
-    "otherAssets": "その他の資産",
-    "otherLiabilities": "その他の負債",
     "otherIncome": "その他の収入",
     "otherExpenses": "その他の支出",
     "uncategorized": "未分類",
@@ -3410,7 +3402,29 @@
       "others": "Only others'"
     },
     "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
-    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others.",
+    "netWorthBars": {
+      "owned": "あなたの資産",
+      "debts": "負債",
+      "otherDebts": "その他の負債",
+      "yourPart": "{{name}}（自分の持ち分）",
+      "worthLessDebt": "価値 {{worth}} − ローン {{debt}}",
+      "kinds": {
+        "fixed_income": "債券",
+        "stocks": "株式",
+        "funds": "ファンド",
+        "pension": "年金",
+        "crypto": "暗号資産",
+        "real_estate": "不動産",
+        "in_payment": "支払い中",
+        "vehicle": "車両",
+        "other": "その他",
+        "cash": "口座のお金",
+        "credit_card": "カード",
+        "loan": "ローン",
+        "other_debt": "残高がマイナスの口座"
+      }
+    }
   },
   "payees": {
     "noPayeeFound": "取引相手が見つかりません。",

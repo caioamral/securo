@@ -3309,20 +3309,12 @@
     "byIncome": "По доходам",
     "byExpenses": "По расходам",
     "net": "Чистый",
-    "assetsAndAccounts": "Активы и счета",
-    "youOwn": "Вам принадлежит",
-    "youOwe": "Вы должны",
     "other": "Прочее",
-    "otherAccounts": "Прочие счета",
-    "otherAssets": "Прочие активы",
-    "otherLiabilities": "Прочие обязательства",
     "otherIncome": "Прочие доходы",
     "otherExpenses": "Прочие расходы",
     "uncategorized": "Без категории",
     "categoryTrends": "Тренды категорий",
     "asOf": "на {{date}}",
-    "youOwned": "Активы",
-    "youOwed": "Обязательства",
     "surplus": "Профицит",
     "deficit": "Дефицит",
     "investmentWithdrawals": "Вывод из инвестиций",
@@ -3461,7 +3453,29 @@
       "others": "Only others'"
     },
     "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
-    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others.",
+    "netWorthBars": {
+      "owned": "Что принадлежит вам",
+      "debts": "Долги",
+      "otherDebts": "Прочие долги",
+      "yourPart": "{{name}} (ваша часть)",
+      "worthLessDebt": "Стоит {{worth}} − кредит {{debt}}",
+      "kinds": {
+        "fixed_income": "Облигации",
+        "stocks": "Акции",
+        "funds": "Фонды",
+        "pension": "Пенсия",
+        "crypto": "Крипто",
+        "real_estate": "Недвижимость",
+        "in_payment": "В выплате",
+        "vehicle": "Транспорт",
+        "other": "Прочее",
+        "cash": "Деньги на счетах",
+        "credit_card": "Карты",
+        "loan": "Кредиты",
+        "other_debt": "Счета в минусе"
+      }
+    }
   },
   "payees": {
     "noPayeeFound": "Получатель не найден.",

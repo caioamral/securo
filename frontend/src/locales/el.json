@@ -3316,15 +3316,7 @@
     "byIncome": "Ανά έσοδο",
     "byExpenses": "Ανά έξοδο",
     "net": "Καθαρό",
-    "assetsAndAccounts": "Περιουσιακά στοιχεία & Λογαριασμοί",
-    "youOwn": "Κατέχετε",
-    "youOwe": "Οφείλετε",
-    "youOwned": "Κατείχατε",
-    "youOwed": "Οφείλατε",
     "other": "Άλλο",
-    "otherAccounts": "Άλλοι λογαριασμοί",
-    "otherAssets": "Άλλα περιουσιακά στοιχεία",
-    "otherLiabilities": "Άλλες υποχρεώσεις",
     "otherIncome": "Άλλα έσοδα",
     "otherExpenses": "Άλλα έξοδα",
     "uncategorized": "Χωρίς κατηγορία",
@@ -3467,7 +3459,29 @@
       "others": "Only others'"
     },
     "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
-    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others.",
+    "netWorthBars": {
+      "owned": "Ό,τι σας ανήκει",
+      "debts": "Χρέη",
+      "otherDebts": "Λοιπά χρέη",
+      "yourPart": "{{name}} (το μερίδιό σας)",
+      "worthLessDebt": "Αξία {{worth}} − δάνειο {{debt}}",
+      "kinds": {
+        "fixed_income": "Σταθερό εισόδημα",
+        "stocks": "Μετοχές",
+        "funds": "Αμοιβαία",
+        "pension": "Σύνταξη",
+        "crypto": "Κρύπτο",
+        "real_estate": "Ακίνητα",
+        "in_payment": "Σε αποπληρωμή",
+        "vehicle": "Οχήματα",
+        "other": "Άλλα",
+        "cash": "Χρήματα σε λογαριασμούς",
+        "credit_card": "Κάρτες",
+        "loan": "Δάνεια",
+        "other_debt": "Λογαριασμοί με αρνητικό υπόλοιπο"
+      }
+    }
   },
   "fiscal": {
     "kind": {

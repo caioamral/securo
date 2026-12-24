@@ -3397,15 +3397,7 @@
     "byIncome": "Podľa príjmov",
     "byExpenses": "Podľa výdavkov",
     "net": "Čisté",
-    "assetsAndAccounts": "Aktíva a účty",
-    "youOwn": "Vlastníš",
-    "youOwe": "Dlhuješ",
-    "youOwned": "Vlastnil(a) si",
-    "youOwed": "Dlhoval(a) si",
     "other": "Iné",
-    "otherAccounts": "Iné účty",
-    "otherAssets": "Iné aktíva",
-    "otherLiabilities": "Iné záväzky",
     "otherIncome": "Iné príjmy",
     "otherExpenses": "Iné výdavky",
     "uncategorized": "Bez kategórie",
@@ -3548,7 +3540,29 @@
       "others": "Only others'"
     },
     "statementScopeAllNote": "Everything counts the whole of each row, so what others paid back or owe you is mixed in and rows are placed by the whole.",
-    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others."
+    "statementScopeOthersNote": "Only the part that is someone else's, as expenses: no income. It is what you advanced for others.",
+    "netWorthBars": {
+      "owned": "Čo je vaše",
+      "debts": "Dlhy",
+      "otherDebts": "Ostatné dlhy",
+      "yourPart": "{{name}} (váš podiel)",
+      "worthLessDebt": "Hodnota {{worth}} − úver {{debt}}",
+      "kinds": {
+        "fixed_income": "Dlhopisy",
+        "stocks": "Akcie",
+        "funds": "Fondy",
+        "pension": "Dôchodok",
+        "crypto": "Krypto",
+        "real_estate": "Nehnuteľnosti",
+        "in_payment": "V splácaní",
+        "vehicle": "Vozidlá",
+        "other": "Ostatné",
+        "cash": "Peniaze na účtoch",
+        "credit_card": "Karty",
+        "loan": "Úvery",
+        "other_debt": "Účty v mínuse"
+      }
+    }
   },
   "payees": {
     "noPayeeFound": "Príjemca sa nenašiel.",
