@@ -19,6 +19,8 @@ class HoldingGapRead(BaseModel):
     # The holding's own market symbol, filled in without a search.
     symbol: Optional[str] = None
     has_filled_values: bool
+    # The symbol is a Treasury bond: its prices come from the Treasury's file.
+    official: bool = False
 
 
 class PriceHistoryGapsRead(BaseModel):

@@ -1023,13 +1023,14 @@ class CompositeMarketPriceProvider(MarketPriceProvider):
         return out
 
     async def get_daily_closes(self, symbol: str, start: date, end: date) -> Optional[DailyCloses]:
-        # Tesouro Direto prices are not a market history Yahoo can give.
         if _is_tesouro_symbol(symbol):
-            return None
+            return await self._tesouro_closes(symbol, start, end)
         return await self.default_provider.get_daily_closes(symbol, start, end)
 
     def has_daily_closes(self, symbol: str) -> bool:
-        return not _is_tesouro_symbol(symbol) and self.default_provider.has_daily_closes(symbol)
+        if _is_tesouro_symbol(symbol):
+            return _tesouro_enabled()
+        return self.default_provider.has_daily_closes(symbol)
 
     async def get_latest_closes(self, symbols: list[str]) -> dict[str, Optional[LatestClose]]:
         tesouro = [s for s in symbols if _is_tesouro_symbol(s)]
@@ -1090,6 +1091,18 @@ class CompositeMarketPriceProvider(MarketPriceProvider):
 
         quotes = await get_tesouro_direto_provider().get_quotes_by_symbol(symbols)
         return {symbol.upper(): (q.pu_base if q else None) for symbol, q in quotes.items()}
+
+    async def _tesouro_closes(self, symbol: str, start: date, end: date) -> Optional[DailyCloses]:
+        """A Treasury bond's official daily prices (ADR 0225). Bonds never split."""
+        from app.providers.tesouro_direto import get_tesouro_direto_provider
+
+        if not _tesouro_enabled():
+            return None
+        history = await get_tesouro_direto_provider().get_history(symbol)
+        if not history:
+            return None
+        return DailyCloses("BRL", [(d, p) for d, p in history if start <= d <= end], [])
+
 
 def _tesouro_enabled() -> bool:
     try:

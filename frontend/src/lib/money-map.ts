@@ -56,7 +56,7 @@ function targetOf(node: MoneyMapNode, labels: Labels): MapTarget {
 
 /** The map's nodes as the flows the diagram draws (ADR 0223): money invested
  *  is one flow, and so is money taken back; every other category is its own.
- *  A spending type or nature is one flow with its categories inside (ADR 0225).
+ *  A spending type or nature is one flow with its categories inside (ADR 0226).
  *  A flow has no negative width, so a category that got back more than it
  *  spent comes in on the other side. */
 export function moneyMapFlows(report: MoneyMapResponse, labels: Labels): MapFlow[] {

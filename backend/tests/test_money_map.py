@@ -1,4 +1,4 @@
-"""The Money Map: where the money came from and where it went (ADR 0223, 0225)."""
+"""The Money Map: where the money came from and where it went (ADR 0223, 0226)."""
 import uuid
 from datetime import date
 from decimal import Decimal

@@ -1,4 +1,4 @@
-# 0225. The Money Map groups spending by type and by nature
+# 0226. The Money Map groups spending by type and by nature
 
 - Status: Accepted
 - Date: 2026-12-23

@@ -242,7 +242,7 @@ async def get_money_map(
 ):
     """Where the money came from and where it went between two dates (ADR
     0223); the current month up to today by default. ``group_by`` groups the
-    spending by category, spending type or nature (ADR 0225)."""
+    spending by category, spending type or nature (ADR 0226)."""
     start, end = _money_map_range(start_date, end_date)
     return await money_map_service.build_money_map(
         session, ctx.workspace.id, start, end, account_ids, group_by=group_by

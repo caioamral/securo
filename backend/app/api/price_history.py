@@ -7,6 +7,7 @@ is the gate (ADR 0016). Routers parse and check access; the rules are in
 
 import uuid
 
+import requests
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -61,6 +62,11 @@ async def fill(
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Market data provider is currently rate-limiting. Try again in a minute.",
+        )
+    except requests.RequestException:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The price source did not answer. Try again in a minute.",
         )
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Asset not found")

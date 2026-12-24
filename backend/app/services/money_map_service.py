@@ -9,7 +9,7 @@ and filed, and the money that moves without being earned or spent (invested,
 taken back, lent, advanced for a company), each apart from the result.
 
 The spending can be grouped by spending type or by nature (what kind of
-commitment it is) instead of by category (ADR 0225): the same rows, so the
+commitment it is) instead of by category (ADR 0226): the same rows, so the
 totals never change.
 
 It shows only what is done; nothing here is forecast.

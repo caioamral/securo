@@ -195,7 +195,7 @@ export function PerformancePriceHistoryNotice({ periodStart, assetIds, canWrite,
   )
 }
 
-function statusText(t: (key: string, options?: Record<string, unknown>) => string, result: PriceHistoryFillResult, dateLocale: string) {
+function statusText(t: (key: string, options?: Record<string, unknown>) => string, result: PriceHistoryFillResult, dateLocale: string, official: boolean) {
   switch (result.status) {
     case 'filled':
       return t('assets.priceHistoryResultFilled', { count: result.filled })
@@ -206,7 +206,7 @@ function statusText(t: (key: string, options?: Record<string, unknown>) => strin
     case 'currency_mismatch':
       return t('assets.priceHistoryResultCurrency')
     case 'mismatch':
-      return t('assets.priceHistoryResultMismatch')
+      return t(official ? 'assets.priceHistoryResultOfficialMismatch' : 'assets.priceHistoryResultMismatch')
     case 'split_missing':
       return t('assets.priceHistoryResultSplitMissing')
     case 'adjusted_units':
@@ -383,7 +383,9 @@ function PriceHistoryFillDialog({ gaps: currentGaps, open, onOpenChange, dateLoc
                   </p>
                 </div>
                 {gap.symbol ? (
-                  <p className="text-xs">{t('assets.priceHistorySymbol', { symbol: gap.symbol })}</p>
+                  <p className="text-xs">
+                    {gap.official ? t('assets.priceHistoryOfficial') : t('assets.priceHistorySymbol', { symbol: gap.symbol })}
+                  </p>
                 ) : (
                   <SymbolPicker
                     gap={gap}
@@ -412,7 +414,7 @@ function PriceHistoryFillDialog({ gaps: currentGaps, open, onOpenChange, dateLoc
                               ? 'assets.priceHistoryResultRateLimited'
                               : 'assets.priceHistoryResultError',
                         )
-                      : statusText(t, result, dateLocale)}
+                      : statusText(t, result, dateLocale, !!gap.official)}
                   </p>
                 )}
               </div>

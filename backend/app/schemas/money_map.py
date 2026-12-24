@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 MoneyMapGroup = Literal["income", "expenses", "contributions", "withdrawals", "moved_in", "moved_out"]
 
-# What the spending is grouped by (ADR 0225); everything else stays by category.
+# What the spending is grouped by (ADR 0226); everything else stays by category.
 MoneyMapGroupBy = Literal["category", "spending_type", "nature"]
 # Each expense is of one nature, the first that fits in this order.
 MoneyMapNature = Literal["debt", "installment", "subscription", "recurring", "habit", "one_off"]

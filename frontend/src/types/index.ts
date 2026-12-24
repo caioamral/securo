@@ -2653,6 +2653,8 @@ export interface HoldingGap {
   /** The holding's own market symbol, used without a search. */
   symbol: string | null
   has_filled_values: boolean
+  /** The symbol is a Treasury bond, priced by the Treasury's own file. */
+  official?: boolean
 }
 
 export interface PriceHistoryGaps {
@@ -2785,7 +2787,7 @@ export interface ReportMeta {
 
 export type MoneyMapGroup = 'income' | 'expenses' | 'contributions' | 'withdrawals' | 'moved_in' | 'moved_out'
 
-/** What the Money Map's spending is grouped by (ADR 0225). */
+/** What the Money Map's spending is grouped by (ADR 0226). */
 export type MoneyMapGroupBy = 'category' | 'spending_type' | 'nature'
 
 /** One node on one side of the Money Map (ADR 0223): a category, or a spending
