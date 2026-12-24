@@ -2485,11 +2485,14 @@ export const reports = {
   },
   // Where the money came from and went, by category (ADR 0223).
   moneyMap: async (
-    startDate: string, endDate: string, groupBy: MoneyMapGroupBy, accountIds?: string[],
+    startDate: string, endDate: string, groupBy: MoneyMapGroupBy, accountIds?: string[], forecast = false,
   ): Promise<MoneyMapResponse> => {
     const extra = acctIdsParam(accountIds)
     const { data } = await api.get('/reports/money-map', {
-      params: { start_date: startDate, end_date: endDate, group_by: groupBy, ...(extra.params ?? {}) },
+      params: {
+        start_date: startDate, end_date: endDate, group_by: groupBy, forecast: forecast || undefined,
+        ...(extra.params ?? {}),
+      },
       ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}),
     })
     return data
@@ -2500,12 +2503,13 @@ export const reports = {
     endDate: string,
     node: { group: MoneyMapGroup; key?: string; category?: string; groupBy: MoneyMapGroupBy },
     accountIds?: string[],
+    forecast = false,
   ): Promise<MoneyMapTransactions> => {
     const extra = acctIdsParam(accountIds)
     const { data } = await api.get('/reports/money-map/transactions', {
       params: {
         start_date: startDate, end_date: endDate, group: node.group, key: node.key, category: node.category,
-        group_by: node.groupBy, ...(extra.params ?? {}),
+        group_by: node.groupBy, forecast: forecast || undefined, ...(extra.params ?? {}),
       },
       ...(extra.paramsSerializer ? { paramsSerializer: extra.paramsSerializer } : {}),
     })

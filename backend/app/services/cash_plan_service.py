@@ -904,6 +904,8 @@ async def _build_cash_plan(
                         direction=direction,
                         amount=amount,
                         category_id=rule.category_id,
+                        recurring_id=rule.id,
+                        asset_id=rule.asset_id,
                     )
                 )
         if card_id is None:
@@ -929,6 +931,8 @@ async def _build_cash_plan(
                             direction=direction,
                             amount=amount,
                             category_id=rule.category_id,
+                            recurring_id=rule.id,
+                            asset_id=rule.asset_id,
                         )
                     )
                     continue
@@ -988,6 +992,8 @@ async def _build_cash_plan(
                 direction=direction,
                 amount=value,
                 category_id=tx.category_id,
+                recurring_id=tx.recurring_transaction_id,
+                asset_id=tx.asset_id,
             )
         )
 
@@ -1311,7 +1317,7 @@ async def _build_cash_plan(
     card_budget: dict[uuid.UUID, list[tuple[date, Decimal, uuid.UUID]]] = defaultdict(list)
     # Per month and category: the card part, what was already bought on a
     # card, and what still goes on one (dated charges and the rest spread).
-    card_sheet: dict[tuple[date, uuid.UUID, FlowDirectionEnum], tuple[Decimal, Decimal, Decimal]] = {}
+    card_sheet: dict[tuple[date, uuid.UUID, FlowDirectionEnum], tuple[Decimal, Decimal, Decimal, Decimal]] = {}
     budget_daily_income: dict[date, Decimal] = defaultdict(Decimal)
     budget_daily_spending: dict[date, Decimal] = defaultdict(Decimal)
     budget_lines: dict[date, list[CashPlanBudgetLine]] = defaultdict(list)
@@ -1378,7 +1384,7 @@ async def _build_cash_plan(
                     bought = max(card_month_spent.get(category_id, ZERO), ZERO) if m == month_start else ZERO
                     on_card_dated = card_dated.get((m, category_id), ZERO)
                     rest = max(card_part - bought - on_card_dated, ZERO) if days else ZERO
-                    card_sheet[(m, category_id, direction)] = (card_part, bought, on_card_dated + rest)
+                    card_sheet[(m, category_id, direction)] = (card_part, bought, on_card_dated + rest, rest)
                     if rest > 0:
                         shares = {a: by_cat.get(category_id, ZERO) for a, by_cat in typical_by_cat.items() if a in cards}
                         total_share = sum(shares.values(), ZERO)
@@ -1691,7 +1697,9 @@ async def _build_cash_plan(
         for line in budget_lines.get(m, []):
             key = ("budget", line.category_id, line.direction)
             from_accounts = Decimal(due.get(key, ZERO))
-            card_planned, card_done, card_due = card_sheet.get((m, line.category_id, line.direction), (ZERO, ZERO, ZERO))
+            card_planned, card_done, card_due, card_undated = card_sheet.get(
+                (m, line.category_id, line.direction), (ZERO, ZERO, ZERO, ZERO)
+            )
             side_key = f":{line.direction.value}" if line.category_id in two_sided else ""
             out.append(
                 CashPlanSheetLine(
@@ -1709,6 +1717,7 @@ async def _build_cash_plan(
                     card_planned=card_planned.quantize(CENT),
                     card_done=card_done.quantize(CENT),
                     card_due=card_due.quantize(CENT),
+                    card_undated=card_undated.quantize(CENT),
                 )
             )
         for (kind, ident, direction), value in due.items():
@@ -1783,6 +1792,9 @@ async def _build_cash_plan(
                 typical_income=Decimal(row.get("typical_income", ZERO)).quantize(CENT),
                 from_people=Decimal(row.get("people", ZERO)).quantize(CENT),
                 typical_lines=_lines(spent_by_cat, m, int(row.get("days", 0))),
+                typical_income_lines=(
+                    _lines(earned_by_cat, m, int(row.get("days", 0))) if planned_income[m] <= 0 else []
+                ),
                 budget_income=Decimal(row.get("budget_income", ZERO)).quantize(CENT),
                 budget_spending=Decimal(row.get("budget_spending", ZERO)).quantize(CENT),
                 budget_lines=budget_lines.get(m, []),

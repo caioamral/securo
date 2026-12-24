@@ -320,6 +320,9 @@ class CashPlanSheetLine(BaseModel):
     card_planned: Decimal = Decimal("0")
     card_done: Decimal = Decimal("0")
     card_due: Decimal = Decimal("0")
+    # What of ``card_due`` has no day, spread over the days left. Read by the
+    # Money Map (ADR 0228), like the other fields kept out of the answer.
+    card_undated: Decimal = Field(default=Decimal("0"), exclude=True)
     bill: Optional[CashPlanBill] = None
 
 
@@ -353,6 +356,9 @@ class CashPlanEvent(BaseModel):
     category_id: Optional[uuid.UUID] = None
     # What a person you split with owes you on the day they pay (ADR 0176).
     from_person: bool = False
+    # Where a dated flow comes from: its recurring record and the asset it pays into.
+    recurring_id: Optional[uuid.UUID] = Field(default=None, exclude=True)
+    asset_id: Optional[uuid.UUID] = Field(default=None, exclude=True)
 
 
 class CashPlanDay(BaseModel):
@@ -388,6 +394,7 @@ class CashPlanMonth(BaseModel):
     budget_lines: list[CashPlanBudgetLine] = []
     # ``typical_spending`` category by category.
     typical_lines: list[CashPlanCategoryAmount] = []
+    typical_income_lines: list[CashPlanCategoryAmount] = Field(default=[], exclude=True)
     balance: Decimal
     # The month already started: its flows count only from tomorrow on.
     partial: bool = False

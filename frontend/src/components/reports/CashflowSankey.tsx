@@ -49,6 +49,8 @@ interface SankeyNodeDatum {
   side: 'income' | 'center' | 'expense' | 'investment'
   /** What the node stands for: one item, or the ones folded into it. */
   items?: ReportCompositionItem[]
+  /** How much of its value is forecast. */
+  forecast?: number
 }
 
 interface SankeyLinkDatum {
@@ -56,6 +58,8 @@ interface SankeyLinkDatum {
   target: number
   value: number
 }
+
+const forecastOf = (items: ReportCompositionItem[]) => items.reduce((sum, item) => sum + (item.forecast ?? 0), 0)
 
 // What the cursor is isolating. A plain node hover lights its own flows; the
 // two halves of the centre bar light *all* expenses or the surplus at once —
@@ -191,6 +195,7 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
         color: isNeutral(c) ? NEUTRAL_COLOR : INCOME_COLOR,
         side: 'income',
         items: c.items,
+        forecast: forecastOf(c.items),
       }),
     )
 
@@ -201,6 +206,7 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
         color: INVEST_COLOR,
         side: 'income',
         items: withdrawals,
+        forecast: forecastOf(withdrawals),
       })
     }
 
@@ -211,6 +217,7 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
         color: isNeutral(c) ? NEUTRAL_COLOR : INVEST_COLOR,
         side: 'income',
         items: c.items,
+        forecast: forecastOf(c.items),
       }),
     )
 
@@ -235,6 +242,7 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
         color: isNeutral(c) ? NEUTRAL_COLOR : EXPENSE_COLOR,
         side: 'expense',
         items: c.items,
+        forecast: forecastOf(c.items),
       }),
     )
 
@@ -245,6 +253,7 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
         color: c.key === 'other' ? NEUTRAL_COLOR : INVEST_COLOR,
         side: 'investment',
         items: c.items,
+        forecast: forecastOf(c.items),
       }),
     )
 
@@ -404,6 +413,14 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
   const investOut = outBy((n) => n.side === 'investment')
   const surplusOut = outBy((n) => n.id === 'surplus')
 
+  /** The share of a flow that is forecast, 0 to 1. */
+  const aheadShare = (node: SankeyNodeDatum & { value?: number }) =>
+    node.forecast && node.value ? Math.min(node.forecast / node.value, 1) : 0
+  const described = (node: SankeyNodeDatum & { value?: number }) =>
+    aheadShare(node)
+      ? `${fmtAmount(node.value ?? 0)}, ${t('reports.mapForecastPart', { amount: fmtAmount(node.forecast!) })}`
+      : fmtAmount(node.value ?? 0)
+
   const open = (node: SankeyNodeDatum) => (onSelect && node.items ? () => onSelect(node.items!) : undefined)
 
   const linkDimmed = (i: number) => hover !== null && !activeLinks.has(i)
@@ -440,6 +457,10 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
                 </linearGradient>
               )
             })}
+            {/* What is forecast is the same colour, hatched, as in the card bills. */}
+            <pattern id="flow-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="4" height="6" fill="var(--card)" fillOpacity={0.75} />
+            </pattern>
           </defs>
 
           {/* Links — gradient from source colour to target colour */}
@@ -450,23 +471,35 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
               const target = link.target as SankeyNodeDatum
               const openLink = open(target.id === 'center' ? (link.source as SankeyNodeDatum) : target)
               const pct = total > 0 ? ((link.value / total) * 100).toFixed(1) : '0'
+              const end = target.id === 'center' ? (link.source as SankeyNodeDatum) : target
+              const ahead = aheadShare(end)
+              const whole = Math.max(1.5, link.width ?? 1)
+              // What is done above and what is forecast below, fainter: two
+              // strokes side by side in the width of the flow.
+              const strokes = [
+                { part: 'done', share: 1 - ahead, shift: (-whole * ahead) / 2, opacity: dimmed ? 0.07 : active ? 0.6 : 0.4 },
+                { part: 'forecast', share: ahead, shift: (whole * (1 - ahead)) / 2, opacity: dimmed ? 0.04 : active ? 0.3 : 0.18 },
+              ].filter((stroke) => stroke.share > 0)
               return (
-                <path
+                <g
                   key={i}
-                  d={linkPath(link) ?? undefined}
-                  stroke={`url(#flow-grad-${i})`}
-                  strokeOpacity={dimmed ? 0.07 : active ? 0.6 : 0.4}
-                  strokeWidth={Math.max(1.5, link.width ?? 1)}
-                  style={{ transition: 'stroke-opacity 0.2s ease', cursor: openLink ? 'pointer' : undefined }}
+                  style={{ cursor: openLink ? 'pointer' : undefined }}
                   onClick={openLink}
                 >
-                  <title>
-                    {(link.target as SankeyNodeDatum).id === 'center'
-                      ? (link.source as SankeyNodeDatum).name
-                      : (link.target as SankeyNodeDatum).name}
-                    : {fmtAmount(link.value)} ({pct}%)
-                  </title>
-                </path>
+                  <title>{`${end.name}: ${described(end)} (${pct}%)`}</title>
+                  {strokes.map((stroke) => (
+                    <path
+                      key={stroke.part}
+                      data-part={stroke.part}
+                      d={linkPath(link) ?? undefined}
+                      transform={ahead ? `translate(0 ${stroke.shift})` : undefined}
+                      stroke={`url(#flow-grad-${i})`}
+                      strokeOpacity={stroke.opacity}
+                      strokeWidth={ahead ? whole * stroke.share : whole}
+                      style={{ transition: 'stroke-opacity 0.2s ease' }}
+                    />
+                  ))}
+                </g>
               )
             })}
           </g>
@@ -549,7 +582,7 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
                   {...(openNode && {
                     role: 'button',
                     tabIndex: 0,
-                    'aria-label': t('reports.mapOpenNode', { name: node.name, amount: fmtAmount(node.value ?? 0) }),
+                    'aria-label': t('reports.mapOpenNode', { name: node.name, amount: described(node) }),
                     className: 'group/node outline-none',
                     onClick: openNode,
                     onFocus: () => setHover({ kind: 'node', index: i }),
@@ -574,8 +607,20 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
                     />
                   )}
                   <rect x={x0} y={y0} width={Math.max(1, x1 - x0)} height={nodeHeight} fill={node.color} rx={3}>
-                    <title>{node.name}: {fmtAmount(node.value ?? 0)}</title>
+                    <title>{`${node.name}: ${described(node)}`}</title>
                   </rect>
+                  {aheadShare(node) > 0 && (
+                    <rect
+                      data-testid="flow-forecast"
+                      x={x0}
+                      y={y1 - nodeHeight * aheadShare(node)}
+                      width={Math.max(1, x1 - x0)}
+                      height={nodeHeight * aheadShare(node)}
+                      fill="url(#flow-hatch)"
+                      rx={3}
+                      className="pointer-events-none"
+                    />
+                  )}
                   <text
                     x={labelX}
                     y={labelY}
@@ -628,7 +673,7 @@ export function CashflowSankey({ composition, currency, locale, onSelect }: Cash
                 return (
                   <tr key={i}>
                     <td>{n.name}</td>
-                    <td>{fmtAmount(value)}</td>
+                    <td>{described({ ...n, value })}</td>
                   </tr>
                 )
               })}
