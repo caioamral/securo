@@ -38,16 +38,20 @@ from app.models.asset_value import AssetValue
 from app.models.budget import Budget
 from app.models.category import Category
 from app.models.goal import Goal
+from app.models.group import Group, GroupMember
+from app.models.group_settlement import GroupSettlement
 from app.models.mortgage_payment_allocation import MortgagePaymentAllocation
 from app.models.payee import Payee
 from app.models.recurring_transaction import RecurringTransaction
 from app.models.transaction import Transaction
+from app.models.transaction_split import TransactionSplit
 from app.models.user import User
 from app.models.workspace import Workspace
 from app.services import asset_income_service, loan_schedule, mortgage_service, onboarding_service, user_removal_service
 from app.services.category_defaults import default_category_key_for_name
 from app.services.category_service import create_default_categories
 from app.services.credit_card_service import apply_effective_date
+from app.services.rule_people_service import PEOPLE_GROUP_NOTE
 from app.services.rule_service import create_default_rules
 from app.services.workspace_service import create_personal_workspace_for_user
 
@@ -130,6 +134,13 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "car_loan_payment": "Prestação do financiamento do carro",
         "family_loan": "Empréstimo da família",
         "family_loan_opening": "Empréstimo recebido",
+        "people": "Pessoas",
+        "me": "Eu",
+        "partner": "Marina",
+        "friend": "Rafael",
+        "shared_dinner": "Jantar a dois (dividido)",
+        "concert": "Ingressos do show (Rafael)",
+        "paid_back": "Pix recebido Marina",
         "unsorted": ["PIX Marcos Silva", "Compra Loja 4471", "Mercado Pago*Vendedor", "Tarifa avulsa", "Pagto Boleto 8830"],
     },
     "en": {
@@ -180,6 +191,13 @@ _TEXTS: dict[str, dict[str, Any]] = {
         "car_loan_payment": "Car loan installment",
         "family_loan": "Loan from family",
         "family_loan_opening": "Loan received",
+        "people": "People",
+        "me": "Me",
+        "partner": "Marina",
+        "friend": "Rafael",
+        "shared_dinner": "Dinner for two (split)",
+        "concert": "Concert tickets (Rafael)",
+        "paid_back": "Transfer received Marina",
         "unsorted": ["Transfer Marcos Silva", "Store purchase 4471", "Marketplace*Seller", "Misc. fee", "Bill payment 8830"],
     },
 }
@@ -465,6 +483,7 @@ class _Seeder:
             self.monthly_spending(month, index, checking, card, savings)
 
         self.installments(card)
+        shared = self.shared(checking, card)
         self.card_payments(checking, card)
         self.unsorted(checking, card)
         self.fund(checking)
@@ -475,6 +494,7 @@ class _Seeder:
         self.reserve(checking)
         self.consortium(checking)
         await self.debts(checking)
+        await self.people(*shared)
         # The fund's payouts reach it as a sync would link them (ADR 0139).
         await self.session.flush()
         await asset_income_service.match(self.session, self.workspace.id)
@@ -601,6 +621,56 @@ class _Seeder:
                 installment_purchase_date=bought,
                 installment_series_id=series,
             )
+
+    def shared(self, checking: Account, card: Account) -> tuple[list[Transaction], Transaction, list[Transaction]]:
+        """A dinner a month split with one person, who pays her half back the
+        month after, and tickets bought whole for another."""
+        t = self.texts
+        dinners: list[Transaction] = []
+        paid_back: list[Transaction] = []
+        for n, month in enumerate(self.months()):
+            # She pays back half of the dinner of the month before.
+            if dinners and self.past(when := _on_day(month, 6)):
+                paid_back.append(self.add(checking, when, t["paid_back"], dinners[-1].amount / 2, "credit", "food"))
+            # Another day and another price each month, or it would read as a subscription.
+            if self.past(when := _on_day(month, (3, 9, 5)[n % 3])):
+                dinners.append(self.add(card, when, t["shared_dinner"], self.money((160, 124, 188, 142)[n % 4]), "debit", "food"))
+        tickets = self.add(
+            card, max(_month_start(self.today), self.today - timedelta(days=2)), t["concert"], self.money(240), "debit",
+            "leisure",
+        )
+        return dinners, tickets, paid_back
+
+    async def people(self, dinners: list[Transaction], tickets: Transaction, paid_back: list[Transaction]) -> None:
+        """Who the shared rows are shared with (ADR 0230)."""
+        t, workspace_id = self.texts, self.workspace.id
+        group = Group(
+            id=uuid.uuid4(), user_id=self.user.id, workspace_id=workspace_id, name=t["people"],
+            default_currency=self.currency, notes=PEOPLE_GROUP_NOTE,
+        )
+        self.session.add(group)
+        await self.session.flush()
+        me, partner, friend = (
+            GroupMember(id=uuid.uuid4(), group_id=group.id, workspace_id=workspace_id, name=name, is_self=name == t["me"])
+            for name in (t["me"], t["partner"], t["friend"])
+        )
+        self.session.add_all([me, partner, friend])
+        await self.session.flush()
+        for tx, shares in [*((dinner, (me, partner)) for dinner in dinners), (tickets, (friend,))]:
+            self.session.add_all(
+                TransactionSplit(
+                    transaction_id=tx.id, workspace_id=workspace_id, group_member_id=member.id,
+                    share_amount=tx.amount / len(shares), share_type="equal",
+                )
+                for member in shares
+            )
+        self.session.add_all(
+            GroupSettlement(
+                group_id=group.id, workspace_id=workspace_id, from_member_id=partner.id, to_member_id=me.id,
+                amount=tx.amount, currency=self.currency, date=tx.date, receiver_transaction_id=tx.id,
+            )
+            for tx in paid_back
+        )
 
     def card_payments(self, checking: Account, card: Account) -> None:
         """Each bill that came due paid in full from the checking account."""

@@ -23,6 +23,16 @@ export interface MapFlow extends ReportCompositionItem {
   target: MapTarget
 }
 
+/** The nodes that are people, not categories (ADR 0230). */
+export const isPeople = (group: MoneyMapGroup) => group === 'paid_back' || group === 'advanced'
+
+// Where a node with more money the opposite way is drawn.
+const REVERSED_LANE: Partial<Record<MoneyMapGroup, string>> = {
+  income: 'expenses',
+  paid_back: 'people_out',
+  advanced: 'people_in',
+}
+
 const LANE: Record<MoneyMapGroup, string> = {
   income: 'income',
   withdrawals: 'withdrawals',
@@ -30,6 +40,8 @@ const LANE: Record<MoneyMapGroup, string> = {
   expenses: 'expenses',
   contributions: 'investments',
   moved_out: 'investments',
+  paid_back: 'people_in',
+  advanced: 'people_out',
 }
 
 interface Labels {
@@ -38,6 +50,8 @@ interface Labels {
   /** The name of a category drawn on the other side. */
   reversed: (name: string) => string
   uncategorized: string
+  /** The name of a person's node; null for a reimbursement, which names no one. */
+  person: (group: MoneyMapGroup, name: string | null) => string
   /** The name of a spending type or nature. */
   grouped: (key: string) => string
 }
@@ -45,6 +59,7 @@ interface Labels {
 function targetOf(node: MoneyMapNode, labels: Labels): MapTarget {
   const amount = Number(node.amount)
   const target = { group: node.group, key: node.key, amount, forecast: Number(node.forecast ?? 0), reversed: amount < 0 }
+  if (isPeople(node.group)) return { ...target, title: labels.person(node.group, node.name) }
   if (!node.categories.length) return { ...target, title: node.name, categoryId: node.category_id }
   return {
     ...target,
@@ -90,8 +105,8 @@ export function moneyMapFlows(report: MoneyMapResponse, labels: Labels): MapFlow
     if (!target.amount) continue
     const name = target.title ?? labels.uncategorized
     flows.push({
-      group: target.reversed ? (node.group === 'income' ? 'expenses' : 'income') : LANE[node.group],
-      key: target.reversed ? `${node.group}-${node.key}` : node.key,
+      group: target.reversed ? (REVERSED_LANE[node.group] ?? 'income') : LANE[node.group],
+      key: target.reversed || isPeople(node.group) ? `${node.group}-${node.key}` : node.key,
       label: target.reversed ? labels.reversed(name) : name,
       value: Math.abs(target.amount),
       color: node.color ?? '',

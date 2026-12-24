@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.app_clock import app_today
 from app.models.user import User
 from app.schemas.forecast import CashPlanDaily
-from app.schemas.money_map import MoneyMapGroup, MoneyMapGroupBy
+from app.schemas.money_map import MoneyMapGroup, MoneyMapGroupBy, MoneyMapScope
 from app.services import (
     budget_report_service,
     budget_service,
@@ -554,7 +554,7 @@ async def get_category_statement(
         "expenses; `surplus` is the result plus what came back less what was set aside or lent. Income and "
         "expenses are read as in get_income_consumption: only the person's own part, a card purchase on its "
         "day, each installment in its month, no card bill payments or moves between own accounts; what has no "
-        "category (`key` `uncategorized`) is added here. A negative amount in `expenses` is a category that got back more than it "
+        "category (`key` `uncategorized`) is added here. With `scope` `all` there is also a node per person in `advanced` (what was paid for them) and `paid_back` (what they gave back; `key` `reimbursed` with no name is a linked reimbursement), both counted in `result`, while `income` and `expenses` stay the person's own part; the two need not match, what is advanced in one month can come back in another. A negative amount in `expenses` is a category that got back more than it "
         "spent. `round_trips` is money invested and back on the same day, in no node. Only what is done, "
         "unless `forecast` is true: then the month under way is taken to its end, each amount with its `forecast` "
         "part (dated bills, what is left of the budget, the pace of the last months, a card's next installments "
@@ -573,7 +573,7 @@ async def get_category_statement(
             "date_to": {"type": "string", "format": "date", "description": "Not after today."},
             "group": {
                 "type": "string",
-                "enum": ["income", "expenses", "contributions", "withdrawals", "moved_in", "moved_out"],
+                "enum": list(get_args(MoneyMapGroup)),
             },
             "key": {"type": "string", "description": "A node's `key`; needs `group`."},
             "group_by": {"type": "string", "enum": ["category", "spending_type", "nature"], "default": "category"},
@@ -583,6 +583,10 @@ async def get_category_statement(
             "forecast": {
                 "type": "boolean", "default": False,
                 "description": "The month under way to its end; refused for any other dates.",
+            },
+            "scope": {
+                "type": "string", "enum": list(get_args(MoneyMapScope)), "default": "mine",
+                "description": "`all` adds the people: what was paid for them and what they paid back.",
             },
         },
         "additionalProperties": False,
@@ -600,7 +604,10 @@ async def get_money_map(
     group_by: str = "category",
     category: str | None = None,
     forecast: bool = False,
+    scope: str = "mine",
 ) -> dict[str, Any]:
+    if scope not in get_args(MoneyMapScope):
+        raise ToolInputError("scope must be one of " + ", ".join(get_args(MoneyMapScope)))
     if group_by not in get_args(MoneyMapGroupBy):
         raise ToolInputError("group_by must be one of " + ", ".join(get_args(MoneyMapGroupBy)))
     if group is not None and group not in get_args(MoneyMapGroup):
@@ -618,12 +625,14 @@ async def get_money_map(
     by = cast(MoneyMapGroupBy, group_by)
     if group is None:
         return _out(
-            await money_map_service.build_money_map(session, ws_id, start, end, group_by=by, forecast=forecast)
+            await money_map_service.build_money_map(
+                session, ws_id, start, end, group_by=by, forecast=forecast, scope=cast(MoneyMapScope, scope)
+            )
         )
     return _out(
         await money_map_service.node_transactions(
             session, ws_id, start, end, cast(MoneyMapGroup, group), key, group_by=by, category=category,
-            forecast=forecast,
+            forecast=forecast, scope=cast(MoneyMapScope, scope),
         )
     )
 
