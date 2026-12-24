@@ -108,6 +108,16 @@ function HistoryDialog({ view, scope = 'all', only, onClose }: HistoryProps & { 
   const when = (iso: string) =>
     new Date(iso).toLocaleString(dateLocale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
+  // The month, day or range the figures belong to, written as the person reads dates.
+  const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(dateLocale)
+  const period = (value: unknown) => {
+    if (typeof value !== 'string') return null
+    if (/^\d{4}-\d{2}$/.test(value)) {
+      return new Date(`${value}-01T12:00:00`).toLocaleDateString(dateLocale, { month: 'short', year: 'numeric' })
+    }
+    return value.split('..').map(day).join(' – ')
+  }
+
   // Each record shows what moved against the one before it; the first of a
   // series has nothing to compare with and is left out.
   const records = (data?.records ?? [])
@@ -137,7 +147,7 @@ function HistoryDialog({ view, scope = 'all', only, onClose }: HistoryProps & { 
             records.map((r) => (
               <div key={`${r.question_key}-${r.recorded_at}`} className="space-y-1.5 rounded-lg border border-border p-3">
                 <p className="text-xs text-muted-foreground">
-                  {[when(r.recorded_at), r.question.period].filter(Boolean).join(' · ')}
+                  {[when(r.recorded_at), period(r.question.period)].filter(Boolean).join(' · ')}
                 </p>
                 {r.changes.map((c) => {
                   const moved = percentMoved(c)
