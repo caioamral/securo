@@ -473,10 +473,10 @@ def test_a_filled_day_on_a_split_counts_only_while_shares_are_held():
     assert out == [(date(2026, 3, 9), 500.0)]
 
 
-def test_a_ledger_in_todays_units_is_told_so_not_to_record_the_split():
+def test_a_ledger_in_todays_units_is_filled_in_its_own_units():
     """Bought before a 10-for-1 split, entered as the broker shows it today:
-    100 shares at 15 instead of 10 at 150. Recording the split would make it
-    1000 shares; the answer says the trades are in today's units."""
+    100 shares at 15 instead of 10 at 150. The closes before the split, 150 as
+    quoted, are filled as 15, so every day is worth 1500."""
     split_day = date(2026, 3, 2)
     quoted = unadjust_for_splits([(d, D("15")) for d in weekdays(date(2026, 1, 5), FIRST_VALUE)], [(split_day, D("10"))])
     history = DailyCloses("USD", quoted, [(split_day, D("10"))])
@@ -484,10 +484,93 @@ def test_a_ledger_in_todays_units_is_told_so_not_to_record_the_split():
     gap = Gap(date(2026, 1, 5), date(2026, 5, 31), reference, date(2026, 5, 31))
     adjusted = [(date(2026, 1, 5), "buy", D("100"), D("15"))]
     plan = plan_fill(gap, history, "USD", Shares(adjusted, []), adjusted, set(), reference_value_is_read=False)
-    assert plan.status == "adjusted_units"
+    assert plan.status == "filled"
+    assert [d for d, _, _ in plan.rows] == weekdays(date(2026, 1, 5), date(2026, 5, 31))
+    assert {(amount, price) for _, amount, price in plan.rows} == {(D("1500"), D("15"))}
+    # The split recorded over those trades would be worth ten times as much:
+    # the days filled before it no longer agree.
+    plan = plan_fill(gap, history, "USD", Shares(adjusted, [(split_day, 1, 10, False)]), adjusted, set(),
+                     reference_value_is_read=False, filled=[(date(2026, 2, 2), D("15"))])
+    assert plan.status == "mismatch"
     as_of_their_day = [(date(2026, 1, 5), "buy", D("10"), D("150"))]
     plan = plan_fill(gap, history, "USD", Shares(as_of_their_day, []), as_of_their_day, set(), reference_value_is_read=False)
     assert plan.status == "split_missing"
+
+
+def test_a_ratio_too_small_to_tell_the_units_apart_is_not_guessed():
+    """A 10% bonus the ledger does not record: the price paid agrees with the
+    closes with and without it, so neither reading is taken."""
+    split_day = date(2026, 3, 2)
+    quoted = unadjust_for_splits([(d, D("20")) for d in weekdays(date(2026, 1, 5), FIRST_VALUE)], [(split_day, D("1.1"))])
+    history = DailyCloses("USD", quoted, [(split_day, D("1.1"))])
+    reference = StoredPoint(FIRST_VALUE, D("2000"), D("20"), "sync")
+    gap = Gap(date(2026, 1, 5), date(2026, 5, 31), reference, date(2026, 5, 31))
+    trades = [(date(2026, 1, 5), "buy", D("100"), D("21"))]
+    plan = plan_fill(gap, history, "USD", Shares(trades, []), trades, set(), reference_value_is_read=False)
+    assert (plan.status, plan.rows) == ("adjusted_units", [])
+
+
+def _bonus_plan(bonuses, trades, *, units, after=D("20")):
+    """A holding through ``bonuses`` (ex-date, ratio), worth ``after`` a share since the last."""
+    quoted = unadjust_for_splits([(d, after) for d in weekdays(date(2026, 1, 5), FIRST_VALUE)], bonuses)
+    reference = StoredPoint(FIRST_VALUE, units * after, after, "sync")
+    gap = Gap(date(2026, 1, 5), date(2026, 5, 31), reference, date(2026, 5, 31))
+    history = DailyCloses("BRL", quoted, bonuses)
+    return plan_fill(gap, history, "BRL", Shares(trades, []), trades, set(), reference_value_is_read=True)
+
+
+@pytest.mark.parametrize("ratio,received,filled", [
+    (D("1.04"), D("4"), True),
+    (D("1.1"), D("10"), True),
+    (D("1.045"), D("4.5"), True),   # credited with its fraction
+    (D("1.045"), D("4"), True),     # the fraction left out
+    (D("1.045"), D("3"), False),    # a whole share short
+    (D("1.04"), D("5"), False),     # one more than the bonus gives
+])
+def test_free_shares_of_a_bonus_issue_are_the_split_the_source_reports(ratio, received, filled):
+    """The source splits on the ex-date, the statement credits the shares two
+    days later: the days between, in two units, get no value."""
+    ex_date, credit = date(2026, 3, 2), date(2026, 3, 4)
+    trades = [(date(2026, 1, 5), "buy", D("100"), D("20") * ratio), (credit, "buy", received, D("0"))]
+    plan = _bonus_plan([(ex_date, ratio)], trades, units=D("100") + received)
+    if not filled:
+        assert plan.status in {"split_missing", "adjusted_units"} and not plan.rows
+        return
+    assert plan.status == "filled"
+    days = {d: (amount, price) for d, amount, price in plan.rows}
+    assert not {ex_date, date(2026, 3, 3)} & set(days)
+    assert days[date(2026, 2, 27)] == (D("2000") * ratio, D("20") * ratio)
+    assert days[credit] == ((D("100") + received) * 20, D("20"))
+
+
+def test_each_bonus_issue_takes_its_own_free_shares():
+    """Two bonuses, the second on the shares the first left; one recorded alone
+    does not stand for both."""
+    bonuses = [(date(2026, 2, 2), D("1.1")), (date(2026, 4, 6), D("1.03"))]
+    first, second = (date(2026, 2, 3), "buy", D("20"), D("0")), (date(2026, 4, 9), "buy", D("6.6"), D("0"))
+    buy = (date(2026, 1, 5), "buy", D("200"), D("22.66"))
+    plan = _bonus_plan(bonuses, [buy, first, second], units=D("226.6"))
+    assert plan.status == "filled"
+    assert {amount for _, amount, _ in plan.rows} == {D("4532")}
+    assert _bonus_plan(bonuses, [buy, first], units=D("226.6")).status != "filled"
+
+
+def test_free_shares_far_from_the_bonus_or_with_no_price_are_not_it():
+    bonus = [(date(2026, 3, 2), D("1.04"))]
+    buy = (date(2026, 1, 5), "buy", D("100"), D("20.8"))
+    for grant in [(date(2026, 3, 16), "buy", D("4"), D("0")), (date(2026, 3, 4), "buy", D("4"), None)]:
+        assert _bonus_plan(bonus, [buy, grant], units=D("104")).status != "filled"
+
+
+def test_a_bonus_after_a_ledger_split_restated_in_todays_units():
+    """Both at once, as a B3 statement leaves them: the 2-for-1 restated in the
+    buy, the later bonus as free shares."""
+    events = [(date(2026, 2, 2), D("2")), (date(2026, 4, 6), D("1.1"))]
+    trades = [(date(2026, 1, 5), "buy", D("100"), D("22")), (date(2026, 4, 7), "buy", D("10"), D("0"))]
+    plan = _bonus_plan(events, trades, units=D("110"))
+    assert plan.status == "filled"
+    assert {amount for _, amount, _ in plan.rows} == {D("2200")}
+    assert {price for _, _, price in plan.rows} == {D("22"), D("20")}
 
 
 def test_a_split_matched_past_the_reference_is_not_reported_missing():
@@ -555,7 +638,10 @@ def test_todays_units_are_judged_by_the_splits_the_ledger_lacks():
     shares = Shares(trades, [(date(2026, 3, 2), 1, 2, False)])
     reference = StoredPoint(FIRST_VALUE, D("1000"), D("25"), "sync")
     gap = Gap(date(2026, 1, 5), date(2026, 5, 31), reference, date(2026, 5, 31))
-    assert plan_fill(gap, history, "USD", shares, trades, set(), reference_value_is_read=False).status == "adjusted_units"
+    plan = plan_fill(gap, history, "USD", shares, trades, set(), reference_value_is_read=False)
+    assert plan.status == "filled"
+    # 20 shares at 50, then 40 at 25: the recorded split still lands.
+    assert {(amount, price) for _, amount, price in plan.rows} == {(D("1000"), D("50")), (D("1000"), D("25"))}
 
 
 def test_a_reverse_split_keeps_its_exact_ratio():
@@ -976,6 +1062,50 @@ async def test_a_holding_that_changes_during_the_fetch_is_fetched_again(
         assert [start for _, start, _ in fake.calls] == [date(2025, 12, 29), date(2025, 11, 24)]
         filled = await _values(session, asset_holder["asset"], "history")
         assert filled[0].date == date(2025, 12, 1)
+    finally:
+        set_market_price_provider(None)
+
+
+@pytest.mark.asyncio
+async def test_performance_over_a_filled_bonus_and_restated_split_is_the_price_move_only(
+    client: AsyncClient, auth_headers, session: AsyncSession, test_user, test_workspace, monkeypatch
+):
+    """A share that never moved but for its 2-for-1 and its 10% bonus returned
+    nothing: neither event is a gain or a loss in the filled days."""
+    from app.services import asset_service, portfolio_performance_service
+
+    for module in (asset_service, portfolio_performance_service):
+        monkeypatch.setattr(module, "app_today", lambda: date(2026, 7, 2))
+    events = [(date(2026, 2, 2), D("2")), (date(2026, 4, 6), D("1.1"))]
+    quoted = unadjust_for_splits([(d, D("20")) for d in weekdays(date(2026, 1, 1), FIRST_VALUE)], events)
+    set_market_price_provider(FakeHistory({"FICT3.SA": ("BRL", quoted, events)}))
+    try:
+        asset = Asset(
+            id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="FICTICIA ON",
+            type="investment", currency="BRL", valuation_method="market_price", ticker="FICT3.SA",
+            source="pluggy", external_id="h1", units=D("110"),
+            connection_id=await _connection_id(session, test_user, test_workspace),
+        )
+        session.add(asset)
+        await session.flush()
+        session.add(AssetValue(asset_id=asset.id, workspace_id=test_workspace.id, amount=D("2200"), price=D("20"),
+                               date=FIRST_VALUE, source="sync"))
+        for day, quantity, price in [(date(2026, 1, 5), D("100"), D("22")), (date(2026, 4, 8), D("10"), D("0"))]:
+            session.add(AssetTransaction(
+                asset_id=asset.id, workspace_id=test_workspace.id, kind="buy", quantity=quantity, price=price,
+                date=day, source="b3", external_id=f"b3:{day}",
+            ))
+        await session.commit()
+        resp = await client.post(
+            f"/api/price-history/assets/{asset.id}/fill", json={"symbol": "FICT3.SA"}, headers=auth_headers
+        )
+        assert resp.json()["status"] == "filled", resp.text
+        resp = await client.get(
+            "/api/assets/performance", params={"period": "1y", "asset_ids": [str(asset.id)]}, headers=auth_headers
+        )
+        body = resp.json()
+        assert round(body["portfolio_return"], 6) == 0
+        assert {round(p["portfolio"], 6) for p in body["points"]} == {0}
     finally:
         set_market_price_provider(None)
 

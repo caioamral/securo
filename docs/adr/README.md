@@ -247,3 +247,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0227](0227-a-loan-owes-its-contract-before-its-opening-balance.md) | Before its opening balance, a loan owes what its contract says, in the net worth only |
 | [0228](0228-the-money-map-goes-to-the-end-of-the-month.md) | The Money Map goes to the end of the month under way with the cash plan's forecast, and shows line by line why its result differs from Cash |
 | [0229](0229-net-worth-is-broken-down-by-class-with-the-own-part.md) | The net worth is broken down in bars by class, a financed asset by the person's own part |
+| [0231](0231-a-fill-reads-a-b3-statement-ledger.md) | A fill reads free shares as the bonus issue they are, and a ledger in today's units in its own units |
