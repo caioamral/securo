@@ -5,11 +5,11 @@ import type { MoneyMapNode, MoneyMapResponse } from '@/types'
 
 const labels = {
   contributions: 'Invested', withdrawals: 'Withdrawals', uncategorized: 'Uncategorized',
-  reversed: (name: string) => `${name} (reversed)`,
+  reversed: (name: string) => `${name} (reversed)`, grouped: (key: string) => key.toUpperCase(),
 }
 
 const node = (group: MoneyMapNode['group'], key: string, amount: string, name: string | null = key): MoneyMapNode => ({
-  group, key, amount, name, category_id: name ? key : null, icon: null, color: null, count: 1,
+  group, key, amount, name, category_id: name ? key : null, icon: null, color: null, count: 1, categories: [],
 })
 
 const report = (nodes: MoneyMapNode[], totals: Partial<MoneyMapResponse> = {}): MoneyMapResponse => ({
@@ -54,5 +54,21 @@ describe('moneyMapFlows', () => {
     )
 
     expect(flows.map((f) => [f.key, f.label])).toEqual([['uncategorized', 'Uncategorized']])
+  })
+
+  it('draws a nature as one flow with its categories inside, on its own side', () => {
+    const inside = (key: string, amount: string) => ({
+      key, amount, name: key, category_id: key, icon: null, color: null, count: 1,
+    })
+    const [flow] = moneyMapFlows(
+      report([{ ...node('expenses', 'habit', '-20.00', null), categories: [inside('taxi', '10.00'), inside('food', '-30.00')] }]),
+      labels,
+    )
+
+    expect(flow).toMatchObject({ group: 'income', label: 'HABIT (reversed)', value: 20 })
+    expect(flow.target.inside).toMatchObject([
+      { title: 'taxi', key: 'habit', category: 'taxi', amount: 10, reversed: true },
+      { title: 'food', key: 'habit', category: 'food', amount: -30, reversed: true },
+    ])
   })
 })

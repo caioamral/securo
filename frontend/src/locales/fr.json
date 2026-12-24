@@ -3306,6 +3306,17 @@
     "mapHowCard": "Un achat par carte compte le jour où il a été fait, et chaque échéance dans son mois. Le paiement du relevé est exclu, pour ne rien compter deux fois.",
     "mapHowShare": "Pour ce qui est partagé avec quelqu'un, seule votre part compte.",
     "mapHowMoves": "Les mouvements entre vos comptes sont exclus, tout comme l'argent investi et revenu le même jour pour le même montant.",
+    "mapHowNature": "Nature : chaque dépense est dans un seul groupe, le premier qui convient : dette, paiement échelonné, abonnement, facture récurrente, habitude, ponctuelle.",
+    "mapViewBy": "Voir les dépenses par",
+    "mapNature": "Nature",
+    "mapNatures": {
+      "debt": "Dettes",
+      "installment": "Paiements échelonnés",
+      "subscription": "Abonnements",
+      "recurring": "Factures récurrentes",
+      "habit": "Habitudes",
+      "one_off": "Ponctuelles"
+    },
     "mapRoundTrips": "{{amount}} sont partis en investissements et revenus le même jour. Ils ne figurent d'aucun côté.",
     "mapReversed": "{{name}} (remboursé)",
     "mapOpenNode": "{{name}}, {{amount}} : voir le contenu",

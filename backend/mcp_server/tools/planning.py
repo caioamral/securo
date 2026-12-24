@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.app_clock import app_today
 from app.models.user import User
 from app.schemas.forecast import CashPlanDaily
-from app.schemas.money_map import MoneyMapGroup
+from app.schemas.money_map import MoneyMapGroup, MoneyMapGroupBy
 from app.services import (
     budget_report_service,
     budget_service,
@@ -557,7 +557,11 @@ async def get_category_statement(
         "category (`key` `uncategorized`) is added here. A negative amount in `expenses` is a category that got back more than it "
         "spent. `round_trips` is money invested and back on the same day, in no node. Only what is done, no "
         "forecast. Dates default to the current month up to today. With `group` (and `key`, from a node) it "
-        "lists the transactions behind that node instead, which add up to it."
+        "lists the transactions behind that node instead, which add up to it. `group_by` turns the nodes of "
+        "`expenses` into spending types (`spending_type`; `untyped` for none) or natures (`nature`: `debt`, "
+        "`installment`, `subscription`, `recurring` a registered bill, `habit` a card habit, `one_off` the rest; "
+        "each expense is in the first that fits), with the `categories` inside each and the same totals; to open "
+        "one, send the same `group_by`, and `category` for one category of it."
     ),
     parameters={
         "type": "object",
@@ -569,6 +573,10 @@ async def get_category_statement(
                 "enum": ["income", "expenses", "contributions", "withdrawals", "moved_in", "moved_out"],
             },
             "key": {"type": "string", "description": "A node's `key`; needs `group`."},
+            "group_by": {"type": "string", "enum": ["category", "spending_type", "nature"], "default": "category"},
+            "category": {
+                "type": "string", "description": "A `key` from the node's `categories`; needs `group`.",
+            },
         },
         "additionalProperties": False,
     },
@@ -582,20 +590,29 @@ async def get_money_map(
     date_to: str | None = None,
     group: str | None = None,
     key: str | None = None,
+    group_by: str = "category",
+    category: str | None = None,
 ) -> dict[str, Any]:
+    if group_by not in get_args(MoneyMapGroupBy):
+        raise ToolInputError("group_by must be one of " + ", ".join(get_args(MoneyMapGroupBy)))
     if group is not None and group not in get_args(MoneyMapGroup):
         raise ToolInputError("group must be one of " + ", ".join(get_args(MoneyMapGroup)))
-    if key is not None and group is None:
-        raise ToolInputError("key needs group")
+    if (key is not None or category is not None) and group is None:
+        raise ToolInputError("key and category need group")
     today = app_today()
     end = min(parse_date(date_to) or today, today)
     start = parse_date(date_from) or end.replace(day=1)
     if start > end:
         raise ToolInputError("date_from must be on or before date_to, and not after today")
     ws_id = await resolve_workspace_id(session, ctx)
+    by = cast(MoneyMapGroupBy, group_by)
     if group is None:
-        return _out(await money_map_service.build_money_map(session, ws_id, start, end))
-    return _out(await money_map_service.node_transactions(session, ws_id, start, end, cast(MoneyMapGroup, group), key))
+        return _out(await money_map_service.build_money_map(session, ws_id, start, end, group_by=by))
+    return _out(
+        await money_map_service.node_transactions(
+            session, ws_id, start, end, cast(MoneyMapGroup, group), key, group_by=by, category=category
+        )
+    )
 
 
 @tool(

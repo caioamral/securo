@@ -3447,6 +3447,17 @@
     "mapHowCard": "Nákup kartou se počítá v den nákupu a každá splátka ve svém měsíci. Platba výpisu karty se vynechává, aby se nic nepočítalo dvakrát.",
     "mapHowShare": "U toho, co s někým dělíte, se počítá jen vaše část.",
     "mapHowMoves": "Přesuny mezi vlastními účty se vynechávají, stejně jako peníze investované a vrácené týž den ve stejné výši.",
+    "mapHowNature": "Povaha: každý výdaj je jen v jedné skupině, v první vhodné: dluh, splátky, předplatné, pravidelná platba, zvyk, jednorázový.",
+    "mapViewBy": "Zobrazit výdaje podle",
+    "mapNature": "Povaha",
+    "mapNatures": {
+      "debt": "Dluhy",
+      "installment": "Splátky",
+      "subscription": "Předplatné",
+      "recurring": "Pravidelné platby",
+      "habit": "Zvyky",
+      "one_off": "Jednorázové"
+    },
     "mapRoundTrips": "{{amount}} šlo do investic a vrátilo se týž den. Není to na žádné straně.",
     "mapReversed": "{{name}} (vráceno)",
     "mapOpenNode": "{{name}}, {{amount}}: zobrazit obsah",

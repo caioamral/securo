@@ -3295,6 +3295,17 @@
     "mapHowCard": "Een kaartaankoop telt op de dag van aankoop en elke termijn in de eigen maand. De betaling van de kaartafrekening blijft buiten beschouwing, zodat niets dubbel telt.",
     "mapHowShare": "Van wat je met iemand deelt, telt alleen jouw deel.",
     "mapHowMoves": "Verplaatsingen tussen je eigen rekeningen tellen niet mee, net als geld dat op dezelfde dag voor hetzelfde bedrag is belegd en teruggekomen.",
+    "mapHowNature": "Aard: elke uitgave staat in één groep, de eerste die past: schuld, termijnen, abonnement, terugkerende rekening, gewoonte, eenmalig.",
+    "mapViewBy": "Uitgaven bekijken per",
+    "mapNature": "Aard",
+    "mapNatures": {
+      "debt": "Schulden",
+      "installment": "Termijnen",
+      "subscription": "Abonnementen",
+      "recurring": "Terugkerende rekeningen",
+      "habit": "Gewoontes",
+      "one_off": "Eenmalig"
+    },
     "mapRoundTrips": "{{amount}} ging naar beleggingen en kwam dezelfde dag terug. Het staat aan geen van beide kanten.",
     "mapReversed": "{{name}} (terugbetaald)",
     "mapOpenNode": "{{name}}, {{amount}}: bekijk de inhoud",

@@ -3305,6 +3305,17 @@
     "mapHowCard": "A compra com cartão conta no dia em que foi feita, e cada prestação no seu mês. O pagamento da fatura fica de fora, para nada contar duas vezes.",
     "mapHowShare": "No que é dividido com alguém, só conta a sua parte.",
     "mapHowMoves": "Os movimentos entre as suas contas ficam de fora, tal como o que foi investido e voltou no mesmo dia, no mesmo valor.",
+    "mapHowNature": "Natureza: cada despesa fica num só grupo, o primeiro que servir: dívida, prestações, subscrição, conta recorrente, hábito, avulsa.",
+    "mapViewBy": "Ver despesas por",
+    "mapNature": "Natureza",
+    "mapNatures": {
+      "debt": "Dívidas",
+      "installment": "Prestações",
+      "subscription": "Subscrições",
+      "recurring": "Contas recorrentes",
+      "habit": "Hábitos",
+      "one_off": "Avulsas"
+    },
     "mapRoundTrips": "{{amount}} foram para investimentos e voltaram no mesmo dia. Não entram em nenhum dos lados.",
     "mapReversed": "{{name}} (devolvido)",
     "mapOpenNode": "{{name}}, {{amount}}: ver o que contém",

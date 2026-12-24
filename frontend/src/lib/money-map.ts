@@ -7,6 +7,10 @@ export interface MapTarget {
   group: MoneyMapGroup
   /** Without it, the whole group. */
   key?: string
+  /** One category of the node. */
+  category?: string
+  /** The categories of a spending type or nature: they are listed first. */
+  inside?: MapTarget[]
   categoryId?: string | null
   amount: number
   /** Drawn on the other side: more money went the opposite way. */
@@ -32,19 +36,27 @@ interface Labels {
   /** The name of a category drawn on the other side. */
   reversed: (name: string) => string
   uncategorized: string
+  /** The name of a spending type or nature. */
+  grouped: (key: string) => string
 }
 
-const targetOf = (node: MoneyMapNode): MapTarget => ({
-  title: node.name,
-  group: node.group,
-  key: node.key,
-  categoryId: node.category_id,
-  amount: Number(node.amount),
-  reversed: Number(node.amount) < 0,
-})
+function targetOf(node: MoneyMapNode, labels: Labels): MapTarget {
+  const amount = Number(node.amount)
+  const target = { group: node.group, key: node.key, amount, reversed: amount < 0 }
+  if (!node.categories.length) return { ...target, title: node.name, categoryId: node.category_id }
+  return {
+    ...target,
+    title: labels.grouped(node.key),
+    // Seen from the node's side, so they add up to it.
+    inside: node.categories.map((category) => ({
+      ...target, title: category.name, category: category.key, amount: Number(category.amount),
+    })),
+  }
+}
 
 /** The map's nodes as the flows the diagram draws (ADR 0223): money invested
  *  is one flow, and so is money taken back; every other category is its own.
+ *  A spending type or nature is one flow with its categories inside (ADR 0226).
  *  A flow has no negative width, so a category that got back more than it
  *  spent comes in on the other side. */
 export function moneyMapFlows(report: MoneyMapResponse, labels: Labels): MapFlow[] {
@@ -63,9 +75,9 @@ export function moneyMapFlows(report: MoneyMapResponse, labels: Labels): MapFlow
   }
   for (const node of report.nodes) {
     if (node.group === 'contributions' || node.group === 'withdrawals') continue
-    const target = targetOf(node)
+    const target = targetOf(node, labels)
     if (!target.amount) continue
-    const name = node.name ?? labels.uncategorized
+    const name = target.title ?? labels.uncategorized
     flows.push({
       group: target.reversed ? (node.group === 'income' ? 'expenses' : 'income') : LANE[node.group],
       key: target.reversed ? `${node.group}-${node.key}` : node.key,

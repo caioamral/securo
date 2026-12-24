@@ -13,7 +13,7 @@ vi.mock('@/hooks/use-privacy-mode', () => ({
 }))
 
 const node = (group: MoneyMapNode['group'], key: string, amount: string, name: string | null = key): MoneyMapNode => ({
-  group, key, amount, name, category_id: name ? key : null, icon: null, color: null, count: 1,
+  group, key, amount, name, category_id: name ? key : null, icon: null, color: null, count: 1, categories: [],
 })
 
 const report: MoneyMapResponse = {
@@ -71,7 +71,7 @@ describe('MoneyMapView', () => {
       'href', '/transactions?category_id=Category 0&from=2026-11-01&to=2026-11-30',
     )
     expect(api.reports.moneyMapTransactions).toHaveBeenCalledWith(
-      '2026-11-01', '2026-11-30', 'expenses', 'Category 0', undefined,
+      '2026-11-01', '2026-11-30', { group: 'expenses', key: 'Category 0', groupBy: 'category' }, undefined,
     )
   })
 
@@ -102,7 +102,39 @@ describe('MoneyMapView', () => {
     expect(await dialog.findByText(/Stocks/)).toBeInTheDocument()
     expect(dialog.queryByRole('link')).not.toBeInTheDocument()
     expect(api.reports.moneyMapTransactions).toHaveBeenLastCalledWith(
-      '2026-11-01', '2026-11-30', 'contributions', undefined, undefined,
+      '2026-11-01', '2026-11-30', { group: 'contributions', groupBy: 'category' }, undefined,
+    )
+  })
+
+  it('groups the spending by nature, and opens one into its categories and then their rows', async () => {
+    const category = (key: string, amount: string) => ({
+      key, amount, name: key, category_id: key, icon: null, color: null, count: 1,
+    })
+    api.reports.moneyMap.mockImplementation(async (_from, _to, groupBy) =>
+      groupBy === 'category' ? report : {
+        ...report,
+        nodes: [
+          node('income', 'Salary', '5000.00'),
+          { ...node('expenses', 'subscription', '1066.00', null), categories: [category('Video', '1100.00'), category('Music', '-34.00')] },
+        ],
+      },
+    )
+    const { user } = open()
+
+    expect(await screen.findByRole('button', { name: t('reports.category') })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: t('reports.mapNature') }))
+    const nature = t('reports.mapNatures.subscription')
+    await user.click(await screen.findByRole('button', { name: new RegExp(`^${nature}`) }))
+
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(dialog.getByRole('heading', { name: nature })).toBeInTheDocument()
+    expect(dialog.getByTestId('money-map-detail-total')).toHaveTextContent('$1,066.00')
+    await user.click(dialog.getByRole('button', { name: /Video/ }))
+    expect(await dialog.findByText('CORNER SHOP')).toBeInTheDocument()
+    expect(dialog.queryByRole('link')).not.toBeInTheDocument()
+    expect(api.reports.moneyMapTransactions).toHaveBeenLastCalledWith(
+      '2026-11-01', '2026-11-30',
+      { group: 'expenses', key: 'subscription', category: 'Video', groupBy: 'nature' }, undefined,
     )
   })
 

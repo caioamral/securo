@@ -3406,6 +3406,17 @@
     "mapHowCard": "Zakup kartą liczy się w dniu zakupu, a każda rata w swoim miesiącu. Spłata rachunku karty jest pominięta, aby nic nie liczyło się dwa razy.",
     "mapHowShare": "Z tego, co dzielisz z kimś, liczy się tylko Twoja część.",
     "mapHowMoves": "Przelewy między własnymi kontami są pominięte, podobnie jak pieniądze zainwestowane, które wróciły tego samego dnia w tej samej kwocie.",
+    "mapHowNature": "Charakter: każdy wydatek jest tylko w jednej grupie, pierwszej pasującej: dług, raty, subskrypcja, stały rachunek, nawyk, jednorazowy.",
+    "mapViewBy": "Pokaż wydatki według",
+    "mapNature": "Charakter",
+    "mapNatures": {
+      "debt": "Długi",
+      "installment": "Raty",
+      "subscription": "Subskrypcje",
+      "recurring": "Stałe rachunki",
+      "habit": "Nawyki",
+      "one_off": "Jednorazowe"
+    },
     "mapRoundTrips": "{{amount}} trafiło do inwestycji i wróciło tego samego dnia. Nie ma tego po żadnej stronie.",
     "mapReversed": "{{name}} (zwrot)",
     "mapOpenNode": "{{name}}, {{amount}}: zobacz, co zawiera",

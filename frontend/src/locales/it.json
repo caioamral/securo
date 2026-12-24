@@ -3306,6 +3306,17 @@
     "mapHowCard": "Un acquisto con carta conta nel giorno in cui è stato fatto e ogni rata nel suo mese. Il pagamento dell'estratto conto è escluso, così nulla conta due volte.",
     "mapHowShare": "In ciò che è diviso con qualcuno conta solo la tua parte.",
     "mapHowMoves": "I movimenti tra i tuoi conti sono esclusi, come il denaro investito e rientrato lo stesso giorno per lo stesso importo.",
+    "mapHowNature": "Natura: ogni spesa è in un solo gruppo, il primo adatto: debito, rate, abbonamento, bolletta ricorrente, abitudine, occasionale.",
+    "mapViewBy": "Vedi le spese per",
+    "mapNature": "Natura",
+    "mapNatures": {
+      "debt": "Debiti",
+      "installment": "Rate",
+      "subscription": "Abbonamenti",
+      "recurring": "Bollette ricorrenti",
+      "habit": "Abitudini",
+      "one_off": "Occasionali"
+    },
     "mapRoundTrips": "{{amount}} sono andati in investimenti e rientrati lo stesso giorno. Non compaiono da nessun lato.",
     "mapReversed": "{{name}} (rimborsato)",
     "mapOpenNode": "{{name}}, {{amount}}: vedi il contenuto",

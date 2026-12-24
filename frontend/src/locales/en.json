@@ -3293,6 +3293,17 @@
     "mapHowCard": "A card purchase counts on the day it was made and each installment in its own month. Paying the bill is left out, so nothing counts twice.",
     "mapHowShare": "Only your part counts in what is split with someone.",
     "mapHowMoves": "Moves between your own accounts are left out, and so is money invested and back on the same day in the same amount.",
+    "mapHowNature": "Nature: each expense is in one group only, the first that fits: debt, installments, subscription, recurring bill, habit, one-off.",
+    "mapViewBy": "View spending by",
+    "mapNature": "Nature",
+    "mapNatures": {
+      "debt": "Debts",
+      "installment": "Installments",
+      "subscription": "Subscriptions",
+      "recurring": "Recurring bills",
+      "habit": "Habits",
+      "one_off": "One-off"
+    },
     "mapRoundTrips": "{{amount}} went into investments and came back on the same day. It is on neither side.",
     "mapReversed": "{{name}} (reversed)",
     "mapOpenNode": "{{name}}, {{amount}}: see what is in it",

@@ -243,3 +243,4 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0223](0223-the-money-map-reads-income-and-consumption.md) | The Money Map reads what Income × Consumption reads: only what happened, investing apart from the result, round trips out, and every node opens |
 | [0224](0224-a-card-refund-undoes-the-charge-it-names.md) | A card refund undoes the charge it names, and only without one the oldest charge of its amount |
 | [0225](0225-treasury-bonds-are-filled-from-the-official-price.md) | A synced Treasury bond is filled in from the Treasury's official prices, when they confirm what was paid |
+| [0226](0226-the-money-map-groups-spending-by-type-and-nature.md) | The Money Map groups spending by category, spending type or nature: one selector, each expense in one nature, the same totals |

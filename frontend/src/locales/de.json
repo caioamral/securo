@@ -3294,6 +3294,17 @@
     "mapHowCard": "Ein Kartenkauf zählt am Tag des Kaufs, jede Rate in ihrem Monat. Die Zahlung der Kartenabrechnung bleibt außen vor, damit nichts doppelt zählt.",
     "mapHowShare": "Bei geteilten Ausgaben zählt nur dein Anteil.",
     "mapHowMoves": "Bewegungen zwischen deinen eigenen Konten bleiben außen vor, ebenso Geld, das am selben Tag in gleicher Höhe investiert und zurückgeholt wurde.",
+    "mapHowNature": "Art: Jede Ausgabe steht nur in einer Gruppe, der ersten passenden: Schulden, Raten, Abo, wiederkehrende Rechnung, Gewohnheit, einmalig.",
+    "mapViewBy": "Ausgaben anzeigen nach",
+    "mapNature": "Art",
+    "mapNatures": {
+      "debt": "Schulden",
+      "installment": "Raten",
+      "subscription": "Abos",
+      "recurring": "Wiederkehrende Rechnungen",
+      "habit": "Gewohnheiten",
+      "one_off": "Einmalig"
+    },
     "mapRoundTrips": "{{amount}} gingen in Anlagen und kamen am selben Tag zurück. Sie stehen auf keiner Seite.",
     "mapReversed": "{{name}} (erstattet)",
     "mapOpenNode": "{{name}}, {{amount}}: Inhalt ansehen",

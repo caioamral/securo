@@ -15,7 +15,9 @@ import { reports } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
 import { formatCurrency } from '@/lib/format'
 import { moneyMapFlows, type MapFlow, type MapTarget } from '@/lib/money-map'
-import type { MoneyMapResponse } from '@/types'
+import { SPENDING_TYPE_KEY } from '@/lib/spending-types'
+import { cn } from '@/lib/utils'
+import type { MoneyMapGroupBy, MoneyMapResponse, SpendingType } from '@/types'
 
 type Money = (value: string | number, currency?: string) => string
 
@@ -26,15 +28,25 @@ const LEGEND = [
   ['reports.deficit', 'var(--chart-2)'],
 ] as const
 
+const VIEWS: [MoneyMapGroupBy, string][] = [
+  ['category', 'reports.category'],
+  ['spending_type', 'spendingType.label'],
+  ['nature', 'reports.mapNature'],
+]
+
 /** The Money Map (ADR 0223): the period's result, the diagram of where the
  *  money came from and went, and each node opened into its transactions. */
 export function MoneyMapView({ from, to, accountIds }: { from: string; to: string; accountIds?: string[] }) {
   const { t } = useTranslation()
   const { mask } = usePrivacyMode()
   const locale = useDisplayLocale()
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['reports', 'money-map', from, to, accountIds ?? null],
-    queryFn: () => reports.moneyMap(from, to, accountIds),
+  const [groupBy, setGroupBy] = useState<MoneyMapGroupBy>('category')
+  const { data, isLoading, isPlaceholderData, isError, error, refetch } = useQuery({
+    queryKey: ['reports', 'money-map', from, to, accountIds ?? null, groupBy],
+    queryFn: () => reports.moneyMap(from, to, groupBy, accountIds),
+    // Another view of the same period only redraws the spending.
+    placeholderData: (previous, query) =>
+      query && String(query.queryKey.slice(2, 5)) === String([from, to, accountIds ?? null]) ? previous : undefined,
   })
   // What was opened: one node, or the nodes folded into "Other".
   const [opened, setOpened] = useState<MapTarget[] | null>(null)
@@ -49,6 +61,10 @@ export function MoneyMapView({ from, to, accountIds }: { from: string; to: strin
             withdrawals: t('reports.investmentWithdrawals'),
             uncategorized: t('reports.uncategorized'),
             reversed: (name) => t('reports.mapReversed', { name }),
+            grouped: (key) =>
+              key === 'untyped' ? t('spendingType.none')
+                : key in SPENDING_TYPE_KEY ? t(`spendingType.${SPENDING_TYPE_KEY[key as SpendingType]}`)
+                  : t(`reports.mapNatures.${key}`),
           })
         : [],
     [data, t],
@@ -80,6 +96,28 @@ export function MoneyMapView({ from, to, accountIds }: { from: string; to: strin
       <div className="bg-card rounded-xl border border-border shadow-sm mb-5">
         <div className="px-5 pt-5 pb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <p className="text-sm font-semibold text-foreground">{t('reports.moneyMap')}</p>
+          <div
+            role="group"
+            aria-label={t('reports.mapViewBy')}
+            className="flex w-full rounded-lg bg-muted p-0.5 text-xs font-medium sm:w-auto"
+          >
+            {VIEWS.map(([view, label]) => (
+              <button
+                key={view}
+                type="button"
+                aria-pressed={groupBy === view}
+                onClick={() => setGroupBy(view)}
+                className={cn(
+                  'min-h-11 flex-1 whitespace-nowrap rounded-md px-3 transition-colors sm:min-h-8',
+                  groupBy === view
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-card hover:text-foreground',
+                )}
+              >
+                {t(label)}
+              </button>
+            ))}
+          </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
             {LEGEND.map(([label, color]) => (
               <div key={label} className="flex items-center gap-1.5">
@@ -97,7 +135,9 @@ export function MoneyMapView({ from, to, accountIds }: { from: string; to: strin
               composition={flows}
               currency={currency}
               locale={locale}
-              onSelect={(items) => setOpened((items as MapFlow[]).map((item) => item.target))}
+              onSelect={(items) => {
+                if (!isPlaceholderData) setOpened((items as MapFlow[]).map((item) => item.target))
+              }}
             />
           )}
           {data && (data.round_trip_count > 0 || data.unconverted_currencies.length > 0) && (
@@ -118,6 +158,7 @@ export function MoneyMapView({ from, to, accountIds }: { from: string; to: strin
       </div>
       <TargetDialog
         targets={opened}
+        groupBy={groupBy}
         from={from}
         to={to}
         accountIds={accountIds}
@@ -164,7 +205,7 @@ function Summary({ data, money }: { data?: MoneyMapResponse; money: Money }) {
               className="max-w-sm"
               label={
                 <span className="block space-y-1.5">
-                  {['mapHowResult', 'mapHowSurplus', 'mapHowCard', 'mapHowShare', 'mapHowMoves'].map((key) => (
+                  {['mapHowResult', 'mapHowSurplus', 'mapHowCard', 'mapHowShare', 'mapHowMoves', 'mapHowNature'].map((key) => (
                     <span key={key} className="block">{t(`reports.${key}`)}</span>
                   ))}
                 </span>
@@ -202,6 +243,7 @@ function Summary({ data, money }: { data?: MoneyMapResponse; money: Money }) {
 
 function TargetDialog({
   targets,
+  groupBy,
   from,
   to,
   accountIds,
@@ -209,6 +251,7 @@ function TargetDialog({
   onClose,
 }: {
   targets: MapTarget[] | null
+  groupBy: MoneyMapGroupBy
   from: string
   to: string
   accountIds?: string[]
@@ -226,8 +269,12 @@ function TargetDialog({
   const dateLocale = useDateLocale()
   const day = (iso: string) =>
     new Date(iso + 'T00:00:00').toLocaleDateString(dateLocale, { day: '2-digit', month: 'short', year: 'numeric' })
-  const list = shown ?? []
-  const target = picked ?? (list.length === 1 ? list[0] : null)
+  // One node opens its rows, or the categories inside it; several (the ones
+  // folded into "Other") are listed.
+  const root = shown?.length === 1 ? shown[0] : null
+  const list = root?.inside ?? shown ?? []
+  const target = picked ?? (root?.inside ? null : root)
+  const valueOf = (one: MapTarget) => (one.reversed ? -one.amount : one.amount)
   const nameOf = (one: MapTarget) => {
     const name = one.title ?? t('reports.uncategorized')
     return one.reversed ? t('reports.mapReversed', { name }) : name
@@ -237,7 +284,7 @@ function TargetDialog({
     <Dialog open={!!targets} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl" data-testid="money-map-detail">
         <DialogHeader>
-          <DialogTitle>{target ? nameOf(target) : t('reports.mapOthers')}</DialogTitle>
+          <DialogTitle>{target ?? root ? nameOf((target ?? root)!) : t('reports.mapOthers')}</DialogTitle>
           <DialogDescription>{`${day(from)} – ${day(to)}`}</DialogDescription>
         </DialogHeader>
         {picked && (
@@ -253,8 +300,9 @@ function TargetDialog({
         {target ? (
           <TargetRows
             // Another node starts from its own loading state.
-            key={`${target.group}-${target.key ?? ''}`}
+            key={`${target.group}-${target.key ?? ''}-${target.category ?? ''}`}
             target={target}
+            groupBy={groupBy}
             from={from}
             to={to}
             accountIds={accountIds}
@@ -265,20 +313,20 @@ function TargetDialog({
           <div>
             <ul className="divide-y divide-border">
               {list.map((one) => (
-                <li key={`${one.group}-${one.key}`}>
+                <li key={`${one.group}-${one.key}-${one.category ?? ''}`}>
                   <button
                     type="button"
                     onClick={() => setPicked(one)}
                     className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-2 text-start text-sm hover:bg-muted"
                   >
                     <span className="min-w-0 flex-1 break-words">{nameOf(one)}</span>
-                    <span className="shrink-0 font-semibold tabular-nums">{money(Math.abs(one.amount))}</span>
+                    <span className="shrink-0 font-semibold tabular-nums">{money(valueOf(one))}</span>
                     <ChevronRight size={16} className="rtl-mirror shrink-0 text-muted-foreground" aria-hidden="true" />
                   </button>
                 </li>
               ))}
             </ul>
-            <Total value={money(list.reduce((sum, one) => sum + Math.abs(one.amount), 0))} />
+            <Total value={money(list.reduce((sum, one) => sum + valueOf(one), 0))} />
           </div>
         )}
       </DialogContent>
@@ -298,6 +346,7 @@ function Total({ value }: { value: string }) {
 
 function TargetRows({
   target,
+  groupBy,
   from,
   to,
   accountIds,
@@ -305,6 +354,7 @@ function TargetRows({
   day,
 }: {
   target: MapTarget
+  groupBy: MoneyMapGroupBy
   from: string
   to: string
   accountIds?: string[]
@@ -313,8 +363,14 @@ function TargetRows({
 }) {
   const { t } = useTranslation()
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['reports', 'money-map', 'transactions', from, to, accountIds ?? null, target.group, target.key ?? null],
-    queryFn: () => reports.moneyMapTransactions(from, to, target.group, target.key, accountIds),
+    queryKey: [
+      'reports', 'money-map', 'transactions', from, to, accountIds ?? null, groupBy, target.group,
+      target.key ?? null, target.category ?? null,
+    ],
+    queryFn: () =>
+      reports.moneyMapTransactions(
+        from, to, { group: target.group, key: target.key, category: target.category, groupBy }, accountIds,
+      ),
   })
   if (isLoading) {
     return (
@@ -335,7 +391,8 @@ function TargetRows({
   }
   // On the side it is drawn, so what adds to the node is positive.
   const side = target.reversed ? -1 : 1
-  const filter = target.categoryId ? `category_id=${target.categoryId}` : target.key ? 'uncategorized=1' : null
+  // That page cannot tell one nature or type of a category from another.
+  const filter = target.category ? null : target.categoryId ? `category_id=${target.categoryId}` : target.key ? 'uncategorized=1' : null
   return (
     <div>
       <ul className="divide-y divide-border">

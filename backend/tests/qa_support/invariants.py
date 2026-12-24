@@ -219,6 +219,16 @@ def money_map_agrees_with_income_consumption(reads: dict) -> tuple[bool, str]:
             problems.append(f"{group} {filed} != {month[field]}")
     if abs(num(body["income"]) - num(body["expenses"]) - num(body["result"])) > CENT:
         problems.append("result off")
+    # The same spending grouped another way (ADR 0226).
+    for view in ("types", "natures"):
+        grouped = _body(reads, f"reports.money-map.{view}")
+        if not grouped:
+            continue
+        nodes = [n for n in grouped["nodes"] if n["group"] == "expenses"]
+        if abs(sum(num(n["amount"]) for n in nodes) - num(body["expenses"])) > CENT:
+            problems.append(f"{view} do not add up to the spending")
+        if any(abs(sum(num(c["amount"]) for c in n["categories"]) - num(n["amount"])) > CENT for n in nodes):
+            problems.append(f"{view}: categories off")
     return not problems, "; ".join(problems) or f"result {body['result']}, surplus {body['surplus']}"
 
 
