@@ -49,7 +49,7 @@ import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_FLOOR, Decimal, InvalidOperation
 from functools import cache
 from typing import Literal, Optional
 
@@ -95,6 +95,8 @@ SAME_INSTRUMENT_TOLERANCE = Decimal("0.01")
 # day, at a price a little off the morning's) and what the bank first reported.
 LOT_PRICE_TOLERANCE = Decimal("0.03")
 LOT_VALUE_TOLERANCE = Decimal("0.02")
+# A bonus issue's shares are credited with their fraction, to the cent.
+GRANT_ROUNDING = Decimal("0.01")
 # How often a fill fetches again when the holding changed during a fetch.
 _FETCH_ATTEMPTS = 2
 
@@ -142,8 +144,13 @@ class Shares:
         for d, old_units, new_units, legacy in splits:
             splits_on.setdefault(d, []).append((old_units, new_units, legacy))
         traded_on: dict[date, Decimal] = {}
-        for d, kind, quantity, _ in trades:
+        # Shares received at no cost, by day: how a B3 statement's bonus
+        # issue is recorded. A buy with no known price is not one.
+        self.granted: dict[date, Decimal] = {}
+        for d, kind, quantity, price in trades:
             traded_on[d] = traded_on.get(d, Decimal(0)) + (quantity if kind == "buy" else -quantity)
+            if kind == "buy" and price is not None and price == 0:
+                self.granted[d] = self.granted.get(d, Decimal(0)) + quantity
         self.splits = [(d, Decimal(new) / Decimal(old)) for d, old, new, _ in splits if old]
         self._days: list[date] = []
         self._held: list[Decimal] = []
@@ -258,6 +265,26 @@ class _SplitsDisagree(Exception):
         self.missing = list(missing)
 
 
+def _grant_for(split_day: date, ratio: Decimal, shares: Shares, granted: Sequence[date]) -> Optional[date]:
+    """The day of ``granted`` whose free shares are this split, or None.
+
+    A bonus issue is a split to the market source and shares received at no
+    cost to a broker. They are the same event when they are at most
+    ``MAX_CLOSE_LAG`` apart and the shares received are what the ratio gives
+    on those held before it, less at most the fraction a broker leaves out.
+    """
+    if ratio <= 1:
+        return None
+    for day in sorted(granted, key=lambda d: (abs(d - split_day), d)):
+        if abs(day - split_day) > MAX_CLOSE_LAG:
+            break
+        due = shares.on(min(day, split_day) - timedelta(days=1)) * (ratio - 1)
+        whole = due.to_integral_value(rounding=ROUND_FLOOR)
+        if due > 0 and whole - GRANT_ROUNDING <= shares.granted[day] <= due + GRANT_ROUNDING:
+            return day
+    return None
+
+
 def _split_disagreements(gap: Gap, shares: Shares, history: DailyCloses) -> set[date]:
     """The days the ledger and the source split differently.
 
@@ -267,8 +294,10 @@ def _split_disagreements(gap: Gap, shares: Shares, history: DailyCloses) -> set[
     count and the source's price are in different units, so those days get
     no value. A source split counts only on a day shares were held before
     it: someone who held nothing then had nothing to record, though a ledger
-    may still record it. Raises ``_SplitsDisagree`` when a split in the range
-    has no match; its match may fall just outside the range.
+    may still record it. A split no recorded one matches may be recorded as
+    the free shares of a bonus issue instead (``_grant_for``). Raises
+    ``_SplitsDisagree`` when a split in the range has no match; its match may
+    fall just outside the range.
     """
     def same_ratio(a: Decimal, b: Decimal) -> bool:
         # Relative, so a 1-for-25,000 reverse split is still a ratio, and
@@ -284,6 +313,13 @@ def _split_disagreements(gap: Gap, shares: Shares, history: DailyCloses) -> set[
     }
     required_days = {d for d, _ in required}
     disagreeing: set[date] = set()
+
+    def dispute(one: date, other: date) -> None:
+        first, last = sorted((one, other))
+        while first < last:
+            disagreeing.add(first)
+            first += timedelta(days=1)
+
     for day, r in sorted((d, r) for d, r in shares.splits if r > 0):
         candidates = [s for s in pool if same_ratio(s[1], r) and abs(s[0] - day) <= MAX_CLOSE_LAG]
         match = min(candidates, key=lambda s: (abs(s[0] - day), s[0] not in required_days), default=None)
@@ -294,10 +330,14 @@ def _split_disagreements(gap: Gap, shares: Shares, history: DailyCloses) -> set[
             raise _SplitsDisagree(ledger_lacks=False)
         pool.remove(match)
         required.discard(match)
-        first, last = sorted((day, match[0]))
-        while first < last:
-            disagreeing.add(first)
-            first += timedelta(days=1)
+        dispute(day, match[0])
+    granted = list(shares.granted)
+    for source_day, r in sorted(required):
+        grant = _grant_for(source_day, r, shares, granted)
+        if grant is not None:
+            granted.remove(grant)
+            required.discard((source_day, r))
+            dispute(source_day, grant)
     if required:
         raise _SplitsDisagree(ledger_lacks=True, missing=sorted(required))
     return disagreeing
@@ -337,6 +377,46 @@ def _first_trusted_trade(ratios: Sequence[Decimal]) -> int:
     return len(ratios)
 
 
+def _in_ledger_units(
+    history: DailyCloses, missing: Sequence[tuple[date, Decimal]], paid: Sequence[tuple[date, Decimal]]
+) -> Literal["as_quoted", "unproven"] | DailyCloses:
+    """``history`` in the units of a ledger that lacks the splits ``missing``.
+
+    A ledger can be kept in today's units: every trade before a split entered
+    with the shares and the price it has since. A B3 statement's import writes
+    it so, and the closes divided by those splits are then the price of one of
+    its shares. The prices paid tell it: they agree with the divided closes
+    and, for each split, those paid before it do not agree without it. A ratio
+    too small to tell the two apart proves nothing (``unproven``), nor does a
+    split no priced trade precedes. ``as_quoted`` when they do not agree with
+    the divided closes: the ledger just lacks the split.
+    """
+    closes = _Closes(history)
+
+    def agree(before: date, splits: Sequence[tuple[date, Decimal]]) -> Optional[bool]:
+        ratios: list[Decimal] = []
+        for day, price in paid:
+            if day >= before:
+                continue
+            close = closes.on(day)
+            if close is None:
+                return None
+            ratios.append(close / _later_split_factor(splits, day) / price)
+        return abs(_median(ratios) - 1) <= TOLERANCE if ratios else None
+
+    if not agree(max(d for d, _ in missing), missing):
+        return "as_quoted"
+    for split in missing:
+        others = [s for s in missing if s != split]
+        if agree(split[0], missing) is not True or agree(split[0], others) is not False:
+            return "unproven"
+    return DailyCloses(
+        history.currency,
+        [(d, close / _later_split_factor(missing, d)) for d, close in history.closes],
+        [s for s in history.splits if s not in missing],
+    )
+
+
 def plan_fill(
     gap: Gap,
     history: Optional[DailyCloses],
@@ -362,8 +442,9 @@ def plan_fill(
     it. Earlier fills are the same instrument's
     data, so they must agree day by day. Evidence the source cannot check
     makes the answer ``no_data``. Days whose units are in dispute (between a
-    split's two dates) are neither written nor used as evidence. A day in
-    ``occupied`` is left as it is.
+    split's two dates) are neither written nor used as evidence. A ledger
+    kept in today's units is checked and filled with the closes in its own
+    units (``_in_ledger_units``). A day in ``occupied`` is left as it is.
     """
     if history is None or not history.closes:
         return FillPlan("no_data", [])
@@ -396,19 +477,14 @@ def plan_fill(
     except _SplitsDisagree as disagreement:
         if not disagreement.ledger_lacks:
             return FillPlan("mismatch", [])
-        # The trades match the closes adjusted for later splits: the ledger is
-        # kept in today's units, and recording the split would multiply it.
-        # Only the splits it lacks, and the trades they would have changed,
-        # can say so.
-        adjusted = [
-            (day, price * factor)
-            for day, price in paid
-            if (factor := _later_split_factor(disagreement.missing, day)) != 1
-        ]
-        adjusted_ratios = ratios(adjusted)
-        if adjusted_ratios and abs(_median(adjusted_ratios) - 1) <= TOLERANCE:
+        restated = _in_ledger_units(history, disagreement.missing, paid)
+        if restated == "as_quoted":
+            return FillPlan("split_missing", [])
+        if not isinstance(restated, DailyCloses):
             return FillPlan("adjusted_units", [])
-        return FillPlan("split_missing", [])
+        history = restated
+        closes = _Closes(history)
+        disputed = _split_disagreements(gap, shares, history)
     paid = [(day, price) for day, price in paid if day not in disputed]
 
     reference = gap.reference

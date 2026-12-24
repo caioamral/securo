@@ -39,8 +39,8 @@ class PriceHistoryFillRead(BaseModel):
     # quoted in another currency than the holding. mismatch: its close
     # misses the holding's own prices by more than the tolerance.
     # split_missing: the source reports a split the ledger does not record.
-    # adjusted_units: the trades are in today's split-adjusted units, while
-    # stored prices are as quoted, so they need entering in their day's units.
+    # adjusted_units: the trades fit today's split-adjusted units but do not
+    # prove it (the split's ratio is too small to tell), so nothing is filled.
     # trades_disagree: the trades before checked_from don't match the closes
     # (the source adjusted them for something it doesn't report as a split),
     # so only the days from checked_from on are filled.
