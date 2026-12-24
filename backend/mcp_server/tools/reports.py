@@ -25,7 +25,11 @@ def _serialize_report(r: Any) -> dict[str, Any]:
 
 @tool(
     name="get_net_worth",
-    description="Net worth time series over the last N months. Use to answer 'how is my net worth trending?'",
+    description=(
+        "Net worth time series over the last N months. Use to answer 'how is my net worth trending?' "
+        "A loan kept by hand with its contract filled in counts, on the days before its opening balance, "
+        "what the contract says was owed."
+    ),
     parameters={
         "type": "object",
         "properties": {

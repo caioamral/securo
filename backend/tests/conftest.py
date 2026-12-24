@@ -886,9 +886,9 @@ def _reset_provider_registry():
 
 @pytest.fixture(autouse=True)
 def _no_ipca_from_the_network(monkeypatch):
-    """The monthly return reads the IPCA from the Central Bank (ADR 0142): no
-    test reaches it. A test that wants the index passes its own `ipca`."""
-    from app.services import portfolio_analysis_service
+    """The monthly return reads the IPCA and the CDI from the Central Bank
+    (ADR 0142): no test reaches it. A test that wants an index passes its own."""
+    from app.services import portfolio_analysis_service, portfolio_performance_service
 
     async def _none(_start, _end):
         return {}
@@ -904,3 +904,4 @@ def _no_ipca_from_the_network(monkeypatch):
 
     monkeypatch.setattr(illiquid_return_service, "ipca_monthly", _none)
     monkeypatch.setattr(illiquid_return_service, "get_benchmark_provider", lambda: _NoCdi())
+    monkeypatch.setattr(portfolio_performance_service, "get_benchmark_provider", lambda: _NoCdi())

@@ -233,6 +233,14 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
     # A loan installment from checking, split into principal and interest (ADR 0115):
     # all of it consumption, the principal also set aside (ADR 0128).
     installment = tx(checking, "2026-04-15", "Prestação financiamento", "1200.00", "debit", "housing")
+    # A loan added with what is owed today and its whole contract, of two years ago: before
+    # its opening balance the net worth reads the contract (ADR 0227).
+    contract = account("Empréstimo com contrato", "loan", "BRL", loan_kind="personal",
+                       loan_original_amount=Decimal("24000"), loan_interest_rate=Decimal("1"),
+                       loan_rate_period="monthly", loan_term_months=48,
+                       loan_first_payment_date=date(2024, 6, 10), loan_amortization="price")
+    await session.flush()
+    tx(contract, "2026-04-12", "Saldo inicial", "14500.00", "debit", source="opening_balance")
     # Split across categories (ADR 0017): the row has no category, its lines do.
     split = tx(checking, "2026-04-08", "Mercado e casa", "200.00", "debit")
     # Rent received on a recurring record, in a category the budget does not list, while the

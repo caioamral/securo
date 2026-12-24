@@ -112,13 +112,6 @@ def _loan_term_value(field: str, value):
     ]
 
 
-def _loan_readjustments(stored: Optional[list]) -> list[loan_schedule.Readjustment]:
-    return [
-        loan_schedule.Readjustment(date=_Date.fromisoformat(row["date"]), percent=Decimal(row["percent"]))
-        for row in stored or []
-    ]
-
-
 def get_account_name(account: Account) -> str:
     return account.shown_name
 
@@ -810,7 +803,7 @@ def serialize_account(
         "loan_readjustments": (
             [
                 {"date": readjustment.date, "percent": float(readjustment.percent)}
-                for readjustment in _loan_readjustments(acc.loan_readjustments)
+                for readjustment in loan_schedule.stored_readjustments(acc.loan_readjustments)
             ]
             if acc.loan_readjustments is not None
             else None

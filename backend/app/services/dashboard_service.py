@@ -61,6 +61,7 @@ from app.services.recurring_transaction_service import (
 from app.services import asset_contribution_service
 from app.services.asset_service import get_asset_values_at
 from app.services.fx_rate_service import RateBook, _resolve_rate, convert
+from app.services.loan_history import loans_before_opening
 from app.services.loan_schedule import add_months
 from app.services.viewer_currency import viewer_currency
 from app.models.user import User
@@ -663,6 +664,7 @@ async def get_summary(
         },
         open_on_cutoff=True,
         accounts=open_accounts,
+        loans_from_contract=True,
     )
     total_balance = balances["total"]
     projected_balance = dict(total_balance)
@@ -2080,6 +2082,10 @@ async def _account_balance_at(
         )
         return historical
     else:
+        # A loan's days before its opening balance come from its contract (ADR 0227).
+        loan = (await loans_before_opening(session, [account], cutoff, today)).get(account.id)
+        if loan is not None and (owed := loan.signed_balance(cutoff)) is not None:
+            return owed
         # Manual: sum signed transactions up to cutoff
         # Exclude ignored transactions from balance calculation
         status_filter = [] if include_pending else [Transaction.status == "posted"]
@@ -2187,6 +2193,9 @@ async def _account_balances_at(
         bucket = connected if account.connection_id else manual
         bucket.setdefault(account.currency, []).append(account)
 
+    # A loan's days before its opening balance come from its contract (ADR 0227).
+    loans = await loans_before_opening(session, accounts, wanted[0], today)
+
     for currency, group in manual.items():
         columns = sorted({min(cutoff, today) for cutoff in wanted})
         column_index = {cutoff: i for i, cutoff in enumerate(columns)}
@@ -2196,8 +2205,12 @@ async def _account_balances_at(
         )
         for account in group:
             totals = _running_totals(days.get(account.id, []), columns)
+            loan = loans.get(account.id)
             for cutoff in wanted:
-                balances[(account.id, cutoff)] = float(totals[column_index[min(cutoff, today)]])
+                owed = loan.signed_balance(cutoff) if loan is not None else None
+                balances[(account.id, cutoff)] = (
+                    owed if owed is not None else float(totals[column_index[min(cutoff, today)]])
+                )
 
     for currency, group in connected.items():
         ids = [a.id for a in group]
@@ -2324,6 +2337,7 @@ async def _balances_by_currency_for_types(
     include_pending: bool = False,
     open_on_cutoff: bool = False,
     accounts: Optional[list[Account]] = None,
+    loans_from_contract: bool = False,
 ) -> dict[str, dict[str, float]]:
     """``_total_balance_by_currency`` for several account-type filters at once.
 
@@ -2334,6 +2348,11 @@ async def _balances_by_currency_for_types(
     separate passes were most of its statements (issue #697). A caller that
     already loaded them (``_get_open_accounts`` with ``closed_after=cutoff``)
     passes ``accounts``.
+
+    ``loans_from_contract`` reads a loan's days before its opening balance from
+    its contract, as the net worth report does (ADR 0227). Only a net worth may
+    ask for it: a caller that walks on from this balance with the ledger's rows
+    would count the debt again on the opening balance's day.
     """
     if open_on_cutoff:
         if accounts is None:
@@ -2394,6 +2413,8 @@ async def _balances_by_currency_for_types(
                 Transaction.status == "pending",
             )
 
+    loans = await loans_before_opening(session, manual, cutoff, today) if loans_from_contract else {}
+
     balances: dict[uuid.UUID, float] = {}
     for account in accounts:
         if account.connection_id:
@@ -2409,7 +2430,9 @@ async def _balances_by_currency_for_types(
                     today=today, include_pending=include_pending,
                 )
         else:
-            bal = manual_sums.get(account.id, 0.0)
+            loan = loans.get(account.id)
+            owed = loan.signed_balance(cutoff) if loan is not None else None
+            bal = owed if owed is not None else manual_sums.get(account.id, 0.0)
         balances[account.id] = bal
 
     shared_current: dict[uuid.UUID, float] = {}
