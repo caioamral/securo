@@ -7169,7 +7169,15 @@
     "variation": "{{percent}}% veranderd",
     "screens": {
       "get_card_recurring": "Gewoontes en abonnementen",
-      "get_installments": "Afbetalingen"
+      "get_installments": "Afbetalingen",
+      "get_cash_plan": "Cash",
+      "get_budget_report": "Budget vs. werkelijk",
+      "get_income_consumption": "Inkomen × Consumptie",
+      "get_category_statement": "Overzicht",
+      "get_money_map": "Geld kaart",
+      "get_debt_overview": "Schulden",
+      "get_card_bills": "Card bills",
+      "budget_comparison": "Budgetten"
     },
     "figures": {
       "habits_monthly_active": "Gewoontes, maandelijkse kosten",
@@ -7182,7 +7190,31 @@
       "remaining_total": "Afbetalingen, totaal resterend",
       "purchases": "Afbetalingsaankopen",
       "next_month_committed": "Vastgelegd volgende maand",
-      "loans": "Leningen"
+      "loans": "Leningen",
+      "available_now": "Nu op de rekeningen",
+      "month_inflow": "Inkomend deze maand",
+      "month_outflow": "Uitgaand deze maand",
+      "lowest_balance": "Laagste saldo",
+      "end_of_month": "Saldo aan het einde van de maand",
+      "planned_outflow": "Begrote uitgaven",
+      "actual_outflow": "Werkelijke uitgaven",
+      "unbudgeted_outflow": "Uitgaven zonder budget",
+      "planned_inflow": "Verwachte inkomsten",
+      "actual_inflow": "Ontvangen inkomsten",
+      "income": "Inkomsten",
+      "expenses": "Uitgaven",
+      "consumption": "Verbruik",
+      "net": "Resultaat",
+      "surplus": "Overschot",
+      "total_debt": "Totale schuld",
+      "total_commitments": "Totale verplichtingen",
+      "grand_total": "Totaal verschuldigd",
+      "monthly_cost": "Maandelijkse kosten",
+      "interest_next_12m": "Rente, komende 12 maanden",
+      "current_bills": "Open afschriften",
+      "next_bills": "Volgende afschriften",
+      "budgeted": "Begroot",
+      "spent": "Uitgegeven binnen budgetten"
     }
   }
 }

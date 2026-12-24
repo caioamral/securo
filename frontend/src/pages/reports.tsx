@@ -36,6 +36,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { Hint } from '@/components/ui/tooltip'
 import { PageHeader } from '@/components/page-header'
+import { NumberHistoryButton, type HistoryView } from '@/components/number-history-button'
 import { CashPlanView } from '@/components/reports/cash-plan'
 import { BudgetReportView } from '@/components/reports/budget-report'
 import { IncomeExpenseStatement, StatementControls } from '@/components/reports/IncomeExpenseStatement'
@@ -372,6 +373,12 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   // The Money Map reads its own endpoint too (ADR 0223), over the range picked here.
   const isMoneyMap = activeTab === 'money_map'
   const isStatement = activeTab === 'statement'
+  const historyView: HistoryView | null = isCashPlan ? 'get_cash_plan'
+    : isBudgetReport ? 'get_budget_report'
+    : isIncomeConsumption ? 'get_income_consumption'
+    : isStatement ? 'get_category_statement'
+    : isMoneyMap ? 'get_money_map'
+    : null
   const rangeOptions = currentTab.rangeOptions
   // Custom is only offered for the historical tabs (Net Worth, Income vs
   // Expenses, Money Map).
@@ -984,6 +991,13 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
           </Button>
         </Hint>
       </div>
+      )}
+
+      {historyView && (
+        <div className="flex justify-end">
+          {/* The screens with a "whose part" choice keep the history of their default one. */}
+          <NumberHistoryButton view={historyView} scope={historyView === 'get_cash_plan' || historyView === 'get_budget_report' ? 'all' : 'mine'} />
+        </div>
       )}
 
       {isStatement && (noAccounts ? (

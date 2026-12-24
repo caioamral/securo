@@ -7197,7 +7197,15 @@
     "variation": "A varié de {{percent}} %",
     "screens": {
       "get_card_recurring": "Habitudes et abonnements",
-      "get_installments": "Paiements échelonnés"
+      "get_installments": "Paiements échelonnés",
+      "get_cash_plan": "Trésorerie",
+      "get_budget_report": "Budget vs réel",
+      "get_income_consumption": "Revenus × Consommation",
+      "get_category_statement": "Relevé",
+      "get_money_map": "Carte de l'argent",
+      "get_debt_overview": "Dettes",
+      "get_card_bills": "Card bills",
+      "budget_comparison": "Budgets"
     },
     "figures": {
       "habits_monthly_active": "Habitudes, coût mensuel",
@@ -7210,7 +7218,31 @@
       "remaining_total": "Paiements échelonnés, total restant",
       "purchases": "Achats échelonnés",
       "next_month_committed": "Engagé le mois prochain",
-      "loans": "Prêts"
+      "loans": "Prêts",
+      "available_now": "Sur les comptes maintenant",
+      "month_inflow": "Entrées du mois",
+      "month_outflow": "Sorties du mois",
+      "lowest_balance": "Solde le plus bas",
+      "end_of_month": "Solde en fin de mois",
+      "planned_outflow": "Dépenses budgétées",
+      "actual_outflow": "Dépenses réelles",
+      "unbudgeted_outflow": "Hors budget",
+      "planned_inflow": "Revenus prévus",
+      "actual_inflow": "Revenus reçus",
+      "income": "Revenus",
+      "expenses": "Dépenses",
+      "consumption": "Consommation",
+      "net": "Résultat",
+      "surplus": "Excédent",
+      "total_debt": "Dette totale",
+      "total_commitments": "Engagements totaux",
+      "grand_total": "Total dû",
+      "monthly_cost": "Coût mensuel",
+      "interest_next_12m": "Intérêts, 12 prochains mois",
+      "current_bills": "Relevés ouverts",
+      "next_bills": "Relevés suivants",
+      "budgeted": "Budgété",
+      "spent": "Dépensé sur les budgets"
     }
   }
 }

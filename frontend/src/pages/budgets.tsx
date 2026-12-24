@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PageHeader } from '@/components/page-header'
+import { NumberHistoryButton } from '@/components/number-history-button'
 import { BudgetCopyDialog } from '@/components/budget-copy-dialog'
 import { AmountInput } from '@/components/budget-amount-input'
 import { BudgetMonthsSelector, MAX_MONTHS } from '@/components/budget-months-selector'
@@ -465,6 +466,7 @@ export default function BudgetsPage() {
                 <CopyIcon size={13} /> {t('budgets.copyAction')}
               </Button>
             )}
+            {!isMulti && <NumberHistoryButton view="budget_comparison" />}
             <div className="flex flex-wrap items-center gap-1">
               <button type="button" className={STEP_BUTTON} aria-label={t('budgets.previousMonth')} onClick={() => stepMonths(-1)}>‹</button>
               <BudgetMonthsSelector

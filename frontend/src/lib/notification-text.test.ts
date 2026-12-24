@@ -146,7 +146,7 @@ describe('notices of ADR 0111', () => {
       data: { screen: 'get_installments', count: 1, figures: [{ name: 'remaining_total', before: '100', after: '150', percent: '50' }] },
     } as AppNotification
     expect(describeNotification(item, context('en')).title).toContain('+50')
-    expect(notificationTarget(item)).toBe('/debts')
+    expect(notificationTarget(item)).toBe('/dividas?tab=installments')
     const habits = { ...item, data: { ...item.data, screen: 'get_card_recurring' } } as AppNotification
     expect(notificationTarget(habits)).toBe('/recurring')
   })

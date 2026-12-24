@@ -7272,7 +7272,15 @@
     "variation": "Змінилося на {{percent}}%",
     "screens": {
       "get_card_recurring": "Звички та підписки",
-      "get_installments": "Розстрочки"
+      "get_installments": "Розстрочки",
+      "get_cash_plan": "Cash",
+      "get_budget_report": "План і факт",
+      "get_income_consumption": "Доходи × Споживання",
+      "get_category_statement": "Звіт за категоріями",
+      "get_money_map": "Money Map",
+      "get_debt_overview": "Борги",
+      "get_card_bills": "Card bills",
+      "budget_comparison": "Бюджети"
     },
     "figures": {
       "habits_monthly_active": "Звички, місячні витрати",
@@ -7285,7 +7293,31 @@
       "remaining_total": "Розстрочки, загальний залишок",
       "purchases": "Покупки в розстрочку",
       "next_month_committed": "Зобов’язання на наступний місяць",
-      "loans": "Позики"
+      "loans": "Позики",
+      "available_now": "Зараз на рахунках",
+      "month_inflow": "Надходження за місяць",
+      "month_outflow": "Списання за місяць",
+      "lowest_balance": "Найменший залишок",
+      "end_of_month": "Залишок на кінець місяця",
+      "planned_outflow": "Витрати за бюджетом",
+      "actual_outflow": "Фактичні витрати",
+      "unbudgeted_outflow": "Витрати поза бюджетом",
+      "planned_inflow": "Очікувані доходи",
+      "actual_inflow": "Отримані доходи",
+      "income": "Доходи",
+      "expenses": "Витрати",
+      "consumption": "Споживання",
+      "net": "Результат",
+      "surplus": "Надлишок",
+      "total_debt": "Загальний борг",
+      "total_commitments": "Усі зобов’язання",
+      "grand_total": "Усього до сплати",
+      "monthly_cost": "Щомісячні платежі",
+      "interest_next_12m": "Відсотки за 12 місяців",
+      "current_bills": "Відкриті рахунки за картками",
+      "next_bills": "Наступні рахунки за картками",
+      "budgeted": "Заплановано",
+      "spent": "Витрачено за бюджетами"
     }
   }
 }

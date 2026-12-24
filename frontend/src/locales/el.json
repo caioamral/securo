@@ -7167,7 +7167,15 @@
     "variation": "Μεταβολή {{percent}}%",
     "screens": {
       "get_card_recurring": "Συνήθειες και συνδρομές",
-      "get_installments": "Δόσεις"
+      "get_installments": "Δόσεις",
+      "get_cash_plan": "Cash",
+      "get_budget_report": "Προϋπολογισμός έναντι πραγματικών",
+      "get_income_consumption": "Έσοδα × Κατανάλωση",
+      "get_category_statement": "Κατάσταση",
+      "get_money_map": "Χάρτης χρημάτων",
+      "get_debt_overview": "Χρέη",
+      "get_card_bills": "Card bills",
+      "budget_comparison": "Προϋπολογισμοί"
     },
     "figures": {
       "habits_monthly_active": "Συνήθειες, μηνιαίο κόστος",
@@ -7180,7 +7188,31 @@
       "remaining_total": "Δόσεις, συνολικό υπόλοιπο",
       "purchases": "Αγορές με δόσεις",
       "next_month_committed": "Δεσμευμένα τον επόμενο μήνα",
-      "loans": "Δάνεια"
+      "loans": "Δάνεια",
+      "available_now": "Στους λογαριασμούς τώρα",
+      "month_inflow": "Εισροές του μήνα",
+      "month_outflow": "Εκροές του μήνα",
+      "lowest_balance": "Χαμηλότερο υπόλοιπο",
+      "end_of_month": "Υπόλοιπο στο τέλος του μήνα",
+      "planned_outflow": "Προϋπολογισμένες δαπάνες",
+      "actual_outflow": "Πραγματικές δαπάνες",
+      "unbudgeted_outflow": "Δαπάνες εκτός προϋπολογισμού",
+      "planned_inflow": "Αναμενόμενα έσοδα",
+      "actual_inflow": "Εισπραχθέντα έσοδα",
+      "income": "Έσοδα",
+      "expenses": "Έξοδα",
+      "consumption": "Κατανάλωση",
+      "net": "Αποτέλεσμα",
+      "surplus": "Πλεόνασμα",
+      "total_debt": "Συνολικό χρέος",
+      "total_commitments": "Συνολικές υποχρεώσεις",
+      "grand_total": "Σύνολο οφειλών",
+      "monthly_cost": "Μηνιαίο κόστος",
+      "interest_next_12m": "Τόκοι, επόμενοι 12 μήνες",
+      "current_bills": "Ανοιχτοί λογαριασμοί κάρτας",
+      "next_bills": "Επόμενοι λογαριασμοί κάρτας",
+      "budgeted": "Προϋπολογισμένα",
+      "spent": "Δαπάνες στους προϋπολογισμούς"
     }
   }
 }

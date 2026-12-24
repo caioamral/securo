@@ -7167,7 +7167,15 @@
     "variation": "{{percent}}% बदला",
     "screens": {
       "get_card_recurring": "आदतें और सदस्यताएँ",
-      "get_installments": "किस्तें"
+      "get_installments": "किस्तें",
+      "get_cash_plan": "Cash",
+      "get_budget_report": "बजट बनाम वास्तविक",
+      "get_income_consumption": "आय × उपभोग",
+      "get_category_statement": "विवरण",
+      "get_money_map": "मनी मैप",
+      "get_debt_overview": "कर्ज़",
+      "get_card_bills": "Card bills",
+      "budget_comparison": "बजट"
     },
     "figures": {
       "habits_monthly_active": "आदतें, मासिक खर्च",
@@ -7180,7 +7188,31 @@
       "remaining_total": "किस्तें, कुल बाकी",
       "purchases": "किस्तों की खरीदारियाँ",
       "next_month_committed": "अगले महीने के लिए प्रतिबद्ध",
-      "loans": "ऋण"
+      "loans": "ऋण",
+      "available_now": "अभी खातों में",
+      "month_inflow": "इस महीने की आमद",
+      "month_outflow": "इस महीने की निकासी",
+      "lowest_balance": "न्यूनतम शेष",
+      "end_of_month": "महीने के अंत में शेष",
+      "planned_outflow": "बजट वाला खर्च",
+      "actual_outflow": "वास्तविक खर्च",
+      "unbudgeted_outflow": "बिना बजट का खर्च",
+      "planned_inflow": "अपेक्षित आय",
+      "actual_inflow": "प्राप्त आय",
+      "income": "आय",
+      "expenses": "खर्च",
+      "consumption": "उपभोग",
+      "net": "परिणाम",
+      "surplus": "बचत",
+      "total_debt": "कुल कर्ज़",
+      "total_commitments": "कुल देनदारियाँ",
+      "grand_total": "कुल बकाया",
+      "monthly_cost": "मासिक लागत",
+      "interest_next_12m": "ब्याज, अगले 12 महीने",
+      "current_bills": "खुले बिल",
+      "next_bills": "अगले बिल",
+      "budgeted": "बजट राशि",
+      "spent": "बजट में से खर्च"
     }
   }
 }

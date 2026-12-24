@@ -7197,7 +7197,15 @@
     "variation": "Variato del {{percent}}%",
     "screens": {
       "get_card_recurring": "Abitudini e abbonamenti",
-      "get_installments": "Acquisti a rate"
+      "get_installments": "Acquisti a rate",
+      "get_cash_plan": "Liquidità",
+      "get_budget_report": "Previsto vs. effettivo",
+      "get_income_consumption": "Entrate × Consumi",
+      "get_category_statement": "Rendiconto",
+      "get_money_map": "Mappa del Denaro",
+      "get_debt_overview": "Debiti",
+      "get_card_bills": "Card bills",
+      "budget_comparison": "Budget"
     },
     "figures": {
       "habits_monthly_active": "Abitudini, costo mensile",
@@ -7210,7 +7218,31 @@
       "remaining_total": "Acquisti a rate, totale residuo",
       "purchases": "Acquisti a rate",
       "next_month_committed": "Impegnato il mese prossimo",
-      "loans": "Prestiti"
+      "loans": "Prestiti",
+      "available_now": "Sui conti ora",
+      "month_inflow": "Entrate del mese",
+      "month_outflow": "Uscite del mese",
+      "lowest_balance": "Saldo più basso",
+      "end_of_month": "Saldo a fine mese",
+      "planned_outflow": "Spese a budget",
+      "actual_outflow": "Spese effettive",
+      "unbudgeted_outflow": "Spese senza budget",
+      "planned_inflow": "Entrate previste",
+      "actual_inflow": "Entrate ricevute",
+      "income": "Entrate",
+      "expenses": "Spese",
+      "consumption": "Consumo",
+      "net": "Risultato",
+      "surplus": "Avanzo",
+      "total_debt": "Debito totale",
+      "total_commitments": "Impegni totali",
+      "grand_total": "Totale dovuto",
+      "monthly_cost": "Costo mensile",
+      "interest_next_12m": "Interessi, prossimi 12 mesi",
+      "current_bills": "Estratti aperti",
+      "next_bills": "Estratti successivi",
+      "budgeted": "A budget",
+      "spent": "Speso nei budget"
     }
   }
 }

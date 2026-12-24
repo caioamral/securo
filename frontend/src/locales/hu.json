@@ -7167,7 +7167,15 @@
     "variation": "{{percent}}%-kal változott",
     "screens": {
       "get_card_recurring": "Szokások és előfizetések",
-      "get_installments": "Részletfizetések"
+      "get_installments": "Részletfizetések",
+      "get_cash_plan": "Cash",
+      "get_budget_report": "Tervezett és tényleges",
+      "get_income_consumption": "Bevétel × Fogyasztás",
+      "get_category_statement": "Kimutatás",
+      "get_money_map": "Pénztérkép",
+      "get_debt_overview": "Tartozások",
+      "get_card_bills": "Card bills",
+      "budget_comparison": "Költségkeretek"
     },
     "figures": {
       "habits_monthly_active": "Szokások, havi költség",
@@ -7180,7 +7188,31 @@
       "remaining_total": "Részletfizetések, hátralévő összeg",
       "purchases": "Részletre vásárlások",
       "next_month_committed": "Lekötve a jövő hónapra",
-      "loans": "Hitelek"
+      "loans": "Hitelek",
+      "available_now": "Jelenleg a számlákon",
+      "month_inflow": "Havi bevételek",
+      "month_outflow": "Havi kiadások",
+      "lowest_balance": "Legalacsonyabb egyenleg",
+      "end_of_month": "Egyenleg a hónap végén",
+      "planned_outflow": "Tervezett kiadások",
+      "actual_outflow": "Tényleges kiadások",
+      "unbudgeted_outflow": "Keret nélküli kiadások",
+      "planned_inflow": "Várt bevételek",
+      "actual_inflow": "Beérkezett bevételek",
+      "income": "Bevételek",
+      "expenses": "Kiadások",
+      "consumption": "Fogyasztás",
+      "net": "Eredmény",
+      "surplus": "Többlet",
+      "total_debt": "Teljes adósság",
+      "total_commitments": "Összes kötelezettség",
+      "grand_total": "Összes tartozás",
+      "monthly_cost": "Havi költség",
+      "interest_next_12m": "Kamat, következő 12 hónap",
+      "current_bills": "Nyitott számlák",
+      "next_bills": "Következő számlák",
+      "budgeted": "Tervezett",
+      "spent": "Keretekből elköltött"
     }
   }
 }

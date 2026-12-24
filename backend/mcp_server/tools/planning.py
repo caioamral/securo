@@ -667,7 +667,14 @@ async def get_getting_started(*, session: AsyncSession, ctx: CallContext) -> dic
         "a total changed and whether a deploy or the data did it. `view` is the screen's read: "
         "get_card_recurring (Habits and Subscriptions: habits_monthly_active, habits_spent_12m, habits_active, "
         "habits_emerging, subscriptions_monthly, subscriptions_annual, subscriptions_active) or "
-        "get_installments (remaining_total, purchases, next_month_committed, loans). Each record has "
+        "get_installments (remaining_total, purchases, next_month_committed, loans); get_cash_plan "
+        "(available_now, month_inflow, month_outflow, lowest_balance, end_of_month); get_budget_report "
+        "(planned_outflow, actual_outflow, unbudgeted_outflow, planned_inflow, actual_inflow); "
+        "get_income_consumption (income, consumption, net); get_category_statement (income, expenses); "
+        "get_money_map (income, expenses, surplus); get_debt_overview (total_debt, total_commitments, grand_total, "
+        "monthly_cost, interest_next_12m); get_card_bills (current_bills, next_bills, all cards); "
+        "budget_comparison (budgeted, spent). A month's or bill's figures carry `question.period` and are a "
+        "series of their own. Each record has "
         "`values` (exact text), `changes` (name, before, after, against the record before it in the same "
         "series inside this answer; null for the oldest of each series) and `code_changed` (true: a deploy "
         "happened between the two records, so the data was not the only possible cause; false: the code was "
@@ -678,7 +685,7 @@ async def get_getting_started(*, session: AsyncSession, ctx: CallContext) -> dic
     parameters={
         "type": "object",
         "properties": {
-            "view": {"type": "string", "description": "get_card_recurring or get_installments"},
+            "view": {"type": "string", "description": "The screen's read, one of those in the tool description"},
             "question_key": {"type": "string", "description": "One question of the screen, from an earlier record"},
             "before": {"type": "string", "format": "date-time", "description": "Only records older than this (the previous answer's next_before)"},
             "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50},

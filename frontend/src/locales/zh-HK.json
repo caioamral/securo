@@ -7167,7 +7167,15 @@
     "variation": "變化 {{percent}}%",
     "screens": {
       "get_card_recurring": "習慣與訂閱",
-      "get_installments": "分期付款"
+      "get_installments": "分期付款",
+      "get_cash_plan": "Cash",
+      "get_budget_report": "预算与实际",
+      "get_income_consumption": "收支對比",
+      "get_category_statement": "月結單",
+      "get_money_map": "資金流向圖",
+      "get_debt_overview": "债务",
+      "get_card_bills": "Card bills",
+      "budget_comparison": "預算"
     },
     "figures": {
       "habits_monthly_active": "習慣，每月費用",
@@ -7180,7 +7188,31 @@
       "remaining_total": "分期付款，剩餘總額",
       "purchases": "分期購買",
       "next_month_committed": "下月已承諾",
-      "loans": "貸款"
+      "loans": "貸款",
+      "available_now": "現時帳戶結餘",
+      "month_inflow": "本月流入",
+      "month_outflow": "本月流出",
+      "lowest_balance": "最低結餘",
+      "end_of_month": "月底結餘",
+      "planned_outflow": "預算支出",
+      "actual_outflow": "實際支出",
+      "unbudgeted_outflow": "預算外支出",
+      "planned_inflow": "預計收入",
+      "actual_inflow": "已收收入",
+      "income": "收入",
+      "expenses": "支出",
+      "consumption": "消費",
+      "net": "結餘淨額",
+      "surplus": "盈餘",
+      "total_debt": "債務總額",
+      "total_commitments": "承擔總額",
+      "grand_total": "應付總額",
+      "monthly_cost": "每月成本",
+      "interest_next_12m": "未來12個月利息",
+      "current_bills": "本期帳單",
+      "next_bills": "下期帳單",
+      "budgeted": "預算金額",
+      "spent": "預算內已花費"
     }
   }
 }

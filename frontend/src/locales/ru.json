@@ -7272,7 +7272,15 @@
     "variation": "Изменилось на {{percent}}%",
     "screens": {
       "get_card_recurring": "Привычки и подписки",
-      "get_installments": "Рассрочки"
+      "get_installments": "Рассрочки",
+      "get_cash_plan": "Cash",
+      "get_budget_report": "План и факт",
+      "get_income_consumption": "Доходы × Потребление",
+      "get_category_statement": "Отчёт по категориям",
+      "get_money_map": "Money Map",
+      "get_debt_overview": "Долги",
+      "get_card_bills": "Card bills",
+      "budget_comparison": "Бюджеты"
     },
     "figures": {
       "habits_monthly_active": "Привычки, месячные расходы",
@@ -7285,7 +7293,31 @@
       "remaining_total": "Рассрочки, общий остаток",
       "purchases": "Покупки в рассрочку",
       "next_month_committed": "Обязательства на следующий месяц",
-      "loans": "Кредиты"
+      "loans": "Кредиты",
+      "available_now": "Сейчас на счетах",
+      "month_inflow": "Поступления за месяц",
+      "month_outflow": "Списания за месяц",
+      "lowest_balance": "Минимальный остаток",
+      "end_of_month": "Остаток на конец месяца",
+      "planned_outflow": "Расходы по бюджету",
+      "actual_outflow": "Фактические расходы",
+      "unbudgeted_outflow": "Расходы вне бюджета",
+      "planned_inflow": "Ожидаемые доходы",
+      "actual_inflow": "Полученные доходы",
+      "income": "Доходы",
+      "expenses": "Расходы",
+      "consumption": "Потребление",
+      "net": "Результат",
+      "surplus": "Излишек",
+      "total_debt": "Общий долг",
+      "total_commitments": "Все обязательства",
+      "grand_total": "Всего к выплате",
+      "monthly_cost": "Ежемесячные платежи",
+      "interest_next_12m": "Проценты за 12 месяцев",
+      "current_bills": "Открытые счета по картам",
+      "next_bills": "Следующие счета по картам",
+      "budgeted": "Запланировано",
+      "spent": "Потрачено по бюджетам"
     }
   }
 }

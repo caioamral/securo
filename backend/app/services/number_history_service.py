@@ -24,6 +24,7 @@ from typing import Any, Callable
 
 from sqlalchemy import delete, select
 
+from app.core.app_clock import app_today
 from app.core.config import get_settings
 from app.models.number_history import NumberHistory
 
@@ -45,8 +46,21 @@ RETENTION_DAYS = 365
 LAST_KEY_PREFIX = "securo:numhist:last"
 LAST_KEY_TTL_SECONDS = 30 * 24 * 3600
 
+# What of a screen's question does not change its head figures (by the read's name):
+# the month or bill opened is already told by the figures' period.
+_SAME_FIGURES: dict[str, tuple[str, ...]] = {
+    "get_card_bills": ("account_id", "due_date"),
+    "get_budget_report": ("month", "months"),
+    "get_income_consumption": ("month",),
+    "get_category_statement": ("month", "months"),
+    "get_money_map": ("start_date", "end_date", "group_by"),
+    "budget_comparison": ("month",),
+}
+
 Topline = Decimal | int
-Extractor = Callable[[Any], "dict[str, Topline] | None"]
+# The figures, plus the period they belong to under PERIOD.
+Figures = dict[str, Any]
+Extractor = Callable[[Any], "Figures | None"]
 
 _extractors: dict[str, Extractor] = {}
 _queue: asyncio.Queue | None = None
@@ -56,6 +70,15 @@ _last_retention: datetime | None = None
 
 def register(view: str, extractor: Extractor) -> None:
     _extractors[view] = extractor
+
+
+# The key an extractor uses to say which month (or bill) its figures belong to.
+PERIOD = "_period"
+
+# Figures that only grow while their month is under way: kept, never warned about.
+RUNNING_FIGURES = frozenset(
+    {"actual_inflow", "actual_outflow", "unbudgeted_outflow", "income", "expenses", "consumption", "net", "surplus", "spent"}
+)
 
 
 def has_extractor(view: str) -> bool:
@@ -87,10 +110,23 @@ def note(view: str, workspace_id: uuid.UUID, question: dict, result: Any, data_v
     extractor = _extractors.get(view)
     if extractor is None:
         return
+    # A screen narrowed to some accounts is not its headline: nothing to keep.
+    if question.get("account_ids"):
+        return
     try:
         values = extractor(result)
         if not values:
             return
+        # A month's figures are a series of their own: the next month starts
+        # another, so the turn of the month is not read as a variation.
+        period = values.pop(PERIOD, None)
+        screen = view.rsplit(".", 1)[-1]
+        if screen == "budget_comparison":
+            period = str(question.get("month") or app_today())[:7]
+        noise = _SAME_FIGURES.get(screen, ())
+        question = {name: value for name, value in question.items() if name not in noise}
+        if period:
+            question["period"] = str(period)
         record = {
             "workspace_id": workspace_id,
             "view": view,
@@ -248,6 +284,8 @@ def variations(before: dict[str, str], after: dict[str, str], percent: int) -> l
     be a share of, so it is left out."""
     found = []
     for name in sorted(set(before) & set(after)):
+        if name in RUNNING_FIGURES:
+            continue
         try:
             then, now = Decimal(before[name]), Decimal(after[name])
         except ArithmeticError:
@@ -318,7 +356,7 @@ def _sum(values) -> Decimal:
     return sum((Decimal(v) for v in values), Decimal(0))
 
 
-def card_recurring_toplines(answer) -> dict[str, Topline]:
+def card_recurring_toplines(answer) -> Figures:
     """Habits and subscriptions (one answer feeds both tabs)."""
     items = answer.items
     habits = [i for i in items if i.kind == "habit"]
@@ -335,13 +373,102 @@ def card_recurring_toplines(answer) -> dict[str, Topline]:
     }
 
 
-def installments_toplines(answer) -> dict[str, Topline]:
+def installments_toplines(answer) -> Figures:
     first_month = answer.committed_by_month[0].amount if answer.committed_by_month else Decimal(0)
     return {
         "remaining_total": Decimal(answer.remaining_total),
         "purchases": len(answer.purchases),
         "next_month_committed": Decimal(first_month),
         "loans": len(answer.loans),
+    }
+
+
+def _field(row, name: str):
+    """A field of an answer, whether the service returned a model or a dict."""
+    return row[name] if isinstance(row, dict) else getattr(row, name)
+
+
+def _month(value) -> str:
+    return str(value)[:7]
+
+
+def cash_plan_toplines(answer) -> Figures:
+    """The figures at the head of the cash plan, apart for each month."""
+    this = _field(answer, "months")[0]
+    return {
+        PERIOD: _month(_field(answer, "today")),
+        "available_now": Decimal(_field(answer, "available_now")),
+        "month_inflow": Decimal(_field(this, "inflow")),
+        "month_outflow": Decimal(_field(this, "outflow")),
+        "lowest_balance": Decimal(_field(answer, "lowest_balance")),
+        "end_of_month": Decimal(_field(answer, "end_of_month")),
+    }
+
+
+def budget_report_toplines(answer) -> Figures:
+    """The totals of the last month shown."""
+    month = _field(answer, "months")[-1]
+    names = ("planned_outflow", "actual_outflow", "unbudgeted_outflow", "planned_inflow", "actual_inflow")
+    return {PERIOD: _month(_field(month, "month")), **{n: Decimal(_field(month, n)) for n in names}}
+
+
+def income_consumption_toplines(answer) -> Figures | None:
+    shown = _month(_field(answer, "month"))
+    for month in _field(answer, "months"):
+        if _month(_field(month, "month")) == shown:
+            return {PERIOD: shown, **{n: Decimal(_field(month, n)) for n in ("income", "consumption", "net")}}
+    return None
+
+
+def statement_toplines(answer) -> Figures:
+    """Income and expenses of the last month of the statement."""
+    return {
+        PERIOD: _month(_field(answer, "months")[-1]),
+        "income": Decimal(str(_field(_field(answer, "income"), "totals")[-1])),
+        "expenses": Decimal(str(_field(_field(answer, "expenses"), "totals")[-1])),
+    }
+
+
+def money_map_toplines(answer) -> Figures:
+    return {
+        PERIOD: f"{_field(answer, 'start')}..{_field(answer, 'end')}",
+        **{n: Decimal(_field(answer, n)) for n in ("income", "expenses", "surplus")},
+    }
+
+
+def debt_overview_toplines(answer) -> Figures:
+    summary = _field(answer, "summary")
+    names = ("total_debt", "total_commitments", "grand_total", "monthly_cost", "interest_next_12m")
+    return {n: Decimal(_field(summary, n)) for n in names}
+
+
+def card_bills_toplines(answer) -> Figures | None:
+    """The open bill and the one after it, summed over the cards."""
+    current, following, due = Decimal(0), Decimal(0), []
+    for card in _field(answer, "cards"):
+        bills = sorted(_field(card, "bills"), key=lambda b: str(_field(b, "due_date")))
+        for bill in bills:
+            if _field(bill, "status") == "open":
+                current += Decimal(_field(bill, "projected_total"))
+                due.append(str(_field(bill, "due_date")))
+                break
+        for bill in bills:
+            if _field(bill, "status") == "future":
+                following += Decimal(_field(bill, "projected_total"))
+                break
+    if not due:
+        return None
+    # A bill that closes starts another series: the next one is not "the same
+    # figure" moved.
+    return {PERIOD: max(due), "current_bills": current, "next_bills": following}
+
+
+def budget_comparison_toplines(answer) -> Figures:
+    """Budgets › this month: what was budgeted and what was spent in those."""
+    budgeted = [r for r in answer if _field(r, "budget_amount") is not None]
+    return {
+        "budgeted": _sum(_field(r, "budget_amount") for r in budgeted),
+        "spent": _sum(_field(r, "actual_amount") for r in budgeted),
     }
 
 

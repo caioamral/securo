@@ -7167,7 +7167,15 @@
     "variation": "{{percent}}% 変化",
     "screens": {
       "get_card_recurring": "習慣とサブスクリプション",
-      "get_installments": "分割払い"
+      "get_installments": "分割払い",
+      "get_cash_plan": "Cash",
+      "get_budget_report": "予算と実績",
+      "get_income_consumption": "収入 × 消費",
+      "get_category_statement": "収支明細",
+      "get_money_map": "マネーマップ",
+      "get_debt_overview": "負債",
+      "get_card_bills": "Card bills",
+      "budget_comparison": "予算"
     },
     "figures": {
       "habits_monthly_active": "習慣、月額コスト",
@@ -7180,7 +7188,31 @@
       "remaining_total": "分割払い、残り合計",
       "purchases": "分割購入",
       "next_month_committed": "来月の確定額",
-      "loans": "ローン"
+      "loans": "ローン",
+      "available_now": "現在の口座残高",
+      "month_inflow": "今月の入金",
+      "month_outflow": "今月の出金",
+      "lowest_balance": "最低残高",
+      "end_of_month": "月末残高",
+      "planned_outflow": "予算上の支出",
+      "actual_outflow": "実際の支出",
+      "unbudgeted_outflow": "予算外の支出",
+      "planned_inflow": "予定収入",
+      "actual_inflow": "受取済みの収入",
+      "income": "収入",
+      "expenses": "支出",
+      "consumption": "消費",
+      "net": "収支",
+      "surplus": "余剰",
+      "total_debt": "負債総額",
+      "total_commitments": "支払予定総額",
+      "grand_total": "総支払額",
+      "monthly_cost": "月々の負担",
+      "interest_next_12m": "今後12か月の利息",
+      "current_bills": "未確定の請求額",
+      "next_bills": "次回以降の請求額",
+      "budgeted": "予算額",
+      "spent": "予算内の支出額"
     }
   }
 }

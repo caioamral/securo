@@ -20,6 +20,7 @@ from app.schemas.report import (
 from app.services import category_statement_service, money_map_service, plugin_report_service, report_service
 
 from app.core.view_cache import cached_view
+from app.services import number_history_service
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
@@ -202,7 +203,7 @@ async def get_cash_flow(
 
 
 @router.get("/category-statement", response_model=CategoryStatementResponse)
-@cached_view
+@cached_view(toplines=number_history_service.statement_toplines)
 async def get_category_statement(
     month: str | None = Query(None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
     months: int = Query(3, ge=1, le=12),
@@ -231,7 +232,7 @@ def _money_map_range(start_date: date | None, end_date: date | None) -> tuple[da
 
 
 @router.get("/money-map", response_model=MoneyMapResponse)
-@cached_view
+@cached_view(toplines=number_history_service.money_map_toplines)
 async def get_money_map(
     start_date: date | None = Query(None),
     end_date: date | None = Query(None),

@@ -7222,7 +7222,15 @@
     "variation": "השתנה ב-{{percent}}%",
     "screens": {
       "get_card_recurring": "הרגלים ומנויים",
-      "get_installments": "תשלומים"
+      "get_installments": "תשלומים",
+      "get_cash_plan": "Cash",
+      "get_budget_report": "תקציב מול ביצוע",
+      "get_income_consumption": "הכנסות × צריכה",
+      "get_category_statement": "דוח רווח והפסד",
+      "get_money_map": "מפת הכסף",
+      "get_debt_overview": "חובות",
+      "get_card_bills": "Card bills",
+      "budget_comparison": "תקציבים"
     },
     "figures": {
       "habits_monthly_active": "הרגלים, עלות חודשית",
@@ -7235,7 +7243,31 @@
       "remaining_total": "תשלומים, סך יתרה",
       "purchases": "רכישות בתשלומים",
       "next_month_committed": "מחויב לחודש הבא",
-      "loans": "הלוואות"
+      "loans": "הלוואות",
+      "available_now": "בחשבונות עכשיו",
+      "month_inflow": "כניסות החודש",
+      "month_outflow": "יציאות החודש",
+      "lowest_balance": "היתרה הנמוכה ביותר",
+      "end_of_month": "יתרה בסוף החודש",
+      "planned_outflow": "הוצאות בתקציב",
+      "actual_outflow": "הוצאות בפועל",
+      "unbudgeted_outflow": "הוצאות מחוץ לתקציב",
+      "planned_inflow": "הכנסות צפויות",
+      "actual_inflow": "הכנסות שהתקבלו",
+      "income": "הכנסות",
+      "expenses": "הוצאות",
+      "consumption": "צריכה",
+      "net": "תוצאה",
+      "surplus": "עודף",
+      "total_debt": "סך החוב",
+      "total_commitments": "סך ההתחייבויות",
+      "grand_total": "סך הכל לתשלום",
+      "monthly_cost": "עלות חודשית",
+      "interest_next_12m": "ריבית ב-12 החודשים הבאים",
+      "current_bills": "חיובי כרטיס פתוחים",
+      "next_bills": "חיובי הכרטיס הבאים",
+      "budgeted": "תוקצב",
+      "spent": "הוצא מתוך התקציבים"
     }
   }
 }

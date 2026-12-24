@@ -206,6 +206,20 @@ export function describeNotification(
 }
 
 /** Where it gets fixed. */
+/** Where each screen with a history of its figures lives (ADR 0204). */
+const NUMBER_SCREENS: Record<string, string> = {
+  get_card_recurring: '/recurring',
+  get_installments: '/dividas?tab=installments',
+  get_card_bills: '/dividas?tab=bills',
+  get_debt_overview: '/dividas',
+  get_cash_plan: '/reports?tab=cash_plan',
+  get_budget_report: '/reports?tab=budget_report',
+  get_income_consumption: '/reports?tab=income_expenses',
+  get_category_statement: '/reports?tab=statement',
+  get_money_map: '/reports?tab=money_map',
+  budget_comparison: '/budgets',
+}
+
 export function notificationTarget(item: AppNotification): string {
   switch (item.kind) {
     case 'connection_error':
@@ -247,7 +261,7 @@ export function notificationTarget(item: AppNotification): string {
     case 'budget_missing':
       return `/budgets?month=${item.data.month.slice(0, 7)}`
     case 'number_varied':
-      return item.data.screen === 'get_installments' ? '/debts' : '/recurring'
+      return NUMBER_SCREENS[item.data.screen] ?? '/recurring'
     // A kind newer than this bundle.
     default:
       return '/notifications'
