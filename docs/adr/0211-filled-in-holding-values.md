@@ -34,6 +34,7 @@ For anything a market quotes, the missing days are public: the symbol's daily cl
 - **Where it is offered.** On the holding, whenever it has a gap or filled-in values. On the Performance tab, for the holdings in view that were never filled and whose gap the period reaches.
 - **No switch: the click is the gate.** The market source is asked only when someone fills in a holding, as with the symbol search ADR 0016 already lists, which has no switch either. It adds no host, job or container, so there is nothing for an off position to save (ADR 0004). The Performance tab's benchmarks (ADR 0025) differ: they fetch whenever the tab opens, so they have a switch.
 - The routes belong to the assets module and the `assets` access-token scope; filling and removing need a writable workspace.
+- **The assistant does the same.** `get_price_history_gaps` reads what the tab offers, and `propose_fill_price_history` and `propose_remove_price_history` are the two buttons: the preview asks the market source nothing, and applying is the person's click.
 - This extends Yahoo Finance's row in ADR 0016:
 
 | Call | Where | Happens only when |

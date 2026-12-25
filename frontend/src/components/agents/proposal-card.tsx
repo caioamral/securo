@@ -104,6 +104,8 @@ export function ProposalCard({ toolCallId, data, toolArgs, showRaw = true }: Pro
         'portfolio-trend',
         'asset-values',
         'asset-trend',
+        'asset-performance',
+        'price-history',
         'agent-routines',
         'forecast',
         'month-close',

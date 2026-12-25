@@ -1246,8 +1246,7 @@ async def test_nothing_is_written_in_a_workspace_suspended_during_the_request(
     from fastapi import HTTPException
     from sqlalchemy import update
 
-    from app.core.workspace_context import WorkspaceContext
-    from app.models.workspace import Workspace, WorkspaceMember
+    from app.models.workspace import Workspace
     from app.services.price_history_service import fill_from_symbol, remove_filled
 
     asset = await _market_holding(session, test_user, test_workspace, first_price=AAPL_FIRST_VALUE_CLOSE)
@@ -1256,18 +1255,14 @@ async def test_nothing_is_written_in_a_workspace_suspended_during_the_request(
     filled = len(await _values(session, asset, "history"))
     unfilled = await _market_holding(session, test_user, test_workspace, first_price=AAPL_FIRST_VALUE_CLOSE)
 
-    member = (await session.execute(
-        select(WorkspaceMember).where(WorkspaceMember.workspace_id == test_workspace.id)
-    )).scalars().first()
-    assert member is not None
-    ctx = WorkspaceContext(workspace=test_workspace, member=member, user=test_user)
+    workspace_id = test_workspace.id
     await session.execute(update(Workspace).where(Workspace.id == test_workspace.id).values(status="suspended"))
     await session.commit()
     with pytest.raises(HTTPException) as refused:
-        await remove_filled(session, ctx, asset.id)
+        await remove_filled(session, workspace_id, asset.id)
     assert refused.value.status_code == 403
     with pytest.raises(HTTPException) as refused:
-        await fill_from_symbol(session, ctx, unfilled.id, "AAPL", provider)
+        await fill_from_symbol(session, workspace_id, unfilled.id, "AAPL", provider)
     assert refused.value.status_code == 403
     assert len(await _values(session, asset, "history")) == filled
     assert await _values(session, unfilled, "history") == []
