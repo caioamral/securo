@@ -12,6 +12,7 @@ export const REPLAY_KINDS = [
   'create_loan_account',
   'delete_category',
   'enable_holding_trade_import',
+  'fill_price_history',
   'import_b3_statement',
   'import_transactions',
   'link_asset_recurring',
@@ -23,6 +24,7 @@ export const REPLAY_KINDS = [
   'merge_categories',
   'move_to_next_bill',
   'receive_from_person',
+  'remove_price_history',
   'set_allocation_targets',
   'set_holding_cost',
   'set_person_schedule',
@@ -64,6 +66,10 @@ export function replaySummaryParams(kind: ReplayKind, d: ProposalData): Record<s
       return { count: Number(x.affected_count ?? list(x.affected).length) }
     case 'classify_assets':
       return { count: list(x.changes).length }
+    case 'fill_price_history':
+      return { asset: text(obj(x.asset).name), from: text(x.from), to: text(x.to) }
+    case 'remove_price_history':
+      return { asset: text(obj(x.asset).name), count: Number(x.count ?? 0) }
     case 'clear_loan_payment_splits':
       return { count: Number(x.clear_count ?? list(x.payments).length) }
     case 'close_month':

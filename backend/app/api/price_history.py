@@ -38,8 +38,8 @@ async def list_gaps(
     session: AsyncSession = Depends(get_async_session),
 ) -> PriceHistoryGapsRead:
     """Holdings with days to fill in, and those that have filled-in values."""
-    gaps = await price_history_service.list_gaps(session, ctx, get_market_price_provider())
-    filled = await price_history_service.filled_asset_ids(session, ctx)
+    gaps = await price_history_service.list_gaps(session, ctx.id, get_market_price_provider())
+    filled = await price_history_service.filled_asset_ids(session, ctx.id)
     return PriceHistoryGapsRead(
         gaps=[HoldingGapRead.model_validate(g, from_attributes=True) for g in gaps],
         filled_asset_ids=filled,
@@ -56,7 +56,7 @@ async def fill(
     """Fill the holding's gap from ``symbol``'s daily closes."""
     try:
         result = await price_history_service.fill_from_symbol(
-            session, ctx, asset_id, body.symbol, get_market_price_provider()
+            session, ctx.id, asset_id, body.symbol, get_market_price_provider()
         )
     except MarketPriceRateLimitedError:
         raise HTTPException(
@@ -80,7 +80,7 @@ async def remove(
     session: AsyncSession = Depends(get_async_session),
 ) -> PriceHistoryRemoveRead:
     """Delete the holding's filled-in values."""
-    removed = await price_history_service.remove_filled(session, ctx, asset_id)
+    removed = await price_history_service.remove_filled(session, ctx.id, asset_id)
     if removed is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Asset not found")
     return PriceHistoryRemoveRead(removed=removed)

@@ -40,4 +40,5 @@ from mcp_server.tools import (  # noqa: F401
     person_proposals,
     person_settlement_proposals,
     person_split_proposals,
+    price_history,
 )

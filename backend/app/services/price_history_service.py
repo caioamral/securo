@@ -58,7 +58,6 @@ from sqlalchemy import Numeric, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.money import MoneyOutOfRange, bounded_asset_value
-from app.core.workspace_context import WorkspaceContext
 from app.models.asset import ASSET_PRICE_DECIMALS, Asset
 from app.models.asset_transaction import AssetTransaction
 from app.models.asset_value import AssetValue
@@ -764,13 +763,13 @@ def _gap_for(
 
 
 async def list_gaps(
-    session: AsyncSession, ctx: WorkspaceContext, provider: MarketPriceProvider
+    session: AsyncSession, workspace_id: uuid.UUID, provider: MarketPriceProvider
 ) -> list[HoldingGap]:
     """Every holding of the workspace with days to fill, oldest gap first."""
     assets = list(
         (
             await session.execute(
-                select(Asset).where(Asset.workspace_id == ctx.id, Asset.is_archived.is_(False))
+                select(Asset).where(Asset.workspace_id == workspace_id, Asset.is_archived.is_(False))
             )
         ).scalars()
     )
@@ -798,34 +797,34 @@ async def list_gaps(
     return out
 
 
-async def filled_asset_ids(session: AsyncSession, ctx: WorkspaceContext) -> list[uuid.UUID]:
+async def filled_asset_ids(session: AsyncSession, workspace_id: uuid.UUID) -> list[uuid.UUID]:
     """Holdings of the workspace that have filled-in values."""
     rows = await session.execute(
         select(AssetValue.asset_id)
         .join(Asset, Asset.id == AssetValue.asset_id)
-        .where(Asset.workspace_id == ctx.id, AssetValue.source == HISTORY_SOURCE)
+        .where(Asset.workspace_id == workspace_id, AssetValue.source == HISTORY_SOURCE)
         .distinct()
     )
     return list(rows.scalars())
 
 
-async def _get_asset(session: AsyncSession, ctx: WorkspaceContext, asset_id: uuid.UUID) -> Optional[Asset]:
-    query = select(Asset).where(Asset.id == asset_id, Asset.workspace_id == ctx.id)
+async def _get_asset(session: AsyncSession, workspace_id: uuid.UUID, asset_id: uuid.UUID) -> Optional[Asset]:
+    query = select(Asset).where(Asset.id == asset_id, Asset.workspace_id == workspace_id)
     return (await session.execute(query)).scalar_one_or_none()
 
 
-async def _lock_for_write(session: AsyncSession, ctx: WorkspaceContext, asset_id: uuid.UUID) -> Optional[Asset]:
+async def _lock_for_write(session: AsyncSession, workspace_id: uuid.UUID, asset_id: uuid.UUID) -> Optional[Asset]:
     """The holding, locked, in a workspace held active until the commit.
 
     Every write here goes through this: the workspace may have been
     suspended while the request waited (ADR 0052). Raises 403 then.
     """
-    if ctx.id not in await hold_active(session, [ctx.id]):
+    if workspace_id not in await hold_active(session, [workspace_id]):
         await session.commit()
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=SUSPENDED_DETAIL)
     query = (
         select(Asset)
-        .where(Asset.id == asset_id, Asset.workspace_id == ctx.id)
+        .where(Asset.id == asset_id, Asset.workspace_id == workspace_id)
         .with_for_update()
         .execution_options(populate_existing=True)
     )
@@ -846,7 +845,7 @@ def _fingerprint(asset: Asset, gap: Gap, provider: MarketPriceProvider) -> tuple
 
 async def fill_from_symbol(
     session: AsyncSession,
-    ctx: WorkspaceContext,
+    workspace_id: uuid.UUID,
     asset_id: uuid.UUID,
     symbol: str,
     provider: MarketPriceProvider,
@@ -863,7 +862,7 @@ async def fill_from_symbol(
     when the workspace was suspended during the fetch (ADR 0052).
     """
     for _ in range(_FETCH_ATTEMPTS):
-        asset = await _get_asset(session, ctx, asset_id)
+        asset = await _get_asset(session, workspace_id, asset_id)
         if asset is None:
             return None
         if not _may_have_history(asset, provider):
@@ -881,7 +880,7 @@ async def fill_from_symbol(
         # has the close before it to be checked against.
         history = await provider.get_daily_closes(source_symbol, gap.start - MAX_CLOSE_LAG, gap.reference.date)
 
-        asset = await _lock_for_write(session, ctx, asset_id)
+        asset = await _lock_for_write(session, workspace_id, asset_id)
         if asset is None:
             return None
         points, ledgers, rows = await _load(session, [asset])
@@ -978,10 +977,10 @@ async def _store(
     return FillResult("filled", stored) if stored else FillResult("no_data", 0)
 
 
-async def remove_filled(session: AsyncSession, ctx: WorkspaceContext, asset_id: uuid.UUID) -> Optional[int]:
+async def remove_filled(session: AsyncSession, workspace_id: uuid.UUID, asset_id: uuid.UUID) -> Optional[int]:
     """Delete the holding's filled-in values. None for an unknown holding.
     Raises 403 when the workspace was suspended meanwhile (ADR 0052)."""
-    asset = await _lock_for_write(session, ctx, asset_id)
+    asset = await _lock_for_write(session, workspace_id, asset_id)
     if asset is None:
         return None
     result = await session.execute(
