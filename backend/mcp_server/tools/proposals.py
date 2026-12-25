@@ -1275,6 +1275,14 @@ async def propose_create_transaction(
     return preview
 
 
+def _keywords(raw: str | None) -> str | None:
+    """The match words as the schema keeps them: comma-separated, trimmed, none empty."""
+    if raw is None:
+        return None
+    words = [w.strip() for w in raw.split(",") if w.strip()]
+    return ", ".join(words) or None
+
+
 @tool(
     name="propose_create_recurring_transaction",
     description=_PROPOSAL_PREFACE
@@ -1318,6 +1326,17 @@ async def propose_create_transaction(
                     "for a bill split across categories."
                 ),
             },
+            "match_keywords": {
+                "type": "string",
+                "maxLength": 500,
+                "description": (
+                    "Words the bank writes on this bill's charge, comma-separated, e.g. "
+                    "'Crédito Imobiliário' for a financing whose bill is named after the bank. "
+                    "A charge whose description contains one of them is taken as this bill's "
+                    "payment even when its text is nothing like the bill's name. An empty string "
+                    "clears them."
+                ),
+            },
             "loan_account_id": {
                 "type": "string",
                 "format": "uuid",
@@ -1354,6 +1373,7 @@ async def propose_create_recurring_transaction(
     category_lines: dict[str, Any] | None = None,
     follows_last_payment: bool = False,
     loan_account_id: str | None = None,
+    match_keywords: str | None = None,
     apply: bool = False,
 ) -> dict[str, Any]:
     if type not in ("debit", "credit"):
@@ -1443,6 +1463,7 @@ async def propose_create_recurring_transaction(
             "follows_last_payment": bool(follows_last_payment),
             "loan_account_id": str(loan.id) if loan else None,
             "loan_account_name": loan.name if loan else None,
+            "match_keywords": _keywords(match_keywords),
         },
         "apply_endpoint": "POST /api/recurring-transactions",
     }
@@ -1467,6 +1488,7 @@ async def propose_create_recurring_transaction(
                 category_lines=lines_payload,
                 follows_last_payment=bool(follows_last_payment),
                 loan_account_id=loan.id if loan else None,
+                match_keywords=_keywords(match_keywords),
             ),
         )
         return {**preview, "applied": True, "id": str(created.id)}
@@ -1522,6 +1544,17 @@ async def propose_create_recurring_transaction(
                     "for a bill split across categories."
                 ),
             },
+            "match_keywords": {
+                "type": "string",
+                "maxLength": 500,
+                "description": (
+                    "Words the bank writes on this bill's charge, comma-separated, e.g. "
+                    "'Crédito Imobiliário' for a financing whose bill is named after the bank. "
+                    "A charge whose description contains one of them is taken as this bill's "
+                    "payment even when its text is nothing like the bill's name. An empty string "
+                    "clears them."
+                ),
+            },
             "loan_account_id": {
                 "type": "string",
                 "description": (
@@ -1555,6 +1588,7 @@ async def propose_update_recurring_transaction(
     is_active: bool | None = None,
     follows_last_payment: bool | None = None,
     loan_account_id: str | None = None,
+    match_keywords: str | None = None,
     apply: bool = False,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
@@ -1616,6 +1650,10 @@ async def propose_update_recurring_transaction(
                 )
             }
         changes["follows_last_payment"] = bool(follows_last_payment)
+    if match_keywords is not None:
+        new_keywords = _keywords(match_keywords)
+        if new_keywords != (rt.match_keywords or None):
+            changes["match_keywords"] = new_keywords
     if loan_account_id is not None:
         new_loan = None
         if loan_account_id:
@@ -1650,6 +1688,7 @@ async def propose_update_recurring_transaction(
             "is_active": bool(getattr(rt, "is_active", True)),
             "follows_last_payment": bool(rt.follows_last_payment),
             "loan_account_id": str(rt.loan_account_id) if rt.loan_account_id else None,
+            "match_keywords": rt.match_keywords,
         },
         "changes": changes,
         "apply_endpoint": f"PATCH /api/recurring-transactions/{rt.id}",
@@ -1679,6 +1718,8 @@ async def propose_update_recurring_transaction(
             update_data["is_active"] = changes["is_active"]
         if "follows_last_payment" in changes:
             update_data["follows_last_payment"] = changes["follows_last_payment"]
+        if "match_keywords" in changes:
+            update_data["match_keywords"] = changes["match_keywords"]
         if "loan_account_id" in changes:
             update_data["loan_account_id"] = (
                 parse_uuid(changes["loan_account_id"]) if changes["loan_account_id"] else None

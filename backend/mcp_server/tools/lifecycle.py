@@ -133,6 +133,7 @@ async def list_recurring_transactions(
             # The amount follows the bill's last payment (ADR 0112).
             "follows_last_payment": bool(getattr(r, "follows_last_payment", False)),
             "loan_account_id": str(r.loan_account_id) if r.loan_account_id else None,
+            "match_keywords": r.match_keywords,
         }
         for r in rows
     ]
