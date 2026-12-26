@@ -74,6 +74,9 @@ def register(view: str, extractor: Extractor) -> None:
 
 # The key an extractor uses to say which month (or bill) its figures belong to.
 PERIOD = "_period"
+# The key an extractor uses to say what the person had set aside when the figures
+# were read (ADR 0235): figures that moved because that changed raise no notice.
+MARKS = "_marks"
 
 # Figures that only grow while their month is under way: kept, never warned about.
 RUNNING_FIGURES = frozenset(
@@ -120,6 +123,7 @@ def note(view: str, workspace_id: uuid.UUID, question: dict, result: Any, data_v
         # A month's figures are a series of their own: the next month starts
         # another, so the turn of the month is not read as a variation.
         period = values.pop(PERIOD, None)
+        marks = values.pop(MARKS, None)
         screen = view.rsplit(".", 1)[-1]
         if screen == "budget_comparison":
             period = str(question.get("month") or app_today())[:7]
@@ -127,11 +131,15 @@ def note(view: str, workspace_id: uuid.UUID, question: dict, result: Any, data_v
         question = {name: value for name, value in question.items() if name not in noise}
         if period:
             question["period"] = str(period)
+        key = question_key(question)
+        # Outside the key: marking a row does not start another series.
+        if marks:
+            question = {**question, "not_this": marks}
         record = {
             "workspace_id": workspace_id,
             "view": view,
             "question": question,
-            "question_key": question_key(question),
+            "question_key": key,
             "values": _encode(values),
             "code_version": code_version,
             "data_version": data_version,
@@ -220,8 +228,9 @@ async def _write(batch: list[dict]) -> None:
         latest[_last_key(record)] = record
 
     redis = view_cache._redis()
-    # (key, record, previous values or None when the screen had none kept)
-    fresh: list[tuple[str, dict, dict[str, str] | None]] = []
+    # (key, record, previous values or None when the screen had none kept,
+    # what was set aside then)
+    fresh: list[tuple[str, dict, dict[str, str] | None, str]] = []
     unknown: list[tuple[str, dict]] = []
     for key, record in latest.items():
         try:
@@ -229,12 +238,15 @@ async def _write(batch: list[dict]) -> None:
         except Exception:
             kept = None
         previous = _decode(kept)
+        marks = previous.pop(MARKS, "") if previous else ""
         if previous == record["values"]:
+            if marks != _marks(record["question"]):
+                await _remember(redis, key, record)
             continue
         if previous is None:
             unknown.append((key, record))
         else:
-            fresh.append((key, record, previous))
+            fresh.append((key, record, previous, marks))
 
     async with database.async_session_maker() as session:
         # After a restart Redis may not remember: read the last kept row (one
@@ -242,7 +254,7 @@ async def _write(batch: list[dict]) -> None:
         for key, record in unknown:
             last = (
                 await session.execute(
-                    select(NumberHistory.values)
+                    select(NumberHistory.values, NumberHistory.question)
                     .where(
                         NumberHistory.workspace_id == record["workspace_id"],
                         NumberHistory.view == record["view"],
@@ -251,18 +263,23 @@ async def _write(batch: list[dict]) -> None:
                     .order_by(NumberHistory.recorded_at.desc())
                     .limit(1)
                 )
-            ).scalar_one_or_none()
-            if last is not None and last == record["values"]:
-                await _remember(redis, key, record["values"])
+            ).one_or_none()
+            if last is not None and last.values == record["values"]:
+                await _remember(redis, key, record)
                 continue
-            fresh.append((key, record, last))
+            fresh.append((key, record, last.values, _marks(last.question)) if last else (key, record, None, ""))
 
         if fresh:
-            session.add_all([NumberHistory(**record) for _, record, _ in fresh])
-            await _warn_of_variations(session, [(record, previous) for _, record, previous in fresh])
+            session.add_all([NumberHistory(**record) for _, record, _, _ in fresh])
+            # What moved because a row was marked or unmarked is the person's
+            # own doing: kept, with no notice.
+            await _warn_of_variations(session, [
+                (record, previous if marks == _marks(record["question"]) else None)
+                for _, record, previous, marks in fresh
+            ])
             await session.commit()
-            for key, record, _ in fresh:
-                await _remember(redis, key, record["values"])
+            for key, record, _, _ in fresh:
+                await _remember(redis, key, record)
         await _retention(session)
 
 
@@ -328,7 +345,14 @@ async def _warn_of_variations(session, written: list[tuple[dict, dict[str, str] 
             logger.warning("number history: could not warn of a variation", exc_info=True)
 
 
-async def _remember(redis, key: str, values: dict[str, str]) -> None:
+def _marks(question: dict) -> str:
+    return question.get("not_this", "")
+
+
+async def _remember(redis, key: str, record: dict) -> None:
+    values, marks = record["values"], _marks(record["question"])
+    if marks:
+        values = {**values, MARKS: marks}
     try:
         await redis.set(key, json.dumps(values, sort_keys=True), ex=LAST_KEY_TTL_SECONDS)
     except Exception:
@@ -348,8 +372,8 @@ async def _retention(session) -> None:
 
 # ---------------------------------------------------------------- extractors
 # Each reads the figures at the top of a screen off its answer: plain sums over
-# what is already in memory, no query. Hidden rows live in the browser, so the
-# figures here count every row.
+# what is already in memory, no query. What the person marked "not this" is left
+# out, as the screens leave it out (ADR 0235).
 
 
 def _sum(values) -> Decimal:
@@ -358,18 +382,20 @@ def _sum(values) -> Decimal:
 
 def card_recurring_toplines(answer) -> Figures:
     """Habits and subscriptions (one answer feeds both tabs)."""
-    items = answer.items
+    items = [i for i in answer.items if not i.hidden]
     habits = [i for i in items if i.kind == "habit"]
     active_habits = [i for i in habits if i.is_active]
     subscriptions = [i for i in items if i.kind == "subscription"]
+    active_subscriptions = [i for i in subscriptions if i.is_active]
     return {
+        MARKS: question_key({"not_this": answer.not_this}) if answer.not_this else "",
         "habits_monthly_active": _sum(i.monthly_cost for i in active_habits),
         "habits_spent_12m": _sum(i.annual_cost for i in habits),
         "habits_active": len(active_habits),
         "habits_emerging": sum(1 for i in active_habits if i.maturity == "emerging"),
-        "subscriptions_monthly": Decimal(answer.active_subscriptions_monthly),
-        "subscriptions_annual": Decimal(answer.active_subscriptions_annual),
-        "subscriptions_active": sum(1 for i in subscriptions if i.is_active),
+        "subscriptions_monthly": _sum(i.monthly_cost for i in active_subscriptions),
+        "subscriptions_annual": _sum(i.annual_cost for i in active_subscriptions),
+        "subscriptions_active": len(active_subscriptions),
     }
 
 

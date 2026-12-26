@@ -233,14 +233,21 @@ async def others_shares(
     return out
 
 
-def average_fraction(ids: Iterable[uuid.UUID], fractions: dict[uuid.UUID, Decimal]) -> Decimal:
+def weighted_fraction(
+    ids: Iterable[uuid.UUID], fractions: dict[uuid.UUID, Decimal], amounts: Iterable[Decimal] = (),
+) -> Decimal:
     """The own fraction of a group of rows read as one (a subscription, a
-    habit, an installment purchase): the rows count the same, so a purchase
-    split the same way on every charge keeps its split."""
+    habit): by value, so what is someone else's of the group is the sum of
+    what is theirs in each row. ``amounts`` come in the order of ``ids``;
+    without them the rows count the same."""
     ids = list(ids)
     if not ids or not fractions:
         return ONE
-    return sum((fractions.get(i, ONE) for i in ids), ZERO) / len(ids)
+    weights = list(amounts) or [ONE] * len(ids)
+    total = sum(weights, ZERO)
+    if not total:
+        return ONE
+    return sum((fractions.get(i, ONE) * w for i, w in zip(ids, weights, strict=True)), ZERO) / total
 
 
 def scoped(value: Decimal, fraction: Decimal, scope: Scope = "mine") -> Decimal:

@@ -108,6 +108,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-26 · [#325](https://github.com/caioamral/securo/pull/325) · Recurring: a split habit or subscription is shared purchase by purchase.** In "Only mine" and "Others'", a habit or subscription whose purchases are split unevenly now adds up each purchase's own part by value, instead of averaging the percentages; the card bills' and Money Map's forecasts of subscriptions follow. The `WEQ*` payment code is no longer read as a shop's name, so the shops behind it are told apart. What was marked "not this" no longer counts in the history of Recurring's top figures or in its variation e-mails, and marking a row raises no notice; the subscriptions summary and the dashboard card leave it out too.
+
 **2026-12-25 · [#323](https://github.com/caioamral/securo/pull/323) · Assistant: it can fill in a holding's past values.** "Fill in from market history" and removing those values were only buttons on the Assets screen. The assistant (and MCP clients) can now read which holdings have days to fill, and propose either action; nothing is fetched or written until the person confirms.
 
 **2026-12-25 · [#322](https://github.com/caioamral/securo/pull/322) · Assistant: a recurring bill can name the words the bank writes.** A bill named after the bank (such as a financing's account) now finds its charge by the words the statement uses, set through the assistant: a charge whose text contains one of them is taken as that bill's payment, so the installment the bank posts is not written twice next to the one the bill generated.

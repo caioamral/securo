@@ -882,7 +882,7 @@ export function CardSubscriptionsWidget() {
   // What was marked "not a subscription" on the recurring page stays out here too.
   const hidden = readHidden(storageKey(current?.id))
   const active = (data?.items ?? [])
-    .filter((item) => item.kind === 'subscription' && item.is_active && !hidden.has(item.key))
+    .filter((item) => item.kind === 'subscription' && item.is_active && !item.hidden && !hidden.has(item.key))
     .sort((a, b) => Number(b.monthly_cost) - Number(a.monthly_cost))
   const total = active.reduce((sum, item) => sum + Number(item.monthly_cost), 0)
   const money = (value: number | string) => mask(formatCurrency(Number(value), data?.currency ?? 'BRL', locale))

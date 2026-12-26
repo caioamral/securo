@@ -135,6 +135,17 @@ class CardRecurringMerged(BaseModel):
     name: str
 
 
+class CardRecurringPurchase(BaseModel):
+    """What one purchase behind a habit or subscription was, for a scope to
+    read it by its own part (ADR 0234). Internal: never sent to clients."""
+
+    date: date
+    # In the workspace currency.
+    amount: Decimal
+    # What each category took of it, as shares that add up to one.
+    categories: list[tuple[Optional[uuid.UUID], Decimal]]
+
+
 class CardRecurringItem(BaseModel):
     """A brand charged again and again on a credit card: a fixed monthly
     subscription, or a habit (frequent charges of any amount)."""
@@ -189,6 +200,12 @@ class CardRecurringItem(BaseModel):
     # The transactions the detection read this item from. Internal: the budget
     # takes exactly these out of its average (ADR 0108); never sent to clients.
     transaction_ids: list[uuid.UUID] = Field(default_factory=list, exclude=True)
+    # One per id above, in the same order. Internal: never sent to clients.
+    purchases: list[CardRecurringPurchase] = Field(default_factory=list, exclude=True)
+
+    @property
+    def purchase_amounts(self) -> list[Decimal]:
+        return [p.amount for p in self.purchases]
 
 
 class CardRecurringCharge(BaseModel):
@@ -217,6 +234,9 @@ class CardRecurringResponse(BaseModel):
     habits_annual: Decimal
     installment_rows_left_out: int
     unconverted_currencies: list[str] = Field(default_factory=list)
+    # Every key the person marked "not this", for the number history to tell a
+    # mark from a change in the data (ADR 0235). Internal: never sent to clients.
+    not_this: list[str] = Field(default_factory=list, exclude=True)
 
 
 class CashPlanEventKind(str, Enum):
