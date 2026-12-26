@@ -44,6 +44,7 @@ from app.schemas.forecast import (
     CardRecurringKindEnum,
     CardRecurringMaturityEnum,
     CardRecurringMonth,
+    CardRecurringPurchase,
     CardRecurringResponse,
 )
 from app.services._query_filters import without_payload
@@ -89,7 +90,7 @@ PRICE_RISE_MIN_SHARE = Decimal("0.01")  # cents of rounding are not a new price
 # Card networks and payment facilitators print their own code before the
 # merchant: "EBN*SPOTIFY", "DL *UBER", "MP*MELIMAIS", "PG *TRADEMAP".
 _ACQUIRER_PREFIX = re.compile(
-    r"^\s*(ebn|dl|mp|pg|pag|pp|paypal|ec|sumup|stone|cielo|pagseguro|mercpago|iz|ton|hna|gpay|asaasip|asaas|asa|jim(?:\.com(?:\.br)?)?|cappta|zig|s2p|picpay|paygo|infpay)\s*\*+\s*",
+    r"^\s*(ebn|dl|mp|pg|pag|pp|paypal|ec|weq|sumup|stone|cielo|pagseguro|mercpago|iz|ton|hna|gpay|asaasip|asaas|asa|jim(?:\.com(?:\.br)?)?|cappta|zig|s2p|picpay|paygo|infpay)\s*\*+\s*",
     re.IGNORECASE,
 )
 # A platform's own code before the "*": HTM*COURSE is Hotmart, NUV*SHOP is
@@ -559,10 +560,14 @@ def _monthly_series(
         )
         for y, m in months
     ]
+    return series, series_trend(series)
+
+
+def series_trend(series: list[CardRecurringMonth]) -> Optional[Decimal]:
+    """The last three complete months against the three before them, in percent."""
     last = sum((p.total for p in series[8:11]), Decimal("0"))  # the three complete months
     before = sum((p.total for p in series[5:8]), Decimal("0"))
-    trend = ((last - before) / before * 100).quantize(Decimal("0.1")) if before > 0 else None
-    return series, trend
+    return ((last - before) / before * 100).quantize(Decimal("0.1")) if before > 0 else None
 
 
 def _names_by_frequency(rows: list[tuple[Transaction, Decimal]]) -> list[str]:
@@ -703,6 +708,9 @@ def _by_parts(
     of its own), and a habit adds each charge to the categories it was split
     into."""
     for item in items:
+        for tx_id, purchase in zip(item.transaction_ids, item.purchases, strict=True):
+            if tx_id in parts:
+                purchase.categories = [*parts[tx_id]]
         last = max((amounts[t][0] for t in item.transaction_ids if t in amounts), key=lambda t: t.date, default=None)
         if last is not None and last.id in parts:
             item.category_id = parts[last.id][0][0]
@@ -819,6 +827,10 @@ def _item(
         trend_pct=trend,
         category_totals=_category_totals(rows) if kind == CardRecurringKindEnum.HABIT else [],
         transaction_ids=[tx.id for tx, _ in rows],
+        purchases=[
+            CardRecurringPurchase(date=tx.date, amount=amount, categories=[(tx.category_id, Decimal("1"))])
+            for tx, amount in rows
+        ],
     )
 
 
@@ -1153,6 +1165,7 @@ async def _detect_card_recurring(
         ),
         installment_rows_left_out=installments_left_out,
         unconverted_currencies=sorted(unconverted),
+        not_this=sorted(hidden),
     )
 
 

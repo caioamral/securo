@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -204,13 +204,19 @@ def test_the_extractors_read_the_top_figures_with_no_query_and_fast():
     items = [
         SimpleNamespace(
             kind="habit" if i % 2 else "subscription", is_active=True, maturity="emerging",
-            monthly_cost=Decimal("10.10"), annual_cost=Decimal("121.20"),
+            monthly_cost=Decimal("10.10"), annual_cost=Decimal("121.20"), hidden=False,
         )
         for i in range(5000)
     ]
-    answer = SimpleNamespace(
-        items=items, active_subscriptions_monthly=Decimal("25.25"), active_subscriptions_annual=Decimal("303"),
-    )
+    # What was marked "not this" is in no figure (ADR 0235).
+    items += [
+        SimpleNamespace(
+            kind=kind, is_active=True, maturity="emerging",
+            monthly_cost=Decimal("999"), annual_cost=Decimal("999"), hidden=True,
+        )
+        for kind in ("habit", "subscription")
+    ]
+    answer = SimpleNamespace(items=items, not_this=["a:habit"])
 
     began = time.perf_counter()
     figures = number_history_service.card_recurring_toplines(answer)
@@ -220,6 +226,8 @@ def test_the_extractors_read_the_top_figures_with_no_query_and_fast():
     assert figures["habits_active"] == 2500
     assert figures["habits_monthly_active"] == Decimal("25250.00")
     assert figures["subscriptions_active"] == 2500
+    assert figures["subscriptions_monthly"] == Decimal("25250.00")
+    assert figures.pop(number_history_service.MARKS)
     assert all(isinstance(v, (Decimal, int)) for v in figures.values())
 
 
@@ -346,3 +354,77 @@ async def test_the_limit_at_zero_turns_the_notice_off(
 
     assert (await session.execute(select(func.count()).select_from(Notification))).scalar_one() == 0
     assert len(await _rows()) == 3
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("redis_forgets", [False, True])
+async def test_marking_a_row_not_this_takes_it_out_of_the_history_with_no_notice(
+    redis_forgets, history_on, session, client, auth_headers, test_user, test_workspace
+):
+    from app.core.app_clock import app_today
+    from app.models.account import Account
+    from app.models.notification import Notification
+
+    card = Account(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="Card",
+        type="credit_card", balance=Decimal("0"), currency=test_workspace.default_currency,
+    )
+    session.add(card)
+    await session.flush()
+    # Read now: `notices` expires these rows.
+    ids = dict(user_id=test_user.id, workspace_id=test_workspace.id, account_id=card.id)
+    currency = test_workspace.default_currency
+
+    # A habit needs two months in a row: the last day of the one before, and today.
+    last_month, today = app_today().replace(day=1) - timedelta(days=1), app_today()
+
+    async def buy(description: str, amount: str, day: date) -> None:
+        session.add(Transaction(
+            id=uuid.uuid4(), **ids,
+            description=description, amount=Decimal(amount), date=day, effective_date=day, type="debit",
+            source="manual", currency=currency, status="posted",
+        ))
+        await session.commit()
+
+    async def read() -> dict:
+        await client.get("/api/forecast/card-recurring", headers=auth_headers)
+        await number_history_service.flush()
+        if redis_forgets:
+            history_on.clear()
+        return (await _rows())[-1].values
+
+    async def mark(key: str) -> None:
+        done = await client.put(
+            "/api/forecast/card-recurring/hidden", headers=auth_headers, json={"keys": [key], "hidden": True}
+        )
+        assert done.status_code == 200
+
+    async def notices() -> int:
+        session.expire_all()
+        query = select(func.count()).select_from(Notification).where(Notification.kind == "number_varied")
+        return (await session.execute(query)).scalar_one()
+
+    # Uneven amounts: the same price two months running would read as a subscription.
+    for shop, first, second in (("CANTINA AURORA", "80.00", "120.00"), ("LIVRARIA BOREAL", "700.00", "1100.00")):
+        await buy(shop, first, last_month)
+        await buy(shop, second, today)
+    before = await read()
+
+    listed = (await client.get("/api/forecast/card-recurring", headers=auth_headers)).json()["items"]
+    big = next(i["key"] for i in listed if i["brand"].startswith("livraria"))
+    await mark(big)
+    after = await read()
+    assert Decimal(after["habits_spent_12m"]) == Decimal("200.00") < Decimal(before["habits_spent_12m"])
+    assert await notices() == 0
+
+    # A change in the data warns as before.
+    await buy("CANTINA AURORA", "400.00", today)
+    await read()
+    assert await notices() == 1
+    if not redis_forgets:
+        # A mark that moves no figure is remembered all the same.
+        await mark("nothing:habit")
+        await read()
+        await buy("CANTINA AURORA", "900.00", today)
+        await read()
+        assert await notices() == 2

@@ -402,6 +402,7 @@ async def _everything(session: AsyncSession, workspace_id: uuid.UUID, today: dat
                         category_id=item.category_id,
                         amount=item.monthly_cost.quantize(CENT),
                         basis_ids=item.transaction_ids,
+                        basis_amounts=item.purchase_amounts,
                     )
                 )
 
@@ -479,7 +480,8 @@ async def _scoped(
     for key, group in parts.lines.items():
         kept: list[CardBillLine] = []
         for ln in group:
-            k = recurring_scope_service.share_of(own_share_service.average_fraction(ln.basis_ids, fractions), scope)
+            own = own_share_service.weighted_fraction(ln.basis_ids, fractions, ln.basis_amounts)
+            k = recurring_scope_service.share_of(own, scope)
             if k == 0:
                 continue
             kept.append(ln if k == 1 else ln.model_copy(update={"amount": (ln.amount * k).quantize(CENT)}))

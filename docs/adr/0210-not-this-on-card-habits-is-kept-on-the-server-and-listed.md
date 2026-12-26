@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-21
+- Amended by: [0235](0235-what-was-marked-not-this-is-out-of-the-number-history.md) (the number history leaves marked rows out)
 - Builds on: [0203](0203-card-habits-joined-by-hand.md), [0205](0205-renamed-card-subscriptions-joined-by-hand.md)
 
 ## Context

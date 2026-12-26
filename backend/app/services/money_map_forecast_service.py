@@ -393,15 +393,15 @@ def _whole(lines: list[CashPlanCategoryAmount], total: Decimal) -> Iterable[tupl
     return [pair for pair in amounts if pair[1]]
 
 
-def _average_shares(
+def _shares_by_value(
     ids: Iterable[uuid.UUID], fractions: dict[uuid.UUID, Decimal],
-    others: dict[uuid.UUID, list[own_share_service.OthersShare]],
+    others: dict[uuid.UUID, list[own_share_service.OthersShare]], amounts: Iterable[Decimal],
 ) -> list[own_share_service.OthersShare]:
     """Whose the others' part of several charges read as one is."""
     parts: dict[Optional[uuid.UUID], Decimal] = defaultdict(Decimal)
-    for tx_id in ids:
+    for tx_id, amount in zip(ids, amounts, strict=True):
         for share in others.get(tx_id, []):
-            parts[share.person] += share.weight * (1 - fractions.get(tx_id, Decimal(1)))
+            parts[share.person] += share.weight * (1 - fractions.get(tx_id, Decimal(1))) * amount
     total = sum(parts.values(), ZERO)
     return [
         own_share_service.OthersShare(person, value / total, False) for person, value in parts.items()
@@ -481,15 +481,17 @@ async def _on_the_cards(
         )
     for item, day in coming:
         name = item.display_name or (item.merchant_names[-1] if item.merchant_names else item.brand)
-        own = item.monthly_cost * own_share_service.average_fraction(item.transaction_ids, fractions)
+        own = item.monthly_cost * own_share_service.weighted_fraction(
+            item.transaction_ids, fractions, item.purchase_amounts
+        )
         if own:
             filing.add(
                 "subscription", item.category_id, -own, nature="subscription", name=name, on=day, on_card=True
             )
-        # Each charge's others' part counts the same, as its own part does.
+        # Each charge's others' part counts by its value, as its own part does.
         filing.add_others(
             "subscription", item.category_id, own - item.monthly_cost,
-            _average_shares(item.transaction_ids, fractions, others), name, day,
+            _shares_by_value(item.transaction_ids, fractions, others, item.purchase_amounts), name, day,
         )
 
     for line in month.sheet:

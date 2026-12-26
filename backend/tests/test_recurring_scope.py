@@ -8,7 +8,13 @@ from sqlalchemy import event
 
 from app.models.group import Group, GroupMember
 from app.models.transaction_split import TransactionSplit
-from app.services import card_recurring_service, installment_overview_service, recurring_scope_service
+from app.services import (
+    card_recurring_service,
+    installment_overview_service,
+    money_map_forecast_service,
+    own_share_service,
+    recurring_scope_service,
+)
 from app.services.card_bill_report_service import build_card_bills
 from tests.test_card_bills import OPEN_DUE, TODAY, _bill, _card_tx, _workspace
 
@@ -167,3 +173,87 @@ async def test_the_assistant_reads_the_scope(session, test_user, test_workspace)
         await tool.handler(session=session, ctx=ctx, scope="mine")
         with pytest.raises(ToolInputError):
             await tool.handler(session=session, ctx=ctx, scope="nobody")
+
+
+async def _uneven_world(session):
+    """A habit whose small purchase is almost all Shay's and whose big one is
+    all mine (two months of an airline), and a plan split only in its last
+    charge."""
+    user_id, ws, [card] = await _workspace(session)
+    group = Group(id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="People")
+    session.add(group)
+    await session.flush()
+    me = GroupMember(id=uuid.uuid4(), group_id=group.id, workspace_id=ws.id, name="Me", is_self=True)
+    shay = GroupMember(id=uuid.uuid4(), group_id=group.id, workspace_id=ws.id, name="Shay")
+    session.add_all([me, shay])
+    small = _card_tx(user_id, ws, card, "AIRLINE AAA", "800.00", date(2026, 10, 12))
+    big = _card_tx(user_id, ws, card, "AIRLINE BBB", "3200.00", date(2026, 11, 14))
+    plan = [_card_tx(user_id, ws, card, "NETFLIX.COM", "40.00", date(2026, month, 5)) for month in range(7, 12)]
+    session.add_all([small, big, *plan])
+    await session.flush()
+    session.add_all([_split(small, ws, me, "20.00"), _split(small, ws, shay, "780.00")])
+    session.add(_split(plan[-1], ws, shay, "40.00"))
+    await session.commit()
+    return ws
+
+
+@pytest.mark.asyncio
+async def test_a_habit_split_unevenly_is_read_purchase_by_purchase(session):
+    ws = await _uneven_world(session)
+    found = await card_recurring_service.detect_card_recurring(session, ws.id, reference_date=TODAY)
+
+    async def airline(scope):
+        scoped = await recurring_scope_service.scope_card_recurring(session, ws.id, found, scope)
+        return next(i for i in scoped.items if i.brand == "airline")
+
+    whole, mine, others = await airline("all"), await airline("mine"), await airline("others")
+    # Shay's is what Shay has in the purchases, not the average of 97.5% and 0%.
+    assert others.annual_cost == Decimal("780.00")
+    assert mine.annual_cost == Decimal("3220.00")
+    assert mine.monthly_cost + others.monthly_cost == pytest.approx(whole.monthly_cost, abs=Decimal("0.01"))
+    months = {m.month: (m.total, m.count) for m in others.monthly_series}
+    assert months["2026-10"] == (Decimal("780.00"), 1)
+    assert months["2026-11"] == (Decimal("0.00"), 0)
+    assert {m.month: m.total for m in mine.monthly_series}["2026-11"] == Decimal("3200.00")
+    assert [c.amount for c in others.category_totals] == [Decimal("780.00")]
+    # The last purchase Shay has a part in, and mine.
+    assert others.last_amount == Decimal("780.00") and mine.last_amount == Decimal("3200.00")
+    # The detection kept for the data version is not altered.
+    assert (await airline("all")) == whole and "purchases" not in whole.model_dump()
+
+
+@pytest.mark.asyncio
+async def test_a_plan_split_only_lately_weighs_each_charge_by_value(session):
+    ws = await _uneven_world(session)
+    found = await card_recurring_service.detect_card_recurring(session, ws.id, reference_date=TODAY)
+    others = await recurring_scope_service.scope_card_recurring(session, ws.id, found, "others")
+    netflix = next(i for i in others.items if i.brand.startswith("netflix"))
+    assert netflix.monthly_cost == Decimal("8.00")  # one charge of five was Shay's
+    bills = await build_card_bills(session, ws.id, reference_date=TODAY, scope="others")
+    expected = []
+    for summary in bills.cards[0].bills:
+        one = await build_card_bills(session, ws.id, reference_date=TODAY, due_date=summary.due_date, scope="others")
+        assert one.bill
+        expected += [ln for ln in one.bill.lines if ln.status == "upcoming"]
+    assert expected and {ln.amount for ln in expected if ln.description.startswith("NETFLIX")} == {Decimal("8.00")}
+
+
+def test_weighted_fraction_is_by_value_and_counts_the_same_without_amounts():
+    small, big = uuid.uuid4(), uuid.uuid4()
+    fractions = {small: Decimal("0")}
+    assert own_share_service.weighted_fraction([small, big], fractions, [Decimal("100"), Decimal("300")]) == Decimal("0.75")
+    assert own_share_service.weighted_fraction([small, big], fractions) == Decimal("0.5")
+    assert own_share_service.weighted_fraction([small, big], {}, [Decimal("1"), Decimal("1")]) == Decimal("1")
+
+
+def test_whose_the_others_part_of_a_subscription_is_weighs_each_charge():
+    small, big = uuid.uuid4(), uuid.uuid4()
+    ana, bia = uuid.uuid4(), uuid.uuid4()
+    others = {
+        small: [own_share_service.OthersShare(ana, Decimal("1"), False)],
+        big: [own_share_service.OthersShare(bia, Decimal("1"), False)],
+    }
+    shares = money_map_forecast_service._shares_by_value(
+        [small, big], {small: Decimal("0"), big: Decimal("0")}, others, [Decimal("100"), Decimal("300")]
+    )
+    assert {s.person: s.weight for s in shares} == {ana: Decimal("0.25"), bia: Decimal("0.75")}

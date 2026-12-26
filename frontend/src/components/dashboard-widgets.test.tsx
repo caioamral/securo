@@ -608,6 +608,8 @@ describe('CardSubscriptionsWidget', () => {
       items: [
         item('netflix', '20'), item('spotify', '30'), item('gym', '100'),
         item('old', '50', { is_active: false }), item('cafe', '80', { kind: 'habit' }),
+        // Marked "not this" on the server (ADR 0210).
+        item('club', '70', { hidden: true }),
       ],
     })
     renderWithProviders(<CardSubscriptionsWidget />)

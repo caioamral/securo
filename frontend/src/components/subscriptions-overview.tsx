@@ -50,7 +50,8 @@ export function SubscriptionsOverview({ scope = 'all' }: { scope?: Scope } = {})
   const money = (v: string | number | null | undefined, currency = data?.currency ?? 'BRL') =>
     mask(formatCurrency(Number(v ?? 0), currency, locale))
 
-  const subs = useMemo(() => (data?.items ?? []).filter((i) => i.kind === 'subscription'), [data])
+  // What was marked "not this" is out of the totals here as in the list below (ADR 0210).
+  const subs = useMemo(() => (data?.items ?? []).filter((i) => i.kind === 'subscription' && !i.hidden), [data])
   const active = subs.filter((i) => i.is_active)
   const stopped = subs.filter((i) => !i.is_active)
   const rises = active.filter((i) => i.previous_amount)

@@ -16,6 +16,9 @@ def test_brand_key_drops_acquirer_prefixes_domains_and_installments():
     assert brand_key("EBN*SPOTIFY") == brand_key("EBN         *SPOTIFY") == "spotify"
     assert brand_key("DL     *UBER*RIDES") == brand_key("DL*UberRides") == "uber"
     assert brand_key("MP*MELIMAIS") == "melimais"
+    # Two shops behind one payment code are two brands.
+    assert brand_key("WEQ*AGROVET SAO FRANCI") == "agrovet"
+    assert brand_key("WEQ*UBATUBA PAES E DOC") == "ubatuba"
     assert brand_key("PG *TRADEMAP      08/12") == "trademap"
     assert brand_key("Apple.Com/Bill") == brand_key("Apple.Com/Bill.") == "apple"
     assert brand_key("Applecombill") == "apple"

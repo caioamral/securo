@@ -58,6 +58,18 @@ describe('SubscriptionsOverview', () => {
     expect(screen.getByText('Paramountplus')).toBeInTheDocument()
   })
 
+  it('leaves what was marked "not this" out of the totals', async () => {
+    api.recurring.cardDetected.mockResolvedValue({
+      workspace_id: 'ws-1', currency: 'BRL', active_subscriptions_monthly: '0', active_subscriptions_annual: '0',
+      habits_annual: '0', installment_rows_left_out: 0, unconverted_currencies: [],
+      items: [item({}), item({ key: 'gym:monthly', brand: 'gym', monthly_cost: '500.00', hidden: true })],
+    })
+    renderWithProviders(<SubscriptionsOverview />)
+
+    expect(await screen.findByText('~R$65.00')).toBeInTheDocument()
+    expect(screen.getByText(t('recurringOverview.activeCount', { count: 1 }))).toBeInTheDocument()
+  })
+
   it('joins a stopped subscription with the one that took its place, and separates it again', async () => {
     api.recurring.mergeSubscription.mockResolvedValue({ brand: 'paramount', into_brand: 'efi' })
     const { user } = renderWithProviders(<SubscriptionsOverview />)
