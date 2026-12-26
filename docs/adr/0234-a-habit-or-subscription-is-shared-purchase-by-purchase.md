@@ -1,4 +1,4 @@
-# 0233. A habit or subscription is shared purchase by purchase
+# 0234. A habit or subscription is shared purchase by purchase
 
 - Status: Accepted
 - Date: 2026-12-26

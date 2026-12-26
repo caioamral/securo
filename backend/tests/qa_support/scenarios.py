@@ -381,7 +381,7 @@ async def build_edge(session: AsyncSession, user: User, workspace: Workspace) ->
         await session.flush()
         session.add(TransactionSplit(id=uuid.uuid4(), transaction_id=bought.id, workspace_id=workspace.id,
                                      group_member_id=clara.id, share_amount=Decimal(amount)))
-    # A card habit split unevenly (ADR 0233): the small purchase is all Clara's, the big one
+    # A card habit split unevenly (ADR 0234): the small purchase is all Clara's, the big one
     # all the user's, so hers is 40 of 200 and not half of it.
     for when, amount, clara_share in (("2026-03-20", "40.00", "40.00"), ("2026-04-18", "160.00", None)):
         meal = Transaction(

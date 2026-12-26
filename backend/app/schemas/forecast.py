@@ -137,7 +137,7 @@ class CardRecurringMerged(BaseModel):
 
 class CardRecurringPurchase(BaseModel):
     """What one purchase behind a habit or subscription was, for a scope to
-    read it by its own part (ADR 0233). Internal: never sent to clients."""
+    read it by its own part (ADR 0234). Internal: never sent to clients."""
 
     date: date
     # In the workspace currency.
@@ -234,6 +234,9 @@ class CardRecurringResponse(BaseModel):
     habits_annual: Decimal
     installment_rows_left_out: int
     unconverted_currencies: list[str] = Field(default_factory=list)
+    # Every key the person marked "not this", for the number history to tell a
+    # mark from a change in the data (ADR 0235). Internal: never sent to clients.
+    not_this: list[str] = Field(default_factory=list, exclude=True)
 
 
 class CashPlanEventKind(str, Enum):

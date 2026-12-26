@@ -1165,6 +1165,7 @@ async def _detect_card_recurring(
         ),
         installment_rows_left_out=installments_left_out,
         unconverted_currencies=sorted(unconverted),
+        not_this=sorted(hidden),
     )
 
 

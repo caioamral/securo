@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-15
 
-Builds on ADR 0178 (the scope of a report) and ADR 0169 (heavy steps kept per data version). Amended by ADR 0233: a subscription or habit is read purchase by purchase, by value, not by the average of its rows.
+Builds on ADR 0178 (the scope of a report) and ADR 0169 (heavy steps kept per data version). Amended by ADR 0234: a subscription or habit is read purchase by purchase, by value, not by the average of its rows.
 
 ## Context
 

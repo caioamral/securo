@@ -8,7 +8,7 @@ and a workspace with nothing split pays nothing (the rows that have a part
 that is someone else's are known from one cached set, and only those are
 loaded, `own_share_service.fractions_for_ids`).
 
-A subscription or a habit is read purchase by purchase (ADR 0233): its cost
+A subscription or a habit is read purchase by purchase (ADR 0234): its cost
 takes the own fraction of its purchases by value, and a habit's months and
 categories add up each purchase's own part. An item that nothing is left of in
 the scope (wholly someone else's in "mine", wholly the person's in "others")
