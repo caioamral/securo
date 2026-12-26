@@ -108,6 +108,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-26 · [#324](https://github.com/caioamral/securo/pull/324) · Money Map: money taken back from a reserve is no longer missed.** A row linked to an asset counts as invested or withdrawn whatever its category, as Income × Consumption counts it. Before, a withdrawal filed as a move between own accounts was on no side of the Map, so the surplus read far below what happened; past months change too.
+
 **2026-12-25 · [#323](https://github.com/caioamral/securo/pull/323) · Assistant: it can fill in a holding's past values.** "Fill in from market history" and removing those values were only buttons on the Assets screen. The assistant (and MCP clients) can now read which holdings have days to fill, and propose either action; nothing is fetched or written until the person confirms.
 
 **2026-12-25 · [#322](https://github.com/caioamral/securo/pull/322) · Assistant: a recurring bill can name the words the bank writes.** A bill named after the bank (such as a financing's account) now finds its charge by the words the statement uses, set through the assistant: a charge whose text contains one of them is taken as that bill's payment, so the installment the bank posts is not written twice next to the one the bill generated.
