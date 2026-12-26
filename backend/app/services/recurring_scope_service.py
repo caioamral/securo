@@ -8,11 +8,11 @@ and a workspace with nothing split pays nothing (the rows that have a part
 that is someone else's are known from one cached set, and only those are
 loaded, `own_share_service.fractions_for_ids`).
 
-A group of rows read as one item (a subscription, a habit, an installment
-purchase) takes the average own fraction of its rows, so a purchase split the
-same way on every charge keeps its split exactly. An item that nothing is left
-of in the scope (wholly someone else's in "mine", wholly the person's in
-"others") is left out.
+A subscription or a habit is read purchase by purchase (ADR 0233): its cost
+takes the own fraction of its purchases by value, and a habit's months and
+categories add up each purchase's own part. An item that nothing is left of in
+the scope (wholly someone else's in "mine", wholly the person's in "others")
+is left out. An installment purchase takes the fraction of its latest parcel.
 """
 import uuid
 from decimal import Decimal
@@ -28,6 +28,7 @@ from app.schemas.forecast import (
 )
 from app.schemas.installments import InstallmentOverviewResponse, InstallmentPurchase
 from app.services import own_share_service
+from app.services.card_recurring_service import series_trend
 from app.services.own_share_service import Scope
 
 CENT = Decimal("0.01")
@@ -44,18 +45,53 @@ def _q(value: Decimal | None, k: Decimal) -> Decimal | None:
 
 
 def scale_card_item(item: CardRecurringItem, k: Decimal) -> CardRecurringItem:
+    """The item's price and cost, all by the one multiplier of the group."""
     return item.model_copy(
         update={
             "last_amount": _q(item.last_amount, k),
             "monthly_cost": _q(item.monthly_cost, k),
             "annual_cost": _q(item.annual_cost, k),
             "previous_amount": _q(item.previous_amount, k),
-            "monthly_series": [
-                CardRecurringMonth(month=m.month, total=(m.total * k).quantize(CENT), count=m.count) for m in item.monthly_series
-            ],
+        }
+    )
+
+
+def scope_habit(
+    item: CardRecurringItem, fractions: dict[uuid.UUID, Decimal], scope: Scope, k: Decimal
+) -> CardRecurringItem:
+    """A habit is what was bought, so what happened (its last purchase, its
+    months, its categories) is each purchase's own part; its cost takes ``k``."""
+    mine = [
+        (purchase, share_of(fractions.get(tx_id, Decimal("1")), scope))
+        for tx_id, purchase in zip(item.transaction_ids, item.purchases, strict=True)
+    ]
+    left = [(purchase, share) for purchase, share in mine if share]
+    months: dict[str, tuple[Decimal, int]] = {}
+    categories: dict[uuid.UUID | None, Decimal] = {}
+    for purchase, share in left:
+        value = purchase.amount * share
+        month = f"{purchase.date:%Y-%m}"
+        total, count = months.get(month, (ZERO, 0))
+        months[month] = (total + value, count + 1)
+        for category_id, part in purchase.categories:
+            categories[category_id] = categories.get(category_id, ZERO) + value * part
+    series = [
+        CardRecurringMonth(
+            month=m.month,
+            total=months.get(m.month, (ZERO, 0))[0].quantize(CENT),
+            count=months.get(m.month, (ZERO, 0))[1],
+        )
+        for m in item.monthly_series
+    ]
+    last, share = left[-1]
+    return scale_card_item(item, k).model_copy(
+        update={
+            "last_amount": (last.amount * share).quantize(CENT),
+            "monthly_series": series,
+            "trend_pct": series_trend(series) if series else None,
             "category_totals": [
-                CardRecurringCategoryTotal(category_id=c.category_id, amount=(c.amount * k).quantize(CENT))
-                for c in item.category_totals
+                CardRecurringCategoryTotal(category_id=category_id, amount=amount.quantize(CENT))
+                for category_id, amount in sorted(categories.items(), key=lambda kv: kv[1], reverse=True)
             ],
         }
     )
@@ -72,10 +108,16 @@ async def scope_card_recurring(
     )
     items: list[CardRecurringItem] = []
     for item in found.items:
-        k = share_of(own_share_service.average_fraction(item.transaction_ids, fractions), scope)
+        own = own_share_service.weighted_fraction(item.transaction_ids, fractions, item.purchase_amounts)
+        k = share_of(own, scope)
         if k == 0:
             continue
-        items.append(item if k == 1 else scale_card_item(item, k))
+        if k == 1:
+            items.append(item)
+        elif item.kind == CardRecurringKindEnum.HABIT:
+            items.append(scope_habit(item, fractions, scope, k))
+        else:
+            items.append(scale_card_item(item, k))
     active_subscriptions = [i for i in items if i.kind == CardRecurringKindEnum.SUBSCRIPTION and i.is_active]
     return found.model_copy(
         update={

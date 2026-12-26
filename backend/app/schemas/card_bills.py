@@ -32,6 +32,8 @@ class CardBillLine(BaseModel):
     # line is (the row itself, the latest installment, or a subscription's
     # charges), for the scope (ADR 0179).
     basis_ids: list[uuid.UUID] = Field(default_factory=list, exclude=True)
+    # What each of those was, in the same order, when the line reads several.
+    basis_amounts: list[Decimal] = Field(default_factory=list, exclude=True)
 
 
 class CardBillKinds(BaseModel):
