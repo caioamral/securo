@@ -250,5 +250,6 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0230](0230-the-money-map-shows-the-people-as-nodes.md) | The Money Map with everything in it shows each person as a node, what was paid for them and what they paid back, and keeps the person's own side as it is |
 | [0231](0231-a-fill-reads-a-b3-statement-ledger.md) | A fill reads free shares as the bonus issue they are, and a ledger in today's units in its own units |
 | [0232](0232-the-history-of-the-other-screens-is-a-series-per-period.md) | The other screens keep their head figures as a series per month or bill, and a figure still adding up raises no notice |
+| [0233](0233-an-asset-row-is-money-invested-whatever-its-category.md) | In the Money Map a row linked to an asset is money invested or withdrawn whatever its category, as Income × Consumption counts it |
 | [0234](0234-a-habit-or-subscription-is-shared-purchase-by-purchase.md) | A habit or subscription is shared purchase by purchase, by value, and `WEQ*` is not part of a shop's name |
 | [0235](0235-what-was-marked-not-this-is-out-of-the-number-history.md) | What was marked "not this" is out of the number history of Recorrentes, and marking raises no notice |

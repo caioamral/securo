@@ -58,7 +58,13 @@ from app.services._query_filters import counts_as_done, without_payload
 from app.services.budget_report_service import _period, _period_col, done_parts
 from app.services.cash_plan_service import _month_end, _payee_names, _shown_name
 from app.services.cashflow_forecast_service import _LIQUID_ACCOUNT_TYPES
-from app.services.income_consumption_service import SEASON_YEARS_FROM, _income_rule, _is_installment, _items
+from app.services.income_consumption_service import (
+    SEASON_YEARS_FROM,
+    _SPENDING_ACCOUNT_TYPES,
+    _income_rule,
+    _is_installment,
+    _items,
+)
 from app.services.loan_schedule import add_months
 
 ZERO = Decimal("0")
@@ -298,18 +304,26 @@ async def _moved(
     spends from, so the other leg of a move is not counted.
 
     Invested and taken back: a transfer-like category that counts as saved,
-    or a payment into an asset (ADR 0090) whose category does not already say
-    it is a move between own accounts. Any other transfer-like category with
-    separate directions (ADR 0107), such as money lent, moves under its own
-    name. The transfer-like categories left are moves between own accounts."""
+    or a row linked to an asset (ADR 0090) whatever its category, as Income ×
+    Consumption counts what was set aside (ADR 0233). On a savings account a
+    transfer-like category still wins: that screen does not read the row, and
+    the two legs of a move would cancel each other. Any other transfer-like
+    category with separate directions (ADR 0107), such as money lent, moves
+    under its own name. The transfer-like categories left are moves between
+    own accounts."""
     account_ids = liquid_ids | card_ids
     if not account_ids:
         return []
     line = recurring_detector_service.category_parts(workspace_id, pnl=False)
     # An outer join leaves these null for a part with no category.
     saved = Category.treat_as_transfer.is_(True) & Category.counts_as_saved.is_(True)
+    spending_accounts = select(Account.id).where(
+        Account.workspace_id == workspace_id, Account.type.in_(_SPENDING_ACCOUNT_TYPES)
+    )
     into_asset = Transaction.asset_id.isnot(None) & or_(
-        Category.id.is_(None), Category.treat_as_transfer.is_(False)
+        Category.id.is_(None),
+        Category.treat_as_transfer.is_(False),
+        Transaction.account_id.in_(spending_accounts),
     )
     rows = (
         await session.execute(
