@@ -1,6 +1,6 @@
 # 0223. The Money Map reads what Income × Consumption reads
 
-- Status: Accepted
+- Status: Accepted (amended by 0233)
 - Date: 2026-12-23
 
 ## Context

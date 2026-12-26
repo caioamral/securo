@@ -143,14 +143,13 @@ class _Filing:
         flags = self.flags.get(category_id) if category_id else None
         if flags is not None and flags.ignored:
             return None
-        if flags is not None and flags.transfer:
-            if flags.saved:
-                return "withdrawals" if inward else "contributions"
+        transfer = flags is not None and flags.transfer
+        if into_asset or (transfer and flags.saved):  # an asset wins over the category (ADR 0233)
+            return "withdrawals" if inward else "contributions"
+        if transfer:
             if flags.two_sided:
                 return "moved_in" if inward else "moved_out"
             return None
-        if into_asset:
-            return "withdrawals" if inward else "contributions"
         if category_id is None or category_id in self.rules.two_sided or category_id not in self.rules.seen:
             return "income" if inward else "expenses"
         return "income" if category_id in self.rules.income else "expenses"

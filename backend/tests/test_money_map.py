@@ -167,8 +167,9 @@ async def test_money_invested_and_back_the_same_day_is_on_neither_side(session):
 
 @pytest.mark.asyncio
 async def test_a_payment_into_an_asset_is_money_set_aside(session):
-    """ADR 0090: it leaves income and spending, whatever its category, so the
-    map has to say where it went. A move between own accounts still is not."""
+    """ADR 0090, 0233: it leaves income and spending, whatever its category, so
+    the map says where it went, and what came back from it, even under a
+    category of moves between own accounts. Income × Consumption agrees."""
     user_id, ws, _, _, _, tx = await _scene(session)
     asset = Asset(
         id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Flat", type="real_estate", currency="BRL"
@@ -183,9 +184,36 @@ async def test_a_payment_into_an_asset_is_money_set_aside(session):
     report = await _map(session, ws)
 
     assert report.contributions == Decimal("2100.00")
-    assert report.withdrawals == 0
+    assert report.withdrawals == Decimal("500.00")
     assert report.expenses == Decimal("2000.00")
     await _assert_adds_up(session, ws, report)
+    other = (await build_income_consumption(session, ws.id, month=START, reference_date=TODAY)).months[-1]
+    assert other.saved == report.contributions - report.withdrawals
+
+
+@pytest.mark.asyncio
+async def test_the_savings_leg_of_a_move_is_not_the_asset_coming_back(session):
+    """ADR 0233: both legs linked to the asset would cancel each other."""
+    user_id, ws, _, _, cats, tx = await _scene(session)
+    asset = Asset(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Flat", type="real_estate", currency="BRL"
+    )
+    savings = Account(
+        id=uuid.uuid4(), user_id=user_id, workspace_id=ws.id, name="Savings", type="savings",
+        balance=Decimal("0"), currency="BRL",
+    )
+    session.add_all([asset, savings])
+    await session.flush()
+    tx("RESERVE", "500.00", 12, "own", asset_id=asset.id)
+    session.add(_tx(
+        user_id, ws, savings, "RESERVE", "500.00", date(2026, 11, 12), type="credit",
+        category_id=cats["own"].id, asset_id=asset.id,
+    ))
+    await session.commit()
+
+    report = await _map(session, ws)
+
+    assert (report.contributions, report.withdrawals, report.round_trips) == (Decimal("500.00"), 0, 0)
 
 
 @pytest.mark.asyncio

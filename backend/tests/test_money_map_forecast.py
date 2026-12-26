@@ -10,7 +10,8 @@ from app.models.asset import Asset
 from app.models.budget import Budget
 from app.models.recurring_transaction import RecurringTransaction
 from app.services.cash_plan_service import build_cash_plan
-from app.services.money_map_service import build_money_map, node_transactions
+from app.services.money_map_forecast_service import _Filing, _Flags
+from app.services.money_map_service import _Map, _Rules, build_money_map, node_transactions
 from tests.test_card_recurring import _tx
 from tests.test_cash_plan import _card_tx, _category, _workspace
 
@@ -314,3 +315,16 @@ async def test_on_the_last_day_nothing_is_left_to_come(session):
     assert report.forecast is not None
     assert report.forecast.result_today - report.result == report.forecast.expenses
     assert report.result + sum((line.amount for line in report.forecast.bridge), ZERO) == report.forecast.cash_result
+
+
+def test_what_is_to_come_from_an_asset_is_invested_or_withdrawn():
+    """ADR 0233: the asset wins over a category of moves between own accounts."""
+    own = uuid.uuid4()
+    filing = _Filing(
+        _Map([], [], [], _Rules(set(), set(), set(), {})),
+        {own: _Flags(True, False, False, False, "Between my accounts")},
+        date(2026, 12, 31),
+    )
+    assert filing.group(own, Decimal("10"), True) == "withdrawals"
+    assert filing.group(own, Decimal("-10"), True) == "contributions"
+    assert filing.group(own, Decimal("10"), False) is None
