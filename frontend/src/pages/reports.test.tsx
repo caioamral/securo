@@ -900,7 +900,7 @@ describe('Reports page controls on a phone', () => {
   it('lets users change the year and interval with the compact controls', async () => {
     dateFormat.locale = 'en-GB'
     api.reports.dataRange.mockResolvedValue({ min_date: '2024-01-01', max_date: '2026-09-12' })
-    const { user } = renderWithProviders(<ReportsPage />)
+    const { user } = renderWithProviders(<ReportsPage only="net_worth" />)
     const range = await screen.findByRole('combobox', { name: t('assets.colDates') })
     const interval = screen.getByRole('combobox', { name: t('recurring.frequency') })
 

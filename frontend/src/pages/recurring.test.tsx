@@ -214,7 +214,7 @@ describe('Duplicating a recurring record', () => {
     api.recurring.list.mockResolvedValue([{ ...salary, payee_id: 'payee-1', follows_last_payment: true }])
     api.accounts.list.mockResolvedValue([{ id: 'acct-1', name: 'Checking' }])
     api.recurring.create.mockResolvedValue({ ...salary, id: 'rt-copy' })
-    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
+    const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring?tab=scheduled' })
 
     await screen.findByText('Salary')
     await user.click(within(row('Salary')).getByRole('button', { name: t('recurring.duplicateAction') }))

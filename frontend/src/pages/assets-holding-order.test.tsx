@@ -136,6 +136,8 @@ describe('Holding ordering', () => {
       undefined,
       'workspace-1',
       'twr',
+      // Illiquid holdings have a return of their own on the Analysis tab.
+      'liquid',
       true,
       undefined,
       undefined,

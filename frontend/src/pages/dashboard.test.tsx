@@ -1383,7 +1383,9 @@ it('lists only the user share of a split expense in a category drill-down, like 
     total: 1,
   })
   const { user } = renderWithProviders(<TooltipProvider><DashboardPage /></TooltipProvider>)
-  await user.click(await screen.findByText('Concerts'))
+  // The average widget names it too.
+  const list = await screen.findByRole('region', { name: t('dashboard.spendingByCategory') })
+  await user.click(await within(list).findByText('Concerts'))
   const panel = screen.getByRole('complementary')
   // The row lists the user's $30 share, not the $100 paid, as the category total does.
   expect(await within(panel).findByText('-$30.00')).toBeInTheDocument()

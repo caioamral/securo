@@ -758,6 +758,7 @@ function duplicateInitial(source: RecurringTransaction): RecurringInitialValues 
     match_keywords: source.match_keywords,
     amount_tolerance_percent: source.amount_tolerance_percent,
     payee_id: source.payee_id,
+    follows_last_payment: source.follows_last_payment,
     start_date: localDateString(),
     end_date: null,
     category_id: source.category_id,
