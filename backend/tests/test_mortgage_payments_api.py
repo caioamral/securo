@@ -1509,3 +1509,49 @@ async def test_invalid_mortgage_allocation_skips_fx_prewarm(
     )
     assert ignored_res.status_code == 400
     assert "ignored" in ignored_res.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_principal_entry_is_not_listed_as_uncategorized(
+    client: AsyncClient,
+    auth_headers,
+    session: AsyncSession,
+    test_user: User,
+    test_workspace: Workspace,
+):
+    """The loan's principal entry cannot take a category, so it must not
+    feed the "uncategorized" list and the menu counter."""
+    payment, loan = await _make_payment_and_loan(
+        session, test_user, test_workspace, snapshot_date=date(2026, 5, 31)
+    )
+    response = await client.put(
+        f"/api/mortgage-payments/{payment.id}",
+        headers=auth_headers,
+        json={
+            "allocations": [
+                {
+                    "loan_account_id": str(loan.id),
+                    "principal_amount": 167.76,
+                    "interest_amount": 65.07,
+                }
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    principal = await session.scalar(
+        select(Transaction).where(
+            Transaction.account_id == loan.id,
+            Transaction.source == MORTGAGE_PRINCIPAL_SOURCE,
+        )
+    )
+    assert principal is not None and principal.category_id is None
+
+    for extra in ({}, {"shared_as_uncategorized": "true"}):
+        listing = await client.get(
+            "/api/transactions",
+            headers=auth_headers,
+            params={"uncategorized": "true", "limit": 50, **extra},
+        )
+        assert listing.status_code == 200, listing.text
+        ids = {row["id"] for row in listing.json()["items"]}
+        assert str(principal.id) not in ids

@@ -821,16 +821,20 @@ async def get_transactions(
                     Transaction.workspace_id == workspace_id,
                     Transaction.category_id.is_(None),
                     Transaction.has_category_lines.is_(False),
+                    Transaction.source.is_distinct_from(MORTGAGE_PRINCIPAL_SOURCE),
                 ),
                 foreign_uncat_clause,
             ),
             Transaction.transfer_pair_id.is_(None),
         )
     elif uncategorized:
-        # A split row has no category of its own, but every part has one.
+        # A split row has no category of its own, but every part has one. The
+        # principal entry a loan breakdown posts has none either, and nothing
+        # can be set on it: its category lives on the bank payment.
         base_query = base_query.where(
             Transaction.category_id == None,
             Transaction.has_category_lines.is_(False),
+            Transaction.source.is_distinct_from(MORTGAGE_PRINCIPAL_SOURCE),
             Transaction.transfer_pair_id.is_(None),
         )
     if exclude_transfers:
