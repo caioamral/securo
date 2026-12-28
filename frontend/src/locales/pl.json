@@ -2135,18 +2135,7 @@
       "history": "Historia"
     },
     "activeHint": "Reguła aktywna. Kliknij, aby ją wyłączyć",
-    "inactiveHint": "Reguła nieaktywna. Kliknij, aby ją włączyć",
-    "linkTaxRate": "Podatek u źródła",
-    "linkHint": "Wiąże każdy jeszcze niepowiązany wpływ z tą pozycją.",
-    "previewLinked": "powiązane z pozycją: {{linked}}",
-    "previewLinkFigures": "brutto {{gross}}, podatek {{tax}}",
-    "previewLinkNoRate": "brak jeszcze kursu {{currency}} na ten dzień",
-    "previewLinkSkip": {
-      "already_linked": "Już powiązane",
-      "not_eligible": "Nie można powiązać",
-      "holding_not_found": "Nie znaleziono pozycji",
-      "pending": "Oczekująca: powiązana po zaksięgowaniu"
-    }
+    "inactiveHint": "Reguła nieaktywna. Kliknij, aby ją włączyć"
   },
   "categoryFallback": {
     "title": "Gdy żadna reguła nie pasuje",
@@ -5980,9 +5969,6 @@
       "linkedNotReimbursable": "Ta transakcja to wypłata z pozycji. Usuń powiązanie z pozycją, zanim powiążesz ją jako zwrot.",
       "linksChanged": "Te powiązania zmieniły się od ich otwarcia. Teraz widać aktualne: sprawdź je i zapisz ponownie.",
       "currencyChanged": "Wypłaty z tej pozycji są teraz zapisywane w {{currency}}. Sprawdź kwoty i zapisz ponownie."
-    },
-    "taxPlaceholder": "0 lub 15%",
-    "rateNeedsAmount": "Najpierw wpisz kwotę, aby obliczyć podatek.",
-    "rateWorksOut": "{{rate}} → {{tax}}"
+    }
   }
 }

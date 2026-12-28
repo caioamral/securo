@@ -63,7 +63,6 @@ vi.mock('@/hooks/use-privacy-mode', () => ({
 vi.mock('@/contexts/workspace-context', () => ({
   useWorkspace: () => ({ canWrite: workspace.canWrite }),
   WorkspaceContext: createContext<{ canWrite: boolean } | undefined>({ canWrite: true }),
-  useHasModule: () => () => true,
 }))
 
 beforeEach(() => {

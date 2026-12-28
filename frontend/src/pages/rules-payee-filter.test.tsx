@@ -34,7 +34,6 @@ vi.mock('@/contexts/auth-context', () => ({
 vi.mock('@/contexts/workspace-context', () => ({
   useWorkspace: () => ({ canWrite: true }),
   WorkspaceContext: createContext<{ canWrite: boolean } | undefined>({ canWrite: true }),
-  useHasModule: () => () => true,
 }))
 
 const makePayee = (id: string, name: string): Payee => ({

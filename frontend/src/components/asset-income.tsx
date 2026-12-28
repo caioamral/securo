@@ -25,12 +25,11 @@ import {
 import { WorkspaceContext } from '@/contexts/workspace-context'
 import { assets as assetsApi } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
-import { getAssetLabel, sortHoldings } from '@/lib/asset-label'
+import { getAssetLabel } from '@/lib/asset-label'
 import { formatAmountInput, formatCurrency, parseAmountInput } from '@/lib/format'
 import { invalidateFinancialQueries } from '@/lib/invalidate-queries'
 import { localDateString } from '@/lib/date-utils'
 import { cn, normalizeText } from '@/lib/utils'
-import { parsePercent, taxForRate } from '@/lib/withholding'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import type {
@@ -88,36 +87,6 @@ function parseOrZero(value: string, locale: string): number | null {
 function parseOptional(value: string, locale: string): number | null | undefined {
   if (!value.trim()) return undefined
   return parseCents(value, locale)
-}
-
-/** The tax a field holds: an amount, or a rate ("15%") worked out on `base`,
- * the payout's net or gross as `basis` says. Null when it cannot be read, or
- * when a rate has no amount to work on yet. */
-function taxOf(text: string, locale: string, base: number | null, basis: AssetIncomeCashBasis): number | null {
-  const rate = parsePercent(text, locale)
-  if (rate === undefined) return parseOrZero(text, locale)
-  if (rate === null || base == null || base <= 0) return null
-  return taxForRate(base, rate, basis)
-}
-
-/** Under a tax field holding a rate: the amount it works out to ("15% → 0.05"),
- * so it can be checked against the statement, or why there is none. Only the
- * amount is saved. */
-function TaxRateNote({ id, text, tax }: { id: string; text: string; tax: number | null }) {
-  const { t } = useTranslation()
-  const locale = useDisplayLocale()
-  const rate = parsePercent(text, locale)
-  if (rate === undefined) return null
-  if (rate === null) {
-    return <p id={id} role="alert" className="text-xs text-destructive">{t('common.invalidAmount', { example: formatAmountInput(1234.56, locale) })}</p>
-  }
-  return (
-    <p id={id} className="text-xs text-muted-foreground tabular-nums">
-      {tax == null
-        ? t('assetIncome.rateNeedsAmount')
-        : t('assetIncome.rateWorksOut', { rate: text.trim(), tax: formatAmountInput(tax, locale, 2, 2) })}
-    </p>
-  )
 }
 
 /** A read that failed, said so with a retry: never shown as an empty result. */
@@ -215,9 +184,8 @@ function HoldingName({ holding, archivedMark = true }: { holding: HoldingOption;
 
 /** A holding, searched by ticker, name or ISIN: a workspace can hold hundreds.
  * Current holdings come first; archived and sold ones follow, marked. */
-export function HoldingPicker({
+function HoldingPicker({
   id,
-  ariaLabel,
   value,
   holding,
   options,
@@ -225,8 +193,6 @@ export function HoldingPicker({
   onChange,
 }: {
   id: string
-  /** The picker's name where no visible label points at `id`. */
-  ariaLabel?: string
   value: string
   /** The chosen holding, also when it is no longer among the options. */
   holding: HoldingOption | undefined
@@ -250,7 +216,6 @@ export function HoldingPicker({
           id={id}
           type="button"
           role="combobox"
-          aria-label={ariaLabel}
           aria-expanded={open}
           onKeyDown={(event) => {
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -323,22 +288,19 @@ export function HoldingPicker({
   )
 }
 
-export function IncomeTypeSelect({
+function IncomeTypeSelect({
   id,
-  ariaLabel,
   value,
   onChange,
 }: {
   id: string
-  /** The select's name where no visible label points at `id`. */
-  ariaLabel?: string
   value: AssetIncomeType
   onChange: (value: AssetIncomeType) => void
 }) {
   const { t } = useTranslation()
   return (
     <Select value={value} onValueChange={(v) => onChange(v as AssetIncomeType)}>
-      <SelectTrigger id={id} aria-label={ariaLabel} className="w-full">
+      <SelectTrigger id={id} className="w-full">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -349,35 +311,6 @@ export function IncomeTypeSelect({
         ))}
       </SelectContent>
     </Select>
-  )
-}
-
-/** Whether a credit is the payout before tax or what was left after it. */
-export function CashBasisSwitch({
-  id,
-  value,
-  onChange,
-}: {
-  id: string
-  value: AssetIncomeCashBasis
-  onChange: (value: AssetIncomeCashBasis) => void
-}) {
-  const { t } = useTranslation()
-  return (
-    <div className="flex items-start gap-3">
-      <Switch
-        id={id}
-        checked={value === 'gross'}
-        onCheckedChange={(on) => onChange(on ? 'gross' : 'net')}
-        aria-labelledby={`${id}-label`}
-      />
-      <div className="min-w-0">
-        <Label id={`${id}-label`} htmlFor={id}>{t('assetIncome.grossBasis')}</Label>
-        <span className="block text-xs text-muted-foreground">
-          {value === 'gross' ? t('assetIncome.grossBasisHint') : t('assetIncome.netBasisHint')}
-        </span>
-      </div>
-    </div>
   )
 }
 
@@ -478,19 +411,16 @@ function AssetIncomeForm({
   const [notes, setNotes] = useState(income?.notes ?? '')
   const amounts = useHiddenAmounts(income != null)
 
+  const taxValue = parseOrZero(tax, locale)
   // A linked payout keeps the side its credit fixes: the net when the credit
   // holds what was left after tax, the gross when the tax was posted apart.
-  // A rate typed as the tax is worked out on that side.
   let grossValue: number | null
   let netValue: number | null
-  let taxValue: number | null
   if (linked && basis === 'net') {
     netValue = Number(income!.net_amount)
-    taxValue = taxOf(tax, locale, netValue, 'net')
     grossValue = taxValue != null ? toCents(netValue + taxValue) : null
   } else {
     grossValue = linked ? Number(income!.amount) : parseCents(gross, locale)
-    taxValue = taxOf(tax, locale, grossValue, 'gross')
     netValue = grossValue != null && taxValue != null ? toCents(grossValue - taxValue) : null
   }
   const taxTooHigh = grossValue != null && grossValue > 0 && taxValue != null && taxValue >= grossValue
@@ -555,16 +485,7 @@ function AssetIncomeForm({
             </div>
             <div className="space-y-2">
               <Label htmlFor={`${id}-tax`}>{t('assetIncome.taxIn', { currency: payoutCurrency })}</Label>
-              <Input
-                id={`${id}-tax`}
-                inputMode="decimal"
-                value={tax}
-                onChange={(e) => setTax(e.target.value)}
-                placeholder={t('assetIncome.taxPlaceholder')}
-                aria-invalid={parsePercent(tax, locale) === null || undefined}
-                aria-describedby={parsePercent(tax, locale) !== undefined ? `${id}-tax-rate` : undefined}
-              />
-              <TaxRateNote id={`${id}-tax-rate`} text={tax} tax={taxValue} />
+              <Input id={`${id}-tax`} inputMode="decimal" value={tax} onChange={(e) => setTax(e.target.value)} placeholder="0" />
             </div>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -917,7 +838,12 @@ function AssetIncomeLinkForm({
     return map
   }, [holdings, snapshot])
   const options = useMemo(
-    () => sortHoldings([...byId.values()]),
+    () =>
+      [...byId.values()].sort(
+        (a, b) =>
+          Number(a.is_archived) - Number(b.is_archived) ||
+          getAssetLabel(a).primary.localeCompare(getAssetLabel(b).primary),
+      ),
     [byId],
   )
 
@@ -931,6 +857,7 @@ function AssetIncomeLinkForm({
     const payoutCurrency = d.enteredIn ?? link?.currency ?? holding?.currency
     const crossCurrency = payoutCurrency != null && payoutCurrency.toUpperCase() !== currency.toUpperCase()
     const part = parseCents(d.part, locale)
+    const tax = parseOrZero(d.tax, locale)
     const stated = crossCurrency ? parseOptional(d.converted, locale) : undefined
     // The part in the payout's currency: the same figure without a
     // conversion, the one stated, or the recorded one a kept link keeps
@@ -942,9 +869,6 @@ function AssetIncomeLinkForm({
     else if (stated !== undefined) inPayout = stated
     else if (unchanged) inPayout = Number(link!.converted_part)
     else inPayout = null
-    // A rate typed as the tax is worked out on the part in the payout's
-    // currency, the net or the gross as the basis says.
-    const tax = taxOf(d.tax, locale, inPayout, d.basis)
     const gross = inPayout == null || tax == null ? null : d.basis === 'gross' ? inPayout : toCents(inPayout + tax)
     const net = inPayout == null || tax == null ? null : d.basis === 'gross' ? toCents(inPayout - tax) : inPayout
     const taxTooHigh = gross != null && tax != null && tax > 0 && tax >= gross
@@ -1105,16 +1029,7 @@ function AssetIncomeLinkForm({
                 </div>
                 <div className="space-y-1.5 min-w-0">
                   <Label htmlFor={`${id}-${d.key}-tax`}>{t('assetIncome.taxIn', { currency: r.payoutCurrency ?? currency })}</Label>
-                  <Input
-                    id={`${id}-${d.key}-tax`}
-                    inputMode="decimal"
-                    value={d.tax}
-                    placeholder={t('assetIncome.taxPlaceholder')}
-                    aria-invalid={parsePercent(d.tax, locale) === null || undefined}
-                    aria-describedby={parsePercent(d.tax, locale) !== undefined ? `${id}-${d.key}-tax-rate` : undefined}
-                    onChange={(e) => update(d.key, { tax: e.target.value, enteredIn: d.enteredIn ?? payoutCurrencyOf(d.assetId) })}
-                  />
-                  <TaxRateNote id={`${id}-${d.key}-tax-rate`} text={d.tax} tax={r.tax} />
+                  <Input id={`${id}-${d.key}-tax`} inputMode="decimal" value={d.tax} placeholder="0" onChange={(e) => update(d.key, { tax: e.target.value, enteredIn: d.enteredIn ?? payoutCurrencyOf(d.assetId) })} />
                 </div>
                 <div className="space-y-1.5 min-w-0">
                   <Label id={`${id}-${d.key}-ex`}>{t('assetIncome.exDate')}</Label>
@@ -1139,11 +1054,22 @@ function AssetIncomeLinkForm({
                   />
                 </div>
               )}
-              <CashBasisSwitch
-                id={`${id}-${d.key}-basis`}
-                value={d.basis}
-                onChange={(basis) => update(d.key, { basis })}
-              />
+              <div className="flex items-start gap-3">
+                <Switch
+                  id={`${id}-${d.key}-basis`}
+                  checked={d.basis === 'gross'}
+                  onCheckedChange={(on) => update(d.key, { basis: on ? 'gross' : 'net' })}
+                  aria-labelledby={`${id}-${d.key}-basis-label`}
+                />
+                <div className="min-w-0">
+                  <Label id={`${id}-${d.key}-basis-label`} htmlFor={`${id}-${d.key}-basis`}>
+                    {t('assetIncome.grossBasis')}
+                  </Label>
+                  <span className="block text-xs text-muted-foreground">
+                    {d.basis === 'gross' ? t('assetIncome.grossBasisHint') : t('assetIncome.netBasisHint')}
+                  </span>
+                </div>
+              </div>
               {r.gross != null && r.net != null && !r.taxTooHigh && r.payoutCurrency && (
                 <p className="text-xs text-muted-foreground tabular-nums">
                   {t('assetIncome.grossLine', {
