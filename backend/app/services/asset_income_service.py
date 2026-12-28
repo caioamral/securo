@@ -713,17 +713,12 @@ def _links_version(tx: Transaction, incomes: Iterable[AssetIncome]) -> str:
     return hashlib.sha256(seed.encode()).hexdigest()[:16]
 
 
-# `Asset.display_label` in SQL: the name people gave the holding, else the
-# provider's.
-_ASSET_LABEL = func.coalesce(func.nullif(Asset.display_name, ""), Asset.name)
-
-
 async def get_links(session: AsyncSession, tx: Transaction) -> TransactionAssetLinksRead:
     rows = await session.execute(
         select(AssetIncome, Asset)
         .join(Asset, Asset.id == AssetIncome.asset_id)
         .where(_backed_by(tx))
-        .order_by(_ASSET_LABEL, Asset.id)
+        .order_by(Asset.name, Asset.id)
     )
     links: list[AssetIncomeLinkRead] = []
     linked = _ZERO
@@ -735,7 +730,7 @@ async def get_links(session: AsyncSession, tx: Transaction) -> TransactionAssetL
             AssetIncomeLinkRead(
                 income_id=income.id,
                 asset_id=asset.id,
-                asset_name=asset.display_label,
+                asset_name=asset.name,
                 ticker=asset.ticker,
                 asset_type=asset.type,
                 isin=asset.isin,
@@ -959,7 +954,7 @@ async def links_for(
         select(
             AssetIncome.cash_transaction_id,
             Asset.id,
-            _ASSET_LABEL,
+            Asset.name,
             Asset.ticker,
             Asset.type,
             Asset.isin,
@@ -971,7 +966,7 @@ async def links_for(
             AssetIncome.workspace_id == workspace_id,
             Asset.workspace_id == workspace_id,
         )
-        .order_by(_ASSET_LABEL, Asset.id)
+        .order_by(Asset.name, Asset.id)
     )
     found: dict[uuid.UUID, list[TransactionAssetLink]] = {}
     for tx_id, asset_id, name, ticker, asset_type, isin, income_type in result.all():
