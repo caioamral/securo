@@ -1567,7 +1567,7 @@ async def test_propose_update_and_archive_assets_and_refusals(
 
     # Refusals on update
     assert "market-priced" in (await update_h(session=session, ctx=ext_ctx, asset_id=str(market_asset.id), name="X"))["error"]
-    assert "synced" in (await update_h(session=session, ctx=ext_ctx, asset_id=str(synced_asset.id), name="X"))["error"]
+    assert "synced" in (await update_h(session=session, ctx=ext_ctx, asset_id=str(synced_asset.id), name="X", units=2))["error"]
     assert "ledger-backed" in (await update_h(session=session, ctx=ext_ctx, asset_id=str(ledger_asset.id), name="X"))["error"]
 
     # Out-of-range sell_price is rejected with bounded_money before building a preview

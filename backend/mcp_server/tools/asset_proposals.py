@@ -475,8 +475,8 @@ async def propose_create_asset(
         "parameters, committed_amount — the contract's total, 0 to clear it — "
         "group_id — pass '' to ungroup — or regenerate_growth). The valuation "
         "method cannot change after creation. "
-        "Any holding takes a new `name` sent alone; a synced one keeps it as the "
-        "person's own name across syncs (`display_name`), apart from the provider's. "
+        "A synced holding takes a new `name` sent alone, kept across syncs as the "
+        "person's own (`display_name`), apart from the provider's. "
         "Other eligibility refusals for market-priced, ticker-linked, synced, or "
         "ledger-backed holdings apply when building the proposal preview; "
         "applying via PATCH /api/assets/{asset_id} follows standard asset "
@@ -553,13 +553,16 @@ async def propose_update_asset(
 
     tx_count = await _asset_tx_count(session, asset.id, ws_id)
     refusal = _manual_asset_refusal(asset, tx_count)
-    # A name of the person's own is the one thing any holding takes (ADR 0237).
+    # A name of the person's own is the one thing a synced holding takes (ADR 0237).
     others = (
         type, currency, units, purchase_date, purchase_price, sell_date, sell_price, growth_type,
         growth_rate, growth_frequency, growth_start_date, committed_amount, group_quotas,
         held_quotas, group_id,
     )
-    only_name = name is not None and not regenerate_growth and all(value is None for value in others)
+    only_name = (
+        asset.source != "manual" and name is not None and not regenerate_growth
+        and all(value is None for value in others)
+    )
     if refusal and not only_name:
         return {"error": refusal}
 
