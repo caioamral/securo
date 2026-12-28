@@ -2477,7 +2477,6 @@ export default function AssetsPage() {
           range={portfolioRange}
           onRangeChange={selectPortfolioRange}
           startDate={incomeStartDate(portfolioRange, today ?? localDateString(), fiscalYearStartMonth)}
-          canWrite={canWrite}
         />
       ) : activeTab === 'performance' && workspace ? (
         <PortfolioPerformance
