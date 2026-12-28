@@ -208,11 +208,13 @@ async def test_generation_links_matching_payee_and_follows_actual(session, test_
 @pytest.mark.asyncio
 async def test_follow_rescales_template_split(session, test_user, test_workspace, test_account, test_categories):
     from app.schemas.transaction_category_line import TransactionCategoryLinesInput
-    bill = await bill_for(session, test_user, test_workspace, test_account, follows_last_payment=True,
+    bill = await bill_for(session, test_user, test_workspace, test_account,
         category_lines=TransactionCategoryLinesInput.model_validate({"share_type": "exact", "lines": [
             {"category_id": str(test_categories[0].id), "amount": "70"},
             {"category_id": str(test_categories[1].id), "amount": "30"},
         ]}))
+    # The form refuses the switch on a split bill (ADR 0112); a row that has both is still resized.
+    bill.follows_last_payment = True
     charge = await charge_for(session, test_user, test_workspace, test_account, bill, amount=Decimal("120"))
     await rms.follow_last_amount(session, bill, charge)
     await session.refresh(bill, ["category_lines"])
@@ -462,13 +464,15 @@ async def test_generation_after_following_uses_the_bills_new_category(
     category; the occurrences generated after it in the same run carry that one."""
     from app.schemas.transaction_category_line import TransactionCategoryLinesInput
 
-    bill = await bill_for(session, test_user, test_workspace, test_account, follows_last_payment=True,
+    bill = await bill_for(session, test_user, test_workspace, test_account,
         amount_tolerance_percent=Decimal("50"),
         category_lines=TransactionCategoryLinesInput.model_validate({"share_type": "exact", "lines": [
             {"category_id": str(test_categories[0].id), "amount": "10.01"},
             {"category_id": str(test_categories[1].id), "amount": "89.98"},
             {"category_id": str(test_categories[2].id), "amount": "0.01"},
         ]}))
+    # The form refuses the switch on a split bill (ADR 0112).
+    bill.follows_last_payment = True
     await charge_for(session, test_user, test_workspace, test_account, bill,
                      recurring_transaction_id=None, amount=Decimal("50.01"),
                      description="Monthly utility", source="manual")
@@ -484,6 +488,15 @@ async def test_generation_after_following_uses_the_bills_new_category(
     assert february.category_id == test_categories[1].id
 
 
+async def filled_placeholder(session, test_user, test_workspace, test_account, bill, *, date, amount):
+    """The row the bill generated for an occurrence, then the bank's charge filling it."""
+    row = await charge_for(session, test_user, test_workspace, test_account, bill,
+                           date=date, amount=bill.amount, source="recurring")
+    row.source, row.amount = "sync", amount
+    await session.flush()
+    return row
+
+
 @pytest.mark.asyncio
 async def test_follow_keeps_the_latest_payment_not_the_latest_occurrence(
     session, test_user, test_workspace, test_account,
@@ -491,18 +504,18 @@ async def test_follow_keeps_the_latest_payment_not_the_latest_occurrence(
     """Filled placeholders keep their occurrence dates; following goes by the
     day each one was paid."""
     bill = await bill_for(session, test_user, test_workspace, test_account, follows_last_payment=True)
-    later_occurrence = await charge_for(session, test_user, test_workspace, test_account, bill,
+    later_occurrence = await filled_placeholder(session, test_user, test_workspace, test_account, bill,
                                         date=date(2026, 1, 8), amount=Decimal("110"))
     await rms.follow_last_amount(session, bill, later_occurrence, paid_on=date(2026, 1, 6))
     assert bill.amount == Decimal("110")
 
-    earlier_occurrence = await charge_for(session, test_user, test_workspace, test_account, bill,
+    earlier_occurrence = await filled_placeholder(session, test_user, test_workspace, test_account, bill,
                                           date=date(2026, 1, 1), amount=Decimal("100"))
     await rms.follow_last_amount(session, bill, earlier_occurrence, paid_on=date(2026, 1, 7))
     assert bill.amount == Decimal("100")
 
     # A payment made before the one followed does not take its place.
-    older = await charge_for(session, test_user, test_workspace, test_account, bill,
+    older = await filled_placeholder(session, test_user, test_workspace, test_account, bill,
                              date=date(2026, 1, 15), amount=Decimal("120"))
     await rms.follow_last_amount(session, bill, older, paid_on=date(2026, 1, 5))
     assert bill.amount == Decimal("100")
@@ -522,14 +535,15 @@ async def test_a_runs_card_follows_wait_for_its_mirrors_and_go_by_payment_day(
     session.add(card)
     await session.flush()
     bill = await bill_for(session, test_user, test_workspace, card, follows_last_payment=True)
-    paid_jan_7 = await charge_for(session, test_user, test_workspace, card, bill,
-                                  date=date(2026, 1, 1), amount=Decimal("100"))
-    paid_jan_6 = await charge_for(session, test_user, test_workspace, card, bill,
-                                  date=date(2026, 1, 8), amount=Decimal("110"))
-    mirror = await charge_for(session, test_user, test_workspace, card, bill,
-                              date=date(2026, 1, 15), amount=Decimal("500"))
 
+    # The sync writes its charges inside the block too.
     with rms.deferred_following(session):
+        paid_jan_7 = await charge_for(session, test_user, test_workspace, card, bill,
+                                      date=date(2026, 1, 1), amount=Decimal("100"))
+        paid_jan_6 = await charge_for(session, test_user, test_workspace, card, bill,
+                                      date=date(2026, 1, 8), amount=Decimal("110"))
+        mirror = await charge_for(session, test_user, test_workspace, card, bill,
+                                  date=date(2026, 1, 15), amount=Decimal("500"))
         await rms.follow_last_amount(session, bill, paid_jan_7, paid_on=date(2026, 1, 7))
         await rms.follow_last_amount(session, bill, mirror, paid_on=date(2026, 1, 9))
         await rms.follow_last_amount(session, bill, paid_jan_6, paid_on=date(2026, 1, 6))

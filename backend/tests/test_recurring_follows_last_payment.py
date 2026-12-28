@@ -219,3 +219,31 @@ async def test_mcp_sets_and_lists_the_option(session, test_user, test_workspace,
     assert created["proposed"]["follows_last_payment"] is True
     made = await session.get(RecurringTransaction, uuid.UUID(created["id"]))
     assert made.follows_last_payment is True
+
+
+async def test_a_held_or_ignored_charge_waits_and_a_scheduled_one_does_not(
+    session, test_user, test_workspace, account
+):
+    """A charge the bank still holds counts when it posts, an ignored one never does,
+    and a pending debit scheduled ahead counts at once (ADR 0114)."""
+    bill = await _bill(session, test_user, test_workspace, account)
+    held = _payment(test_user, test_workspace, account, bill, "1771.35", days_ago=5, status="pending")
+    session.add(held)
+    session.add(_payment(test_user, test_workspace, account, bill, "9000.00", days_ago=1, is_ignored=True))
+    await session.commit()
+    await session.refresh(bill)
+    assert bill.amount == Decimal("1750.00")
+
+    other = await _bill(session, test_user, test_workspace, account, description="OUTRA")
+    held_other = _payment(test_user, test_workspace, account, other, "1780.00", days_ago=5, status="pending")
+    session.add(held_other)
+    await session.commit()
+    held_other.status = "posted"
+    await session.commit()
+    await session.refresh(other)
+    assert other.amount == Decimal("1780.00")
+
+    session.add(_payment(test_user, test_workspace, account, other, "1799.00", days_ago=-6, status="pending"))
+    await session.commit()
+    await session.refresh(other)
+    assert other.amount == Decimal("1799.00")

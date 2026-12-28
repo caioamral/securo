@@ -904,7 +904,7 @@ def advance_past(recurring: RecurringTransaction, fulfilled_date: date, *, targe
 
 #: Where a sync keeps the charges it would follow until it has set aside the
 #: card purchases its accounts mirror (`deferred_following`).
-_DEFERRED_FOLLOWS = "recurring_deferred_follows"
+DEFERRED_FOLLOWS = "recurring_deferred_follows"
 
 
 @contextmanager
@@ -918,23 +918,23 @@ def deferred_following(session: AsyncSession) -> Generator[None]:
     followed at once, so the run's later charges match the amount it set. What
     is still held when the block ends (an early return, an error) is dropped.
     """
-    if _DEFERRED_FOLLOWS in session.info:
+    if DEFERRED_FOLLOWS in session.info:
         yield
         return
-    session.info[_DEFERRED_FOLLOWS] = []
+    session.info[DEFERRED_FOLLOWS] = []
     try:
         yield
     finally:
-        session.info.pop(_DEFERRED_FOLLOWS, None)
+        session.info.pop(DEFERRED_FOLLOWS, None)
 
 
 async def run_deferred_following(session: AsyncSession) -> None:
     """Follow the card charges `deferred_following` held, by the day each was
     paid, leaving out those set aside as mirrors."""
-    held = session.info.get(_DEFERRED_FOLLOWS)
+    held = session.info.get(DEFERRED_FOLLOWS)
     if not held:
         return
-    session.info[_DEFERRED_FOLLOWS] = None
+    session.info[DEFERRED_FOLLOWS] = None
     try:
         await session.flush()
         for _, transaction, _, _ in held:
@@ -947,7 +947,7 @@ async def run_deferred_following(session: AsyncSession) -> None:
                     session, recurring, transaction, matched_payee_id=matched_payee_id, paid_on=paid_on,
                 )
     finally:
-        session.info[_DEFERRED_FOLLOWS] = []
+        session.info[DEFERRED_FOLLOWS] = []
 
 
 async def _on_a_card(session: AsyncSession, transaction: Transaction) -> bool:
@@ -966,7 +966,7 @@ async def follow_last_amount(
     undo the current projection. No FX rate means no conversion, rather than
     silently copying an account-currency number into a foreign-currency bill.
     """
-    held = session.info.get(_DEFERRED_FOLLOWS)
+    held = session.info.get(DEFERRED_FOLLOWS)
     if held is not None and await _on_a_card(session, transaction):
         held.append((recurring, transaction, matched_payee_id, paid_on))
         return

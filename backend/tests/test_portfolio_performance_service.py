@@ -2216,6 +2216,29 @@ async def test_holding_coverage_keeps_starts_missing_from_portfolio_dates(
     first, second = holdings
     session.add_all(
         [
+            # Snapshots come with every sync here: a synced value alone for over a
+            # month is a cost seed, not a valuation (ADR 0144).
+            AssetValue(
+                asset_id=first.id,
+                workspace_id=test_workspace.id,
+                amount=Decimal("110"),
+                date=date(2026, 2, 20),
+                source="sync",
+            ),
+            AssetValue(
+                asset_id=first.id,
+                workspace_id=test_workspace.id,
+                amount=Decimal("110"),
+                date=date(2026, 3, 15),
+                source="sync",
+            ),
+            AssetValue(
+                asset_id=second.id,
+                workspace_id=test_workspace.id,
+                amount=Decimal("115"),
+                date=date(2026, 3, 20),
+                source="sync",
+            ),
             AssetValue(
                 asset_id=first.id,
                 workspace_id=test_workspace.id,
@@ -2322,6 +2345,61 @@ async def test_holding_contributions_use_buy_exposure_when_coverage_splits_perio
     await session.flush()
     session.add_all(
         [
+            # Snapshots come with every sync here: a synced value alone for over a
+            # month is a cost seed, not a valuation (ADR 0144).
+            AssetValue(
+                asset_id=first_cdb.id,
+                workspace_id=test_workspace.id,
+                amount=Decimal("110"),
+                date=date(2026, 2, 20),
+                source="sync",
+            ),
+            AssetValue(
+                asset_id=first_cdb.id,
+                workspace_id=test_workspace.id,
+                amount=Decimal("110"),
+                date=date(2026, 3, 15),
+                source="sync",
+            ),
+            AssetValue(
+                asset_id=second_cdb.id,
+                workspace_id=test_workspace.id,
+                amount=Decimal("115"),
+                date=date(2026, 3, 20),
+                source="sync",
+            ),
+            AssetValue(
+                asset_id=stock.id,
+                workspace_id=test_workspace.id,
+                amount=Decimal("100"),
+                price=Decimal("100"),
+                date=january,
+                source="sync",
+            ),
+            AssetValue(
+                asset_id=stock.id,
+                workspace_id=test_workspace.id,
+                amount=Decimal("100"),
+                price=Decimal("100"),
+                date=date(2026, 1, 20),
+                source="sync",
+            ),
+            AssetValue(
+                asset_id=stock.id,
+                workspace_id=test_workspace.id,
+                amount=Decimal("100"),
+                price=Decimal("100"),
+                date=date(2026, 2, 10),
+                source="sync",
+            ),
+            AssetValue(
+                asset_id=stock.id,
+                workspace_id=test_workspace.id,
+                amount=Decimal("240"),
+                price=Decimal("120"),
+                date=date(2026, 3, 20),
+                source="sync",
+            ),
             AssetValue(
                 asset_id=first_cdb.id,
                 workspace_id=test_workspace.id,
@@ -2415,11 +2493,14 @@ async def test_holding_contributions_use_buy_exposure_when_coverage_splits_perio
     )
 
     assert len(result.holdings) == 3
-    assert result.portfolio_return == pytest.approx(29.796748, abs=1e-6)
+    # Each CDB joins on its first real value, which brings no gain (ADR 0222):
+    # March is (240 + 110) / (100 + 100 bought + 110) and April 515 / 465,
+    # their gains linked by Carino.
+    assert result.portfolio_return == pytest.approx(25.043358, abs=1e-6)
     by_name = {item.name: item for item in result.holdings}
-    assert by_name["First CDB"].contribution_pct == pytest.approx(8.413668, abs=1e-6)
-    assert by_name["Second CDB"].contribution_pct == pytest.approx(6.256057, abs=1e-6)
-    assert by_name["Stock"].contribution_pct == pytest.approx(15.127024, abs=1e-6)
+    assert by_name["First CDB"].contribution_pct == pytest.approx(4.577675, abs=1e-6)
+    assert by_name["Second CDB"].contribution_pct == pytest.approx(2.288837, abs=1e-6)
+    assert by_name["Stock"].contribution_pct == pytest.approx(18.176845, abs=1e-6)
     assert all(item.contribution_pct is not None for item in result.holdings)
     assert sum(
         item.contribution_pct or 0.0 for item in result.holdings

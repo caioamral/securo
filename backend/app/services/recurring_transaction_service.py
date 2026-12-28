@@ -1631,7 +1631,27 @@ def _is_new_payment_figure(session, tx: Transaction) -> bool:
         attrs.recurring_transaction_id.history.has_changes()
         or attrs.amount.history.has_changes()
         or attrs.date.history.has_changes()
+        or attrs.status.history.has_changes()
     )
+
+
+def _left_to_the_matcher(session: Session, tx: Transaction, today: date) -> bool:
+    """Whether `recurring_match_service.follow_last_amount` decides this row.
+
+    It is told what a flush cannot see: the day a filled placeholder was paid
+    (the row keeps its occurrence's), and which card purchases of a sync turn
+    out to be mirrors of the account's debits (ADR 0238). A charge the bank
+    still holds waits until it posts, unless it is a debit scheduled ahead.
+    """
+    if tx.is_ignored or (tx.status == "pending" and tx.date <= today):
+        return True
+    if tx not in session.new and "recurring" in (inspect(tx).attrs.source.history.deleted or ()):
+        return True
+    if session.info.get(recurring_match_service.DEFERRED_FOLLOWS) is None:
+        return False
+    with session.no_autoflush:
+        account = session.get(Account, tx.account_id)
+    return account is not None and account.type == "credit_card"
 
 
 @event.listens_for(Session, "before_flush")
@@ -1646,7 +1666,8 @@ def _follow_last_payment(session: Session, flush_context, instances) -> None:
     a payment once its date arrives, or at once when the bank sent it ahead
     (a scheduled debit, ADR 0114); a future row typed or generated here is
     only a plan. A bill split across categories keeps its amount: its parts would
-    have to be resized too, and they are edited by hand.
+    have to be resized too, and they are edited by hand. A bill with an expected
+    payee follows only what the matcher confirms came from it (ADR 0238).
     """
     today = app_today()
     for tx in list(session.new) + list(session.dirty):
@@ -1658,12 +1679,13 @@ def _follow_last_payment(session: Session, flush_context, instances) -> None:
             continue
         if tx.amount is None or Decimal(str(tx.amount)) == 0:
             continue
-        if not _is_new_payment_figure(session, tx):
+        if not _is_new_payment_figure(session, tx) or _left_to_the_matcher(session, tx, today):
             continue
         bill = session.get(RecurringTransaction, tx.recurring_transaction_id)
         if (
             bill is None
             or not bill.follows_last_payment
+            or bill.payee_id is not None
             or bill.has_category_lines
             or bill.workspace_id != tx.workspace_id
             or (bill.currency or "").upper() != (tx.currency or "").upper()
@@ -1671,6 +1693,11 @@ def _follow_last_payment(session: Session, flush_context, instances) -> None:
         ):
             continue
         with session.no_autoflush:
+            # Read again: another writer may have split the bill since it was loaded.
+            if session.scalar(
+                select(RecurringTransaction.has_category_lines).where(RecurringTransaction.id == bill.id)
+            ):
+                continue
             later = session.execute(
                 select(Transaction.id)
                 .where(

@@ -16,6 +16,7 @@ Installments corrected by an index (CUB for a property under construction, INCC 
 - **Only a payment of the same bill**: same workspace, same currency and same type (a refund does not lower the installment); an opening balance is never a payment.
 - **A bill split across categories cannot follow** (ADR 0017): its lines would have to be resized as well. Create and update refuse the combination.
 - The converted amount (`amount_primary`) follows with the rate already stamped on the bill. No index is computed and no outside call is made.
+- **What the hook leaves to the matcher** (2026-12-28, with [0238](0238-recurring-payee-and-followed-amount.md)): an ignored row, a charge still pending on or after its date (it counts when it posts; one the bank scheduled ahead counts at once, ADR 0114), a generated row being filled, a card purchase of a sync under way (it may turn out to be a mirror) and every charge of a bill with an expected payee. `recurring_match_service.follow_last_amount` decides those.
 
 ## Consequences
 
