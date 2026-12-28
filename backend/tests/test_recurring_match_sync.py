@@ -1008,7 +1008,7 @@ async def test_sync_posting_a_foreign_placeholder_follows_at_the_payment_date(
     conn_id, account_id = conn.id, account.id
     bill = await _make_bill(session, test_workspace, test_user, account,
                             amount=Decimal("18.43"), currency="USD",
-                            start_date=date(2025, 1, 10), follow_last_amount=True)
+                            start_date=date(2025, 1, 10), follows_last_payment=True)
     bill_id = bill.id
     bill.next_occurrence = date(2025, 2, 10)
     placeholder_id = await _usd_placeholder(
@@ -1114,7 +1114,7 @@ async def test_sync_expected_payee_follows_real_amount(session, test_user, test_
     await session.flush()
     bill = await _make_bill(session, test_workspace, test_user, account,
                             description="Monthly utility", amount=Decimal("100"),
-                            payee_id=payee.id, follow_last_amount=True,
+                            payee_id=payee.id, follows_last_payment=True,
                             amount_tolerance_percent=Decimal("20"))
     bill_id = bill.id
     provider = _provider([_tx(external_id="follow-1", description="Generic transfer",
@@ -1135,7 +1135,7 @@ async def test_sync_follows_amount_only_when_linked_pending_charge_posts(session
     conn, account = conn_account
     conn_id, account_id = conn.id, account.id
     bill = await _make_bill(session, test_workspace, test_user, account,
-        follow_last_amount=True, amount_tolerance_percent=Decimal("20"))
+        follows_last_payment=True, amount_tolerance_percent=Decimal("20"))
     bill_id = bill.id
     pending = _provider([_tx(external_id="follow-pending", description="NETFLIX SUBSCRIPTION",
         amount=Decimal("44.00"), date=date(2025, 1, 10), status="pending")])
@@ -1158,7 +1158,7 @@ async def test_sync_follows_a_posted_amount_the_provider_corrects(session, test_
     conn, account = conn_account
     conn_id, account_id = conn.id, account.id
     bill = await _make_bill(session, test_workspace, test_user, account,
-        follow_last_amount=True, amount_tolerance_percent=Decimal("20"))
+        follows_last_payment=True, amount_tolerance_percent=Decimal("20"))
     bill_id = bill.id
     first = _provider([_tx(external_id="corrected", description="NETFLIX SUBSCRIPTION",
         amount=Decimal("44.00"), date=date(2025, 1, 10))])
@@ -1198,7 +1198,7 @@ async def test_sync_placeholder_follows_amount_under_the_bills_current_payee(
         session, test_workspace, test_user, account,
         description="Generic transfer", amount=Decimal("100.00"),
         start_date=date(2025, 1, 10), payee_id=old_payee.id,
-        follow_last_amount=True, amount_tolerance_percent=Decimal("20"),
+        follows_last_payment=True, amount_tolerance_percent=Decimal("20"),
     )
     bill_id, old_payee_id = bill.id, old_payee.id
     await generate_pending(session, test_user.id, up_to=date(2025, 1, 10))
@@ -1238,7 +1238,7 @@ async def test_sync_posting_a_placeholder_follows_under_the_bills_current_payee(
         session, test_workspace, test_user, account,
         description="Generic transfer", amount=Decimal("100.00"),
         start_date=date(2025, 1, 10), payee_id=old_payee.id,
-        follow_last_amount=True, amount_tolerance_percent=Decimal("20"),
+        follows_last_payment=True, amount_tolerance_percent=Decimal("20"),
     )
     bill_id, old_payee_id = bill.id, old_payee.id
     await generate_pending(session, test_user.id, up_to=date(2025, 1, 10))
@@ -1278,7 +1278,7 @@ async def test_sync_matches_a_later_charge_against_the_amount_followed_in_the_sa
     await session.flush()
     bill = await _make_bill(session, test_workspace, test_user, account,
                             description="Monthly utility", amount=Decimal("100"),
-                            payee_id=payee.id, follow_last_amount=True,
+                            payee_id=payee.id, follows_last_payment=True,
                             amount_tolerance_percent=Decimal("10"))
     bill_id = bill.id
     provider = _provider([
@@ -1310,7 +1310,7 @@ async def test_sync_follows_the_latest_payment_when_it_arrives_first(
     bill = await _make_bill(session, test_workspace, test_user, account,
                             description="Weekly service", amount=Decimal("100"),
                             frequency="weekly", start_date=date(2025, 1, 1),
-                            follow_last_amount=True, grace_days=6)
+                            follows_last_payment=True, grace_days=6)
     bill_id = bill.id
     await generate_pending(session, test_user.id, up_to=date(2025, 1, 1))
     bill.amount = Decimal("110")

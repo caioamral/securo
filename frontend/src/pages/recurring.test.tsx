@@ -66,7 +66,7 @@ const rent: RecurringTransaction = {
   grace_days: 0,
   match_keywords: null,
   payee_id: null,
-  follow_last_amount: false,
+  follows_last_payment: false,
   amount_tolerance_percent: 0,
   start_date: '2026-01-01',
   end_date: null,
@@ -211,7 +211,7 @@ describe('Duplicating a recurring record', () => {
   })
 
   it('keeps the expected payee and amount following', async () => {
-    api.recurring.list.mockResolvedValue([{ ...salary, payee_id: 'payee-1', follow_last_amount: true }])
+    api.recurring.list.mockResolvedValue([{ ...salary, payee_id: 'payee-1', follows_last_payment: true }])
     api.accounts.list.mockResolvedValue([{ id: 'acct-1', name: 'Checking' }])
     api.recurring.create.mockResolvedValue({ ...salary, id: 'rt-copy' })
     const { user } = renderWithProviders(<RecurringPage />, { route: '/recurring' })
@@ -222,7 +222,7 @@ describe('Duplicating a recurring record', () => {
 
     expect(api.recurring.create.mock.calls[0][0]).toMatchObject({
       payee_id: 'payee-1',
-      follow_last_amount: true,
+      follows_last_payment: true,
     })
   })
 

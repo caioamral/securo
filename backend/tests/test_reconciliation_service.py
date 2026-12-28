@@ -677,7 +677,7 @@ async def test_expected_payee_outside_tolerance_is_suggested_and_follows_on_acce
     client, biz_headers, session, account, test_user, client_payee,
 ):
     bill = await _payee_bill(
-        session, account, test_user, client_payee, follow_last_amount=True,
+        session, account, test_user, client_payee, follows_last_payment=True,
     )
     bill.amount_primary = Decimal("90.00")
     bill.fx_rate_used = Decimal("0.9")
@@ -733,7 +733,7 @@ async def test_accepting_refuses_a_charge_edited_since_the_question(
     client, biz_headers, session, account, test_user, client_payee, edit,
 ):
     """The person agreed to the amount the queue showed, not to a new one."""
-    bill = await _payee_bill(session, account, test_user, client_payee, follow_last_amount=True)
+    bill = await _payee_bill(session, account, test_user, client_payee, follows_last_payment=True)
     charge = await a_transaction(
         session, account, test_user, amount=Decimal("240.00"), kind="debit",
         description="PAYMENT", payee_id=client_payee.id,
@@ -766,7 +766,7 @@ async def test_accepting_waits_for_a_pending_charge_to_post(
     session, account, test_user, client_payee,
 ):
     """A hold the bank may still withdraw must not hide the bill's entry."""
-    bill = await _payee_bill(session, account, test_user, client_payee, follow_last_amount=True)
+    bill = await _payee_bill(session, account, test_user, client_payee, follows_last_payment=True)
     placeholder = await a_transaction(
         session, account, test_user, amount=Decimal("100.00"), kind="debit",
         description=bill.description, source="recurring",
@@ -836,7 +836,7 @@ async def test_payee_suggestions_preserve_workspace_limits(
 async def test_accept_recurring_rechecks_payee_after_suggestion(
     session, account, test_user, client_payee,
 ):
-    bill = await _payee_bill(session, account, test_user, client_payee, follow_last_amount=True)
+    bill = await _payee_bill(session, account, test_user, client_payee, follows_last_payment=True)
     charge = await a_transaction(
         session, account, test_user, amount=Decimal("240.00"), kind="debit",
         description="PAYMENT", payee_id=None,
@@ -884,7 +884,7 @@ async def test_accept_recurring_refuses_when_a_placeholder_appears_before_the_bi
     read and the bill lock must not leave both rows counted (#2399)."""
     from app.services.recurring_transaction_service import nearest_occurrence
 
-    bill = await _payee_bill(session, account, test_user, client_payee, follow_last_amount=True)
+    bill = await _payee_bill(session, account, test_user, client_payee, follows_last_payment=True)
     charge = await a_transaction(
         session, account, test_user, amount=Decimal("240.00"), kind="debit",
         description="PAYMENT", payee_id=client_payee.id,
@@ -923,7 +923,7 @@ async def test_accept_recurring_refuses_when_a_placeholder_appears_before_the_bi
 
 async def _paid_occurrence(session, account, test_user, client_payee):
     """A followed bill whose occurrence today already has its real charge."""
-    bill = await _payee_bill(session, account, test_user, client_payee, follow_last_amount=True)
+    bill = await _payee_bill(session, account, test_user, client_payee, follows_last_payment=True)
     paid = await a_transaction(
         session, account, test_user, amount=Decimal("100.00"), kind="debit",
         description="PAYMENT", payee_id=client_payee.id,
@@ -1012,7 +1012,7 @@ async def test_a_charge_dated_near_the_ends_of_the_calendar_is_still_matched(
 async def test_accept_recurring_refuses_an_occurrence_paid_after_the_suggestion(
     session, account, test_user, client_payee,
 ):
-    bill = await _payee_bill(session, account, test_user, client_payee, follow_last_amount=True)
+    bill = await _payee_bill(session, account, test_user, client_payee, follows_last_payment=True)
     suggested = await a_transaction(
         session, account, test_user, amount=Decimal("240.00"), kind="debit",
         description="PAYMENT", payee_id=client_payee.id,

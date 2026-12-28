@@ -559,7 +559,7 @@ async def _ledger_rows(
         parts: list[tuple[Literal["income", "fixed", "variable"], Decimal, Decimal]]
         if tx.type == "credit":
             # A credit in a category without `is_income` is money back on the
-            # spending (ADR 0086): it comes off there instead of adding to income.
+            # spending (ADR 0212): it comes off there instead of adding to income.
             back_remaining = _share(remaining, returned)
             parts = [
                 ("income", total - back, remaining - back_remaining),

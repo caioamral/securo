@@ -34,7 +34,7 @@ async def test_accepting_waits_for_placeholder_before_locking_its_bill(
         id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id,
         account_id=test_account.id, description="Synthetic utility", amount=Decimal("100.00"),
         currency="BRL", type="debit", frequency="monthly", start_date=day,
-        next_occurrence=day, follow_last_amount=True,
+        next_occurrence=day, follows_last_payment=True,
     )
     session.add(bill)
     await session.flush()

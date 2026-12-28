@@ -274,7 +274,6 @@ async def create_recurring_transaction(
         holiday_calendar=data.holiday_calendar,
         grace_days=data.grace_days,
         payee_id=data.payee_id,
-        follow_last_amount=data.follow_last_amount,
         match_keywords=data.match_keywords,
         amount_tolerance_percent=data.amount_tolerance_percent,
         start_date=data.start_date,
@@ -367,7 +366,7 @@ async def update_recurring_transaction(
 
     for required in (
         "weekend_adjustment", "start_date", "frequency", "count_saturdays", "grace_days",
-        "amount_tolerance_percent", "follow_last_amount",
+        "amount_tolerance_percent",
     ):
         if required in update_data and update_data[required] is None:
             raise ValueError(f"{required} is required")

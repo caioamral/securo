@@ -985,7 +985,7 @@ async def _follow(
     """`follow_last_amount` without the questions it retires."""
     payee_id = matched_payee_id if matched_payee_id is not None else transaction.payee_id
     if (
-        not recurring.follow_last_amount
+        not recurring.follows_last_payment
         or transaction.source not in _REAL_SOURCES
         or transaction.status != "posted"
         or transaction.is_ignored
@@ -1006,9 +1006,9 @@ async def _follow(
         RecurringTransaction.id == recurring.id,
         RecurringTransaction.workspace_id == recurring.workspace_id,
     ).with_for_update())
-    await session.refresh(recurring, ["amount", "currency", "account_id", "type", "follow_last_amount", "payee_id", "has_category_lines", "last_followed_on"])
+    await session.refresh(recurring, ["amount", "currency", "account_id", "type", "follows_last_payment", "payee_id", "has_category_lines", "last_followed_on"])
     if (
-        not recurring.follow_last_amount
+        not recurring.follows_last_payment
         or transaction.account_id != recurring.account_id
         or transaction.type != recurring.type
         or (recurring.payee_id is not None and payee_id != recurring.payee_id)

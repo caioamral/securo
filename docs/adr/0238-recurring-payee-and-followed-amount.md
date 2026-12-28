@@ -1,4 +1,4 @@
-# 0097. Recurring bills can require a payee and follow confirmed amounts
+# 0238. Recurring bills can require a payee and follow confirmed amounts
 
 - Status: Accepted
 - Date: 2026-12-09
@@ -15,8 +15,8 @@ than introduce a second matching engine.
 
 ## Decision
 
-- A bill has an optional workspace-scoped `payee_id` and a `follow_last_amount`
-  switch, off by default. Existing bills keep their previous behavior.
+- A bill has an optional workspace-scoped `payee_id` and a `follows_last_payment`
+  switch, off by default. In this fork it is the switch ADR 0112 already had: the original project's separate `follow_last_amount` was not taken, so a bill has one way to follow its payments. Existing bills keep their previous behavior.
 - The bill policy adds the expected payee through
   `backend/app/services/reconciliation_rule_service.py`. The existing engine
   remains the decider; enabled rules, account, direction, currency, date and

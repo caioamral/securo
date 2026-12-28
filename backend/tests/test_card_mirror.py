@@ -577,7 +577,7 @@ async def test_a_bill_does_not_follow_a_card_purchase_set_aside_as_a_mirror(
     session, test_user, test_workspace
 ):
     """A bill following amounts on the card is left alone by a purchase the
-    same run sets aside as the account's mirror (ADR 0097: posted, counted)."""
+    same run sets aside as the account's mirror (ADR 0238: posted, counted)."""
     from app.models.recurring_transaction import RecurringTransaction
     from app.schemas.recurring_transaction import RecurringTransactionCreate
     from app.services.recurring_transaction_service import create_recurring_transaction
@@ -592,7 +592,7 @@ async def test_a_bill_does_not_follow_a_card_purchase_set_aside_as_a_mirror(
         session, test_workspace.id, test_user.id,
         RecurringTransactionCreate(
             description="Synthetic shop", amount=Decimal("25.00"), currency="EUR", type="debit",
-            frequency="monthly", start_date=TODAY, account_id=card.id, follow_last_amount=True,
+            frequency="monthly", start_date=TODAY, account_id=card.id, follows_last_payment=True,
             amount_tolerance_percent=Decimal("20"), match_keywords="SHOP",
         ),
     )

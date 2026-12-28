@@ -1339,7 +1339,7 @@ async def test_followed_amount_still_deduplicates_detected_pattern(session: Asyn
     await _streaming(session, account)
     manual = RecurringTransaction(user_id=test_user.id, workspace_id=test_workspace.id,
         account_id=account.id, description="Streaming Plus", amount=Decimal("20.00"), currency="BRL",
-        type="debit", frequency="monthly", start_date=app_today(), next_occurrence=app_today(), follow_last_amount=True)
+        type="debit", frequency="monthly", start_date=app_today(), next_occurrence=app_today(), follows_last_payment=True)
     session.add(manual)
     await session.flush()
     actual = Transaction(user_id=test_user.id, workspace_id=test_workspace.id,

@@ -538,7 +538,7 @@ async def test_route_returns_the_sheet(client, auth_headers, checking, tx):
 
 
 async def test_a_read_can_ask_for_the_other_accounting_mode(client, auth_headers, card, tx):
-    """ADR 0102: a purchase of October billed in November moves with the mode
+    """ADR 0239: a purchase of October billed in November moves with the mode
     of the read, and the instance's setting stays as it was."""
     await tx(card, date(2026, 10, 17), "90.00", description="Shoes", effective_date=date(2026, 11, 11))
 
@@ -591,7 +591,7 @@ async def test_an_unknown_mode_is_refused(client, auth_headers, path):
 
 @pytest.mark.asyncio
 async def test_money_back_comes_off_spending_not_income(sheet, add, tx, checking):
-    """A credit in a category without `is_income` nets against spending (ADR 0086)."""
+    """A credit in a category without `is_income` nets against spending (ADR 0212)."""
     shopping = await add(Category, name="Shopping", icon="tag", color="#000000", is_income=False)
     salary = await add(Category, name="Salary", icon="tag", color="#000000", is_income=True)
     await tx(checking, date(2026, 11, 2), "1000.00", "credit", category_id=salary.id)

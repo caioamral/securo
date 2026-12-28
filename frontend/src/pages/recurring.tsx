@@ -652,7 +652,6 @@ export type RecurringInitialValues = Partial<
     | 'is_active'
     | 'auto_generate'
     | 'payee_id'
-    | 'follow_last_amount'
   >
 > & {
   /**
@@ -688,7 +687,6 @@ function duplicateInitial(source: RecurringTransaction): RecurringInitialValues 
     match_keywords: source.match_keywords,
     amount_tolerance_percent: source.amount_tolerance_percent,
     payee_id: source.payee_id,
-    follow_last_amount: source.follow_last_amount,
     start_date: localDateString(),
     end_date: null,
     category_id: source.category_id,
@@ -839,7 +837,6 @@ function RecurringFormFields({
   )
   const [matchKeywords, setMatchKeywords] = useState(recurring?.match_keywords ?? initial?.match_keywords ?? '')
   const [payeeId, setPayeeId] = useState(recurring?.payee_id ?? initial?.payee_id ?? '')
-  const [followLastAmount, setFollowLastAmount] = useState(recurring?.follow_last_amount ?? initial?.follow_last_amount ?? false)
   // Off the workspace's module list the payee routes answer 404, so the
   // expected payee is neither loaded nor offered.
   const showPayees = useHasModule()('payees')
@@ -926,7 +923,6 @@ function RecurringFormFields({
           amount_tolerance_percent: amountTolerance ? parseFloat(amountTolerance) : 0,
           match_keywords: matchKeywords.trim() || null,
           payee_id: payeeId || null,
-          follow_last_amount: followLastAmount,
           ...(datesChanged ? { start_date: startDate, end_date: endDate || null } : {}),
           category_id: lineRows ? null : categoryId || null,
           account_id: selectedAccountId || null,
@@ -1243,18 +1239,6 @@ function RecurringFormFields({
             <p className="text-xs text-muted-foreground">{t('recurring.expectedPayeeHelp')}</p>
           </div>
         )}
-        <div className="flex items-start gap-3">
-          <Switch
-            id="recurring-follow-last-amount"
-            aria-labelledby="recurring-follow-last-amount-label"
-            checked={followLastAmount}
-            onCheckedChange={setFollowLastAmount}
-          />
-          <div className="space-y-1">
-            <Label id="recurring-follow-last-amount-label" htmlFor="recurring-follow-last-amount">{t('recurring.followLastAmount')}</Label>
-            <p className="text-xs text-muted-foreground">{t('recurring.followLastAmountHelp')}</p>
-          </div>
-        </div>
         <div className="space-y-2">
           <Label htmlFor="recurring-match-keywords">{t('recurring.matchKeywords')}</Label>
           <Input id="recurring-match-keywords"

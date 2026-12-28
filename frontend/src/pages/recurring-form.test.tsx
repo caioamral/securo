@@ -60,7 +60,7 @@ function recurring(amount: number): RecurringTransaction {
     grace_days: 0,
     match_keywords: null,
     payee_id: null,
-    follow_last_amount: false,
+    follows_last_payment: false,
     amount_tolerance_percent: 0,
   }
 }
@@ -149,13 +149,13 @@ describe('RecurringForm amount field', () => {
 describe('RecurringForm matching rules', () => {
   it('keeps both new matching settings off when creating a bill', async () => {
     const { user, onSave } = renderForm(null)
-    expect(screen.getByRole('switch', { name: t('recurring.followLastAmount') })).not.toBeChecked()
+    expect(screen.getByRole('switch', { name: t('recurring.followsLastPayment') })).not.toBeChecked()
     await user.type(screen.getByLabelText(t('recurring.description')), 'Example bill')
     await user.type(amountField(), '100,00')
     await user.click(accountField())
     await user.click(await screen.findByRole('option', { name: account.name }))
     await user.click(screen.getByRole('button', { name: t('common.save') }))
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ payee_id: null, follow_last_amount: false }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ payee_id: null, follows_last_payment: false }))
   })
 
   it('searches an expected payee and enables following the amount on create', async () => {
@@ -167,27 +167,27 @@ describe('RecurringForm matching rules', () => {
     await user.click(screen.getByRole('button', { name: new RegExp(t('recurring.expectedPayee')) }))
     await user.type(screen.getByPlaceholderText(t('payees.searchPlaceholder')), 'util')
     await user.click(await screen.findByRole('option', { name: testPayee.name }))
-    await user.click(screen.getByRole('switch', { name: t('recurring.followLastAmount') }))
+    await user.click(screen.getByRole('switch', { name: t('recurring.followsLastPayment') }))
     await user.click(screen.getByRole('button', { name: t('common.save') }))
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ payee_id: testPayee.id, follow_last_amount: true }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ payee_id: testPayee.id, follows_last_payment: true }))
   })
 
   it('roundtrips existing settings on an unrelated edit', async () => {
-    const { user, onSave } = renderForm({ ...recurring(100), payee_id: testPayee.id, follow_last_amount: true })
+    const { user, onSave } = renderForm({ ...recurring(100), payee_id: testPayee.id, follows_last_payment: true })
     expect(await screen.findByRole('button', { name: new RegExp(testPayee.name) })).toBeInTheDocument()
-    expect(screen.getByRole('switch', { name: t('recurring.followLastAmount') })).toBeChecked()
+    expect(screen.getByRole('switch', { name: t('recurring.followsLastPayment') })).toBeChecked()
     await user.type(screen.getByLabelText(t('recurring.description')), ' 2')
     await user.click(screen.getByRole('button', { name: t('common.save') }))
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ payee_id: testPayee.id, follow_last_amount: true }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ payee_id: testPayee.id, follows_last_payment: true }))
   })
 
   it('clears an existing payee and turns off following the amount', async () => {
-    const { user, onSave } = renderForm({ ...recurring(100), payee_id: testPayee.id, follow_last_amount: true })
+    const { user, onSave } = renderForm({ ...recurring(100), payee_id: testPayee.id, follows_last_payment: true })
     await user.click(await screen.findByRole('button', { name: new RegExp(testPayee.name) }))
     await user.click(screen.getByRole('option', { name: t('payees.noPayee') }))
-    await user.click(screen.getByRole('switch', { name: t('recurring.followLastAmount') }))
+    await user.click(screen.getByRole('switch', { name: t('recurring.followsLastPayment') }))
     await user.click(screen.getByRole('button', { name: t('common.save') }))
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ payee_id: null, follow_last_amount: false }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ payee_id: null, follows_last_payment: false }))
   })
 
   it('saves a stored two-decimal tolerance when only the description changes', async () => {

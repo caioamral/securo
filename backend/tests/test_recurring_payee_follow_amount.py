@@ -85,7 +85,7 @@ async def test_follow_updates_amount_and_clears_stale_fx_only_when_enabled(sessi
     charge = await charge_for(session, test_user, test_workspace, test_account, bill)
     await rms.follow_last_amount(session, bill, charge)
     assert bill.amount == Decimal("100")
-    bill.follow_last_amount = True
+    bill.follows_last_payment = True
     bill.amount_primary = Decimal("999")
     bill.fx_rate_used = Decimal("9.99")
     await rms.follow_last_amount(session, bill, charge)
@@ -99,7 +99,7 @@ async def test_follow_updates_amount_and_clears_stale_fx_only_when_enabled(sessi
     {"recurring_transaction_id": None}, {"payee_id": None}])
 async def test_follow_ignores_unconfirmed_or_wrong_payee(session, test_user, test_workspace, test_account, changes):
     payee = await payee_for(session, test_user, test_workspace)
-    bill = await bill_for(session, test_user, test_workspace, test_account, payee_id=payee.id, follow_last_amount=True)
+    bill = await bill_for(session, test_user, test_workspace, test_account, payee_id=payee.id, follows_last_payment=True)
     charge = await charge_for(session, test_user, test_workspace, test_account, bill, **changes)
     await rms.follow_last_amount(session, bill, charge)
     assert bill.amount == Decimal("100")
@@ -107,7 +107,7 @@ async def test_follow_ignores_unconfirmed_or_wrong_payee(session, test_user, tes
 
 @pytest.mark.asyncio
 async def test_historical_charge_does_not_overwrite_latest(session, test_user, test_workspace, test_account):
-    bill = await bill_for(session, test_user, test_workspace, test_account, follow_last_amount=True)
+    bill = await bill_for(session, test_user, test_workspace, test_account, follows_last_payment=True)
     newer = await charge_for(session, test_user, test_workspace, test_account, bill, date=date(2026, 2, 10), amount=Decimal("120"))
     await rms.follow_last_amount(session, bill, newer)
     older = await charge_for(session, test_user, test_workspace, test_account, bill, date=date(2026, 1, 10))
@@ -117,7 +117,7 @@ async def test_historical_charge_does_not_overwrite_latest(session, test_user, t
 
 @pytest.mark.asyncio
 async def test_foreign_amount_converts_or_stays_unchanged_without_rate(session, test_user, test_workspace, test_account):
-    bill = await bill_for(session, test_user, test_workspace, test_account, follow_last_amount=True)
+    bill = await bill_for(session, test_user, test_workspace, test_account, follows_last_payment=True)
     charge = await charge_for(session, test_user, test_workspace, test_account, bill, currency="USD")
     with patch("app.services.fx_rate_service.convert_or_none", new=AsyncMock(return_value=(None, None))):
         await rms.follow_last_amount(session, bill, charge)
@@ -133,7 +133,7 @@ async def test_foreign_amount_converts_or_stays_unchanged_without_rate(session, 
 @pytest.mark.parametrize("changed_payee", [False, True])
 async def test_import_upgrades_payee_placeholder_and_next_projection(session, test_user, test_workspace, test_account, changed_payee):
     payee = await payee_for(session, test_user, test_workspace)
-    bill = await bill_for(session, test_user, test_workspace, test_account, payee_id=payee.id, follow_last_amount=True, amount_tolerance_percent=Decimal("20"))
+    bill = await bill_for(session, test_user, test_workspace, test_account, payee_id=payee.id, follows_last_payment=True, amount_tolerance_percent=Decimal("20"))
     await generate_pending(session, test_user.id, up_to=date(2026, 1, 10))
     original_payee = payee
     if changed_payee:
@@ -165,15 +165,15 @@ async def test_create_edit_reject_unknown_payee_and_allow_clear(session, test_us
     bill = await bill_for(session, test_user, test_workspace, test_account, payee_id=payee.id)
     with pytest.raises(ValueError, match="Payee not found"):
         await update_recurring_transaction(session, bill.id, test_workspace.id, RecurringTransactionUpdate(payee_id=uuid.uuid4()))
-    await update_recurring_transaction(session, bill.id, test_workspace.id, RecurringTransactionUpdate(payee_id=None, follow_last_amount=True))
+    await update_recurring_transaction(session, bill.id, test_workspace.id, RecurringTransactionUpdate(payee_id=None, follows_last_payment=True))
     assert bill.payee_id is None
-    assert bill.follow_last_amount is True
+    assert bill.follows_last_payment is True
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("converted", [Decimal("0.00"), Decimal("10000000000000")])
 async def test_unrepresentable_conversion_does_not_abort_charge(session, test_user, test_workspace, test_account, converted):
-    bill = await bill_for(session, test_user, test_workspace, test_account, follow_last_amount=True)
+    bill = await bill_for(session, test_user, test_workspace, test_account, follows_last_payment=True)
     charge = await charge_for(session, test_user, test_workspace, test_account, bill, currency="USD")
     with patch("app.services.fx_rate_service.convert_or_none", new=AsyncMock(return_value=(converted, Decimal("1")))):
         await rms.follow_last_amount(session, bill, charge)
@@ -184,7 +184,7 @@ async def test_unrepresentable_conversion_does_not_abort_charge(session, test_us
 async def test_conversion_too_large_to_round_does_not_abort_charge(session, test_user, test_workspace, test_account):
     # A stored rate can make the product exceed Decimal's precision, so rounding
     # it raises before the amount bound is checked; the charge must still post.
-    bill = await bill_for(session, test_user, test_workspace, test_account, follow_last_amount=True)
+    bill = await bill_for(session, test_user, test_workspace, test_account, follows_last_payment=True)
     charge = await charge_for(session, test_user, test_workspace, test_account, bill, currency="USD")
     with patch("app.services.fx_rate_service._resolve_rate", new=AsyncMock(return_value=Decimal("1e30"))):
         await rms.follow_last_amount(session, bill, charge)
@@ -195,7 +195,7 @@ async def test_conversion_too_large_to_round_does_not_abort_charge(session, test
 async def test_generation_links_matching_payee_and_follows_actual(session, test_user, test_workspace, test_account):
     payee = await payee_for(session, test_user, test_workspace)
     bill = await bill_for(session, test_user, test_workspace, test_account, payee_id=payee.id,
-                          follow_last_amount=True, amount_tolerance_percent=Decimal("20"))
+                          follows_last_payment=True, amount_tolerance_percent=Decimal("20"))
     charge = await charge_for(session, test_user, test_workspace, test_account, bill,
                               recurring_transaction_id=None, amount=Decimal("115"))
     await generate_pending(session, test_user.id, up_to=charge.date)
@@ -208,7 +208,7 @@ async def test_generation_links_matching_payee_and_follows_actual(session, test_
 @pytest.mark.asyncio
 async def test_follow_rescales_template_split(session, test_user, test_workspace, test_account, test_categories):
     from app.schemas.transaction_category_line import TransactionCategoryLinesInput
-    bill = await bill_for(session, test_user, test_workspace, test_account, follow_last_amount=True,
+    bill = await bill_for(session, test_user, test_workspace, test_account, follows_last_payment=True,
         category_lines=TransactionCategoryLinesInput.model_validate({"share_type": "exact", "lines": [
             {"category_id": str(test_categories[0].id), "amount": "70"},
             {"category_id": str(test_categories[1].id), "amount": "30"},
@@ -252,10 +252,10 @@ async def test_foreign_workspace_payee_rejected_and_viewer_cannot_edit(session, 
     assert response.status_code == 400
     assert response.json()["detail"] == "Payee not found"
     response = await client.patch(f"/api/recurring-transactions/{bill.id}", headers=viewer_auth_headers,
-                                  json={"follow_last_amount": True})
+                                  json={"follows_last_payment": True})
     assert response.status_code == 403
     await session.refresh(bill)
-    assert bill.follow_last_amount is False
+    assert bill.follows_last_payment is False
 
 
 @pytest.mark.asyncio
@@ -291,13 +291,13 @@ async def test_recurring_scoped_token_roundtrips_new_settings(session, client, a
     token = response.json()["token"]
     headers = {"Authorization": f"Bearer {token}"}
     response = await client.patch(f"/api/recurring-transactions/{bill.id}", headers=headers,
-                                  json={"payee_id": str(payee_id), "follow_last_amount": True})
+                                  json={"payee_id": str(payee_id), "follows_last_payment": True})
     assert response.status_code == 200
     assert response.json()["payee_id"] == str(payee_id)
-    assert response.json()["follow_last_amount"] is True
+    assert response.json()["follows_last_payment"] is True
     response = await client.get("/api/recurring-transactions", headers=headers)
     assert response.status_code == 200
-    assert response.json()[0]["follow_last_amount"] is True
+    assert response.json()[0]["follows_last_payment"] is True
 
 
 @pytest.mark.asyncio
@@ -307,7 +307,7 @@ async def test_follow_rescales_a_split_committed_after_the_bill_was_loaded(sessi
     from sqlalchemy import update
     from app.models.recurring_transaction import RecurringTransaction
     from app.models.recurring_transaction_category_line import RecurringTransactionCategoryLine
-    bill = await bill_for(session, test_user, test_workspace, test_account, follow_last_amount=True)
+    bill = await bill_for(session, test_user, test_workspace, test_account, follows_last_payment=True)
     assert bill.has_category_lines is False
     session.add_all([
         RecurringTransactionCategoryLine(workspace_id=test_workspace.id, recurring_transaction_id=bill.id,
@@ -396,7 +396,7 @@ async def test_paying_an_occurrence_retires_only_its_questions(session, test_use
 async def test_upgraded_placeholder_converts_at_the_payment_date(session, test_user, test_workspace, test_account):
     payee = await payee_for(session, test_user, test_workspace)
     bill = await bill_for(session, test_user, test_workspace, test_account, payee_id=payee.id,
-                          follow_last_amount=True, amount_tolerance_percent=Decimal("20"))
+                          follows_last_payment=True, amount_tolerance_percent=Decimal("20"))
     await generate_pending(session, test_user.id, up_to=date(2026, 1, 10))
     bill.currency = "EUR" if test_account.currency != "EUR" else "USD"
     await session.flush()
@@ -462,7 +462,7 @@ async def test_generation_after_following_uses_the_bills_new_category(
     category; the occurrences generated after it in the same run carry that one."""
     from app.schemas.transaction_category_line import TransactionCategoryLinesInput
 
-    bill = await bill_for(session, test_user, test_workspace, test_account, follow_last_amount=True,
+    bill = await bill_for(session, test_user, test_workspace, test_account, follows_last_payment=True,
         amount_tolerance_percent=Decimal("50"),
         category_lines=TransactionCategoryLinesInput.model_validate({"share_type": "exact", "lines": [
             {"category_id": str(test_categories[0].id), "amount": "10.01"},
@@ -490,7 +490,7 @@ async def test_follow_keeps_the_latest_payment_not_the_latest_occurrence(
 ):
     """Filled placeholders keep their occurrence dates; following goes by the
     day each one was paid."""
-    bill = await bill_for(session, test_user, test_workspace, test_account, follow_last_amount=True)
+    bill = await bill_for(session, test_user, test_workspace, test_account, follows_last_payment=True)
     later_occurrence = await charge_for(session, test_user, test_workspace, test_account, bill,
                                         date=date(2026, 1, 8), amount=Decimal("110"))
     await rms.follow_last_amount(session, bill, later_occurrence, paid_on=date(2026, 1, 6))
@@ -521,7 +521,7 @@ async def test_a_runs_card_follows_wait_for_its_mirrors_and_go_by_payment_day(
                    type="credit_card", balance=Decimal("0"), currency="BRL")
     session.add(card)
     await session.flush()
-    bill = await bill_for(session, test_user, test_workspace, card, follow_last_amount=True)
+    bill = await bill_for(session, test_user, test_workspace, card, follows_last_payment=True)
     paid_jan_7 = await charge_for(session, test_user, test_workspace, card, bill,
                                   date=date(2026, 1, 1), amount=Decimal("100"))
     paid_jan_6 = await charge_for(session, test_user, test_workspace, card, bill,
@@ -548,7 +548,7 @@ async def test_the_first_follow_goes_by_its_payment_day(session, test_user, test
     bill = await bill_for(session, test_user, test_workspace, test_account)
     await charge_for(session, test_user, test_workspace, test_account, bill,
                      date=date(2026, 1, 8), amount=Decimal("110"))
-    bill.follow_last_amount = True
+    bill.follows_last_payment = True
     paid = await charge_for(session, test_user, test_workspace, test_account, bill,
                             date=date(2026, 1, 1), amount=Decimal("120"))
 
@@ -564,7 +564,7 @@ async def test_a_newer_payment_without_a_rate_still_keeps_an_older_one_out(
 ):
     """A newer payment whose currency has no rate is not followed, but an older
     payment that arrives later does not take the bill over either."""
-    bill = await bill_for(session, test_user, test_workspace, test_account, follow_last_amount=True)
+    bill = await bill_for(session, test_user, test_workspace, test_account, follows_last_payment=True)
     newer = await charge_for(session, test_user, test_workspace, test_account, bill,
                              date=date(2026, 2, 10), currency="USD")
     older = await charge_for(session, test_user, test_workspace, test_account, bill,
