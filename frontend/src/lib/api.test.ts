@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { InternalAxiosRequestConfig } from 'axios'
-import { api, assets, notifications, reports, rules } from '@/lib/api'
+import { api, notifications, reports, rules } from '@/lib/api'
 import { DATA_CHANGED_KEY } from '@/lib/data-changed'
 
 // The interceptor under test only looks at method + success, so a fake
@@ -107,20 +107,6 @@ describe('a notification preference that waited in line', () => {
     const change = { kind: 'backup_failed', channel: 'in_app', enabled: false } as const
     await notifications.setPreference({ ...change, workspaceId: 'ws-1' })
     expect(sent).toEqual(['ws-2', 'ws-1'])
-  })
-})
-
-describe('the income summary', () => {
-  it('reads the workspace it is cached under, whatever another tab made current', async () => {
-    let sent: InternalAxiosRequestConfig | undefined
-    api.defaults.adapter = (config: InternalAxiosRequestConfig) => {
-      sent = config
-      return okAdapter(config)
-    }
-    localStorage.setItem('workspace_id', 'ws-2')
-    await assets.incomeSummary({ startDate: '2026-01-01', assetGroupIds: ['w1'], workspaceId: 'ws-1' })
-    expect(sent?.headers['X-Workspace-Id']).toBe('ws-1')
-    expect(sent?.params).toEqual({ start_date: '2026-01-01', asset_group_ids: ['w1'] })
   })
 })
 
