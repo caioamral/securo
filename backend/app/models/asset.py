@@ -60,6 +60,9 @@ class Asset(Base):
         UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str] = mapped_column(String(255))
+    # A name the user chose. Provider syncs keep refreshing `name`, but never
+    # touch this field, so a holding can stay distinguishable across syncs.
+    display_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     # real_estate, pre_construction, consortium, vehicle, valuable, investment, other
     type: Mapped[str] = mapped_column(String(50))
     currency: Mapped[str] = mapped_column(String(3), default="USD")
@@ -159,3 +162,8 @@ class Asset(Base):
         back_populates="asset", cascade="all, delete-orphan"
     )
     group: Mapped[Optional["AssetGroup"]] = relationship(back_populates="assets")
+
+    @property
+    def display_label(self) -> str:
+        """The name people should see; the provider name remains on `name`."""
+        return self.display_name or self.name

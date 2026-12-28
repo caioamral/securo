@@ -523,5 +523,8 @@ def apply_rule_actions(
             ):
                 continue
             tx.spending_type_override = value
+        elif op == "hide_from_dashboard":
+            # Display only (#2056), so a transfer leg may take it too.
+            tx.hide_from_dashboard = True
 
     return category_already_set

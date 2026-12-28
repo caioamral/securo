@@ -43,6 +43,7 @@ from app.services.category_defaults import (
 from app.services import own_share_service, rule_people_service
 from app.services.category_service import get_assignable_category_ids
 from app.services.rule_engine import (
+    NOTES_MAX_LENGTH,
     apply_rule_actions,
     canonical_uuid_str,
     compile_rule_regex,
@@ -72,6 +73,7 @@ _ALLOWED_CONDITION_OPS = {
 _ALLOWED_ACTION_OPS = {
     "set_category", "set_payee", "set_description", "append_notes", "ignore",
     "link_asset", "set_spending_type", "split_with_person", "receive_from_person",
+    "hide_from_dashboard",
     "add_to_group",
 }
 # The provider category is free text, so a numeric comparison would read the
@@ -984,6 +986,7 @@ _PREVIEW_COLUMNS = (
     Transaction.payee_id,
     Transaction.notes,
     Transaction.is_ignored,
+    Transaction.hide_from_dashboard,
     Transaction.has_category_lines,
     Transaction.transfer_pair_id,
     Transaction.asset_id,
@@ -1012,6 +1015,7 @@ def _rule_preview(transaction: Transaction, *, include_raw_data: bool = True) ->
         payee_id=transaction.payee_id,
         notes=transaction.notes,
         is_ignored=transaction.is_ignored,
+        hide_from_dashboard=transaction.hide_from_dashboard,
         has_category_lines=bool(transaction.has_category_lines),
         transfer_pair_id=transaction.transfer_pair_id,
         asset_id=transaction.asset_id,
@@ -1131,6 +1135,7 @@ async def apply_rules_to_settled_transaction(
             "payee_id",
             "is_ignored",
             "spending_type_override",
+            "hide_from_dashboard",
         ],
         with_for_update=True,
     )
@@ -1160,6 +1165,7 @@ async def apply_rules_to_settled_transaction(
     transaction.is_ignored = preview.is_ignored
     # Filled only where the row had none, so a type the user chose stays.
     transaction.spending_type_override = preview.spending_type_override
+    transaction.hide_from_dashboard = preview.hide_from_dashboard
     # It posted, so a rule may now add it to a group: after the sync's
     # transfer detection, with the rows that just arrived.
     setattr(transaction, "_sharing_rule", getattr(preview, "_sharing_rule", None))
@@ -1669,6 +1675,7 @@ def _rule_effect_state(tx: Transaction) -> tuple:
         tx.is_ignored,
         tx.spending_type_override,
         tx.asset_id,
+        tx.hide_from_dashboard,
     )
 
 
@@ -1973,6 +1980,7 @@ async def apply_single_rule(
             tx.is_ignored,
             tx.spending_type_override,
             tx.asset_id,
+            tx.hide_from_dashboard,
         )
         apply_rule_actions(
             actions,
@@ -1999,6 +2007,7 @@ async def apply_single_rule(
             tx.is_ignored,
             tx.spending_type_override,
             tx.asset_id,
+            tx.hide_from_dashboard,
         )
         person_written = bool(person) and await rule_people_service.apply(
             session, tx, actions, taken=taken
@@ -2019,6 +2028,7 @@ async def apply_single_rule(
 async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int:
     """Reset rule-managed fields and reapply active rules in priority order.
 
+    Notes are rebuilt only when a matching rule appends note text.
     A share among people is never reset; a matching row not shared yet is added.
     """
     result = await session.execute(
@@ -2068,12 +2078,14 @@ async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int
             tx.is_ignored,
             tx.spending_type_override,
             tx.asset_id,
+            tx.hide_from_dashboard,
         )
         if tx.description_is_rule_managed:
             if tx.original_description is not None:
                 tx.description = tx.original_description
             tx.description_is_rule_managed = False
         matched = False
+        notes_reset = False
         # A split row keeps its lines through a re-apply.
         category_set = tx.has_category_lines
         sharing_rule = None
@@ -2098,8 +2110,14 @@ async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int
                         for action in actions
                     ):
                         tx.category_id = None
-                    tx.notes = None
                     matched = True
+                if not notes_reset and any(
+                    action.get("op") == "append_notes"
+                    and 0 < len(str(action.get("value") or "").strip()) <= NOTES_MAX_LENGTH
+                    for action in actions
+                ):
+                    tx.notes = None
+                    notes_reset = True
                 category_set = apply_rule_actions(
                     actions,
                     tx,
@@ -2132,6 +2150,7 @@ async def apply_all_rules(session: AsyncSession, workspace_id: uuid.UUID) -> int
             tx.is_ignored,
             tx.spending_type_override,
             tx.asset_id,
+            tx.hide_from_dashboard,
         )
         if matched or before != after:
             count += 1

@@ -27,6 +27,8 @@ This amends ADR 0137 (the report has no screen left) and ADR 0138 (the history i
 - A workspace that narrows Reports to a collection has no projection of those accounts any more; the report that did it was the one removed.
 - The first opening of the past after a change is computed then, not ahead of time.
 
+**Against the original project (2026-12-28).** Its comparison of the cash flow with a payment moved to another day belongs to the Cash Flow tab removed here, so it was not taken. Its detailed view of the dashboard's balance card was, closed until the person opens it: it estimates how the month ends from the month's own rows ([0239](0239-a-read-can-ask-for-the-other-card-accounting-mode.md)), not from the budget, so it can differ from Cash, which stays the projection to plan by.
+
 ## Enforced by
 
 `backend/tests/test_cash_plan_result.py`, `backend/tests/test_view_cache.py`, `backend/tests/test_agent_navigation.py`, `frontend/src/lib/library.test.ts`, `frontend/src/lib/cash-plan-balance.test.ts`, `frontend/src/components/reports/cash-plan.test.tsx`, `frontend/src/components/reports/cash-plan-charts.test.tsx`.

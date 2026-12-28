@@ -253,3 +253,7 @@ By area: the map files in `docs/map/` and the index in `AGENTS.md` ("Where thing
 | [0233](0233-an-asset-row-is-money-invested-whatever-its-category.md) | In the Money Map a row linked to an asset is money invested or withdrawn whatever its category, as Income × Consumption counts it |
 | [0234](0234-a-habit-or-subscription-is-shared-purchase-by-purchase.md) | A habit or subscription is shared purchase by purchase, by value, and `WEQ*` is not part of a shop's name |
 | [0235](0235-what-was-marked-not-this-is-out-of-the-number-history.md) | What was marked "not this" is out of the number history of Recorrentes, and marking raises no notice |
+| [0236](0236-holding-period-returns.md) | Holding period returns come from the portfolio performance engine |
+| [0237](0237-provider-name-and-user-display-name-are-separate.md) | Provider names keep syncing; a separate user display name survives syncs |
+| [0238](0238-recurring-payee-and-followed-amount.md) | Recurring bills can require a payee and follow confirmed amounts |
+| [0239](0239-a-read-can-ask-for-the-other-card-accounting-mode.md) | A read can ask for the other card accounting mode |

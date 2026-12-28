@@ -21,6 +21,7 @@ from app.providers.benchmark import BenchmarkHistoryPoint
 from app.services import asset_income_service
 from app.services.asset_income_service import build_incomes, keys_of, kind_of, match
 from app.services.portfolio_analysis_service import build_monthly_returns
+from app.services.portfolio_performance_service import get_portfolio_performance_multi
 
 
 
@@ -192,6 +193,49 @@ async def test_the_return_counts_what_was_paid_out(session: AsyncSession, test_u
     assert feb.portfolio == pytest.approx(1.0, abs=0.01)
     assert feb.incomes == Decimal("10.00")
     assert after.incomes_total == Decimal("10.00")
+
+
+async def test_each_holdings_return_counts_its_payouts_and_the_parts_add_up(
+    session: AsyncSession, test_user: User, test_workspace
+):
+    """The return by holding (ADR 0236) reads the payouts too (ADR 0139), and one that
+    joins on its first reported value brings no gain with it (ADR 0222)."""
+    account = _account(test_user, test_workspace)
+    start, joined, end = date(2026, 1, 1), date(2026, 2, 1), date(2026, 2, 28)
+    fund = _asset(
+        test_user, test_workspace, "Fundo XPLG11", type="fund", ticker="XPLG11",
+        purchase_date=start, purchase_price=Decimal("1000"),
+    )
+    late = _asset(
+        test_user, test_workspace, "CDB", type="investment",
+        purchase_date=date(2026, 1, 5), purchase_price=Decimal("500"),
+    )
+    session.add_all([account, fund, late])
+    await session.flush()
+    for asset, when, amount in (
+        (fund, start, "1000"), (fund, date(2026, 1, 31), "1000"), (fund, end, "1000"),
+        (late, joined, "600"), (late, end, "660"),
+    ):
+        session.add(AssetValue(
+            asset_id=asset.id, workspace_id=test_workspace.id, amount=Decimal(amount), date=when, source="manual",
+        ))
+    session.add(_tx(test_user, test_workspace, account, "RENDIMENTO - XPLG11", "10", date(2026, 2, 10)))
+    await session.commit()
+    await match(session, test_workspace.id)
+    await session.commit()
+
+    result = await get_portfolio_performance_multi(
+        session, test_workspace.id, test_user.id, "BRL", [], "1y", end_date=end, include_holdings=True,
+    )
+
+    by_id = {item.asset_id: item for item in result.holdings}
+    assert by_id[fund.id].period_return_pct == pytest.approx(1.0, abs=1e-4)
+    assert by_id[late.id].start_date == joined
+    assert by_id[late.id].period_return_pct == pytest.approx(10.0, abs=1e-4)
+    assert result.portfolio_return is not None
+    assert result.portfolio_return == pytest.approx((1 + 10 / 1600) * (1 + 60 / 1600) * 100 - 100, abs=0.05)
+    parts = [item.contribution_pct for item in result.holdings]
+    assert sum(part for part in parts if part is not None) == pytest.approx(result.portfolio_return, abs=1e-3)
 
 
 async def test_safe_match_never_breaks_a_sync(session: AsyncSession, test_workspace, monkeypatch):

@@ -443,6 +443,7 @@ export type SyncFailureCode =
   | 'reauthorize_at_provider'
   | 'rate_limited'
   | 'provider_error'
+  | 'partial_sync'
 
 export interface SyncFailure {
   code: SyncFailureCode
@@ -743,6 +744,8 @@ export interface Transaction {
   exclude_from_pnl?: boolean
   /** The asset this row pays into, or money back from (ADR 0090). */
   asset_id?: string | null
+  // Display only (#2056): left out of the dashboard's list, counted everywhere.
+  hide_from_dashboard?: boolean
   // A marker to come back to the row later, with an optional reminder date
   // (YYYY-MM-DD) and note; only the flagged views read them.
   is_flagged?: boolean
@@ -1942,6 +1945,9 @@ export interface RecurringTransaction {
   holiday_calendar: string | null
   grace_days: number
   match_keywords: string | null
+  /** Optional counterparty required for automatic matching. */
+  payee_id: string | null
+  /** Use the last matched payment as the next projected amount. */
   amount_tolerance_percent: number
   start_date: string
   end_date: string | null
@@ -2325,6 +2331,8 @@ export interface Asset {
   id: string
   user_id: string
   name: string
+  /** A user-defined label; provider syncs keep refreshing `name`. */
+  display_name?: string | null
   type: string
   currency: string
   units: number | null
@@ -2559,6 +2567,20 @@ export interface PortfolioRisk {
   calmar: number | null
 }
 
+export interface HoldingPerformance {
+  asset_id: string
+  name: string
+  ticker: string | null
+  currency: string
+  start_date: string
+  end_date: string
+  coverage_reason: 'period_start' | 'since_added' | 'valuation_history'
+  period_return_pct: number | null
+  contribution_pct: number | null
+  weight_start_pct: number | null
+  weight_end_pct: number | null
+}
+
 export interface BenchmarkPerformance {
   key: string
   symbol: string
@@ -2602,6 +2624,7 @@ export interface PortfolioPerformance {
   excess_return: number | null
   benchmarks: BenchmarkPerformance[]
   points: PortfolioPerformancePoint[]
+  holdings?: HoldingPerformance[]
   money_weighted?: MoneyWeightedSeries | null
   risk?: PortfolioRisk | null
   /** The lowest month's coverage: how much of what was held the return reads. */
@@ -3827,7 +3850,7 @@ export type AppNotification = {
         name: string
         connection_id: string
         plugin_id?: string
-        code: 'consent_expired' | 'psu_present_required' | 'reauthorize_at_provider' | 'provider_error' | 'rate_limited'
+        code: SyncFailureCode
       }
     }
   | { kind: 'recurring_failed'; data: { recurring_id: string; name: string; date: string } }
@@ -4917,4 +4940,57 @@ export interface NumberHistoryResponse {
   variation_percent: number
   records: NumberHistoryRecord[]
   next_before: string | null
+}
+
+/** A line of the month sheet widget. */
+export interface MonthSheetRow {
+  kind: 'income' | 'fixed' | 'card' | 'variable'
+  transaction_id: string | null
+  recurring_id: string | null
+  account_id: string | null
+  description: string
+  detail: string | null
+  date: string
+  amount: string
+  settled_amount: string
+  /** The part of a card bill's `settled_amount` that did not leave the chosen
+   * accounts in this month. */
+  paid_outside_month: string
+  remaining: string
+  status: 'settled' | 'partial' | 'waiting' | 'planned' | 'open'
+  can_settle: boolean
+  /** The currency the amounts are in when no rate brings them to the sheet's;
+   * the row is then out of every total. */
+  unconverted_currency?: string | null
+}
+
+export interface MonthSheetSection {
+  rows: MonthSheetRow[]
+  total: string
+}
+
+export interface MonthSheetOutside {
+  name: string | null
+  category: string | null
+  date: string | null
+  amount: string
+}
+
+export interface MonthSheet {
+  month: string
+  today: string
+  currency: string
+  income: MonthSheetSection
+  fixed: MonthSheetSection
+  cards: MonthSheetSection
+  variable: MonthSheetSection
+  opening_balance: string | null
+  result: string
+  outside: string
+  outside_items: MonthSheetOutside[]
+  /** Still to happen, and neither income nor spending: a loan payment. */
+  outside_ahead: MonthSheetOutside[]
+  days: { date: string; balance: string }[]
+  balance: string | null
+  expected_balance: string | null
 }

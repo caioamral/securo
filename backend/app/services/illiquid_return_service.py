@@ -274,7 +274,7 @@ async def build_illiquid_returns(
         items.append(
             IlliquidReturn(
                 asset_id=read.id,
-                name=read.name,
+                name=read.display_name or read.name,
                 asset_class=read.classification.asset_class if read.classification else "other",
                 valuation_method=read.valuation_method,
                 currency=read.currency,

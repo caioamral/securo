@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useDisplayLocale, useDisplayLocaleSettled, useDateLocale } from '@/hooks/use-display-locale'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useSearchParams } from 'react-router-dom'
-import { categories as categoriesApi, categoryGroups as categoryGroupsApi, recurring as recurringApi, accounts as accountsApi, currencies as currenciesApi } from '@/lib/api'
+import { categories as categoriesApi, categoryGroups as categoryGroupsApi, recurring as recurringApi, accounts as accountsApi, currencies as currenciesApi, payees as payeesApi } from '@/lib/api'
 import { extractApiError } from '@/lib/api-errors'
 import { localDateString } from '@/lib/date-utils'
 import { invalidateFinancialQueries } from '@/lib/invalidate-queries'
@@ -57,12 +57,13 @@ import { NumberHistoryButton } from '@/components/number-history-button'
 import { SubscriptionsOverview } from '@/components/subscriptions-overview'
 import { ScopeSelect, type Scope } from '@/components/reports/scope-select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { PayeeSelect } from '@/components/payee-select'
 import { CategorySelect } from '@/components/category-select'
 import { CurrencySelect } from '@/components/currency-select'
 import { DatePickerInput } from '@/components/ui/date-picker-input'
 import { usePrivacyMode } from '@/hooks/use-privacy-mode'
 import { useAuth } from '@/contexts/auth-context'
-import { useWorkspace } from '@/contexts/workspace-context'
+import { useHasModule, useWorkspace } from '@/contexts/workspace-context'
 import { formatCurrency } from '@/lib/format'
 import { countryName } from '@/lib/country-name'
 
@@ -721,6 +722,7 @@ export type RecurringInitialValues = Partial<
     | 'auto_generate'
     | 'follows_last_payment'
     | 'loan_account_id'
+    | 'payee_id'
   >
 > & {
   /**
@@ -755,6 +757,7 @@ function duplicateInitial(source: RecurringTransaction): RecurringInitialValues 
     grace_days: source.grace_days,
     match_keywords: source.match_keywords,
     amount_tolerance_percent: source.amount_tolerance_percent,
+    payee_id: source.payee_id,
     start_date: localDateString(),
     end_date: null,
     category_id: source.category_id,
@@ -911,6 +914,15 @@ function RecurringFormFields({
     recurring?.amount_tolerance_percent?.toString() ?? initial?.amount_tolerance_percent?.toString() ?? '0',
   )
   const [matchKeywords, setMatchKeywords] = useState(recurring?.match_keywords ?? initial?.match_keywords ?? '')
+  const [payeeId, setPayeeId] = useState(recurring?.payee_id ?? initial?.payee_id ?? '')
+  // Off the workspace's module list the payee routes answer 404, so the
+  // expected payee is neither loaded nor offered.
+  const showPayees = useHasModule()('payees')
+  const { data: payeesList = [] } = useQuery({
+    queryKey: ['payees'],
+    queryFn: () => payeesApi.list(),
+    enabled: showPayees,
+  })
   // The same frequencies the API treats as month-based (yearly included), so
   // an unchanged save never drops a business day or calendar the API accepted.
   const monthBased = MONTH_BASED_FREQUENCIES.includes(frequency)
@@ -1006,6 +1018,7 @@ function RecurringFormFields({
           grace_days: graceDays ? parseInt(graceDays) : 0,
           amount_tolerance_percent: amountTolerance ? parseFloat(amountTolerance) : 0,
           match_keywords: matchKeywords.trim() || null,
+          payee_id: payeeId || null,
           ...(datesChanged ? { start_date: startDate, end_date: endDate || null } : {}),
           category_id: lineRows ? null : categoryId || null,
           account_id: selectedAccountId || null,
@@ -1197,8 +1210,8 @@ function RecurringFormFields({
           </div>
         </div>
       )}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-2">
+      <div className="grid gap-4 min-[370px]:grid-cols-2">
+        <div className="min-w-0 space-y-2">
           <Label id="recurring-start-date-label" htmlFor="recurring-start-date">{t('recurring.startDate')}</Label>
           <DatePickerInput id="recurring-start-date" labelledBy="recurring-start-date-label" value={startDate} onChange={setStartDate} className="w-full justify-start" />
         </div>
@@ -1221,9 +1234,9 @@ function RecurringFormFields({
           )}
         </div>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid gap-4 min-[370px]:grid-cols-2">
         <div className="space-y-2">
-          <div className="flex items-center justify-between min-h-5">
+          <div className="flex min-h-5 flex-wrap items-center justify-between gap-x-2">
             <Label htmlFor="recurring-category">{t('recurring.category')}</Label>
             {!lineRows && (
               <button
@@ -1328,6 +1341,20 @@ function RecurringFormFields({
             <Input id="recurring-amount-tolerance" type="number" min="0" max="50" step="0.01" value={amountTolerance} onChange={(e) => setAmountTolerance(e.target.value)} />
           </div>
         </div>
+        {showPayees && (
+          <div className="space-y-2">
+            <Label id="recurring-payee-label" htmlFor="recurring-payee">{t('recurring.expectedPayee')}</Label>
+            <PayeeSelect
+              id="recurring-payee"
+              labelledBy="recurring-payee-label"
+              value={payeeId}
+              onChange={setPayeeId}
+              payees={payeesList}
+              className="border-muted-foreground text-foreground"
+            />
+            <p className="text-xs text-muted-foreground">{t('recurring.expectedPayeeHelp')}</p>
+          </div>
+        )}
         <div className="space-y-2">
           <Label htmlFor="recurring-match-keywords">{t('recurring.matchKeywords')}</Label>
           <Input id="recurring-match-keywords"

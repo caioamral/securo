@@ -8,7 +8,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PaybackBadge } from '@/components/payback-badge'
 import { useDisplayLocale, useDateLocale } from '@/hooks/use-display-locale'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useMutationState, useQueryClient } from '@tanstack/react-query'
 import { shouldOfferRule } from '@/lib/rule-offer'
 import { transactions, categories as categoriesApi, categoryGroups as categoryGroupsApi, accounts as accountsApi, recurring, payees as payeesApi, admin, groups as groupsApi, rules as rulesApi, reconciliation as reconciliationApi } from '@/lib/api'
 import { invalidateFinancialQueries, patchCachedTransaction } from '@/lib/invalidate-queries'
@@ -113,6 +113,7 @@ function parseHashtags(notes: string | null): string[] {
 }
 
 const HIDE_IGNORED_STORAGE_KEY = 'securo.transactions.hideIgnored'
+const MARK_READ_KEY = ['transactions', 'markRead']
 
 export default function TransactionsPage() {
   const { t, i18n } = useTranslation()
@@ -200,6 +201,7 @@ export default function TransactionsPage() {
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') ?? '')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingTx, setEditingTx] = useState<Transaction | null>(null)
+  const editorReturnFocus = useRef<HTMLButtonElement | null>(null)
   const [pendingTransferCategoryUpdate, setPendingTransferCategoryUpdate] =
     useState<PendingTransferCategoryUpdate | null>(null)
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>(() => (
@@ -809,9 +811,31 @@ export default function TransactionsPage() {
   // a review hint, so a failure here must not stop the dialog from opening:
   // the row simply keeps the badge, and the toast says so.
   const markReadMutation = useMutation({
+    mutationKey: MARK_READ_KEY,
     mutationFn: ({ id, workspaceId }: { id: string; workspaceId?: string }) =>
       transactions.markRead(id, workspaceId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+    onError: (error) => {
+      toast.error(extractApiError(error))
+    },
+  })
+  // Every read call still in flight, by row. `isPending` follows only the last
+  // call: open, cancel and open again sends two, and the first can land after
+  // the second (issue #2039).
+  const pendingReadIds = useMutationState({
+    filters: { mutationKey: MARK_READ_KEY, status: 'pending' },
+    select: (mutation) => (mutation.state.variables as { id: string } | undefined)?.id,
+  })
+
+  // Issue #2039: the way back from opening a row. It closes the dialog, so
+  // the row is seen with its "new" badge again in the list.
+  const markUnreadMutation = useMutation({
+    mutationFn: ({ id, workspaceId }: { id: string; workspaceId?: string }) =>
+      transactions.markUnread(id, workspaceId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      toast.success(t('transactions.markUnreadDone'))
+    },
     onError: (error) => {
       toast.error(extractApiError(error))
     },
@@ -828,13 +852,25 @@ export default function TransactionsPage() {
     },
   })
 
-  const openTransaction = (tx: Transaction) => {
+  const closeTransactionDialog = () => {
+    setDialogOpen(false)
+    setEditingTx(null)
+    setDuplicateDraft(null)
+    setPendingTransferCategoryUpdate(null)
+    // Drop any prior mutation error so reopening the dialog
+    // doesn't surface a stale message (issue #155).
+    createMutation.reset()
+    updateMutation.reset()
+  }
+
+  const openTransaction = (tx: Transaction, returnFocusTo?: HTMLButtonElement) => {
     // A viewer can open the row but cannot clear its marker, and a shared row
     // belongs to another workspace: skip a write that is bound to fail and
     // keep the dialog opening as before (issue #636).
     if (tx.is_read === false && canWrite && !tx.is_shared) {
       markReadMutation.mutate({ id: tx.id, workspaceId: currentWorkspace?.id })
     }
+    editorReturnFocus.current = returnFocusTo ?? null
     setEditingTx(tx)
     setDialogOpen(true)
   }
@@ -1226,12 +1262,13 @@ export default function TransactionsPage() {
     setDialogOpen(true)
   }
 
-  const handleOpenCalendarTransaction = async (id: string) => {
+  const handleOpenCalendarTransaction = async (id: string, returnFocusTo?: HTMLButtonElement) => {
     try {
       const tx = await transactions.get(id)
       setDuplicateDraft(null)
-      openTransaction(tx)
+      openTransaction(tx, returnFocusTo)
     } catch {
+      if (returnFocusTo?.isConnected) returnFocusTo.focus({ preventScroll: true })
       toast.error(t('common.error'))
     }
   }
@@ -2077,12 +2114,12 @@ export default function TransactionsPage() {
                         ? setRecurringSource
                         : undefined
                     }
-                    onClick={(t) => {
+                    onClick={(t, returnFocusTo) => {
                       if (t.is_shared) {
                         if (t.group_id) navigate(`/groups/${t.group_id}`)
                         return
                       }
-                      openTransaction(t)
+                      openTransaction(t, returnFocusTo)
                     }}
                   />
                 ))}
@@ -2705,16 +2742,8 @@ export default function TransactionsPage() {
       {/* Add/Edit Dialog */}
       <TransactionDialog
         open={dialogOpen}
-        onClose={() => {
-          setDialogOpen(false)
-          setEditingTx(null)
-          setDuplicateDraft(null)
-          setPendingTransferCategoryUpdate(null)
-          // Drop any prior mutation error so reopening the dialog
-          // doesn't surface a stale message (issue #155).
-          createMutation.reset()
-          updateMutation.reset()
-        }}
+        returnFocusRef={editorReturnFocus}
+        onClose={closeTransactionDialog}
         transaction={editingTx}
         duplicateDraft={duplicateDraft}
         defaultAccountId={newTransactionAccountId}
@@ -2736,6 +2765,17 @@ export default function TransactionsPage() {
           setEditingTx(null)
           handleCreateRuleFromTransaction(tx)
         }}
+        // Same rule as opening: a viewer cannot write the marker, and a shared
+        // row belongs to another workspace (issues #636, #2039).
+        onMarkUnread={editingTx && canWrite && !editingTx.is_shared ? () => {
+          markUnreadMutation.mutate({ id: editingTx.id, workspaceId: currentWorkspace?.id })
+          closeTransactionDialog()
+        } : undefined}
+        // Wait for every read call sent for this row, so none can land after
+        // this one and clear the marker again.
+        markUnreadDisabled={
+          (!!editingTx && pendingReadIds.includes(editingTx.id)) || markUnreadMutation.isPending
+        }
         loading={createMutation.isPending || updateMutation.isPending || deleteMutation.isPending || unlinkTransferMutation.isPending}
         error={createMutation.error || updateMutation.error ? extractApiError(createMutation.error || updateMutation.error) : null}
         isSynced={editingTx?.source === 'sync'}

@@ -1283,6 +1283,14 @@ def _keywords(raw: str | None) -> str | None:
     return ", ".join(words) or None
 
 
+async def _bill_payee(session: AsyncSession, ws_id: uuid.UUID, payee_id: str) -> Payee | None:
+    """The payee a bill's charges come from, when it is of this workspace (ADR 0238)."""
+    parsed = parse_uuid(payee_id)
+    if parsed is None:
+        return None
+    return await session.scalar(select(Payee).where(Payee.id == parsed, Payee.workspace_id == ws_id))
+
+
 @tool(
     name="propose_create_recurring_transaction",
     description=_PROPOSAL_PREFACE
@@ -1337,6 +1345,15 @@ def _keywords(raw: str | None) -> str | None:
                     "clears them."
                 ),
             },
+            "payee_id": {
+                "type": "string",
+                "description": (
+                    "The payee the bill's charges come from (see list_payees). A charge is then "
+                    "matched by its payee instead of by its description: for a bill the bank "
+                    "describes in generic words. One outside the amount tolerance is only "
+                    "suggested. An empty string clears it."
+                ),
+            },
             "loan_account_id": {
                 "type": "string",
                 "format": "uuid",
@@ -1374,6 +1391,7 @@ async def propose_create_recurring_transaction(
     follows_last_payment: bool = False,
     loan_account_id: str | None = None,
     match_keywords: str | None = None,
+    payee_id: str | None = None,
     apply: bool = False,
 ) -> dict[str, Any]:
     if type not in ("debit", "credit"):
@@ -1439,6 +1457,11 @@ async def propose_create_recurring_transaction(
             )
         except ValueError as exc:
             return {"error": str(exc)}
+    payee = None
+    if payee_id:
+        payee = await _bill_payee(session, ws_id, payee_id)
+        if payee is None:
+            return {"error": "payee not found"}
     preview = {
         "kind": "create_recurring_transaction",
         "proposed": {
@@ -1464,6 +1487,8 @@ async def propose_create_recurring_transaction(
             "loan_account_id": str(loan.id) if loan else None,
             "loan_account_name": loan.name if loan else None,
             "match_keywords": _keywords(match_keywords),
+            "payee_id": str(payee.id) if payee else None,
+            "payee_name": payee.name if payee else None,
         },
         "apply_endpoint": "POST /api/recurring-transactions",
     }
@@ -1489,6 +1514,7 @@ async def propose_create_recurring_transaction(
                 follows_last_payment=bool(follows_last_payment),
                 loan_account_id=loan.id if loan else None,
                 match_keywords=_keywords(match_keywords),
+                payee_id=payee.id if payee else None,
             ),
         )
         return {**preview, "applied": True, "id": str(created.id)}
@@ -1555,6 +1581,15 @@ async def propose_create_recurring_transaction(
                     "clears them."
                 ),
             },
+            "payee_id": {
+                "type": "string",
+                "description": (
+                    "The payee the bill's charges come from (see list_payees). A charge is then "
+                    "matched by its payee instead of by its description: for a bill the bank "
+                    "describes in generic words. One outside the amount tolerance is only "
+                    "suggested. An empty string clears it."
+                ),
+            },
             "loan_account_id": {
                 "type": "string",
                 "description": (
@@ -1589,6 +1624,7 @@ async def propose_update_recurring_transaction(
     follows_last_payment: bool | None = None,
     loan_account_id: str | None = None,
     match_keywords: str | None = None,
+    payee_id: str | None = None,
     apply: bool = False,
 ) -> dict[str, Any]:
     ws_id = await resolve_workspace_id(session, ctx)
@@ -1654,6 +1690,15 @@ async def propose_update_recurring_transaction(
         new_keywords = _keywords(match_keywords)
         if new_keywords != (rt.match_keywords or None):
             changes["match_keywords"] = new_keywords
+    if payee_id is not None:
+        new_payee = None
+        if payee_id:
+            new_payee = await _bill_payee(session, ws_id, payee_id)
+            if new_payee is None:
+                return {"error": "payee not found"}
+        if (new_payee.id if new_payee else None) != rt.payee_id:
+            changes["payee_id"] = str(new_payee.id) if new_payee else None
+            changes["payee_name"] = new_payee.name if new_payee else None
     if loan_account_id is not None:
         new_loan = None
         if loan_account_id:
@@ -1689,6 +1734,7 @@ async def propose_update_recurring_transaction(
             "follows_last_payment": bool(rt.follows_last_payment),
             "loan_account_id": str(rt.loan_account_id) if rt.loan_account_id else None,
             "match_keywords": rt.match_keywords,
+            "payee_id": str(rt.payee_id) if rt.payee_id else None,
         },
         "changes": changes,
         "apply_endpoint": f"PATCH /api/recurring-transactions/{rt.id}",
@@ -1720,6 +1766,8 @@ async def propose_update_recurring_transaction(
             update_data["follows_last_payment"] = changes["follows_last_payment"]
         if "match_keywords" in changes:
             update_data["match_keywords"] = changes["match_keywords"]
+        if "payee_id" in changes:
+            update_data["payee_id"] = parse_uuid(changes["payee_id"]) if changes["payee_id"] else None
         if "loan_account_id" in changes:
             update_data["loan_account_id"] = (
                 parse_uuid(changes["loan_account_id"]) if changes["loan_account_id"] else None

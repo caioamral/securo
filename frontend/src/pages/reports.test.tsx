@@ -47,11 +47,12 @@ vi.mock('@/lib/api', () => ({
 
 // The number format the page writes in. Tests that read a pt-BR value set it
 // and the shared afterEach puts it back.
+const dateFormat = vi.hoisted(() => ({ locale: 'en-US' }))
 const display = vi.hoisted(() => ({ locale: 'en-US' }))
 
 vi.mock('@/hooks/use-display-locale', () => ({
   useDisplayLocale: () => display.locale,
-  useDateLocale: () => 'en-US',
+  useDateLocale: () => dateFormat.locale,
 }))
 
 vi.mock('@/contexts/auth-context', () => ({
@@ -97,6 +98,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   layouts.saved = {}
   layouts.saves = []
+  dateFormat.locale = 'en-US'
   privacy.on = false
   api.reports.netWorth.mockResolvedValue(emptyReport('net_worth'))
   api.reports.moneyMap.mockResolvedValue(emptyMap)
@@ -880,5 +882,36 @@ describe('Reports page, Cash tab', () => {
     expect(await screen.findByTestId('cash-plan-available')).toHaveTextContent('R$100.00')
     // The cash flow report became part of the cash plan: there is no tab of its own.
     expect(screen.queryByRole('button', { name: 'Cash Flow' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Reports page controls on a phone', () => {
+  const matchMedia = window.matchMedia
+
+  beforeEach(() => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      ...matchMedia(query),
+      matches: query === '(width < 40rem)',
+    }))
+  })
+
+  afterEach(() => vi.mocked(window.matchMedia).mockRestore())
+
+  it('lets users change the year and interval with the compact controls', async () => {
+    dateFormat.locale = 'en-GB'
+    api.reports.dataRange.mockResolvedValue({ min_date: '2024-01-01', max_date: '2026-09-12' })
+    const { user } = renderWithProviders(<ReportsPage />)
+    const range = await screen.findByRole('combobox', { name: t('assets.colDates') })
+    const interval = screen.getByRole('combobox', { name: t('recurring.frequency') })
+
+    expect(within(interval).getByRole('option', { name: t('assets.monthly') })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: t('reports.customRange') })).toBeInTheDocument()
+    expect(screen.queryByTestId('reports-range-bar')).not.toBeInTheDocument()
+    await within(range).findByRole('option', { name: '2024' })
+    await user.selectOptions(range, 'year:2024')
+    await user.selectOptions(interval, 'weekly')
+    expect(range).toHaveValue('year:2024')
+    expect(screen.getByTestId('reports-period-label')).toHaveTextContent('01 Jan 2024 - 31 Dec 2024')
+    expect(interval).toHaveValue('weekly')
   })
 })

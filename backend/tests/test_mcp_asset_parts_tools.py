@@ -387,3 +387,21 @@ async def test_loan_refusals_and_update(session, ext, test_user, test_workspace)
             session=session, ctx=ext, account_id=str(checking.id), name="X",
         )
         assert "only edits loan accounts" in result["error"]
+
+
+async def test_renaming_a_synced_holding_keeps_the_providers_name(session, test_user, test_workspace, ext):
+    """The provider's name comes back on every sync, so the person's is kept apart (ADR 0237)."""
+    synced = Asset(
+        id=uuid.uuid4(), user_id=test_user.id, workspace_id=test_workspace.id, name="CDB PRE DU",
+        type="investment", currency="BRL", valuation_method="manual", source="pluggy", position=0,
+    )
+    session.add(synced)
+    await session.commit()
+
+    done = await _h("propose_update_asset")(
+        session=session, ctx=ext, asset_id=str(synced.id), name="Reserva da casa", apply=True,
+    )
+
+    assert done.get("applied") is True, done
+    await session.refresh(synced)
+    assert (synced.name, synced.display_name) == ("CDB PRE DU", "Reserva da casa")

@@ -121,7 +121,7 @@ async def propose_fill_price_history(
         return {"error": f"this holding has no symbol of its own: send `symbol` (search for {gap.query!r})"}
     preview = {
         "kind": "fill_price_history",
-        "asset": {"id": str(asset.id), "name": asset.name, "currency": asset.currency},
+        "asset": {"id": str(asset.id), "name": asset.display_label, "currency": asset.currency},
         "symbol": used,
         "official": gap.official,
         "from": gap.start.isoformat(),
@@ -177,7 +177,7 @@ async def propose_remove_price_history(
         return {"error": "this holding has no filled-in values"}
     preview = {
         "kind": "remove_price_history",
-        "asset": {"id": str(asset.id), "name": asset.name, "currency": asset.currency},
+        "asset": {"id": str(asset.id), "name": asset.display_label, "currency": asset.currency},
         "count": count,
     }
     if not _can_apply(ctx, apply):

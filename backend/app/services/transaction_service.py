@@ -546,6 +546,7 @@ async def get_transactions(
     include_summary: bool = False,
     user_pnl_only: bool = False,
     exclude_ignored: bool = False,
+    exclude_hidden_from_dashboard: bool = False,
     flagged_only: bool = False,
     flag_due: Optional[FlagDue] = None,
     unpaid_only: bool = False,
@@ -851,6 +852,18 @@ async def get_transactions(
         if row_security.enabled():
             # The category of a row shared from another workspace is hidden.
             base_query = base_query.where(~shared_row_where(lambda c: c.ignored))
+    if exclude_hidden_from_dashboard:
+        # Display only (#2056): the dashboard's list asks for it, while its
+        # totals come from the dashboard summary, which still counts the row.
+        # Like every filter here, the summary below covers what the list shows.
+        # The flag belongs to the workspace that set it, like a flag: a share
+        # of another workspace's row is never hidden by the owner's choice.
+        base_query = base_query.where(
+            or_(
+                Transaction.workspace_id != workspace_id,
+                Transaction.hide_from_dashboard.is_(False),
+            )
+        )
     if flagged_only or flag_due is not None:
         base_query = base_query.where(_flagged_in_workspace(workspace_id, flag_due))
     if unpaid_only:
@@ -1630,7 +1643,8 @@ async def get_transactions(
                     category_id, category_ids, payee_id, search, uncategorized,
                     txn_type, tags, status, currency, account_types, transaction_ids,
                     min_amount is not None, max_amount is not None,
-                    exclude_transfers, user_pnl_only, exclude_ignored, flagged_only, flag_due is not None,
+                    exclude_transfers, user_pnl_only, exclude_ignored, exclude_hidden_from_dashboard,
+                    flagged_only, flag_due is not None,
                     unpaid_only, unread_only, reimbursement is not None,
                     open_accounts_only, group_id, member_id,
                     # `bill_id` and `unbilled_only` pick a card's statement
@@ -2013,6 +2027,11 @@ async def _tag_shared_view(
             set_committed_value(tx, "is_flagged", False)
             set_committed_value(tx, "flag_due_date", None)
             set_committed_value(tx, "flag_note", None)
+            # Hiding from the dashboard belongs to the workspace that set it
+            # (#2056): cleared on another workspace's row, kept on this one's,
+            # whose dashboard list leaves it out for every member.
+            if tx.workspace_id != workspace_id:
+                set_committed_value(tx, "hide_from_dashboard", False)
 
 
 async def get_transaction(
@@ -2100,6 +2119,7 @@ async def create_transaction(
         category_source=(
             CATEGORY_SOURCE_MANUAL if data.category_id or splits_by_category else None
         ),
+        payee=data.payee_raw,
         payee_id=data.payee_id,
         external_id=data.external_id,
         description=data.description,
@@ -2251,6 +2271,7 @@ async def create_installment_series(
             category_source=(
                 CATEGORY_SOURCE_MANUAL if base.category_id or splits_by_category else None
             ),
+            payee=base.payee_raw,
             payee_id=base.payee_id,
             description=base.description,
             amount=base.amount,
@@ -4172,15 +4193,38 @@ async def mark_transaction_read(
     # The row lock makes a concurrent delete land on the not-found path
     # instead of failing the UPDATE with StaleDataError. There is no refresh
     # after the commit: the session does not expire on commit, so the object
-    # already carries is_read=True, and a refresh could race a delete into
+    # already carries the new is_read, and a refresh could race a delete into
     # ObjectDeletedError.
+    return await _set_transaction_read(session, transaction_id, workspace_id, True)
+
+
+async def mark_transaction_unread(
+    session: AsyncSession,
+    transaction_id: uuid.UUID,
+    workspace_id: uuid.UUID,
+) -> Optional[Transaction]:
+    """Put the "new" marker back on one transaction (issue #2039).
+
+    The way back from opening a row: idempotent like the read call, and
+    scoped to the workspace the same way, so a row shared from another
+    workspace is not found here either.
+    """
+    return await _set_transaction_read(session, transaction_id, workspace_id, False)
+
+
+async def _set_transaction_read(
+    session: AsyncSession,
+    transaction_id: uuid.UUID,
+    workspace_id: uuid.UUID,
+    is_read: bool,
+) -> Optional[Transaction]:
     transaction = await get_transaction(
         session, transaction_id, workspace_id, for_update=True
     )
     if not transaction:
         return None
-    if not transaction.is_read:
-        transaction.is_read = True
+    if transaction.is_read != is_read:
+        transaction.is_read = is_read
         await session.commit()
     return transaction
 

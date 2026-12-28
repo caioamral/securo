@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import mcp_server.tools  # noqa: F401
 from app.models.account import Account
+from app.models.payee import Payee
 from app.models.recurring_transaction import RecurringTransaction
 from mcp_server.auth import CallContext
 from mcp_server.registry import REGISTRY
@@ -84,3 +85,31 @@ async def test_the_keywords_are_changed_and_cleared_on_update(
     assert cleared["applied"] is True, cleared
     await session.refresh(bill)
     assert bill.match_keywords is None
+
+
+async def test_the_expected_payee_is_set_listed_and_cleared(
+    session, test_user, test_workspace, ext, account
+):
+    """The payee a bill's charges come from (ADR 0238)."""
+    payee = Payee(user_id=test_user.id, workspace_id=test_workspace.id, name="Itaú Unibanco")
+    session.add(payee)
+    await session.commit()
+    payee_id = str(payee.id)
+
+    created = await REGISTRY["propose_create_recurring_transaction"].handler(
+        session=session, ctx=ext, description="Financiamento", amount=4855.16,
+        type="debit", frequency="monthly", day_of_month=22, account_id=str(account.id),
+        start_date="2027-01-22", payee_id=payee_id, apply=True,
+    )
+    assert created["applied"] is True, created
+    assert created["proposed"]["payee_name"] == "Itaú Unibanco"
+    listed = await REGISTRY["list_recurring_transactions"].handler(session=session, ctx=ext)
+    assert next(r for r in listed["items"] if r["id"] == created["id"])["payee_id"] == payee_id
+
+    tool = REGISTRY["propose_update_recurring_transaction"].handler
+    missing = await tool(session=session, ctx=ext, recurring_id=created["id"], payee_id=str(uuid.uuid4()))
+    assert missing["error"] == "payee not found"
+    cleared = await tool(session=session, ctx=ext, recurring_id=created["id"], payee_id="", apply=True)
+    assert cleared["applied"] is True, cleared
+    bill = await session.get(RecurringTransaction, uuid.UUID(created["id"]), populate_existing=True)
+    assert bill is not None and bill.payee_id is None

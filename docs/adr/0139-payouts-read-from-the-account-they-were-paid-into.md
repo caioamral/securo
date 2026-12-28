@@ -28,6 +28,8 @@ Pluggy also lists `INTEREST` and `AMORTIZATION` rows among a holding's investmen
 - A stock's price drops on the ex-date, before the payment lands; the return reads the drop a few days before the payout that offsets it. The month's total is right once both are in it.
 - A broker that credits payouts without the ticker gives no link. Payouts before the account's first synced transaction are not there.
 
+**Against the original project (2026-12-28).** It later built its own payouts on a table of the same name (`asset_incomes`), typed by hand or by a rule and counted in the return on the ex-date and before tax. This fork keeps its own, read from the account and net on the payment day: both together would count the same money twice. The original's Income tab, its "link to asset" rule action and its counting of payouts in the return are left out of every merge.
+
 ## Enforced by
 
 - `backend/tests/test_asset_incomes.py`: the descriptions read, the links made and dropped, the tax netted, the return with a payout.
