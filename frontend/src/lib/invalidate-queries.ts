@@ -34,11 +34,9 @@ export function invalidateFinancialQueries(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: ['card-recurring'] })
   // A holding's payouts read their date and whether they were received from
   // the credits behind them, so editing, posting or deleting a credit
-  // changes them, and with them each holding's total return and performance.
+  // changes them. The holdings list does not depend on transactions.
   queryClient.invalidateQueries({ queryKey: ['asset-incomes'] })
   queryClient.invalidateQueries({ queryKey: ['asset-income-links'] })
-  queryClient.invalidateQueries({ queryKey: ['assets'] })
-  queryClient.invalidateQueries({ queryKey: ['asset-performance'] })
 }
 
 // A bank sync (native, plugin or a new connection) can change its connections,

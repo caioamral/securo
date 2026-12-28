@@ -261,7 +261,7 @@ describe('PortfolioPerformance', () => {
     renderPerformance()
 
     const help = await screen.findByRole('button', {
-      name: /^The change in value within the selected period plus the income paid out, net of buys and sells\./,
+      name: /^The change in value within the selected period, net of buys and sells\./,
     })
     expect(help.closest('p')).toHaveTextContent('Gross return in the period')
     fireEvent.click(help)
@@ -272,12 +272,12 @@ describe('PortfolioPerformance', () => {
     ).toBeInTheDocument()
   })
 
-  it('says the returns include the income paid', async () => {
+  it('says the returns leave out dividends', async () => {
     renderPerformance()
 
     expect(
       await screen.findByText(
-        'Returns include the dividends, interest and other income recorded on your holdings, before tax.',
+        'Returns do not include dividends: only buys, sells and splits are recorded.',
       ),
     ).toBeInTheDocument()
   })
