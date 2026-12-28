@@ -7,11 +7,7 @@ import type { Account, Category, Transaction } from '@/types'
 // i18next with `initReactI18next` from this package.
 vi.mock('react-i18next', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-i18next')>()),
-  // The holdings a credit pays out for are named in their hint.
-  useTranslation: () => ({
-    t: (key: string, values?: { assets?: string }) => (values?.assets ? `${key}: ${values.assets}` : key),
-    i18n: { language: 'en' },
-  }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }))
 
 function makeCategory(overrides: Partial<Category> = {}): Category {
@@ -218,27 +214,5 @@ describe('MobileTransactionRow reporting date indicator', () => {
   it('does not mark an unchanged date as moved', () => {
     renderRow(makeTx({ reporting_date_override: '2026-10-20' }))
     expect(screen.queryByText(/^transactions.reportingDate:/)).not.toBeInTheDocument()
-  })
-})
-
-describe('MobileTransactionRow holding payout icon', () => {
-  const link = {
-    asset_id: 'a-1', asset_name: 'Acme', ticker: 'ACME3', income_type: 'dividend' as const, asset_type: 'stock', isin: null,
-  }
-
-  it('names the holding a credit pays out for', () => {
-    renderRow(makeTx({ asset_links: [link] }))
-    expect(screen.getByLabelText('assetIncome.chipHint: ACME3')).toBeInTheDocument()
-  })
-
-  it('names a fund by its name, as the holdings list does', () => {
-    const fund = { ...link, asset_name: 'Global Equity Fund', ticker: '0P0001XF40.F', asset_type: 'fund', isin: 'LU0000000001' }
-    renderRow(makeTx({ asset_links: [fund] }))
-    expect(screen.getByLabelText('assetIncome.chipHint: Global Equity Fund')).toBeInTheDocument()
-  })
-
-  it('stays hidden when the API sends no holdings (the assets module off)', () => {
-    renderRow(makeTx({ asset_links: undefined }))
-    expect(screen.queryByLabelText(/assetIncome.chipHint/)).not.toBeInTheDocument()
   })
 })

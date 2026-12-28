@@ -136,7 +136,6 @@ import {
   roundHalfUp,
 } from '@/lib/format'
 import { assetErrorMessage } from '@/lib/asset-error-message'
-import { AssetIncomeSection } from '@/components/asset-income'
 import { SurfacePointerSensor } from '@/lib/drag-surface'
 import { applyWalletOrder, compareWallets, movedSpan, placeInOrder } from '@/lib/manual-order'
 import {
@@ -954,15 +953,6 @@ export default function AssetsPage() {
     queryClient.invalidateQueries({ queryKey: ['price-history', 'gaps'] })
   }
 
-  // A credit's chip and its link dialog name the holdings it pays out for: a
-  // holding renamed, archived or deleted (with its payouts) changes them.
-  function refreshPayoutChips() {
-    queryClient.invalidateQueries({ queryKey: ['transactions'] })
-    queryClient.invalidateQueries({ queryKey: ['asset-income-links'] })
-    // A holding's received totals are in its currency, which an edit can change.
-    queryClient.invalidateQueries({ queryKey: ['asset-incomes'] })
-  }
-
   const createMutation = useMutation({
     mutationFn: (data: Parameters<typeof assets.create>[0]) => assets.create(data),
     onSuccess: () => {
@@ -978,7 +968,6 @@ export default function AssetsPage() {
       assets.update(id, data, { regenerateGrowth: _regenerateGrowth }),
     onSuccess: () => {
       refetchAssetViews()
-      refreshPayoutChips()
       setDialogOpen(false)
       setEditingAsset(null)
       toast.success(t('assets.updated'))
@@ -990,7 +979,6 @@ export default function AssetsPage() {
     mutationFn: (id: string) => assets.delete(id),
     onSuccess: () => {
       refetchAssetViews()
-      refreshPayoutChips()
       setDeletingId(null)
       if (expandedId === deletingId) setExpandedId(null)
       toast.success(t('assets.deleted'))
@@ -1927,8 +1915,6 @@ export default function AssetsPage() {
           ) : (
             <AssetDetail assetId={asset.id} currency={asset.currency} locale={locale} dateLocale={dateLocale} purchasePrice={asset.purchase_price} purchaseDate={asset.purchase_date} valuationMethod={asset.valuation_method} transactionCount={asset.transaction_count ?? 0} canWrite={canWrite} periodPerformance={periodPerformance} formatContributionPoints={formatContributionPoints} />
           )}
-          {/* Payouts move no units, so a synced holding takes them too (#2457). */}
-          <AssetIncomeSection asset={asset} canWrite={canWrite} mask={mask} />
           </div>
         )}
       </>

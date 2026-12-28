@@ -11,7 +11,6 @@ from app.core.database import Base
 
 if TYPE_CHECKING:
     from app.models.asset_group import AssetGroup
-    from app.models.asset_income import AssetIncome
     from app.models.asset_transaction import AssetTransaction
     from app.models.asset_value import AssetValue
 
@@ -147,7 +146,6 @@ class Asset(Base):
     transactions: Mapped[list["AssetTransaction"]] = relationship(
         back_populates="asset", cascade="all, delete-orphan"
     )
-    incomes: Mapped[list["AssetIncome"]] = relationship(cascade="all, delete-orphan")
     group: Mapped[Optional["AssetGroup"]] = relationship(back_populates="assets")
 
     @property
