@@ -108,6 +108,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2026-12-29 · [#328](https://github.com/caioamral/securo/pull/328) · Coding agent rules: Claude no longer follows the slant of a question.** A versioned project rule in `.claude/rules/` asks Claude to check before answering, give its own position even when it differs from the asker's, and point out the weakest part of a proposal. Nothing changes in the app.
+
 **2026-12-28 · [#326](https://github.com/caioamral/securo/pull/326) · Transactions: a loan's principal entry no longer counts as uncategorized.** The "Principal repayment" row that a mortgage payment breakdown posts to the loan account cannot take a category of its own (it follows the bank payment), so it used to sit in the "No category" filter and keep the badge on the Transactions menu item lit. It is now left out of that list; no amount changes.
 
 **2026-12-26 · [#324](https://github.com/caioamral/securo/pull/324) · Money Map: money taken back from a reserve is no longer missed.** A row linked to an asset counts as invested or withdrawn whatever its category, as Income × Consumption counts it. Before, a withdrawal filed as a move between own accounts was on no side of the Map, so the surplus read far below what happened; past months change too.
