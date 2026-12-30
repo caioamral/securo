@@ -130,7 +130,7 @@ async def build_commitments(
         assets.append(
             CommitmentAsset(
                 asset_id=asset.id,
-                name=asset.name,
+                name=asset.display_label,
                 asset_class=read.classification.asset_class if read and read.classification else None,
                 next_date=next_date,
                 next_amount=next_amount.quantize(_CENT) if next_amount is not None else None,

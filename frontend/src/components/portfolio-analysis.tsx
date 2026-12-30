@@ -6,6 +6,7 @@
 import { useId, useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
+import { getAssetDisplayName } from '@/lib/asset-label'
 import { useTranslation } from 'react-i18next'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
@@ -382,7 +383,7 @@ function ReturnsControls({
                           )
                         }
                       />
-                      <span className="truncate">{asset.name}</span>
+                      <span className="truncate">{getAssetDisplayName(asset)}</span>
                     </label>
                   </li>
                 ))}

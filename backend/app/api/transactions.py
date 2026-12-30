@@ -318,6 +318,7 @@ async def list_transactions(
     workspace_only: bool = Query(False, description="Only rows of this workspace: drop the viewer's shares of group expenses that live in another workspace (queue views, #469)"),
     open_accounts_only: bool = Query(False, description="Drop rows of closed accounts, as the dashboard's categorize counter does (#2172)"),
     exclude_ignored: bool = Query(False, description="Drop rows the user marked ignored, or whose category is ignored"),
+    exclude_hidden_from_dashboard: bool = Query(False, description="Drop rows marked hidden from the dashboard (display only; they still count in totals, #2056)"),
     flagged: bool = Query(False, description="Return only rows the user flagged"),
     unpaid_only: bool = Query(False, description="Return only rows not yet marked as paid (issue #15)"),
     flag_due: Optional[FlagDue] = Query(None, description="Flagged rows past their reminder date (overdue) or due within a week (soon)"),
@@ -328,10 +329,13 @@ async def list_transactions(
     max_amount: Optional[float] = Query(None, ge=0, description="Filter to transactions with absolute amount <= this value (primary currency)."),
     sort_by: Optional[str] = Query(None, description="Column to sort by (date|amount|description|payee|category|account|type|status|flag_due_date). Default: date desc."),
     sort_dir: str = Query("desc", pattern="^(asc|desc)$"),
+    accounting_mode: Optional[Literal["cash", "accrual"]] = Query(
+        None, description="Overrides the instance's card accounting mode for this read"
+    ),
     ctx: WorkspaceContext = Depends(current_workspace),
     session: AsyncSession = Depends(get_async_session),
 ):
-    accounting_mode = await get_credit_card_accounting_mode(session)
+    mode = accounting_mode or await get_credit_card_accounting_mode(session)
     transactions, total, summary = await transaction_service.get_transactions(
         session, ctx.workspace.id, ctx.user_id,
         account_ids=_merge_id_filters(account_id, account_ids),
@@ -343,13 +347,14 @@ async def list_transactions(
         txn_type=type, exclude_transfers=exclude_transfers,
         user_pnl_only=user_pnl_only,
         exclude_ignored=exclude_ignored,
+        exclude_hidden_from_dashboard=exclude_hidden_from_dashboard,
         flagged_only=flagged,
         flag_due=flag_due,
         unpaid_only=unpaid_only,
         unread_only=unread_only,
         reimbursement=reimbursement,
         status=status,
-        accounting_mode=accounting_mode,
+        accounting_mode=mode,
         tags=tags,
         bill_id=bill_id,
         group_id=group_id,
@@ -824,6 +829,22 @@ async def mark_transaction_read(
 ):
     """Clear the "new" marker of one transaction (issue #636). Idempotent."""
     transaction = await transaction_service.mark_transaction_read(
+        session, transaction_id, ctx.workspace.id
+    )
+    if not transaction:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Transaction not found")
+    primary_currency = ctx.user.primary_currency
+    return await _read_in_viewer_currency(session, primary_currency, transaction)
+
+
+@router.patch("/{transaction_id}/unread", response_model=TransactionRead)
+async def mark_transaction_unread(
+    transaction_id: uuid.UUID,
+    ctx: WorkspaceContext = Depends(current_writable_workspace),
+    session: AsyncSession = Depends(get_async_session),
+):
+    """Put the "new" marker back on one transaction (issue #2039). Idempotent."""
+    transaction = await transaction_service.mark_transaction_unread(
         session, transaction_id, ctx.workspace.id
     )
     if not transaction:

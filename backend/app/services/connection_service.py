@@ -592,7 +592,7 @@ async def holding_trade_import_status(
                     HoldingTradeIssue(
                         connection_id=connection.id,
                         asset_id=asset.id,
-                        name=asset.name,
+                        name=asset.display_label,
                         ticker=asset.ticker,
                         status=reason if reason == "no_history" else "incomplete",
                     )
@@ -2206,12 +2206,13 @@ async def _upsert_asset_from_holding(
 ) -> Asset:
     """Create or update an Asset from a HoldingData payload.
 
-    Synced fields (name, currency, quantity, purchase_price, maturity,
-    metadata) are always overwritten — the UI disables editing these on
-    synced assets. Provider-reported withdrawal is handled by the caller
-    via `sell_date`, not here; it sees a withdrawn holding only when the
-    holding's trades show the position it closed, and its ledger then sets
-    `sell_date`. It never flips `is_archived` on its own.
+    Synced fields (provider name, currency, quantity, purchase_price, maturity,
+    metadata) are always overwritten. `display_name` is the user's field and
+    is deliberately never touched here, so an alias survives every sync.
+    Provider-reported withdrawal is handled by the caller via `sell_date`, not
+    here; it sees a withdrawn holding only when the holding's trades show the
+    position it closed, and its ledger then sets `sell_date`. It never flips
+    `is_archived` on its own.
     """
     if asset is None:
         asset = Asset(
@@ -3688,7 +3689,7 @@ async def handle_oauth_callback(
     connection_id = connection.id
 
     try:
-        with rates_in_callers_transaction():
+        with rates_in_callers_transaction(), recurring_match_service.deferred_following(session):
             # Once committed the connection is visible, so a sync can start on it
             # while the bank is still being read here. Both paths take the
             # connection's row lock; a sync that finished first already imported
@@ -3734,6 +3735,14 @@ async def handle_oauth_callback(
                     connection.settings = _without_failover_dedup_accounts(
                         connection.settings, {str(aid) for aid in failover_account_ids}
                     )
+            partial_failure = _partial_sync_failure(provider)
+            if partial_failure is not None:
+                connection.settings = _with_sync_failure(
+                    connection.settings, partial_failure
+                )
+                connection.settings = _with_partial_sync_pending(
+                    connection.settings, partial_failure
+                )
             if complete_account_ids:
                 await session.execute(
                     update(AccountConnectionLink)
@@ -3750,6 +3759,10 @@ async def handle_oauth_callback(
             connection.settings = _with_bumped_sync_revision(connection.settings)
             if workspace_id not in await hold_active(session, [workspace_id]):
                 raise WorkspaceSuspendedError(SUSPENDED_DETAIL)
+            if partial_failure is not None:
+                # Told now, as a regular sync does: a full sync could clear
+                # the warning before the hourly evaluation sees it.
+                await notification_service.connection_changed(session, connection)
             await session.commit()
         # The connection's first sync: the detection runs in full (ADR 0077).
         if landed_account_ids:
@@ -4116,6 +4129,7 @@ async def _run_first_import(
                             apply_effective_date(
                                 synced_dup, account, bill_due_date=bill.due_date
                             )
+                    await _follow_posted_recurring(session, synced_dup, txn_data)
                 elif (
                     synced_dup.external_id != txn_data.external_id
                     or synced_dup.source_connection_id != connection.id
@@ -4269,6 +4283,7 @@ async def _run_first_import(
         new_tx_ids,
         complete_account_ids,
     )
+    await recurring_match_service.run_deferred_following(session)
 
     # Detect transfer pairs among newly synced transactions
     await detect_transfer_pairs(session, workspace_id, candidate_ids=new_tx_ids)
@@ -6346,6 +6361,9 @@ async def _fold_stored_eb_twins(
             # Leaving P&L is set without an edit mark, and the sync never
             # sets it: the row that stays keeps the user's choice.
             keep.exclude_from_pnl = True
+        if drop.hide_from_dashboard:
+            # So is hiding the row from the dashboard (#2056).
+            keep.hide_from_dashboard = True
         dropped_id, dropped_text = drop.external_id, _raw_of(drop).get("remittance_information")
         await session.delete(drop)
         await session.flush()
@@ -7611,6 +7629,7 @@ async def _promote_settled_pending(
         synced_payee_id=linked_payee_id,
     )
     _relink_bill(transaction, txn_data, account, bills_by_external_id)
+    await _follow_posted_recurring(session, transaction, txn_data)
     await _remember_linked_card(
         session, account, txn_data.card_masked_number, known_linked_card_numbers
     )
@@ -7791,6 +7810,35 @@ async def _drop_settled_scheduled_pending(
             "Dropped %d scheduled pending rows paid under a new id on account %s",
             dropped, account_id,
         )
+
+
+async def _follow_posted_recurring(
+    session: AsyncSession, transaction: Transaction, txn_data: TransactionData
+) -> None:
+    """Let the bill a posted charge pays follow its amount, judged by what the
+    bank sent: its date, which a filled placeholder does not keep, and its
+    payee, which may be a bill's newer one than the placeholder carries."""
+    if transaction.recurring_transaction_id is None:
+        return
+    from app.services.payee_service import find_sync_payee
+    from app.services.recurring_match_service import follow_last_amount
+
+    bill = await session.scalar(select(RecurringTransaction).where(
+        RecurringTransaction.id == transaction.recurring_transaction_id,
+        RecurringTransaction.workspace_id == transaction.workspace_id,
+    ))
+    if bill is None:
+        return
+    matched_payee_id = None
+    if bill.payee_id is not None and transaction.payee_id != bill.payee_id:
+        sent = await find_sync_payee(
+            session, transaction.workspace_id, txn_data.payee,
+            tax_id_kind=txn_data.payee_tax_id_kind, tax_id_value=txn_data.payee_tax_id_value,
+        )
+        matched_payee_id = sent.id if sent is not None else None
+    await follow_last_amount(
+        session, bill, transaction, matched_payee_id=matched_payee_id, paid_on=txn_data.date,
+    )
 
 
 #: How old a pending Enable Banking row has to be before its absence from a
@@ -9084,6 +9132,47 @@ def _sync_failure(code: str, detail: Optional[str] = None) -> dict:
     }
 
 
+def _partial_sync_failure(provider: object) -> Optional[dict]:
+    """The failure a sync notes when the provider left a product out (issue
+    #2481), or None. The detail is the provider's warning codes (Pluggy's 004
+    is the Open Finance monthly limit), never its messages."""
+    partial = getattr(provider, "partial_products", None)
+    codes = getattr(partial, "warning_codes", None)
+    if not isinstance(codes, tuple):
+        return None
+    return _sync_failure("partial_sync", ",".join(codes) or None)
+
+
+#: The partial sync a connection still owes (issue #2481), kept apart from
+#: the last failure so a provider error in between does not erase it. Cleared
+#: only by a sync whose item read says every product came in.
+PARTIAL_SYNC_PENDING_KEY = "partial_sync_pending"
+
+
+def _held_partial_sync_failure(provider: object, conn_settings: dict) -> Optional[dict]:
+    """The partial-sync failure this connection keeps when the provider could
+    not read whether the products it left out came in (issue #2481): status
+    unknown is not status complete. None otherwise."""
+    if getattr(provider, "item_status_unknown", False) is not True:
+        return None
+    pending = conn_settings.get(PARTIAL_SYNC_PENDING_KEY)
+    if isinstance(pending, dict) and pending.get("code") == "partial_sync":
+        return pending
+    return None
+
+
+def _with_partial_sync_pending(settings: Optional[dict], pending: Optional[dict]) -> dict:
+    """Settings with the partial sync still owed set, or cleared when None."""
+    current = {
+        key: value
+        for key, value in (settings or {}).items()
+        if key != PARTIAL_SYNC_PENDING_KEY
+    }
+    if pending is not None:
+        current[PARTIAL_SYNC_PENDING_KEY] = pending
+    return current
+
+
 def _sync_failure_for(exc: BaseException) -> dict:
     """What a sync that raised `exc` leaves on the connection (issue #1405).
 
@@ -9169,7 +9258,7 @@ async def sync_connection(
     """
     # A rate fetched for an imported row must not commit midway: the run
     # writes nothing until its own commit, which holds the workspace first.
-    with rates_in_callers_transaction():
+    with rates_in_callers_transaction(), recurring_match_service.deferred_following(session):
         return await _sync_connection(
             session, connection_id, workspace_id, requesting_user_id,
             trigger_provider_refresh, retry_trade_import, provider,
@@ -9337,6 +9426,12 @@ async def _sync_connection(
         )
         pending_catch_up_failed = False
         accounts_data = await provider.get_accounts(credentials)
+        # The provider could not tell whether a connection it last left
+        # partial is whole now (issue #2481): keep every account's window and
+        # the warning until a read says so.
+        held_partial_failure = _held_partial_sync_failure(provider, conn_settings)
+        if held_partial_failure is not None:
+            setattr(provider, "incomplete_account_ids", {acc.external_id for acc in accounts_data})
         # A provider may note what it learned about the accounts in the
         # credentials (Enable Banking caches account details for background
         # syncs). It updates the dict in place, which the JSON column does not
@@ -10129,7 +10224,9 @@ async def _sync_connection(
                         )
                     else:
                         manual_description = description_is_manual(existing_tx)
+                    became_posted = existing_tx.status == "pending" and txn_data.status == "posted"
                     payee_was_empty = existing_tx.payee_id is None
+                    amount_before = existing_tx.amount
                     linked_payee_id = await _refresh_provider_values(
                         session,
                         provider,
@@ -10158,6 +10255,13 @@ async def _sync_connection(
                     # branch covers re-bucketing if the bank moved a tx to
                     # a different bill (e.g. a chargeback).
                     _relink_bill(existing_tx, txn_data, account, bills_by_external_id)
+                    # A bill following amounts also follows the bank correcting
+                    # the latest posted charge it is linked to.
+                    if became_posted or (
+                        existing_tx.status == "posted"
+                        and existing_tx.amount != amount_before
+                    ):
+                        await _follow_posted_recurring(session, existing_tx, txn_data)
                     continue
 
                 if account.id in restored_ids:
@@ -10292,6 +10396,7 @@ async def _sync_connection(
                             synced_payee_id=linked_payee_id,
                         )
                         _relink_bill(synced_dup, txn_data, account, bills_by_external_id)
+                        await _follow_posted_recurring(session, synced_dup, txn_data)
                     elif (
                         synced_dup.external_id != txn_data.external_id
                         or synced_dup.source_connection_id != connection.id
@@ -10423,6 +10528,7 @@ async def _sync_connection(
                         txn_data.type,
                         txn_data.date,
                         preview.description,
+                        payee_id=preview.payee_id,
                     )
                 )
                 if placeholder:
@@ -10511,6 +10617,19 @@ async def _sync_connection(
                     )
                     if preview.is_ignored:
                         placeholder.is_ignored = True
+                    if preview.hide_from_dashboard:
+                        placeholder.hide_from_dashboard = True
+                    if placeholder.recurring_transaction_id:
+                        bill_recurring = await session.scalar(select(RecurringTransaction).where(
+                            RecurringTransaction.id == placeholder.recurring_transaction_id,
+                            RecurringTransaction.workspace_id == workspace_id,
+                        ))
+                        if bill_recurring is not None:
+                            await recurring_match_service.follow_last_amount(
+                                session, bill_recurring, placeholder,
+                                matched_payee_id=preview.payee_id,
+                                paid_on=txn_data.date,
+                            )
                     setattr(placeholder, "_sharing_rule", getattr(preview, "_sharing_rule", None))
                     upgraded.append(placeholder)
                     merged_count += 1
@@ -10526,6 +10645,7 @@ async def _sync_connection(
                         txn_data.type,
                         txn_data.date,
                         preview.description,
+                        payee_id=preview.payee_id,
                     )
                 )
                 transaction.recurring_transaction_id = (
@@ -10544,6 +10664,7 @@ async def _sync_connection(
                     skip_category_rules=split_source is not None,
                 )
                 if recurring_link_for_split is not None:
+                    await recurring_match_service.follow_last_amount(session, recurring_link_for_split, transaction)
                     # A split bill hands its parts to the charge it claims.
                     await category_line_service.apply_template_split(
                         session, transaction, recurring_link_for_split
@@ -10708,6 +10829,9 @@ async def _sync_connection(
         await _set_aside_card_mirrors(
             session, connection, new_tx_ids, complete_feed_account_ids
         )
+        # Only now are the mirrored card purchases ignored, so a bill follows
+        # no charge that is set aside.
+        await recurring_match_service.run_deferred_following(session)
         # Every run too: a payout an earlier run saw before its holding had a
         # ticker is linked once it has one (ADR 0139).
         await asset_income_service.safe_match(session, workspace_id)
@@ -10850,7 +10974,7 @@ async def _sync_connection(
         sync_outcome: SyncOutcome
         if not rate_limited_accounts:
             sync_outcome = "refreshed"
-            if not incomplete_fetch_account_ids and (
+            if not incomplete_fetch_account_ids and held_partial_failure is None and (
                 accounts_data
                 or connection_had_links
                 or connection.last_sync_at is not None
@@ -10902,6 +11026,16 @@ async def _sync_connection(
         presence_required = getattr(provider, "presence_required_account_ids", None)
         if failure is None and isinstance(presence_required, set) and presence_required:
             failure = _sync_failure("psu_present_required", "partial")
+        partial_failure = _partial_sync_failure(provider)
+        if partial_failure is None and held_partial_failure is None:
+            # The item read said every product came in: nothing owed now.
+            connection.settings = _with_partial_sync_pending(connection.settings, None)
+        elif partial_failure is not None:
+            connection.settings = _with_partial_sync_pending(
+                connection.settings, partial_failure
+            )
+        if failure is None:
+            failure = partial_failure or held_partial_failure
         action_required_warnings = getattr(provider, "action_required_warnings", None)
         if isinstance(action_required_warnings, list) and action_required_warnings:
             logger.warning(
@@ -11699,6 +11833,11 @@ async def delete_connection(
         has_invoice_schedules = exists(
             select(InvoiceSchedule.id).where(InvoiceSchedule.payee_id == Payee.id)
         )
+        # A bill's expected payee is cleared by its SET NULL foreign key, which
+        # would silently stop the bill from matching by it.
+        has_bills = exists(
+            select(RecurringTransaction.id).where(RecurringTransaction.payee_id == Payee.id)
+        )
         await session.execute(
             delete(Payee).where(
                 Payee.workspace_id == workspace_id,
@@ -11707,6 +11846,7 @@ async def delete_connection(
                 ~has_external_mappings,
                 ~has_invoices,
                 ~has_invoice_schedules,
+                ~has_bills,
             )
         )
 

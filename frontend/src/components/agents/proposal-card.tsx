@@ -298,6 +298,7 @@ function assetFieldLabel(
 ): string {
   switch (field) {
     case 'name':
+    case 'display_name':
       return t('assets.name')
     case 'type':
       return t('assets.type')

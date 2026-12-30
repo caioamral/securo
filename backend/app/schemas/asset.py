@@ -43,6 +43,7 @@ IndexerName = Literal["cdi", "selic", "ipca", "igpm", "pre"]
 
 class AssetCreate(BaseModel):
     name: str
+    display_name: Optional[str] = Field(None, max_length=255)
     type: str
     currency: str = "USD"
     units: Optional[Decimal] = None
@@ -114,9 +115,18 @@ class AssetCreate(BaseModel):
             raise ValueError("external_id must be at most 255 characters")
         return normalized
 
+    @field_validator("display_name")
+    @classmethod
+    def normalize_display_name(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        trimmed = value.strip()
+        return trimmed or None
+
 
 class AssetUpdate(BaseModel):
     name: Optional[str] = None
+    display_name: Optional[str] = Field(None, max_length=255)
     type: Optional[str] = None
     currency: Optional[str] = None
     units: Optional[Decimal] = None
@@ -160,6 +170,14 @@ class AssetUpdate(BaseModel):
     def clean_currency(cls, value: object) -> object:
         return clean_currency_input(value, allow_null=False)
 
+    @field_validator("display_name")
+    @classmethod
+    def normalize_display_name(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        trimmed = value.strip()
+        return trimmed or None
+
 
 class AssetReorder(BaseModel):
     """The holdings of one wallet (or of no wallet) in the order to show them."""
@@ -171,6 +189,7 @@ class AssetRead(BaseModel):
     id: uuid.UUID
     user_id: uuid.UUID
     name: str
+    display_name: Optional[str] = None
     type: str
     currency: str
     units: Optional[float] = None
@@ -490,6 +509,25 @@ class CoverageMonthRead(BaseModel):
     left_out: list[LeftOutHoldingRead] = Field(default_factory=list)
 
 
+class HoldingPerformanceRead(BaseModel):
+    """One holding's flow-adjusted return inside the portfolio window."""
+
+    asset_id: uuid.UUID
+    name: str
+    ticker: Optional[str] = None
+    currency: str
+    #: The holding's own observed start, which can be later than the portfolio
+    #: window when it was bought during the period.
+    start_date: _date
+    end_date: _date
+    coverage_reason: Literal["period_start", "since_added", "valuation_history"]
+    period_return_pct: Optional[float] = None
+    #: Link-adjusted share of the portfolio return over the same observations.
+    contribution_pct: Optional[float] = None
+    weight_start_pct: Optional[float] = None
+    weight_end_pct: Optional[float] = None
+
+
 class PortfolioPerformanceRead(BaseModel):
     benchmark_symbol: Optional[str] = None
     benchmark_provider: Optional[str] = None
@@ -505,6 +543,7 @@ class PortfolioPerformanceRead(BaseModel):
     excess_return: Optional[float] = None
     benchmarks: list[BenchmarkPerformanceRead] = Field(default_factory=list)
     points: list[PortfolioPerformancePoint] = Field(default_factory=list)
+    holdings: list[HoldingPerformanceRead] = Field(default_factory=list)
     # Only for the money-weighted method, so the client can measure a range.
     money_weighted: Optional[MoneyWeightedSeriesRead] = None
     risk: Optional[PortfolioRiskRead] = None

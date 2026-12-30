@@ -124,7 +124,7 @@ async def propose_mark_asset_received(
     marked = {item.transaction_id for item in before.items}
     preview: dict[str, Any] = {
         "kind": "unmark_asset_received" if unmark else "mark_asset_received",
-        "asset": {"id": str(asset.id), "name": asset.name, "currency": asset.currency},
+        "asset": {"id": str(asset.id), "name": asset.display_label, "currency": asset.currency},
         "received_before": jsonable_encoder(before),
         "apply_endpoint": (
             f"DELETE /api/assets/{asset.id}/received/{{transaction_id}}"

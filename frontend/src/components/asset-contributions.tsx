@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { getAssetDisplayName } from '@/lib/asset-label'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, Link2, Loader2, Search, Unlink } from 'lucide-react'
@@ -366,7 +367,7 @@ function LinkRecurringDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t('assets.commitments.linkTitle', { name: asset.name })}</DialogTitle>
+          <DialogTitle>{t('assets.commitments.linkTitle', { name: getAssetDisplayName(asset) })}</DialogTitle>
           <DialogDescription>{t('assets.commitments.linkDescription')}</DialogDescription>
         </DialogHeader>
         <div className="max-h-80 overflow-y-auto rounded-lg border border-border divide-y divide-border">
@@ -475,7 +476,7 @@ function LinkContributionsDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t('assets.contributions.linkTitle', { name: asset.name })}</DialogTitle>
+          <DialogTitle>{t('assets.contributions.linkTitle', { name: getAssetDisplayName(asset) })}</DialogTitle>
           <DialogDescription>{t('assets.contributions.linkDescription')}</DialogDescription>
         </DialogHeader>
         <form
@@ -599,7 +600,7 @@ export function TransactionAssetLink({ transaction }: { transaction: Transaction
       >
         <option value="">{t('assets.contributions.none')}</option>
         {options.map((asset) => (
-          <option key={asset.id} value={asset.id}>{asset.name}</option>
+          <option key={asset.id} value={asset.id}>{getAssetDisplayName(asset)}</option>
         ))}
       </select>
       <p className="text-xs text-muted-foreground">{t('assets.contributions.transactionHint')}</p>

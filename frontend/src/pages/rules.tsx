@@ -106,6 +106,7 @@ function actionSummary(actions: RuleAction[], categories: Category[], payeesList
       const key = SPENDING_TYPE_KEY[a.value as SpendingType]
       return `${arrow} ${t('rules.setSpendingType')}${key ? `: ${t(`spendingType.${key}`)}` : ''}`
     }
+    if (a.op === 'hide_from_dashboard') return `${arrow} ${t('rules.hideFromDashboardAction')}`
     if (a.op === 'add_to_group') return `${arrow} ${t('transactions.addToGroup')}`
     return a.op
   }).join('  ') || t('rules.noActions')
@@ -121,10 +122,11 @@ const ACTION_FILTERS = [
   { value: 'set_spending_type', label: 'rules.setSpendingType' },
   { value: 'split_with_person', label: 'rules.splitWithPerson' },
   { value: 'receive_from_person', label: 'rules.receiveFromPerson' },
+  { value: 'hide_from_dashboard', label: 'rules.hideFromDashboardAction' },
   { value: 'add_to_group', label: 'transactions.addToGroup' },
 ] as const
 
-const FILTER_CONTROL_CLASS = 'h-7 rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus-visible:ring-ring/30 focus-visible:ring-[2px]'
+const FILTER_CONTROL_CLASS = 'h-7 min-w-0 max-w-full rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus-visible:ring-ring/30 focus-visible:ring-[2px]'
 
 export default function RulesPage() {
   const { t } = useTranslation()
@@ -549,7 +551,7 @@ export default function RulesPage() {
           hint={t('rules.sectionHint')}
           action={
             canWrite ? (
-              <div className="flex gap-2">
+              <div className="flex min-w-0 flex-wrap gap-1 sm:gap-2 max-sm:[&>button]:size-9 max-sm:[&>button]:px-0">
                 <input
                   ref={importInputRef}
                   type="file"

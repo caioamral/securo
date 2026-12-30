@@ -1,6 +1,8 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { loadReportsRange, saveReportsRange, type ReportsRange } from '@/lib/remembered-range'
 import { useTranslation } from 'react-i18next'
+import { useMediaQuery } from '@/hooks/use-media-query'
+import { formatDateRange } from '@/lib/date-range-format'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useDateLocale, useDisplayLocale } from '@/hooks/use-display-locale'
 import { useQuery } from '@tanstack/react-query'
@@ -252,7 +254,10 @@ const NET_WORTH = 'net_worth'
 
 /** The reports, or with `only` a single one of them, without the tab bar
  *  (net worth, shown on the Assets page). */
+const MOBILE_REPORT_SELECT = 'h-11 min-w-0 flex-1 rounded-lg border border-border bg-card ps-4 pe-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+
 export default function ReportsPage({ only }: { only?: string } = {}) {
+  const compact = useMediaQuery('(width < 40rem)')
   const timeZone = useEffectiveTimezone()
   // Read through the context object so the page still renders outside a
   // WorkspaceProvider. Mirrors the backend's financial year start (April for
@@ -347,7 +352,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
   const [sparklinePage, setSparklinePage] = useState(0)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [statementMonth, setStatementMonth] = useState(currentMonth)
-  const [statementSettings, setStatementSettings] = useState(loadStatementSettings)
+  const [statementSettings, setStatementSettings] = useState(() => loadStatementSettings(compact ? 1 : undefined))
   const updateStatementSettings = (next: StatementSettings) => {
     setStatementSettings(next)
     saveStatementSettings(next)
@@ -788,19 +793,117 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
     return result
   })()
 
-  return (
-    <div>
-      <PageHeader
-        section={only ? t('assets.title') : t('reports.section')}
-        title={currentTab.label ?? t(currentTab.labelKey)}
-        action={isStatement ? (
+  const selectPreset = (key: string) => {
+    setRangeKey(key)
+    setPeriodOffset(0)
+    setSelectedDate(null)
+  }
+  // On a phone the label says the days, since the presets fold into a menu.
+  const displayedWindow = compact
+    ? explicitWindow(periodPreset, todayInTimezone(timeZone), periodOffset, { from: customFrom, to: customTo })
+    : null
+  const datePicker = (variant: 'segment' | 'icon') => (
+    <DateRangePicker
+      variant={variant}
+      active={isCustomRange}
+      from={customFrom}
+      to={customTo}
+      defaultFrom={customDefaults.from}
+      defaultTo={customDefaults.to}
+      disallowFuture
+      maxRangeYears={CUSTOM_RANGE_MAX_YEARS}
+      onChange={(from, to) => {
+        setCustomFrom(from)
+        setCustomTo(to)
+        selectPreset(from && to ? CUSTOM_RANGE_KEY : currentTab.fallbackRangeKey)
+      }}
+      label={t('reports.customRange')}
+      placeholder={t('reports.pickCustomRange')}
+      className={variant === 'icon' ? 'size-11' : undefined}
+    />
+  )
+  const periodNavigation = (
+    <div
+      className={compact ? 'flex items-center justify-between rounded-lg border border-border bg-card' : 'flex max-w-full items-center rounded-lg border border-border bg-card'}
+      data-testid="reports-period-nav"
+    >
+      <Hint label={t('reports.periodPrev')}>
+        <button
+          type="button"
+          aria-label={t('reports.periodPrev')}
+          onClick={() => { setPeriodOffset((o) => o - 1); setSelectedDate(null) }}
+          className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-s-lg px-2 py-1.5 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground sm:min-h-0 sm:min-w-0"
+        >
+          <ChevronLeft aria-hidden="true" className="size-4 rtl:rotate-180" />
+        </button>
+      </Hint>
+      <span className="min-w-0 break-words px-2 text-center text-xs font-semibold tabular-nums sm:min-w-24" data-testid="reports-period-label">
+        {compact && displayedWindow
+          ? formatDateRange(displayedWindow.from, displayedWindow.to, dateLocale)
+          : periodLabel}
+      </span>
+      <Hint label={t('reports.periodNext')}>
+        <button
+          type="button"
+          aria-label={t('reports.periodNext')}
+          disabled={periodOffset === 0}
+          onClick={() => { setPeriodOffset((o) => o + 1); setSelectedDate(null) }}
+          className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-e-lg px-2 py-1.5 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent sm:min-h-0 sm:min-w-0"
+        >
+          <ChevronRight aria-hidden="true" className="size-4 rtl:rotate-180" />
+        </button>
+      </Hint>
+    </div>
+  )
+  const reportFilters = isStatement ? (
           <StatementControls
             month={statementMonth}
             onMonthChange={setStatementMonth}
             settings={statementSettings}
             onSettingsChange={updateStatementSettings}
           />
-        ) : isCashPlan || isBudgetReport || isIncomeConsumption ? undefined : (
+        ) : isCashPlan || isBudgetReport || isIncomeConsumption ? undefined : compact ? (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <select
+          aria-label={t('assets.colDates')}
+          className={MOBILE_REPORT_SELECT}
+          value={activeYear === undefined ? rangeKey : `year:${activeYear}`}
+          onChange={(event) => {
+            const key = event.target.value
+            if (key.startsWith('year:')) handleYearPick(Number(key.slice(5)))
+            else selectPreset(key)
+          }}
+        >
+          {rangeOptions.map(({ key }) => (
+            <option key={key} value={key}>{t(`reports.${RANGE_HINTS[key] ?? RANGE_LABELS[key]}`)}</option>
+          ))}
+          {isCustomRange && activeYear === undefined && (
+            <option value={CUSTOM_RANGE_KEY}>{t('reports.customRange')}</option>
+          )}
+          {supportsCustomRange && yearOptions.length > 1 && (
+            <optgroup label={t('reports.year')}>
+              {yearOptions.map((year) => <option key={year} value={`year:${year}`}>{year}</option>)}
+            </optgroup>
+          )}
+        </select>
+        {supportsCustomRange && datePicker('icon')}
+        {!isMoneyMap && !isPluginReport && (
+          <select
+            aria-label={t('recurring.frequency')}
+            className={MOBILE_REPORT_SELECT}
+            value={interval}
+            onChange={(event) => { setInterval(event.target.value); setSelectedDate(null) }}
+          >
+            {intervalOptions.map((option) => (
+              <option key={option.key} value={option.value}>{t(`assets.${option.key}`)}</option>
+            ))}
+          </select>
+        )}
+      </div>
+      {periodNavigation}
+    </div>
+  ) : (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {/* On a phone the presets, the custom range and the year picker do
                 not fit in one row, and a row that cannot shrink pushes the whole
@@ -815,7 +918,8 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                 const button = (
                   <button
                     key={opt.key}
-                    onClick={() => { setRangeKey(opt.key); setPeriodOffset(0); setSelectedDate(null) }}
+                    onClick={() => selectPreset(opt.key)}
+                    aria-pressed={rangeKey === opt.key}
                     className={`shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-semibold transition-colors ${
                       rangeKey === opt.key
                         ? 'bg-primary text-primary-foreground'
@@ -829,27 +933,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                   <Hint key={opt.key} label={t(`reports.${hint}`)}>{button}</Hint>
                 ) : button
               })}
-              {supportsCustomRange && (
-                <DateRangePicker
-                  variant="segment"
-                  active={isCustomRange}
-                  from={customFrom}
-                  to={customTo}
-                  defaultFrom={customDefaults.from}
-                  defaultTo={customDefaults.to}
-                  disallowFuture
-                  maxRangeYears={CUSTOM_RANGE_MAX_YEARS}
-                  onChange={(f, to) => {
-                    setCustomFrom(f)
-                    setCustomTo(to)
-                    setPeriodOffset(0)
-                    setRangeKey(f && to ? CUSTOM_RANGE_KEY : currentTab.fallbackRangeKey)
-                    setSelectedDate(null)
-                  }}
-                  label={t('reports.customRange')}
-                  placeholder={t('reports.pickCustomRange')}
-                />
-              )}
+              {supportsCustomRange && datePicker('segment')}
               {supportsCustomRange && yearOptions.length > 1 && (
                 <Popover>
                   <Hint label={t('reports.yearPickerHelp')}>
@@ -889,37 +973,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                 </Popover>
               )}
             </div>
-            {/* Period navigation (issue #519): step the active window back and
-                forward through history, labeled with the period it shows. */}
-            <div
-              className="flex items-center rounded-lg border border-border bg-card overflow-hidden"
-              data-testid="reports-period-nav"
-              >
-              <Hint label={t('reports.periodPrev')}>
-                <button
-                  type="button"
-                  aria-label={t('reports.periodPrev')}
-                  onClick={() => { setPeriodOffset((o) => o - 1); setSelectedDate(null) }}
-                  className="px-2 py-1.5 text-muted-foreground transition-colors hover:text-foreground hover:bg-muted/50"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-              </Hint>
-              <span className="min-w-24 px-1 text-center text-xs font-semibold tabular-nums" data-testid="reports-period-label">
-                {periodLabel}
-              </span>
-              <Hint label={t('reports.periodNext')}>
-                <button
-                  type="button"
-                  aria-label={t('reports.periodNext')}
-                  disabled={periodOffset === 0}
-                  onClick={() => { setPeriodOffset((o) => o + 1); setSelectedDate(null) }}
-                  className="px-2 py-1.5 text-muted-foreground transition-colors hover:text-foreground hover:bg-muted/50 disabled:opacity-40 disabled:hover:bg-transparent"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </Hint>
-              </div>
+            {periodNavigation}
             <div className={`flex items-center rounded-lg border border-border bg-card overflow-hidden ${isMoneyMap || isPluginReport ? 'hidden' : ''}`}>
               {intervalOptions.map((opt) => (
                 <Hint key={opt.key} label={t(`reports.${INTERVAL_HINTS[opt.key]}`)}>
@@ -937,7 +991,14 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
               ))}
             </div>
           </div>
-        )}
+        )
+
+  return (
+    <div>
+      <PageHeader
+        section={only ? t('assets.title') : t('reports.section')}
+        title={currentTab.label ?? t(currentTab.labelKey)}
+        action={compact ? undefined : reportFilters}
       />
 
       {/* Tab Bar */}
@@ -992,6 +1053,9 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
         </Hint>
       </div>
       )}
+
+      {/* On a phone the filters sit under the tabs, full width. */}
+      {compact && reportFilters && <div className="mb-5">{reportFilters}</div>}
 
       {historyView && (
         <div className="flex justify-end">
@@ -1158,7 +1222,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
             </div>
           )}
         </div>
-        <div className="px-1 pb-4" style={{ height: 320 }}>
+        <div className="px-1 pb-4" style={{ height: compact ? 240 : 320 }}>
           {isLoading ? (
             <div className="px-4">
               <Skeleton className="h-full w-full" />
@@ -1183,7 +1247,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                   tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
                   axisLine={false}
                   tickLine={false}
-                  width={64}
+                  width={compact ? 52 : 64}
                   tickCount={5}
                 />
                 <Tooltip
@@ -1238,7 +1302,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                   tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
                   axisLine={false}
                   tickLine={false}
-                  width={88}
+                  width={compact ? 56 : 88}
                   tickCount={5}
                 />
                 <Tooltip
@@ -1729,7 +1793,7 @@ export default function ReportsPage({ only }: { only?: string } = {}) {
                     tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
                     axisLine={false}
                     tickLine={false}
-                    width={64}
+                    width={compact ? 52 : 64}
                     tickCount={5}
                   />
                   <ReferenceLine y={0} stroke="var(--border)" strokeWidth={1} />

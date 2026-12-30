@@ -783,7 +783,7 @@ async def list_gaps(
         out.append(
             HoldingGap(
                 asset_id=asset.id,
-                name=asset.name,
+                name=asset.display_label,
                 currency=asset.currency,
                 start=gap.start,
                 end=gap.open_until,

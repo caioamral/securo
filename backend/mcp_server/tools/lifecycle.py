@@ -134,6 +134,8 @@ async def list_recurring_transactions(
             "follows_last_payment": bool(getattr(r, "follows_last_payment", False)),
             "loan_account_id": str(r.loan_account_id) if r.loan_account_id else None,
             "match_keywords": r.match_keywords,
+            # The payee its charges must come from (ADR 0238), if any.
+            "payee_id": str(r.payee_id) if r.payee_id else None,
         }
         for r in rows
     ]
@@ -222,6 +224,7 @@ async def list_assets(
         item = {
             "id": str(d.get("id")) if d.get("id") else None,
             "name": d.get("name"),
+            "display_name": d.get("display_name"),
             "type": d.get("type"),
             "currency": d.get("currency"),
             "current_value": num(d.get("current_value")),
@@ -557,9 +560,9 @@ async def list_goals(
             "target_amount": num(d.get("target_amount")),
             "current_amount": num(d.get("current_amount")),
             "currency": d.get("currency"),
-            "deadline": d.get("deadline"),
+            "deadline": d.get("target_date"),
             "status": d.get("status"),
-            "progress_pct": num(d.get("progress_pct")),
+            "progress_pct": num(d.get("percentage")),
             "category_id": str(d.get("category_id")) if d.get("category_id") else None,
         })
     return {"items": items, "total": len(items)}

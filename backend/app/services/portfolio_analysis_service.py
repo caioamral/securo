@@ -107,7 +107,7 @@ def _holding_row(read: AssetRead, value: Decimal, kind: str = "holding") -> Row:
     assert c is not None, "only classified holdings reach a row"
     detail = AllocationHolding(
         asset_id=read.id,
-        name=read.name,
+        name=read.display_name or read.name,
         asset_class=c.asset_class,
         liquidity=c.liquidity,
         source=c.source,
@@ -231,7 +231,7 @@ async def _compute_allocation(
             read.current_value_primary = read.current_value
         if read.current_value_primary is None:
             if read.current_value:
-                unpriced.append(UnpricedHolding(asset_id=read.id, name=read.name, currency=read.currency))
+                unpriced.append(UnpricedHolding(asset_id=read.id, name=read.display_name or read.name, currency=read.currency))
             continue
         value = Decimal(str(read.current_value_primary))
         if value <= 0:

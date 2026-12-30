@@ -516,7 +516,7 @@ async def build_incomes(
             AssetIncomeItem(
                 id=row.id,
                 asset_id=row.asset_id,
-                asset_name=asset.name,
+                asset_name=asset.display_label,
                 ticker=asset.ticker,
                 transaction_id=row.transaction_id,
                 kind=row.kind,

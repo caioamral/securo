@@ -141,7 +141,7 @@ async def _asset_snapshot(session: AsyncSession, asset: Asset) -> dict[str, Any]
             group_name = group.name
     return {
         "id": str(asset.id),
-        "name": asset.name,
+        "name": asset.display_label,
         "type": asset.type,
         "currency": asset.currency,
         "valuation_method": asset.valuation_method,
@@ -475,7 +475,9 @@ async def propose_create_asset(
         "parameters, committed_amount — the contract's total, 0 to clear it — "
         "group_id — pass '' to ungroup — or regenerate_growth). The valuation "
         "method cannot change after creation. "
-        "Eligibility refusals for market-priced, ticker-linked, synced, or "
+        "A synced holding takes a new `name` sent alone, kept across syncs as the "
+        "person's own (`display_name`), apart from the provider's. "
+        "Other eligibility refusals for market-priced, ticker-linked, synced, or "
         "ledger-backed holdings apply when building the proposal preview; "
         "applying via PATCH /api/assets/{asset_id} follows standard asset "
         "update semantics and always protects ledger-derived fields."
@@ -551,7 +553,17 @@ async def propose_update_asset(
 
     tx_count = await _asset_tx_count(session, asset.id, ws_id)
     refusal = _manual_asset_refusal(asset, tx_count)
-    if refusal:
+    # A name of the person's own is the one thing a synced holding takes (ADR 0237).
+    others = (
+        type, currency, units, purchase_date, purchase_price, sell_date, sell_price, growth_type,
+        growth_rate, growth_frequency, growth_start_date, committed_amount, group_quotas,
+        held_quotas, group_id,
+    )
+    only_name = (
+        asset.source != "manual" and name is not None and not regenerate_growth
+        and all(value is None for value in others)
+    )
+    if refusal and not only_name:
         return {"error": refusal}
 
     if regenerate_growth and asset.valuation_method != "growth_rule":
@@ -567,9 +579,13 @@ async def propose_update_asset(
             return {"error": "name cannot be empty"}
         if len(cleaned) > 255:
             return {"error": "name must be at most 255 characters"}
-        if cleaned != asset.name:
-            update_kwargs["name"] = cleaned
-            changes["name"] = cleaned
+        if cleaned != asset.display_label:
+            # A synced holding takes the provider's name back on every sync, so
+            # the person's goes in a field of its own (ADR 0237).
+            field = "name" if asset.source == "manual" else "display_name"
+            update_kwargs[field] = changes[field] = cleaned
+            if field == "display_name":
+                change_labels[field] = {"before": asset.display_label, "after": cleaned}
 
     if type is not None:
         norm_type = type.strip().lower()

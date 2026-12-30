@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import Literal, Optional
 
 from pydantic import (
+    AliasChoices,
     BaseModel,
     ConfigDict,
     Field,
@@ -70,6 +71,7 @@ class TransactionBase(BaseModel):
 
 class TransactionCreate(TransactionBase):
     account_id: uuid.UUID
+    payee_raw: Optional[str] = Field(default=None, max_length=500)
 
     # Null (or left out) means the account's currency; an empty code is a
     # 422. Whether the code is supported is checked against the account in
@@ -200,9 +202,10 @@ class TransactionUpdate(BaseModel):
     amount_primary_shown: Optional[Decimal] = None
     is_ignored: Optional[bool] = None
     exclude_from_pnl: Optional[bool] = None
-    # Not Optional: the column is NOT NULL, so an explicit null is a 422, not a
-    # 500 at commit. Updates use exclude_unset, so leaving it out changes nothing.
+    # Not Optional: the columns are NOT NULL, so an explicit null is a 422, not a
+    # 500 at commit. Updates use exclude_unset, so leaving them out changes nothing.
     is_flagged: bool = False
+    hide_from_dashboard: bool = False
     # Optional reminder on a flag. Kept only while the row is flagged:
     # unflagging clears both, and either one sent for an unflagged row is
     # ignored. Null clears just that field.
@@ -350,6 +353,9 @@ class TransactionSettledBy(BaseModel):
 class TransactionRead(TransactionBase):
     # A row stored before writes were checked keeps loading.
     type: str  # ty: ignore[incompatible-attribute-override]
+    payee_raw: Optional[str] = Field(
+        default=None, validation_alias=AliasChoices("payee_raw", "payee")
+    )
     id: uuid.UUID
     user_id: uuid.UUID
     account_id: Optional[uuid.UUID] = None
@@ -450,6 +456,7 @@ class TransactionRead(TransactionBase):
     # The asset this row pays into, or money back from (ADR 0090). Set and
     # cleared through /api/assets/{id}/contributions.
     asset_id: Optional[uuid.UUID] = None
+    hide_from_dashboard: bool = False
     is_flagged: bool = False
     is_paid: bool = False
     flag_due_date: Optional[_Date] = None

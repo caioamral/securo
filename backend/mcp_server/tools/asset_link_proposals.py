@@ -60,7 +60,7 @@ async def _asset(session: AsyncSession, ws_id: uuid.UUID, asset_id: str) -> Asse
 def _asset_brief(asset: Asset) -> dict[str, Any]:
     return {
         "id": str(asset.id),
-        "name": asset.name,
+        "name": asset.display_label,
         "type": asset.type,
         "currency": asset.currency,
         "valuation_method": asset.valuation_method,

@@ -313,7 +313,7 @@ async def _contract_items(
         items.append(
             DebtItem(
                 kind="contract",
-                name=asset.name,
+                name=asset.display_label,
                 asset_id=asset.id,
                 currency=asset.currency,
                 balance=balance,

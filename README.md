@@ -23,7 +23,9 @@ Securo is an open-source finance manager for your personal life and your small b
 </p>
 
 <p align="center">
-📱 <strong>Android app (beta):</strong> a native client for your Securo server. Build it from <a href="https://github.com/securo-finance/securo-android-app">securo-android-app</a>. iOS is in the works.
+  <a href="https://play.google.com/store/apps/details?id=com.usesecuro.securoapp"><img src="docs/badges/google-play.png" height="48" alt="Get it on Google Play" /></a>
+  &nbsp;
+  <img src="docs/badges/app-store-coming-soon.svg" height="48" alt="Coming soon on the App Store" />
 </p>
 
 ## Quick Start
@@ -107,6 +109,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 ### Changelog
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
+
+**2026-12-30 · [#327](https://github.com/caioamral/securo/pull/327) · Weekly sync with the original project (39 commits).** The dashboard's balance card can open into a detailed view of the month, and a transaction can be kept out of the dashboard's list while it still counts everywhere. Holdings show their return in the period and what each added to the portfolio, and a synced holding keeps the name you give it. A recurring bill can require the payee its charges come from, and a bill that follows its last payment waits for a pending charge to post. Reopening a connected account brings back its missed history, a sync says when the bank left data out, and reports are easier to use on a phone. This fork keeps its own payouts, read from the account, instead of the original's.
 
 **2026-12-29 · [#328](https://github.com/caioamral/securo/pull/328) · Coding agent rules: Claude no longer follows the slant of a question.** A versioned project rule in `.claude/rules/` asks Claude to check before answering, give its own position even when it differs from the asker's, and point out the weakest part of a proposal. Nothing changes in the app.
 
