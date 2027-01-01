@@ -1,6 +1,7 @@
 """Notifications by email (ADR 0110): the channel, its texts and its switch."""
 import json
 import smtplib
+from pathlib import Path
 import uuid
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -18,6 +19,7 @@ from app.models.user import User
 from app.models.workspace import Workspace
 from app.services import email_service, notification_service
 from app.services import notification_channels as channels
+from app.services import notification_email
 from app.services.notification_email import EMAIL, EmailChannel, compose
 
 
@@ -130,6 +132,60 @@ async def test_the_notices_of_adr_0111_have_their_own_texts_and_links(resend_on)
     missing = compose(_message("budget_missing", {"month": "2027-01-01"}, locale="en"))
     assert missing.subject == "Securo: No budget for 2027-01 yet"
     assert "https://app.example.com/budgets?month=2027-01" in missing.text
+
+
+NUMBER_VARIED = {
+    "screen": "get_card_recurring",
+    "count": 3,
+    "figures": [
+        {"name": "subscriptions_monthly", "before": "1250.00", "after": "100.00", "percent": "-92"},
+        {"name": "subscriptions_annual", "before": "15000.00", "after": "1200.00", "percent": "-92"},
+        {"name": "habits_active", "before": "12", "after": "13", "percent": "8"},
+    ],
+}
+
+
+async def test_a_moved_figure_email_names_the_screen_the_figures_and_the_values(resend_on):
+    email = compose(_message("number_varied", NUMBER_VARIED))
+    assert email.subject == "Securo: Hábitos e assinaturas: Assinaturas, por mês mudou -92%"
+    assert "- Hábitos e assinaturas — Assinaturas, por mês: 1.250,00 → 100,00 (-92%)" in email.text
+    assert "- Hábitos e assinaturas — Assinaturas, por ano: 15.000,00 → 1.200,00 (-92%)" in email.text
+    assert "- Hábitos e assinaturas — Hábitos ativos: 12 → 13 (+8%)" in email.text
+    assert "https://app.example.com/recurring" in email.text
+
+
+async def test_a_moved_figure_email_links_to_its_own_screen_in_english(resend_on):
+    data = {
+        "screen": "get_cash_plan",
+        "count": 1,
+        "figures": [{"name": "available_now", "before": "1000.00", "after": "1500.50", "percent": "50"}],
+    }
+    email = compose(_message("number_varied", data, locale="en"))
+    assert email.subject == "Securo: Cash: In the accounts now changed +50%"
+    assert "- Cash — In the accounts now: 1,000.00 → 1,500.50 (+50%)" in email.text
+    assert "https://app.example.com/reports?tab=cash_plan" in email.text
+    installments = compose(_message("number_varied", {**data, "screen": "get_installments"}, locale="en"))
+    assert "https://app.example.com/dividas?tab=installments" in installments.text
+
+
+async def test_a_screen_or_figure_newer_than_the_email_keeps_its_raw_name(resend_on):
+    data = {
+        "screen": "get_something_new",
+        "count": 1,
+        "figures": [{"name": "new_total", "before": "10", "after": "20", "percent": "100"}],
+    }
+    email = compose(_message("number_varied", data, locale="en"))
+    assert "get_something_new: new_total changed +100%" in email.subject
+    assert "- get_something_new — new_total: 10 → 20 (+100%)" in email.text
+    assert "https://app.example.com/notifications" in email.text
+
+
+def test_the_email_names_the_screens_and_figures_as_the_app_does():
+    locales = Path(__file__).resolve().parents[2] / "frontend" / "src" / "locales"
+    en = json.loads((locales / "en.json").read_text())["numberHistory"]
+    pt = json.loads((locales / "pt-BR.json").read_text())["numberHistory"]
+    for names, key in ((notification_email._SCREEN_NAMES, "screens"), (notification_email._FIGURE_NAMES, "figures")):
+        assert names == {name: (en[key][name], pt[key][name]) for name in en[key]}
 
 
 async def test_a_kind_without_its_own_text_still_says_something(resend_on):
