@@ -168,18 +168,142 @@ def _budget_missing(data: dict[str, Any], lang: str) -> tuple[str, str]:
     )
 
 
+# The screens with a history of their figures and the figures themselves, named
+# as the app names them (numberHistory in the frontend locales, en and pt-BR;
+# the email is written in those two languages only). A screen or figure newer
+# than this list keeps its raw name in the email instead of disappearing.
+_SCREEN_NAMES: dict[str, tuple[str, str]] = {
+    "get_card_recurring": ("Habits and subscriptions", "Hábitos e assinaturas"),
+    "get_installments": ("Installments", "Parcelamentos"),
+    "get_cash_plan": ("Cash", "Caixa"),
+    "get_budget_report": ("Budget vs. actual", "Orçado × Realizado"),
+    "get_income_consumption": ("Income × Consumption", "Renda × Consumo"),
+    "get_category_statement": ("Statement", "Demonstrativo"),
+    "get_money_map": ("Money Map", "Mapa do Dinheiro"),
+    "get_debt_overview": ("Debts", "Dívidas"),
+    "get_card_bills": ("Card bills", "Faturas"),
+    "budget_comparison": ("Budgets", "Orçamentos"),
+}
+
+_FIGURE_NAMES: dict[str, tuple[str, str]] = {
+    "habits_monthly_active": ("Habits, monthly cost", "Hábitos, custo mensal"),
+    "habits_spent_12m": ("Habits, spent in 12 months", "Hábitos, gasto em 12 meses"),
+    "habits_active": ("Active habits", "Hábitos ativos"),
+    "habits_emerging": ("Emerging habits", "Hábitos surgindo"),
+    "subscriptions_monthly": ("Subscriptions, per month", "Assinaturas, por mês"),
+    "subscriptions_annual": ("Subscriptions, per year", "Assinaturas, por ano"),
+    "subscriptions_active": ("Active subscriptions", "Assinaturas ativas"),
+    "remaining_total": ("Installments, total remaining", "Parcelamentos, total restante"),
+    "purchases": ("Installment purchases", "Compras parceladas"),
+    "next_month_committed": ("Committed next month", "Comprometido no próximo mês"),
+    "loans": ("Loans", "Empréstimos"),
+    "available_now": ("In the accounts now", "Em conta agora"),
+    "month_inflow": ("Money in this month", "Entradas do mês"),
+    "month_outflow": ("Money out this month", "Saídas do mês"),
+    "lowest_balance": ("Lowest balance", "Menor saldo"),
+    "end_of_month": ("Balance at month end", "Saldo no fim do mês"),
+    "planned_outflow": ("Budgeted spending", "Saídas orçadas"),
+    "actual_outflow": ("Actual spending", "Saídas realizadas"),
+    "unbudgeted_outflow": ("Spending without a budget", "Fora do orçamento"),
+    "planned_inflow": ("Expected income", "Receitas previstas"),
+    "actual_inflow": ("Income received", "Receitas recebidas"),
+    "income": ("Income", "Receitas"),
+    "expenses": ("Expenses", "Despesas"),
+    "consumption": ("Consumption", "Consumo"),
+    "net": ("Net", "Resultado"),
+    "surplus": ("Surplus", "Sobra"),
+    "total_debt": ("Total debt", "Dívida total"),
+    "total_commitments": ("Total commitments", "Compromissos totais"),
+    "grand_total": ("Total owed", "Total devido"),
+    "monthly_cost": ("Monthly cost", "Custo mensal"),
+    "interest_next_12m": ("Interest, next 12 months", "Juros nos próximos 12 meses"),
+    "current_bills": ("Open bills", "Faturas abertas"),
+    "next_bills": ("Following bills", "Faturas seguintes"),
+    "budgeted": ("Budgeted", "Orçado"),
+    "spent": ("Spent against budgets", "Gasto nos orçamentos"),
+}
+
+#: Where each screen with a history of its figures lives, the same map the
+#: bell uses (NUMBER_SCREENS in frontend/src/lib/notification-text.ts).
+_NUMBER_SCREEN_PATHS: dict[str, str] = {
+    "get_card_recurring": "/recurring",
+    "get_installments": "/dividas?tab=installments",
+    "get_card_bills": "/dividas?tab=bills",
+    "get_debt_overview": "/dividas",
+    "get_cash_plan": "/reports?tab=cash_plan",
+    "get_budget_report": "/reports?tab=budget_report",
+    "get_income_consumption": "/reports?tab=income_expenses",
+    "get_category_statement": "/reports?tab=statement",
+    "get_money_map": "/reports?tab=money_map",
+    "budget_comparison": "/budgets",
+}
+
+
+def _named(names: dict[str, tuple[str, str]], key: Any, lang: str) -> str:
+    pair = names.get(str(key))
+    if pair is None:
+        return str(key or "")
+    return pair[1] if lang == "pt" else pair[0]
+
+
+def _figure_value(value: Any, lang: str) -> str:
+    """A kept figure as a plain number: the notice carries no currency, and a
+    count and a total read the same way. The places kept are the places shown."""
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return str(value)
+    exponent = number.as_tuple().exponent
+    places = min(max(-exponent, 0), 4) if isinstance(exponent, int) else 0
+    text = f"{number:,.{places}f}"
+    if lang == "pt":
+        text = text.replace(",", "_").replace(".", ",").replace("_", ".")
+    return text
+
+
+def _percent(value: Any) -> str:
+    try:
+        percent = int(Decimal(str(value)))
+    except (InvalidOperation, ValueError):
+        return str(value)
+    return f"+{percent}" if percent > 0 else str(percent)
+
+
 def _number_varied(data: dict[str, Any], lang: str) -> tuple[str, str]:
-    figures = data.get("figures") or []
-    first = figures[0] if figures else {}
-    percent = first.get("percent", "")
-    return (
-        _pick(lang, "A figure on your screens moved a lot", "Um número das suas telas mudou bastante"),
-        _pick(
-            lang,
-            f"One of the top figures changed by {percent}% since the last time it was kept. Open the screen's history to see when.",
-            f"Um dos números do topo mudou {percent}% desde a última vez em que foi guardado. Abra o histórico da tela para ver quando.",
-        ),
+    figures = [figure for figure in (data.get("figures") or []) if isinstance(figure, dict)]
+    screen = _named(_SCREEN_NAMES, data.get("screen"), lang)
+    if not figures:
+        return (
+            _pick(lang, "A figure on your screens moved a lot", "Um número das suas telas mudou bastante"),
+            _pick(
+                lang,
+                "One of the top figures changed a lot since the last time it was kept. Open the screen's history to see when.",
+                "Um dos números do topo mudou bastante desde a última vez em que foi guardado. Abra o histórico da tela para ver quando.",
+            ),
+        )
+    first = figures[0]
+    subject = _pick(
+        lang,
+        f"{screen}: {_named(_FIGURE_NAMES, first.get('name'), lang)} changed {_percent(first.get('percent'))}%",
+        f"{screen}: {_named(_FIGURE_NAMES, first.get('name'), lang)} mudou {_percent(first.get('percent'))}%",
     )
+    lines = [
+        f"- {screen} — {_named(_FIGURE_NAMES, figure.get('name'), lang)}: "
+        f"{_figure_value(figure.get('before'), lang)} → {_figure_value(figure.get('after'), lang)} "
+        f"({_percent(figure.get('percent'))}%)"
+        for figure in figures[:3]
+    ]
+    intro = _pick(
+        lang,
+        "These top figures changed since the last time they were kept:",
+        "Estes números do topo mudaram desde a última vez em que foram guardados:",
+    )
+    closing = _pick(
+        lang,
+        "Open the screen's history to see when.",
+        "Abra o histórico da tela para ver quando.",
+    )
+    return subject, intro + "\n" + "\n".join(lines) + "\n" + closing
 
 
 def _count(en_subject: str, pt_subject: str, en_body: str, pt_body: str) -> _Text:
@@ -250,7 +374,6 @@ _PATHS: dict[str, str] = {
     "recurring_detected": "/recurring?source=detected",
     "bill_due": "/recurring",
     "large_transaction": "/transactions",
-    "number_varied": "/recurring",
 }
 
 
@@ -266,7 +389,8 @@ def _path(kind: str, data: dict[str, Any]) -> str:
     if kind == "budget_missing" and data.get("month"):
         return f"/budgets?month={str(data['month'])[:7]}"
     if kind == "number_varied":
-        return "/debts" if data.get("screen") == "get_installments" else "/recurring"
+        # A screen newer than the map goes to the notices, not to a wrong screen.
+        return _NUMBER_SCREEN_PATHS.get(str(data.get("screen")), "/notifications")
     return _PATHS.get(kind, "/notifications")
 
 
