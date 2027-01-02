@@ -78,7 +78,7 @@ Na descrição, liste exatamente os arquivos ou pastas de teste que rodou e o re
 
 ## Merge
 
-- **Só mergeie com o CI verde no último commit da PR**: todos os checks do workflow CI concluídos com sucesso (os pulados por não se aplicarem contam como verdes). Com algum job vermelho, ainda na fila ou rodando, não mergeie: corrija a causa ou espere terminar e diga ao mantenedor o que falta. O deploy do dia vem só depois dos merges, então ele também espera o CI da main.
+- **Só mergeie com o CI verde no último commit da PR**: todos os checks do workflow CI concluídos com sucesso (os pulados por não se aplicarem contam como verdes). Com algum job vermelho, ainda na fila ou rodando, não mergeie: corrija a causa ou espere terminar e diga ao mantenedor o que falta. O deploy do dia não dispara CI na `main`: ele olha a última rodada automática.
 - Quando o mantenedor pedir o merge, use sempre **squash**, com o título da PR como título do commit. O GitHub exclui a branch mergeada sozinho Logo depois, ponha o label `validada` (regra acima).
 - Depois do merge, remova o que você criou localmente: as worktrees (`git worktree remove`) e as branches locais (`git branch -D`), incluindo as de capturas de tela. A branch remota o GitHub já exclui. Não apague nada que você não criou.
 - Ao fim de cada PR, diga ao mantenedor o que conferir **em produção** depois do deploy do dia: a tela e o passo, em uma ou duas linhas. O mantenedor não usa mais o Securo local (Docker): não peça `docker compose up` nem outro passo de teste local.

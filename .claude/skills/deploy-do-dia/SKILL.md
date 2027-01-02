@@ -27,7 +27,7 @@ Serviço: `securo`, `srv-dcdjl6uk1f9s738r9dqg`, workspace `tea-d4mtvhnpm1nc73d83
 3. De cada PR, leia a seção **"Verificação de números"** (a do template do `docs/pr-guide.md`; aceite também o título "Impacto em números"): a previsão do que devia mudar, número a número, e se há flag nova, migration, variável de ambiente. PR com label `skip` (só documentação) não pesa, mas liste.
 4. **Some os diffs esperados** em uma tabela: tela/ferramenta MCP, número, diff esperado, PR de origem. Marque os **controles** (o que não deve mudar).
 5. **Se alguma PR que mexe em número (regra de "Quando usar" da skill `qa-numeros`) estiver sem diff declarado, PARE e avise o mantenedor antes de deployar**, dizendo qual PR e o que falta.
-6. Liste também: flags novas (o que ligar depois, não agora), migrations novas, variáveis de ambiente a mudar, PRs com CI não verde na `main`. A CI da `main` roda só uma vez por dia: se o último commit ainda não tem rodada, dispare (`gh api -X POST repos/caioamral/securo/actions/workflows/ci.yml/dispatches -f ref=main`; se a sessão não conseguir, peça ao mantenedor o botão Run workflow) e espere terminar; se estiver vermelha, pare.
+6. Liste também: flags novas (o que ligar depois, não agora), migrations novas, variáveis de ambiente a mudar, CI não verde na `main`. A CI da `main` roda só na rodada automática diária: **não dispare outra**, mesmo que haja commits depois dela (o que entrou por PR já passou na CI da PR). Confira a última rodada (`gh api "repos/caioamral/securo/actions/workflows/ci.yml/runs?branch=main&event=schedule&per_page=1"`): se estiver vermelha, ou se não houver rodada nas últimas 36 h, pare e avise.
 
 Se não houver nenhuma PR nova além das `skip`, diga isso e pergunte se ainda assim deseja deployar (normalmente não).
 
