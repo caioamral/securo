@@ -47,7 +47,7 @@ Arquivos e serviços principais, migrations, endpoints novos ou alterados, decis
 Passos para verificar.
 
 ### Testes rodados
-**Por tarefa, rode só os testes relevantes e os tangentes. Não rode a suíte inteira do backend nem a do frontend** (nem sugira ao mantenedor rodá-las): a suíte completa é do CI, que roda em toda PR e em cada push na `main`.
+**Por tarefa, rode só os testes relevantes e os tangentes. Não rode a suíte inteira do backend nem a do frontend** (nem sugira ao mantenedor rodá-las): a suíte completa é do CI, que roda em toda PR e, na `main`, uma vez por dia (e à mão, em Actions → CI → Run workflow).
 - **Relevantes**: os testes do que você mudou (o serviço, a rota, o componente, a migration).
 - **Tangentes**: tudo o que lê ou mostra o mesmo número ou comportamento por outro caminho. Mudou um cálculo? Rode também onde ele aparece: relatórios, dashboard, plano de caixa, orçamento, fechamento do mês, MCP, notificações, exportação. Ache-os procurando o nome da função ou do serviço em `backend/tests/` e no mapa do `AGENTS.md`, e no frontend os testes das telas e dos componentes que o exibem.
 - **Lint e tipos** do que tocou: `ruff check .`, `ty check .`, `npm run lint`, `npm run build`, e os scripts de CI pertinentes (`check_doc_paths.py`, `check_migration_chain.py`).
