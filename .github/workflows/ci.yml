@@ -1,12 +1,12 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
-  # Dispatched by the fast lane after a squash merge: a push made with
-  # GITHUB_TOKEN starts no workflow run, so main would otherwise go unchecked.
+  # main is checked once a day (05:23 in Sao Paulo), not on every push.
+  schedule:
+    - cron: '23 8 * * *'
+  # By hand (the daily deploy needs a green HEAD) and by the fast lane.
   workflow_dispatch:
 
 # The workflow only reads the repository: no job pushes a commit,

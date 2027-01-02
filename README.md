@@ -110,6 +110,8 @@ This repository is a fork of [securo-finance/securo](https://github.com/securo-f
 
 One paragraph per merged pull request, newest first, dated by the day it merged (UTC). New entries are added on top; earlier ones are not rewritten.
 
+**2027-01-02 · [#332](https://github.com/caioamral/securo/pull/332) · CI: the main branch is checked once a day.** Pull requests are still checked on every commit; the main branch now runs once a day instead of after every push, and the daily deploy starts a run itself when the latest commit has none. Nothing changes in the app.
+
 **2027-01-02 · [#331](https://github.com/caioamral/securo/pull/331) · Tests: the net worth test with future installments no longer breaks at the turn of a month.** Its due dates were 30 and 60 days ahead instead of one and two calendar months, so on the 1st of most months the test read the purchase a month early and the CI went red. Nothing changes in the app.
 
 **2027-01-01 · [#330](https://github.com/caioamral/securo/pull/330) · The "a figure moved a lot" email now names the screen, the figure and the values.** The subject says which screen and which top figure moved and by how much, the body lists each figure in the notice with its before and after, and the link opens that figure's own screen instead of always landing on Habits and subscriptions. What counts as a big move did not change.
